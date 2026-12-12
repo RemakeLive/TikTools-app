@@ -88,7 +88,7 @@ test('real dispatch shell writes its own exact receipt only when GitHub returns 
     ?.split('        run: |\n')[1]?.split('\n      - name: ')[0];
   assert.ok(script);
   assert.match(release, /name: release-site-dispatch-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/u);
-  assert.match(release, /id: site-receipt\s+continue-on-error: true/u);
+  assert.match(release, /id: site-receipt\s+continue-on-error: true\s+env:\s+GH_TOKEN: \$\{\{ github\.token \}\}/u);
   assert.match(release, /path: \$\{\{ runner\.temp \}\}\/tiktools-release-site\/receipt\.json/u);
   const directory = mkdtempSync(join(tmpdir(), 'tiktools-release-dispatch-test-'));
   const runner = join(directory, 'runner.sh');
@@ -101,19 +101,27 @@ test('real dispatch shell writes its own exact receipt only when GitHub returns 
       test "$8" = "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/dispatches" &&
       test "${'${10}'}" = ref=remake && test "${'${12}'}" = 'inputs[publish]=true' &&
       test "${'${14}'}" = return_run_details=true || return 2
+      test "$MOCK_DISPATCH_STATUS" = 0 || return "$MOCK_DISPATCH_STATUS"
       printf '%s' "$MOCK_DISPATCH"
     }
     ${script}`);
     const run = (output, overrides = {}) => spawnSync('bash', [runner], { encoding: 'utf8', timeout: 5_000, env: {
-      ...process.env, MOCK_DISPATCH: output, RUNNER_TEMP: directory,
+      ...process.env, MOCK_DISPATCH: output, MOCK_DISPATCH_STATUS: '0', RUNNER_TEMP: directory,
       GITHUB_REPOSITORY: receipt.actionsRepository, GITHUB_SERVER_URL: 'https://github.com',
       GITHUB_RUN_ID: String(receipt.releaseRunId), GITHUB_RUN_ATTEMPT: String(receipt.releaseRunAttempt),
       GITHUB_SHA: receipt.releaseSha, RELEASE_TAG: receipt.releaseTag, RELEASE_REPO: receipt.releaseRepository,
       GITHUB_STEP_SUMMARY: join(directory, 'summary'), ...overrides,
     } });
     const file = join(directory, 'tiktools-release-site', 'receipt.json');
+    const rejected = run('{"workflow_run_id":105}', { MOCK_DISPATCH_STATUS: '22' });
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stdout, /Could not dispatch/u);
+    assert.throws(() => readFileSync(file), { code: 'ENOENT' });
     for (const invalid of ['', '{}', '{"workflow_run_id":"105"}', '{"workflow_run_id":1.5}', '{"workflow_run_id":9007199254740992}']) {
-      assert.equal(run(invalid).status, 1);
+      const unknown = run(invalid);
+      assert.equal(unknown.status, 0, unknown.stderr);
+      assert.match(unknown.stdout, /accepted the documentation dispatch without an exact run ID/u);
+      assert.match(unknown.stdout, /scripts\/release-watch\.ts 100 --site-run <site-run-id>/u);
       assert.throws(() => readFileSync(file), { code: 'ENOENT' });
     }
     const result = run('{"workflow_run_id":105}');
@@ -121,7 +129,7 @@ test('real dispatch shell writes its own exact receipt only when GitHub returns 
     assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), receipt);
     assert.match(result.stdout, /\/actions\/runs\/105/u);
     assert.match(readFileSync(join(directory, 'summary'), 'utf8'), /\/actions\/runs\/105 \(release attempt 2\)/u);
-    const recovery = /bun run task release watch 100 --site-run 105/u;
+    const recovery = /bun scripts\/release-watch\.ts 100 --site-run 105/u;
     assert.match(result.stdout, recovery);
     assert.match(readFileSync(join(directory, 'summary'), 'utf8'), recovery);
     // A stale/invalid temp path or an unavailable summary must not turn a
