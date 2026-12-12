@@ -500,6 +500,8 @@ jobs:
           echo "d7393143ce863f1f8987c6c6735146918d42846a2f5b22df7fa3643b02dabcd1  $artifact" | sha256sum --check
           tar -xzf "$artifact" ./bin/forge ./backend/librustc_codegen_forge.so
           echo "TIKTOOLS_FORGE_DIST=$directory" >> "$GITHUB_ENV"
+      - name: Prefetch locked Rust dependencies
+        run: cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
       - name: Test aggregation with strict Forge codegen
         run: time node scripts/cargo-with-linker.mjs --forge test --locked -p tiktools-aggregation
       - name: Summarize the experimental result

@@ -50,3 +50,16 @@ test('manual and automatic Forge provisioning pin exactly the same verified rele
   assert.equal(manualPin?.length, 3);
   assert.deepEqual(automaticPin, manualPin);
 });
+
+
+test('hosted Forge fetches locked inputs explicitly before the offline build', () => {
+  for (const [workflow, job, run] of [
+    ['ci.yml', 'forge-pilot', 'Test aggregation with strict Forge codegen'],
+    ['site.yml', 'forge-compiler', 'Run the selected Rust check without target LLVM fallback'],
+  ]) {
+    const source = readFileSync(`.github/workflows/${workflow}`, 'utf8').split(`\n  ${job}:\n`)[1];
+    const fetch = source.indexOf('cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu');
+    assert.ok(fetch > 0 && source.indexOf(run) > fetch);
+    assert.doesNotMatch(source, /CARGO_NET_OFFLINE:\s*['"]?false/u);
+  }
+});

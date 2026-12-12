@@ -57,8 +57,11 @@ build scripts, and proc macros can still use LLVM by upstream design. The
 worktree's `.tiktools-forge/v0.2.0/` keeps outputs apart from normal Cargo
 and release paths. Shared Forge stores and native-object caching are disabled
 for these measurements; Cargo can reuse that worktree's own output. Use a
-fresh worktree for a cold measurement. Forge's own network use is off;
-Cargo can fetch locked dependencies unless `--offline` is requested.
+fresh worktree for a cold measurement. Forge is offline and the adapter does
+not insert a Cargo online override. On a cold machine, run
+`cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu` separately
+where your Cargo network policy permits it. Hosted pilots prefetch explicitly
+before the offline build.
 
 Use the usual `bun scripts/task.ts rust …`, or normal dev, CI and packaging tasks,
 to run LLVM deliberately. No production default, MSRV, Windows, signing,

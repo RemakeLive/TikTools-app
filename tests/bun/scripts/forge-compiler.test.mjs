@@ -78,6 +78,18 @@ test('output and compiler cannot be silently replaced by environment settings', 
   assert.deepEqual(resolved.args.slice(-2), ['--', '--test-threads=1']);
 });
 
+test('never forces Cargo online when the calling environment has no override', () => {
+  const normal = invocation(['test']).environment;
+  assert.equal(Object.hasOwn(normal, 'CARGO_NET_OFFLINE'), false);
+  assert.equal(normal.FORGE_OFFLINE, '1');
+  for (const value of ['true', 'false']) {
+    const explicit = invocation(['test'], {
+      environment: { TIKTOOLS_FORGE_DIST: distribution, CARGO_NET_OFFLINE: value },
+    }).environment;
+    assert.equal(explicit.CARGO_NET_OFFLINE, value);
+  }
+});
+
 test('checks are identified as frontend-only rather than proof of codegen', () => {
   assert.equal(invocation(['check', '--workspace']).kind, 'frontend');
   assert.equal(invocation(['clippy', '--workspace', '--', '-D', 'warnings']).kind, 'frontend');

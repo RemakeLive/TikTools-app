@@ -132,9 +132,8 @@ export function resolveForgeInvocation({
     CARGO_TARGET_DIR: target,
     CARGO_BUILD_BUILD_DIR: workspaceDir(isolated, 'build'),
     CARGO_BUILD_JOBS: '1',
-    // FORGE_OFFLINE stops Forge's network access. Cargo may still fetch locked
-    // dependencies unless its caller requests offline mode.
-    CARGO_NET_OFFLINE: environment.CARGO_NET_OFFLINE ?? 'false',
+    // Keep an unset Cargo network policy unset; Forge v0.2 defaults its
+    // Cargo subprocess to offline when FORGE_OFFLINE is on.
     FORGE_OFFLINE: '1',
     FORGE_HOME: workspaceDir(isolated, 'home'),
     FORGE_BACKEND: backend,
