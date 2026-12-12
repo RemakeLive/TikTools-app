@@ -397,11 +397,11 @@ jobs:
           $binaries = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-binaries.json'
           $config = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-nextest.toml'
           try {
-            @'
-            [profile.default]
-            global-timeout = "1m"
-            leak-timeout = { period = "200ms", result = "fail" }
-            '@ | Set-Content -LiteralPath $config -Encoding utf8
+            @(
+              '[profile.default]'
+              'global-timeout = "1m"'
+              'leak-timeout = { period = "200ms", result = "fail" }'
+            ) | Set-Content -LiteralPath $config -Encoding utf8
             node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run --binaries-metadata "$binaries" --config-file "$config" --no-tests fail --retries 0 --stress-count 10 -E 'test(=process::tests::timed_out_call_fails_open_and_leaves_the_child_for_reclaim)'
             if ($LASTEXITCODE -ne 0) { throw "Timeout fixture failed or leaked (nextest exit $LASTEXITCODE)" }
           } finally {
