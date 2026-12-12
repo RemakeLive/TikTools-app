@@ -1,4 +1,4 @@
-# Experimental Forge Rust compiler
+# Forge Rust compiler in Linux CI
 
 [0xtlt/forge](https://github.com/0xtlt/forge) is a Rust code-generation backend.
 It is separate from this repository's CI maintenance initiative (formerly called Forge)
@@ -26,12 +26,9 @@ bun scripts/task.ts rust-forge check --locked --workspace
 ```
 
 Use `build` or `test --workspace` for workspace-wide native experiments, or
-narrow to one package, feature configuration or test. The experimental
-command stops at ten minutes rather than retrying with LLVM. The full workspace,
-including all-feature desktop/WebView build and installer packaging, has not
-been established on this backend. Native dependencies and frontend assets
-required by a selected crate are still required; this command does not
-provision them. `check` and `clippy` exercise the frontend but do not prove
+narrow to one package, feature configuration or test. Each command stops at ten minutes rather than retrying with LLVM. Install any
+native dependencies and build the frontend assets required by the selected crate
+first. `check` and `clippy` exercise the frontend but do not prove
 target machine-code generation.
 
 With `cargo-nextest 0.9.136` installed:
@@ -60,13 +57,12 @@ for these measurements; Cargo can reuse that worktree's own output. Use a
 fresh worktree for a cold measurement. Forge is offline and the adapter does
 not insert a Cargo online override. On a cold machine, run
 `cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu` separately
-where your Cargo network policy permits it. Hosted pilots prefetch explicitly
+where your Cargo network policy permits it. Hosted checks prefetch explicitly
 before the offline build.
 
-Use the usual `bun scripts/task.ts rust …`, or normal dev, CI and packaging tasks,
-to run LLVM deliberately. No production default, MSRV, Windows, signing,
-installer or backend/cache credential changes are required. No experimental
-binary is selected by the usual `bun run tiktools` launcher.
+Use the usual `bun scripts/task.ts rust …` to run ordinary Cargo deliberately.
+Local development and release paths still use their own build outputs;
+`bun run tiktools` does not pick up an artifact from the Forge output tree.
 
 ## GitHub Actions
 
@@ -80,13 +76,27 @@ The regular site mode remains the default, including for release dispatches.
 The [hosted aggregation run](https://github.com/RemakeLive/TikTools-app/actions/runs/49009227871)
 passed 16 tests in 1m18s of command time with both site jobs skipped.
 
-The existing CI workflow also runs an optional, ten-minute Linux aggregation
-job on pull requests that touch the aggregation crate, its tests, the Cargo
-workspace lock/manifest, or the Forge CI wiring. Docs-only and unrelated
-changes, push events and reusable release calls do not run it. Manual
-diagnostics remain available. Failures are visible and are not included in
-the required `CI checks` aggregate; the existing LLVM, MSRV and native
-Windows coverage remains unchanged.
+The required Linux x86-64 CI lanes use Forge for the workspace tests, doctests,
+optional TikTok and local-web checks, CLI sandbox and native desktop build.
+The Linux plugin-loader suite, generated Rust contracts and CSS compiler are also
+routed through Forge. The required CI gate retains the same job names and scope;
+there is no second automatic aggregation pilot, and a Forge failure is not
+retried with LLVM.
+
+- Windows keeps its native MSVC path. The MSRV job still checks the declared
+  Rust 1.100.0, which cannot load the v0.2.0 backend built for 1.100.1.
+- Build scripts, proc macros and the standard library are not Forge target
+  codegen. The standalone Node-API and musl compatibility fixtures retain their
+  independent build paths. CodeQL uses its supported Rust no-build mode.
+- Linux release packaging uses Ubuntu 22.04, Cargo and the bundled linker for
+  the compatible binaries ([Forge #1276](https://github.com/0xtlt/forge/issues/1276)).
+  The AppImage is verified and started with an isolated profile. No unit or
+  workspace suite runs in that container. Existing portable and Debian release
+  artifacts can reuse those binaries without recompiling.
+- Use `bun scripts/package-release.ts --stage-only` and then
+  `bun scripts/package-installers.ts --appimage-only` with a Linux release tag
+  and platform set for an AppImage-only local build. This skips producing the
+  portable tarball and Debian installer, but still checks the packaged payload.
 
 ## Evidence and promotion gates
 
@@ -98,3 +108,12 @@ The median wall time was **8.4% lower** in this small workload; all runs passed
 reported `tiktools 4.7.0`. There is no matched CLI speedup claim or included
 production, Windows, MSRV or full-workspace validation. Record toolchain,
 features, target, cold/warm state and duration before expanding coverage.
+
+On the no-mold Linux worktree at `b412b5c8f`, strict Forge plus the toolchain's
+`rust-lld` successfully built the CLI and desktop, and Nextest reported
+**2,590 passed, 17 skipped**. The first cold run reached the local nine-minute
+limit compiling; the incremental run finished in 253 seconds total. The prior
+hosted Rust job took **13m13s** on
+[run 49024297595](https://github.com/RemakeLive/TikTools-app/actions/runs/49024297595),
+including a **2m13s** Cargo archive restore. The new workflow has not been timed
+on GitHub Actions; these are not comparable speed measurements.

@@ -1,0 +1,21 @@
+name: Pinned Forge
+description: Provision the verified Forge compiler for Linux x86-64
+runs:
+  using: composite
+  steps:
+    - name: Download and verify the pinned Forge distribution
+      shell: bash
+      run: |
+        set -euo pipefail
+        artifact=forge-v0.2.0-x86_64-unknown-linux-gnu.tar.gz
+        directory=$(mktemp -d "$RUNNER_TEMP/tiktools-forge.XXXXXXXX")
+        cd "$directory"
+        curl --fail --silent --show-error --location --max-time 120 \
+          "https://github.com/0xtlt/forge/releases/download/v0.2.0/$artifact" -o "$artifact"
+        echo "d7393143ce863f1f8987c6c6735146918d42846a2f5b22df7fa3643b02dabcd1  $artifact" | sha256sum --check
+        tar -xzf "$artifact" ./bin/forge ./backend/librustc_codegen_forge.so
+        bin/forge --forge-version
+        echo "TIKTOOLS_FORGE_DIST=$directory" >> "$GITHUB_ENV"
+    - name: Prefetch workspace dependencies before strict offline Forge
+      shell: bash
+      run: cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu

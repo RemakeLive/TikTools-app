@@ -24,24 +24,6 @@ export function shouldCheckLiveFeed({ eventName, forceFull = false, suite, chang
   return !Array.isArray(changedPaths) || changedPaths.some((path) => !isComparisonPath(path) || liveFeedCheckPaths.has(path));
 }
 
-// The optional Forge pilot only runs on inputs it actually exercises.
-const forgePilotInputs = new Set([
-  'Cargo.toml',
-  'Cargo.lock',
-  '.github/workflows/ci.yml',
-  'scripts/cargo-with-linker.mjs',
-  'scripts/lib/forge-compiler.mjs',
-  'tests/bun/scripts/forge-compiler.test.mjs',
-]);
-
-export function shouldRunForgePilot({ eventName, changedPaths }) {
-  return eventName === 'pull_request'
-    && Array.isArray(changedPaths)
-    && changedPaths.every(isComparisonPath)
-    && changedPaths.some((path) => forgePilotInputs.has(path)
-      || /^(?:crates|tests\/rust)\/tiktools-aggregation\//u.test(path));
-}
-
 // Stress when this fixture changes or the caller requests full validation.
 export function shouldCheckPluginTimeoutFixture({ eventName, forceFull = false, suite, changedPaths }) {
   if (forceFull || suite === 'full') return true;
@@ -113,7 +95,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const outputs = {
     ...selectScope(selection),
     checkLiveFeed: shouldCheckLiveFeed(selection),
-    forgePilot: shouldRunForgePilot(selection),
     checkPluginTimeoutFixture: shouldCheckPluginTimeoutFixture(selection),
   };
   const output = Object.entries(outputs).map(([key, value]) => `${key}=${value}`).join('\n') + '\n';

@@ -16,14 +16,15 @@ const schemaPath = join(generatedDirectory, 'automation-events.schema.json');
 const checkMode = process.argv.includes('--check');
 
 async function runSchemaGenerator(output: string): Promise<void> {
-  const process = Bun.spawn([
+  const child = Bun.spawn([
     'node', resolve(repositoryRoot, 'scripts', 'cargo-with-linker.mjs'),
+    ...(process.env.TIKTOOLS_CI_FORGE === '1' ? ['--forge'] : []),
     'run', '-q', '-p', 'tiktools-contracts', '--bin', 'generate-contracts', '--locked', '--', output,
   ], { cwd: repositoryRoot, stdout: 'pipe', stderr: 'pipe' });
   const [exitCode, stdout, stderr] = await Promise.all([
-    process.exited,
-    new Response(process.stdout).text(),
-    new Response(process.stderr).text(),
+    child.exited,
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
   ]);
   if (exitCode !== 0) throw new Error(`Rust contract generation failed.\n${stdout}\n${stderr}`);
   if (stderr.trim()) console.error(stderr.trim());

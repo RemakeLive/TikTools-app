@@ -7,6 +7,7 @@ import { constants } from 'node:os';
 export const FORGE_VERSION = 'v0.2.0';
 export const FORGE_TOOLCHAIN = '1.100.1';
 export const FORGE_HOST = 'x86_64-unknown-linux-gnu';
+export const FORGE_OUTPUT_ROOT = `.tiktools-forge/${FORGE_VERSION}`;
 const FORGE_RUSTC = 'rustc 1.100.1 (20ddd0171 2026-11-25)';
 const FORGE_RUSTC_COMMIT = '20ddd01716a87c0fcf06ae4752d85a4abc15bcdf';
 const FORGE_RELEASE = '3d67651fed3d';
@@ -120,7 +121,7 @@ export function resolveForgeInvocation({
   verifyFile(executable, FORGE_EXECUTABLE_SHA);
   verifyFile(backend, FORGE_BACKEND_SHA);
 
-  const isolated = workspaceDir(root, '.tiktools-forge', FORGE_VERSION);
+  const isolated = workspaceDir(root, ...FORGE_OUTPUT_ROOT.split('/'));
   const target = workspaceDir(isolated, 'target');
   const childEnvironment = Object.fromEntries(Object.entries(environment).filter(([key]) =>
     !key.startsWith('FORGE_') && !key.startsWith('__FORGE_') && !ENV_OVERRIDES.has(key),

@@ -128,7 +128,7 @@ test('Windows stress reuses the ordinary plugin suite build with a bounded run',
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
   const pluginRuntime = workflow.split('\n  plugin-runtime:\n')[1].split('\n  desktop:\n')[0];
   const [normal, stress] = pluginRuntime.split('      - name: Stress the isolated timeout fixture on native Windows');
-  assert.match(normal, /if: runner\.os != 'Windows' \|\| needs\.changes\.outputs\.checkPluginTimeoutFixture != 'true'/);
+  assert.match(normal, /if: runner\.os == 'Windows' && needs\.changes\.outputs\.checkPluginTimeoutFixture != 'true'/);
   assert.match(normal, /if: runner\.os == 'Windows' && needs\.changes\.outputs\.checkPluginTimeoutFixture == 'true'\s+timeout-minutes: 7/);
   assert.match(normal, /nextest list -p tiktools-plugin-loader --locked --list-type binaries-only --message-format json/);
   assert.match(normal, /nextest run --binaries-metadata "\$binaries"/);
