@@ -14,14 +14,14 @@ FAKE_TOOLS = """#!/bin/sh
 set -eu
 case "$(basename "$0")" in
     cargo)
-        test "$*" = '+1.100.1 fetch --locked'
+        test "$*" = 'fetch --locked'
         test "$CARGO_HOME" != "$HOME/.cargo"
         mkdir -p "$CARGO_HOME/registry" "$CARGO_HOME/git"
         printf registry > "$CARGO_HOME/registry/dependency"
         printf git > "$CARGO_HOME/git/dependency"
         ;;
     node)
-        test "$*" = 'scripts/cargo-with-linker.mjs +1.100.1 build -p tiktools-cli --locked --offline'
+        test "$*" = 'scripts/cargo-with-linker.mjs build -p tiktools-cli --locked --offline'
         test "$TIKTOOLS_KACHE" = 0
         test "$CARGO_INCREMENTAL" = 0
         test "$CARGO_PROFILE_DEV_DEBUG" = 1
@@ -54,10 +54,17 @@ class ManualReplay(unittest.TestCase):
         self.commit("seed")
         self.bin = self.root / "bin"
         self.bin.mkdir()
-        for name in ("cargo", "node"):
-            stub = self.bin / name
+        self.rust_bin = self.root / "toolchain" / "bin"
+        self.rust_bin.mkdir(parents=True)
+        for stub in (self.rust_bin / "cargo", self.bin / "node"):
             stub.write_text(FAKE_TOOLS, encoding="utf-8")
             stub.chmod(0o700)
+        shim = self.bin / "cargo"
+        shim.write_text("#!/bin/sh\nexit 37\n", encoding="utf-8")
+        shim.chmod(0o700)
+        rustup = self.bin / "rustup"
+        rustup.write_text(f"#!/bin/sh\nset -eu\ntest \"$*\" = 'which --toolchain 1.100.1 cargo'\nprintf '%s\\n' '{self.rust_bin}/cargo'\n", encoding="utf-8")
+        rustup.chmod(0o700)
         self.env = os.environ | {
             "PATH": f"{self.bin}:{os.environ['PATH']}",
             "CARGO_HOME": str(self.root / "unrelated-cargo-home"),
@@ -99,7 +106,7 @@ class ManualReplay(unittest.TestCase):
         self.assertFalse((self.root / "out").exists())
 
     def test_reports_timeout_and_does_not_run_measurement_arms(self):
-        tool = self.bin / "cargo"
+        tool = self.rust_bin / "cargo"
         tool.write_text("#!/bin/sh\nsleep 2\n", encoding="utf-8")
         result = self.replay("--budget", "1", expect_success=False)
         report = json.loads(result.stdout)

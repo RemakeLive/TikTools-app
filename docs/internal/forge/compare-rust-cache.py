@@ -75,7 +75,7 @@ def source_tree(repo, revision, source, root, deadline, log, seed=None):
                 os.utime(current, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
 
 
-def seed_scenarios(repo, seed, source, state, root, deadline, report):
+def seed_scenarios(repo, seed, source, state, root, deadline, report, rust_bin):
     report["seed"] = {}
     with (root / "seed.log").open("wb") as log:
         source_tree(repo, seed, source, root, deadline, log)
@@ -83,13 +83,13 @@ def seed_scenarios(repo, seed, source, state, root, deadline, report):
         # both paths in both archives even if one is empty.
         for name in DEPENDENCIES:
             (state / name).mkdir(parents=True)
-        env = cargo_environment(state)
+        env = cargo_environment(state, rust_bin)
         report["seed"]["fetchSeconds"] = run(
-            ["cargo", f"+{TOOLCHAIN}", "fetch", "--locked"],
+            ["cargo", "fetch", "--locked"],
             cwd=source, env=env, stdout=log, output=log, deadline=deadline,
         )
         report["seed"]["coldCargoSeconds"] = run(
-            [*CARGO, f"+{TOOLCHAIN}", *SMOKE], cwd=source, env=env,
+            [*CARGO, *SMOKE], cwd=source, env=env,
             stdout=log, output=log, deadline=deadline,
         )
         for arm, paths in SCOPES.items():
@@ -102,13 +102,16 @@ def seed_scenarios(repo, seed, source, state, root, deadline, report):
         state.rename(root / "seed-state")
 
 
-def cargo_environment(state):
+def cargo_environment(state, rust_bin):
     # Keep developer Cargo/rustc overrides out of the paired samples. Cargo
     # home is created here; no credentials or local cache files are copied.
     home = state / "home"
     home.mkdir(exist_ok=True)
-    env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL") if key in os.environ}
+    env = {key: os.environ[key] for key in ("LANG", "LC_ALL") if key in os.environ}
     return env | {
+        # Some shells put a Cargo caching shim first. The pinned toolchain
+        # must precede it even when the project wrapper's kache is disabled.
+        "PATH": str(rust_bin) + os.pathsep + os.environ["PATH"],
         "HOME": str(home),
         "RUSTUP_HOME": os.environ.get("RUSTUP_HOME") or str(Path.home() / ".rustup"),
         "CARGO_HOME": str(state / "cargo"),
@@ -122,7 +125,7 @@ def cargo_environment(state):
     }
 
 
-def timed_arm(arm, source, state, root, budget, row):
+def timed_arm(arm, source, state, root, budget, row, rust_bin):
     archive = root / (arm + ".tar.zst")
     state.mkdir()
     row["archiveBytes"] = archive.stat().st_size
@@ -138,7 +141,7 @@ def timed_arm(arm, source, state, root, budget, row):
             if (state / "target").is_dir() != (arm == "full"):
                 raise ValueError(f"Unexpected target contents before building {arm}")
             row["cargoSeconds"] = run(
-                [*CARGO, f"+{TOOLCHAIN}", *SMOKE], cwd=source, env=cargo_environment(state),
+                [*CARGO, *SMOKE], cwd=source, env=cargo_environment(state, rust_bin),
                 stdout=log, output=log, deadline=deadline,
             )
             row["status"] = "passed"
@@ -161,9 +164,17 @@ def main():
         parser.error("Run this Linux Rust lane experiment on Linux")
     if not 1 <= args.budget <= MAX_SECONDS:
         parser.error(f"Budget must be 1 to {MAX_SECONDS} seconds")
-    for tool in ("git", "cargo", "rustc", "node", "tar", "zstd"):
+    for tool in ("git", "rustup", "node", "tar", "zstd"):
         if shutil.which(tool) is None:
             parser.error(f"Required executable not found: {tool}")
+    located = subprocess.run(
+        ["rustup", "which", "--toolchain", TOOLCHAIN, "cargo"],
+        capture_output=True, text=True, timeout=15,
+    )
+    cargo_path = Path(located.stdout.strip())
+    if located.returncode or not cargo_path.is_absolute() or not cargo_path.is_file():
+        parser.error(f"Install the pinned Rust {TOOLCHAIN} toolchain before running")
+    rust_bin = cargo_path.parent
     repo = args.repo.resolve()
     seed = git(repo, "rev-parse", "--verify", "--end-of-options", args.seed + "^{commit}").decode().strip()
     revision = git(repo, "rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}").decode().strip()
@@ -184,7 +195,7 @@ def main():
         "lockSha256": hashlib.sha256(lockfile).hexdigest(),
         "toolchain": TOOLCHAIN,
         "architecture": platform.machine(),
-        "command": [*CARGO, f"+{TOOLCHAIN}", *SMOKE],
+        "command": [*CARGO, *SMOKE],
         "budgetSeconds": args.budget,
         "order": order,
         "arms": {},
@@ -192,14 +203,14 @@ def main():
     status = 0
     try:
         deadline = monotonic() + args.budget
-        seed_scenarios(repo, seed, source, state, root, deadline, report)
+        seed_scenarios(repo, seed, source, state, root, deadline, report, rust_bin)
         if seed != revision:
             with (root / "revision.log").open("wb") as log:
                 source_tree(repo, revision, source, root, deadline, log, seed=seed)
         for arm in order:
             row = report["arms"][arm] = {}
             try:
-                timed_arm(arm, source, state, root, args.budget, row)
+                timed_arm(arm, source, state, root, args.budget, row, rust_bin)
             except (OSError, ValueError, subprocess.CalledProcessError) as error:
                 row["status"] = "timeout" if isinstance(error, TimeoutError) else "failed"
                 row["error"] = str(error)
