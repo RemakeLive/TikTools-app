@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "23053eca12109a6827e3483d3025ee8fba955eb548f9c04b654a30699999e918"
-translationRevision: "eac7e9eacc6aaa99bb2e11f509f9c45f26d2bf6181fa91b772934da57cb6c3c9"
+sourceRevision: "5b96cbb6439567b7310ccbf962d96910d8871c33d43307e412236cc03f558c4b"
+translationRevision: "c26d9c5eb8d898afb7c8367c787df60c8ecfde7456abcb8f39f9cd427b867873"
 order: 270
 ---
 
