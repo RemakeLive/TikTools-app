@@ -443,13 +443,23 @@ jobs:
           fi
           site_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$site_run"
           echo "Documentation deployment: $site_url"
-          printf 'Documentation deployment: %s (release attempt %s).\n' "$site_url" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
-          mkdir -p "$RUNNER_TEMP/tiktools-release-site"
-          jq -n --arg actionsRepository "$GITHUB_REPOSITORY" --arg releaseRepository "$RELEASE_REPO" \
+          recovery="bun run task release watch $GITHUB_RUN_ID --site-run $site_run"
+          echo "If the receipt is missing, recover with: $recovery"
+          if ! printf 'Documentation deployment: %s (release attempt %s).\n\nRecovery: `%s`\n' \
+            "$site_url" "$GITHUB_RUN_ATTEMPT" "$recovery" >> "$GITHUB_STEP_SUMMARY"; then
+            echo "::warning::Could not save the documentation step summary; use the dispatch log."
+          fi
+          # The exact GitHub run was accepted. Persisting its receipt is best
+          # effort and must not make the already-public release fail.
+          dir="$RUNNER_TEMP/tiktools-release-site"
+          receipt="$dir/receipt.json"
+          if ! mkdir -p "$dir" || ! jq -n --arg actionsRepository "$GITHUB_REPOSITORY" --arg releaseRepository "$RELEASE_REPO" \
             --argjson releaseRunId "$GITHUB_RUN_ID" --argjson releaseRunAttempt "$GITHUB_RUN_ATTEMPT" \
             --arg releaseTag "$RELEASE_TAG" --arg releaseSha "$GITHUB_SHA" --argjson siteRunId "$site_run" \
             '{version: 1, $actionsRepository, $releaseRepository, $releaseRunId, $releaseRunAttempt,
-              $releaseTag, $releaseSha, $siteRunId}' > "$RUNNER_TEMP/tiktools-release-site/receipt.json"
+              $releaseTag, $releaseSha, $siteRunId}' > "$receipt.tmp" || ! mv -- "$receipt.tmp" "$receipt"; then
+            echo "::warning::Could not write the documentation receipt; use the recovery command in the dispatch log."
+          fi
 
       # The release, feed and child dispatch are already committed. Failing
       # this metadata upload cannot roll them back or justify another dispatch.
@@ -466,4 +476,4 @@ jobs:
       - name: Report documentation receipt recovery instructions
         if: steps.site-receipt.outcome == 'failure'
         run: |
-          echo "::warning::The release is public. If the receipt is missing, copy the site run ID from the dispatch summary and use release watch --site-run. Do not rerun release creation."
+          echo "::warning::The release is public. If the receipt is missing, copy the complete recovery command from the dispatch summary or log. Do not rerun release creation."

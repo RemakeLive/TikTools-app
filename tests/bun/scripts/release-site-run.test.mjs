@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -104,12 +104,12 @@ test('real dispatch shell writes its own exact receipt only when GitHub returns 
       printf '%s' "$MOCK_DISPATCH"
     }
     ${script}`);
-    const run = (output) => spawnSync('bash', [runner], { encoding: 'utf8', timeout: 5_000, env: {
+    const run = (output, overrides = {}) => spawnSync('bash', [runner], { encoding: 'utf8', timeout: 5_000, env: {
       ...process.env, MOCK_DISPATCH: output, RUNNER_TEMP: directory,
       GITHUB_REPOSITORY: receipt.actionsRepository, GITHUB_SERVER_URL: 'https://github.com',
       GITHUB_RUN_ID: String(receipt.releaseRunId), GITHUB_RUN_ATTEMPT: String(receipt.releaseRunAttempt),
       GITHUB_SHA: receipt.releaseSha, RELEASE_TAG: receipt.releaseTag, RELEASE_REPO: receipt.releaseRepository,
-      GITHUB_STEP_SUMMARY: join(directory, 'summary'),
+      GITHUB_STEP_SUMMARY: join(directory, 'summary'), ...overrides,
     } });
     const file = join(directory, 'tiktools-release-site', 'receipt.json');
     for (const invalid of ['', '{}', '{"workflow_run_id":"105"}', '{"workflow_run_id":1.5}', '{"workflow_run_id":9007199254740992}']) {
@@ -121,6 +121,24 @@ test('real dispatch shell writes its own exact receipt only when GitHub returns 
     assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), receipt);
     assert.match(result.stdout, /\/actions\/runs\/105/u);
     assert.match(readFileSync(join(directory, 'summary'), 'utf8'), /\/actions\/runs\/105 \(release attempt 2\)/u);
+    const recovery = /bun run task release watch 100 --site-run 105/u;
+    assert.match(result.stdout, recovery);
+    assert.match(readFileSync(join(directory, 'summary'), 'utf8'), recovery);
+    // A stale/invalid temp path or an unavailable summary must not turn a
+    // successful dispatch into a failed release or lose the exact command.
+    const blockedDir = join(directory, 'no-receipt');
+    mkdirSync(blockedDir);
+    writeFileSync(join(blockedDir, 'tiktools-release-site'), 'not a directory');
+    const blockedOutput = join(directory, 'no-receipt-output');
+    mkdirSync(join(blockedOutput, 'tiktools-release-site', 'receipt.json.tmp'), { recursive: true });
+    for (const temp of [blockedDir, blockedOutput]) {
+      const recovered = run('{"workflow_run_id":105}', { RUNNER_TEMP: temp, GITHUB_STEP_SUMMARY: directory });
+      assert.equal(recovered.status, 0, recovered.stderr);
+      assert.match(recovered.stdout, recovery);
+      assert.match(recovered.stdout, /Could not save the documentation step summary/u);
+      assert.match(recovered.stdout, /Could not write the documentation receipt/u);
+      assert.throws(() => readFileSync(join(temp, 'tiktools-release-site', 'receipt.json')));
+    }
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
