@@ -76,6 +76,10 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
 
+      - name: Verify release dispatch and publication tracking
+        timeout-minutes: 1
+        run: node --test tests/bun/scripts/release-site-run.test.mjs
+
       - name: Audit upstream owner URLs
         run: bun scripts/audit-upstream-urls.ts
 
