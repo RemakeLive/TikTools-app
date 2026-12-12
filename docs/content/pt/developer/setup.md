@@ -30,7 +30,7 @@ cargo fetch --locked
 bun run start
 ```
 
-Para desenvolvimento de desktop no Ubuntu 24.04, o conjunto de dependências da CI inclui `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` e `pkg-config`. O empacotamento AppImage também precisa dos metadados de desenvolvimento do GStreamer, dos plugins base/good/libav e de seu scanner. O `mold` opcional acelera a vinculação no Linux. Android/Termux usa ferramentas Android nativas em vez dessas bibliotecas de desktop.
+Para desenvolvimento de desktop no Ubuntu 24.04, o conjunto de dependências da CI inclui `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` e `pkg-config`. O empacotamento AppImage também precisa dos metadados de desenvolvimento do GStreamer, dos plugins base/good/libav e de seu scanner. O Linux usa o vinculador padrão do alvo Rust, salvo configuração explícita. No GNU/Linux x86-64, a versão fixada do Rust usa o `rust-lld` incluído. Android/Termux usa ferramentas Android nativas em vez dessas bibliotecas de desktop.
 
 ## Instale dependências {#install-dependencies}
 

@@ -30,7 +30,7 @@ cargo fetch --locked
 bun run start
 ```
 
-Para desarrollar el escritorio en Ubuntu 24.04, CI instala `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` y `pkg-config`. Empaquetar AppImage también requiere los metadatos de desarrollo de GStreamer, sus plugins base/good/libav y el scanner. `mold` acelera opcionalmente el enlazado Linux. Android/Termux utiliza un toolchain Android nativo, no esas bibliotecas de escritorio.
+Para desarrollar el escritorio en Ubuntu 24.04, CI instala `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` y `pkg-config`. Empaquetar AppImage también requiere los metadatos de desarrollo de GStreamer, sus plugins base/good/libav y el scanner. Linux usa el enlazador predeterminado del objetivo de Rust, salvo que configures otro. En GNU/Linux x86-64, la versión fijada de Rust usa el `rust-lld` que incluye. Android/Termux utiliza un toolchain Android nativo, no esas bibliotecas de escritorio.
 
 ## Instalar dependencias {#install-dependencies}
 

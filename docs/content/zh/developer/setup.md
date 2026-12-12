@@ -30,7 +30,7 @@ cargo fetch --locked
 bun run start
 ```
 
-Ubuntu 24.04 桌面开发的 CI 依赖包含 `libasound2-dev`、`libappindicator3-dev`、`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`libxdo-dev` 和 `pkg-config`。AppImage 打包还需要 GStreamer 开发元数据、base/good/libav 插件及其扫描器。可选的 `mold` 可加速 Linux 链接。Android/Termux 使用原生 Android 工具链，不使用这些桌面库。
+Ubuntu 24.04 桌面开发的 CI 依赖包含 `libasound2-dev`、`libappindicator3-dev`、`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`libxdo-dev` 和 `pkg-config`。AppImage 打包还需要 GStreamer 开发元数据、base/good/libav 插件及其扫描器。除非另行配置，Linux 使用 Rust 目标的默认链接器。在 x86-64 GNU/Linux 上，固定版本的 Rust 工具链使用其自带的 `rust-lld`。Android/Termux 使用原生 Android 工具链，不使用这些桌面库。
 
 ## 安装依赖 {#install-dependencies}
 

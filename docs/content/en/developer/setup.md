@@ -30,7 +30,7 @@ cargo fetch --locked
 bun run start
 ```
 
-For Ubuntu 24.04 desktop development, the CI dependency set includes `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` and `pkg-config`. AppImage packaging also needs GStreamer's development metadata, base/good/libav plugins and its scanner. Optional `mold` accelerates Linux linking. Android/Termux uses a native Android toolchain rather than these desktop libraries.
+For Ubuntu 24.04 desktop development, the CI dependency set includes `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` and `pkg-config`. AppImage packaging also needs GStreamer's development metadata, base/good/libav plugins and its scanner. Linux uses the Rust target’s default linker unless you configure an override. On x86-64 GNU/Linux the pinned Rust toolchain uses its bundled `rust-lld`. Android/Termux uses a native Android toolchain rather than these desktop libraries.
 
 ## Install dependencies {#install-dependencies}
 

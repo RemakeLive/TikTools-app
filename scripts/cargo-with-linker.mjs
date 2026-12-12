@@ -8,10 +8,6 @@ const WINDOWS_LINKER_ENVIRONMENTS = [
   'CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER',
   'CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_LINKER',
 ];
-const LINUX_LINKER_ENVIRONMENT_PATTERN = /^CARGO_TARGET_.*_LINUX_.*_LINKER$/;
-const RUSTFLAGS_SEPARATOR = '\u001f';
-const MOLD_RUSTFLAG = '-C link-arg=-fuse-ld=mold';
-const ENCODED_MOLD_RUSTFLAGS = `-C${RUSTFLAGS_SEPARATOR}link-arg=-fuse-ld=mold`;
 const KACHE_ENVIRONMENT = 'TIKTOOLS_KACHE';
 const QUIET_ENVIRONMENT = 'TIKTOOLS_CARGO_WRAPPER_QUIET';
 const RUSTC_WRAPPER_ENVIRONMENT = 'RUSTC_WRAPPER';
@@ -20,7 +16,7 @@ const ENABLED_KACHE_VALUES = new Set(['1', 'true', 'yes']);
 const DISABLED_KACHE_VALUES = new Set(['0', 'false', 'no']);
 
 /** Dev startup stages many plugins in a row; launcher sets the quiet flag so
- *  the same "using kache/mold" notice is not printed once per plugin. Errors
+ *  the same toolchain notice is not printed once per plugin. Errors
  *  and warnings are unaffected. */
 export function shouldLogCargoToolchain(environment = process.env) {
   const requested = environment[QUIET_ENVIRONMENT];
@@ -64,36 +60,6 @@ function resolveKacheWrapper({ environment, cargoEnvironment, hasCommand, platfo
   return 'enabled';
 }
 
-function configuredLinuxLinkers(environment) {
-  return Object.keys(environment).filter((name) => LINUX_LINKER_ENVIRONMENT_PATTERN.test(name));
-}
-
-function hasExplicitRustLinker(environment) {
-  const rustFlags = [
-    environment.RUSTFLAGS ?? '',
-    environment.CARGO_ENCODED_RUSTFLAGS?.replaceAll(RUSTFLAGS_SEPARATOR, ' ') ?? '',
-  ].join(' ');
-
-  return rustFlags.includes('-fuse-ld=') || rustFlags.includes('linker=');
-}
-
-function addMoldRustFlag(environment) {
-  if (Object.prototype.hasOwnProperty.call(environment, 'CARGO_ENCODED_RUSTFLAGS')) {
-    const currentFlags = environment.CARGO_ENCODED_RUSTFLAGS ?? '';
-    if (!currentFlags.includes('link-arg=-fuse-ld=mold')) {
-      environment.CARGO_ENCODED_RUSTFLAGS = currentFlags
-        ? `${currentFlags}${RUSTFLAGS_SEPARATOR}${ENCODED_MOLD_RUSTFLAGS}`
-        : ENCODED_MOLD_RUSTFLAGS;
-    }
-    return;
-  }
-
-  const currentFlags = environment.RUSTFLAGS?.trim() ?? '';
-  if (!currentFlags.includes('-fuse-ld=mold')) {
-    environment.RUSTFLAGS = currentFlags ? `${currentFlags} ${MOLD_RUSTFLAG}` : MOLD_RUSTFLAG;
-  }
-}
-
 export function resolveCargoEnvironment({
   environment = process.env,
   platform = process.platform,
@@ -101,20 +67,7 @@ export function resolveCargoEnvironment({
 } = {}) {
   const cargoEnvironment = { ...environment };
   const kache = resolveKacheWrapper({ environment, cargoEnvironment, hasCommand, platform });
-  if (platform === 'linux') {
-    const configuredTargets = configuredLinuxLinkers(environment);
-    if (configuredTargets.length > 0 || hasExplicitRustLinker(environment)) {
-      return { environment: cargoEnvironment, linker: 'unchanged', configuredTargets, kache };
-    }
-
-    if (!hasCommand('mold', platform, cargoEnvironment)) {
-      return { environment: cargoEnvironment, linker: 'default', configuredTargets, kache };
-    }
-
-    addMoldRustFlag(cargoEnvironment);
-    return { environment: cargoEnvironment, linker: 'mold', configuredTargets, kache };
-  }
-
+  // Defer to the target toolchain and any caller-provided Cargo configuration.
   if (platform !== 'win32') {
     return { environment: cargoEnvironment, linker: 'unchanged', configuredTargets: [], kache };
   }
@@ -361,12 +314,6 @@ async function main() {
       console.error(`[cargo-with-linker] preserving user linker configuration${preserved}`);
     } else {
       console.error('[cargo-with-linker] lld-link unavailable; using default MSVC linker');
-    }
-  } else if (logToolchain && process.platform === 'linux') {
-    if (resolved.linker === 'mold') {
-      console.error('[cargo-with-linker] using mold');
-    } else if (resolved.linker === 'default') {
-      console.error('[cargo-with-linker] mold unavailable; using default Linux linker');
     }
   }
 

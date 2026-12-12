@@ -30,7 +30,7 @@ cargo fetch --locked
 bun run start
 ```
 
-Ubuntu 24.04 の CI 依存関係には `libasound2-dev`、`libappindicator3-dev`、`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`libxdo-dev`、`pkg-config` があります。AppImage 作成には GStreamer の開発情報、base/good/libav プラグイン、scanner も必要です。任意の `mold` は Linux リンクを高速化します。Android/Termux はこれらの代わりにネイティブ Android ツールチェーンを使います。
+Ubuntu 24.04 の CI 依存関係には `libasound2-dev`、`libappindicator3-dev`、`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`libxdo-dev`、`pkg-config` があります。AppImage 作成には GStreamer の開発情報、base/good/libav プラグイン、scanner も必要です。Linux では上書き設定がない限り、Rust ターゲット既定のリンカーを使います。x86-64 GNU/Linux では、固定した Rust ツールチェーンに同梱の `rust-lld` が使われます。Android/Termux はこれらの代わりにネイティブ Android ツールチェーンを使います。
 
 ## 依存関係をインストールする {#install-dependencies}
 

@@ -30,7 +30,7 @@ cargo fetch --locked
 bun run start
 ```
 
-Pour développer le bureau sous Ubuntu 24.04, les dépendances CI incluent `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` et `pkg-config`. L’empaquetage AppImage nécessite aussi les métadonnées de développement GStreamer, ses plugins base/good/libav et son scanner. L’outil facultatif `mold` accélère l’édition de liens Linux. Android/Termux utilise une chaîne d’outils Android native plutôt que ces bibliothèques de bureau.
+Pour développer le bureau sous Ubuntu 24.04, les dépendances CI incluent `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` et `pkg-config`. L’empaquetage AppImage nécessite aussi les métadonnées de développement GStreamer, ses plugins base/good/libav et son scanner. Linux utilise l’éditeur de liens par défaut de la cible Rust, sauf configuration contraire. Sous GNU/Linux x86-64, la chaîne Rust épinglée utilise le `rust-lld` qu’elle fournit. Android/Termux utilise une chaîne d’outils Android native plutôt que ces bibliothèques de bureau.
 
 ## Installer les dépendances {#install-dependencies}
 

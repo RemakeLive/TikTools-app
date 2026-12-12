@@ -58,7 +58,7 @@ test('output and compiler cannot be silently replaced by environment settings', 
       FORGE_CARGO: '/custom/cargo',
       FORGE_STORE_S3_BUCKET: 'remote',
       __FORGE_NO_STORE: '0',
-      RUSTFLAGS: '-C link-arg=-fuse-ld=mold',
+      RUSTFLAGS: '-C link-arg=-fuse-ld=lld',
       CARGO_NET_OFFLINE: 'true',
     },
   });
@@ -69,7 +69,7 @@ test('output and compiler cannot be silently replaced by environment settings', 
   assert.equal(resolved.environment.RUSTUP_TOOLCHAIN, '1.100.1');
   assert.equal(resolved.environment.RUSTC_WRAPPER, '');
   assert.equal(resolved.environment.FORGE_NO_LLVM_FALLBACK, '1');
-  assert.equal(resolved.environment.RUSTFLAGS, '-C link-arg=-fuse-ld=mold');
+  assert.equal(resolved.environment.RUSTFLAGS, '-C link-arg=-fuse-ld=lld');
   assert.equal(resolved.environment.CARGO_NET_OFFLINE, 'true');
   assert.equal(resolved.environment.RUSTC, undefined);
   assert.equal(resolved.environment.FORGE_CARGO, undefined);

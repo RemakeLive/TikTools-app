@@ -155,7 +155,6 @@ jobs:
             libxdo-dev \
             libxkbcommon-x11-0 libxkbcommon-x11-dev \
             xvfb xauth dbus-x11 \
-            mold \
             build-essential cmake clang python3 \
             file patchelf zsync squashfs-tools desktop-file-utils \
             pkg-config
