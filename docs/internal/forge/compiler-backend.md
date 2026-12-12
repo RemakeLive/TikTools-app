@@ -43,7 +43,12 @@ bun scripts/task.ts rust-forge nextest run --locked -p tiktools-aggregation
 The adapter invokes Nextest directly and gives it a private Cargo shim that
 sends its actual test compilation through strict Forge. Calling
 `forge nextest run` directly would instead pass through to ordinary Cargo and
-can yield a green LLVM result. Doctests can be selected separately with
+can yield a green LLVM result. Upstream intentionally forwards external Cargo
+commands, including Nextest, unchanged
+([Forge CLI source](https://github.com/0xtlt/forge/blob/v0.2.0/crates/forge-tool/src/front.rs),
+[upstream #1267](https://github.com/0xtlt/forge/pull/1267)).
+Use the adapter rather than interpreting a passing passthrough as Forge coverage.
+Doctests can be selected separately with
 `rust-forge test --doc`. Build-only flags and test filters keep their usual
 meaning; a filtered run does not prove unselected tests ran.
 
@@ -69,7 +74,16 @@ Forge mode starts one job with `timeout-minutes: 10`, including provisioning;
 it never builds or deploys the site, substitutes for regular merge checks, or
 starts additional automatic checks. Combining it with publishing is an error.
 The regular site mode remains the default, including for release dispatches.
-The hosted Forge case has not been run yet.
+The [hosted aggregation run](https://github.com/RemakeLive/TikTools-app/actions/runs/49009227871)
+passed 16 tests in 1m18s of command time with both site jobs skipped.
+
+The existing CI workflow also runs an optional, ten-minute Linux aggregation
+job on pull requests that touch the aggregation crate, its tests, the Cargo
+workspace lock/manifest, or the Forge CI wiring. Docs-only and unrelated
+changes, push events and reusable release calls do not run it. Manual
+diagnostics remain available. Failures are visible and are not included in
+the required `CI checks` aggregate; the existing LLVM, MSRV and native
+Windows coverage remains unchanged.
 
 ## Evidence and promotion gates
 

@@ -49,13 +49,14 @@ jobs:
       msrv: ${{ steps.scope.outputs.msrv }}
       desktop: ${{ steps.scope.outputs.desktop }}
       pluginRuntime: ${{ steps.scope.outputs.pluginRuntime }}
+      forgePilot: ${{ steps.scope.outputs.forgePilot }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
       - name: Check conservative change selection
-        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs
+        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs tests/bun/scripts/forge-auto.test.mjs
       - name: Select validation domains
         id: scope
         env:
@@ -476,6 +477,38 @@ jobs:
         run: |
           node scripts/cargo-with-linker.mjs build --release --locked -p tiktools-cli --features tiktools-cli/local-web -p tiktools-desktop
           node scripts/check-windows-pe.ts target/release/tiktools-desktop.exe
+
+  forge-pilot:
+    name: Forge aggregation (experimental)
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.forgePilot == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Provision pinned Forge and Rust
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          artifact=forge-v0.2.0-x86_64-unknown-linux-gnu.tar.gz
+          directory=$(mktemp -d "$RUNNER_TEMP/tiktools-forge.XXXXXXXX")
+          curl --fail --silent --show-error --location --max-time 120 \
+            "https://github.com/0xtlt/forge/releases/download/v0.2.0/$artifact" -o "$directory/$artifact"
+          cd "$directory"
+          echo "d7393143ce863f1f8987c6c6735146918d42846a2f5b22df7fa3643b02dabcd1  $artifact" | sha256sum --check
+          tar -xzf "$artifact" ./bin/forge ./backend/librustc_codegen_forge.so
+          echo "TIKTOOLS_FORGE_DIST=$directory" >> "$GITHUB_ENV"
+      - name: Test aggregation with strict Forge codegen
+        run: time node scripts/cargo-with-linker.mjs --forge test --locked -p tiktools-aggregation
+      - name: Summarize the experimental result
+        if: always()
+        env:
+          FORGE_JOB_STATUS: ${{ job.status }}
+        run: |
+          printf 'Forge v0.2.0 / Rust 1.100.1 / Linux x86-64 / aggregation: **%s**.\nThis is not a required LLVM validation result.\n' \
+            "$FORGE_JOB_STATUS" >> "$GITHUB_STEP_SUMMARY"
 
   result:
     name: CI checks
