@@ -441,18 +441,29 @@ jobs:
             echo "::error::GitHub did not return an exact documentation run ID. Check the dispatch manually; do not retry it blindly."
             exit 1
           fi
+          site_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$site_run"
+          echo "Documentation deployment: $site_url"
+          printf 'Documentation deployment: %s (release attempt %s).\n' "$site_url" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
           mkdir -p "$RUNNER_TEMP/tiktools-release-site"
           jq -n --arg actionsRepository "$GITHUB_REPOSITORY" --arg releaseRepository "$RELEASE_REPO" \
             --argjson releaseRunId "$GITHUB_RUN_ID" --argjson releaseRunAttempt "$GITHUB_RUN_ATTEMPT" \
             --arg releaseTag "$RELEASE_TAG" --arg releaseSha "$GITHUB_SHA" --argjson siteRunId "$site_run" \
             '{version: 1, $actionsRepository, $releaseRepository, $releaseRunId, $releaseRunAttempt,
               $releaseTag, $releaseSha, $siteRunId}' > "$RUNNER_TEMP/tiktools-release-site/receipt.json"
-          echo "Documentation deployment: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$site_run"
 
+      # The release, feed and child dispatch are already committed. Failing
+      # this metadata upload cannot roll them back or justify another dispatch.
       - name: Record documentation dispatch receipt for this release attempt
+        id: site-receipt
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-site-dispatch-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/tiktools-release-site/receipt.json
           if-no-files-found: error
           retention-days: 7
+
+      - name: Report documentation receipt recovery instructions
+        if: steps.site-receipt.outcome == 'failure'
+        run: |
+          echo "::warning::The release is public. If the receipt is missing, copy the site run ID from the dispatch summary and use release watch --site-run. Do not rerun release creation."

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import {
   matchesWorkflowRun, releaseSiteReceiptName, sitePublicationVerified, siteRunFromReceipt,
@@ -74,12 +75,20 @@ test('a green build, a Forge experiment and a skipped manifest never prove publi
   }
 });
 
-test('real dispatch shell writes its own exact receipt only when GitHub returns a safe ID', () => {
+const fixtureRequired = process.env.TIKTOOLS_REQUIRE_RELEASE_FIXTURES === '1';
+const hasTools = (...commands) => process.platform !== 'win32' && commands.every((command) =>
+  spawnSync(command, ['--version'], { stdio: 'ignore', timeout: 2_000 }).status === 0);
+const maybeSkip = (...commands) => !fixtureRequired && !hasTools(...commands);
+
+test('real dispatch shell writes its own exact receipt only when GitHub returns a safe ID', {
+  skip: maybeSkip('bash', 'jq'),
+}, () => {
   const release = source('.github/workflows/release.yml');
   const script = release.split('      - name: Dispatch documentation deploy\n')[1]
     ?.split('        run: |\n')[1]?.split('\n      - name: ')[0];
   assert.ok(script);
   assert.match(release, /name: release-site-dispatch-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/u);
+  assert.match(release, /id: site-receipt\s+continue-on-error: true/u);
   assert.match(release, /path: \$\{\{ runner\.temp \}\}\/tiktools-release-site\/receipt\.json/u);
   const directory = mkdtempSync(join(tmpdir(), 'tiktools-release-dispatch-test-'));
   const runner = join(directory, 'runner.sh');
@@ -100,6 +109,7 @@ test('real dispatch shell writes its own exact receipt only when GitHub returns 
       GITHUB_REPOSITORY: receipt.actionsRepository, GITHUB_SERVER_URL: 'https://github.com',
       GITHUB_RUN_ID: String(receipt.releaseRunId), GITHUB_RUN_ATTEMPT: String(receipt.releaseRunAttempt),
       GITHUB_SHA: receipt.releaseSha, RELEASE_TAG: receipt.releaseTag, RELEASE_REPO: receipt.releaseRepository,
+      GITHUB_STEP_SUMMARY: join(directory, 'summary'),
     } });
     const file = join(directory, 'tiktools-release-site', 'receipt.json');
     for (const invalid of ['', '{}', '{"workflow_run_id":"105"}', '{"workflow_run_id":1.5}', '{"workflow_run_id":9007199254740992}']) {
@@ -110,6 +120,7 @@ test('real dispatch shell writes its own exact receipt only when GitHub returns 
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), receipt);
     assert.match(result.stdout, /\/actions\/runs\/105/u);
+    assert.match(readFileSync(join(directory, 'summary'), 'utf8'), /\/actions\/runs\/105 \(release attempt 2\)/u);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -132,12 +143,14 @@ test('release watch uses receipt ownership and exact child attempt rather than l
   assert.doesNotMatch(watcher, /'--workflow', 'site\.yml'/u);
 });
 
-test('release watch reads only the linked child and refuses historical or build-only success', () => {
+test('release watch uses exact links and separates recovery from verified attribution', {
+  skip: maybeSkip('bun'),
+}, () => {
   const directory = mkdtempSync(join(tmpdir(), 'tiktools-release-watch-test-'));
   const gh = join(directory, 'gh');
   const transcript = join(directory, 'gh-calls');
   const preload = join(directory, 'feed.mjs');
-  const watcher = new URL('../../../scripts/release-watch.ts', import.meta.url).pathname;
+  const watcher = fileURLToPath(new URL('../../../scripts/release-watch.ts', import.meta.url));
   try {
     writeFileSync(preload, `
       globalThis.fetch = async (url) => {
@@ -167,7 +180,7 @@ test('release watch reads only the linked child and refuses historical or build-
         case 'api ' + root + '100': format(run(100, 'release', 'push', 'v4.7.1', 2)); break;
         case 'api ' + root + '100/attempts/2/jobs?per_page=100': format(jobs); break;
         case 'api ' + root + '100/artifacts?per_page=2&name=' + name: {
-          const artifacts = MOCK_MODE === 'legacy' ? [] : [{ name, expired: MOCK_MODE === 'expired' }];
+          const artifacts = ['legacy', 'recover'].includes(MOCK_MODE) ? [] : [{ name, expired: MOCK_MODE === 'expired' }];
           format({ total_count: artifacts.length, artifacts });
           break;
         }
@@ -189,19 +202,21 @@ test('release watch reads only the linked child and refuses historical or build-
       }
     `, { mode: 0o700 });
 
-    for (const mode of ['successful', 'legacy', 'expired', 'stale', 'wrong-ref', 'skipped']) {
+    for (const mode of ['successful', 'legacy', 'expired', 'stale', 'wrong-ref', 'skipped', 'recover', 'mismatch']) {
       writeFileSync(transcript, '');
-      const result = spawnSync('bun', ['--preload', preload, watcher, '100'], { encoding: 'utf8', timeout: 8_000, env: {
+      const recovery = mode === 'recover' ? ['--site-run', '105'] : mode === 'mismatch' ? ['--site-run', '106'] : [];
+      const result = spawnSync('bun', ['--preload', preload, watcher, '100', ...recovery], { encoding: 'utf8', timeout: 8_000, env: {
         ...process.env, PATH: `${directory}:${process.env.PATH}`,
         TIKTOOLS_ACTIONS_REMOTE: 'fork', TIKTOOLS_RELEASE_REMOTE: 'origin',
         TIKTOOLS_FORK_REPO: identity.actionsRepository, TIKTOOLS_ORIGIN_REPO: identity.releaseRepository,
         MOCK_MODE: mode, MOCK_CALLS: transcript, MOCK_RECEIPT: JSON.stringify(receipt), MOCK_PUBLISH: JSON.stringify(publish),
       } });
       const calls = readFileSync(transcript, 'utf8');
-      assert.equal(result.status, mode === 'successful' ? 0 : 1, `${mode}: ${result.stderr}`);
+      assert.equal(result.status, ['successful', 'recover'].includes(mode) ? 0 : 1, `${mode}: ${result.stderr}`);
       assert.equal(result.stdout.includes('fully published'), mode === 'successful', mode);
-      assert.equal(calls.includes('/actions/runs/105'), !['legacy', 'expired', 'stale'].includes(mode), mode);
-      assert.equal(calls.includes('/actions/runs/105/attempts/4/jobs'), ['successful', 'skipped'].includes(mode), mode);
+      assert.equal(calls.includes('/actions/runs/105'), !['legacy', 'expired', 'stale', 'mismatch'].includes(mode), mode);
+      assert.equal(calls.includes('/actions/runs/105/attempts/4/jobs'), ['successful', 'skipped', 'recover'].includes(mode), mode);
+      assert.equal(result.stdout.includes('original dispatch unverified'), mode === 'recover');
       assert.doesNotMatch(calls, /run","list|\/actions\/workflows\/site/u);
     }
   } finally {

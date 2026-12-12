@@ -2,7 +2,7 @@
  * Follow a release pipeline end to end with visible phases and timeouts,
  * so a release never needs the GitHub web UI to know what is happening.
  *
- *   bun scripts/task.ts release watch [run-id]
+ *   bun scripts/task.ts release watch [run-id] [--site-run exact-site-run-id]
  *
  * Without arguments it attaches to the newest release workflow run. It then
  * reports job-level transitions as they happen, waits for the live update
@@ -176,8 +176,16 @@ async function main(): Promise<void> {
   const refIndex = cliArgs.indexOf('--ref');
   const expectedRef = refIndex >= 0 ? cliArgs[refIndex + 1] : undefined;
   if (refIndex >= 0 && (!expectedRef || expectedRef.startsWith('-'))) throw new Error('--ref requires a tag name');
-  const optionValues = new Set(refIndex >= 0 ? [refIndex + 1] : []);
+  const siteIndex = cliArgs.indexOf('--site-run');
+  const explicitSiteRun = siteIndex >= 0 ? cliArgs[siteIndex + 1] : undefined;
+  if (siteIndex >= 0 && !/^[1-9][0-9]*$/u.test(explicitSiteRun ?? '')) {
+    throw new Error('--site-run requires the exact numeric site run ID from the release dispatch');
+  }
+  const optionValues = new Set([refIndex, siteIndex].filter((index) => index >= 0).map((index) => index + 1));
   let runId = cliArgs.find((arg, index) => !arg.startsWith('-') && !optionValues.has(index));
+  if (explicitSiteRun && !runId && !expectedRef) {
+    throw new Error('--site-run requires a specific release run ID or --ref');
+  }
   if (!runId && expectedRef) {
     // Wait briefly for this tag to enter Actions; never attach to a different tag.
     const deadline = Date.now() + 120_000;
@@ -220,14 +228,30 @@ async function main(): Promise<void> {
     await Bun.sleep(Math.min(20_000, Math.max(1, feedDeadline - Date.now())));
   }
 
-  const siteRun = await readSiteReceipt(releaseRun, actionsRepo, releaseRepo);
+  let siteRun: string;
+  let verifiedLink = true;
+  try {
+    siteRun = await readSiteReceipt(releaseRun, actionsRepo, releaseRepo);
+  } catch (error) {
+    if (!explicitSiteRun) throw error;
+    siteRun = explicitSiteRun;
+    verifiedLink = false;
+    console.log('  Using an operator-supplied site run; the original dispatch link cannot be verified.');
+  }
+  if (explicitSiteRun && explicitSiteRun !== siteRun) {
+    throw new Error('--site-run does not match the recorded documentation dispatch');
+  }
   const { jobs } = await watchRun(siteRun, actionsRepo, 'site', 'documentation deploy', 20);
   if (!sitePublicationVerified(jobs)) {
     throw new Error(`documentation unverified: site run ${siteRun} did not publish and verify the exact live manifest`);
   }
   console.log('  ✓ documentation deploy verified the live manifest');
 
-  console.log(`\nrelease ${meta.head_branch} fully published: assets live, feed serving, docs deployed (${sinceStart()} total)`);
+  if (verifiedLink) {
+    console.log(`\nrelease ${meta.head_branch} fully published: assets live, feed serving, docs deployed (${sinceStart()} total)`);
+  } else {
+    console.log(`\nrelease ${meta.head_branch}: assets and feed verified; site run ${siteRun} verified separately (original dispatch unverified)`);
+  }
 }
 
 await main().catch((error: unknown) => fail(error instanceof Error ? error.message : String(error)));
