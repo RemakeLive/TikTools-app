@@ -143,7 +143,11 @@ and a wrong server name. It does not launch the desktop or alter system trust.
 Use `--graphs-only` for just the fast graph check, or `--check-apps` to also
 type-check both app binary targets in each configuration on the current host.
 The latter needs the normal desktop build dependencies and does not establish
-native GUI acceptance. No extra hosted workflows are required.
+native GUI acceptance. For a single opt-in binary check below the ten-minute
+diagnostic budget, run `node scripts/verify-tls-providers.mjs --check-app cli ring`
+(or choose `desktop` and `default`). It checks only that graph and binary;
+run the default command separately for both HTTPS fixtures. No extra hosted
+workflows are required.
 
 ## Test text conventions
 
