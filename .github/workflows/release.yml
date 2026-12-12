@@ -302,7 +302,7 @@ jobs:
     permissions:
       contents: write
       pages: write
-      # actions:write lets the final step dispatch the documentation deploy;
+      # actions:write lets this job dispatch the documentation deploy;
       # it uses this repository's own token, not the release PAT, so the fork
       # setup needs no extra cross-account scope.
       actions: write
@@ -427,4 +427,32 @@ jobs:
       - name: Dispatch documentation deploy
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run site.yml --ref remake -f publish=true
+        run: |
+          set -euo pipefail
+          details="$(gh api --method POST \
+            -H 'Accept: application/vnd.github+json' \
+            -H 'X-GitHub-Api-Version: 2026-03-10' \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/dispatches" \
+            -F ref=remake -F 'inputs[publish]=true' -F return_run_details=true)"
+          if ! site_run="$(jq -er '
+            .workflow_run_id
+            | select(type == "number" and . > 0 and . <= 9007199254740991 and . == floor)
+          ' <<< "$details")" || [ -z "$site_run" ]; then
+            echo "::error::GitHub did not return an exact documentation run ID. Check the dispatch manually; do not retry it blindly."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/tiktools-release-site"
+          jq -n --arg actionsRepository "$GITHUB_REPOSITORY" --arg releaseRepository "$RELEASE_REPO" \
+            --argjson releaseRunId "$GITHUB_RUN_ID" --argjson releaseRunAttempt "$GITHUB_RUN_ATTEMPT" \
+            --arg releaseTag "$RELEASE_TAG" --arg releaseSha "$GITHUB_SHA" --argjson siteRunId "$site_run" \
+            '{version: 1, $actionsRepository, $releaseRepository, $releaseRunId, $releaseRunAttempt,
+              $releaseTag, $releaseSha, $siteRunId}' > "$RUNNER_TEMP/tiktools-release-site/receipt.json"
+          echo "Documentation deployment: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$site_run"
+
+      - name: Record documentation dispatch receipt for this release attempt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-site-dispatch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tiktools-release-site/receipt.json
+          if-no-files-found: error
+          retention-days: 7

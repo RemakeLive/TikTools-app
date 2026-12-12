@@ -6,13 +6,16 @@
  *
  * Without arguments it attaches to the newest release workflow run. It then
  * reports job-level transitions as they happen, waits for the live update
- * feed, follows the auto-dispatched documentation deploy, and extracts the
+ * feed, follows the documentation deploy recorded by that release attempt,
+ * and extracts the
  * failing step's error lines itself when anything goes red. Ctrl+C is always
  * safe: the pipeline lives in CI, this only detaches the terminal.
  */
-import { resolve } from 'node:path';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { parseGitHubRepository } from './lib/git-tools.ts';
-import { latestSiteRun } from './lib/release-site-run.mjs';
+import { matchesWorkflowRun, releaseSiteReceiptName, sitePublicationVerified, siteRunFromReceipt } from './lib/release-site-run.mjs';
 
 const repositoryRoot = resolve(import.meta.dir, '..');
 
@@ -21,12 +24,18 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-async function gh(args: string[]): Promise<string> {
-  const process = Bun.spawn(['gh', ...args], { cwd: repositoryRoot, stdout: 'pipe', stderr: 'pipe' });
-  const code = await process.exited;
-  const out = await new Response(process.stdout).text();
-  if (code !== 0) fail(`gh ${args.join(' ')}: ${(await new Response(process.stderr).text()).slice(-400)}`);
+async function gh(args: string[], budgetMs = 30_000): Promise<string> {
+  const child = Bun.spawn(['gh', ...args], { cwd: repositoryRoot, stdout: 'pipe', stderr: 'pipe', timeout: budgetMs });
+  // Read pipes concurrently so neither gh nor the watcher can deadlock on a full pipe.
+  const [code, out, err] = await Promise.all([
+    child.exited, new Response(child.stdout).text(), new Response(child.stderr).text(),
+  ]);
+  if (code !== 0) throw new Error(`gh ${args.join(' ')}: ${err.trim().slice(-400) || `exit ${code}`}`);
   return out.trim();
+}
+
+async function api<T>(endpoint: string, query: string, budgetMs?: number): Promise<T> {
+  return JSON.parse(await gh(['api', endpoint, '--jq', query], budgetMs)) as T;
 }
 
 function remoteRepo(remote: string): string {
@@ -44,7 +53,17 @@ async function repoOf(remote: string): Promise<string> {
   return parseGitHubRepository(url) ?? fail(`cannot parse owner/repo from ${remote} url`);
 }
 
-interface Job { name: string; status: string; conclusion: string | null; started_at: string | null; steps: Array<{ name: string; conclusion: string | null; status: string }> }
+interface Job { name: string; status: string; conclusion: string | null; steps: Array<{ name: string; conclusion: string | null; status: string }> }
+interface Run {
+  id: number;
+  path: string;
+  event: string;
+  head_branch: string;
+  head_sha: string;
+  run_attempt: number;
+  status: string;
+  conclusion: string | null;
+}
 
 function elapsed(since: number): string {
   const seconds = Math.max(0, Math.round((Date.now() - since) / 1000));
@@ -56,46 +75,87 @@ function sinceStart(): string {
 
 async function extractFailure(runId: string, repo: string): Promise<void> {
   console.error('\n--- failing step error lines ---');
-  const process = Bun.spawn(['gh', 'run', 'view', runId, '-R', repo, '--log-failed'], { cwd: repositoryRoot, stdout: 'pipe', stderr: 'pipe' });
-  const log = await new Response(process.stdout).text();
+  const child = Bun.spawn(['gh', 'run', 'view', runId, '-R', repo, '--log-failed'], { cwd: repositoryRoot, stdout: 'pipe', stderr: 'ignore', timeout: 20_000 });
+  const [log] = await Promise.all([new Response(child.stdout).text(), child.exited]);
   const lines = log.split('\n').filter((line) => /error|failed|✗|✘/i.test(line) && !/0 (errors|failed)/.test(line)).map((line) => line.replace(/^.*Z /, '').trim()).filter(Boolean);
   for (const line of lines.slice(-12)) console.error(`  ${line.slice(0, 180)}`);
   if (!lines.length) console.error('  (no error lines extracted)');
   console.error(`--- full log: gh run view ${runId} -R ${repo} --log-failed ---`);
 }
 
-async function watchRun(runId: string, repo: string, label: string, timeoutMinutes: number): Promise<void> {
+async function readRun(runId: string, repo: string, budgetMs?: number): Promise<Run> {
+  return api(`repos/${repo}/actions/runs/${runId}`,
+    '{id, path, event, head_branch, head_sha, run_attempt, status, conclusion}', budgetMs);
+}
+
+async function watchRun(runId: string, repo: string, kind: 'release' | 'site', label: string,
+  timeoutMinutes: number, branch?: string): Promise<{ run: Run; jobs: Job[] }> {
   console.log(`\n== ${label} (run ${runId}, timeout ${timeoutMinutes}m)`);
   const states = new Map<string, string>();
   const deadline = Date.now() + timeoutMinutes * 60_000;
   let heartbeat = 0;
   for (;;) {
-    const payload = JSON.parse(await gh(['api', `repos/${repo}/actions/runs/${runId}/jobs`, '--jq', '.jobs | map({name, status, conclusion, started_at, steps: (.steps | map({name, status, conclusion}))})'])) as Job[];
-    let allDone = true;
+    const budget = () => Math.max(1, Math.min(30_000, deadline - Date.now()));
+    const run = await readRun(runId, repo, budget());
+    if (!matchesWorkflowRun(run, kind, runId, branch)) {
+      throw new Error(`run ${runId} is not the expected ${kind} workflow and ref in ${repo}`);
+    }
+    const jobs = await api<Job[]>(`repos/${repo}/actions/runs/${runId}/attempts/${run.run_attempt}/jobs?per_page=100`,
+      '.jobs | map({name, status, conclusion, steps: (.steps | map({name, status, conclusion}))})', budget());
     let anyFailed: Job | undefined;
-    for (const job of payload) {
-      const key = job.name;
+    for (const job of jobs) {
+      const key = `${run.run_attempt}:${job.name}`;
       const state = job.conclusion ?? job.status;
       if (states.get(key) !== state) {
         states.set(key, state);
         const active = !job.conclusion ? job.steps.find((step) => step.status === 'in_progress') : undefined;
         console.log(`  [${sinceStart()}] ${job.name}: ${state}${active ? ` — ${active.name}` : ''}`);
       }
-      if (!job.conclusion) allDone = false;
-      else if (job.conclusion !== 'success' && job.conclusion !== 'skipped') anyFailed = job;
+      if (job.conclusion && job.conclusion !== 'success' && job.conclusion !== 'skipped') anyFailed = job;
     }
-    if (anyFailed) {
-      console.error(`\n  ✗ ${anyFailed.name}: ${anyFailed.conclusion} at step "${anyFailed.steps.find((s) => s.conclusion === 'failure')?.name ?? 'unknown'}"`);
+    if (anyFailed || (run.status === 'completed' && run.conclusion !== 'success')) {
+      if (anyFailed) {
+        console.error(`\n  ✗ ${anyFailed.name}: ${anyFailed.conclusion} at step "${anyFailed.steps.find((step) => step.conclusion === 'failure')?.name ?? 'unknown'}"`);
+      }
       await extractFailure(runId, repo);
-      fail(`${label} failed`);
+      throw new Error(`${label} failed (run ${runId}, attempt ${run.run_attempt})`);
     }
-    if (allDone && payload.length > 0) {
-      console.log(`  ✓ ${label} green`);
-      return;
+    if (run.status === 'completed' && run.conclusion === 'success' && jobs.length > 0 && jobs.every((job) => job.conclusion)) {
+      const current = await readRun(runId, repo, budget());
+      // A re-run can start between the metadata poll and the job response.
+      if (current.run_attempt === run.run_attempt && current.status === 'completed' && current.conclusion === 'success') {
+        return { run, jobs };
+      }
     }
-    if (Date.now() > deadline) fail(`${label} exceeded its ${timeoutMinutes}m budget — inspect run ${runId}`);
+    if (Date.now() >= deadline) throw new Error(`${label} exceeded its ${timeoutMinutes}m budget — inspect run ${runId}`);
     if (++heartbeat % 6 === 0) console.log(`  … still running (${sinceStart()} total)`);
-    await Bun.sleep(20_000);
+    await Bun.sleep(Math.min(20_000, Math.max(1, deadline - Date.now())));
+  }
+}
+
+async function readSiteReceipt(run: Run, actionsRepo: string, releaseRepo: string): Promise<string> {
+  const runId = String(run.id);
+  const name = releaseSiteReceiptName(runId, run.run_attempt);
+  const repoPath = `repos/${actionsRepo}/actions/runs/${runId}/artifacts?per_page=2&name=${name}`;
+  const artifacts = await api<{ total_count: number; artifacts: Array<{ name: string; expired: boolean }> }>(
+    repoPath, '{total_count, artifacts: [.artifacts[] | {name, expired}]}');
+  if (artifacts.total_count !== 1 || artifacts.artifacts.length !== 1 ||
+      artifacts.artifacts[0].name !== name || artifacts.artifacts[0].expired !== false) {
+    throw new Error(`documentation unverified: release run ${runId} attempt ${run.run_attempt} has no unique, unexpired dispatch receipt; historical releases may not have one`);
+  }
+
+  const directory = await mkdtemp(join(tmpdir(), 'tiktools-release-watch-'));
+  try {
+    await gh(['run', 'download', runId, '-R', actionsRepo, '--name', name, '--dir', directory]);
+    const receipt = JSON.parse(await readFile(join(directory, 'receipt.json'), 'utf8')) as unknown;
+    const siteRun = siteRunFromReceipt(receipt, {
+      actionsRepository: actionsRepo, releaseRepository: releaseRepo,
+      runId, runAttempt: run.run_attempt, tag: run.head_branch, sha: run.head_sha,
+    });
+    if (!siteRun) throw new Error('documentation unverified: dispatch receipt does not belong to this release attempt and repository');
+    return siteRun;
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 }
 
@@ -111,59 +171,63 @@ if (!explicitReleaseRepo && releaseRepo.toLowerCase() !== 'remakelive/tiktools-a
   fail(`${releaseRemoteName} resolves to ${releaseRepo}, expected RemakeLive/TikTools-app; fix the remote or set TIKTOOLS_${releaseRemoteName.toUpperCase()}_REPO explicitly`);
 }
 
-const cliArgs = process.argv.slice(2);
-const refIndex = cliArgs.indexOf('--ref');
-const expectedRef = refIndex >= 0 ? cliArgs[refIndex + 1] : undefined;
-if (refIndex >= 0 && !expectedRef) fail('--ref requires a tag name');
-const optionValues = new Set(refIndex >= 0 ? [refIndex + 1] : []);
-let runId = cliArgs.find((arg, index) => !arg.startsWith('-') && !optionValues.has(index));
-if (!runId && expectedRef) {
-  // A tag push can take several seconds to appear in the Actions index. Do not
-  // attach to the previous release merely because it is still the newest row.
-  const deadline = Date.now() + 120_000;
-  for (;;) {
-    const runs = JSON.parse(await gh(['run', 'list', '-R', actionsRepo, '--workflow', 'release.yml', '--limit', '10', '--json', 'databaseId,headBranch'])) as Array<{ databaseId: number; headBranch: string }>;
-    const match = runs.find((run) => run.headBranch === expectedRef);
-    if (match) {
-      runId = String(match.databaseId);
-      break;
+async function main(): Promise<void> {
+  const cliArgs = process.argv.slice(2);
+  const refIndex = cliArgs.indexOf('--ref');
+  const expectedRef = refIndex >= 0 ? cliArgs[refIndex + 1] : undefined;
+  if (refIndex >= 0 && (!expectedRef || expectedRef.startsWith('-'))) throw new Error('--ref requires a tag name');
+  const optionValues = new Set(refIndex >= 0 ? [refIndex + 1] : []);
+  let runId = cliArgs.find((arg, index) => !arg.startsWith('-') && !optionValues.has(index));
+  if (!runId && expectedRef) {
+    // Wait briefly for this tag to enter Actions; never attach to a different tag.
+    const deadline = Date.now() + 120_000;
+    for (;;) {
+      runId = await gh(['run', 'list', '-R', actionsRepo, '--workflow', 'release.yml', '--event', 'push',
+        '--branch', expectedRef, '--limit', '1', '--json', 'databaseId,headBranch',
+        '--jq', `.[] | select(.headBranch == ${JSON.stringify(expectedRef)}) | .databaseId`]);
+      if (runId) break;
+      if (Date.now() >= deadline) throw new Error(`no release workflow run appeared for ${expectedRef}`);
+      await Bun.sleep(5_000);
     }
-    if (Date.now() > deadline) fail(`no release workflow run appeared for ${expectedRef}`);
-    await Bun.sleep(5_000);
   }
-}
-if (!runId) {
-  runId = await gh(['run', 'list', '-R', actionsRepo, '--workflow', 'release.yml', '--limit', '1', '--json', 'databaseId', '--jq', '.[0].databaseId']);
-  if (!runId) fail('no release workflow runs found');
-}
-const meta = JSON.parse(await gh(['run', 'view', runId, '-R', actionsRepo, '--json', 'displayTitle,headBranch,status'])) as { displayTitle: string; headBranch: string; status: string };
-const version = meta.headBranch.replace(/^v/, '');
-console.log(`release pipeline ${meta.displayTitle} on ${meta.headBranch} — Ctrl+C detaches safely, CI continues`);
-
-await watchRun(runId, actionsRepo, 'build + publish', 45);
-
-// The publish job waits for the feed internally, but this confirms what users
-// and the updater actually see, not what the workflow believes.
-console.log('\n== update feed (timeout 10m)');
-const channel = version.includes('-') ? 'beta' : 'stable';
-const feedUrl = `https://${releaseRepo.split('/')[0]}.github.io/${releaseRepo.split('/')[1]}/updates/${channel}.json`;
-const feedDeadline = Date.now() + 10 * 60_000;
-for (;;) {
-  const response = await fetch(feedUrl).catch(() => null);
-  if (response?.ok) {
-    const data = await response.json() as { version?: string };
-    if (data.version === version) { console.log(`  ✓ feed serving ${version}`); break; }
+  if (!runId) {
+    runId = await gh(['run', 'list', '-R', actionsRepo, '--workflow', 'release.yml', '--event', 'push',
+      '--limit', '1', '--json', 'databaseId', '--jq', '.[0].databaseId // empty']);
   }
-  if (Date.now() > feedDeadline) fail(`feed ${feedUrl} not serving ${version} after 10m`);
-  await Bun.sleep(20_000);
+  if (!/^[1-9][0-9]*$/u.test(runId)) throw new Error('no valid release workflow run ID found');
+
+  const meta = await readRun(runId, actionsRepo);
+  if (!matchesWorkflowRun(meta, 'release', runId, expectedRef)) throw new Error(`run ${runId} is not the expected tag-triggered release workflow in ${actionsRepo}`);
+  const version = meta.head_branch.slice(1);
+  console.log(`release pipeline ${runId} on ${meta.head_branch} — Ctrl+C detaches safely, CI continues`);
+
+  const { run: releaseRun } = await watchRun(runId, actionsRepo, 'release', 'build + publish', 45, meta.head_branch);
+  console.log('  ✓ build + publish green');
+
+  // Check the live feed independently of the workflow's own check.
+  console.log('\n== update feed (timeout 10m)');
+  const channel = version.includes('-') ? 'beta' : 'stable';
+  const feedUrl = `https://${releaseRepo.split('/')[0]}.github.io/${releaseRepo.split('/')[1]}/updates/${channel}.json`;
+  const feedDeadline = Date.now() + 10 * 60_000;
+  for (;;) {
+    const signal = AbortSignal.timeout(Math.max(1, Math.min(15_000, feedDeadline - Date.now())));
+    const response = await fetch(feedUrl, { signal }).catch(() => null);
+    if (response?.ok) {
+      const data = await response.json().catch(() => null) as { version?: string } | null;
+      if (data?.version === version) { console.log(`  ✓ feed serving ${version}`); break; }
+    }
+    if (Date.now() >= feedDeadline) throw new Error(`feed ${feedUrl} not serving ${version} after 10m`);
+    await Bun.sleep(Math.min(20_000, Math.max(1, feedDeadline - Date.now())));
+  }
+
+  const siteRun = await readSiteReceipt(releaseRun, actionsRepo, releaseRepo);
+  const { jobs } = await watchRun(siteRun, actionsRepo, 'site', 'documentation deploy', 20);
+  if (!sitePublicationVerified(jobs)) {
+    throw new Error(`documentation unverified: site run ${siteRun} did not publish and verify the exact live manifest`);
+  }
+  console.log('  ✓ documentation deploy verified the live manifest');
+
+  console.log(`\nrelease ${meta.head_branch} fully published: assets live, feed serving, docs deployed (${sinceStart()} total)`);
 }
 
-// The same manual workflow has an independent Forge diagnostics lane.
-const siteRuns = JSON.parse(await gh([
-  'run', 'list', '-R', actionsRepo, '--workflow', 'site.yml', '--limit', '10',
-  '--json', 'databaseId,displayTitle',
-])) as Array<{ databaseId: number; displayTitle: string }>;
-const siteRun = latestSiteRun(siteRuns) ?? fail('no recent documentation deployment found');
-await watchRun(siteRun, actionsRepo, 'documentation deploy', 20);
-
-console.log(`\nrelease ${meta.headBranch} fully published: assets live, feed serving, docs deployed (${sinceStart()} total)`);
+await main().catch((error: unknown) => fail(error instanceof Error ? error.message : String(error)));
