@@ -24,12 +24,12 @@ export function shouldCheckLiveFeed({ eventName, forceFull = false, suite, chang
   return !Array.isArray(changedPaths) || changedPaths.some((path) => !isComparisonPath(path) || liveFeedCheckPaths.has(path));
 }
 
-// Keep the ten-run Windows regression beside the affected fixture. For an
-// explicit unrelated suite, do not add a native probe.
-export function shouldCheckPluginTimeoutFixture({ suite, changedPaths }) {
-  if (suite === 'docs' || suite === 'frontend') return false;
-  return Array.isArray(changedPaths)
-    && changedPaths.includes('crates/tiktools-plugin-loader/src/process.rs');
+// Stress when this fixture changes or the caller requests full validation.
+export function shouldCheckPluginTimeoutFixture({ eventName, forceFull = false, suite, changedPaths }) {
+  if (forceFull || suite === 'full') return true;
+  if (eventName === 'workflow_dispatch' && (suite === 'docs' || suite === 'frontend')) return false;
+  if (!Array.isArray(changedPaths) || changedPaths.some((path) => !isComparisonPath(path))) return true;
+  return changedPaths.includes('crates/tiktools-plugin-loader/src/process.rs');
 }
 
 /** Unknown paths and failed comparisons run every existing gate. Native suites

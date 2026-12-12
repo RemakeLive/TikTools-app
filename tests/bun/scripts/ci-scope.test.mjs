@@ -110,22 +110,32 @@ test('the workflow runs the bounded feed regression inside the selector job', ()
   assert.match(changes, /timeout-minutes: 1\s+run: bash tests\/shell\/verify-live-feed\.sh/);
 });
 
-test('Windows fixture stress only applies when the process implementation changed', () => {
+test('Windows stress follows changes, with a full fallback for unknown comparisons', () => {
   const fixture = 'crates/tiktools-plugin-loader/src/process.rs';
-  assert.equal(shouldCheckPluginTimeoutFixture({ changedPaths: [fixture, 'docs/internal/forge/workflows.md'] }), true);
-  assert.equal(shouldCheckPluginTimeoutFixture({ changedPaths: ['crates/tiktools-plugin-loader/src/lib.rs'] }), false);
-  assert.equal(shouldCheckPluginTimeoutFixture({}), false);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'pull_request', changedPaths: [fixture] }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'push', changedPaths: ['crates/tiktools-plugin-loader/src/lib.rs'] }), false);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'pull_request', changedPaths: ['../bad'] }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'push' }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'workflow_call', forceFull: true, changedPaths: [] }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'workflow_dispatch', suite: 'full' }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'workflow_dispatch', suite: 'native' }), true);
   for (const suite of ['docs', 'frontend']) {
-    assert.equal(shouldCheckPluginTimeoutFixture({ suite, changedPaths: [fixture] }), false);
+    assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'workflow_dispatch', suite, changedPaths: [fixture] }), false);
   }
 });
 
-test('the bounded Windows fixture stress precedes existing full runtime tests', () => {
+test('Windows stress reuses the ordinary plugin suite build with a bounded run', () => {
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
   const pluginRuntime = workflow.split('\n  plugin-runtime:\n')[1].split('\n  desktop:\n')[0];
-  const [stress, normal] = pluginRuntime.split('      - name: Test plugin loader and Node-API host');
-  assert.match(stress, /if: runner\.os == 'Windows' && needs\.changes\.outputs\.checkPluginTimeoutFixture == 'true'\s+timeout-minutes: 5/);
+  const [normal, stress] = pluginRuntime.split('      - name: Stress the isolated timeout fixture on native Windows');
+  assert.match(normal, /if: runner\.os != 'Windows' \|\| needs\.changes\.outputs\.checkPluginTimeoutFixture != 'true'/);
+  assert.match(normal, /if: runner\.os == 'Windows' && needs\.changes\.outputs\.checkPluginTimeoutFixture == 'true'\s+timeout-minutes: 7/);
+  assert.match(normal, /nextest list -p tiktools-plugin-loader --locked --list-type binaries-only --message-format json/);
+  assert.match(normal, /nextest run --binaries-metadata "\$binaries"/);
+  assert.match(normal, /nextest run -p tiktools-plugin-loader --locked/);
+  assert.match(normal, /test -p tiktools-plugin-loader --locked --doc/);
+  assert.match(stress, /if: runner\.os == 'Windows' && needs\.changes\.outputs\.checkPluginTimeoutFixture == 'true'\s+timeout-minutes: 2/);
   assert.match(stress, /leak-timeout = \{ period = "200ms", result = "fail" \}/);
-  assert.match(stress, /--no-tests fail --retries 0 --stress-count 10 -E 'test\(=process::tests::timed_out_call_fails_open_and_leaves_the_child_for_reclaim\)'/);
-  assert.match(normal, /nextest run -p tiktools-plugin-loader --locked\s+node .* test -p tiktools-plugin-loader --locked --doc/);
+  assert.match(stress, /nextest run --binaries-metadata "\$binaries" --config-file "\$config" --no-tests fail --retries 0 --stress-count 10 -E 'test\(=process::tests::timed_out_call_fails_open_and_leaves_the_child_for_reclaim\)'/);
+  assert.match(stress, /finally \{\s+Remove-Item -LiteralPath \$binaries, \$config/);
 });
