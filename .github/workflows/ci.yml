@@ -50,6 +50,7 @@ jobs:
       desktop: ${{ steps.scope.outputs.desktop }}
       pluginRuntime: ${{ steps.scope.outputs.pluginRuntime }}
       forgePilot: ${{ steps.scope.outputs.forgePilot }}
+      checkPluginTimeoutFixture: ${{ steps.scope.outputs.checkPluginTimeoutFixture }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -375,11 +376,44 @@ jobs:
 
       - name: Test plugin loader and Node-API host
         # nextest gives every test its own process with a PID-scoped
-        # TIKTOOLS_HOME; the wrapper also selects lld-link on Windows.
-        # nextest does not run doc tests, so keep them on libtest.
+        # TIKTOOLS_HOME (see AppPaths::from_environment under cfg(test)).
+        # Keep this original path for runs that do not stress the fixture.
+        if: runner.os != 'Windows' || needs.changes.outputs.checkPluginTimeoutFixture != 'true'
         run: |
           node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run -p tiktools-plugin-loader --locked
           node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} test -p tiktools-plugin-loader --locked --doc
+
+      - name: Test plugin loader and retain its Windows binaries for stress
+        if: runner.os == 'Windows' && needs.changes.outputs.checkPluginTimeoutFixture == 'true'
+        timeout-minutes: 7
+        shell: pwsh
+        run: |
+          $binaries = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-binaries.json'
+          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest list -p tiktools-plugin-loader --locked --list-type binaries-only --message-format json | Set-Content -LiteralPath $binaries -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw "Plugin test build failed (nextest exit $LASTEXITCODE)" }
+          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run --binaries-metadata "$binaries"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} test -p tiktools-plugin-loader --locked --doc
+          exit $LASTEXITCODE
+
+      - name: Stress the isolated timeout fixture on native Windows
+        if: runner.os == 'Windows' && needs.changes.outputs.checkPluginTimeoutFixture == 'true'
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $binaries = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-binaries.json'
+          $config = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-nextest.toml'
+          try {
+            @(
+              '[profile.default]'
+              'global-timeout = "1m"'
+              'leak-timeout = { period = "200ms", result = "fail" }'
+            ) | Set-Content -LiteralPath $config -Encoding utf8
+            node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run --binaries-metadata "$binaries" --config-file "$config" --no-tests fail --retries 0 --stress-count 10 -E 'test(=process::tests::timed_out_call_fails_open_and_leaves_the_child_for_reclaim)'
+            if ($LASTEXITCODE -ne 0) { throw "Timeout fixture failed or leaked (nextest exit $LASTEXITCODE)" }
+          } finally {
+            Remove-Item -LiteralPath $binaries, $config -Force -ErrorAction SilentlyContinue
+          }
 
   desktop:
     timeout-minutes: 60

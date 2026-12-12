@@ -42,6 +42,14 @@ export function shouldRunForgePilot({ eventName, changedPaths }) {
       || /^(?:crates|tests\/rust)\/tiktools-aggregation\//u.test(path));
 }
 
+// Stress when this fixture changes or the caller requests full validation.
+export function shouldCheckPluginTimeoutFixture({ eventName, forceFull = false, suite, changedPaths }) {
+  if (forceFull || suite === 'full') return true;
+  if (eventName === 'workflow_dispatch' && (suite === 'docs' || suite === 'frontend')) return false;
+  if (!Array.isArray(changedPaths) || changedPaths.some((path) => !isComparisonPath(path))) return true;
+  return changedPaths.includes('crates/tiktools-plugin-loader/src/process.rs');
+}
+
 /** Unknown paths and failed comparisons run every existing gate. Native suites
  * remain complete and serial; only changes proven to be frontend/docs can omit them. */
 export function scopeForPaths(paths) {
@@ -106,6 +114,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ...selectScope(selection),
     checkLiveFeed: shouldCheckLiveFeed(selection),
     forgePilot: shouldRunForgePilot(selection),
+    checkPluginTimeoutFixture: shouldCheckPluginTimeoutFixture(selection),
   };
   const output = Object.entries(outputs).map(([key, value]) => `${key}=${value}`).join('\n') + '\n';
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);
