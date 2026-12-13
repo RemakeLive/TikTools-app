@@ -41,8 +41,11 @@ test('the Linux test runner pilot is opt-in and independent of required CI', () 
   assert.match(pilot, /if: github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot'/u);
   assert.match(pilot, /runs-on: ubuntu-24\.04\s+timeout-minutes: 10/u);
   assert.match(pilot, /validation-tool: cargo/u);
-  assert.match(pilot, /--forge test --fast --workspace --locked/u);
-  assert.match(pilot, /verify-forge-pilot\.py/u);
+  assert.match(pilot, /scripts\/forge-pilot\.sh cold/u);
+  assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/forge-pilot\.sh warm/u);
+  const runner = readFileSync('scripts/forge-pilot.sh', 'utf8');
+  assert.match(runner, /--forge test --fast --workspace --locked/u);
+  assert.match(runner, /verify-forge-pilot\.py/u);
   assert.doesNotMatch(pilot, /\s+needs:|continue-on-error|cargo-nextest|--forge nextest/u);
   assert.match(job(ci, 'changes'), /inputs.suite != 'forge-pilot'/u);
   assert.match(ci, /group: ci-.*'-forge-pilot' \|\| ''/u);

@@ -19,6 +19,10 @@ on:
         type: choice
         options: [docs, frontend, native, full, forge-pilot]
         default: full
+      forge_warm:
+        description: 'Run a second Forge pilot pass on the same Linux runner'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -273,12 +277,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TIMEFORMAT='Forge build and test wall time: %3R s'
-          time node scripts/cargo-with-linker.mjs --forge test --fast --workspace --locked --test-threads 4 --no-fail-fast --junit "$RUNNER_TEMP/forge-fast.xml"
-      - name: Verify test counts and report coverage
-        if: always()
+          exec bash scripts/forge-pilot.sh cold
+      - name: Reuse the build and rerun the same Forge tests
+        if: inputs.forge_warm
         shell: bash
-        run: python3 scripts/verify-forge-pilot.py "$RUNNER_TEMP/forge-fast.xml"
+        run: bash scripts/forge-pilot.sh warm
 
   rust-variants:
     name: Rust doctests and feature variants
