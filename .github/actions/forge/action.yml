@@ -18,4 +18,7 @@ runs:
         echo "TIKTOOLS_FORGE_DIST=$directory" >> "$GITHUB_ENV"
     - name: Prefetch workspace dependencies before strict offline Forge
       shell: bash
+      # The git CLI clones the large git dependencies (vize, oxc) faster than libgit2 (#255).
+      env:
+        CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
       run: cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
