@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { FORGE_OUTPUT_ROOT, FORGE_TOOLCHAIN, FORGE_VERSION } from '../../../scripts/lib/forge-compiler.mjs';
 
@@ -68,4 +71,80 @@ test('Ubuntu 22.04 is confined to release packaging with an isolated AppImage sm
     assert.doesNotMatch(workflow(name), /ubuntu:22\.04/u);
   }
   assert.match(workflow('codeql'), /build-mode: none/u);
+});
+
+test('MSRV separates dependency fallback from exact native artifacts', () => {
+  const msrv = job(ci, 'msrv');
+  const steps = Object.fromEntries(msrv.split(/\n      - name: /).slice(1).map((entry) => {
+    const [name, ...body] = entry.split('\n');
+    return [name, body.join('\n')];
+  }));
+  const deps = steps['Restore MSRV Cargo dependencies'];
+  assert.match(deps, /uses: actions\/cache\/restore@/u);
+  assert.match(deps, /~\/\.cargo\/registry[\s\S]*~\/\.cargo\/git/u);
+  assert.match(deps, /restore-keys:/u);
+  assert.doesNotMatch(deps, /^\s+target\s*$/mu);
+  assert.match(readFileSync('.github/actions/rust-forge-ci/action.yml', 'utf8'),
+    /key: cargo-inputs-linux-v1-/u);
+  const fingerprint = steps['Fingerprint MSRV build inputs'];
+  assert.match(fingerprint, /timeout-minutes: 1/u);
+  assert.match(fingerprint, /continue-on-error: true/u);
+  const target = steps['Restore exact MSRV build output'];
+  assert.match(target, /id: msrv-target/u);
+  assert.match(target, /uses: actions\/cache\/restore@/u);
+  assert.match(target, /if: steps\.msrv-inputs\.outcome == 'success' && steps\.msrv-inputs\.outputs\.target-key != ''/u);
+  assert.match(target, /path: target\n +key: \$\{\{ steps\.msrv-inputs\.outputs\.target-key \}\}/u);
+  assert.doesNotMatch(target, /restore-keys:/u);
+  assert.match(steps['Check workspace on MSRV'], /MSRV_TOOLCHAIN \}\} check --workspace --locked/u);
+  assert.match(steps['Test client and CLI on MSRV'], /MSRV_TOOLCHAIN \}\} test -p tiktools-client -p tiktools-cli --locked/u);
+  const save = steps['Save exact MSRV build output'];
+  assert.match(save, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/remake'/u);
+  assert.match(save, /steps\.msrv-inputs\.outcome == 'success' && steps\.msrv-inputs\.outputs\.target-key != ''/u);
+  assert.match(save, /steps\.msrv-target\.outputs\.cache-hit != 'true'/u);
+  assert.match(save, /uses: actions\/cache\/save@/u);
+  assert.match(save, /path: target\n +key: \$\{\{ steps\.msrv-inputs\.outputs\.target-key \}\}/u);
+  assert.ok(msrv.indexOf('Test client and CLI on MSRV') < msrv.indexOf('Save exact MSRV build output'));
+});
+
+test('MSRV fingerprint is stable and rejects a different build input', { skip: process.platform !== 'linux' }, (t) => {
+  const source = job(ci, 'msrv').split('      - name: Fingerprint MSRV build inputs\n')[1]
+    .split('\n      - name:')[0].split('        run: |\n')[1]
+    .split('\n').map((line) => line.slice(10)).join('\n');
+  const tmp = mkdtempSync(join(tmpdir(), 'msrv-fingerprint-'));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const environment = {
+    ...process.env, FAIL_PROBE: '',
+    GITHUB_OUTPUT: join(tmp, 'output'), GITHUB_WORKSPACE: '/runner/tiktools',
+    ImageOS: 'ubuntu24', ImageVersion: '20261213.1', RUNNER_ARCH: 'X64',
+    MSRV_TOOLCHAIN: '1.100.0', TREE: 'base', COMPILER: '1.100.0',
+    INSTALLED: 'lib-a=1:amd64;lib-b=2:all',
+  };
+  const preamble = [
+    'git() { test "$FAIL_PROBE" != git || return 9; test "$*" = "rev-parse --verify HEAD^{tree}" && printf "%s\\n" "$TREE"; }',
+    'rustc() { test "$FAIL_PROBE" != rustc || return 9; test "$*" = "+$MSRV_TOOLCHAIN -vV" && printf "%s\\n" "$COMPILER"; }',
+    'dpkg-query() { test "$FAIL_PROBE" != dpkg || return 9; printf "%s\\n" "$INSTALLED" | tr ";" "\\n"; }',
+    'sha256sum() { test "$FAIL_PROBE" != digest || return 9; command sha256sum; }',
+  ].join('\n');
+  const key = (overrides = {}) => {
+    const env = { ...environment, ...overrides };
+    rmSync(env.GITHUB_OUTPUT, { force: true });
+    const result = spawnSync('bash', ['-c', `${preamble}\n${source}`], { env, encoding: 'utf8', timeout: 5000 });
+    assert.equal(result.status, 0, result.stderr);
+    if (!env.ImageOS || !env.ImageVersion || env.FAIL_PROBE) {
+      assert.throws(() => readFileSync(env.GITHUB_OUTPUT, 'utf8'), { code: 'ENOENT' });
+      assert.match(result.stdout, env.FAIL_PROBE ? /fingerprint failed/u : /No hosted image version/u);
+      return '';
+    }
+    return readFileSync(env.GITHUB_OUTPUT, 'utf8').trim();
+  };
+  const baseline = key();
+  assert.match(baseline, /^target-key=cargo-msrv-target-v1-X64-[0-9a-f]{64}$/u);
+  assert.equal(key({ INSTALLED: 'lib-b=2:all;lib-a=1:amd64' }), baseline);
+  for (const changed of [
+    { TREE: 'changed-tree' }, { COMPILER: '1.100.1' },
+    { INSTALLED: 'lib-a=2:amd64;lib-b=2:all' },
+    { ImageVersion: '20261213.2' }, { GITHUB_WORKSPACE: '/runner/another-checkout' },
+  ]) assert.notEqual(key(changed), baseline);
+  assert.equal(key({ ImageVersion: '' }), '');
+  for (const FAIL_PROBE of ['git', 'rustc', 'dpkg', 'digest']) assert.equal(key({ FAIL_PROBE }), '', FAIL_PROBE);
 });

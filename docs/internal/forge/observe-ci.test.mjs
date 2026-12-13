@@ -125,3 +125,40 @@ test('recognizes a multiline native test without assigning its completion to loc
   assert.deepEqual(row.phases['Test optional local browser adapter'].cargo.map(({ elapsed }) => elapsed), ['0.05s']);
   assert.equal(row.unassignedCargoTimings, 0);
 });
+
+test('reports dependencies and exact MSRV artifacts separately', () => {
+  const deps = 'cargo-inputs-linux-v1-X64-aaa';
+  const target = 'cargo-msrv-target-v1-X64-bbb';
+  const splitJob = { ...job, steps: [
+    step('Restore MSRV Cargo dependencies', '03', '06'),
+    step('Restore exact MSRV build output', '06', '10'),
+    job.steps[1], job.steps[2],
+    step('Save exact MSRV build output', '25', '27'),
+  ] };
+  const splitLogs = [
+    at('01.7000', 'Image: ubuntu-24.04'),
+    at('01.7010', 'Version: 20261213.1'),
+    at('03.1000', `key: ${deps}`),
+    at('04.1000', 'Cache Size: ~44 MB (44000000 B)'),
+    at('05.8500', `Cache restored from key: ${deps}`),
+    at('06.1000', `key: ${target}`),
+    at('06.8000', `Cache not found for input keys: ${target}`),
+    at('26.0000', `Cache saved with key: ${target}`),
+  ].join('\n');
+  const row = observeJob(run, splitJob, splitLogs);
+  assert.deepEqual(row.dependencyCache, {
+    state: 'exact', key: deps, restoredKey: deps, bytes: 44000000, seconds: 3,
+  });
+  assert.deepEqual(row.cache, {
+    state: 'miss', key: target, restoredKey: null, bytes: null,
+    action: 'Restore exact MSRV build output', seconds: 4, saved: true, saveSeconds: 2,
+  });
+  assert.deepEqual(comparisonMismatches(row, row), []);
+  const disabled = observeJob(run, {
+    ...splitJob,
+    steps: splitJob.steps.map((item, i) => i === 1 ? { ...item, conclusion: 'skipped' } : item),
+  }, splitLogs.replace(at('26.0000', `Cache saved with key: ${target}`), ''));
+  assert.equal(disabled.cache.state, 'disabled');
+  assert.equal(disabled.dependencyCache.bytes, 44000000);
+  assert.deepEqual(comparisonMismatches(disabled, disabled), []);
+});
