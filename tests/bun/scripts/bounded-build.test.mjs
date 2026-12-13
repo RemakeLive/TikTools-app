@@ -91,6 +91,17 @@ test('a build timeout stops the real Cargo wrapper and its descendants', { skip:
   assert.deepEqual(pids.map(processIsLive), [false, false]);
 });
 
+test('a native Windows timeout stops the worker and its child', { skip: process.platform !== 'win32' }, async (t) => {
+  const { worker, pidFile, env } = await buildFixture(t);
+  const timeout = 5_000;
+  const result = runBoundedBuild(process.execPath, [worker], { env, timeout });
+  const rejection = assert.rejects(result, /timed out after 5000 ms; stopped build processes/);
+  const pids = await readPids(pidFile);
+  await rejection;
+  assert.ok(pids.every(Number.isInteger));
+  assert.deepEqual(pids.map(processIsLive), [false, false]);
+});
+
 test('cancelling a build waits for its child process to stop', async (t) => {
   const { worker, pidFile, env } = await buildFixture(t);
   const controller = new AbortController();
