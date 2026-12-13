@@ -478,6 +478,11 @@ jobs:
           TIKTOOLS_TEST_WINDOWS_PERL: '1'
         run: node --test tests/bun/scripts/cargo-with-linker.test.mjs
 
+      - name: Verify build timeout and cancellation on native Windows
+        if: runner.os == 'Windows'
+        timeout-minutes: 1
+        run: node --test tests/bun/scripts/bounded-build.test.mjs
+
       - name: Cache Cargo dependencies and build output (Windows)
         if: runner.os == 'Windows'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
