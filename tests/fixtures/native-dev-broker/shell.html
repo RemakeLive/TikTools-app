@@ -2,39 +2,58 @@
 <meta charset="utf-8">
 <body>
 <script>
-const pluginOrigin = navigator.userAgent.includes('Windows')
-  ? 'http://tiktools-plugin.app'
-  : 'tiktools-plugin://app';
+const pluginOrigin = '__NATIVE_PLUGIN_ORIGIN__';
 const modes = ['hosted-first', 'bundled-first'];
 const frames = new Map();
+const reported = new Set();
+const phases = new Set(['frame-script-running', 'frame-boot-error', 'modules-loaded', 'descriptor-loaded', 'descriptor-error']);
 let passed = 0;
+function progress(phase) {
+  if (reported.has(phase)) return;
+  reported.add(phase);
+  void fetch('/__probe/' + phase, { cache: 'no-store' }).catch(() => {});
+}
 function signal(pageId) {
+  if (typeof window.ipc?.postMessage !== 'function') {
+    progress('shell-no-ipc');
+    return;
+  }
   window.ipc.postMessage(JSON.stringify({ type: 'plugin-ui-open', pluginId: 'native_dev_broker_smoke', pageId }));
 }
+window.addEventListener('error', () => progress('shell-script-error'));
+progress('shell-running');
 window.addEventListener('message', ({ source, data, origin }) => {
   const record = frames.get(source);
   if (!record || origin !== 'null' || !data) return;
-  if (data.type === 'native-dev-probe-failed') {
+  if (phases.has(data.phase)) progress(data.phase);
+  if (data.phase === 'frame-boot-error' || data.type === 'native-dev-probe-failed') {
+    progress('fixture-failed');
     signal('fixture-failed');
     return;
   }
   if (data.type === 'native-dev-probe-passed' && !record.passed) {
     if (record.subscriptions !== 1 || record.snapshots !== 3) {
+      progress('topic-registry-not-shared');
       signal('topic-registry-not-shared');
       return;
     }
     record.passed = true;
     passed += 1;
+    progress(passed === 1 ? 'first-frame-passed' : 'second-frame-passed');
     if (passed === modes.length) signal('passed');
     return;
   }
   if (data.apiVersion !== 1 || typeof data.id !== 'string') return;
   const reply = result => source.postMessage({ apiVersion: 1, id: data.id, ok: true, result }, '*');
-  if (data.method === 'settings.get') reply({ preset: 'fixture' });
-  else if (data.method === 'events.subscribe') {
+  if (data.method === 'settings.get') {
+    progress('settings-request');
+    reply({ preset: 'fixture' });
+  } else if (data.method === 'events.subscribe') {
+    progress('subscribe-request');
     record.subscriptions += 1;
     reply(null);
   } else if (data.method === 'host.locale' && record.subscriptions > 0) {
+    progress('snapshot-request');
     record.snapshots += 1;
     reply('en');
     if (record.snapshots === 3) {
@@ -42,13 +61,18 @@ window.addEventListener('message', ({ source, data, origin }) => {
     }
   } else if (data.method === 'events.unsubscribe') reply(null);
 });
-window.ipc.postMessage('{"type":"frontend-ready"}');
+if (typeof window.ipc?.postMessage === 'function') {
+  window.ipc.postMessage('{"type":"frontend-ready"}');
+} else {
+  progress('shell-no-ipc');
+}
 for (const mode of modes) {
   const frame = document.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-top-navigation-to-custom-protocols');
   frame.referrerPolicy = 'no-referrer';
-  frame.src = `${pluginOrigin}/native_dev_probe/index.html#${mode}`;
+  frame.addEventListener('load', () => progress('frame-loaded'), { once: true });
   document.body.append(frame);
   frames.set(frame.contentWindow, { subscriptions: 0, snapshots: 0, passed: false });
+  frame.src = `${pluginOrigin}/native_dev_probe/index.html#${mode}`;
 }
 </script>

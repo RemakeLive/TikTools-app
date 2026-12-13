@@ -20,9 +20,6 @@ MSVC setup, and the native cargo wrapper.
 ```sh
 sandbox=$(mktemp -d /tmp/tiktools-dev-broker.XXXXXX)
 trap 'rm -rf "$sandbox"' EXIT
-export TMPDIR=/tmp
-mkdir "$sandbox/profile"
-export TIKTOOLS_HOME="$sandbox/profile"
 export TIKTOOLS_TEST_BUNDLED_PLUGIN_UI="$sandbox/bundled.mjs"
 export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
 bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser \
@@ -37,9 +34,8 @@ dbus-run-session -- xvfb-run -a node scripts/cargo-with-linker.mjs --forge test 
 
 ```powershell
 $root = Join-Path $env:TEMP ("tiktools-dev-broker-" + [guid]::NewGuid().ToString("N"))
-$env:TIKTOOLS_HOME = Join-Path $root "profile"
 $env:TIKTOOLS_TEST_BUNDLED_PLUGIN_UI = Join-Path $root "bundled.mjs"
-New-Item -Type Directory $env:TIKTOOLS_HOME | Out-Null
+New-Item -Type Directory $root | Out-Null
 try {
   bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser --outfile="$env:TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
   if ($LASTEXITCODE) { throw "The SDK bundle could not be built" }
@@ -63,3 +59,10 @@ the exact configured port, null packaged/pop-out responses and no package/cache
 shadowing. A separate native follow-up can narrow the debug
 `frame-ancestors` directive to the actual selected port; this change leaves
 the existing CSP, sandbox, navigation and IPC untouched.
+
+The test allocates its own empty profile in the Rust subprocess's temporary
+directory, including an isolated WebView2 user-data folder. The wrapper may
+select /dev/shm when the launcher used /tmp for the SDK bundle; that is
+intentional. A failure trace separates main-page HTTP delivery, native
+navigation and IPC, custom-protocol asset requests, and broker phases.
+No fixture can signal success without both real iframe round trips.

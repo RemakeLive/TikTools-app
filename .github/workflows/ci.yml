@@ -583,14 +583,12 @@ jobs:
           command -v dbus-run-session
           tmp=$(mktemp -d /tmp/tk-native-broker.XXXXXX)
           trap 'rm -rf "$tmp"' EXIT
-          export TIKTOOLS_HOME="$tmp/profile"
           export TIKTOOLS_TEST_BUNDLED_PLUGIN_UI="$tmp/bundled.mjs"
-          mkdir "$TIKTOOLS_HOME"
           bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser --outfile="$TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
           dbus-run-session -- xvfb-run -a node scripts/cargo-with-linker.mjs --forge test \
             -p tiktools-desktop --bin tiktools-desktop --locked \
             window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent \
-            -- --exact --ignored --test-threads=1 --nocapture | tee "$tmp/result"
+            -- --exact --ignored --test-threads=1 --nocapture 2>&1 | tee "$tmp/result"
           grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK' "$tmp/result"
 
       - name: Check native inline broker on WebView2
@@ -602,13 +600,12 @@ jobs:
           CARGO_PROFILE_TEST_DEBUG: '0'
         run: |
           $root = Join-Path $env:TEMP ("tiktools-native-broker-" + [guid]::NewGuid().ToString("N"))
-          $env:TIKTOOLS_HOME = Join-Path $root "profile"
           $env:TIKTOOLS_TEST_BUNDLED_PLUGIN_UI = Join-Path $root "bundled.mjs"
-          New-Item -ItemType Directory $env:TIKTOOLS_HOME -Force | Out-Null
+          New-Item -ItemType Directory $root -Force | Out-Null
           try {
             bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser --outfile="$env:TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
             if ($LASTEXITCODE -ne 0) { throw "Native smoke SDK bundle build failed" }
-            $lines = @(node scripts/cargo-with-linker.mjs test -p tiktools-desktop --bin tiktools-desktop --locked window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent -- --exact --ignored --test-threads=1 --nocapture)
+            $lines = @(node scripts/cargo-with-linker.mjs test -p tiktools-desktop --bin tiktools-desktop --locked window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent -- --exact --ignored --test-threads=1 --nocapture 2>&1)
             $code = $LASTEXITCODE
             $lines | Write-Output
             if ($code -ne 0 -or -not (($lines -join "`n") -match 'NATIVE_INLINE_BROKER_OK WebView2')) {

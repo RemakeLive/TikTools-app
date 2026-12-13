@@ -22,6 +22,8 @@ use winit::{
 
 const SHELL: &str = include_str!("../../../../../tests/fixtures/native-dev-broker/shell.html");
 const ENTRY: &str = include_str!("../../../../../tests/fixtures/native-dev-broker/index.html");
+const BOOTSTRAP: &str =
+    include_str!("../../../../../tests/fixtures/native-dev-broker/bootstrap.js");
 const PROBE: &str = include_str!("../../../../../tests/fixtures/native-dev-broker/probe.mjs");
 const MANIFEST: &str = r#"{
   "schemaVersion": 3,
@@ -44,10 +46,49 @@ async fn serve_shell(mut stream: TcpStream) -> std::io::Result<()> {
         }
         len += read;
     }
-    let (status, html) = if request[..len].starts_with(b"GET / HTTP/1.") {
-        ("200 OK", SHELL)
+    let line = request[..len]
+        .split(|byte| *byte == b'\r')
+        .next()
+        .unwrap_or_default();
+    let mut parts = line.split(|byte| *byte == b' ');
+    let method = parts.next().unwrap_or_default();
+    let path = if method == b"GET" {
+        parts.next().unwrap_or_default()
     } else {
-        ("404 Not Found", "")
+        b""
+    };
+    let (status, html) = match path {
+        b"/" => {
+            eprintln!("native broker: shell HTTP served");
+            #[cfg(target_os = "windows")]
+            let origin = "http://tiktools-plugin.app";
+            #[cfg(target_os = "linux")]
+            let origin = "tiktools-plugin://app";
+            ("200 OK", SHELL.replace("__NATIVE_PLUGIN_ORIGIN__", origin))
+        }
+        b"/__probe/shell-running"
+        | b"/__probe/shell-no-ipc"
+        | b"/__probe/shell-script-error"
+        | b"/__probe/frame-loaded"
+        | b"/__probe/frame-script-running"
+        | b"/__probe/frame-boot-error"
+        | b"/__probe/modules-loaded"
+        | b"/__probe/descriptor-loaded"
+        | b"/__probe/descriptor-error"
+        | b"/__probe/subscribe-request"
+        | b"/__probe/settings-request"
+        | b"/__probe/snapshot-request"
+        | b"/__probe/first-frame-passed"
+        | b"/__probe/second-frame-passed"
+        | b"/__probe/fixture-failed"
+        | b"/__probe/topic-registry-not-shared" => {
+            eprintln!(
+                "native broker browser phase: {}",
+                String::from_utf8_lossy(path)
+            );
+            ("204 No Content", String::new())
+        }
+        _ => ("404 Not Found", String::new()),
     };
     stream
         .write_all(
@@ -67,6 +108,7 @@ fn stage_fixture(root: &Path, bundle: &Path) -> Arc<PluginManager> {
     fs::create_dir_all(&ui).unwrap();
     fs::write(plugin.join("plugin.json"), MANIFEST).unwrap();
     fs::write(ui.join("index.html"), ENTRY).unwrap();
+    fs::write(ui.join("bootstrap.js"), BOOTSTRAP).unwrap();
     fs::write(ui.join("probe.mjs"), PROBE).unwrap();
     assert!(
         fs::copy(bundle, ui.join("bundled.mjs")).unwrap() > 0,
@@ -97,6 +139,12 @@ impl ApplicationHandler<DesktopEvent> for ProbeDriver {
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: DesktopEvent) {
+        if matches!(
+            &event,
+            DesktopEvent::Command(DesktopCommand::FrontendReady { .. })
+        ) {
+            eprintln!("native broker: main frontend IPC ready");
+        }
         if let DesktopEvent::Command(DesktopCommand::AdmittedCommand { command, .. }) = &event {
             if let DesktopCommand::OpenPluginUi { plugin_id, page_id } = command.as_ref() {
                 if plugin_id == "native_dev_broker_smoke" {
@@ -111,11 +159,16 @@ impl ApplicationHandler<DesktopEvent> for ProbeDriver {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        self.app.about_to_wait(event_loop);
         if self.result.is_none() && Instant::now() >= self.deadline {
-            self.result = Some("native iframe broker deadline exceeded".to_owned());
+            let url = self.app.webview.as_ref().and_then(|view| view.url().ok());
+            self.result = Some(format!(
+                "native iframe broker deadline exceeded (main url {url:?}, ready {})",
+                self.app.page_ready,
+            ));
             event_loop.exit();
+            return;
         }
+        self.app.about_to_wait(event_loop);
         event_loop.set_control_flow(ControlFlow::WaitUntil(
             Instant::now() + Duration::from_millis(25),
         ));
@@ -123,27 +176,41 @@ impl ApplicationHandler<DesktopEvent> for ProbeDriver {
 }
 
 #[test]
-#[ignore = "requires a native WebView, disposable TIKTOOLS_HOME and a self-bundled SDK"]
+#[ignore = "requires a native WebView and a self-bundled SDK"]
 fn inline_broker_accepts_the_owned_native_dev_parent() {
-    let home = std::path::PathBuf::from(
-        std::env::var_os("TIKTOOLS_HOME").expect("smoke requires an isolated TIKTOOLS_HOME"),
-    );
-    let home = home.canonicalize().unwrap();
-    let temp = std::env::temp_dir().canonicalize().unwrap();
-    assert!(home != temp && home.starts_with(&temp));
-    assert!(
-        fs::read_dir(&home).unwrap().next().is_none(),
-        "smoke home must be empty"
-    );
+    // Allocate the profile after Cargo selects the actual temp directory.
+    // TIKTOOLS_HOME supplied by the launcher is never used by this smoke.
+    let profile = tempfile::Builder::new()
+        .prefix("tk-native-broker-")
+        .tempdir()
+        .unwrap();
+    let home = profile.path();
+    std::env::set_var("TIKTOOLS_HOME", home);
+    std::env::set_var("TIKTOOLS_PLUGIN_DATA_DIR", home.join("plugin-data"));
+    let subscriber = tracing_subscriber::fmt()
+        .without_time()
+        .with_writer(std::io::stderr)
+        .with_env_filter("tiktools_desktop=debug")
+        .finish();
+    let _tracing = tracing::subscriber::set_default(subscriber);
     let bundle = std::path::PathBuf::from(
         std::env::var_os("TIKTOOLS_TEST_BUNDLED_PLUGIN_UI")
             .expect("build the self-bundled SDK fixture before running this smoke"),
     );
     #[cfg(target_os = "windows")]
-    std::env::set_var(
-        "TIKTOOLS_IPC_NAME",
-        format!("tiktools-native-dev-smoke-{}", std::process::id()),
-    );
+    {
+        std::env::set_var(
+            "TIKTOOLS_IPC_NAME",
+            format!("tiktools-native-dev-smoke-{}", std::process::id()),
+        );
+        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", home.join("webview2"));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::env::set_var("XDG_CACHE_HOME", home.join("cache"));
+        std::env::set_var("XDG_CONFIG_HOME", home.join("config"));
+        std::env::set_var("XDG_DATA_HOME", home.join("xdg-data"));
+    }
     let plugin_root = home.join("native-dev-fixtures");
     let manager = stage_fixture(&plugin_root, &bundle);
 

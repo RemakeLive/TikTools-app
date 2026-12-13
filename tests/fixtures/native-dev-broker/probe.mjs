@@ -4,6 +4,7 @@ import { PluginBroker as LegacyBroker } from './__tiktools/broker.js';
 
 async function check() {
   if (self.origin !== 'null') throw new Error('iframe lost its opaque origin');
+  parent.postMessage({ phase: 'modules-loaded' }, '*');
   const bundledFirst = location.hash === '#bundled-first';
   const types = bundledFirst ? [BundledBroker, HostedBroker] : [HostedBroker, BundledBroker];
   const brokers = [...types, LegacyBroker].map(Type => new Type());
@@ -29,4 +30,15 @@ async function check() {
   }
 }
 
-check().catch(error => parent.postMessage({ type: 'native-dev-probe-failed', error: error.message }, '*'));
+// Diagnose descriptor load only after the ordinary broker path had its
+// chance to import a cold module; a preflight would mask that behavior.
+async function reportFailedRoundTrip() {
+  const descriptor = await import(new URL('./__tiktools/native-dev-origin.js', location.href).href).catch(() => null);
+  parent.postMessage({ phase: typeof descriptor?.default === 'string' ? 'descriptor-loaded' : 'descriptor-error' }, '*');
+  parent.postMessage({ type: 'native-dev-probe-failed' }, '*');
+}
+const deadline = setTimeout(() => void reportFailedRoundTrip(), 12_000);
+check().then(() => clearTimeout(deadline), () => {
+  clearTimeout(deadline);
+  void reportFailedRoundTrip();
+});

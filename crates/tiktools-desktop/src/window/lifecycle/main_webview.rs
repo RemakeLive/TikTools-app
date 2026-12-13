@@ -132,7 +132,14 @@ impl DesktopApp {
         );
         builder = builder.with_custom_protocol(
             crate::plugin_webview::assets::PLUGIN_ASSET_SCHEME.to_owned(),
-            move |_id, request| plugin_assets.respond(request),
+            move |_id, request| {
+                #[cfg(test)]
+                let path = request.uri().path().to_owned();
+                let response = plugin_assets.respond(request);
+                #[cfg(test)]
+                tracing::debug!(%path, status = %response.status(), "native inline asset response");
+                response
+            },
         );
         builder = builder.with_url(self.frontend.url().as_str());
         tracing::debug!(
