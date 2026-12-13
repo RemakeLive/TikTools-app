@@ -8,6 +8,7 @@ import {
   pluginGuides,
   pluginUiUrl,
   requestPluginTour,
+  watchPluginGuides,
   type BrokerBackend,
   type BrokerEvent,
   type BrokerOkResponse,
@@ -327,6 +328,31 @@ test('guide catalog withdrawal preserves a tour request for the next subscribed 
     await replacement.send('w', 'guides.announce', { guides: [] });
   } finally {
     first.host.dispose();
+    replacement.host.dispose();
+  }
+});
+
+test('replacement frame can withdraw the cached catalog if its previous owner is gone', async () => {
+  const pluginId = 'retired-catalog-test';
+  const original = harness(pluginId);
+  const replacement = harness(pluginId);
+  const notify = vi.fn();
+  const unwatch = watchPluginGuides(notify);
+  try {
+    await original.send('a', 'guides.announce', { guides: [{ id: 'demo', title: 'Demo', description: '' }] });
+    original.host.dispose();
+    expect(pluginGuides(pluginId)).toHaveLength(1);
+
+    await replacement.send('w', 'guides.announce', { guides: [] });
+    expect(ok(replacement.posted.at(-1)).result).toBe(true);
+    expect(pluginGuides(pluginId)).toEqual([]);
+    expect(notify).toHaveBeenCalledTimes(2);
+
+    await replacement.send('w-again', 'guides.announce', { guides: [] });
+    expect(notify).toHaveBeenCalledTimes(2);
+  } finally {
+    unwatch();
+    original.host.dispose();
     replacement.host.dispose();
   }
 });

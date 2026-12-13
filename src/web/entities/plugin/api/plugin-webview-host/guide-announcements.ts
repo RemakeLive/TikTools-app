@@ -64,7 +64,8 @@ export function unregisterLiveGuideHost(pluginId: string, host: PluginWebviewHos
 }
 
 export function withdrawLiveGuideHost(pluginId: string, host: PluginWebviewHost): void {
-  if (liveGuideHosts.get(pluginId) !== host) return;
+  const live = liveGuideHosts.get(pluginId);
+  if (live && live !== host) return;
   liveGuideHosts.delete(pluginId);
-  announceGuides(pluginId, []);
+  if (announcedGuides.has(pluginId)) announceGuides(pluginId, []);
 }
