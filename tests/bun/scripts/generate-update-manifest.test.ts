@@ -1,62 +1,59 @@
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { readWorkspaceVersion } from '../../../scripts/bump-version.ts';
 
 const root = resolve(import.meta.dir, '..', '..', '..');
-let verifyBin: string | undefined;
-let buildProcess: ReturnType<typeof Bun.spawn> | undefined;
+const VERIFY_BUILD_TIMEOUT_MS = 120_000;
+const SIGNING_CASE_TIMEOUT_MS = VERIFY_BUILD_TIMEOUT_MS + 120_000;
 
-// Keep a handle on the Cargo build so an interrupted or timed-out hook cannot
-// leave a background build (and its rustc children) behind.
-function stopBuild() {
-  if (buildProcess && buildProcess.exitCode === null) buildProcess.kill();
-}
-function onSignal(signal: 'SIGINT' | 'SIGTERM') {
-  stopBuild();
-  process.exit(signal === 'SIGINT' ? 130 : 143);
-}
-process.on('exit', stopBuild);
-process.on('SIGINT', onSignal);
-process.on('SIGTERM', onSignal);
-afterAll(() => {
-  stopBuild();
-  process.off('exit', stopBuild);
-  process.off('SIGINT', onSignal);
-  process.off('SIGTERM', onSignal);
-});
-
-// Build the verifier once; each CLI invocation below can then reuse the
-// binary instead of starting Cargo again for every sign/stage case. A cold
-// Cargo build can take well over Bun's default 5-second hook timeout, so give
-// this hook a generous 120 seconds.
-beforeAll(async () => {
-  if (!Bun.which('cargo')) return;
+// Only the signing case needs this build. Reuse its binary across all
+// sign, verify and stage commands without running Cargo for a skipped test.
+async function buildUpdateVerifier(): Promise<string> {
   const child = Bun.spawn(
     ['cargo', 'build', '--locked', '-p', 'tiktools-app-update', '--bin', 'verify-update'],
-    { cwd: root, stdout: 'pipe', stderr: 'pipe' },
+    { cwd: root, stdout: 'pipe', stderr: 'pipe', timeout: VERIFY_BUILD_TIMEOUT_MS },
   );
-  buildProcess = child;
-  // Drain both pipes while waiting so a chatty build cannot stall on pipe
-  // backpressure, and surface its output if the build fails.
-  const [stdout, stderr, code] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  buildProcess = undefined;
-  if (code !== 0) {
-    throw new Error(
-      `cargo build --locked -p tiktools-app-update --bin verify-update failed with exit code ${code}\n` +
-      `--- stdout ---\n${stdout}\n--- stderr ---\n${stderr}`,
-    );
+  function stopBuild(): void {
+    if (child.exitCode === null) child.kill();
   }
-  verifyBin = join(root, 'target', 'debug', process.platform === 'win32' ? 'verify-update.exe' : 'verify-update');
-}, 120_000);
+  function onInterrupt(): never {
+    stopBuild();
+    process.exit(130);
+  }
+  function onTerminate(): never {
+    stopBuild();
+    process.exit(143);
+  }
+  process.once('exit', stopBuild);
+  process.once('SIGINT', onInterrupt);
+  process.once('SIGTERM', onTerminate);
+  try {
+    // Drain both pipes while waiting so a chatty build cannot stall.
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+    if (code !== 0) {
+      throw new Error(
+        `cargo build --locked -p tiktools-app-update --bin verify-update failed with exit code ${code}\n` +
+        `--- stdout ---\n${stdout}\n--- stderr ---\n${stderr}`,
+      );
+    }
+    return join(root, 'target', 'debug', process.platform === 'win32' ? 'verify-update.exe' : 'verify-update');
+  } finally {
+    stopBuild();
+    process.off('exit', stopBuild);
+    process.off('SIGINT', onInterrupt);
+    process.off('SIGTERM', onTerminate);
+  }
+}
 
 describe('signed release metadata', () => {
   test.skipIf(!Bun.which('cargo-packager'))('signs actual files and rejects tampering or missing credentials', async () => {
+    const verifyBin = await buildUpdateVerifier();
     const dir = await mkdtemp(join(tmpdir(), 'tiktools-update-test-'));
     const version = readWorkspaceVersion(await readFile(join(root, 'Cargo.toml'), 'utf8'));
     const prerelease = version.includes('-');
@@ -145,5 +142,5 @@ describe('signed release metadata', () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
-  }, 120_000);
+  }, SIGNING_CASE_TIMEOUT_MS);
 });

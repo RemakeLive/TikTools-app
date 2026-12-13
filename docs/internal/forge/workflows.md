@@ -1,6 +1,6 @@
-# Forge workflow baseline
+# GitHub Actions baseline
 
-Collected on 2026-12-12 UTC (2026-12-11 in Lima) for [Forge #159](https://github.com/RemakeLive/TikTools-app/issues/159) and [Rust and CI audit #161](https://github.com/RemakeLive/TikTools-app/issues/161). Workflow definitions are from `origin/remake` at `58fa6aa07`. Reproduce these measurements with the [workflow runs API](https://docs.github.com/en/rest/actions/workflow-runs), [workflow jobs API](https://docs.github.com/en/rest/actions/workflow-jobs), and run logs with `gh api`. Durations are the job's `completed_at - started_at`, rounded to whole seconds as reported by the API. Initial queueing is outside each job duration. The intervals include action post-steps such as cache uploads.
+Collected on 2026-12-12 UTC (2026-12-11 in Lima) for [CI maintenance #159](https://github.com/RemakeLive/TikTools-app/issues/159) and [Rust and CI audit #161](https://github.com/RemakeLive/TikTools-app/issues/161). Workflow definitions are from `origin/remake` at `58fa6aa07`. Reproduce these measurements with the [workflow runs API](https://docs.github.com/en/rest/actions/workflow-runs), [workflow jobs API](https://docs.github.com/en/rest/actions/workflow-jobs), and run logs with `gh api`. Durations are the job's `completed_at - started_at`, rounded to whole seconds as reported by the API. Initial queueing is outside each job duration. The intervals include action post-steps such as cache uploads.
 
 ## Run coverage
 
@@ -69,3 +69,118 @@ Static action occurrences in the audited definitions include conditional platfor
 - `actions/setup-node` v7.2.0 (December 2, current release) sets Node 22 only for the Ubuntu 22.04 Linux packaging container in Release and Recovery. Both jobs explicitly run `node scripts/cargo-with-linker.mjs …` and `node scripts/ensure-cargo-packager.mjs`. The local task wrapper already runs the linker script through Bun, which gives a concrete comparison to try. Linux packaging parity and saved setup time have no run evidence yet. [Release setup](https://github.com/RemakeLive/TikTools-app/blob/58fa6aa07/.github/workflows/release.yml#L85-L106), [recovery setup](https://github.com/RemakeLive/TikTools-app/blob/58fa6aa07/.github/workflows/release-recover.yml#L100-L121), [task wrapper](https://github.com/RemakeLive/TikTools-app/blob/58fa6aa07/scripts/task.ts#L46), [setup-node release](https://github.com/actions/setup-node/releases/tag/v7.2.0)
 - CodeQL pins v4.39.5 (November 24), with v4.39.6 available since December 9. Its Rust step calls the explicit Autobuild action. At the pinned SHA, that action only builds languages for which its CLI reports tracing. GitHub documents Rust with build mode `none`, where rust-analyzer can still compile build scripts and macros. The step name alone therefore cannot establish that it repeats CI's full Cargo build. Capture an actual run and analysis coverage before comparing the current configuration with explicit `none`. [Pinned action logic](https://github.com/github/codeql-action/blob/915412ff23e8b7659517e607487dbeae018f2934/src/autobuild.ts#L13-L40), [Rust build modes](https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages#building-rust), [action release](https://github.com/github/codeql-action/releases/tag/v4.39.6)
 - Frontend pins were `vize` and `oxlint-plugin-vize` 0.843.0, `oxlint` 1.96.0, and `typescript-vize` aliasing TypeScript 7.1.0-dev.20261130.1. npm metadata showed no deprecation flag on the pinned versions. Registry latests at collection were Vize and bridge 0.884.0, oxlint 1.97.0, and TypeScript's beta tag pointed to 7.1.0-beta. These observations establish that packages have advanced. Compatibility and parity require the project's paired lint and typechecker runs before any version bump. [Manifest](https://github.com/RemakeLive/TikTools-app/blob/58fa6aa07/package.json), [Vize registry](https://www.npmjs.com/package/vize), [bridge registry](https://www.npmjs.com/package/oxlint-plugin-vize), [oxlint release](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.97.0), [TypeScript registry](https://www.npmjs.com/package/typescript)
+
+## Cargo cache follow-up after restore-only Rust PRs
+
+[Cargo cache measurements #223](https://github.com/RemakeLive/TikTools-app/issues/223) compares
+the main Rust lane, which no longer saves the full `target` archive from
+PRs after [#229](https://github.com/RemakeLive/TikTools-app/pull/229), with
+the separate minimum-supported-Rust (MSRV) lane. Times are whole runner
+seconds from existing job steps (no extra workflow runs). The samples share
+the same Cargo lockfile cache key within each lane, but not the same source
+revision, base or warm state of unrelated caches.
+
+| Lane and source | Cargo restore | Main workspace step | Focused client/CLI step | Total job |
+| --- | ---: | ---: | ---: | ---: |
+| [Rust PR, first cold target](https://github.com/RemakeLive/TikTools-app/actions/runs/48930584892/job/150491690176) | miss (1 s) | 415 s | n/a | 996 s |
+| [Rust PR, repeat cold target](https://github.com/RemakeLive/TikTools-app/actions/runs/48932285231/job/150497277318) | miss (<1 s) | 379 s | n/a | 890 s |
+| [Rust remake, warm target](https://github.com/RemakeLive/TikTools-app/actions/runs/48933750511/job/150502086055) | hit (199 s) | 287 s | n/a | 758 s |
+| [Rust PR #239, warm target](https://github.com/RemakeLive/TikTools-app/actions/runs/48966332321/job/150607033117) | hit (197 s) | 264 s | n/a | 702 s |
+| [Rust PR #242, warm target](https://github.com/RemakeLive/TikTools-app/actions/runs/48969522698/job/150616962350) | hit (167 s) | 208 s | n/a | 656 s |
+| [MSRV remake, warm target](https://github.com/RemakeLive/TikTools-app/actions/runs/48933750511/job/150502086066) | hit (62 s) | 25 s | 68 s | 197 s |
+| [MSRV PR #242, cold target](https://github.com/RemakeLive/TikTools-app/actions/runs/48969522698/job/150616962336) | miss (<1 s) | 167 s | 148 s | 390 s |
+
+- The completed warm Rust jobs downloaded about 6.47 GB each. They spent
+  167–199 seconds restoring it but were still shorter overall than the two
+  cold Rust samples. Earlier uploads from PRs spent 124–146 seconds saving
+  6.48–6.74 GB each. Those PR saves are gone from the main Rust lane; this
+  is not a controlled estimate of how much faster the overall CI became.
+- MSRV's warm job downloaded 2.23 GB. The cold #242 job uploaded its
+  own MSRV archive (18 seconds), so restore-only for Rust does not mean
+  every Cargo lane stopped saving on PRs. Keep the two policies distinct.
+- On 2026-12-12 at 15:30 UTC the cache API showed 13 entries (17.98 GB
+  decimal) split across `remake` and two open PR refs. This snapshot cannot
+  explain evictions or provide a historical hit rate.
+- Keep the main Rust policy for now. Compare future normal runs by matching
+  runner, check set, toolchain, lockfile and cold/warm state before changing
+  cache scope again. Track compile-unit overlap separately in
+  [#232](https://github.com/RemakeLive/TikTools-app/issues/232) and
+  [#234](https://github.com/RemakeLive/TikTools-app/issues/234).
+
+For [MSRV build measurements #234](https://github.com/RemakeLive/TikTools-app/issues/234), two
+cold MSRV job logs ([remake](https://github.com/RemakeLive/TikTools-app/actions/runs/48935715778/job/150508568838)
+and [#242](https://github.com/RemakeLive/TikTools-app/actions/runs/48969522698/job/150616962336))
+list 211 and 212 matching package name/version pairs across the workspace
+check and focused test steps. In each run 35 pairs are reported as
+`Compiling` in both steps. The counts come from Cargo output segmented
+by the job API step timestamps, not from Cargo unit IDs or fingerprints.
+They do not establish that the features, profile or outputs match; the
+workspace check and executable test steps serve different purposes.
+Keep both checks until a matched unit-level measurement supports a change.
+
+## Compare existing Rust and MSRV jobs locally
+
+Use existing runs; this does not start or retry an Actions job. Download each
+known run and the selected lane's logs to one scratch directory:
+
+```bash
+gh api repos/RemakeLive/TikTools-app/actions/runs/<run-id> > <dir>/run-<run-id>.json
+gh api 'repos/RemakeLive/TikTools-app/actions/runs/<run-id>/jobs?per_page=100' > <dir>/jobs-<run-id>.json
+gh api --allow-escape-sequences repos/RemakeLive/TikTools-app/actions/jobs/<job-id>/logs > <dir>/job-<job-id>.log
+node docs/internal/forge/observe-ci.mjs <dir> rust <baseline-run-id> <candidate-run-id>
+```
+
+Use `msrv` to compare the minimum-supported-Rust lane instead. The helper reads
+up to twelve runs per invocation and rejects snapshot files larger than 16 MiB.
+Missing timing or cache data stays unknown. Fetch the run and jobs together
+(the jobs API defaults to the latest attempt). If the metadata shows a job
+carried over from an earlier attempt, the helper marks that sample unmatched.
+The helper records cache-save outcomes separately from their durations.
+It assigns Cargo summaries using the runner's command markers, or an
+unambiguous API time window if a marker is absent. When two phases share
+the same API second and the log cannot distinguish them, the summary is
+left out of both phases and counted in `unassignedCargoTimings`.
+Review the listed differences before comparing times. No listed difference means only
+that the observed runner image, phase set and Cargo cache conditions agree;
+the script cannot prove identical machine load, other caches, the PR merge
+base, or compilation units. Use several matched samples and compare
+compilation, required-check and total job duration separately.
+
+## Manual cache-scope replay for #223
+
+This local Linux experiment compares two archive scopes without changing
+normal CI, dispatching jobs, saving remote caches, or copying a developer's
+Cargo cache. It builds a focused production CLI configuration, not the full
+Rust lane. Install the pinned Rust toolchain and the same Linux build tools
+used by CI, and make Git, Node.js, Python 3.9+, GNU tar and zstd available.
+The seed fetch downloads dependencies into an empty scratch Cargo home;
+the seed and both measured builds are locked and offline after that fetch.
+
+Use a disposable directory with several gigabytes free. Keep the machine idle
+and run arms sequentially. Each seed or arm has a hard 10-minute limit;
+use `--budget` to reduce it. A timeout is not a speed measurement.
+
+```bash
+scratch=$(mktemp -d)
+python3 docs/internal/forge/compare-rust-cache.py "$scratch/replay" \
+  --seed HEAD --revision HEAD --order full-first
+```
+
+- **Full:** restore the zstd archive containing Cargo `registry`, `git` and
+  `target`; then run the focused CLI build.
+- **Dependencies:** restore only `registry` and `git` from the very same seed;
+  the measured build has no pre-existing target. The Cargo command, source and
+  absolute build paths are identical to the full arm.
+
+`comparison.json` records revisions, lockfile digest, archive bytes, separate
+restore/Cargo/total times, seed timings and per-arm status. Logs and scratch
+builds are kept under the output directory for review; remove the temporary
+directory after retaining the evidence you need. Only compare two passed arms.
+Repeat with `--order dependencies-first` to assess run order and OS file-cache
+effects. For a source-change scenario, set `--seed` to the preceding revision
+and `--revision` to the new one with the same `Cargo.lock`. The full target
+may rebuild changed sources; use a fresh replay directory for every pair.
+
+These are local results for a focused target archive, not Actions cache
+download/upload time, shared-cache hit rate, or eviction evidence. Compare
+those separately from existing CI logs before changing any remote cache policy.

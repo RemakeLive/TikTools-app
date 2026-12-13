@@ -1,2 +1,12 @@
-# Shared SDK hashes must be identical on Windows and Linux checkouts.
-src/universal/** text eol=lf
+# Every text file is LF in the index and in every checkout, whatever core.autocrlf says:
+# shebangs, byte-exact staleness checks, hashes and embedded resources must match across platforms.
+* text=auto eol=lf
+
+# Generated outputs: collapsed in PR diffs and left out of language stats.
+*.generated.* linguist-generated
+**/generated/** linguist-generated
+docs/.generated/** linguist-generated
+docs/contracts/control-api.json linguist-generated
+docs/migration-map.json linguist-generated
+crates/tiktools-core/vendor/plugin-ui/** linguist-generated
+src/web/demo/vendor/tiktok-live/gen/** linguist-generated

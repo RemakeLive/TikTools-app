@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a174cccede36c9fe9b3711389bdbc88fc2b7a1de706bd718ac08629e08815f98"
-translationRevision: "dcaf403541d66f1f04e328d20f87f22ba9b600cd8d858091b1168a15d049aaed"
+sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
+translationRevision: "d177c36823b21d8077f41389f59baced97a622a4caf1399ad24424e5a1e51f52"
 order: 10
 ---
 
@@ -30,7 +30,7 @@ cargo fetch --locked
 bun run start
 ```
 
-Ubuntu 24.04 の CI 依存関係には `libasound2-dev`、`libappindicator3-dev`、`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`libxdo-dev`、`pkg-config` があります。AppImage 作成には GStreamer の開発情報、base/good/libav プラグイン、scanner も必要です。任意の `mold` は Linux リンクを高速化します。Android/Termux はこれらの代わりにネイティブ Android ツールチェーンを使います。
+Ubuntu 24.04 の CI 依存関係には `libasound2-dev`、`libappindicator3-dev`、`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`libxdo-dev`、`pkg-config` があります。AppImage 作成には GStreamer の開発情報、base/good/libav プラグイン、scanner も必要です。Linux では上書き設定がない限り、Rust ターゲット既定のリンカーを使います。x86-64 GNU/Linux では、固定した Rust ツールチェーンに同梱の `rust-lld` が使われます。Android/Termux はこれらの代わりにネイティブ Android ツールチェーンを使います。
 
 ## 依存関係をインストールする {#install-dependencies}
 

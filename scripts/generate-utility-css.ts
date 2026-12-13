@@ -3,6 +3,7 @@ import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from
 import { tmpdir } from 'node:os';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
+import { FORGE_OUTPUT_ROOT } from './lib/forge-compiler.mjs';
 import {
   APP_RECIPE_MODULES,
   GUIDED_HELP_RECIPE_MODULES,
@@ -12,7 +13,8 @@ import {
 
 const root = resolve(import.meta.dir, '..');
 const checkMode = process.argv.includes('--check');
-const targetDir = process.env.CARGO_TARGET_DIR ?? 'target';
+const useForge = process.env.TIKTOOLS_CI_FORGE === '1';
+const targetDir = useForge ? join(FORGE_OUTPUT_ROOT, 'target') : process.env.CARGO_TARGET_DIR ?? 'target';
 const executable = process.platform === 'win32' ? 'tiktools-utilitycss.exe' : 'tiktools-utilitycss';
 const cargoBinary = join(resolve(root, targetDir), 'debug', executable);
 const cachedBinary = join(root, '.cache/utilitycss', executable);
@@ -166,7 +168,10 @@ async function writeChecked(path: string, content: string): Promise<void> {
 
 async function main(): Promise<void> {
   if (binary !== cachedBinary) {
-    run(process.execPath, ['scripts/cargo-with-linker.mjs', 'build', '-p', 'tiktools-utilitycss', '--locked']);
+    run(process.execPath, [
+      'scripts/cargo-with-linker.mjs', ...(useForge ? ['--forge'] : []),
+      'build', '-p', 'tiktools-utilitycss', '--locked',
+    ]);
     if (cacheBinary) {
       await mkdir(dirname(cachedBinary), { recursive: true });
       await copyFile(cargoBinary, cachedBinary);
