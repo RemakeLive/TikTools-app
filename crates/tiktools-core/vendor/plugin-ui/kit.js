@@ -27,6 +27,9 @@ const MODAL_BODY_CLASSES = 'ui-plugin-modal-body';
 const TAB_PANEL_CLASSES = 'ui-plugin-tab-panel';
 const TAB_PANEL_HIDDEN_CLASSES = 'hidden';
 const MODAL_CLASSES = 'ui-plugin-modal';
+const UNAVAILABLE_SETTING_LABEL = 'This setting is unavailable for the current configuration.';
+const INVALID_RANGE_SETTING_LABEL = 'Choose a value on the slider before saving this setting.';
+const INVALID_NUMBER_SETTING_LABEL = 'Enter a valid number or clear the field before saving.';
 const KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const INPUT_TYPES = new Set(['text', 'url', 'password', 'number']);
 function validKey(key, required = false) {
@@ -173,32 +176,50 @@ export function renderPluginUi(root, definition, context) {
     const tabs = new Map();
     const modals = new Map();
     const boundControls = new Map();
-    function syncControl(control, bind, editable, { label, feedback }, preserveValue = false) {
-        control.disabled = !editable;
-        feedback.hidden = editable;
-        if (editable) {
+    const invalidRanges = new Set();
+    function updateFieldFeedback(control, { label, feedback }, message) {
+        feedback.hidden = message === null;
+        if (message === null) {
             control.removeAttribute('aria-describedby');
-        }
-        else {
-            if (!feedback.parentElement)
-                label.insertAdjacentElement('afterend', feedback);
-            control.setAttribute('aria-describedby', feedback.id);
-        }
-        if (preserveValue && editable)
             return;
-        const value = readPath(state, bind);
-        if (control instanceof HTMLInputElement && control.type === 'checkbox')
-            control.checked = value === true;
-        else if (control instanceof HTMLInputElement && control.type === 'range')
-            control.value = String(typeof value === 'number' ? value : control.min);
-        else if (control instanceof HTMLSelectElement) {
-            const selectValue = typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
-            // A missing or unlisted value is visibly unset until the user selects a value.
-            const index = Array.from(control.options).findIndex((option, index) => index > 0 && option.value === selectValue);
-            control.selectedIndex = index < 0 ? 0 : index;
         }
-        else
-            control.value = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+        feedback.textContent = message;
+        if (!feedback.parentElement)
+            label.insertAdjacentElement('afterend', feedback);
+        control.setAttribute('aria-describedby', feedback.id);
+    }
+    function syncControl(control, bind, editable, field, preserveValue = false) {
+        control.disabled = !editable;
+        let message = editable ? null : context.unavailableSettingLabel ?? UNAVAILABLE_SETTING_LABEL;
+        if (!preserveValue || !editable || (control instanceof HTMLInputElement && control.type === 'range')) {
+            const value = readPath(state, bind);
+            if (control instanceof HTMLInputElement && control.type === 'checkbox')
+                control.checked = value === true;
+            else if (control instanceof HTMLInputElement && control.type === 'range') {
+                control.value = typeof value === 'number' && Number.isFinite(value) ? String(value) : control.min;
+                // Browsers may clamp or snap a range to the permitted values.
+                // Keep the saved value intact and make the mismatch explicit.
+                const invalid = editable && value != null && (typeof value !== 'number' || value !== control.valueAsNumber || control.validity.stepMismatch);
+                if (invalid) {
+                    invalidRanges.add(control);
+                    control.setAttribute('aria-invalid', 'true');
+                    message = context.invalidRangeSettingLabel ?? INVALID_RANGE_SETTING_LABEL;
+                }
+                else {
+                    invalidRanges.delete(control);
+                    control.removeAttribute('aria-invalid');
+                }
+            }
+            else if (control instanceof HTMLSelectElement) {
+                const selectValue = typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+                // A missing or unlisted value is visibly unset until the user selects a value.
+                const index = Array.from(control.options).findIndex((option, index) => index > 0 && option.value === selectValue);
+                control.selectedIndex = index < 0 ? 0 : index;
+            }
+            else
+                control.value = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+        }
+        updateFieldFeedback(control, field, message);
     }
     function syncAllControls(origin, changedBind) {
         for (const [bind, controls] of boundControls) {
@@ -248,8 +269,18 @@ export function renderPluginUi(root, definition, context) {
         const action = node.action ?? { type: 'emit', event: node.key };
         button.disabled = true;
         try {
-            if (action.type === 'save-settings')
+            if (action.type === 'save-settings') {
+                if (invalidRanges.size)
+                    throw new Error(context.invalidRangeSettingLabel ?? INVALID_RANGE_SETTING_LABEL);
+                for (const controls of boundControls.values()) {
+                    for (const control of controls.keys()) {
+                        if (control instanceof HTMLInputElement && control.type === 'number' && !control.disabled && control.validity.badInput) {
+                            throw new Error(INVALID_NUMBER_SETTING_LABEL);
+                        }
+                    }
+                }
                 await context.saveSettings?.(structuredClone(state));
+            }
             if (action.type === 'execute-action') {
                 const outcome = await context.executeAction?.(action.actionType, action.config ?? {});
                 if (objectRecord(outcome) && outcome.ok === false) {
@@ -292,7 +323,7 @@ export function renderPluginUi(root, definition, context) {
         control.id = controlId(node.key);
         control.dataset.pluginUiBind = node.bind;
         const controls = boundControls.get(node.bind) ?? new Map();
-        const feedback = element('span', MUTED_TEXT_CLASSES, context.unavailableSettingLabel ?? 'This setting is unavailable for the current configuration.');
+        const feedback = element('span', MUTED_TEXT_CLASSES);
         feedback.id = generatedId('setting-unavailable', node.key);
         feedback.hidden = true;
         controls.set(control, { label: wrapper, feedback });
@@ -365,7 +396,14 @@ export function renderPluginUi(root, definition, context) {
                 if (node.placeholder)
                     input.placeholder = node.placeholder;
                 input.addEventListener('input', () => {
-                    writeControl(input, node.bind, input.type === 'number' ? Number(input.value) : input.value);
+                    if (input.type !== 'number')
+                        writeControl(input, node.bind, input.value);
+                    else if (!input.validity.badInput) {
+                        if (input.value === '')
+                            writeControl(input, node.bind, null);
+                        else if (Number.isFinite(input.valueAsNumber))
+                            writeControl(input, node.bind, input.valueAsNumber);
+                    }
                 });
                 return labeledControl(node, input);
             }
@@ -509,6 +547,7 @@ export function renderPluginUi(root, definition, context) {
             for (const cleanup of cleanups)
                 cleanup();
             boundControls.clear();
+            invalidRanges.clear();
             root.textContent = '';
         },
     };

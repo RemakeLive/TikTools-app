@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6b46f2f442da3c6283b821aa5d277dd838eca4d4ca1f063da91e43ce87a6d364"
-translationRevision: "7a3b6b48a8148203d0e507dcabe2bd7be397a88b16580011855c740cc6430faa"
+sourceRevision: "3d1d56627d6feace6ed1f3f093e5e4fc358ab92e138bc02db8de4a82370a3f25"
+translationRevision: "704161aacbedbf50791a4a8ba6b16c34139184eefa0266edb32cff6c22bf5b51"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Elige el límite más pequeño que proporcione tu integración. TikTools descubr
 3. Declara [permisos e interfaz](permissions-ui.md) para que el host revise efectos y renderice configuración.
 4. Usa [empaquetado y registro](packaging-registry.md) para integridad, confianza del editor y actualizaciones.
 
-La autoridad Rust es [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): validación de manifiestos, protocolo y contratos de interfaz. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) proporciona la API Rust; `@tiktools/plugin-sdk` contiene utilidades TypeScript y el [esquema del editor](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2522a596dc08155b1f0723c5467deb130c7ac90e/packages/plugin-sdk/plugin.schema.json). La carga corresponde a `crates/tiktools-plugin-loader`, no al frontend.
+La autoridad Rust es [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): validación de manifiestos, protocolo y contratos de interfaz. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) proporciona la API Rust; `@tiktools/plugin-sdk` contiene utilidades TypeScript y el [esquema del editor](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/0f6b10df8728d63335cc93069eac7876c5cfb596/packages/plugin-sdk/plugin.schema.json). La carga corresponde a `crates/tiktools-plugin-loader`, no al frontend.
 
 ## Entender las contribuciones {#understand-contributions}
 

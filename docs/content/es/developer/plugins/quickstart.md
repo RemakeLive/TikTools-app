@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "458e07390299035069caa4753aa82dd8df58bd590bc4e031f1c697222083fd4e"
-translationRevision: "687569f50cfbc7eb3c1e4e5ce19fc75fc733b86f4edfab6d3d18d200b49d6280"
+sourceRevision: "af29b6649d99b91b2c68428ef62d5ea2740800977476a2a00fa5b2c68988ed0a"
+translationRevision: "36e1ee3f13c18161bb1a588366b8a935dbd53111482ed4dcde52a8fdc0bf08e8"
 order: 250
 ---
 
@@ -54,7 +54,7 @@ export default definePlugin({
 });
 ```
 
-Instala las dependencias declaradas por el paquete generado dentro de ese paquete y ejecuta `tiktools-plugin build --release`. Compila JavaScript anticipadamente y crea el archivo. No hay transpilación TypeScript ni proceso Node durante ejecución. El [SDK TypeScript](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2522a596dc08155b1f0723c5467deb130c7ac90e/packages/plugin-sdk/src/plugin.ts) define las utilidades; el esquema ayuda al editor, pero el analizador del host mantiene autoridad.
+Instala las dependencias declaradas por el paquete generado dentro de ese paquete y ejecuta `tiktools-plugin build --release`. Compila JavaScript anticipadamente y crea el archivo. No hay transpilación TypeScript ni proceso Node durante ejecución. El [SDK TypeScript](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/0f6b10df8728d63335cc93069eac7876c5cfb596/packages/plugin-sdk/src/plugin.ts) define las utilidades; el esquema ayuda al editor, pero el analizador del host mantiene autoridad.
 
 ## Resultado esperado y estado {#expected-result-and-status}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b59a341c022490fe3b530cd6baf73536cefb4ea0e9b6de3d87aab0b3b3c86fcf"
-translationRevision: "e7f645ea2797e177e710f59e88e6d322fb14550e29cdeef7ab67f1cf57e254d0"
+sourceRevision: "369343a74a2cae197e84a09d1d41ca75d68529c7fd596685c687e64ffc93c581"
+translationRevision: "9dda99bfa1d54117e60835d98569e5282d238b59cb8ee1ff557e20001c9eeb11"
 order: 270
 ---
 
@@ -20,7 +20,7 @@ order: 270
 
 ## 声明范围有限的贡献 {#declare-a-narrow-contribution}
 
-通过清单 JSON schema 和 UI 提示描述操作字段/设置。简单声明式页面渲染可信的宿主组件。`events.publish` 控制事件意图；宿主音频还要求 `audio.play` 能力及 `audio.output` 权限。请查阅规范的[清单 schema](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2522a596dc08155b1f0723c5467deb130c7ac90e/packages/plugin-sdk/plugin.schema.json)和 Rust 解析器，不要在文档中复制完整权限列表。
+通过清单 JSON schema 和 UI 提示描述操作字段/设置。简单声明式页面渲染可信的宿主组件。`events.publish` 控制事件意图；宿主音频还要求 `audio.play` 能力及 `audio.output` 权限。请查阅规范的[清单 schema](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/0f6b10df8728d63335cc93069eac7876c5cfb596/packages/plugin-sdk/plugin.schema.json)和 Rust 解析器，不要在文档中复制完整权限列表。
 
 声明式页面可以随附 `recipes.css`；安装器会使用同一个 utility 管线编译这些规则，并将每个选择器限制在页面子树内。节点是数据，因此没有 `class` 属性：请为节点提供稳定的 `key`，并以渲染后的 `[data-plugin-node="key"]` 句柄为目标，用 `@apply` 组合 utility。由于该样式表会进入拥有特权的宿主文档，外部资源加载以及 `@keyframes`、`@font-face`、`@property`、`@layer` 等文档级全局 CSS 会被拒绝而不是执行。
 
@@ -49,7 +49,7 @@ window.addEventListener('pagehide', stop, { once: true });
 
 ## 恢复与验证 {#recover-and-verify}
 
-框架空白时，先检查资源路径、CSP 和不透明来源 CORS，再考虑放宽策略。出现 `broker unavailable` 时，验证承载上下文。运行 `bun scripts/task.ts test bun plugin-ui` 和 `bun scripts/task.ts test web plugin-webview-host`。[代理包](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2522a596dc08155b1f0723c5467deb130c7ac90e/packages/plugin-ui/src/broker.ts)负责封装/版本行为及释放语义。
+框架空白时，先检查资源路径、CSP 和不透明来源 CORS，再考虑放宽策略。出现 `broker unavailable` 时，验证承载上下文。运行 `bun scripts/task.ts test bun plugin-ui` 和 `bun scripts/task.ts test web plugin-webview-host`。[代理包](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/0f6b10df8728d63335cc93069eac7876c5cfb596/packages/plugin-ui/src/broker.ts)负责封装/版本行为及释放语义。
 
 ## 运行细节 {#operational-details}
 

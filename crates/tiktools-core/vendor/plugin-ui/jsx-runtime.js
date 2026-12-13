@@ -2,9 +2,12 @@
 import { Fragment, h } from '../vue.js';
 export { Fragment };
 function createVNode(type, props, children) {
+    // Vue's array child normalization omits booleans, but passing a scalar
+    // boolean to h() otherwise renders it as text.
+    const child = typeof children === 'boolean' ? null : children;
     const normalized = type === Fragment
-        ? (Array.isArray(children) ? children : children == null ? [] : [children])
-        : children;
+        ? (Array.isArray(child) ? child : child == null ? [] : [child])
+        : child;
     return Reflect.apply(h, null, [type, props, normalized]);
 }
 export function jsx(type, props, key) {

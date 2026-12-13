@@ -1,5 +1,8 @@
+import { FRAME_GUIDE_PUBLISHER } from "./broker.js";
 import { startTour } from "./tour.js";
-const groups = new WeakMap();
+const MAX_FRAME_GUIDES = 16;
+const FRAME_GUIDE_GROUP = Symbol.for('tiktools.guides.frame-group.v1');
+const localGroups = new WeakMap();
 function announceGroup(broker, group) {
     // The host replaces the catalog for this webview on each announcement.
     broker.announceGuides([...group.guides.values()].map((guide) => guide.getInfo()));
@@ -35,10 +38,18 @@ export function registerPluginGuide(broker, guide) {
     let tour = null;
     let disposed = false;
     let generation = 0;
-    const existingGroup = groups.get(broker);
+    let forgetCleanup;
+    // Custom adapters retain broker-scoped ownership. The real iframe client
+    // shares a publisher (and its guide group) across both hosted module URLs.
+    const framePublisher = broker[FRAME_GUIDE_PUBLISHER]?.();
+    const publisher = framePublisher ?? broker;
+    const currentGroup = () => framePublisher ? framePublisher[FRAME_GUIDE_GROUP] : localGroups.get(broker);
+    const existingGroup = currentGroup();
     const group = existingGroup ?? { guides: new Map(), unsubscribe: [] };
     if (group.guides.has(guide.id))
         throw new Error(`duplicate plugin guide id \`${guide.id}\``);
+    if (group.guides.size >= MAX_FRAME_GUIDES)
+        throw new Error(`a plugin guide catalog supports at most ${MAX_FRAME_GUIDES} guides`);
     function stop() {
         generation += 1;
         const previousTour = tour;
@@ -71,36 +82,44 @@ export function registerPluginGuide(broker, guide) {
     }
     function announce() {
         if (!disposed)
-            announceGroup(broker, group);
+            announceGroup(publisher, group);
     }
     function dispose() {
         if (disposed)
             return;
         disposed = true;
+        forgetCleanup?.();
         group.guides.delete(guide.id);
         const remaining = group.guides.size > 0;
-        if (!remaining)
-            groups.delete(broker);
-        // The broker requires a tour subscription to send an announcement, even
-        // for an empty catalog. Announce before unsubscribing the last guide.
-        const actions = [() => announceGroup(broker, group)];
+        if (!remaining) {
+            if (framePublisher)
+                delete framePublisher[FRAME_GUIDE_GROUP];
+            else
+                localGroups.delete(broker);
+        }
+        const actions = [() => announceGroup(publisher, group)];
         if (!remaining)
             actions.push(...group.unsubscribe.splice(0));
         actions.push(stop);
         cleanUp(actions);
     }
     group.guides.set(guide.id, { getInfo: () => info(guide), start });
-    if (!existingGroup)
-        groups.set(broker, group);
+    if (!existingGroup) {
+        if (framePublisher)
+            framePublisher[FRAME_GUIDE_GROUP] = group;
+        else
+            localGroups.set(broker, group);
+    }
     try {
         if (!existingGroup) {
-            group.unsubscribe.push(broker.onTourStart((tourId) => group.guides.get(tourId)?.start()));
-            group.unsubscribe.push(broker.watchLocale(() => {
-                if (groups.get(broker) === group)
-                    announceGroup(broker, group);
+            group.unsubscribe.push(publisher.onTourStart((tourId) => group.guides.get(tourId)?.start()));
+            group.unsubscribe.push(publisher.watchLocale(() => {
+                if (currentGroup() === group)
+                    announceGroup(publisher, group);
             }));
         }
         announce();
+        forgetCleanup = broker.trackGuideCleanup?.(dispose);
     }
     catch (error) {
         // Registering is atomic for local state and listeners even if a provided
