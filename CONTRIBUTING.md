@@ -146,8 +146,9 @@ The latter needs the normal desktop build dependencies and does not establish
 native GUI acceptance. For a single opt-in binary check below the ten-minute
 diagnostic budget, run `node scripts/verify-tls-providers.mjs --check-app cli ring`
 (or choose `desktop` and `default`). It checks only that graph and binary;
-run the default command separately for both HTTPS fixtures. No extra hosted
-workflows are required.
+run the default command separately for both HTTPS fixtures. The verifier stops
+the build process tree on timeout and reports separately if cleanup could not
+be confirmed. No extra hosted workflows are required.
 
 ## Test text conventions
 
