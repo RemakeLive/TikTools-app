@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "d177c36823b21d8077f41389f59baced97a622a4caf1399ad24424e5a1e51f52"
+sourceRevision: "e4e474edd47037e41de33dd1530b8bfcc653fa0747b13b944f2bfa06262d79ec"
+translationRevision: "65d4c2afe52ced97284929e96a78c1ca7460c609d74cd7d251420ba21dc2ab21"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-コミット済み Bun/Cargo ロックファイルを使います。`bun install` は意図的な依存変更用です。文書は明示的なワークスペースで、安定版 VitePress は独立した Vite を使い、アプリは Vite 8 を維持します。両方を同じメジャー版に強制しません。
+コミット済み Bun/Cargo ロックファイルを使います。`bun install` は意図的な依存変更用です。ドキュメントの配信とビルドには Vite 8 を使い、Vue コンポーネントは Vize でコンパイルします。
 
 ## 開発サイクルを選ぶ {#choose-a-loop}
 

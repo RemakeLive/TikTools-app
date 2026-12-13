@@ -9,17 +9,16 @@ import { siteConfig } from '../../scripts/lib/site-config.ts';
 import { docLocales } from '../locales.ts';
 
 const { base } = siteConfig();
-async function inventory() {
-  const articles = await readArticles();
+function inventory(articles: Awaited<ReturnType<typeof readArticles>>, nav = navigation()) {
   const exported = new Set(articles.filter((a) => indexableDocument(a.frontmatter)).map((a) => a.relativePath));
   const routes = new Map(
     articles.flatMap((a) =>
       [route(a.relativePath), a.relativePath.replace(/\.md$/, '.html')].map((key) => [key, a] as const),
     ),
   );
-  return { articles, exported, routes, nav: navigation() };
+  return { articles, exported, routes, nav };
 }
-let current = inventory();
+let current = inventory(await readArticles());
 const options = config();
 const server = await createServer({
   ...options,
@@ -44,11 +43,34 @@ const server = await createServer({
   },
 });
 server.watcher.add(resolve(contentRoot, '../.generated'));
-server.watcher.on('all', (_, file) => {
-  if (relative(resolve(contentRoot, '..'), file).match(/^(content|\.generated|examples)[\\/]/)) {
-    current = inventory();
-    server.ws.send({ type: 'full-reload' });
-  }
+// Publish one complete snapshot per edit. Queue bursts so a slower read
+// cannot replace a newer navigation or search snapshot.
+let pending = Promise.resolve();
+server.watcher.on('all', (event, file) => {
+  const path = relative(resolve(contentRoot, '..'), file).replaceAll('\\', '/');
+  if (!/^(content|\.generated|examples)\//.test(path)) return;
+  pending = pending
+    .then(async () => {
+      if (path.startsWith('content/') && file.endsWith('.md')) {
+        const previous = current.articles.find((article) => article.path === file);
+        if (event === 'change' && previous) {
+          const [updated] = await readArticles([file]);
+          if (!updated) throw new Error('Unable to read ' + file);
+          const sameMetadata = JSON.stringify(previous.frontmatter) === JSON.stringify(updated.frontmatter);
+          current = inventory(
+            current.articles.map((article) => (article === previous ? updated : article)),
+            sameMetadata ? current.nav : navigation(),
+          );
+        } else {
+          current = inventory(await readArticles());
+        }
+      }
+      server.ws.send({ type: 'full-reload' });
+    })
+    .catch((error) => {
+      server.config.logger.error(String(error));
+      server.ws.send({ type: 'error', err: { message: String(error), stack: error.stack ?? '' } });
+    });
 });
 function installRoutes(server: import('vite').ViteDevServer) {
   server.middlewares.use(async (req, res, next) => {
@@ -56,7 +78,8 @@ function installRoutes(server: import('vite').ViteDevServer) {
       const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
       if (!pathname.startsWith(base)) return next();
       const key = pathname.slice(base.length);
-      const { articles, exported, routes, nav } = await current;
+      await pending;
+      const { articles, exported, routes, nav } = current;
       const locale = docLocales.find((code) => key === 'search/' + code + '.json');
       if (locale) {
         const records = articles

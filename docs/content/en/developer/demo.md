@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f90de71b607d3606d779d9b812a1c0431d8356aa328ddd2cbd573098764f13dc"
-translationRevision: "f90de71b607d3606d779d9b812a1c0431d8356aa328ddd2cbd573098764f13dc"
+sourceRevision: "3936dd164271383e19631f403a84f75bd95f63feee8017356518c9c25df01bce"
+translationRevision: "3936dd164271383e19631f403a84f75bd95f63feee8017356518c9c25df01bce"
 order: 140
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts site build
 bun scripts/task.ts site preview
 ```
 
-For an uncommitted local preview, use `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Its manifest is marked dirty and publication rejects it. Final assembly requires both bundles to report the same clean Git SHA and base; rebuild after committing. Run a development or preview server only when local browser work is wanted. `docs` owns VitePress and `demo` owns the browser application bundle; `site build` assembles them for one static site. The docs workspace keeps its VitePress dependency separate from the application's Vite 8 toolchain. Commands must not silently install dependencies or invoke Cargo.
+For an uncommitted local preview, use `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Its manifest is marked dirty and publication rejects it. Final assembly requires both bundles to report the same clean Git SHA and base; rebuild after committing. Run a development or preview server only when local browser work is wanted. `docs` owns Vite + Vize and `demo` owns the browser application bundle; `site build` assembles them for one static site. The demo uses its own Vite configuration. Commands must not silently install dependencies or invoke Cargo.
 
 ## Preserve the application boundary {#preserve-the-application-boundary}
 

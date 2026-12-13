@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
-translationRevision: "9e0b5cd3efbc0e4b63caec7cfe7bdcfe058eb2794ba9faa2bf9d548e2f8f5060"
+sourceRevision: "e219cf10c85df02d6dc1bc59e3d3188bfa08802a93f02d30f843456e4c37bc12"
+translationRevision: "9c448d9978a725009e5689263553c5501745976db6ccf39b2326f0d289eca23a"
 order: 210
 ---
 
@@ -59,7 +59,7 @@ Si un filtro no encuentra nada, corrígelo sin declarar éxito. Si una muestra c
 
 Instalar Bun no instala navegadores Playwright. Usa el comando local bloqueado siguiente; Linux `--with-deps` instala además paquetes del sistema y exige privilegios OS. `playwright.config.ts` administra Vite y SPA con host falso, no Wry; los casos UI compilada necesitan además build del checkout opcional. Suites widget necesitan assets/configuración propia. Sitio usa `playwright.site.config.ts` y docs/demo ensamblados: constrúyelos antes de `docs test`, que ejecuta scripts, demo/ayuda, frontend producción y Chromium. No presentes skip como aceptación.
 
-`bun run ci` y workflow serializan Rust workspace con `-- --test-threads=1`. CI local no sustituye matriz MSRV/OS. PR selecciona frontend/native/desktop/MSRV/plugin-runtime por rutas; CodeQL solo tag/manual y no hay workflow dependency-review versionado. Políticas externas pueden variar. Ejecuta docs/sitio localmente porque rutas solo-docs no disparan sitio manual. Usa Bun estable 1.4.4; fixture unitario VitePress acotado y `docs check` recorre corpus completo.
+`bun run ci` y workflow serializan Rust workspace con `-- --test-threads=1`. CI local no sustituye matriz MSRV/OS. PR selecciona frontend/native/desktop/MSRV/plugin-runtime por rutas; CodeQL solo tag/manual y no hay workflow dependency-review versionado. Políticas externas pueden variar. Ejecuta docs/sitio localmente porque rutas solo-docs no disparan sitio manual. Usa Bun estable 1.4.4; fixture unitario markdown-it acotado y `docs check` recorre corpus completo.
 
 ```sh
 bun x --no-install playwright install chromium

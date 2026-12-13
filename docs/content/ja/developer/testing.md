@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
-translationRevision: "fd514cd76938b3b404632e5929d988546a5cbf171e1c3f9635a5b711fea3e682"
+sourceRevision: "e219cf10c85df02d6dc1bc59e3d3188bfa08802a93f02d30f843456e4c37bc12"
+translationRevision: "aae02f537ba7af83502f555ecac6c7c10b264c1588e0c886bcff3c66a21322a6"
 order: 210
 ---
 
@@ -59,7 +59,7 @@ Rust キャッシュは役割、OS、ツールチェーン、ロックファイ�
 
 Bun 依存の導入だけでは Playwright browser は入りません。以下の固定ローカルコマンドを使い、Linux の `--with-deps` は OS package と権限も必要です。主 `playwright.config.ts` は Vite と fake-host SPA で Wry ではなく、実コンパイル plugin UI は任意 checkout の build も必要です。widget suite は独自 assets/config、site は `playwright.site.config.ts` と組立済み docs/demo が必要です。先に構築してから公式 `docs test` を行います。これは docs scripts・demo/help・production frontend build・Chromium を実行します。skip は受入ではありません。
 
-`bun run ci` と workflow は Rust workspace を `-- --test-threads=1` で直列実行します。ローカルは MSRV/OS matrix の代わりではありません。PR はパス別に frontend/native/desktop/MSRV/plugin-runtime を選び、CodeQL は tag/manual、dependency-review workflow は未登録です。外部 policy は異なり得ます。docs-only では手動 site を起動しないのでローカル確認が必要です。公式 gate は安定 Bun 1.4.4 を使い、VitePress unit は限定 fixture、`docs check` は全記事を検証します。
+`bun run ci` と workflow は Rust workspace を `-- --test-threads=1` で直列実行します。ローカルは MSRV/OS matrix の代わりではありません。PR はパス別に frontend/native/desktop/MSRV/plugin-runtime を選び、CodeQL は tag/manual、dependency-review workflow は未登録です。外部 policy は異なり得ます。docs-only では手動 site を起動しないのでローカル確認が必要です。公式 gate は安定 Bun 1.4.4 を使い、markdown-it unit は限定 fixture、`docs check` は全記事を検証します。
 
 ```sh
 bun x --no-install playwright install chromium

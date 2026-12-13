@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "b47875b5fe9ded4e0c68cd081363c3e5ac3c50bff1d18260f3ab9a59a9baa247"
+sourceRevision: "e4e474edd47037e41de33dd1530b8bfcc653fa0747b13b944f2bfa06262d79ec"
+translationRevision: "870467afc650fd36e1fd6088ce1e6ca520cf312d802271f026e248ae9b1f5ffa"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-Conserva los lockfiles de Bun y Cargo. Utiliza `bun install` sólo al cambiar dependencias intencionalmente. La documentación es un workspace explícito: VitePress estable tiene su dependencia Vite aislada y la aplicación conserva Vite 8. No fuerces ambos a una sola versión mayor.
+Conserva los lockfiles de Bun y Cargo. Utiliza `bun install` sólo al cambiar dependencias intencionalmente. El espacio de documentación usa Vite 8 para servir y generar el sitio. Vize compila los componentes Vue.
 
 ## Elige un ciclo {#choose-a-loop}
 

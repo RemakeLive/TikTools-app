@@ -3,12 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vitepress dev .",
-    "build": "vitepress build .",
-    "preview": "vitepress preview .",
-    "candidate:dev": "node renderer/dev.ts",
-    "candidate:preview": "node renderer/preview.ts",
-    "candidate:build": "node renderer/generate.ts"
+    "dev": "node renderer/dev.ts",
+    "preview": "node renderer/preview.ts",
+    "build": "node renderer/generate.ts && node renderer/verify.ts"
   },
   "devDependencies": {
     "@types/markdown-it": "14.2.0",

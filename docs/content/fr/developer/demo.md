@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f90de71b607d3606d779d9b812a1c0431d8356aa328ddd2cbd573098764f13dc"
-translationRevision: "112a0fd3f7d2ae8b936748559fe923e20fa560b780230e84ed37b82ec08cd85d"
+sourceRevision: "3936dd164271383e19631f403a84f75bd95f63feee8017356518c9c25df01bce"
+translationRevision: "bb000611b4c740374f425a6d5ff3395c08dba0c004041f584f1b5568e047fabc"
 order: 140
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts site build
 bun scripts/task.ts site preview
 ```
 
-Pour un aperçu local non commité, utilisez `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Son manifeste est marqué comme modifié et la publication le rejette. L’assemblage final exige que les deux bundles indiquent le même SHA Git propre et la même base ; recompilez après le commit. Lancez un serveur de développement ou d’aperçu uniquement lorsque le travail navigateur local est souhaité. `docs` possède VitePress et `demo` le bundle applicatif navigateur ; `site build` les assemble en un site statique. L’espace documentaire conserve sa dépendance VitePress séparément de la chaîne Vite 8 de l’application. Les commandes ne doivent ni installer silencieusement des dépendances ni invoquer Cargo.
+Pour un aperçu local non commité, utilisez `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Son manifeste est marqué comme modifié et la publication le rejette. L’assemblage final exige que les deux bundles indiquent le même SHA Git propre et la même base ; recompilez après le commit. Lancez un serveur de développement ou d’aperçu uniquement lorsque le travail navigateur local est souhaité. `docs` possède Vite + Vize et `demo` le bundle applicatif navigateur ; `site build` les assemble en un site statique. La démo a sa propre configuration Vite. Les commandes ne doivent ni installer silencieusement des dépendances ni invoquer Cargo.
 
 ## Préserver la frontière applicative {#preserve-the-application-boundary}
 

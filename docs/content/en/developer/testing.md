@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
-translationRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
+sourceRevision: "e219cf10c85df02d6dc1bc59e3d3188bfa08802a93f02d30f843456e4c37bc12"
+translationRevision: "e219cf10c85df02d6dc1bc59e3d3188bfa08802a93f02d30f843456e4c37bc12"
 order: 210
 ---
 
@@ -59,7 +59,7 @@ If a filter matches nothing, fix the filter instead of reporting success. If a f
 
 A fresh Bun install does not install Playwright browsers. Use the locked local Playwright command below; Linux `--with-deps` also installs system packages and needs the corresponding OS privileges. Main `playwright.config.ts` owns a Vite dev server and fake-host SPA tests, not Wry; real compiled plugin-UI cases additionally need the optional plugin checkout’s UI build. Widget browser suites need built widgets and their own configuration. Site tests use `playwright.site.config.ts` and an assembled docs/demo site; build it before the official `docs test`, which runs docs-script tests, demo/help tests, a production frontend build and Chromium. Never report a skipped fixture as acceptance.
 
-`bun run ci` and the workflow both serialize workspace Rust tests using `-- --test-threads=1`. Local CI still omits separate MSRV/OS matrix evidence. PR CI selects frontend/native/desktop/MSRV/plugin-runtime jobs by changed paths; CodeQL is tag/manual only and no dependency-review workflow is versioned here. External branch-policy checks may differ. Docs/site checks must be run locally because ordinary docs-only paths do not launch the manual site workflow. Use stable Bun 1.4.4 for the official gate; the VitePress parser unit fixture is bounded while `docs check` validates the entire corpus.
+`bun run ci` and the workflow both serialize workspace Rust tests using `-- --test-threads=1`. Local CI still omits separate MSRV/OS matrix evidence. PR CI selects frontend/native/desktop/MSRV/plugin-runtime jobs by changed paths; CodeQL is tag/manual only and no dependency-review workflow is versioned here. External branch-policy checks may differ. Docs/site checks must be run locally because ordinary docs-only paths do not launch the manual site workflow. Use stable Bun 1.4.4 for the official gate; the markdown-it parser unit fixture is bounded while `docs check` validates the entire corpus.
 
 ```sh
 bun x --no-install playwright install chromium

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "44a3765d56555ba346b71628c172b85a5e65685cc485e65f3f0c4424274119a3"
+sourceRevision: "e4e474edd47037e41de33dd1530b8bfcc653fa0747b13b944f2bfa06262d79ec"
+translationRevision: "044f2f3a6ee9e4a2c6dc8628e3e47d68430a56534f5b9134605c331cecf66cb2"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-使用已提交的 Bun 和 Cargo 锁文件。`bun install` 用于有意更改依赖的情况。文档是明确的独立工作区：其稳定版 VitePress 使用隔离的 Vite 依赖，应用则保留 Vite 8。不要强行将两者统一到一个 Vite 主版本。
+使用已提交的 Bun 和 Cargo 锁文件。`bun install` 用于有意更改依赖的情况。文档工作区使用 Vite 8 提供本地服务并构建站点，使用 Vize 编译 Vue 组件。
 
 ## 选择开发循环 {#choose-a-loop}
 

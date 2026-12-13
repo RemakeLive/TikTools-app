@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
-translationRevision: "3430908114aedc0611afd45df6d2f761bb50b0479933f385a96a03850c067b04"
+sourceRevision: "e219cf10c85df02d6dc1bc59e3d3188bfa08802a93f02d30f843456e4c37bc12"
+translationRevision: "b5af44e5e27c280956b6ff3cbe9f21d1f791d8312735fd7dab9efff196f1dd2f"
 order: 210
 ---
 
@@ -59,7 +59,7 @@ Se um filtro não corresponder a nada, corrija-o em vez de informar sucesso. Se 
 
 Instalar Bun não instala navegadores Playwright. Use o comando local bloqueado abaixo; Linux `--with-deps` também instala pacotes do sistema e exige privilégios OS. `playwright.config.ts` administra Vite e SPA com host falso, não Wry; UI compilada precisa ainda do build do checkout opcional. Suítes widget precisam de assets/configuração própria. Site usa `playwright.site.config.ts` e docs/demo montados: construa antes de `docs test`, que executa scripts, demo/ajuda, frontend produção e Chromium. Skip não é aceitação.
 
-`bun run ci` e workflow serializam Rust workspace com `-- --test-threads=1`. CI local não substitui matriz MSRV/OS. PR seleciona frontend/native/desktop/MSRV/plugin-runtime por caminhos; CodeQL só tag/manual e não há dependency-review versionado. Políticas externas podem variar. Execute docs/site localmente porque caminhos só-docs não disparam site manual. Use Bun estável 1.4.4; fixture unitária VitePress limitada e `docs check` valida o corpus completo.
+`bun run ci` e workflow serializam Rust workspace com `-- --test-threads=1`. CI local não substitui matriz MSRV/OS. PR seleciona frontend/native/desktop/MSRV/plugin-runtime por caminhos; CodeQL só tag/manual e não há dependency-review versionado. Políticas externas podem variar. Execute docs/site localmente porque caminhos só-docs não disparam site manual. Use Bun estável 1.4.4; fixture unitária markdown-it limitada e `docs check` valida o corpus completo.
 
 ```sh
 bun x --no-install playwright install chromium

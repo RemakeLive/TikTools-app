@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
-translationRevision: "67a9d0628b0ff0ee2ac67d6bf9931cc28618d01cf0286c50792d2d31eca14679"
+sourceRevision: "e219cf10c85df02d6dc1bc59e3d3188bfa08802a93f02d30f843456e4c37bc12"
+translationRevision: "d31c808a967316849358fccdc3b67fec7e8ff9ffb012996489cbb3a110620466"
 order: 210
 ---
 
@@ -59,7 +59,7 @@ Si un filtre ne correspond à rien, corrigez-le plutôt que d’annoncer une ré
 
 Installer Bun n’installe pas les navigateurs Playwright. Utilisez la commande locale verrouillée ci-dessous ; Linux `--with-deps` installe aussi des paquets système et exige les privilèges OS. `playwright.config.ts` gère Vite et SPA avec faux hôte, pas Wry ; l’UI compilée exige aussi le build du dépôt facultatif. Les suites widget exigent assets/configuration propres. Le site utilise `playwright.site.config.ts` et docs/demo assemblés : construisez avant `docs test`, qui exécute scripts, demo/aide, frontend production et Chromium. Skip n’est pas une acceptation.
 
-`bun run ci` et workflow sérialisent Rust workspace avec `-- --test-threads=1`. CI locale ne remplace pas la matrice MSRV/OS. PR sélectionne frontend/native/desktop/MSRV/plugin-runtime par chemins ; CodeQL est tag/manual et aucun dependency-review n’est versionné. Les règles externes peuvent varier. Exécutez docs/site localement car docs seuls ne lancent pas le workflow manuel. Utilisez Bun stable 1.4.4 ; le fixture unitaire VitePress est borné et `docs check` valide le corpus entier.
+`bun run ci` et workflow sérialisent Rust workspace avec `-- --test-threads=1`. CI locale ne remplace pas la matrice MSRV/OS. PR sélectionne frontend/native/desktop/MSRV/plugin-runtime par chemins ; CodeQL est tag/manual et aucun dependency-review n’est versionné. Les règles externes peuvent varier. Exécutez docs/site localement car docs seuls ne lancent pas le workflow manuel. Utilisez Bun stable 1.4.4 ; le fixture unitaire markdown-it est borné et `docs check` valide le corpus entier.
 
 ```sh
 bun x --no-install playwright install chromium

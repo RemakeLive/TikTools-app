@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
-translationRevision: "1354f2c1db585ddfb64a89a698917edd927038657911a7f21eaade38ca9a60fe"
+sourceRevision: "e219cf10c85df02d6dc1bc59e3d3188bfa08802a93f02d30f843456e4c37bc12"
+translationRevision: "d8e46484e8e84fd57806e0cd98e2d71f9a7f337d29edfe66be7b6bb96ac4b272"
 order: 210
 ---
 
@@ -59,7 +59,7 @@ Rust 缓存按角色、操作系统、工具链、锁文件及源码修订分隔
 
 安装 Bun 依赖不会安装 Playwright 浏览器。使用下方锁定的本地命令；Linux 的 `--with-deps` 还安装系统包，需要相应 OS 权限。主 `playwright.config.ts` 管理 Vite 和假宿主 SPA 测试，不驱动 Wry；真实编译插件 UI 用例还需要可选仓库的 UI 构建。Widget 浏览器测试需要自己的资源/配置。站点测试使用 `playwright.site.config.ts` 和已组装 docs/demo，应先构建再运行正式 `docs test`；后者运行文档脚本、demo/帮助、生产前端构建及 Chromium。跳过用例不算验收。
 
-`bun run ci` 与 workflow 都用 `-- --test-threads=1` 串行运行 Rust workspace。本地 CI 不代替 MSRV/OS 矩阵。PR 根据路径选择 frontend/native/desktop/MSRV/plugin-runtime；CodeQL 仅 tag/手动触发，本仓库未配置 dependency-review workflow，外部策略可能不同。普通纯文档路径不会启动手动站点 workflow，因此应本地执行。正式 gate 使用稳定 Bun 1.4.4；VitePress 单元测试限定 fixture，`docs check` 验证整个语料。
+`bun run ci` 与 workflow 都用 `-- --test-threads=1` 串行运行 Rust workspace。本地 CI 不代替 MSRV/OS 矩阵。PR 根据路径选择 frontend/native/desktop/MSRV/plugin-runtime；CodeQL 仅 tag/手动触发，本仓库未配置 dependency-review workflow，外部策略可能不同。普通纯文档路径不会启动手动站点 workflow，因此应本地执行。正式 gate 使用稳定 Bun 1.4.4；markdown-it 单元测试限定 fixture，`docs check` 验证整个语料。
 
 ```sh
 bun x --no-install playwright install chromium

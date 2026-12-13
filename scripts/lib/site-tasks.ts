@@ -23,7 +23,7 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
       await runner.tool('playwright', 'test', '--config', 'playwright.site.config.ts');
     }
     else if (action === 'dev') {
-      // DemoFrame embeds /demo/ through the VitePress proxy. Start the demo
+      // DemoFrame embeds /demo/ through the docs proxy. Start the demo
       // alongside the docs so the documented `docs dev` command never returns
       // iframes that fail with ECONNREFUSED on the proxy target port.
       await Promise.all([

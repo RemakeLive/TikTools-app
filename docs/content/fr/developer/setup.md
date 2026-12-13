@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "8793df8a6d18b6f6d29514969a835b441f9553f10ab76036a84e3158be1a9dee"
+sourceRevision: "e4e474edd47037e41de33dd1530b8bfcc653fa0747b13b944f2bfa06262d79ec"
+translationRevision: "d3ff72fcff6dce79715f73b17a9d7246fef75993e2473fb6c11fe9eb97f34ec5"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-Utilisez les fichiers de verrouillage Bun et Cargo du dépôt. `bun install` est réservé aux changements intentionnels de dépendances. La documentation est un espace de travail explicite : son VitePress stable a une dépendance Vite isolée tandis que l’application conserve Vite 8. N’imposez pas à tous deux la même version majeure de Vite.
+Utilisez les fichiers de verrouillage Bun et Cargo du dépôt. `bun install` est réservé aux changements intentionnels de dépendances. La documentation utilise Vite 8 pour servir et générer le site. Vize compile ses composants Vue.
 
 ## Choisir une boucle {#choose-a-loop}
 

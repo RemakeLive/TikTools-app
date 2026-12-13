@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "cfa06c11d3c238ac914b0a3a6c2a65881a85b3ad8e6f5a14b7074c4973d4d8c8"
-translationRevision: "cfa06c11d3c238ac914b0a3a6c2a65881a85b3ad8e6f5a14b7074c4973d4d8c8"
+sourceRevision: "d688c767569c3b0a678fb0751d3147b3dccc4cec69ac1127686b2a68827a072b"
+translationRevision: "d688c767569c3b0a678fb0751d3147b3dccc4cec69ac1127686b2a68827a072b"
 order: 0
 ---
 
@@ -24,7 +24,7 @@ TikTools keeps one native AppCore behind typed control operations. Vue renders t
 | Desktop integration | `bun run start` | Development WebView and IPC integration. |
 | Native services | Targeted Cargo tests | Core contracts, persistence and service behavior. |
 | Headless browser access | `bun run dev` | A native host, local adapter and Vite with pairing. |
-| Documentation | `bun scripts/task.ts docs dev` | Markdown, VitePress and the demo dev server for embedded demos. |
+| Documentation | `bun scripts/task.ts docs dev` | Markdown, Vite + Vize and the demo dev server for embedded demos. |
 | Public demo | Separate demo entry and simulated transport | Fictional deterministic scenarios, not upstream services. |
 
 ## Source ownership {#source-ownership}

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
+sourceRevision: "e4e474edd47037e41de33dd1530b8bfcc653fa0747b13b944f2bfa06262d79ec"
+translationRevision: "e4e474edd47037e41de33dd1530b8bfcc653fa0747b13b944f2bfa06262d79ec"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-Use the committed Bun and Cargo lockfiles. `bun install` is for intentional dependency changes. Documentation is an explicit workspace: its stable VitePress has an isolated Vite dependency while the application retains Vite 8. Do not force both onto one Vite major.
+Use the committed Bun and Cargo lockfiles. `bun install` is for intentional dependency changes. The docs workspace uses Vite 8 to serve and build the site. Vize compiles its Vue components.
 
 ## Choose a loop {#choose-a-loop}
 

@@ -46,6 +46,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node for the Vize documentation build
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+
       - name: Set up pinned Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -61,7 +67,7 @@ jobs:
         run: bun scripts/refresh-docs-releases.ts || echo "::warning::release snapshot refresh failed; using the checked-in snapshot"
 
       # site build runs check.ts and generate-references.ts --check before
-      # VitePress. Keep the separate docs typecheck from the docs check task.
+      # the Vite and Vize build. Keep the separate docs typecheck from the docs check task.
       - name: Check documentation types
         run: bun x --no-install vue-tsc --noEmit -p docs/tsconfig.json
 
@@ -77,7 +83,7 @@ jobs:
       - name: Verify ownership and concurrent-writer recovery
         run: bun test ./tests/bun/scripts/publish-site.test.ts
 
-      # This task builds only the VitePress and demo bundles and assembles them.
+      # This task builds only the docs and demo bundles and assembles them.
       # It never starts the desktop, a native host or a real account connection.
       - name: Build docs and fictional-data demo
         run: bun scripts/task.ts site build

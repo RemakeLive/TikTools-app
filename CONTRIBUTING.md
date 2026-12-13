@@ -37,8 +37,9 @@ bun ci
 ```
 
 Use `bun install` only for an intentional dependency change. Preserve both
-lockfiles for unrelated work. The docs workspace keeps stable VitePress and
-its Vite toolchain separate from the application toolchain.
+lockfiles for unrelated work. The docs workspace uses Node.js 26.15.0, Vite 8 and the native Vize plugin.
+Run `bun scripts/task.ts docs check` before building. The build also validates
+the Markdown downloads under `dist/docs/markdown/` and their `llms.md` index.
 
 Choose the appropriate edit loop:
 
@@ -215,9 +216,9 @@ bun scripts/task.ts site preview
 ```
 
 For a full development loop with working embedded demos use
-`bun scripts/task.ts site dev`, which starts docs and demo together; VitePress
-proxies `/demo/` to the demo dev server. For separate loops use
-`bun scripts/task.ts docs dev` and `bun scripts/task.ts demo dev`. The default combined preview uses
+`bun scripts/task.ts site dev`, which starts docs and demo together. Vite
+proxies `/demo/` to the demo dev server. For a standalone demo use
+`bun scripts/task.ts demo dev`. The default combined preview uses
 `http://127.0.0.1:4173/TikTools-app/`; the demo is under `demo/`. The dirty-build
 flag permits a local review artifact and records its dirty status. It is not
 a source revision or publication claim. Keep `TIKTOOLS_SITE_BASE` consistent

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f90de71b607d3606d779d9b812a1c0431d8356aa328ddd2cbd573098764f13dc"
-translationRevision: "168a29f036bda2dfd76b9dd037267213bfcac5f4992692cfd13bcf30aa9b92a0"
+sourceRevision: "3936dd164271383e19631f403a84f75bd95f63feee8017356518c9c25df01bce"
+translationRevision: "fd49a200fc59045fe0e0bf1c189f6f9cf9950e3464512427a3d33ffe08e37992"
 order: 140
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts site build
 bun scripts/task.ts site preview
 ```
 
-未提交的本地预览可使用 `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`。其清单会标记为 dirty，发布时会被拒绝。最终组装要求两个包报告相同的干净 Git SHA 及基础路径；提交后需重新构建。仅在需要本地浏览器工作时运行开发或预览服务器。`docs` 负责 VitePress，`demo` 负责浏览器应用包，`site build` 将二者组装成同一个静态网站。文档工作区将 VitePress 依赖与应用的 Vite 8 工具链分离。命令不得静默安装依赖或调用 Cargo。
+未提交的本地预览可使用 `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`。其清单会标记为 dirty，发布时会被拒绝。最终组装要求两个包报告相同的干净 Git SHA 及基础路径；提交后需重新构建。仅在需要本地浏览器工作时运行开发或预览服务器。`docs` 负责 Vite + Vize，`demo` 负责浏览器应用包，`site build` 将二者组装成同一个静态网站。演示应用使用独立的 Vite 配置。命令不得静默安装依赖或调用 Cargo。
 
 ## 保留应用边界 {#preserve-the-application-boundary}
 

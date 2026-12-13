@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f90de71b607d3606d779d9b812a1c0431d8356aa328ddd2cbd573098764f13dc"
-translationRevision: "bf4a55050cc7349c56e7c1d37340aab2e6b2b13606d0739f357f42a08702bba4"
+sourceRevision: "3936dd164271383e19631f403a84f75bd95f63feee8017356518c9c25df01bce"
+translationRevision: "8e2dd05172208e3e00fffd91c5a243ca63b4ae7bc07d34d7fe8e75d69fa30c95"
 order: 140
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts site build
 bun scripts/task.ts site preview
 ```
 
-Para previsualizar cambios sin commit usa `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Su manifiesto se marca como dirty y la publicación lo rechaza. El ensamblado final exige que ambos paquetes informen el mismo SHA Git limpio y la misma base; vuelve a compilar después del commit. Inicia un servidor de desarrollo o de previsualización únicamente cuando quieras trabajar en el navegador local. `docs` posee VitePress y `demo` el paquete web de la aplicación; `site build` los reúne en un único sitio estático. El workspace documental conserva su dependencia VitePress separada de la cadena de herramientas Vite 8 de la aplicación. Las órdenes no deben instalar dependencias silenciosamente ni invocar Cargo.
+Para previsualizar cambios sin commit usa `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Su manifiesto se marca como dirty y la publicación lo rechaza. El ensamblado final exige que ambos paquetes informen el mismo SHA Git limpio y la misma base; vuelve a compilar después del commit. Inicia un servidor de desarrollo o de previsualización únicamente cuando quieras trabajar en el navegador local. `docs` posee Vite + Vize y `demo` el paquete web de la aplicación; `site build` los reúne en un único sitio estático. La demo usa su propia configuración de Vite. Las órdenes no deben instalar dependencias silenciosamente ni invocar Cargo.
 
 ## Conservar el límite de aplicación {#preserve-the-application-boundary}
 
