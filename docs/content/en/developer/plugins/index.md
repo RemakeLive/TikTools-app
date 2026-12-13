@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3d1d56627d6feace6ed1f3f093e5e4fc358ab92e138bc02db8de4a82370a3f25"
-translationRevision: "3d1d56627d6feace6ed1f3f093e5e4fc358ab92e138bc02db8de4a82370a3f25"
+sourceRevision: "8c1dc8a4bd72228ebeffd4b972693331a043f7553bb94d6e0cfbf41699543683"
+translationRevision: "8c1dc8a4bd72228ebeffd4b972693331a043f7553bb94d6e0cfbf41699543683"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Choose the smallest plugin boundary that provides your integration. TikTools dis
 3. Declare [permissions and UI](permissions-ui.md) so the host can review effects and render configuration.
 4. Use [packaging and registry](packaging-registry.md) for integrity, publisher trust and update policy.
 
-The low-level Rust authority is [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): manifest validation, protocol and UI contracts. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) offers the Rust author surface; `@tiktools/plugin-sdk` contains TypeScript helpers and the [editor schema](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/0f6b10df8728d63335cc93069eac7876c5cfb596/packages/plugin-sdk/plugin.schema.json). Runtime loading belongs to `crates/tiktools-plugin-loader`, not the frontend.
+The low-level Rust authority is [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): manifest validation, protocol and UI contracts. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) offers the Rust author surface; `@tiktools/plugin-sdk` contains TypeScript helpers and the [editor schema](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/e80fb8737331497794b49e36bfe98654aff5aee0/packages/plugin-sdk/plugin.schema.json). Runtime loading belongs to `crates/tiktools-plugin-loader`, not the frontend.
 
 ## Understand contributions {#understand-contributions}
 

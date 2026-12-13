@@ -25,28 +25,23 @@ const PACKAGED_HOST_ORIGINS = new Set([
     'http://tiktools.app',
     'http://tiktools.localhost',
 ]);
-function isLoopbackHostOrigin(origin) {
-    try {
-        const url = new URL(origin);
-        return url.protocol === 'http:' && (url.hostname === '127.0.0.1' || url.hostname === 'localhost');
-    }
-    catch {
-        return false;
-    }
-}
-function isFirstPartyHostOrigin(origin) {
-    return PACKAGED_HOST_ORIGINS.has(origin) || isLoopbackHostOrigin(origin);
-}
+const LOOPBACK_FRAME_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 // The host tracks topics per iframe. A versioned slot is shared by the
 // legacy standalone broker and the package module loaded in the same frame.
 const FRAME_TOPICS = Symbol.for('tiktools.broker.frame-topics.v1');
 const FRAME_TOPIC_REPLY_TIMEOUT_MS = 31_000;
+// Give ordinary requests time to receive the host's 30s operation result.
+// A guide update is local and noninteractive; a picker or action may take longer.
+const FRAME_RPC_REPLY_TIMEOUT_MS = 31_000;
+const FRAME_GUIDE_REPLY_TIMEOUT_MS = 5_000;
+const FRAME_INTERACTIVE_REPLY_TIMEOUT_MS = 5 * 60_000;
 // Keep cleanup retries finite; never spin on a busy or unreachable host.
 const FRAME_TOPIC_RELEASE_RETRY_DELAYS_MS = [100, 200, 400, 800];
 const FRAME_TOPIC_READY_RETRY_DELAYS_MS = [100, 250, 500, 1_000];
 /** Internal interoperability slot shared by the package and hosted broker URLs. */
 export const FRAME_GUIDE_PUBLISHER = Symbol.for('tiktools.broker.frame-guide-publisher.v1');
 const GUIDE_ANNOUNCE_RETRY_DELAYS_MS = [100, 250, 500, 1_000];
+const HOST_SNAPSHOT_RETRY_DELAYS_MS = [100, 250, 500, 1_000];
 const BROKER_BUSY_ERROR = 'plugin broker admission full';
 const instancePrefix = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
 let requestSequence = 0;
@@ -54,13 +49,23 @@ function nextRequestId() {
     return `broker-${instancePrefix}-${++requestSequence}`;
 }
 function isHostMessage(frame, event) {
-    // Packaged plugin frames have an opaque origin, so also accept the
-    // first-party shell origins that may legitimately host the frame.
     if (event.source !== frame.parent)
         return false;
-    const frameUrl = frame.location?.href;
-    const frameOrigin = frameUrl ? new URL(frameUrl).origin : 'null';
-    return event.origin === frameOrigin || isFirstPartyHostOrigin(event.origin);
+    const url = frame.location?.href;
+    if (!url)
+        return false;
+    const frameUrl = new URL(url);
+    if ((frameUrl.protocol === 'http:' || frameUrl.protocol === 'https:')
+        && LOOPBACK_FRAME_HOSTS.has(frameUrl.hostname)) {
+        // Local-web serves both the shell and the iframe document from the same
+        // listener. The document URL retains that origin despite sandboxing.
+        return event.origin === frameUrl.origin;
+    }
+    // The embedded desktop shell serves plugin assets on a separate scheme
+    // (or WebView2's reserved rewrite). Only known packaged parents apply.
+    const packaged = frameUrl.protocol === 'tiktools-plugin:' && frameUrl.host === 'app'
+        || frameUrl.origin === 'http://tiktools-plugin.app';
+    return packaged && PACKAGED_HOST_ORIGINS.has(event.origin);
 }
 /** Host topic acknowledgments must outlive any individual broker client. */
 class FrameTopicRegistry {
@@ -248,6 +253,17 @@ class FrameTopicRegistry {
                 state.releaseRetries = 0;
                 this.reconcile(topic, state);
             }
+            else if (result === 'timeout') {
+                // The removal may have reached the host even without a reply. A
+                // replacement must confirm the same topic again; this does not add a
+                // distinct host topic if the previous lease is still installed.
+                state.subscribed = false;
+                state.possiblySubscribed = true;
+                if (state.listeners > 0)
+                    this.reconcile(topic, state);
+                else
+                    this.retryRelease(topic, state);
+            }
             else if (state.listeners === 0) {
                 // A failed removal is not evidence the host freed its slot.
                 this.retryRelease(topic, state);
@@ -312,8 +328,10 @@ export class PluginBroker {
             }
         }
         window.removeEventListener('message', this.onMessage);
-        for (const entry of this.pending.values())
+        for (const entry of this.pending.values()) {
+            clearTimeout(entry.timer);
             entry.reject(new Error('broker disposed'));
+        }
         this.pending.clear();
         this.listeners.clear();
     }
@@ -363,6 +381,7 @@ export class PluginBroker {
         if (!entry)
             return;
         this.pending.delete(envelope.id);
+        clearTimeout(entry.timer);
         if (envelope.ok === true)
             entry.resolve(envelope.result);
         else
@@ -379,21 +398,28 @@ export class PluginBroker {
         const id = nextRequestId();
         const request = { apiVersion: BROKER_API_VERSION, id, method, params };
         return new Promise((resolve, reject) => {
-            this.pending.set(id, { resolve, reject });
             let wire;
             try {
                 wire = JSON.parse(JSON.stringify(request));
             }
             catch {
-                this.pending.delete(id);
                 reject(new Error('broker request is not serializable'));
                 return;
             }
+            const timeout = method === 'guides.announce' ? FRAME_GUIDE_REPLY_TIMEOUT_MS
+                : method === 'media.pick' || method === 'actions.execute' ? FRAME_INTERACTIVE_REPLY_TIMEOUT_MS
+                    : FRAME_RPC_REPLY_TIMEOUT_MS;
+            const timer = setTimeout(() => {
+                if (this.pending.delete(id))
+                    reject(new Error(`no iframe broker reply for ${method}`));
+            }, timeout);
+            this.pending.set(id, { resolve, reject, timer });
             try {
                 window.parent.postMessage(wire, '*');
             }
             catch (error) {
                 this.pending.delete(id);
+                clearTimeout(timer);
                 reject(error);
             }
         });
@@ -541,21 +567,40 @@ export class PluginBroker {
         let active = true;
         let receivedChange = false;
         let snapshot = 0;
+        let timer = null;
+        const clearRetry = () => {
+            if (timer !== null)
+                clearTimeout(timer);
+            timer = null;
+        };
+        const eligible = (generation) => active && !this.disposed && !receivedChange && snapshot === generation;
         const readSnapshot = () => {
             if (!active || this.disposed || receivedChange)
                 return;
+            clearRetry();
             const generation = ++snapshot;
-            void read()
-                .then((value) => {
-                if (active && !this.disposed && !receivedChange && snapshot === generation)
-                    listener(value);
-            })
-                .catch(() => undefined);
+            const attempt = (retry) => {
+                if (!eligible(generation))
+                    return;
+                void read().then((value) => { if (eligible(generation))
+                    listener(value); }, (error) => {
+                    const delay = HOST_SNAPSHOT_RETRY_DELAYS_MS[retry];
+                    if (!eligible(generation) || delay === undefined || this.transport() !== 'iframe'
+                        || !(error instanceof Error) || error.message !== BROKER_BUSY_ERROR)
+                        return;
+                    timer = setTimeout(() => {
+                        timer = null;
+                        attempt(retry + 1);
+                    }, delay);
+                }).catch(() => undefined);
+            };
+            attempt(0);
         };
         const notify = (data) => {
             if (typeof data !== 'string')
                 return;
             receivedChange = true;
+            clearRetry();
             listener(data);
         };
         let unsubscribe = () => undefined;
@@ -576,10 +621,19 @@ export class PluginBroker {
             // Older transports without host-event support still deliver a snapshot.
             readSnapshot();
         }
-        return () => {
+        const cleanup = () => {
+            if (!active)
+                return;
             active = false;
+            this.subscriptions.delete(cleanup);
+            clearRetry();
             unsubscribe();
         };
+        if (this.disposed)
+            cleanup();
+        else
+            this.subscriptions.add(cleanup);
+        return cleanup;
     }
     subscribe(event, listener) {
         return this.subscribeWithObserver(event, listener, event === HOST_TOUR_START_TOPIC ? {

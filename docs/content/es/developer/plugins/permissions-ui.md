@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "369343a74a2cae197e84a09d1d41ca75d68529c7fd596685c687e64ffc93c581"
-translationRevision: "74ba0cb5f6588a237ae960ca10508d40716e97f7a05e8ac909c763790d4c4b89"
+sourceRevision: "99b230d95696a6f61fea53654b9592ecbb499c30f03fd735e9378be5f0357315"
+translationRevision: "39707ee6c019bb4fb19998c700938da663d176f17d0e428d742880967b96f257"
 order: 270
 ---
 
@@ -20,7 +20,7 @@ Expón configuración y efectos intencionales sin importar scripts de plugins a 
 
 ## Declarar una contribución mínima {#declare-a-narrow-contribution}
 
-Describe campos de acciones/ajustes mediante esquemas JSON e indicaciones de interfaz. Las páginas declarativas sencillas renderizan componentes confiables del host. `events.publish` permite intenciones de evento; audio exige capacidad `audio.play` y permiso `audio.output`. Consulta el [esquema canónico](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/0f6b10df8728d63335cc93069eac7876c5cfb596/packages/plugin-sdk/plugin.schema.json) y el analizador Rust, evitando copiar una lista exhaustiva de permisos.
+Describe campos de acciones/ajustes mediante esquemas JSON e indicaciones de interfaz. Las páginas declarativas sencillas renderizan componentes confiables del host. `events.publish` permite intenciones de evento; audio exige capacidad `audio.play` y permiso `audio.output`. Consulta el [esquema canónico](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/e80fb8737331497794b49e36bfe98654aff5aee0/packages/plugin-sdk/plugin.schema.json) y el analizador Rust, evitando copiar una lista exhaustiva de permisos.
 
 Las páginas declarativas pueden incluir `recipes.css`; el instalador compila esas reglas con el mismo pipeline de utilidades y limita cada selector al subárbol de la página. Los nodos son datos y no tienen atributo `class`: asigne una `key` estable al nodo y apunte al identificador renderizado `[data-plugin-node="key"]`, componiendo utilidades con `@apply`. Como esta hoja entra en el documento privilegiado del host, las cargas externas y el CSS global del documento como `@keyframes`, `@font-face`, `@property` y `@layer` se rechazan en lugar de ejecutarse.
 
@@ -49,7 +49,7 @@ Renderizado declarativo, marcos y ventanas nativas tienen contratos y pruebas im
 
 ## Recuperación y verificación {#recover-and-verify}
 
-Ante un marco vacío, revisa rutas, CSP y CORS de origen opaco antes de relajar políticas. Ante intermediario ausente, revisa el contexto anfitrión. Ejecuta `bun scripts/task.ts test bun plugin-ui` y las pruebas frontend correspondientes. El [paquete del intermediario](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/0f6b10df8728d63335cc93069eac7876c5cfb596/packages/plugin-ui/src/broker.ts) define versiones, sobres y liberación.
+Ante un marco vacío, revisa rutas, CSP y CORS de origen opaco antes de relajar políticas. Ante intermediario ausente, revisa el contexto anfitrión. Ejecuta `bun scripts/task.ts test bun plugin-ui` y las pruebas frontend correspondientes. El [paquete del intermediario](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/e80fb8737331497794b49e36bfe98654aff5aee0/packages/plugin-ui/src/broker.ts) define versiones, sobres y liberación.
 
 ## Detalles de operación {#operational-details}
 

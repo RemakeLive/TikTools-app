@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "369343a74a2cae197e84a09d1d41ca75d68529c7fd596685c687e64ffc93c581"
-translationRevision: "2fb909ed3fd16eb5653af35da05d871496a512d85d455ac9cb3127ef12e55a3a"
+sourceRevision: "99b230d95696a6f61fea53654b9592ecbb499c30f03fd735e9378be5f0357315"
+translationRevision: "3ba900686f38a587a55ee96e713bc193d6cdb7f917f9cf9d424c5819d1cd1b3a"
 order: 270
 ---
 
@@ -20,7 +20,7 @@ order: 270
 
 ## 提供範囲を絞って宣言する {#declare-a-narrow-contribution}
 
-アクションのフィールドと設定は JSON スキーマと UI ヒントで記述します。単純な宣言ページは信頼済みのホスト部品を描画します。イベント要求には `events.publish`、ホスト音声には追加で `audio.play` 機能と `audio.output` 権限が必要です。網羅的な権限一覧を文書に複製せず、正規の[マニフェストスキーマ](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/0f6b10df8728d63335cc93069eac7876c5cfb596/packages/plugin-sdk/plugin.schema.json) と Rust パーサーを確認します。
+アクションのフィールドと設定は JSON スキーマと UI ヒントで記述します。単純な宣言ページは信頼済みのホスト部品を描画します。イベント要求には `events.publish`、ホスト音声には追加で `audio.play` 機能と `audio.output` 権限が必要です。網羅的な権限一覧を文書に複製せず、正規の[マニフェストスキーマ](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/e80fb8737331497794b49e36bfe98654aff5aee0/packages/plugin-sdk/plugin.schema.json) と Rust パーサーを確認します。
 
 宣言ページは `recipes.css` を同梱できます。インストーラーは同じユーティリティパイプラインでその規則をコンパイルし、すべてのセレクターをページ部分木にスコープします。ノードはデータなので `class` 属性はありません。ノードに安定した `key` を付け、レンダリング後の `[data-plugin-node="key"]` ハンドルを対象にして、`@apply` でユーティリティを組み立てます。このスタイルシートは特権を持つホスト文書へ入るため、外部リソースの読み込みと、`@keyframes`、`@font-face`、`@property`、`@layer` のような文書グローバルな CSS は実行されず拒否されます。
 
@@ -49,7 +49,7 @@ window.addEventListener('pagehide', stop, { once: true });
 
 ## 復旧と検証 {#recover-and-verify}
 
-空白フレームでは方針を緩める前にアセットパス、CSP、不透明オリジンの CORS を確認します。`broker unavailable` ならホストされている文脈を確認します。`bun scripts/task.ts test bun plugin-ui` と `bun scripts/task.ts test web plugin-webview-host` を実行します。[ブローカーパッケージ](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/0f6b10df8728d63335cc93069eac7876c5cfb596/packages/plugin-ui/src/broker.ts) が包み・バージョンと終了時処理の正本です。
+空白フレームでは方針を緩める前にアセットパス、CSP、不透明オリジンの CORS を確認します。`broker unavailable` ならホストされている文脈を確認します。`bun scripts/task.ts test bun plugin-ui` と `bun scripts/task.ts test web plugin-webview-host` を実行します。[ブローカーパッケージ](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/e80fb8737331497794b49e36bfe98654aff5aee0/packages/plugin-ui/src/broker.ts) が包み・バージョンと終了時処理の正本です。
 
 ## 運用の詳細 {#operational-details}
 
