@@ -51,6 +51,7 @@ test('CI and manual diagnostics share the same pinned, verified Forge provisioni
   assert.ok(action.includes(`cargo +${FORGE_TOOLCHAIN} fetch --locked --target x86_64-unknown-linux-gnu`));
   assert.match(action, /[a-f0-9]{64} {2}\$artifact" \| sha256sum --check[\s\S]+tar -xzf/u);
   assert.doesNotMatch(action, /CARGO_NET_OFFLINE:\s*['"]?false/u);
+  assert.match(action, /CARGO_NET_GIT_FETCH_WITH_CLI: 'true'\s+run: cargo \+[\d.]+ fetch --locked/u);
   assert.match(job(workflow('site'), 'forge-compiler'), /uses: \.\/\.github\/actions\/forge/u);
   assert.match(job(ci, 'frontend'), /key: utilitycss-bin-forge-v1-/u);
   assert.match(job(ci, 'frontend'), /name: Check generated utility CSS freshness\s+env:[\s\S]*?TIKTOOLS_CI_FORGE: '1'/u);
