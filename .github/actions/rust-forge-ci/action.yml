@@ -4,10 +4,39 @@ inputs:
   validation-tool:
     description: Install the extra tool required by the lint or nextest job
     required: true
+  environment:
+    description: Linux setup for headless feature checks or full workspace checks
+    default: full
 runs:
   using: composite
   steps:
+    - name: Validate the requested setup
+      shell: bash
+      env:
+        CI_LINUX_SETUP: ${{ inputs.environment }}
+      run: |
+        case "$CI_LINUX_SETUP" in
+          full|headless) ;;
+          *) echo "::error::Unknown Linux CI setup"; exit 1 ;;
+        esac
+
     - uses: ./.github/actions/linux-deps
+      if: inputs.environment == 'full'
+
+    - name: Ensure headless native build prerequisites
+      if: inputs.environment == 'headless'
+      shell: bash
+      run: |
+        set -euo pipefail
+        if command -v pkg-config >/dev/null && pkg-config --exists dbus-1; then
+          exit 0
+        fi
+        bash scripts/with-ubuntu-apt.sh bash -c '
+          set -euo pipefail
+          opts=(-o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+          sudo apt-get "${opts[@]}" update
+          sudo apt-get "${opts[@]}" install --no-install-recommends -y libdbus-1-dev pkg-config
+        '
 
     - name: Install the pinned Rust toolchain
       shell: bash
@@ -28,7 +57,9 @@ runs:
         tool: cargo-nextest@0.9.136
 
     - uses: ./.github/actions/bun-ci
+      if: inputs.environment == 'full'
     - uses: ./.github/actions/web-assets
+      if: inputs.environment == 'full'
 
     # Only restore inputs, not potentially stale target objects or multi-GB archives.
     - name: Cache locked Rust dependency inputs

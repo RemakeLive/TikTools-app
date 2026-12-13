@@ -37,6 +37,19 @@ test('required Linux checks replace the pilot with strict Forge without dropping
   assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend, rust-lint, rust, rust-variants, msrv, plugin-runtime, desktop\]/u);
 });
 
+test('only the Rust variants lane opts into headless prerequisites', () => {
+  assert.match(job(ci, 'rust-variants'), /validation-tool: cargo\s+environment: headless/u);
+  for (const name of ['rust-lint', 'rust']) {
+    assert.doesNotMatch(job(ci, name), /environment: headless/u);
+  }
+  const setup = readFileSync('.github/actions/rust-forge-ci/action.yml', 'utf8');
+  assert.match(setup, /environment:\s+description: .*\s+default: full/u);
+  assert.match(setup, /if: inputs.environment == 'headless'[\s\S]*?pkg-config --exists dbus-1/u);
+  for (const name of ['linux-deps', 'bun-ci', 'web-assets']) {
+    assert.ok(setup.includes(`uses: ./.github/actions/${name}\n      if: inputs.environment == 'full'`));
+  }
+});
+
 test('Linux plugin and desktop jobs use Forge without changing Windows builds', () => {
   const plugins = job(ci, 'plugin-runtime');
   assert.match(plugins, /if: runner.os == 'Linux'\s+run: .*--forge nextest run -p tiktools-plugin-loader --locked/u);

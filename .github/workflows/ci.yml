@@ -256,6 +256,7 @@ jobs:
       - uses: ./.github/actions/rust-forge-ci
         with:
           validation-tool: cargo
+          environment: headless
 
       - name: Test Rust workspace doctests
         run: node scripts/cargo-with-linker.mjs --forge test --workspace --locked --doc -- --test-threads=1
