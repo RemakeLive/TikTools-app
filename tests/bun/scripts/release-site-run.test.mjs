@@ -169,9 +169,11 @@ test('release watch uses receipt ownership and exact child attempt rather than l
   assert.doesNotMatch(watcher, /'--workflow', 'site\.yml'/u);
 });
 
-test('release watch uses exact links and separates recovery from verified attribution', {
-  skip: maybeSkip('bun'),
-}, () => {
+const replacementModes = ['replacement', 'replacement-original-ok', 'replacement-older', 'replacement-skips-publication',
+  'replacement-wrong-ref', 'replacement-no-receipt', 'replacement-original-changed', 'replacement-same', 'replacement-both'];
+const watcherModes = ['successful', 'legacy', 'expired', 'stale', 'wrong-ref', 'skipped', 'recover', 'mismatch', 'cancelled', ...replacementModes];
+
+function checkWatcherMode(mode) {
   const directory = mkdtempSync(join(tmpdir(), 'tiktools-release-watch-test-'));
   const gh = join(directory, 'gh');
   const transcript = join(directory, 'gh-calls');
@@ -245,37 +247,37 @@ test('release watch uses exact links and separates recovery from verified attrib
       }
     `, { mode: 0o700 });
 
-    const replacementModes = ['replacement', 'replacement-original-ok', 'replacement-older', 'replacement-skips-publication',
-      'replacement-wrong-ref', 'replacement-no-receipt', 'replacement-original-changed', 'replacement-same', 'replacement-both'];
-    for (const mode of ['successful', 'legacy', 'expired', 'stale', 'wrong-ref', 'skipped', 'recover', 'mismatch', 'cancelled', ...replacementModes]) {
-      writeFileSync(transcript, '');
-      const recovery = mode === 'recover' ? ['--site-run', '105'] : mode === 'mismatch' ? ['--site-run', '106'] : [];
-      if (replacementModes.includes(mode)) {
-        recovery.push('--replacement-site-run', mode === 'replacement-same' ? '105' : '106');
-        if (mode === 'replacement-both') recovery.push('--site-run', '105');
-      }
-      const result = spawnSync('bun', ['--preload', preload, watcher, '100', ...recovery], { encoding: 'utf8', timeout: 8_000, env: {
-        ...process.env, PATH: `${directory}:${process.env.PATH}`,
-        TIKTOOLS_ACTIONS_REMOTE: 'fork', TIKTOOLS_RELEASE_REMOTE: 'origin',
-        TIKTOOLS_FORK_REPO: identity.actionsRepository, TIKTOOLS_ORIGIN_REPO: identity.releaseRepository,
-        MOCK_MODE: mode, MOCK_CALLS: transcript, MOCK_RECEIPT: JSON.stringify(receipt), MOCK_PUBLISH: JSON.stringify(publish),
-      } });
-      const calls = readFileSync(transcript, 'utf8');
-      assert.equal(result.status, ['successful', 'recover', 'replacement'].includes(mode) ? 0 : 1, `${mode}: ${result.stderr}`);
-      assert.equal(result.stdout.includes('fully published'), mode === 'successful', mode);
-      assert.equal(calls.includes('/actions/runs/105'),
-        !['legacy', 'expired', 'stale', 'mismatch', 'replacement-no-receipt', 'replacement-same', 'replacement-both'].includes(mode), mode);
-      assert.equal(calls.includes('/actions/runs/105/attempts/4/jobs'), ['successful', 'skipped', 'recover'].includes(mode), mode);
-      assert.equal(result.stdout.includes('original dispatch unverified'), mode === 'recover');
-      assert.equal(calls.includes('/actions/runs/106/attempts/1/jobs'),
-        ['replacement', 'replacement-skips-publication', 'replacement-original-changed'].includes(mode), mode);
-      assert.equal(result.stdout.includes('verified separately, not attributed to the release dispatch'), mode === 'replacement', mode);
-      if (mode === 'cancelled') assert.match(result.stderr, /--replacement-site-run <site-run-id>/u);
-      if (mode === 'replacement-original-changed') assert.match(result.stderr, /changed during replacement verification/u);
-      if (mode === 'replacement-original-ok') assert.match(result.stderr, /not a completed, cancelled site deployment/u);
-      assert.doesNotMatch(calls, /run","list|\/actions\/workflows\/site/u);
+    writeFileSync(transcript, '');
+    const recovery = mode === 'recover' ? ['--site-run', '105'] : mode === 'mismatch' ? ['--site-run', '106'] : [];
+    if (replacementModes.includes(mode)) {
+      recovery.push('--replacement-site-run', mode === 'replacement-same' ? '105' : '106');
+      if (mode === 'replacement-both') recovery.push('--site-run', '105');
     }
+    const result = spawnSync('bun', ['--preload', preload, watcher, '100', ...recovery], { encoding: 'utf8', timeout: 8_000, env: {
+      ...process.env, PATH: `${directory}:${process.env.PATH}`,
+      TIKTOOLS_ACTIONS_REMOTE: 'fork', TIKTOOLS_RELEASE_REMOTE: 'origin',
+      TIKTOOLS_FORK_REPO: identity.actionsRepository, TIKTOOLS_ORIGIN_REPO: identity.releaseRepository,
+      MOCK_MODE: mode, MOCK_CALLS: transcript, MOCK_RECEIPT: JSON.stringify(receipt), MOCK_PUBLISH: JSON.stringify(publish),
+    } });
+    const calls = readFileSync(transcript, 'utf8');
+    assert.equal(result.status, ['successful', 'recover', 'replacement'].includes(mode) ? 0 : 1, `${mode}: ${result.stderr}`);
+    assert.equal(result.stdout.includes('fully published'), mode === 'successful', mode);
+    assert.equal(calls.includes('/actions/runs/105'),
+      !['legacy', 'expired', 'stale', 'mismatch', 'replacement-no-receipt', 'replacement-same', 'replacement-both'].includes(mode), mode);
+    assert.equal(calls.includes('/actions/runs/105/attempts/4/jobs'), ['successful', 'skipped', 'recover'].includes(mode), mode);
+    assert.equal(result.stdout.includes('original dispatch unverified'), mode === 'recover');
+    assert.equal(calls.includes('/actions/runs/106/attempts/1/jobs'),
+      ['replacement', 'replacement-skips-publication', 'replacement-original-changed'].includes(mode), mode);
+    assert.equal(result.stdout.includes('verified separately, not attributed to the release dispatch'), mode === 'replacement', mode);
+    if (mode === 'cancelled') assert.match(result.stderr, /--replacement-site-run <site-run-id>/u);
+    if (mode === 'replacement-original-changed') assert.match(result.stderr, /changed during replacement verification/u);
+    if (mode === 'replacement-original-ok') assert.match(result.stderr, /not a completed, cancelled site deployment/u);
+    assert.doesNotMatch(calls, /run","list|\/actions\/workflows\/site/u);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
-});
+}
+
+for (const mode of watcherModes) {
+  test(`release watch: ${mode}`, { skip: maybeSkip('bun') }, () => checkWatcherMode(mode));
+}
