@@ -54,7 +54,7 @@ export default definePlugin({
 });
 ```
 
-在该独立包中安装其声明的依赖，再运行 `tiktools-plugin build --release`。它提前编译 JavaScript 并打包归档，不存在运行时 TypeScript 转译器或 Node 进程。[TypeScript SDK](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/e80fb8737331497794b49e36bfe98654aff5aee0/packages/plugin-sdk/src/plugin.ts)负责辅助函数签名；清单 schema 提供编辑器辅助，宿主解析器仍是权威。
+在该独立包中安装其声明的依赖，再运行 `tiktools-plugin build --release`。它提前编译 JavaScript 并打包归档，不存在运行时 TypeScript 转译器或 Node 进程。[TypeScript SDK](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/8f58d283fafec87c04ebe32438e74f641e80e188/packages/plugin-sdk/src/plugin.ts)负责辅助函数签名；清单 schema 提供编辑器辅助，宿主解析器仍是权威。
 
 ## 预期结果与状态 {#expected-result-and-status}
 
