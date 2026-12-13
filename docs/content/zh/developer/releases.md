@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
-translationRevision: "87441fa2247ab25280991739bacc6d118c85060827715e2bd42a38ebf69cd006"
+sourceRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
+translationRevision: "ce4b5f6033a2ba4cea05db65208d82bdd712593715a67c42f6dae12b7424ed8d"
 order: 220
 ---
 
@@ -37,6 +37,8 @@ bun scripts/refresh-docs-releases.ts
 ```
 
 此命令通过 GitHub API 读取已发布发行版，只保留实际上传完成的附件，并记录卡片上显示的验证日期。构建离线使用仓库中已提交的快照，不会获取 GitHub 发行数据。提交前请审查快照变化，包括平台文件名、发行通道和下载 URL。仅有源码标签不能生成安装器链接；此快照也不会启用或验证更新器安装。
+
+发布新版本时，请在版本检查旁一并执行此刷新。CI 的 `docs` 作业会运行 `bun scripts/refresh-docs-releases.ts --check`：当最新发布的版本不在快照中，或无法读取 GitHub API 时，该检查会失败。
 
 ## 审查更新器信任 {#review-updater-trust}
 
