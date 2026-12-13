@@ -17,6 +17,17 @@ if ((platform === 'linux-x86_64' && (process.platform !== 'linux' || process.arc
   throw new Error('installer packaging must run on the matching OS and architecture');
 }
 
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && args[0] !== '--appimage-only')) {
+  throw new Error('expected no arguments or --appimage-only');
+}
+const appImageOnly = args.length === 1;
+if (appImageOnly && platform !== 'linux-x86_64') {
+  throw new Error('--appimage-only requires RELEASE_PLATFORM=linux-x86_64');
+}
+const extensions = platform === 'windows-x86_64' ? ['.exe'] : appImageOnly ? ['.AppImage'] : ['.deb', '.AppImage'];
+const formats = platform === 'windows-x86_64' ? 'nsis' : appImageOnly ? 'appimage' : 'deb,appimage';
+
 async function run(args: string[], env: Record<string, string | undefined> = process.env): Promise<void> {
   const child = Bun.spawn(args, { cwd: root, env, stdin: 'inherit', stdout: 'inherit', stderr: 'inherit' });
   if (await child.exited !== 0) throw new Error(`command failed: ${args.join(' ')}`);
@@ -49,14 +60,12 @@ if (platform === 'linux-x86_64') {
 await mkdir(releaseDir, { recursive: true });
 const output = await mkdtemp(join(releaseDir, '.packager-'));
 try {
-  const formats = platform === 'windows-x86_64' ? 'nsis' : 'deb,appimage';
   // linuxdeploy's bundled strip may not understand modern ELF RELR sections.
   const packagingEnv = { ...process.env, CARGO_PACKAGER_SIGN_PRIVATE_KEY: undefined, CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: undefined };
   // linuxdeploy only discovers plugins on PATH, not next to its own AppImage.
   await run(['cargo', 'packager', '--config', 'Packager.toml', '--formats', formats, '--out-dir', output],
     appImageTools ? { ...packagingEnv, NO_STRIP: '1', PATH: `${appImageTools}:${process.env.PATH ?? ''}` } : packagingEnv);
   const files = await readdir(output);
-  const extensions = platform === 'windows-x86_64' ? ['.exe'] : ['.deb', '.AppImage'];
   // AppImage names must not contain "linux": every AppImage targets Linux, so
   // the architecture alone identifies the build. Other formats keep the full
   // platform name.

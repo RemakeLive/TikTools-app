@@ -17,7 +17,7 @@ import { buildPluginUi, executableName, pluginCargoManifest, processBinaryName }
 export const repositoryRoot = resolve(import.meta.dir, '..');
 const cargoWrapper = join(repositoryRoot, 'scripts', 'cargo-with-linker.mjs');
 // Staging builds up to ten plugins in one run; suppress the wrapper's
-// "using kache/mold" notice after the first invocation so startup logs stay
+// toolchain notice after the first invocation so startup logs stay
 // focused on what actually changed. Errors and warnings are unaffected.
 const quietCargoEnvironment = { TIKTOOLS_CARGO_WRAPPER_QUIET: '1' };
 const developmentPluginRoot = join(repositoryRoot, '.dev-plugins');

@@ -5,12 +5,15 @@ import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('both CI builds invalidate browser assets on a workspace-only change', (t) => {
+test('all CI consumers invalidate browser assets on a workspace-only change', (t) => {
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
-  for (const job of ['frontend', 'rust']) {
-    const steps = ci.split(`\n  ${job}:\n`)[1]?.split(/\n  [\w-]+:\n/)[0];
-    assert.ok(steps?.includes('uses: ./.github/actions/web-assets'));
+  const job = name => ci.split(`\n  ${name}:\n`)[1]?.split(/\n  [\w-]+:\n/u)[0] ?? '';
+  assert.ok(job('frontend').includes('uses: ./.github/actions/web-assets'));
+  for (const lane of ['rust-lint', 'rust', 'rust-variants']) {
+    assert.ok(job(lane).includes('uses: ./.github/actions/rust-forge-ci'), lane);
   }
+  const rust = readFileSync('.github/actions/rust-forge-ci/action.yml', 'utf8');
+  assert.ok(rust.includes('uses: ./.github/actions/web-assets'));
   const action = readFileSync('.github/actions/web-assets/action.yml', 'utf8');
   const inputs = action.match(/key: dist-web-.*hashFiles\(([^)]+)\)/)?.[1];
   assert.ok(inputs);

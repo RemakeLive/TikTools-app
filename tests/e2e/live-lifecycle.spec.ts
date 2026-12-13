@@ -112,15 +112,16 @@ test('100 Feed to Plugins navigation cycles actually mount both views and releas
       const controls = window.__tiktools_benchmark_controls__;
       const diagnostics = window.__tiktools_frontend_diagnostics__;
       const visible = (selector: string): boolean => {
-        const node = document.querySelector(selector);
-        if (!node) return false;
+        const nodes = document.querySelectorAll(selector);
+        const node = nodes.item(0);
+        if (!node || nodes.length !== 1) return false;
         const rect = node.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0 && getComputedStyle(node).visibility === 'visible';
       };
       const assertMounted = async (show: string, hide: string, cycle: number) => {
         const deadline = performance.now() + 5_000;
         while (!visible(show) || document.querySelector(hide)) {
-          if (performance.now() >= deadline) throw new Error(`Cycle ${cycle}: expected ${show} visible and ${hide} absent`);
+          if (performance.now() >= deadline) throw new Error(`Cycle ${cycle}: expected exactly one visible ${show} and no ${hide}`);
           await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         }
       };

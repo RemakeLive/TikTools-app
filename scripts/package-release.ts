@@ -50,6 +50,12 @@ function isSupportedPlatform(value: string): value is ReleasePlatform {
   return Object.hasOwn(supportedPlatforms, value);
 }
 
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && args[0] !== '--stage-only')) {
+  fail('expected no arguments or --stage-only');
+}
+const stageOnly = args.length === 1;
+
 const tag = requiredEnvironment('RELEASE_TAG');
 if (!/^v[^/]+$/.test(tag)) fail(`RELEASE_TAG must be a Git tag such as v0.1.0, got ${tag}`);
 const version = tag.slice(1);
@@ -99,8 +105,10 @@ const archiveName = `TikTools-${version}-${platformValue}${platform.archiveExten
 const archivePath = join(releaseDirectory, archiveName);
 
 await rm(bundleDirectory, { recursive: true, force: true });
-await rm(archivePath, { force: true });
+if (!stageOnly) await rm(archivePath, { force: true });
 await mkdir(bundleDirectory, { recursive: true });
+// Packager lists this directory as a resource, even when all plugins are external.
+await mkdir(join(bundleDirectory, 'plugins'));
 
 await cp(binaryPath, join(bundleDirectory, platform.binaryName));
 await cp(toolchainBinaryPath, join(bundleDirectory, platform.toolchainBinaryName));
@@ -113,6 +121,11 @@ for (const file of ['LICENSE', 'README.md']) {
   const source = resolve(repositoryRoot, file);
   if (!(await isFile(source))) fail(`release documentation is missing ${source}`);
   await cp(source, join(bundleDirectory, file));
+}
+
+if (stageOnly) {
+  console.log(`Package root: ${bundleDirectory}`);
+  process.exit(0);
 }
 
 if (platformValue === 'windows-x86_64') {

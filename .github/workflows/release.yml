@@ -155,7 +155,6 @@ jobs:
             libxdo-dev \
             libxkbcommon-x11-0 libxkbcommon-x11-dev \
             xvfb xauth dbus-x11 \
-            mold \
             build-essential cmake clang python3 \
             file patchelf zsync squashfs-tools desktop-file-utils \
             pkg-config
@@ -302,7 +301,7 @@ jobs:
     permissions:
       contents: write
       pages: write
-      # actions:write lets the final step dispatch the documentation deploy;
+      # actions:write lets this job dispatch the documentation deploy;
       # it uses this repository's own token, not the release PAT, so the fork
       # setup needs no extra cross-account scope.
       actions: write
@@ -427,4 +426,59 @@ jobs:
       - name: Dispatch documentation deploy
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run site.yml --ref remake -f publish=true
+        run: |
+          set -euo pipefail
+          if ! details="$(gh api --method POST \
+            -H 'Accept: application/vnd.github+json' \
+            -H 'X-GitHub-Api-Version: 2026-03-10' \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/dispatches" \
+            -F ref=remake -F 'inputs[publish]=true' -F return_run_details=true)"; then
+            echo "::error::Could not dispatch the documentation workflow; inspect the Actions log before retrying."
+            exit 1
+          fi
+          if ! site_run="$(jq -er '
+            .workflow_run_id
+            | select(type == "number" and . > 0 and . <= 9007199254740991 and . == floor)
+          ' <<< "$details")" || [ -z "$site_run" ]; then
+            echo "::warning::GitHub accepted the documentation dispatch without an exact run ID. Check the site workflow; do not redispatch blindly."
+            echo "After confirming the exact site run independently, use: bun scripts/release-watch.ts $GITHUB_RUN_ID --site-run <site-run-id>"
+            exit 0
+          fi
+          site_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$site_run"
+          echo "Documentation deployment: $site_url"
+          recovery="bun scripts/release-watch.ts $GITHUB_RUN_ID --site-run $site_run"
+          echo "If the receipt is missing, recover with: $recovery"
+          if ! printf 'Documentation deployment: %s (release attempt %s).\n\nRecovery: `%s`\n' \
+            "$site_url" "$GITHUB_RUN_ATTEMPT" "$recovery" >> "$GITHUB_STEP_SUMMARY"; then
+            echo "::warning::Could not save the documentation step summary; use the dispatch log."
+          fi
+          # The exact GitHub run was accepted. Persisting its receipt is best
+          # effort and must not make the already-public release fail.
+          dir="$RUNNER_TEMP/tiktools-release-site"
+          receipt="$dir/receipt.json"
+          if ! mkdir -p "$dir" || ! jq -n --arg actionsRepository "$GITHUB_REPOSITORY" --arg releaseRepository "$RELEASE_REPO" \
+            --argjson releaseRunId "$GITHUB_RUN_ID" --argjson releaseRunAttempt "$GITHUB_RUN_ATTEMPT" \
+            --arg releaseTag "$RELEASE_TAG" --arg releaseSha "$GITHUB_SHA" --argjson siteRunId "$site_run" \
+            '{version: 1, $actionsRepository, $releaseRepository, $releaseRunId, $releaseRunAttempt,
+              $releaseTag, $releaseSha, $siteRunId}' > "$receipt.tmp" || ! mv -- "$receipt.tmp" "$receipt"; then
+            echo "::warning::Could not write the documentation receipt; use the recovery command in the dispatch log."
+          fi
+
+      # The release, feed and child dispatch are already committed. Failing
+      # this metadata upload cannot roll them back or justify another dispatch.
+      - name: Record documentation dispatch receipt for this release attempt
+        id: site-receipt
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-site-dispatch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tiktools-release-site/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Report documentation receipt recovery instructions
+        if: steps.site-receipt.outcome == 'failure'
+        run: |
+          echo "::warning::The release is public. If the receipt is missing, copy the complete recovery command from the dispatch summary or log. Do not rerun release creation."
