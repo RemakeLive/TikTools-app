@@ -53,7 +53,7 @@ curl -s -c /tmp/tiktools-jar -H "Origin: $ADAPTER" \
   -d "{\"code\":\"$CODE\"}" "$ADAPTER/__local/pair"
 ```
 
-Kache engages automatically for regular Cargo through
+Mold and kache engage automatically through
 `scripts/cargo-with-linker.mjs`. Do not add sccache: it sets
 `RUSTC_WRAPPER`, which disables the automatic kache layer covering the
 same rebuilds.
@@ -72,7 +72,7 @@ configuration is needed. Behavior:
 - Set `TIKTOOLS_KACHE=0` to opt out, or `TIKTOOLS_KACHE=1` to require
   kache — the wrapper fails with a clear error when it is requested but
   not on `PATH`.
-- Kache works with the Rust target’s default linker and the Windows lld-link configuration.
+- Kache composes with the mold and lld-link linker configuration.
 - Install kache from its prebuilt release binary or build it with
   `cargo install --git https://github.com/kunobi-ninja/kache` (Rust 1.95
   or newer; the workspace MSRV is 1.95).

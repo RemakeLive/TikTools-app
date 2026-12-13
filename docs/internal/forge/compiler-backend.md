@@ -47,7 +47,10 @@ commands, including Nextest, unchanged
 Use the adapter rather than interpreting a passing passthrough as Forge coverage.
 Doctests can be selected separately with
 `rust-forge test --doc`. Build-only flags and test filters keep their usual
-meaning; a filtered run does not prove unselected tests ran.
+meaning; a filtered run does not prove unselected tests ran. Local Cargo/Forge
+compilation defaults to one job. Only opt in to
+`TIKTOOLS_FORGE_BUILD_JOBS=2` or `3` when memory allows. This controls
+Cargo build concurrency, not how many tests Nextest executes in parallel.
 
 Strict mode rejects LLVM fallback for **target** code. The standard library,
 build scripts, and proc macros can still use LLVM by upstream design. The
@@ -79,9 +82,12 @@ passed 16 tests in 1m18s of command time with both site jobs skipped.
 The required Linux x86-64 CI lanes use Forge for the workspace tests, doctests,
 optional TikTok and local-web checks, CLI sandbox and native desktop build.
 The Linux plugin-loader suite, generated Rust contracts and CSS compiler are also
-routed through Forge. The required CI gate retains the same job names and scope;
-there is no second automatic aggregation pilot, and a Forge failure is not
-retried with LLVM.
+routed through Forge. The required `CI checks` result now waits for all three
+Rust jobs when the Rust domain is selected: lint/contracts, workspace Nextest,
+and doctests/feature variants. The three run in parallel on separate runners.
+Each has a ten-minute job limit, three Cargo build jobs and no debug tables.
+No tests are filtered out; Nextest fails if it discovers none. There is no
+second automatic aggregation pilot and no retry with LLVM.
 
 - Windows keeps its native MSVC path. The MSRV job still checks the declared
   Rust 1.100.0, which cannot load the v0.2.0 backend built for 1.100.1.
@@ -115,5 +121,9 @@ On the no-mold Linux worktree at `b412b5c8f`, strict Forge plus the toolchain's
 limit compiling; the incremental run finished in 253 seconds total. The prior
 hosted Rust job took **13m13s** on
 [run 49024297595](https://github.com/RemakeLive/TikTools-app/actions/runs/49024297595),
-including a **2m13s** Cargo archive restore. The new workflow has not been timed
-on GitHub Actions; these are not comparable speed measurements.
+including a **2m13s** Cargo archive restore. The first strict hosted workspace
+run ([49042363845](https://github.com/RemakeLive/TikTools-app/actions/runs/49042363845))
+took **20m10s** in the Rust job: Clippy passed, then Nextest hit the ten-minute
+limit while compiling with a single Cargo build slot and did not start the
+tests. That is the baseline for the parallel jobs, not a passing result. Compare
+cache states and use each job's wall time before claiming an improvement.

@@ -121,6 +121,12 @@ export function resolveForgeInvocation({
   verifyFile(executable, FORGE_EXECUTABLE_SHA);
   verifyFile(backend, FORGE_BACKEND_SHA);
 
+  // Keep local runs serial unless the caller opts into a bounded value. Forge
+  // prioritizes FORGE_JOBS over Cargo's setting, so pin both consistently.
+  const jobs = environment.TIKTOOLS_FORGE_BUILD_JOBS ?? '1';
+  if (!/^[123]$/u.test(jobs)) {
+    throw new Error('TIKTOOLS_FORGE_BUILD_JOBS must be 1, 2 or 3');
+  }
   const isolated = workspaceDir(root, ...FORGE_OUTPUT_ROOT.split('/'));
   const target = workspaceDir(isolated, 'target');
   const childEnvironment = Object.fromEntries(Object.entries(environment).filter(([key]) =>
@@ -132,7 +138,7 @@ export function resolveForgeInvocation({
     RUSTC_WORKSPACE_WRAPPER: '',
     CARGO_TARGET_DIR: target,
     CARGO_BUILD_BUILD_DIR: workspaceDir(isolated, 'build'),
-    CARGO_BUILD_JOBS: '1',
+    CARGO_BUILD_JOBS: jobs,
     // Keep an unset Cargo network policy unset; Forge v0.2 defaults its
     // Cargo subprocess to offline when FORGE_OFFLINE is on.
     FORGE_OFFLINE: '1',
@@ -140,7 +146,7 @@ export function resolveForgeInvocation({
     FORGE_BACKEND: backend,
     FORGE_NO_LLVM_FALLBACK: '1',
     FORGE_NATIVE_CACHE: '0',
-    FORGE_JOBS: '1',
+    FORGE_JOBS: jobs,
     FORGE_THREADS: '1',
     FORGE_CODEGEN_THREADS: '1',
   });

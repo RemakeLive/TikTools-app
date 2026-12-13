@@ -78,6 +78,23 @@ test('output and compiler cannot be silently replaced by environment settings', 
   assert.deepEqual(resolved.args.slice(-2), ['--', '--test-threads=1']);
 });
 
+test('build concurrency defaults to one and keeps Forge and Cargo in sync', () => {
+  for (const value of [undefined, '1', '2', '3']) {
+    const environment = { TIKTOOLS_FORGE_DIST: distribution, FORGE_JOBS: '8', CARGO_BUILD_JOBS: '8' };
+    if (value !== undefined) environment.TIKTOOLS_FORGE_BUILD_JOBS = value;
+    const resolved = invocation(['nextest', 'run'], { environment });
+    assert.equal(resolved.environment.FORGE_JOBS, value ?? '1');
+    assert.equal(resolved.environment.CARGO_BUILD_JOBS, value ?? '1');
+    assert.equal(resolved.environment.FORGE_THREADS, '1');
+    assert.equal(resolved.environment.FORGE_NO_LLVM_FALLBACK, '1');
+  }
+  for (const value of ['', '0', '-1', '4', '1.5', 'true']) {
+    assert.throws(() => invocation(['build'], {
+      environment: { TIKTOOLS_FORGE_DIST: distribution, TIKTOOLS_FORGE_BUILD_JOBS: value },
+    }), /must be 1, 2 or 3/u);
+  }
+});
+
 test('never forces Cargo online when the calling environment has no override', () => {
   const normal = invocation(['test']).environment;
   assert.equal(Object.hasOwn(normal, 'CARGO_NET_OFFLINE'), false);
