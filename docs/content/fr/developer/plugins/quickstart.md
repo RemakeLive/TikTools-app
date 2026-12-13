@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2ada5ed82785e5b47eafd80773345e0fd2dcf438326e7b409e50d5f2ff3edec2"
-translationRevision: "1b0c89f03fe44a4793907f86b6ec773051cb97836e517bba7e5658201d1064b0"
+sourceRevision: "458e07390299035069caa4753aa82dd8df58bd590bc4e031f1c697222083fd4e"
+translationRevision: "0fe039fb9a5f80e52ba75a7484a61869fab0f3b101ca8a4a5d7bd8a0eda80ac0"
 order: 250
 ---
 
@@ -54,7 +54,7 @@ export default definePlugin({
 });
 ```
 
-Installez les dépendances déclarées du paquet généré dans ce paquet distinct, puis lancez `tiktools-plugin build --release`. Il compile JavaScript à l’avance et crée une archive. Il n’y a ni transpileur TypeScript à l’exécution ni processus Node. Le [SDK TypeScript](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2d2a686b656a032986db73c4756f62ae2a757e40/packages/plugin-sdk/src/plugin.ts) définit les signatures des utilitaires ; le schéma du manifeste assiste l’éditeur tandis que l’analyseur de l’hôte reste l’autorité.
+Installez les dépendances déclarées du paquet généré dans ce paquet distinct, puis lancez `tiktools-plugin build --release`. Il compile JavaScript à l’avance et crée une archive. Il n’y a ni transpileur TypeScript à l’exécution ni processus Node. Le [SDK TypeScript](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2522a596dc08155b1f0723c5467deb130c7ac90e/packages/plugin-sdk/src/plugin.ts) définit les signatures des utilitaires ; le schéma du manifeste assiste l’éditeur tandis que l’analyseur de l’hôte reste l’autorité.
 
 ## Résultat attendu et état {#expected-result-and-status}
 

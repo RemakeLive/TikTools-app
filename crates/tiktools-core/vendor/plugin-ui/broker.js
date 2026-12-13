@@ -43,6 +43,8 @@ const FRAME_TOPICS = Symbol.for('tiktools.broker.frame-topics.v1');
 const FRAME_TOPIC_REPLY_TIMEOUT_MS = 31_000;
 // Keep cleanup retries finite; never spin on a busy or unreachable host.
 const FRAME_TOPIC_RELEASE_RETRY_DELAYS_MS = [100, 200, 400, 800];
+const GUIDE_ANNOUNCE_RETRY_DELAYS_MS = [100, 250, 500, 1_000];
+const BROKER_BUSY_ERROR = 'plugin broker admission full';
 const instancePrefix = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
 let requestSequence = 0;
 function nextRequestId() {
@@ -61,6 +63,8 @@ function isHostMessage(frame, event) {
 class FrameTopicRegistry {
     frame;
     topics = new Map();
+    releases = new Set();
+    waiting = new Set();
     replies = new Map();
     onMessage = (event) => {
         if (!isHostMessage(this.frame, event))
@@ -68,7 +72,7 @@ class FrameTopicRegistry {
         const data = event.data;
         if (!data || data.apiVersion !== BROKER_API_VERSION || typeof data.id !== 'string')
             return;
-        this.replies.get(data.id)?.(data.ok === true);
+        this.replies.get(data.id)?.(data.ok === true ? 'accepted' : 'rejected');
     };
     constructor(frame) {
         this.frame = frame;
@@ -83,9 +87,9 @@ class FrameTopicRegistry {
             state = {
                 listeners: 0,
                 subscribed: false,
+                possiblySubscribed: false,
                 pending: null,
                 retryOnFailure: false,
-                waitingForRelease: false,
                 releaseRetries: 0,
                 releaseTimer: null,
                 readyCallbacks: new Set(),
@@ -100,6 +104,7 @@ class FrameTopicRegistry {
             state.releaseTimer = null;
         }
         state.releaseRetries = 0;
+        this.trackRelease(state);
         if (state.pending === 'events.subscribe')
             state.retryOnFailure = true;
         const wasReady = this.isReady(topic);
@@ -109,6 +114,7 @@ class FrameTopicRegistry {
         this.flushWaiting();
         return () => {
             state.listeners -= 1;
+            this.trackRelease(state);
             if (onReady)
                 state.readyCallbacks.delete(onReady);
             if (state.listeners === 0) {
@@ -117,35 +123,41 @@ class FrameTopicRegistry {
             }
         };
     }
-    hasReleaseInFlight() {
-        for (const state of this.topics.values()) {
-            if (state.pending === 'events.unsubscribe' ||
-                (state.pending === 'events.subscribe' && state.listeners === 0) ||
-                state.releaseTimer !== null)
-                return true;
-        }
-        return false;
+    trackRelease(state) {
+        if (state.pending === 'events.unsubscribe' ||
+            (state.pending === 'events.subscribe' && state.listeners === 0) ||
+            state.releaseTimer !== null)
+            this.releases.add(state);
+        else
+            this.releases.delete(state);
     }
     flushWaiting() {
-        for (const [topic, state] of this.topics) {
-            if (state.waitingForRelease)
+        if (this.releases.size > 0)
+            return;
+        for (const topic of this.waiting) {
+            const state = this.topics.get(topic);
+            if (state)
                 this.reconcile(topic, state);
+            else
+                this.waiting.delete(topic);
+            if (this.releases.size > 0)
+                return;
         }
     }
     reconcile(topic, state) {
         if (state.pending || state.releaseTimer !== null)
             return;
-        state.waitingForRelease = false;
+        this.waiting.delete(topic);
         if (state.listeners > 0 && !state.subscribed) {
             // A released topic may still occupy a host slot until both replies
             // arrive. Only queue while there is a real release to wait for.
-            if (this.hasReleaseInFlight())
-                state.waitingForRelease = true;
+            if (this.releases.size > 0)
+                this.waiting.add(topic);
             else
                 this.send(topic, state, 'events.subscribe');
         }
         else if (state.listeners === 0) {
-            if (state.subscribed)
+            if (state.subscribed || state.possiblySubscribed)
                 this.send(topic, state, 'events.unsubscribe');
             else
                 this.topics.delete(topic);
@@ -158,29 +170,39 @@ class FrameTopicRegistry {
         state.releaseRetries += 1;
         state.releaseTimer = setTimeout(() => {
             state.releaseTimer = null;
+            this.trackRelease(state);
             this.reconcile(topic, state);
             this.flushWaiting();
         }, delay);
+        this.trackRelease(state);
     }
     send(topic, state, method) {
         const id = nextRequestId();
         state.pending = method;
+        this.trackRelease(state);
         state.retryOnFailure = false;
-        const settle = (ok) => {
+        const settle = (result) => {
             if (!this.replies.delete(id))
                 return;
             clearTimeout(timer);
             if (this.replies.size === 0)
                 this.frame.removeEventListener('message', this.onMessage);
             state.pending = null;
+            this.trackRelease(state);
+            const ok = result === 'accepted';
             if (method === 'events.subscribe') {
                 state.subscribed = ok;
+                // A missing acknowledgment is not evidence that the host rejected a
+                // request. Keep track of possible ownership until it is released.
+                if (ok || result === 'timeout')
+                    state.possiblySubscribed = !ok;
                 // A listener joining in flight earns one extra attempt.
                 if (ok || state.listeners === 0 || state.retryOnFailure)
                     this.reconcile(topic, state);
             }
             else if (ok) {
                 state.subscribed = false;
+                state.possiblySubscribed = false;
                 state.releaseRetries = 0;
                 this.reconcile(topic, state);
             }
@@ -194,7 +216,7 @@ class FrameTopicRegistry {
             }
             this.flushWaiting();
         };
-        const timer = setTimeout(() => settle(false), FRAME_TOPIC_REPLY_TIMEOUT_MS);
+        const timer = setTimeout(() => settle('timeout'), FRAME_TOPIC_REPLY_TIMEOUT_MS);
         if (this.replies.size === 0)
             this.frame.addEventListener('message', this.onMessage);
         this.replies.set(id, settle);
@@ -203,7 +225,7 @@ class FrameTopicRegistry {
             this.frame.parent.postMessage(request, '*');
         }
         catch {
-            settle(false);
+            settle('rejected');
         }
     }
 }
@@ -216,6 +238,9 @@ export class PluginBroker {
     embedded;
     disposed = false;
     pendingGuides = null;
+    guideAnnouncementInFlight = false;
+    guideRetryTimer = null;
+    guideRetries = 0;
     subscriptions = new Set();
     pending = new Map();
     listeners = new Map();
@@ -235,6 +260,7 @@ export class PluginBroker {
             return;
         this.disposed = true;
         this.pendingGuides = null;
+        this.resetGuideRetries();
         for (const cleanup of this.subscriptions) {
             try {
                 cleanup();
@@ -394,17 +420,44 @@ export class PluginBroker {
         if (this.disposed || this.transport() !== 'iframe')
             return;
         this.pendingGuides = guides.map((guide) => ({ ...guide }));
+        this.resetGuideRetries();
         this.flushGuideAnnouncement();
     }
+    resetGuideRetries() {
+        if (this.guideRetryTimer !== null)
+            clearTimeout(this.guideRetryTimer);
+        this.guideRetryTimer = null;
+        this.guideRetries = 0;
+    }
     flushGuideAnnouncement = () => {
-        if (this.disposed ||
-            this.pendingGuides === null ||
-            !this.listeners.get(HOST_TOUR_START_TOPIC)?.size ||
-            !frameTopicRegistry(window).isReady(HOST_TOUR_START_TOPIC))
-            return;
         const guides = this.pendingGuides;
-        this.pendingGuides = null;
-        void this.post('guides.announce', { guides }).catch(() => undefined);
+        if (this.disposed || guides === null || this.guideAnnouncementInFlight || this.guideRetryTimer !== null)
+            return;
+        // A nonempty catalog is usable only once its tour listener is registered.
+        // An empty catalog is a withdrawal and does not need a tour listener.
+        if (guides.length > 0 && (!this.listeners.get(HOST_TOUR_START_TOPIC)?.size ||
+            !frameTopicRegistry(window).isReady(HOST_TOUR_START_TOPIC)))
+            return;
+        this.guideAnnouncementInFlight = true;
+        const finish = (retry) => {
+            this.guideAnnouncementInFlight = false;
+            if (this.disposed)
+                return;
+            if (this.pendingGuides === guides) {
+                const delay = retry ? GUIDE_ANNOUNCE_RETRY_DELAYS_MS[this.guideRetries] : undefined;
+                if (delay !== undefined) {
+                    this.guideRetries += 1;
+                    this.guideRetryTimer = setTimeout(() => {
+                        this.guideRetryTimer = null;
+                        this.flushGuideAnnouncement();
+                    }, delay);
+                    return;
+                }
+                this.pendingGuides = null;
+            }
+            this.flushGuideAnnouncement();
+        };
+        void this.post('guides.announce', { guides }).then(() => finish(false), (error) => finish(error instanceof Error && error.message === BROKER_BUSY_ERROR));
     };
     /// Subscribes to host tour-start requests. The listener receives the tour
     /// id to run; pair with announceGuides so the catalog can launch them.

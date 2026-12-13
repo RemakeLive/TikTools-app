@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f36981c2ab9d618284cd990b452017ca24e9dbed2beddf4333a577e9cb41db93"
-translationRevision: "62d8e733032ca2cf3e42504c9ecbc4694504455145e543890c3c52837cb289f2"
+sourceRevision: "6b46f2f442da3c6283b821aa5d277dd838eca4d4ca1f063da91e43ce87a6d364"
+translationRevision: "39ab787d0dffa74e382188fef57e8bf4f422dc75425f8976352b8901957ecc9f"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Escolha o menor limite de plugin que atenda à sua integração. O TikTools desc
 3. Declare [permissões e interface](permissions-ui.md) para que o host possa revisar efeitos e renderizar a configuração.
 4. Use [empacotamento e registro](packaging-registry.md) para integridade, confiança no publicador e política de atualização.
 
-A autoridade Rust de baixo nível é [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): validação de manifestos, protocolo e contratos de interface. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) oferece a superfície Rust de autoria; `@tiktools/plugin-sdk` contém auxiliares TypeScript e o [esquema do editor](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2d2a686b656a032986db73c4756f62ae2a757e40/packages/plugin-sdk/plugin.schema.json). O carregamento do ambiente de execução pertence a `crates/tiktools-plugin-loader`, não ao frontend.
+A autoridade Rust de baixo nível é [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): validação de manifestos, protocolo e contratos de interface. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) oferece a superfície Rust de autoria; `@tiktools/plugin-sdk` contém auxiliares TypeScript e o [esquema do editor](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2522a596dc08155b1f0723c5467deb130c7ac90e/packages/plugin-sdk/plugin.schema.json). O carregamento do ambiente de execução pertence a `crates/tiktools-plugin-loader`, não ao frontend.
 
 ## Entenda as contribuições {#understand-contributions}
 

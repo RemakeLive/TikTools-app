@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "5b96cbb6439567b7310ccbf962d96910d8871c33d43307e412236cc03f558c4b"
-translationRevision: "760d4b1a15516e10f6f3fbf361a10f8b1376330fe4ade1f5aef4b41fa6568166"
+sourceRevision: "b59a341c022490fe3b530cd6baf73536cefb4ea0e9b6de3d87aab0b3b3c86fcf"
+translationRevision: "48ad2b034d0d01729b50ee2ab561ff4e97969352d4b50a4771f330671d29d9ff"
 order: 270
 ---
 
@@ -20,7 +20,7 @@ Exposer la configuration et des effets hôte intentionnels sans importer le scri
 
 ## Déclarer une contribution restreinte {#declare-a-narrow-contribution}
 
-Décrivez les champs d’action/paramètres par des schémas JSON et indications d’interface dans le manifeste. Les pages déclaratives simples affichent des composants hôte de confiance. `events.publish` conditionne les intentions d’événements ; l’audio hôte nécessite en plus la capacité `audio.play` et la permission `audio.output`. Consultez le [schéma canonique du manifeste](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2d2a686b656a032986db73c4756f62ae2a757e40/packages/plugin-sdk/plugin.schema.json) et l’analyseur Rust plutôt que de copier une liste exhaustive de permissions dans la documentation.
+Décrivez les champs d’action/paramètres par des schémas JSON et indications d’interface dans le manifeste. Les pages déclaratives simples affichent des composants hôte de confiance. `events.publish` conditionne les intentions d’événements ; l’audio hôte nécessite en plus la capacité `audio.play` et la permission `audio.output`. Consultez le [schéma canonique du manifeste](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2522a596dc08155b1f0723c5467deb130c7ac90e/packages/plugin-sdk/plugin.schema.json) et l’analyseur Rust plutôt que de copier une liste exhaustive de permissions dans la documentation.
 
 Les pages déclaratives peuvent contenir `recipes.css` ; l’installateur compile ces règles avec le même pipeline d’utilitaires et limite chaque sélecteur au sous-arbre de la page. Les nœuds sont des données et n’ont pas d’attribut `class` : donnez au nœud une `key` stable et ciblez le repère rendu `[data-plugin-node="key"]`, en composant les utilitaires avec `@apply`. Comme cette feuille entre dans le document privilégié de l’hôte, les chargements de ressources externes et le CSS global au document comme `@keyframes`, `@font-face`, `@property` et `@layer` sont rejetés au lieu d’être exécutés.
 
@@ -49,7 +49,7 @@ Le rendu déclaratif, les cadres intégrés et les fenêtres natives détachées
 
 ## Récupérer et vérifier {#recover-and-verify}
 
-Pour un cadre vide, examinez les chemins des ressources, la CSP et le CORS d’origine opaque avant d’assouplir la politique. Pour `broker unavailable`, vérifiez le contexte d’hébergement. Exécutez `bun scripts/task.ts test bun plugin-ui` et `bun scripts/task.ts test web plugin-webview-host`. Le [paquet du courtier](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2d2a686b656a032986db73c4756f62ae2a757e40/packages/plugin-ui/src/broker.ts) définit le comportement d’enveloppe/version et la sémantique de nettoyage.
+Pour un cadre vide, examinez les chemins des ressources, la CSP et le CORS d’origine opaque avant d’assouplir la politique. Pour `broker unavailable`, vérifiez le contexte d’hébergement. Exécutez `bun scripts/task.ts test bun plugin-ui` et `bun scripts/task.ts test web plugin-webview-host`. Le [paquet du courtier](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/2522a596dc08155b1f0723c5467deb130c7ac90e/packages/plugin-ui/src/broker.ts) définit le comportement d’enveloppe/version et la sémantique de nettoyage.
 
 ## Détails de fonctionnement {#operational-details}
 

@@ -164,14 +164,23 @@ test('controls tabs through hash routes and modal actions through stable keys', 
   view.destroy();
 });
 
-test('keeps the native first select option when settings have no value yet', async () => {
-  // Arrange: the broker has not stored a voice yet.
-  const view = renderPluginUi(root(), definition(), { settings: {} });
-  await vi.waitFor(() => expect(expectElement(document.body, '#voice', HTMLSelectElement).value).toBe('standard'));
+test('leaves an unset setting blank and commits the explicit first option', async () => {
+  const saveSettings = vi.fn();
+  const view = renderPluginUi(root(), definition(), { settings: {}, saveSettings });
+  try {
+    const select = expectElement(document.body, '#voice', HTMLSelectElement);
+    expect(select.value).toBe('');
+    expect(select.selectedOptions[0]?.disabled).toBe(true);
+    expect(view.state).toEqual({});
 
-  // Assert: a missing setting does not become a blank non-option value.
-  expect(expectElement(document.body, '#modal-theme', HTMLSelectElement).value).toBe('light');
-  view.destroy();
+    select.value = 'standard';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expectElement(document.body, '#save', HTMLButtonElement).click();
+    await Promise.resolve();
+    expect(saveSettings).toHaveBeenCalledWith({ voice: 'standard' });
+  } finally {
+    view.destroy();
+  }
 });
 
 test('registers iframe-owned guides with the host catalog', () => {
