@@ -1,14 +1,14 @@
 import { readFile, access, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve, relative } from 'node:path';
-import { createMarkdownRenderer } from 'vitepress';
+import { createMarkdownRenderer } from './markdown.ts';
 interface Original { source: string; sha256: string; anchors?: string[] }
 interface Entry { source: string; destinations: string[]; archive: string; archiveRetention?: { kind: 'git-only'; reason: string }; sourceSha256: string; audience: string; status: string; migrationStatus: string; linkTreatment: { kind: string; legacyPathPreserved?: boolean; anchors?: string[]; anchorDestinations?: Record<string, string[]> } }
 interface Migration { sourceCommit: string; entries: Entry[]; assets: Array<{ source: string; archive: string; sourceSha256: string; linkTreatment: { kind: string; legacySourceRemoved?: boolean } }> }
 /** Validate coverage, retained historical bytes and explicit Git-only retirements. */
 export async function migrationErrors(root: string): Promise<string[]> {
   const errors: string[] = [];
-  const markdown = await createMarkdownRenderer(resolve(root, 'docs/content'));
+  const markdown = createMarkdownRenderer();
   const inventory = JSON.parse(await readFile(resolve(root, 'docs/inventory.json'), 'utf8')) as { sourceCommit: string; documents: Original[]; assets: Original[] };
   const migration = JSON.parse(await readFile(resolve(root, 'docs/migration-map.json'), 'utf8')) as Migration;
   if (migration.sourceCommit !== inventory.sourceCommit) errors.push('Migration provenance commit changed.');

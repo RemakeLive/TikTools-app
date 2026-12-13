@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, relative, dirname } from 'node:path';
-import { createMarkdownRenderer } from 'vitepress';
+import { createMarkdownRenderer } from './markdown.ts';
 import GithubSlugger from 'github-slugger';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -16,7 +16,7 @@ async function files(directory: string): Promise<string[]> {
 }
 
 if (await Bun.file(baseline).exists()) throw new Error('The provenance inventory already exists; never overwrite the migration baseline.');
-const md = await createMarkdownRenderer(root);
+const md = createMarkdownRenderer();
 const sourceFiles = [...await files(docs), resolve(root, 'README.md'), resolve(root, 'CONTRIBUTING.md')];
 const documents = [];
 const assets = [];
@@ -38,8 +38,8 @@ for (const path of sourceFiles.sort()) {
       anchors.push(slugger.slug(text));
     }
     for (const child of tokens[index]?.children ?? []) {
-      if (child.type === 'link_open') links.push({ target: child.attrGet('href') ?? '', kind: 'link' });
-      if (child.type === 'image') links.push({ target: child.attrGet('src') ?? '', kind: 'image' });
+      if (child.type === 'link_open') links.push({ target: String(child.attrGet('href') ?? ''), kind: 'link' });
+      if (child.type === 'image') links.push({ target: String(child.attrGet('src') ?? ''), kind: 'image' });
     }
   }
   documents.push({ source, sha256: hash(bytes), bytes: bytes.length, anchors, links });

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
-import { createMarkdownRenderer } from 'vitepress';
+import { createMarkdownRenderer, frontmatter } from './markdown.ts';
 import { docLocales, localizedDocumentPath } from '../locales.ts';
 
 export const contentRoot = resolve(import.meta.dirname, '../content');
@@ -39,15 +39,12 @@ export interface ArticleStructure { paragraphs: number; listItems: number; table
 const structureLabels: Record<keyof ArticleStructure, string> = { paragraphs: 'paragraphs', listItems: 'list items', tableRows: 'table rows', codeFences: 'code fences', components: 'components' };
 
 export async function readArticles(paths?: readonly string[]): Promise<Article[]> {
-  const md = await createMarkdownRenderer(contentRoot);
+  const md = createMarkdownRenderer();
   const result: Article[] = [];
   for (const path of paths ?? await markdownFiles(contentRoot)) {
     const source = await readFile(path, 'utf8');
     const relativePath = relative(contentRoot, path).replaceAll('\\', '/');
-    const env: { path: string; relativePath: string; content?: string; frontmatter?: Record<string, unknown> } = { path, relativePath };
-    // VitePress 1.x extracts YAML in render(), not in MarkdownIt's parse().
-    md.render(source, env);
-    const tokens = md.parse(env.content ?? articleBody(source), env);
+    const tokens = md.parse(articleBody(source), {});
     const headings: Article['headings'] = [];
     const links: Article['links'] = [];
     const structure: ArticleStructure = { paragraphs: 0, listItems: 0, tableRows: 0, codeFences: 0, components: 0 };
@@ -56,15 +53,15 @@ export async function readArticles(paths?: readonly string[]): Promise<Article[]
       if (token.type === 'list_item_open') structure.listItems += 1;
       if (token.type === 'tr_open') structure.tableRows += 1;
       if (token.type === 'fence') structure.codeFences += 1;
-      if (token.type === 'heading_open') headings.push({ level: token.tag, id: token.attrGet('id') ?? '' });
+      if (token.type === 'heading_open') headings.push({ level: token.tag, id: String(token.attrGet('id') ?? '') });
       for (const child of token.children ?? []) {
-        if (child.type === 'link_open') links.push({ target: child.attrGet('href') ?? '', image: false });
-        if (child.type === 'image') links.push({ target: child.attrGet('src') ?? '', image: true });
+        if (child.type === 'link_open') links.push({ target: String(child.attrGet('href') ?? ''), image: false });
+        if (child.type === 'image') links.push({ target: String(child.attrGet('src') ?? ''), image: true });
       }
     }
     // Vue components (DocCallout, TourFrame, ...) are counted outside code fences, where a sample may mention them.
     structure.components = (articleBody(source).replace(/```[\s\S]*?```/g, '').match(/<[A-Z][A-Za-z]*\b/g) ?? []).length;
-    result.push({ path, relativePath, source, body: articleBody(source), frontmatter: env.frontmatter ?? {}, headings, links, structure });
+    result.push({ path, relativePath, source, body: articleBody(source), frontmatter: frontmatter(source), headings, links, structure });
   }
   return result;
 }
