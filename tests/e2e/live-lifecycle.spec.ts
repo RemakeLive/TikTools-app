@@ -19,7 +19,8 @@ test('100 actual Vue root remounts return listeners, timers and DOM to baseline'
   await test.step('attach a heap profiler', async () => {
     await cdp.send('HeapProfiler.enable');
   });
-  const snapshot = async (name: string): Promise<void> => {
+  const memorySamples: Record<string, unknown> = {};
+  const sampleMemory = async (name: string): Promise<void> => {
     // Disposed RPC chains need a browser turn to settle; fixture call
     // history is deliberately removed from retained-heap measurements.
     await page.waitForTimeout(PAUSE_MS.heapSettle);
@@ -27,6 +28,10 @@ test('100 actual Vue root remounts return listeners, timers and DOM to baseline'
       window.__TIKTOOLS_E2E_STATE__.calls = [];
     });
     await cdp.send('HeapProfiler.collectGarbage');
+    const { usedSize, totalSize, embedderHeapUsedSize } = await cdp.send('Runtime.getHeapUsage');
+    const dom = await cdp.send('Memory.getDOMCounters');
+    memorySamples[name] = { usedSize, totalSize, embedderHeapUsedSize, ...dom };
+    if (process.env.TIKTOOLS_E2E_HEAP_SNAPSHOTS !== '1') return;
     const path = testInfo.outputPath(`${name}.heapsnapshot`);
     const file = createWriteStream(path);
     const onChunk = ({ chunk }: { chunk: string }): void => { file.write(chunk); };
@@ -48,18 +53,27 @@ test('100 actual Vue root remounts return listeners, timers and DOM to baseline'
     await expect.poll(async () => (await diagnostics()).control.pending).toBe(0);
   });
   const baseline = await diagnostics();
-  await test.step('remount the root 100 times, taking heap snapshots along the way', async () => {
-    await snapshot('warmup');
-    for (let i = 0; i < 100; i += 1) {
-      await page.evaluate(() => {
+  await test.step('remount the root 100 times and measure retained memory', async () => {
+    await sampleMemory('warmup');
+    const remountAndSettle = (count: number) => page.evaluate(async (cycles) => {
+      for (let i = 0; i < cycles; i += 1) {
         const remount = window.__tiktools_remount__;
-        if (!remount) throw new Error('the app root has not published __tiktools_remount__');
-        void remount();
-      });
-      await expect.poll(async () => (await diagnostics()).control.pending).toBe(0);
-      if (i === 49) await snapshot('after-50-roots');
-    }
-    await snapshot('after-100-roots');
+        if (!remount) throw new Error('Missing app root remount hook');
+        const previous = window.__tiktools_frontend_diagnostics__;
+        await remount();
+        const current = window.__tiktools_frontend_diagnostics__;
+        if (!current || current === previous) throw new Error(`Root did not remount at cycle ${i + 1}`);
+        const deadline = performance.now() + 5_000;
+        while (current().control.pending !== 0) {
+          if (performance.now() >= deadline) throw new Error(`Root did not settle at cycle ${i + 1}`);
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        }
+      }
+    }, count);
+    await remountAndSettle(50);
+    await sampleMemory('after-50-roots');
+    await remountAndSettle(50);
+    await sampleMemory('after-100-roots');
   });
   await test.step('compare the final state with the baseline', async () => {
     const final = await diagnostics();
@@ -69,7 +83,7 @@ test('100 actual Vue root remounts return listeners, timers and DOM to baseline'
     expect(final.ownedTimers).toBe(0);
     expect(final.iframeCount).toBe(0);
     expect(final.live.frames).toBe(0);
-    await testInfo.attach('diagnostics', { body: JSON.stringify({ baseline, final }), contentType: 'application/json' });
+    await testInfo.attach('diagnostics', { body: JSON.stringify({ baseline, final, memorySamples }), contentType: 'application/json' });
     await assertNoUnhandledCalls(page);
     capture.assertClean();
   });
@@ -94,16 +108,32 @@ test('100 Feed to Plugins navigation cycles actually mount both views and releas
   });
   const baseline = await read();
   await test.step('switch between the feed and plugins 100 times', async () => {
-    for (let i = 0; i < 100; i += 1) {
-      await page.evaluate(() => window.__tiktools_benchmark_controls__.setTab('plugins'));
-      await expect(page.locator(SEL.pluginsPage)).toBeVisible();
-      await expect(page.locator(SEL.feedStream)).toHaveCount(0);
-      // Visibility gating is retired: streams stay active on every tab so no chat history is skipped.
-      expect((await read()).live.presentationActive).toBe(true);
-      await page.evaluate(() => window.__tiktools_benchmark_controls__.setTab('feed'));
-      await expect(page.locator(SEL.feedStream)).toBeVisible();
-      await expect(page.locator(SEL.pluginsPage)).toHaveCount(0);
-    }
+    await page.evaluate(async ({ plugins, feed }) => {
+      const controls = window.__tiktools_benchmark_controls__;
+      const diagnostics = window.__tiktools_frontend_diagnostics__;
+      const visible = (selector: string): boolean => {
+        const nodes = document.querySelectorAll(selector);
+        const node = nodes.item(0);
+        if (!node || nodes.length !== 1) return false;
+        const rect = node.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && getComputedStyle(node).visibility === 'visible';
+      };
+      const assertMounted = async (show: string, hide: string, cycle: number) => {
+        const deadline = performance.now() + 5_000;
+        while (!visible(show) || document.querySelector(hide)) {
+          if (performance.now() >= deadline) throw new Error(`Cycle ${cycle}: expected exactly one visible ${show} and no ${hide}`);
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        }
+      };
+      for (let i = 1; i <= 100; i += 1) {
+        controls.setTab('plugins');
+        await assertMounted(plugins, feed, i);
+        // Streams stay active on every tab; no chat history may be skipped.
+        if (!diagnostics().live.presentationActive) throw new Error(`Live presentation stopped at cycle ${i}`);
+        controls.setTab('feed');
+        await assertMounted(feed, plugins, i);
+      }
+    }, { plugins: SEL.pluginsPage, feed: SEL.feedStream });
   });
   await test.step('compare the final state with the baseline', async () => {
     await expect.poll(async () => (await read()).control.pending).toBe(0);
