@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
-translationRevision: "abc1101fcc66617747cd35dc7d755eebcf3e595a83fb002f0307ada560a2e992"
+sourceRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
+translationRevision: "65f3bcde8d7dfd9ddbe80c034d795f795dfff28ba65250dc1712e9ff843780b7"
 order: 220
 ---
 
@@ -38,6 +38,8 @@ bun scripts/refresh-docs-releases.ts
 ```
 
 このコマンドは GitHub API から公開済みリリースを取得し、実際にアップロードされたアセットだけを保持して、カードに表示する確認日を記録します。ビルドはコミット済みスナップショットをオフラインで使用し、GitHub のリリース情報を取得しません。コミット前に、対象 OS のファイル名、リリースチャンネル、ダウンロード URL などの差分を確認してください。ソースのタグだけを根拠にインストーラーのリンクを生成してはいけません。このスナップショットは更新機能のインストールを有効にするものでも、その動作を検証するものでもありません。
+
+リリース作業の一部として、バージョン確認と並べてこの更新を実行してください。CI の `docs` ジョブは `bun scripts/refresh-docs-releases.ts --check` を実行し、最新の公開リリースがスナップショットにない場合や GitHub API を読み取れない場合に失敗します。
 
 ## 更新の信頼を確認する {#review-updater-trust}
 
