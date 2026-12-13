@@ -1,7 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
+import { frontendE2eOutput } from './scripts/lib/frontend-e2e-path.ts';
 
 const webPort = Number(process.env.TIKTOOLS_WEB_PORT ?? 3000);
 const baseURL = `http://127.0.0.1:${webPort}`;
+const useBuiltApp = process.env.TIKTOOLS_E2E_BUILT_APP === '1';
 
 /**
  * Browser-level E2E for the Vite/Vue SPA in Chromium.
@@ -16,10 +18,11 @@ const baseURL = `http://127.0.0.1:${webPort}`;
 export default defineConfig({
   testDir: './tests/e2e',
 
-  // One Chromium project owns the canonical screenshot baselines. The dev
-  // server is shared (`reuseExistingServer`), so specs run serially.
+  // Keep local specs serial by default. CI can set a worker budget without
+  // running tests within the same file concurrently.
   fullyParallel: false,
   workers: 1,
+  ...(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? { reporter: [['dot'], ['json']] } : {}),
 
   use: {
     baseURL,
@@ -49,9 +52,11 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'bun scripts/task.ts serve',
+    command: useBuiltApp
+      ? `bun x --no-install vite preview --host 127.0.0.1 --strictPort --port ${webPort} --outDir "${frontendE2eOutput}"`
+      : 'bun scripts/task.ts serve',
     url: baseURL,
-    reuseExistingServer: true,
+    reuseExistingServer: !useBuiltApp,
     timeout: 120_000,
   },
 

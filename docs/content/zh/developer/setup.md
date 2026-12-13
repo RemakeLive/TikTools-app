@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a174cccede36c9fe9b3711389bdbc88fc2b7a1de706bd718ac08629e08815f98"
-translationRevision: "8bd20023738d2c033d8b83c3010af21a8066afd052cb400e2ee699f51c0c4e8a"
+sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
+translationRevision: "44a3765d56555ba346b71628c172b85a5e65685cc485e65f3f0c4424274119a3"
 order: 10
 ---
 
@@ -30,7 +30,7 @@ cargo fetch --locked
 bun run start
 ```
 
-Ubuntu 24.04 桌面开发的 CI 依赖包含 `libasound2-dev`、`libappindicator3-dev`、`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`libxdo-dev` 和 `pkg-config`。AppImage 打包还需要 GStreamer 开发元数据、base/good/libav 插件及其扫描器。可选的 `mold` 可加速 Linux 链接。Android/Termux 使用原生 Android 工具链，不使用这些桌面库。
+Ubuntu 24.04 桌面开发的 CI 依赖包含 `libasound2-dev`、`libappindicator3-dev`、`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`libxdo-dev` 和 `pkg-config`。AppImage 打包还需要 GStreamer 开发元数据、base/good/libav 插件及其扫描器。除非另行配置，Linux 使用 Rust 目标的默认链接器。在 x86-64 GNU/Linux 上，固定版本的 Rust 工具链使用其自带的 `rust-lld`。Android/Termux 使用原生 Android 工具链，不使用这些桌面库。
 
 ## 安装依赖 {#install-dependencies}
 

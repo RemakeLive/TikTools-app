@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eventComparison, fullScope, scopeForPaths, selectScope } from '../../../scripts/ci-scope.mjs';
+import { readFileSync } from 'node:fs';
+import { eventComparison, fullScope, scopeForPaths, selectScope, shouldCheckLiveFeed, shouldCheckPluginTimeoutFixture } from '../../../scripts/ci-scope.mjs';
 
 test('content, translations and checker changes run only documentation checks', () => {
   for (const path of ['docs/content/es/user/live/feed.md', 'docs/scripts/check.ts', 'docs/locales.ts', 'docs/package.json']) {
@@ -46,6 +47,10 @@ test('mixed changes, deletions and renames cannot hide a native change', () => {
 test('manual full/native/frontend modes and unreliable comparisons are explicit', () => {
   assert.deepEqual(selectScope({ eventName: 'push' }), fullScope());
   assert.deepEqual(selectScope({ eventName: 'workflow_dispatch', suite: 'full', changedPaths: [] }), fullScope());
+  assert.deepEqual(
+    selectScope({ eventName: 'workflow_dispatch', suite: 'docs' }),
+    scopeForPaths(['docs/content/en/index.md']),
+  );
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'native' }).rust, true);
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'frontend' }).rust, false);
   assert.deepEqual(selectScope({ eventName: 'push', forceFull: true, changedPaths: ['docs/index.md'] }), fullScope());
@@ -59,4 +64,78 @@ test('PR selection compares the tested merge to its base, excluding unrelated ba
 test('push selection uses the complete push range and dispatch has no comparison', () => {
   assert.deepEqual(eventComparison('push', { before: 'before', after: 'after' }), { base: 'before', head: 'after' });
   assert.equal(eventComparison('workflow_dispatch', {}), null);
+});
+
+test('release workflows, the feed verifier and its CI test select the feed check', () => {
+  const paths = [
+    '.github/workflows/ci.yml',
+    '.github/workflows/feed.yml',
+    '.github/workflows/release.yml',
+    '.github/workflows/release-recover.yml',
+    'scripts/ci-scope.mjs',
+    'scripts/verify-live-feed.sh',
+    'tests/bun/scripts/ci-scope.test.mjs',
+    'tests/shell/verify-live-feed.sh',
+  ];
+  for (const eventName of ['pull_request', 'push']) {
+    for (const path of paths) {
+      assert.equal(shouldCheckLiveFeed({ eventName, changedPaths: ['README.md', path] }), true, path);
+    }
+  }
+});
+
+test('the feed check skips changes outside its inputs and preserves the six job gates', () => {
+  const unrelated = ['docs/index.md', 'src/web/App.vue', 'crates/example.rs', '.github/workflows/site.yml'];
+  assert.equal(shouldCheckLiveFeed({ eventName: 'pull_request', changedPaths: unrelated }), false);
+  assert.equal(shouldCheckLiveFeed({ eventName: 'push', changedPaths: [] }), false);
+  assert.deepEqual(scopeForPaths(['.github/workflows/release.yml']), fullScope());
+  assert.deepEqual(scopeForPaths(['tests/shell/verify-live-feed.sh']), scopeForPaths([]));
+  assert.deepEqual(scopeForPaths(['tests/shell/verify-live-feed.sh', 'crates/example.rs']), fullScope());
+});
+
+test('the feed check runs on a full or unknown comparison, not an explicit unrelated manual suite', () => {
+  assert.equal(shouldCheckLiveFeed({ eventName: 'pull_request' }), true);
+  assert.equal(shouldCheckLiveFeed({ eventName: 'push', changedPaths: ['../bad'] }), true);
+  assert.equal(shouldCheckLiveFeed({ eventName: 'workflow_call', forceFull: true, changedPaths: [] }), true);
+  assert.equal(shouldCheckLiveFeed({ eventName: 'workflow_dispatch', suite: 'full' }), true);
+  for (const suite of ['docs', 'frontend', 'native']) {
+    assert.equal(shouldCheckLiveFeed({ eventName: 'workflow_dispatch', suite }), false);
+  }
+});
+
+test('the workflow runs the bounded feed regression inside the selector job', () => {
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const changes = workflow.split('\n  changes:\n')[1].split('\n  docs:\n')[0];
+  assert.match(changes, /if: steps\.scope\.outputs\.checkLiveFeed != 'false'/);
+  assert.match(changes, /timeout-minutes: 1\s+run: bash tests\/shell\/verify-live-feed\.sh/);
+});
+
+test('Windows stress follows changes, with a full fallback for unknown comparisons', () => {
+  const fixture = 'crates/tiktools-plugin-loader/src/process.rs';
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'pull_request', changedPaths: [fixture] }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'push', changedPaths: ['crates/tiktools-plugin-loader/src/lib.rs'] }), false);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'pull_request', changedPaths: ['../bad'] }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'push' }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'workflow_call', forceFull: true, changedPaths: [] }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'workflow_dispatch', suite: 'full' }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'workflow_dispatch', suite: 'native' }), true);
+  for (const suite of ['docs', 'frontend']) {
+    assert.equal(shouldCheckPluginTimeoutFixture({ eventName: 'workflow_dispatch', suite, changedPaths: [fixture] }), false);
+  }
+});
+
+test('Windows stress reuses the ordinary plugin suite build with a bounded run', () => {
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const pluginRuntime = workflow.split('\n  plugin-runtime:\n')[1].split('\n  desktop:\n')[0];
+  const [normal, stress] = pluginRuntime.split('      - name: Stress the isolated timeout fixture on native Windows');
+  assert.match(normal, /if: runner\.os == 'Windows' && needs\.changes\.outputs\.checkPluginTimeoutFixture != 'true'/);
+  assert.match(normal, /if: runner\.os == 'Windows' && needs\.changes\.outputs\.checkPluginTimeoutFixture == 'true'\s+timeout-minutes: 7/);
+  assert.match(normal, /nextest list -p tiktools-plugin-loader --locked --list-type binaries-only --message-format json/);
+  assert.match(normal, /nextest run --binaries-metadata "\$binaries"/);
+  assert.match(normal, /nextest run -p tiktools-plugin-loader --locked/);
+  assert.match(normal, /test -p tiktools-plugin-loader --locked --doc/);
+  assert.match(stress, /if: runner\.os == 'Windows' && needs\.changes\.outputs\.checkPluginTimeoutFixture == 'true'\s+timeout-minutes: 2/);
+  assert.match(stress, /leak-timeout = \{ period = "200ms", result = "fail" \}/);
+  assert.match(stress, /nextest run --binaries-metadata "\$binaries" --config-file "\$config" --no-tests fail --retries 0 --stress-count 10 -E 'test\(=process::tests::timed_out_call_fails_open_and_leaves_the_child_for_reclaim\)'/);
+  assert.match(stress, /finally \{\s+Remove-Item -LiteralPath \$binaries, \$config/);
 });

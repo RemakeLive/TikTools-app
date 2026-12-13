@@ -17,7 +17,7 @@ on:
       suite:
         description: 'Run only the required validation domain; full preserves every gate'
         type: choice
-        options: [frontend, native, full]
+        options: [docs, frontend, native, full]
         default: full
 
 permissions:
@@ -49,13 +49,14 @@ jobs:
       msrv: ${{ steps.scope.outputs.msrv }}
       desktop: ${{ steps.scope.outputs.desktop }}
       pluginRuntime: ${{ steps.scope.outputs.pluginRuntime }}
+      checkPluginTimeoutFixture: ${{ steps.scope.outputs.checkPluginTimeoutFixture }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
       - name: Check conservative change selection
-        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/web-assets.test.mjs
+        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs tests/bun/scripts/forge-auto.test.mjs tests/bun/scripts/forge-compiler.test.mjs
       - name: Select validation domains
         id: scope
         env:
@@ -63,12 +64,23 @@ jobs:
           CI_SUITE: ${{ inputs.suite || 'auto' }}
         run: node scripts/ci-scope.mjs
 
+      - name: Test the release update feed contract
+        if: steps.scope.outputs.checkLiveFeed != 'false'
+        timeout-minutes: 1
+        run: bash tests/shell/verify-live-feed.sh
+
       # Dependency-free and unconditional: documentation-only changes also
       # skip the frontend gate, so the audit cannot live inside that job.
       - name: Set up Bun for the upstream URL audit
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Verify release dispatch and publication tracking
+        timeout-minutes: 1
+        env:
+          TIKTOOLS_REQUIRE_RELEASE_FIXTURES: '1'
+        run: node --test tests/bun/scripts/release-site-run.test.mjs
 
       - name: Audit upstream owner URLs
         run: bun scripts/audit-upstream-urls.ts
@@ -90,7 +102,7 @@ jobs:
         run: bun test ./docs/scripts
 
   frontend:
-    timeout-minutes: 30
+    timeout-minutes: 10
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     name: frontend
@@ -103,41 +115,37 @@ jobs:
 
       - uses: ./.github/actions/bun-ci
 
-      - name: Install current Rust
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
-
-      - name: Lint frontend
-        run: bun scripts/task.ts frontend-lint
-
       # Cache only the input-keyed executable. The exact key proves the binary
       # matches Cargo.lock and the compiler crate, so there is deliberately no
       # fallback restore key that could make a stale binary look trustworthy.
-      - name: Cache utility CSS compiler
+      - name: Cache Forge-built utility CSS compiler
+        id: utility-css
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/utilitycss
-          key: utilitycss-bin-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock', 'crates/tiktools-utilitycss/**') }}
+          key: utilitycss-bin-forge-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/tiktools-utilitycss/**', '.github/actions/forge/action.yml', 'scripts/lib/forge-compiler.mjs') }}
+
+      - name: Install pinned Rust on a CSS compiler cache miss
+        if: steps.utility-css.outputs.cache-hit != 'true'
+        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
+
+      - uses: ./.github/actions/forge
+        if: steps.utility-css.outputs.cache-hit != 'true'
 
       - name: Check generated utility CSS freshness
         env:
           CARGO_PROFILE_DEV_DEBUG: '0'
-          CARGO_TARGET_DIR: target-utilitycss
+          TIKTOOLS_CI_FORGE: '1'
           TIKTOOLS_UTILITYCSS_CACHE_BINARY: '1'
         run: bun scripts/task.ts utility-css:check
 
       - name: Check the embedded tour engine matches the pinned package
         run: bun scripts/build-plugin-ui-host-resources.ts --check-tour
 
-      - name: Test frontend
-        run: bun scripts/task.ts frontend-test
-      # The app specs drive the real frontend against a fake native host
-      # (tests/e2e). They were never run here, which let them rot unnoticed.
-      - name: Install Chromium for the app browser specs
-        run: bash scripts/with-ubuntu-apt.sh bun x --no-install playwright install --with-deps --only-shell chromium
-
-      - name: Run the app browser specs
-        timeout-minutes: 10
-        run: bun scripts/task.ts e2e
+      - name: Check frontend and run browser specs
+        # Browser setup/build overlaps lint and unit tests on the same runner.
+        # The task waits for both lanes and fails on either failure.
+        run: bun scripts/frontend-ci.ts --parallel
 
       - name: Retain browser-spec failure artifacts
         if: failure()
@@ -149,63 +157,30 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-
       # The Rust job also needs dist/web (browser-app embeds it at compile
       # time). Share it through the cache instead of an artifact so neither
       # job has to wait for the other; a miss simply builds it in both.
       - uses: ./.github/actions/web-assets
 
-  rust:
-    timeout-minutes: 60
+  rust-lint:
+    name: Rust lint and contracts
     needs: changes
     if: needs.changes.outputs.rust == 'true'
-    name: rust
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Hosted runners have more memory than the development desktop. Keep
+      # concurrency bounded and omit debug tables for these CI-only builds.
+      TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Install Linux build dependencies
-        timeout-minutes: 30
-        uses: ./.github/actions/linux-deps
-
-      - name: Install current Rust with validation tools
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal --component rustfmt --component clippy
-
-      - name: Install cargo-nextest
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+      - uses: ./.github/actions/rust-forge-ci
         with:
-          tool: cargo-nextest
-
-      - uses: ./.github/actions/bun-ci
-
-      # `tiktools-remote` with `browser-app` (enabled by --all-features below)
-      # embeds dist/web at build time; dist/ is not committed. Reuse the same
-      # cache key as the frontend job so a hit skips this build; a miss builds
-      # it here without making this job wait for frontend.
-      - uses: ./.github/actions/web-assets
-
-      # The full Rust archive exceeded 6 GB per PR in #223. Other PRs
-      # cannot restore that ref's archive. Keep the default branch as the
-      # shared writer, with the same paths and fallback keys for every reader.
-      - name: Cache Cargo dependencies and build output
-        if: github.ref == 'refs/heads/remake'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with: &rust-cache
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
-
-      - name: Restore Cargo dependencies and build output
-        if: github.ref != 'refs/heads/remake'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with: *rust-cache
+          validation-tool: lint
 
       - name: Checkout example plugins repository for fixture drift check
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -215,6 +190,8 @@ jobs:
           path: plugins-example-tiktools
 
       - name: Check generated contracts and dependencies
+        env:
+          TIKTOOLS_CI_FORGE: '1'
         run: |
           bun scripts/task.ts contracts --check
           bun scripts/check-tiktok-signer-revision.ts
@@ -227,16 +204,57 @@ jobs:
       - name: Check Rust formatting
         run: node scripts/cargo-with-linker.mjs fmt --all -- --check
 
-      - name: Run Rust Clippy
-        run: node scripts/cargo-with-linker.mjs clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - name: Run Rust Clippy with strict Forge
+        run: node scripts/cargo-with-linker.mjs --forge clippy --workspace --all-targets --all-features --locked -- -D warnings
 
-      - name: Test Rust workspace
-        # nextest runs each test in its own process with a PID-scoped
-        # TIKTOOLS_HOME (see AppPaths::from_environment under cfg(test)), so
-        # the suite parallelizes safely; the script falls back to sharded
-        # libtest runs where nextest is unavailable and still covers doc
-        # tests serially.
-        run: bun scripts/task.ts rust-test-sharded
+  rust:
+    name: Rust workspace Nextest
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Hosted runners have more memory than the development desktop. Keep
+      # concurrency bounded and omit debug tables for these CI-only builds.
+      TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-forge-ci
+        with:
+          validation-tool: nextest
+
+      - name: Fetch the standalone Node-API fixture dependencies
+        run: cargo fetch --locked --manifest-path crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/Cargo.toml --target x86_64-unknown-linux-gnu
+
+      - name: Test Rust workspace with strict Forge and Nextest
+        run: node scripts/cargo-with-linker.mjs --forge nextest run --workspace --locked --no-tests fail
+
+  rust-variants:
+    name: Rust doctests and feature variants
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Hosted runners have more memory than the development desktop. Keep
+      # concurrency bounded and omit debug tables for these CI-only builds.
+      TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-forge-ci
+        with:
+          validation-tool: cargo
+
+      - name: Test Rust workspace doctests
+        run: node scripts/cargo-with-linker.mjs --forge test --workspace --locked --doc -- --test-threads=1
 
       # Native TikTok is deliberately optional in tiktools-core, so default
       # workspace tests otherwise report 0 executed batched-like E2E tests.
@@ -244,17 +262,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/cargo-with-linker.mjs test -p tiktools-core --locked --features native-tiktok --lib -- --list |
+          node scripts/cargo-with-linker.mjs --forge test -p tiktools-core --locked --features native-tiktok --lib -- --list |
             grep -F 'e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates'
-          node scripts/cargo-with-linker.mjs test -p tiktools-core --locked --features native-tiktok --lib e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates -- --nocapture
+          node scripts/cargo-with-linker.mjs --forge test -p tiktools-core --locked --features native-tiktok --lib e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates -- --nocapture
 
       - name: Test optional local browser adapter
-        run: node scripts/cargo-with-linker.mjs test -p tiktools-cli --features local-web --locked
+        run: node scripts/cargo-with-linker.mjs --forge test -p tiktools-cli --features local-web --locked
 
       - name: Verify control surface end to end
         run: |
-          node scripts/cargo-with-linker.mjs build -p tiktools-cli --locked
-          ./target/debug/tiktools api verify --sandbox
+          node scripts/cargo-with-linker.mjs --forge run -p tiktools-cli --locked --bin tiktools -- api verify --sandbox
 
   msrv:
     timeout-minutes: 60
@@ -287,6 +304,7 @@ jobs:
             cargo-v3-msrv-${{ runner.os }}-${{ runner.arch }}-${{ env.MSRV_TOOLCHAIN }}-
 
       - name: Check workspace on MSRV
+        # Forge's backend is pinned to a different rustc. Use the actual MSRV.
         run: node scripts/cargo-with-linker.mjs +${{ env.MSRV_TOOLCHAIN }} check --workspace --locked
 
       - name: Test client and CLI on MSRV
@@ -329,7 +347,7 @@ jobs:
       - name: Install cargo-nextest
         uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
-          tool: cargo-nextest
+          tool: cargo-nextest${{ runner.os == 'Linux' && '@0.9.136' || '' }}
 
       - name: Set up MSVC developer environment
         if: runner.os == 'Windows'
@@ -349,25 +367,58 @@ jobs:
           restore-keys: |
             cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
-      - name: Cache plugin runtime build output
+      - uses: ./.github/actions/forge
         if: runner.os == 'Linux'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
-      - name: Test plugin loader and Node-API host
-        # nextest gives every test its own process with a PID-scoped
-        # TIKTOOLS_HOME; the wrapper also selects lld-link on Windows.
-        # nextest does not run doc tests, so keep them on libtest.
+      - name: Fetch the standalone Node-API fixture dependencies
+        if: runner.os == 'Linux'
+        run: cargo fetch --locked --manifest-path crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/Cargo.toml --target x86_64-unknown-linux-gnu
+
+      - name: Test plugin loader and Node-API host on Linux with Forge
+        if: runner.os == 'Linux'
+        run: node scripts/cargo-with-linker.mjs --forge nextest run -p tiktools-plugin-loader --locked
+
+      - name: Test plugin loader doctests on Linux
+        if: runner.os == 'Linux'
+        run: node scripts/cargo-with-linker.mjs --forge test -p tiktools-plugin-loader --locked --doc
+
+      - name: Test plugin loader and Node-API host on Windows
+        if: runner.os == 'Windows' && needs.changes.outputs.checkPluginTimeoutFixture != 'true'
         run: |
           node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run -p tiktools-plugin-loader --locked
           node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} test -p tiktools-plugin-loader --locked --doc
+
+      - name: Test plugin loader and retain its Windows binaries for stress
+        if: runner.os == 'Windows' && needs.changes.outputs.checkPluginTimeoutFixture == 'true'
+        timeout-minutes: 7
+        shell: pwsh
+        run: |
+          $binaries = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-binaries.json'
+          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest list -p tiktools-plugin-loader --locked --list-type binaries-only --message-format json | Set-Content -LiteralPath $binaries -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw "Plugin test build failed (nextest exit $LASTEXITCODE)" }
+          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run --binaries-metadata "$binaries"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} test -p tiktools-plugin-loader --locked --doc
+          exit $LASTEXITCODE
+
+      - name: Stress the isolated timeout fixture on native Windows
+        if: runner.os == 'Windows' && needs.changes.outputs.checkPluginTimeoutFixture == 'true'
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $binaries = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-binaries.json'
+          $config = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-nextest.toml'
+          try {
+            @(
+              '[profile.default]'
+              'global-timeout = "1m"'
+              'leak-timeout = { period = "200ms", result = "fail" }'
+            ) | Set-Content -LiteralPath $config -Encoding utf8
+            node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run --binaries-metadata "$binaries" --config-file "$config" --no-tests fail --retries 0 --stress-count 10 -E 'test(=process::tests::timed_out_call_fails_open_and_leaves_the_child_for_reclaim)'
+            if ($LASTEXITCODE -ne 0) { throw "Timeout fixture failed or leaked (nextest exit $LASTEXITCODE)" }
+          } finally {
+            Remove-Item -LiteralPath $binaries, $config -Force -ErrorAction SilentlyContinue
+          }
 
   desktop:
     timeout-minutes: 60
@@ -439,23 +490,12 @@ jobs:
           restore-keys: |
             cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
-      - name: Cache Cargo dependencies and build output
+      - uses: ./.github/actions/forge
         if: runner.os == 'Linux'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
-      # Windows compiles the desktop crate in the release build below, so a
-      # separate `check` pass only repeats that work there.
-      - name: Check desktop crate
+      - name: Build and link the Linux desktop with Forge
         if: runner.os == 'Linux'
-        run: node scripts/cargo-with-linker.mjs check -p tiktools-desktop --locked
+        run: node scripts/cargo-with-linker.mjs --forge build -p tiktools-desktop --locked
 
       # One unified release build compiles the shared dependency graph once for
       # both Windows binaries. The old path built the CLI in debug and the
@@ -475,12 +515,14 @@ jobs:
   result:
     name: CI checks
     if: always()
-    needs: [changes, docs, frontend, rust, msrv, plugin-runtime, desktop]
+    needs: [changes, docs, frontend, rust-lint, rust, rust-variants, msrv, plugin-runtime, desktop]
     runs-on: ubuntu-24.04
-    timeout-minutes: 1
+    timeout-minutes: 3
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Require success from every selected domain
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: |
-          node -e 'const jobs = JSON.parse(process.env.RESULTS); for (const [name, job] of Object.entries(jobs)) { if (!["success", "skipped"].includes(job.result) || (name === "changes" && job.result !== "success")) throw new Error(`${name}: ${job.result}`); }'
+        run: node scripts/ci-result.mjs

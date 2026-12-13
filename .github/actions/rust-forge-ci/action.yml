@@ -1,0 +1,55 @@
+name: Rust Forge CI setup
+description: Prepare the pinned Linux toolchain, native libraries and locked dependency inputs
+inputs:
+  validation-tool:
+    description: Install the extra tool required by the lint or nextest job
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/linux-deps
+
+    - name: Install the pinned Rust toolchain
+      shell: bash
+      env:
+        VALIDATION_TOOL: ${{ inputs.validation-tool }}
+      run: |
+        set -euo pipefail
+        case "$VALIDATION_TOOL" in
+          lint) rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy ;;
+          nextest|cargo) rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal ;;
+          *) echo "::error::Unknown Rust validation tool"; exit 1 ;;
+        esac
+
+    - name: Install Nextest when requested
+      if: inputs.validation-tool == 'nextest'
+      uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+      with:
+        tool: cargo-nextest@0.9.136
+
+    - uses: ./.github/actions/bun-ci
+    - uses: ./.github/actions/web-assets
+
+    # Only restore inputs, not potentially stale target objects or multi-GB archives.
+    - name: Cache locked Rust dependency inputs
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: cargo-inputs
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+        key: cargo-inputs-linux-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+        restore-keys: cargo-inputs-linux-v1-${{ runner.arch }}-
+
+    - uses: ./.github/actions/forge
+
+    # Save immediately after fetch so a later timeout cannot lose the cache;
+    # one writer prevents the parallel jobs from racing to upload it.
+    - name: Save locked Rust dependency inputs
+      if: inputs.validation-tool == 'lint' && steps.cargo-inputs.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+        key: ${{ steps.cargo-inputs.outputs.cache-primary-key }}

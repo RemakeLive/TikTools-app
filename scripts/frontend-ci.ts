@@ -1,0 +1,76 @@
+/** Bounded Linux CI frontend checks. Run serially for local verification. */
+import { join } from 'node:path';
+import { createProcessRunner, exitCodeForSignal, forwardTerminationSignals } from './lib/process-runner.ts';
+import { frontendE2eOutput } from './lib/frontend-e2e-path.ts';
+import { fastSuiteCommands } from './lib/test-runner.ts';
+
+const root = join(import.meta.dir, '..');
+const bun = process.execPath;
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && args[0] !== '--parallel')) {
+  throw new Error('usage: bun scripts/frontend-ci.ts [--parallel]');
+}
+const parallel = args[0] === '--parallel';
+if (parallel && (process.platform !== 'linux' || process.env.GITHUB_ACTIONS !== 'true')) {
+  throw new Error('Use serial mode outside the GitHub Linux runner to avoid exhausting local memory.');
+}
+const checkRunner = createProcessRunner({ cwd: root });
+const browserRunner = createProcessRunner({ cwd: root });
+const buildRunner = createProcessRunner({
+  cwd: root,
+  env: { ...process.env, VITE_TIKTOOLS_DIAGNOSTICS: '1' },
+});
+const browserTestRunner = createProcessRunner({
+  cwd: root,
+  env: { ...process.env, TIKTOOLS_E2E_BUILT_APP: '1' },
+});
+const runners = [checkRunner, browserRunner, buildRunner, browserTestRunner];
+const stopForwarding = forwardTerminationSignals({ cancel(signal) {
+  for (const runner of runners) runner.cancel(signal);
+} });
+
+async function checks(): Promise<void> {
+  // The hosted frontend job depends on the selector, which already runs the
+  // exact URL audit. The developer entry point still runs it locally.
+  await checkRunner.run([
+    bun, 'scripts/task.ts', parallel ? 'frontend-lint-after-ci-selector' : 'frontend-lint',
+  ]);
+  for (const command of fastSuiteCommands({ bun })) {
+    // Leave a CPU for browser/Vite while running the larger web unit suite.
+    // No test filter or change to test isolation.
+    await checkRunner.run(parallel && command.includes('vitest')
+      ? [...command, '--maxWorkers=2']
+      : command);
+  }
+}
+
+async function browser(): Promise<void> {
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    await browserRunner.run([
+      'bash', 'scripts/with-ubuntu-apt.sh', bun, 'x', '--no-install',
+      'playwright', 'install', '--with-deps', '--only-shell', 'chromium',
+    ]);
+  }
+  // Never reuse diagnostics output as dist/web: production must not expose
+  // the test hooks. Keep the default developer Playwright path on Vite dev.
+  await buildRunner.run([bun, 'scripts/task.ts', 'frontend-build', '--outDir', frontendE2eOutput]);
+  await browserTestRunner.run([
+    bun, 'scripts/task.ts', 'e2e', 'test', '--workers=3', '--update-snapshots=none',
+  ]);
+}
+
+try {
+  if (parallel) {
+    const results = await Promise.allSettled([checks(), browser()]);
+    const failures = results.flatMap(result => result.status === 'rejected' ? [result.reason] : []);
+    for (const failure of failures) console.error(failure);
+    if (failures.length) process.exitCode = 1;
+  } else {
+    await checks();
+    await browser();
+  }
+} finally {
+  stopForwarding();
+  const signal = runners.find(runner => runner.cancelledBy)?.cancelledBy;
+  if (signal) process.exitCode = exitCodeForSignal(signal);
+}
