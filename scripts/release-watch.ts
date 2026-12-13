@@ -3,6 +3,7 @@
  * so a release never needs the GitHub web UI to know what is happening.
  *
  *   bun scripts/task.ts release watch [run-id] [--site-run exact-site-run-id]
+ *   bun scripts/task.ts release watch <run-id> --replacement-site-run <site-run-id>
  *
  * Without arguments it attaches to the newest release workflow run. It then
  * reports job-level transitions as they happen, waits for the live update
@@ -61,6 +62,7 @@ interface Run {
   head_branch: string;
   head_sha: string;
   run_attempt: number;
+  created_at: string;
   status: string;
   conclusion: string | null;
 }
@@ -85,7 +87,7 @@ async function extractFailure(runId: string, repo: string): Promise<void> {
 
 async function readRun(runId: string, repo: string, budgetMs?: number): Promise<Run> {
   return api(`repos/${repo}/actions/runs/${runId}`,
-    '{id, path, event, head_branch, head_sha, run_attempt, status, conclusion}', budgetMs);
+    '{id, path, event, head_branch, head_sha, run_attempt, created_at, status, conclusion}', budgetMs);
 }
 
 async function watchRun(runId: string, repo: string, kind: 'release' | 'site', label: string,
@@ -181,10 +183,22 @@ async function main(): Promise<void> {
   if (siteIndex >= 0 && !/^[1-9][0-9]*$/u.test(explicitSiteRun ?? '')) {
     throw new Error('--site-run requires the exact numeric site run ID from the release dispatch');
   }
-  const optionValues = new Set([refIndex, siteIndex].filter((index) => index >= 0).map((index) => index + 1));
+  const replacementIndex = cliArgs.indexOf('--replacement-site-run');
+  const replacementSiteRun = replacementIndex >= 0 ? cliArgs[replacementIndex + 1] : undefined;
+  if (replacementIndex >= 0 && !/^[1-9][0-9]*$/u.test(replacementSiteRun ?? '')) {
+    throw new Error('--replacement-site-run requires the exact numeric ID of the replacement site run');
+  }
+  if (explicitSiteRun && replacementSiteRun) {
+    throw new Error('--site-run and --replacement-site-run are mutually exclusive');
+  }
+  const optionValues = new Set([refIndex, siteIndex, replacementIndex]
+    .filter((index) => index >= 0).map((index) => index + 1));
   let runId = cliArgs.find((arg, index) => !arg.startsWith('-') && !optionValues.has(index));
   if (explicitSiteRun && !runId && !expectedRef) {
     throw new Error('--site-run requires a specific release run ID or --ref');
+  }
+  if (replacementSiteRun && !runId && !expectedRef) {
+    throw new Error('--replacement-site-run requires a specific release run ID or --ref');
   }
   if (!runId && expectedRef) {
     // Wait briefly for this tag to enter Actions; never attach to a different tag.
@@ -240,6 +254,36 @@ async function main(): Promise<void> {
   }
   if (explicitSiteRun && explicitSiteRun !== siteRun) {
     throw new Error('--site-run does not match the recorded documentation dispatch');
+  }
+  if (replacementSiteRun) {
+    if (replacementSiteRun === siteRun) throw new Error('the replacement must differ from the original documentation run');
+    const original = await readRun(siteRun, actionsRepo);
+    if (!matchesWorkflowRun(original, 'site', siteRun) ||
+        original.status !== 'completed' || original.conclusion !== 'cancelled') {
+      throw new Error(`original documentation run ${siteRun} is not a completed, cancelled site deployment`);
+    }
+    const replacement = await readRun(replacementSiteRun, actionsRepo);
+    if (!matchesWorkflowRun(replacement, 'site', replacementSiteRun) ||
+        !(Date.parse(replacement.created_at) > Date.parse(original.created_at))) {
+      throw new Error(`replacement ${replacementSiteRun} is not a newer site deployment on remake`);
+    }
+    const { jobs } = await watchRun(replacementSiteRun, actionsRepo, 'site', 'replacement documentation deploy', 20);
+    if (!sitePublicationVerified(jobs)) {
+      throw new Error(`documentation unverified: replacement ${replacementSiteRun} did not publish and verify the exact live manifest`);
+    }
+    const currentOriginal = await readRun(siteRun, actionsRepo);
+    if (!matchesWorkflowRun(currentOriginal, 'site', siteRun) ||
+        currentOriginal.run_attempt !== original.run_attempt ||
+        currentOriginal.status !== 'completed' || currentOriginal.conclusion !== 'cancelled') {
+      throw new Error(`original documentation run ${siteRun} changed during replacement verification`);
+    }
+    console.log(`\nrelease ${meta.head_branch}: assets and feed verified; original documentation run ${siteRun} was cancelled. Replacement ${replacementSiteRun} verified separately, not attributed to the release dispatch.`);
+    return;
+  }
+  const original = verifiedLink ? await readRun(siteRun, actionsRepo) : undefined;
+  if (original && matchesWorkflowRun(original, 'site', siteRun) &&
+      original.status === 'completed' && original.conclusion === 'cancelled') {
+    throw new Error(`original documentation run ${siteRun} was cancelled. If a newer site deployment already exists, verify it separately with: bun scripts/task.ts release watch ${runId} --replacement-site-run <site-run-id>`);
   }
   const { jobs } = await watchRun(siteRun, actionsRepo, 'site', 'documentation deploy', 20);
   if (!sitePublicationVerified(jobs)) {

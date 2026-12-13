@@ -197,16 +197,16 @@ test('release watch uses exact links and separates recovery from verified attrib
       const root = 'repos/' + repo + '/actions/runs/';
       const name = 'release-site-dispatch-100-2';
       const format = (value) => console.log(JSON.stringify(value));
-      const run = (id, workflow, event, branch, attempt) => ({
+      const run = (id, workflow, event, branch, attempt, created_at = '2026-12-12T01:00:00Z') => ({
         id, path: '.github/workflows/' + workflow + '.yml', event, head_branch: branch,
-        head_sha: receipt.releaseSha, run_attempt: attempt, status: 'completed', conclusion: 'success',
+        head_sha: receipt.releaseSha, run_attempt: attempt, status: 'completed', conclusion: 'success', created_at,
       });
       const jobs = [{ name: 'Publish verified draft', status: 'completed', conclusion: 'success', steps: [] }];
       switch (args.slice(0, 2).join(' ')) {
         case 'api ' + root + '100': format(run(100, 'release', 'push', 'v4.7.1', 2)); break;
         case 'api ' + root + '100/attempts/2/jobs?per_page=100': format(jobs); break;
         case 'api ' + root + '100/artifacts?per_page=2&name=' + name: {
-          const artifacts = ['legacy', 'recover'].includes(MOCK_MODE) ? [] : [{ name, expired: MOCK_MODE === 'expired' }];
+          const artifacts = ['legacy', 'recover', 'replacement-no-receipt'].includes(MOCK_MODE) ? [] : [{ name, expired: MOCK_MODE === 'expired' }];
           format({ total_count: artifacts.length, artifacts });
           break;
         }
@@ -217,20 +217,43 @@ test('release watch uses exact links and separates recovery from verified attrib
           break;
         }
         case 'api ' + root + '105': {
-          format(run(105, 'site', 'workflow_dispatch', MOCK_MODE === 'wrong-ref' ? 'v4.7.1' : 'remake', 4)); break;
+          const original = run(105, 'site', 'workflow_dispatch', MOCK_MODE === 'wrong-ref' ? 'v4.7.1' : 'remake', 4);
+          if ((MOCK_MODE.startsWith('replacement') && MOCK_MODE !== 'replacement-original-ok') || MOCK_MODE === 'cancelled') {
+            original.conclusion = 'cancelled';
+          }
+          if (MOCK_MODE === 'replacement-original-changed' && fs.readFileSync(MOCK_CALLS, 'utf8').includes('/106/attempts/1/jobs')) {
+            original.run_attempt++;
+          }
+          format(original); break;
         }
         case 'api ' + root + '105/attempts/4/jobs?per_page=100': {
           const publish = JSON.parse(MOCK_PUBLISH);
           if (MOCK_MODE === 'skipped') { publish.conclusion = 'skipped'; publish.steps = []; }
           format([publish]); break;
         }
+        case 'api ' + root + '106': {
+          format(run(106, 'site', 'workflow_dispatch', MOCK_MODE === 'replacement-wrong-ref' ? 'main' : 'remake', 1,
+            MOCK_MODE === 'replacement-older' ? '2026-12-12T00:59:59Z' : '2026-12-12T01:00:01Z'));
+          break;
+        }
+        case 'api ' + root + '106/attempts/1/jobs?per_page=100': {
+          const publish = JSON.parse(MOCK_PUBLISH);
+          if (MOCK_MODE === 'replacement-skips-publication') { publish.conclusion = 'skipped'; publish.steps = []; }
+          format([publish]); break;
+        }
         default: console.error('Unexpected gh call', ...args); process.exit(82);
       }
     `, { mode: 0o700 });
 
-    for (const mode of ['successful', 'legacy', 'expired', 'stale', 'wrong-ref', 'skipped', 'recover', 'mismatch']) {
+    const replacementModes = ['replacement', 'replacement-original-ok', 'replacement-older', 'replacement-skips-publication',
+      'replacement-wrong-ref', 'replacement-no-receipt', 'replacement-original-changed', 'replacement-same', 'replacement-both'];
+    for (const mode of ['successful', 'legacy', 'expired', 'stale', 'wrong-ref', 'skipped', 'recover', 'mismatch', 'cancelled', ...replacementModes]) {
       writeFileSync(transcript, '');
       const recovery = mode === 'recover' ? ['--site-run', '105'] : mode === 'mismatch' ? ['--site-run', '106'] : [];
+      if (replacementModes.includes(mode)) {
+        recovery.push('--replacement-site-run', mode === 'replacement-same' ? '105' : '106');
+        if (mode === 'replacement-both') recovery.push('--site-run', '105');
+      }
       const result = spawnSync('bun', ['--preload', preload, watcher, '100', ...recovery], { encoding: 'utf8', timeout: 8_000, env: {
         ...process.env, PATH: `${directory}:${process.env.PATH}`,
         TIKTOOLS_ACTIONS_REMOTE: 'fork', TIKTOOLS_RELEASE_REMOTE: 'origin',
@@ -238,11 +261,18 @@ test('release watch uses exact links and separates recovery from verified attrib
         MOCK_MODE: mode, MOCK_CALLS: transcript, MOCK_RECEIPT: JSON.stringify(receipt), MOCK_PUBLISH: JSON.stringify(publish),
       } });
       const calls = readFileSync(transcript, 'utf8');
-      assert.equal(result.status, ['successful', 'recover'].includes(mode) ? 0 : 1, `${mode}: ${result.stderr}`);
+      assert.equal(result.status, ['successful', 'recover', 'replacement'].includes(mode) ? 0 : 1, `${mode}: ${result.stderr}`);
       assert.equal(result.stdout.includes('fully published'), mode === 'successful', mode);
-      assert.equal(calls.includes('/actions/runs/105'), !['legacy', 'expired', 'stale', 'mismatch'].includes(mode), mode);
+      assert.equal(calls.includes('/actions/runs/105'),
+        !['legacy', 'expired', 'stale', 'mismatch', 'replacement-no-receipt', 'replacement-same', 'replacement-both'].includes(mode), mode);
       assert.equal(calls.includes('/actions/runs/105/attempts/4/jobs'), ['successful', 'skipped', 'recover'].includes(mode), mode);
       assert.equal(result.stdout.includes('original dispatch unverified'), mode === 'recover');
+      assert.equal(calls.includes('/actions/runs/106/attempts/1/jobs'),
+        ['replacement', 'replacement-skips-publication', 'replacement-original-changed'].includes(mode), mode);
+      assert.equal(result.stdout.includes('verified separately, not attributed to the release dispatch'), mode === 'replacement', mode);
+      if (mode === 'cancelled') assert.match(result.stderr, /--replacement-site-run <site-run-id>/u);
+      if (mode === 'replacement-original-changed') assert.match(result.stderr, /changed during replacement verification/u);
+      if (mode === 'replacement-original-ok') assert.match(result.stderr, /not a completed, cancelled site deployment/u);
       assert.doesNotMatch(calls, /run","list|\/actions\/workflows\/site/u);
     }
   } finally {

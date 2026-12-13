@@ -34,7 +34,7 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 | `check-version.ts` | Bun | Validates that Cargo, `package.json`, the tag and the binary agree on one version |
 | `bump-version.ts` | Bun | Bumps the version across every manifest |
 | `release-cut.ts` | Bun | Cuts a release: bump, regenerate docs provenance, verify, commit, push and tag |
-| `release-watch.ts` | Bun | Follows a release workflow run with visible phases and timeouts |
+| `release-watch.ts` | Bun | Follows a release workflow; `--replacement-site-run` verifies a newer deployment separately when the recorded run was cancelled |
 | `refresh-docs-releases.ts` | Bun | Refreshes the documentation releases snapshot from the GitHub API |
 | `package-release.ts` | Bun | Stages and archives the portable release for one platform |
 | `package-installers.ts` | Bun | Packages installers from the already verified staging tree |
