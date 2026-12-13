@@ -130,7 +130,12 @@ gh api --allow-escape-sequences repos/RemakeLive/TikTools-app/actions/jobs/<job-
 node docs/internal/forge/observe-ci.mjs <dir> rust <baseline-run-id> <candidate-run-id>
 ```
 
-Use `msrv` to compare the minimum-supported-Rust lane instead. The helper reads
+Use `msrv` to compare the minimum-supported-Rust lane instead. The split
+MSRV policy reports dependency restores separately from exact `target`
+restores. Dependency inputs may fall back by runner architecture; compiled
+output may not. Only successful pushes to `remake` save a new `target` archive.
+Compare the whole job and both Rust phases, and keep cold, exact, and
+different runner versions separate. The helper reads
 up to twelve runs per invocation and rejects snapshot files larger than 16 MiB.
 Missing timing or cache data stays unknown. Fetch the run and jobs together
 (the jobs API defaults to the latest attempt). If the metadata shows a job

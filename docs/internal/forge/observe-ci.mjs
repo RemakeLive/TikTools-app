@@ -83,8 +83,7 @@ function cargoTimings(rows, job) {
   return { samples, uncertain };
 }
 
-function cacheObservation(rows, lane) {
-  const prefix = `cargo-v3-${lane}-`;
+function cacheObservation(rows, prefix) {
   const start = rows.findIndex(({ text }) => text.startsWith(`key: ${prefix}`));
   const action = start < 0 ? [] : rows.slice(start);
   const key = action[0]?.text.slice(5) ?? null;
@@ -104,10 +103,24 @@ export function observeJob(run, job, log) {
   // the verified cache restore message at that boundary is not lost.
   const stepRows = (step) => rows.filter(({ time }) => time >= Date.parse(step.started_at) && time < Date.parse(step.completed_at) + 1000);
   const cargo = cargoTimings(rows, job);
-  const cacheStep = job.steps.find((step) => CACHE_ACTION.test(step.name) && step.conclusion === 'success');
-  const cache = cacheObservation(cacheStep ? stepRows(cacheStep) : [], job.name);
-  const saveStep = job.steps.find((step) => /^Post Cache Cargo dependencies and build output$/.test(step.name));
-  const saved = rows.some(({ text }) => text.startsWith(`Cache saved with key: cargo-v3-${job.name}-`));
+  const splitCache = job.name === 'msrv' && job.steps.some((step) => step.name === 'Restore MSRV Cargo dependencies');
+  const cacheStep = job.steps.find((step) => step.conclusion === 'success'
+    && (splitCache ? step.name === 'Restore exact MSRV build output' : CACHE_ACTION.test(step.name)));
+  const prefix = splitCache ? 'cargo-msrv-target-v1-' : `cargo-v3-${job.name}-`;
+  const cache = cacheObservation(cacheStep ? stepRows(cacheStep) : [], prefix);
+  if (splitCache && job.steps.some((step) => step.name === 'Restore exact MSRV build output' && step.conclusion === 'skipped')) {
+    cache.state = 'disabled';
+  }
+  const saveStep = job.steps.find((step) => step.name === (splitCache
+    ? 'Save exact MSRV build output' : 'Post Cache Cargo dependencies and build output'));
+  const saved = rows.some(({ text }) => text.startsWith(`Cache saved with key: ${prefix}`));
+  const dependenciesStep = splitCache
+    ? job.steps.find((step) => step.name === 'Restore MSRV Cargo dependencies' && step.conclusion === 'success')
+    : null;
+  const dependencies = dependenciesStep ? {
+    ...cacheObservation(stepRows(dependenciesStep), 'cargo-inputs-linux-v1-'),
+    seconds: seconds(dependenciesStep.started_at, dependenciesStep.completed_at),
+  } : null;
   const imageRow = rows.findIndex(({ text }) => text.startsWith('Image: '));
   const image = imageRow < 0 ? null : [rows[imageRow].text.slice(7), rows[imageRow + 1]?.text.match(/^Version: (\S+)$/)?.[1] ?? null];
   const phases = Object.fromEntries(LANES[job.name].map((name) => {
@@ -127,6 +140,7 @@ export function observeJob(run, job, log) {
       seconds: seconds(cacheStep?.started_at, cacheStep?.completed_at),
       saved, saveSeconds: saved ? seconds(saveStep?.started_at, saveStep?.completed_at) : null,
     },
+    ...(splitCache ? { dependencyCache: dependencies } : {}),
     phases, unassignedCargoTimings: cargo.uncertain,
   };
 }
@@ -142,9 +156,18 @@ export function comparisonMismatches(a, b) {
   for (const field of ['state', 'key', 'restoredKey', 'bytes', 'action', 'saved']) {
     if (a.cache[field] !== b.cache[field]) result.push(`Cargo cache ${field}`);
   }
-  if (!a.cache.key || !b.cache.key || a.cache.seconds === null || b.cache.seconds === null
-    || a.cache.state === 'unknown' || b.cache.state === 'unknown'
-    || [a, b].some(({ cache }) => cache.state !== 'miss' && !cache.bytes)) result.push('incomplete Cargo cache evidence');
+  const observed = (cache) => cache.state === 'disabled'
+    || (cache.key && cache.seconds !== null && cache.state !== 'unknown' && (cache.state === 'miss' || cache.bytes));
+  if (![a, b].every(({ cache }) => observed(cache))) result.push('incomplete Cargo cache evidence');
+  if (Object.hasOwn(a, 'dependencyCache') || Object.hasOwn(b, 'dependencyCache')) {
+    if (!a.dependencyCache || !b.dependencyCache) result.push('different dependency cache policy');
+    else {
+      for (const field of ['state', 'key', 'restoredKey', 'bytes']) {
+        if (a.dependencyCache[field] !== b.dependencyCache[field]) result.push(`dependency cache ${field}`);
+      }
+      if (![a.dependencyCache, b.dependencyCache].every(observed)) result.push('incomplete dependency cache evidence');
+    }
+  }
   for (const name of new Set([...Object.keys(a.phases), ...Object.keys(b.phases)])) {
     const left = a.phases[name];
     const right = b.phases[name];
