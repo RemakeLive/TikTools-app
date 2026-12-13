@@ -30,8 +30,6 @@ import { BASE_PANEL_CLASSES } from '../../src/web/shared/ui/panel/base-panel-cla
 import { SEL, PLUGIN_TITLE } from './support/selectors.ts';
 import { WAIT_MS } from './support/timeouts.ts';
 
-test.skip(!compiledPluginUiAvailable, 'needs the plugins-example-tiktools checkout (set TIKTOOLS_PLUGINS_REPO)');
-
 test('external module and stylesheet load in the sandboxed frame with CORS', async ({
   page,
 }) => {
@@ -75,6 +73,7 @@ test('external module is blocked in the sandboxed frame without CORS', async ({ 
 });
 
 test('inline tab renders the real compiled SonicBoom bundle', async ({ page }) => {
+  test.skip(!compiledPluginUiAvailable, 'needs the plugins-example-tiktools checkout (set TIKTOOLS_PLUGINS_REPO)');
   // Full production path with real assets: the compiled `ui/dist/` bundle
   // (external module + stylesheet, sandboxed opaque-origin frame) boots
   // through the real `PluginFrame` + `PluginWebviewHost` + control client
@@ -103,6 +102,7 @@ test('inline tab renders the real compiled SonicBoom bundle', async ({ page }) =
 });
 
 test.describe('responsive plugin layout', () => {
+  test.skip(!compiledPluginUiAvailable, 'needs the plugins-example-tiktools checkout (set TIKTOOLS_PLUGINS_REPO)');
   test.use({ viewport: { width: 800, height: 520 } });
 
   test('small viewport keeps bottom controls reachable via internal scroll', async ({
