@@ -84,8 +84,8 @@ async function widgets(): Promise<void> {
   await assertWidgetBundle(join(root, 'dist', 'widgets'));
 }
 
-async function frontendLint(): Promise<void> {
-  await script('audit-upstream-urls.ts');
+async function frontendLint(checkUpstreamUrls = true): Promise<void> {
+  if (checkUpstreamUrls) await script('audit-upstream-urls.ts');
   // oxlint-vize covers core/typescript/vue-template rules at native speed;
   // scripts/lint-custom.ts carries the two project-specific enforcements
   // oxlint cannot express. Both must stay zero-diagnostic, same as the
@@ -267,6 +267,13 @@ try {
     case 'frontend-lint':
       needNoArgs('frontend-lint', args);
       await frontendLint();
+      break;
+    case 'frontend-lint-after-ci-selector':
+      needNoArgs('frontend-lint-after-ci-selector', args);
+      if (process.env.GITHUB_ACTIONS !== 'true') {
+        throw new Error('Only the GitHub frontend job following the required selector can omit its duplicate URL audit.');
+      }
+      await frontendLint(false);
       break;
     case 'frontend-test':
       needNoArgs('frontend-test', args);

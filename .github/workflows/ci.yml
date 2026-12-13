@@ -96,7 +96,7 @@ jobs:
         run: bun test ./docs/scripts
 
   frontend:
-    timeout-minutes: 30
+    timeout-minutes: 10
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     name: frontend
@@ -109,20 +109,19 @@ jobs:
 
       - uses: ./.github/actions/bun-ci
 
-      - name: Install current Rust
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
-
-      - name: Lint frontend
-        run: bun scripts/task.ts frontend-lint
-
       # Cache only the input-keyed executable. The exact key proves the binary
       # matches Cargo.lock and the compiler crate, so there is deliberately no
       # fallback restore key that could make a stale binary look trustworthy.
       - name: Cache utility CSS compiler
+        id: utility-css
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/utilitycss
           key: utilitycss-bin-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock', 'crates/tiktools-utilitycss/**') }}
+
+      - name: Install pinned Rust on a CSS compiler cache miss
+        if: steps.utility-css.outputs.cache-hit != 'true'
+        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
 
       - name: Check generated utility CSS freshness
         env:
@@ -134,16 +133,10 @@ jobs:
       - name: Check the embedded tour engine matches the pinned package
         run: bun scripts/build-plugin-ui-host-resources.ts --check-tour
 
-      - name: Test frontend
-        run: bun scripts/task.ts frontend-test
-      # The app specs drive the real frontend against a fake native host
-      # (tests/e2e). They were never run here, which let them rot unnoticed.
-      - name: Install Chromium for the app browser specs
-        run: bash scripts/with-ubuntu-apt.sh bun x --no-install playwright install --with-deps --only-shell chromium
-
-      - name: Run the app browser specs
-        timeout-minutes: 10
-        run: bun scripts/task.ts e2e
+      - name: Check frontend and run browser specs
+        # Browser setup/build overlaps lint and unit tests on the same runner.
+        # The task waits for both lanes and fails on either failure.
+        run: bun scripts/frontend-ci.ts --parallel
 
       - name: Retain browser-spec failure artifacts
         if: failure()

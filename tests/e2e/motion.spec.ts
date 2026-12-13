@@ -76,7 +76,7 @@ test.describe('with reduced motion', () => {
     await openApp(page, ROUTE.root);
     const root = page.locator('html');
     await expect(root).toHaveCSS('--motion-shift', '0px');
-    await expect(root).toHaveCSS('--duration-normal', '0ms');
+    await expect(root).toHaveCSS('--duration-normal', /^0(?:ms|s)$/u);
     await navLink(page, labels.points).click();
     await expect(page.locator('.points-page')).toBeVisible();
     await expect(page.locator('.screen-enter-active, .screen-leave-active')).toHaveCount(0);
