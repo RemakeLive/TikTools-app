@@ -17,14 +17,14 @@ on:
       suite:
         description: 'Run only the required validation domain; full preserves every gate'
         type: choice
-        options: [docs, frontend, native, full]
+        options: [docs, frontend, native, full, forge-pilot]
         default: full
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot' && '-forge-pilot' || '' }}
   cancel-in-progress: true
 
 env:
@@ -39,6 +39,7 @@ env:
 
 jobs:
   changes:
+    if: github.event_name != 'workflow_dispatch' || inputs.suite != 'forge-pilot'
     name: Select relevant checks
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -236,6 +237,48 @@ jobs:
 
       - name: Test Rust workspace with strict Forge and Nextest
         run: node scripts/cargo-with-linker.mjs --forge nextest run --workspace --locked --no-tests fail
+
+  forge-pilot:
+    name: Forge test runner (Linux pilot)
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-forge-ci
+        with:
+          validation-tool: cargo
+      - name: Verify Linux test prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v udevadm >/dev/null; then
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y --no-install-recommends udev
+          fi
+          test "$(command -v udevadm)" != ''
+          echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
+      - name: Fetch locked test-fixture inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fetch --locked --manifest-path crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/Cargo.toml --target x86_64-unknown-linux-gnu
+          cargo fetch --locked --manifest-path crates/tiktools-plugin-loader/tests/fixtures/musl-probe/Cargo.toml --target x86_64-unknown-linux-musl
+      - name: Build and run with Forge, without Nextest
+        shell: bash
+        run: |
+          set -euo pipefail
+          TIMEFORMAT='Forge build and test wall time: %3R s'
+          time node scripts/cargo-with-linker.mjs --forge test --fast --workspace --locked --test-threads 4 --no-fail-fast --junit "$RUNNER_TEMP/forge-fast.xml"
+      - name: Verify test counts and report coverage
+        if: always()
+        shell: bash
+        run: python3 scripts/verify-forge-pilot.py "$RUNNER_TEMP/forge-fast.xml"
 
   rust-variants:
     name: Rust doctests and feature variants
@@ -561,9 +604,10 @@ jobs:
           node scripts/cargo-with-linker.mjs build --release --locked -p tiktools-cli --features tiktools-cli/local-web -p tiktools-desktop
           node scripts/check-windows-pe.ts target/release/tiktools-desktop.exe
 
+  # The pilot must never report a successful required CI check.
   result:
-    name: CI checks
-    if: always()
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot' && 'Not a required CI run' || 'CI checks' }}
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.suite != 'forge-pilot')
     needs: [changes, docs, frontend, rust-lint, rust, rust-variants, msrv, plugin-runtime, desktop]
     runs-on: ubuntu-24.04
     timeout-minutes: 3

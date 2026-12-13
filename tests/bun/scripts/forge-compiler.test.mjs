@@ -124,6 +124,23 @@ test('Nextest run uses a separate bridge and cannot reuse foreign artifacts', ()
   assert.throws(() => invocation(['nextest', 'archive']), /only nextest run/u);
 });
 
+test('the built-in Forge runner is opt-in and keeps strict codegen and job limits', () => {
+  const args = ['test', '--fast', '--workspace', '--locked', '--test-threads', '4'];
+  const resolved = invocation(args);
+  assert.equal(resolved.nextest, false);
+  assert.equal(resolved.kind, 'codegen');
+  assert.deepEqual(resolved.args, [
+    '+1.100.1', 'test', '--no-llvm-fallback', '--no-store', ...args.slice(1),
+  ]);
+  for (const argv of [
+    ['build', '--fast'],
+    ['test', '--workspace', '--fast'],
+    ['test', '--fast', '--fast'],
+    ['test', '--fast', '--build-jobs=30'],
+    ['test', '--fast', '--llvm'],
+  ]) assert.throws(() => invocation(argv), /cannot use/u);
+});
+
 test('unverified platforms, Rust revisions and backend overrides fail closed', () => {
   assert.throws(() => invocation(['build'], { platform: 'win32' }), /Linux x86-64/u);
   assert.throws(() => invocation(['build'], { arch: 'arm64' }), /Linux x86-64/u);

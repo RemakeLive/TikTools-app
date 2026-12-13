@@ -87,7 +87,8 @@ test('unexpected dependencies cannot silently bypass the gate', () => {
 test('the workflow preserves the required check and runs the tested entry point', () => {
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
   const gate = workflow.split('\n  result:\n')[1];
-  assert.match(gate, /name: CI checks\s+if: always\(\)/);
+  assert.match(gate, /'Not a required CI run' \|\| 'CI checks'/);
+  assert.match(gate, /if: always\(\) && \(github.event_name != 'workflow_dispatch' \|\| inputs.suite != 'forge-pilot'\)/);
   assert.match(gate, /RESULTS: \$\{\{ toJSON\(needs\) \}\}/);
   assert.match(gate, /run: node scripts\/ci-result\.mjs/);
   assert.ok(workflow.includes('tests/bun/scripts/ci-result.test.mjs'));

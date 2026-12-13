@@ -24,7 +24,7 @@ const TARGET_CODE_COMMANDS = new Set(['build', 'test', 'run', 'nextest']);
 const FORGE_FRONTEND_COMMANDS = new Set(['check', 'clippy']);
 const PINNED_FLAGS = new Set([
   '--config', '--manifest-path', '--target', '--target-dir', '--build-dir', '--jobs', '--power',
-  '--llvm', '--fast', '--host-macros',
+  '--llvm', '--fast', '--host-macros', '--build-jobs',
   '--archive-file', '--archive-format', '--cargo-metadata', '--binaries-metadata',
   '--workspace-remap', '--target-dir-remap', '--build-dir-remap', '--rerun', '--unit-graph',
   '--extract-to', '--extract-overwrite', '--persist-extract-tempdir',
@@ -75,7 +75,9 @@ export function forgeCargoKind(args) {
   // Leave test/libtest and application arguments untouched. Clippy also treats
   // everything after "--" as compiler arguments, so don't allow its own backend.
   const boundary = args.indexOf('--');
-  for (const flag of args.slice(1, boundary < 0 ? args.length : boundary)) {
+  for (const [index, flag] of args.slice(1, boundary < 0 ? args.length : boundary).entries()) {
+    // Forge's built-in runner is opt-in and only valid as the first test flag.
+    if (command === 'test' && index === 0 && flag === '--fast') continue;
     if (PINNED_FLAGS.has(flag.split('=')[0]) || /^-[jCZR]/u.test(flag)) {
       throw new Error(`cannot use ${flag} in the isolated Forge task`);
     }
