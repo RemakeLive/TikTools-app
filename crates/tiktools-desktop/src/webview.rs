@@ -147,22 +147,10 @@ impl FrontendSource {
                         variable: variable.to_owned(),
                         reason: format!("not a URL: {error}"),
                     })?;
-                if !matches!(url.scheme(), "http" | "https") {
+                if let Some(reason) = invalid_development_url(&url) {
                     return Err(FrontendSourceError::DevelopmentUrl {
                         variable: variable.to_owned(),
-                        reason: "must use http or https".to_owned(),
-                    });
-                }
-                if !is_loopback_url(&url) {
-                    return Err(FrontendSourceError::DevelopmentUrl {
-                        variable: variable.to_owned(),
-                        reason: "must point to localhost, 127.0.0.1, or ::1".to_owned(),
-                    });
-                }
-                if !url.username().is_empty() || url.password().is_some() {
-                    return Err(FrontendSourceError::DevelopmentUrl {
-                        variable: variable.to_owned(),
-                        reason: "cannot contain embedded credentials".to_owned(),
+                        reason: reason.to_owned(),
                     });
                 }
                 return Ok(Self::DevelopmentServer(url));
@@ -218,6 +206,19 @@ impl FrontendSource {
         match self {
             Self::DevelopmentServer(_) => None,
             Self::EmbeddedAssets { root } => Some(AssetServer { root: root.clone() }),
+        }
+    }
+
+    /// The exact native debug parent, with no document path or request data.
+    /// Release builds and the packaged-asset development launcher never opt in.
+    pub(crate) fn native_dev_origin(&self) -> Option<String> {
+        match self {
+            Self::DevelopmentServer(url)
+                if cfg!(debug_assertions) && invalid_development_url(url).is_none() =>
+            {
+                Some(url.origin().ascii_serialization())
+            }
+            _ => None,
         }
     }
 
@@ -303,6 +304,19 @@ fn same_origin(expected: &Url, actual: &Url) -> bool {
         && expected.port_or_known_default() == actual.port_or_known_default()
         && actual.username().is_empty()
         && actual.password().is_none()
+}
+
+fn invalid_development_url(url: &Url) -> Option<&'static str> {
+    if !matches!(url.scheme(), "http" | "https") {
+        return Some("must use http or https");
+    }
+    if !is_loopback_url(url) {
+        return Some("must point to localhost, 127.0.0.1, or ::1");
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Some("cannot contain embedded credentials");
+    }
+    None
 }
 
 fn is_loopback_url(url: &Url) -> bool {
@@ -497,6 +511,31 @@ mod tests {
         assert!(packaged.allows_navigation("http://tiktools.app/index.html"));
         assert!(packaged.allows_navigation("http://tiktools.app/assets/app.js"));
         assert!(!packaged.allows_navigation("https://example.com/"));
+    }
+
+    #[test]
+    fn native_dev_origin_is_canonical_and_only_loopback() {
+        for (configured, expected) in [
+            (
+                "http://127.0.0.1:40115/index.html#plugins",
+                "http://127.0.0.1:40115",
+            ),
+            ("https://localhost:443/", "https://localhost"),
+        ] {
+            let frontend = FrontendSource::DevelopmentServer(Url::parse(configured).unwrap());
+            assert_eq!(
+                frontend.native_dev_origin().as_deref(),
+                cfg!(debug_assertions).then_some(expected)
+            );
+        }
+        for configured in [
+            "https://example.invalid",
+            "http://user:pass@127.0.0.1:40115",
+            "ws://127.0.0.1:40115",
+        ] {
+            let frontend = FrontendSource::DevelopmentServer(Url::parse(configured).unwrap());
+            assert!(frontend.native_dev_origin().is_none());
+        }
     }
 
     #[test]
