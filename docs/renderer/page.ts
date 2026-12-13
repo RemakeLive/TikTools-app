@@ -1,5 +1,5 @@
 import { docCopy, docLocales, localizedDocumentPath, type DocLocale } from '../locales.ts';
-import { audienceSidebar } from '../.vitepress/navigation.ts';
+import { audienceSidebar } from './navigation.ts';
 import { contentRoot, type Article } from '../scripts/content.ts';
 import { siteConfig } from '../../scripts/lib/site-config.ts';
 import { escape, prepare, route } from './document.ts';

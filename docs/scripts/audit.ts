@@ -11,7 +11,7 @@ const hash = (data: Uint8Array) => createHash('sha256').update(data).digest('hex
 
 async function files(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
-  const groups = await Promise.all(entries.filter((entry) => !['node_modules', '.vitepress', 'content', 'internal'].includes(entry.name)).map((entry) => entry.isDirectory() ? files(resolve(directory, entry.name)) : [resolve(directory, entry.name)]));
+  const groups = await Promise.all(entries.filter((entry) => !['node_modules', 'renderer', 'content', 'internal'].includes(entry.name)).map((entry) => entry.isDirectory() ? files(resolve(directory, entry.name)) : [resolve(directory, entry.name)]));
   return groups.flat();
 }
 

@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import type { DefaultTheme } from 'vitepress';
 import { docCopy, type DocLocale } from '../locales.ts';
 
 function markdown(directory: string): string[] {
@@ -8,7 +7,7 @@ function markdown(directory: string): string[] {
 }
 
 /** Navigation is derived only from existing reviewed articles, never from planned pages. */
-export function audienceSidebar(content: string, locale: DocLocale, audience: string): DefaultTheme.SidebarItem[] {
+export function audienceSidebar(content: string, locale: DocLocale, audience: string) {
   const root = join(content, locale, audience);
   const pages = markdown(root).map((path) => {
     const text = readFileSync(path, 'utf8');

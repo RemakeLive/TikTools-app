@@ -16,7 +16,7 @@ export async function migrationErrors(root: string): Promise<string[]> {
   if (entries.size !== migration.entries.length) errors.push('Duplicate migration sources.');
   async function legacyDocuments(directory: string): Promise<void> {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
-      if (['content', 'internal', 'node_modules', '.vitepress', '.generated', 'examples', 'contracts', 'scripts'].includes(entry.name)) continue;
+      if (['content', 'internal', 'node_modules', 'renderer', '.generated', 'examples', 'contracts', 'scripts'].includes(entry.name)) continue;
       const path = resolve(directory, entry.name);
       if (entry.isDirectory()) await legacyDocuments(path);
       else if (entry.name.endsWith('.md') && !entries.has(relative(root, path).replaceAll('\\', '/'))) errors.push(`Unmapped legacy document: ${relative(root, path)}`);

@@ -66,7 +66,7 @@ export async function readArticles(paths?: readonly string[]): Promise<Article[]
   return result;
 }
 
-/** Project metadata is validated here; VitePress does not enforce these conventions. */
+/** Validate project metadata independently of rendering. */
 export function metadataErrors(articles: readonly Article[]): string[] {
   const errors: string[] = [];
   const seen = new Set<string>();

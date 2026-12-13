@@ -1,14 +1,14 @@
 import { createSSRApp, createStaticVNode, h, ref, type Component } from 'vue';
 import { dark } from './context.ts';
-import DemoFrame from '../.vitepress/theme/components/DemoFrame.vue';
-import TourFrame from '../.vitepress/theme/components/TourFrame.vue';
-import DocsHome from '../.vitepress/theme/components/DocsHome.vue';
-import ReleaseList from '../.vitepress/theme/components/ReleaseList.vue';
-import DocTabs from '../.vitepress/theme/components/DocTabs.vue';
-import DocCallout from '../.vitepress/theme/components/DocCallout.vue';
-import DocSteps from '../.vitepress/theme/components/DocSteps.vue';
-import DocRequirements from '../.vitepress/theme/components/DocRequirements.vue';
-import SiteLanguageSwitcher from '../.vitepress/theme/components/SiteLanguageSwitcher.vue';
+import DemoFrame from './theme/components/DemoFrame.vue';
+import TourFrame from './theme/components/TourFrame.vue';
+import DocsHome from './theme/components/DocsHome.vue';
+import ReleaseList from './theme/components/ReleaseList.vue';
+import DocTabs from './theme/components/DocTabs.vue';
+import DocCallout from './theme/components/DocCallout.vue';
+import DocSteps from './theme/components/DocSteps.vue';
+import DocRequirements from './theme/components/DocRequirements.vue';
+import SiteLanguageSwitcher from './theme/components/SiteLanguageSwitcher.vue';
 import InlineButtons from '../examples/buttons.vue';
 
 const components: Record<string, Component> = {

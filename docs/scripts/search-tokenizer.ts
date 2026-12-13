@@ -1,4 +1,4 @@
-/** Self-contained because VitePress serializes this callback for browser search. */
+/** Use the same segmentation when indexing a locale and matching a query. */
 export function tokenizeDocSearch(text: string): string[] {
   const normalized = text.normalize('NFKC');
   const tokens = new Set(Array.from(new Intl.Segmenter('ja', { granularity: 'word' }).segment(normalized))
