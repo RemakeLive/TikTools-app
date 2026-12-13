@@ -3,7 +3,9 @@ import { pathToFileURL } from 'node:url';
 const outputByJob = {
   docs: 'docs',
   frontend: 'frontend',
+  'rust-lint': 'rust',
   rust: 'rust',
+  'rust-variants': 'rust',
   msrv: 'msrv',
   'plugin-runtime': 'pluginRuntime',
   desktop: 'desktop',

@@ -15,6 +15,7 @@ function dependencyResults(scope = fullScope()) {
     outputs[name] = String(selected);
     jobs[jobByOutput[name] ?? name] = { result: selected ? 'success' : 'skipped' };
   }
+  for (const lane of ['rust-lint', 'rust-variants']) jobs[lane] = { ...jobs.rust };
   return jobs;
 }
 
@@ -28,11 +29,14 @@ test('accepts full, docs-only and explicitly selected CI plans', () => {
   }
 });
 
-test('fails when a selected Rust job is skipped, failed, cancelled or absent', () => {
-  for (const state of ['skipped', 'failure', 'cancelled', undefined]) {
-    const jobs = dependencyResults();
-    jobs.rust.result = state;
-    assert.throws(() => requireSelectedChecks(jobs), /rust: expected success/);
+test('fails when any selected Rust job is skipped, failed, cancelled or absent', () => {
+  for (const lane of ['rust-lint', 'rust', 'rust-variants']) {
+    for (const state of ['skipped', 'failure', 'cancelled', undefined]) {
+      const jobs = dependencyResults();
+      if (state) jobs[lane].result = state;
+      else delete jobs[lane];
+      assert.throws(() => requireSelectedChecks(jobs), new RegExp(`${lane}: expected success`));
+    }
   }
 });
 
