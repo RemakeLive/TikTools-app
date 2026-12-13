@@ -100,6 +100,7 @@ const MAX_ID_LENGTH = 128;
 const MAX_TOPIC_LENGTH = 128;
 const MAX_ACTION_LENGTH = 256;
 const MAX_SOURCE_LENGTH = 512;
+const HOST_TOUR_START_TOPIC = 'host.tour-start';
 
 const developmentHosts = new Set<PluginWebviewHost>();
 export function pluginHostDiagnostics() {
@@ -180,14 +181,19 @@ export class PluginWebviewHost {
       return;
     }
     const validParams = (params ?? {}) as Record<string, unknown>;
+    const topics = validParams.topics;
+    const tourReadiness = method === 'events.subscribe' && Array.isArray(topics)
+      && topics.length === 1 && topics[0] === HOST_TOUR_START_TOPIC;
     // These bounded operations only update this frame's subscriptions or guide
-    // catalog. Finish them synchronously without reserving backend work.
-    if (method === 'events.unsubscribe' || method === 'guides.announce') {
+    // catalog. The dedicated tour watch cannot reserve plugin event or RPC work.
+    if (method === 'events.unsubscribe' || method === 'guides.announce' || tourReadiness) {
       try {
-        if (method === 'events.unsubscribe') {
-          this.applySubscription(this.eventTopics(validParams), false);
-        } else {
+        if (method === 'guides.announce') {
           this.announceGuideCatalog(validParams);
+        } else {
+          const names = this.eventTopics(validParams);
+          if (tourReadiness) this.ensureSubscriptionCapacity(names);
+          this.applySubscription(names, tourReadiness);
         }
         this.respond({ apiVersion: BROKER_API_VERSION, id, ok: true, result: true });
       } catch (error) {
@@ -210,10 +216,10 @@ export class PluginWebviewHost {
     try {
       const result = await this.route(method as BackendMethod, validParams, entry.controller.signal);
       if (this.disposed || entry.expired) return;
-      if (result.effect === 'subscribed' && new Set([...this.topics.keys(), ...result.topics]).size > 32) {
-        throw new Error('plugin broker subscription capacity exhausted');
+      if (result.effect === 'subscribed') {
+        this.ensureSubscriptionCapacity(result.topics);
+        this.applySubscription(result.topics, true);
       }
-      if (result.effect === 'subscribed') this.applySubscription(result.topics, true);
       this.respond({ apiVersion: BROKER_API_VERSION, id, ok: true, result: result.value });
     } catch (error) {
       if (this.disposed || entry.expired) return;
@@ -285,6 +291,12 @@ export class PluginWebviewHost {
     flushTourStart(pluginId);
   }
 
+  private ensureSubscriptionCapacity(topics: string[]): void {
+    if (new Set([...this.topics.keys(), ...topics]).size > 32) {
+      throw new Error('plugin broker subscription capacity exhausted');
+    }
+  }
+
   private applySubscription(topics: string[], subscribe: boolean): void {
     for (const topic of topics) {
       if (subscribe) {
@@ -350,9 +362,7 @@ export class PluginWebviewHost {
       }
       case 'events.subscribe': {
         const topics = this.eventTopics(params);
-        if (new Set([...this.topics.keys(), ...topics]).size > 32) {
-          throw new Error('plugin broker subscription capacity exhausted');
-        }
+        this.ensureSubscriptionCapacity(topics);
         return { value: true, effect: 'subscribed', topics };
       }
       case 'media.pick': {

@@ -357,15 +357,17 @@ test('replacement frame can withdraw the cached catalog if its previous owner is
   }
 });
 
-test('guide catalog updates and topic cleanup do not allocate backend work', async () => {
+test('tour readiness, catalog updates, and topic cleanup stay local to the frame', async () => {
   const { host, posted, send } = harness('catalog-cleanup-test');
   try {
-    await send('s', RPC.eventsSubscribe, { topics: [TOPIC.pluginEvent] });
-    const remove = send('u', 'events.unsubscribe', { topics: [TOPIC.pluginEvent] });
+    const readiness = send('s', RPC.eventsSubscribe, { topics: ['host.tour-start'] });
+    expect(host.diagnostics()).toEqual({ pending: 0, timers: 0, subscriptions: 1 });
+    expect(ok(posted.at(-1)).id).toBe('s');
+    const remove = send('u', 'events.unsubscribe', { topics: ['host.tour-start'] });
     const update = send('a', 'guides.announce', { guides: [{ id: 'guide', title: 'Guide', description: '' }] });
     expect(host.diagnostics()).toEqual({ pending: 0, timers: 0, subscriptions: 0 });
     expect(ok(posted.at(-1)).id).toBe('a');
-    await Promise.all([remove, update]);
+    await Promise.all([readiness, remove, update]);
     await send('w', 'guides.announce', { guides: [] });
   } finally {
     host.dispose();
