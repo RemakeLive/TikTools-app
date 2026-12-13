@@ -214,4 +214,8 @@ fn inline_broker_accepts_the_owned_native_dev_parent() {
     event_loop.run_app(&mut driver).unwrap();
     server.abort();
     assert_eq!(driver.result.as_deref(), Some("passed"));
+    #[cfg(target_os = "linux")]
+    println!("NATIVE_INLINE_BROKER_OK WebKitGTK");
+    #[cfg(target_os = "windows")]
+    println!("NATIVE_INLINE_BROKER_OK WebView2");
 }

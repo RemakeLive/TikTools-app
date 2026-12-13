@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { eventComparison, fullScope, scopeForPaths, selectScope, shouldCheckLiveFeed, shouldCheckPluginTimeoutFixture } from '../../../scripts/ci-scope.mjs';
+import { eventComparison, fullScope, scopeForPaths, selectScope, shouldCheckLiveFeed, shouldCheckNativeDevBroker, shouldCheckPluginTimeoutFixture } from '../../../scripts/ci-scope.mjs';
 
 test('content, translations and checker changes run only documentation checks', () => {
   for (const path of ['docs/content/es/user/live/feed.md', 'docs/scripts/check.ts', 'docs/locales.ts', 'docs/package.json']) {
@@ -186,4 +186,33 @@ test('the update verifier tests keep every gate on invalid comparisons or an exp
   assert.deepEqual(scopeForPaths([...verifierTests, '../bad']), fullScope());
   assert.deepEqual(selectScope({ eventName: 'pull_request', forceFull: true, changedPaths: verifierTests }), fullScope());
   assert.deepEqual(selectScope({ eventName: 'workflow_dispatch', suite: 'full', changedPaths: verifierTests }), fullScope());
+});
+
+
+test('native inline smoke follows broker changes, not unrelated PRs', () => {
+  const paths = [
+    'vendor/tiktools-plugin-sdk/provenance.json',
+    'crates/tiktools-desktop/src/plugin_webview/assets.rs',
+    'crates/tiktools-desktop/src/window/smoke/native_dev_origin.rs',
+    'tests/fixtures/native-dev-broker/probe.mjs',
+  ];
+  for (const path of paths) {
+    assert.equal(shouldCheckNativeDevBroker({ eventName: 'pull_request', changedPaths: [path] }), true, path);
+  }
+  assert.equal(shouldCheckNativeDevBroker({ eventName: 'pull_request', changedPaths: ['README.md'] }), false);
+  assert.equal(shouldCheckNativeDevBroker({ eventName: 'pull_request' }), true);
+  assert.equal(shouldCheckNativeDevBroker({ eventName: 'workflow_dispatch', suite: 'frontend' }), false);
+});
+
+test('desktop lanes require explicit native inline fixture completion within a bounded step', () => {
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  assert.match(ci, /checkNativeDevBroker: \$\{\{ steps\.scope\.outputs\.checkNativeDevBroker \}\}/u);
+  const desktop = ci.split('\n  desktop:\n').at(-1).split('\n  result:\n')[0];
+  for (const [engine, os] of [['WebKitGTK', 'Linux'], ['WebView2', 'Windows']]) {
+    const step = desktop.split(`      - name: Check native inline broker on ${engine}`)[1].split('\n      - name: ')[0];
+    assert.ok(step.includes(`runner.os == '${os}' && needs.changes.outputs.checkNativeDevBroker == 'true'`));
+    assert.ok(step.includes('timeout-minutes: 10'));
+    assert.ok(step.includes('--exact --ignored --test-threads=1 --nocapture'));
+    assert.ok(step.includes(`NATIVE_INLINE_BROKER_OK ${engine}`));
+  }
 });
