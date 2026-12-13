@@ -100,6 +100,10 @@ jobs:
         run: bun docs/scripts/check.ts
       - name: Test documentation validators
         run: bun test ./docs/scripts
+      - name: Check the release snapshot lists the newest published release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun scripts/refresh-docs-releases.ts --check
 
   frontend:
     timeout-minutes: 10

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
-translationRevision: "464d074b1ac69754feb7ed9cbe6371085be9547cfe46efcf5c41ce21f3bbca49"
+sourceRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
+translationRevision: "a773e2ab142262d540fb144389c028fdf5ccb2f5733b538def0799fa09878dd0"
 order: 220
 ---
 
@@ -37,6 +37,8 @@ bun scripts/refresh-docs-releases.ts
 ```
 
 Este comando lê os lançamentos publicados na API do GitHub, mantém os arquivos realmente enviados e registra a data de verificação exibida nos cartões. As compilações usam a captura versionada offline; elas não buscam dados de lançamento do GitHub. Revise a captura alterada, incluindo nomes de arquivos de plataforma, canais de lançamento e URLs de download, antes de fazer o commit. Uma tag de código-fonte sozinha não deve criar um link de instalador, e a captura não habilita nem verifica a instalação pelo atualizador.
+
+Atualize-a como parte de cada lançamento, junto à verificação de versão. O job `docs` da CI executa `bun scripts/refresh-docs-releases.ts --check`, que falha quando o lançamento publicado mais recente não está na captura ou quando a API do GitHub não pode ser lida.
 
 ## Revise a confiança do atualizador {#review-updater-trust}
 

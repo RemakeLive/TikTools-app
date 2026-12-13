@@ -139,3 +139,51 @@ test('Windows stress reuses the ordinary plugin suite build with a bounded run',
   assert.match(stress, /nextest run --binaries-metadata "\$binaries" --config-file "\$config" --no-tests fail --retries 0 --stress-count 10 -E 'test\(=process::tests::timed_out_call_fails_open_and_leaves_the_child_for_reclaim\)'/);
   assert.match(stress, /finally \{\s+Remove-Item -LiteralPath \$binaries, \$config/);
 });
+
+const verifierTests = [
+  'tests/bun/scripts/generate-update-manifest.test.ts',
+  'tests/bun/scripts/update-verifier-laziness.test.ts',
+];
+
+test('the update verifier test pair alone selects only the frontend job', () => {
+  const frontendOnly = { ...scopeForPaths([]), frontend: true };
+  assert.deepEqual(scopeForPaths(verifierTests), frontendOnly);
+  for (const path of verifierTests) {
+    assert.deepEqual(scopeForPaths([path]), frontendOnly, path);
+    assert.deepEqual(selectScope({ eventName: 'pull_request', changedPaths: [path] }), frontendOnly, path);
+  }
+});
+
+test('the update verifier tests mixed with native, lockfile, release, workflow or unknown paths run every gate', () => {
+  const companions = [
+    'crates/tiktools-core/src/lib.rs',
+    'Cargo.lock',
+    'bun.lock',
+    'scripts/generate-update-manifest.ts',
+    'scripts/package-release.ts',
+    '.github/workflows/release.yml',
+    '.github/workflows/ci.yml',
+    'new-build-system.toml',
+  ];
+  for (const companion of companions) {
+    assert.deepEqual(scopeForPaths([...verifierTests, companion]), fullScope(), companion);
+  }
+});
+
+test('the exception names the exact pair, not their directory', () => {
+  const neighbours = [
+    'tests/bun/scripts/bump-version.test.ts',
+    'tests/bun/scripts/ci-scope.test.mjs',
+    'tests/bun/scripts/lib/example.ts',
+    'tests/bun/scripts/generate-update-manifest.test.ts.snap',
+    'tests/bun/generate-update-manifest.test.ts',
+  ];
+  for (const path of neighbours) assert.deepEqual(scopeForPaths([path]), fullScope(), path);
+});
+
+test('the update verifier tests keep every gate on invalid comparisons or an explicit full run', () => {
+  assert.deepEqual(selectScope({ eventName: 'pull_request' }), fullScope());
+  assert.deepEqual(scopeForPaths([...verifierTests, '../bad']), fullScope());
+  assert.deepEqual(selectScope({ eventName: 'pull_request', forceFull: true, changedPaths: verifierTests }), fullScope());
+  assert.deepEqual(selectScope({ eventName: 'workflow_dispatch', suite: 'full', changedPaths: verifierTests }), fullScope());
+});

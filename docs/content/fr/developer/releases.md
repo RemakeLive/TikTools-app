@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
-translationRevision: "f481c46d85a44949e5bdccaf44e0586eddc4834bb1ec4bf15b85d561adefa6c0"
+sourceRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
+translationRevision: "a4c3ffd64a27c926af82ee0f9cb2d9544f595880f2d3e98b12b051be10bac040"
 order: 220
 ---
 
@@ -38,6 +38,8 @@ bun scripts/refresh-docs-releases.ts
 ```
 
 Cette commande lit les versions publiées via l’API GitHub, conserve les fichiers effectivement téléversés et enregistre la date de vérification affichée sur les cartes. Les compilations utilisent l’instantané versionné hors ligne ; elles ne récupèrent pas les données de version sur GitHub. Examinez les modifications de l’instantané, notamment les noms de fichiers par plateforme, les canaux et les URL de téléchargement, avant de le commiter. Une étiquette de code source seule ne doit pas créer de lien d’installateur, et l’instantané n’active ni ne valide l’installation par le système de mise à jour.
+
+Rafraîchissez-le à chaque publication, à côté de la vérification de version. Le job CI `docs` exécute `bun scripts/refresh-docs-releases.ts --check`, qui échoue lorsque la version publiée la plus récente manque dans l’instantané ou lorsque l’API GitHub est illisible.
 
 ## Examiner la confiance du système de mise à jour {#review-updater-trust}
 
