@@ -214,7 +214,9 @@ impl FrontendSource {
     pub(crate) fn native_dev_origin(&self) -> Option<String> {
         match self {
             Self::DevelopmentServer(url)
-                if cfg!(debug_assertions) && invalid_development_url(url).is_none() =>
+                if cfg!(debug_assertions)
+                    && matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"))
+                    && invalid_development_url(url).is_none() =>
             {
                 Some(url.origin().ascii_serialization())
             }
@@ -530,6 +532,7 @@ mod tests {
         }
         for configured in [
             "https://example.invalid",
+            "http://127.0.0.2:40115",
             "http://user:pass@127.0.0.1:40115",
             "ws://127.0.0.1:40115",
         ] {
