@@ -194,12 +194,14 @@ class FrameTopicRegistry {
             this.trackRelease(state);
             if (observer)
                 state.observers.delete(observer);
-            if (state.observers.size === 0 && state.readyTimer !== null) {
-                clearTimeout(state.readyTimer);
+            const cancelReadiness = state.observers.size === 0 && state.readyTimer !== null;
+            if (cancelReadiness) {
+                if (state.readyTimer !== null)
+                    clearTimeout(state.readyTimer);
                 state.readyTimer = null;
                 state.readyRetries = 0;
             }
-            if (state.listeners === 0) {
+            if (state.listeners === 0 || (cancelReadiness && state.retryOnFailure)) {
                 this.reconcile(topic, state);
                 this.flushWaiting();
             }
@@ -463,6 +465,11 @@ export class PluginBroker {
             }
             catch {
                 reject(new Error('broker request is not serializable'));
+                return;
+            }
+            // Serializing caller values can invoke callbacks that retire the client.
+            if (this.disposed) {
+                reject(new Error('broker disposed'));
                 return;
             }
             const timeout = method === 'guides.announce' ? FRAME_GUIDE_REPLY_TIMEOUT_MS

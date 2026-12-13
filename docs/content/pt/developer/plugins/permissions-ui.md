@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6bd8f19e48a1c1e8a51685c741224bed14a1e836a3d843d54dd77efd45406b9f"
-translationRevision: "d637e65c6b3eba60c49278f6ae962e15ffa68fcc09f222abedcae656f7e15a4b"
+sourceRevision: "d16f97df540edcc8784653c30767c27aef966a76ff30724d8f765c74f3827210"
+translationRevision: "f4e1aec4ec7d83604c543582cbd4850ae10cf961ed9b8ea7395cd39ba98fd3ba"
 order: 270
 ---
 
@@ -20,7 +20,7 @@ Exponha configuração e efeitos intencionais do host sem importar scripts de pl
 
 ## Declare uma contribuição restrita {#declare-a-narrow-contribution}
 
-Descreva campos de ações/configurações por esquemas JSON e dicas de interface do manifesto. Páginas declarativas simples renderizam componentes confiáveis do host. `events.publish` condiciona intenções de eventos; áudio do host também exige a capacidade `audio.play` e a permissão `audio.output`. Confira o [esquema canônico do manifesto](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/8f58d283fafec87c04ebe32438e74f641e80e188/packages/plugin-sdk/plugin.schema.json) e o analisador Rust em vez de copiar uma lista exaustiva de permissões para a documentação.
+Descreva campos de ações/configurações por esquemas JSON e dicas de interface do manifesto. Páginas declarativas simples renderizam componentes confiáveis do host. `events.publish` condiciona intenções de eventos; áudio do host também exige a capacidade `audio.play` e a permissão `audio.output`. Confira o [esquema canônico do manifesto](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/a659dc0d1e70cba6a7cb26edf0c5b89b111cb580/packages/plugin-sdk/plugin.schema.json) e o analisador Rust em vez de copiar uma lista exaustiva de permissões para a documentação.
 
 Páginas declarativas podem incluir `recipes.css`; o instalador compila essas regras com o mesmo pipeline de utilitários e limita cada seletor à subárvore da página. Os nós são dados e não têm atributo `class`: atribua uma `key` estável ao nó e use o identificador renderizado `[data-plugin-node="key"]`, compondo utilitários com `@apply`. Como essa folha entra no documento privilegiado do host, cargas externas e CSS global do documento como `@keyframes`, `@font-face`, `@property` e `@layer` são rejeitados em vez de executados.
 
@@ -49,7 +49,7 @@ Renderização declarativa, quadros incorporados e janelas nativas destacadas t�
 
 ## Recupere e verifique {#recover-and-verify}
 
-Para um quadro em branco, inspecione caminhos de recursos, CSP e CORS de origem opaca antes de flexibilizar a política. Para `broker unavailable`, verifique o contexto de hospedagem. Execute `bun scripts/task.ts test bun plugin-ui` e `bun scripts/task.ts test web plugin-webview-host`. O [pacote broker](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/8f58d283fafec87c04ebe32438e74f641e80e188/packages/plugin-ui/src/broker.ts) define o comportamento de envelope/versão e a semântica de desmontagem.
+Para um quadro em branco, inspecione caminhos de recursos, CSP e CORS de origem opaca antes de flexibilizar a política. Para `broker unavailable`, verifique o contexto de hospedagem. Execute `bun scripts/task.ts test bun plugin-ui` e `bun scripts/task.ts test web plugin-webview-host`. O [pacote broker](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/a659dc0d1e70cba6a7cb26edf0c5b89b111cb580/packages/plugin-ui/src/broker.ts) define o comportamento de envelope/versão e a semântica de desmontagem.
 
 ## Detalhes de operação {#operational-details}
 

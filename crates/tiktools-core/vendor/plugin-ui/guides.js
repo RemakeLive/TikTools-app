@@ -31,8 +31,23 @@ function announceGroup(broker, group, initial) {
                     errors.push({ id: metadata.id, error });
                 }
             }
-            if (group.revision !== revision)
+            if (group.revision !== revision) {
+                // A nested update has already published current membership. Refresh
+                // its localization once after this callback unwinds.
+                if (!group.refreshQueued && group.guides.size > 0) {
+                    group.refreshQueued = true;
+                    queueMicrotask(() => {
+                        try {
+                            if (group.guides.size > 0)
+                                announceGroup(broker, group);
+                        }
+                        finally {
+                            group.refreshQueued = false;
+                        }
+                    });
+                }
                 return;
+            }
             refreshed.push({ guide, metadata });
         }
     }
@@ -102,7 +117,7 @@ export function registerPluginGuide(broker, guide) {
     const initialMetadata = info(id, guide);
     const existingGroup = currentGroup();
     validateSpace(existingGroup);
-    const group = existingGroup ?? { guides: new Map(), unsubscribe: [], revision: 0, collecting: false };
+    const group = existingGroup ?? { guides: new Map(), unsubscribe: [], revision: 0, collecting: false, refreshQueued: false };
     function stop() {
         generation += 1;
         const previousTour = tour;
