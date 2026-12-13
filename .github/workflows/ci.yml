@@ -309,6 +309,8 @@ jobs:
       - name: Fingerprint MSRV build inputs
         id: msrv-inputs
         timeout-minutes: 1
+        # An unavailable cache probe must not prevent validation on a cold target.
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -318,19 +320,18 @@ jobs:
             echo 'No hosted image version; skipping the compiled target cache.'
             exit 0
           fi
-          digest=$(
-            {
-              git rev-parse --verify 'HEAD^{tree}'
-              rustc "+$MSRV_TOOLCHAIN" -vV
-              printf '%s\n' "$ImageOS" "$ImageVersion" "$GITHUB_WORKSPACE"
-              LC_ALL=C dpkg-query -W -f='${Package}=${Version}:${Architecture}\n' | LC_ALL=C sort
-            } | sha256sum
-          )
+          if ! tree=$(git rev-parse --verify 'HEAD^{tree}') ||
+             ! compiler=$(rustc "+$MSRV_TOOLCHAIN" -vV) ||
+             ! packages=$(LC_ALL=C dpkg-query -W -f='${Package}=${Version}:${Architecture}\n' | LC_ALL=C sort) ||
+             ! digest=$(printf '%s\n' "$tree" "$compiler" "$ImageOS" "$ImageVersion" "$GITHUB_WORKSPACE" "$packages" | sha256sum); then
+            echo '::warning::MSRV fingerprint failed; compiling without the target cache.'
+            exit 0
+          fi
           echo "target-key=cargo-msrv-target-v1-${RUNNER_ARCH}-${digest%% *}" >> "$GITHUB_OUTPUT"
 
       - name: Restore exact MSRV build output
         id: msrv-target
-        if: steps.msrv-inputs.outputs.target-key != ''
+        if: steps.msrv-inputs.outcome == 'success' && steps.msrv-inputs.outputs.target-key != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target
@@ -346,7 +347,7 @@ jobs:
       # Do not upload a large target from every pull request. An exact hit is
       # still useful for reruns and when a PR's tree matches the default branch.
       - name: Save exact MSRV build output
-        if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.msrv-inputs.outputs.target-key != '' && steps.msrv-target.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.msrv-inputs.outcome == 'success' && steps.msrv-inputs.outputs.target-key != '' && steps.msrv-target.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target

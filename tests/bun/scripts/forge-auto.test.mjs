@@ -86,16 +86,20 @@ test('MSRV separates dependency fallback from exact native artifacts', () => {
   assert.doesNotMatch(deps, /^\s+target\s*$/mu);
   assert.match(readFileSync('.github/actions/rust-forge-ci/action.yml', 'utf8'),
     /key: cargo-inputs-linux-v1-/u);
+  const fingerprint = steps['Fingerprint MSRV build inputs'];
+  assert.match(fingerprint, /timeout-minutes: 1/u);
+  assert.match(fingerprint, /continue-on-error: true/u);
   const target = steps['Restore exact MSRV build output'];
   assert.match(target, /id: msrv-target/u);
   assert.match(target, /uses: actions\/cache\/restore@/u);
-  assert.match(target, /if: steps\.msrv-inputs\.outputs\.target-key != ''/u);
+  assert.match(target, /if: steps\.msrv-inputs\.outcome == 'success' && steps\.msrv-inputs\.outputs\.target-key != ''/u);
   assert.match(target, /path: target\n +key: \$\{\{ steps\.msrv-inputs\.outputs\.target-key \}\}/u);
   assert.doesNotMatch(target, /restore-keys:/u);
   assert.match(steps['Check workspace on MSRV'], /MSRV_TOOLCHAIN \}\} check --workspace --locked/u);
   assert.match(steps['Test client and CLI on MSRV'], /MSRV_TOOLCHAIN \}\} test -p tiktools-client -p tiktools-cli --locked/u);
   const save = steps['Save exact MSRV build output'];
   assert.match(save, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/remake'/u);
+  assert.match(save, /steps\.msrv-inputs\.outcome == 'success' && steps\.msrv-inputs\.outputs\.target-key != ''/u);
   assert.match(save, /steps\.msrv-target\.outputs\.cache-hit != 'true'/u);
   assert.match(save, /uses: actions\/cache\/save@/u);
   assert.match(save, /path: target\n +key: \$\{\{ steps\.msrv-inputs\.outputs\.target-key \}\}/u);
@@ -109,23 +113,29 @@ test('MSRV fingerprint is stable and rejects a different build input', { skip: p
   const tmp = mkdtempSync(join(tmpdir(), 'msrv-fingerprint-'));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
   const environment = {
-    ...process.env,
+    ...process.env, FAIL_PROBE: '',
     GITHUB_OUTPUT: join(tmp, 'output'), GITHUB_WORKSPACE: '/runner/tiktools',
     ImageOS: 'ubuntu24', ImageVersion: '20261213.1', RUNNER_ARCH: 'X64',
     MSRV_TOOLCHAIN: '1.100.0', TREE: 'base', COMPILER: '1.100.0',
     INSTALLED: 'lib-a=1:amd64;lib-b=2:all',
   };
   const preamble = [
-    'git() { test "$*" = "rev-parse --verify HEAD^{tree}" && printf "%s\\n" "$TREE"; }',
-    'rustc() { test "$*" = "+$MSRV_TOOLCHAIN -vV" && printf "%s\\n" "$COMPILER"; }',
-    'dpkg-query() { printf "%s\\n" "$INSTALLED" | tr ";" "\\n"; }',
+    'git() { test "$FAIL_PROBE" != git || return 9; test "$*" = "rev-parse --verify HEAD^{tree}" && printf "%s\\n" "$TREE"; }',
+    'rustc() { test "$FAIL_PROBE" != rustc || return 9; test "$*" = "+$MSRV_TOOLCHAIN -vV" && printf "%s\\n" "$COMPILER"; }',
+    'dpkg-query() { test "$FAIL_PROBE" != dpkg || return 9; printf "%s\\n" "$INSTALLED" | tr ";" "\\n"; }',
+    'sha256sum() { test "$FAIL_PROBE" != digest || return 9; command sha256sum; }',
   ].join('\n');
   const key = (overrides = {}) => {
     const env = { ...environment, ...overrides };
     rmSync(env.GITHUB_OUTPUT, { force: true });
     const result = spawnSync('bash', ['-c', `${preamble}\n${source}`], { env, encoding: 'utf8', timeout: 5000 });
     assert.equal(result.status, 0, result.stderr);
-    return env.ImageOS && env.ImageVersion ? readFileSync(env.GITHUB_OUTPUT, 'utf8').trim() : '';
+    if (!env.ImageOS || !env.ImageVersion || env.FAIL_PROBE) {
+      assert.throws(() => readFileSync(env.GITHUB_OUTPUT, 'utf8'), { code: 'ENOENT' });
+      assert.match(result.stdout, env.FAIL_PROBE ? /fingerprint failed/u : /No hosted image version/u);
+      return '';
+    }
+    return readFileSync(env.GITHUB_OUTPUT, 'utf8').trim();
   };
   const baseline = key();
   assert.match(baseline, /^target-key=cargo-msrv-target-v1-X64-[0-9a-f]{64}$/u);
@@ -136,4 +146,5 @@ test('MSRV fingerprint is stable and rejects a different build input', { skip: p
     { ImageVersion: '20261213.2' }, { GITHUB_WORKSPACE: '/runner/another-checkout' },
   ]) assert.notEqual(key(changed), baseline);
   assert.equal(key({ ImageVersion: '' }), '');
+  for (const FAIL_PROBE of ['git', 'rustc', 'dpkg', 'digest']) assert.equal(key({ FAIL_PROBE }), '', FAIL_PROBE);
 });
