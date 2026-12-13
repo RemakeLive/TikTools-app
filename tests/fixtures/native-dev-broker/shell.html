@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<body>
+<script>
+const pluginOrigin = navigator.userAgent.includes('Windows')
+  ? 'http://tiktools-plugin.app'
+  : 'tiktools-plugin://app';
+const modes = ['hosted-first', 'bundled-first'];
+const frames = new Map();
+let passed = 0;
+function signal(pageId) {
+  window.ipc.postMessage(JSON.stringify({ type: 'plugin-ui-open', pluginId: 'native_dev_broker_smoke', pageId }));
+}
+window.addEventListener('message', ({ source, data, origin }) => {
+  const record = frames.get(source);
+  if (!record || origin !== 'null' || !data) return;
+  if (data.type === 'native-dev-probe-failed') {
+    signal('fixture-failed');
+    return;
+  }
+  if (data.type === 'native-dev-probe-passed' && !record.passed) {
+    if (record.subscriptions !== 1 || record.snapshots !== 3) {
+      signal('topic-registry-not-shared');
+      return;
+    }
+    record.passed = true;
+    passed += 1;
+    if (passed === modes.length) signal('passed');
+    return;
+  }
+  if (data.apiVersion !== 1 || typeof data.id !== 'string') return;
+  const reply = result => source.postMessage({ apiVersion: 1, id: data.id, ok: true, result }, '*');
+  if (data.method === 'settings.get') reply({ preset: 'fixture' });
+  else if (data.method === 'events.subscribe') {
+    record.subscriptions += 1;
+    reply(null);
+  } else if (data.method === 'host.locale' && record.subscriptions > 0) {
+    record.snapshots += 1;
+    reply('en');
+    if (record.snapshots === 3) {
+      source.postMessage({ apiVersion: 1, event: 'host.locale', data: 'es' }, '*');
+    }
+  } else if (data.method === 'events.unsubscribe') reply(null);
+});
+window.ipc.postMessage('{"type":"frontend-ready"}');
+for (const mode of modes) {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-top-navigation-to-custom-protocols');
+  frame.referrerPolicy = 'no-referrer';
+  frame.src = `${pluginOrigin}/native_dev_probe/index.html#${mode}`;
+  document.body.append(frame);
+  frames.set(frame.contentWindow, { subscriptions: 0, snapshots: 0, passed: false });
+}
+</script>
