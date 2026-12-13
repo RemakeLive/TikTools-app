@@ -1,6 +1,6 @@
-# Forge workflow baseline
+# GitHub Actions baseline
 
-Collected on 2026-12-12 UTC (2026-12-11 in Lima) for [Forge #159](https://github.com/RemakeLive/TikTools-app/issues/159) and [Rust and CI audit #161](https://github.com/RemakeLive/TikTools-app/issues/161). Workflow definitions are from `origin/remake` at `58fa6aa07`. Reproduce these measurements with the [workflow runs API](https://docs.github.com/en/rest/actions/workflow-runs), [workflow jobs API](https://docs.github.com/en/rest/actions/workflow-jobs), and run logs with `gh api`. Durations are the job's `completed_at - started_at`, rounded to whole seconds as reported by the API. Initial queueing is outside each job duration. The intervals include action post-steps such as cache uploads.
+Collected on 2026-12-12 UTC (2026-12-11 in Lima) for [CI maintenance #159](https://github.com/RemakeLive/TikTools-app/issues/159) and [Rust and CI audit #161](https://github.com/RemakeLive/TikTools-app/issues/161). Workflow definitions are from `origin/remake` at `58fa6aa07`. Reproduce these measurements with the [workflow runs API](https://docs.github.com/en/rest/actions/workflow-runs), [workflow jobs API](https://docs.github.com/en/rest/actions/workflow-jobs), and run logs with `gh api`. Durations are the job's `completed_at - started_at`, rounded to whole seconds as reported by the API. Initial queueing is outside each job duration. The intervals include action post-steps such as cache uploads.
 
 ## Run coverage
 
@@ -72,7 +72,7 @@ Static action occurrences in the audited definitions include conditional platfor
 
 ## Cargo cache follow-up after restore-only Rust PRs
 
-[Forge #223](https://github.com/RemakeLive/TikTools-app/issues/223) compares
+[Cargo cache measurements #223](https://github.com/RemakeLive/TikTools-app/issues/223) compares
 the main Rust lane, which no longer saves the full `target` archive from
 PRs after [#229](https://github.com/RemakeLive/TikTools-app/pull/229), with
 the separate minimum-supported-Rust (MSRV) lane. Times are whole runner
@@ -107,7 +107,7 @@ revision, base or warm state of unrelated caches.
   [#232](https://github.com/RemakeLive/TikTools-app/issues/232) and
   [#234](https://github.com/RemakeLive/TikTools-app/issues/234).
 
-For [Forge #234](https://github.com/RemakeLive/TikTools-app/issues/234), two
+For [MSRV build measurements #234](https://github.com/RemakeLive/TikTools-app/issues/234), two
 cold MSRV job logs ([remake](https://github.com/RemakeLive/TikTools-app/actions/runs/48935715778/job/150508568838)
 and [#242](https://github.com/RemakeLive/TikTools-app/actions/runs/48969522698/job/150616962336))
 list 211 and 212 matching package name/version pairs across the workspace
@@ -145,3 +145,42 @@ that the observed runner image, phase set and Cargo cache conditions agree;
 the script cannot prove identical machine load, other caches, the PR merge
 base, or compilation units. Use several matched samples and compare
 compilation, required-check and total job duration separately.
+
+## Manual cache-scope replay for #223
+
+This local Linux experiment compares two archive scopes without changing
+normal CI, dispatching jobs, saving remote caches, or copying a developer's
+Cargo cache. It builds a focused production CLI configuration, not the full
+Rust lane. Install the pinned Rust toolchain and the same Linux build tools
+used by CI, and make Git, Node.js, Python 3.9+, GNU tar and zstd available.
+The seed fetch downloads dependencies into an empty scratch Cargo home;
+the seed and both measured builds are locked and offline after that fetch.
+
+Use a disposable directory with several gigabytes free. Keep the machine idle
+and run arms sequentially. Each seed or arm has a hard 10-minute limit;
+use `--budget` to reduce it. A timeout is not a speed measurement.
+
+```bash
+scratch=$(mktemp -d)
+python3 docs/internal/forge/compare-rust-cache.py "$scratch/replay" \
+  --seed HEAD --revision HEAD --order full-first
+```
+
+- **Full:** restore the zstd archive containing Cargo `registry`, `git` and
+  `target`; then run the focused CLI build.
+- **Dependencies:** restore only `registry` and `git` from the very same seed;
+  the measured build has no pre-existing target. The Cargo command, source and
+  absolute build paths are identical to the full arm.
+
+`comparison.json` records revisions, lockfile digest, archive bytes, separate
+restore/Cargo/total times, seed timings and per-arm status. Logs and scratch
+builds are kept under the output directory for review; remove the temporary
+directory after retaining the evidence you need. Only compare two passed arms.
+Repeat with `--order dependencies-first` to assess run order and OS file-cache
+effects. For a source-change scenario, set `--seed` to the preceding revision
+and `--revision` to the new one with the same `Cargo.lock`. The full target
+may rebuild changed sources; use a fresh replay directory for every pair.
+
+These are local results for a focused target archive, not Actions cache
+download/upload time, shared-cache hit rate, or eviction evidence. Compare
+those separately from existing CI logs before changing any remote cache policy.

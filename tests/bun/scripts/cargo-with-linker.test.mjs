@@ -88,7 +88,7 @@ test('does not alter linker configuration outside Windows and Linux', () => {
     environment: { PATH: 'test' },
     platform: 'darwin',
     hasCommand: (command) => {
-      if (command === 'mold' || command === 'lld-link.exe') {
+      if (command !== 'kache') {
         linkerDetectionAttempted = true;
       }
       return true;
@@ -102,66 +102,44 @@ test('does not alter linker configuration outside Windows and Linux', () => {
   assert.equal(resolved.linker, 'unchanged');
 });
 
-test('uses mold on Linux when available', () => {
+test('leaves Linux linking to Rust regardless of installed executables', () => {
+  const lookedUp = [];
+  const environment = { PATH: 'test', TIKTOOLS_KACHE: '0' };
   const resolved = resolveCargoEnvironment({
-    environment: { PATH: 'test' },
+    environment,
     platform: 'linux',
-    hasCommand: (command) => command === 'mold',
+    hasCommand(command) {
+      lookedUp.push(command);
+      return true;
+    },
   });
 
-  assert.equal(resolved.environment.RUSTFLAGS, '-C link-arg=-fuse-ld=mold');
-  assert.equal(Object.hasOwn(resolved.environment, 'RUSTC_WRAPPER'), false);
-  assert.equal(resolved.linker, 'mold');
-  assert.equal(resolved.kache, 'unavailable');
-});
-
-test('leaves Linux linker flags unchanged when mold is unavailable', () => {
-  const resolved = resolveCargoEnvironment({
-    environment: { PATH: 'test', RUSTFLAGS: '-C debuginfo=1' },
-    platform: 'linux',
-    hasCommand: () => false,
-  });
-
-  assert.equal(resolved.environment.RUSTFLAGS, '-C debuginfo=1');
-  assert.equal(resolved.linker, 'default');
-  assert.equal(resolved.kache, 'unavailable');
-});
-
-test('preserves an existing Linux linker override ahead of mold', () => {
-  const resolved = resolveCargoEnvironment({
-    environment: { [LINUX_LINKER]: 'clang' },
-    platform: 'linux',
-    hasCommand: () => true,
-  });
-
-  assert.equal(resolved.environment[LINUX_LINKER], 'clang');
-  assert.equal(resolved.environment.RUSTC_WRAPPER, 'kache');
-  assert.equal(Object.hasOwn(resolved.environment, 'RUSTFLAGS'), false);
+  assert.deepEqual(lookedUp, []);
+  assert.deepEqual(resolved.environment, environment);
   assert.equal(resolved.linker, 'unchanged');
 });
 
-test('appends mold to encoded Rust flags when available', () => {
+test('preserves plain and encoded Rust flags and Linux target overrides unchanged', () => {
+  const environment = {
+    [LINUX_LINKER]: 'clang',
+    RUSTFLAGS: '-C debuginfo=1 -C link-arg=-fuse-ld=bfd',
+    CARGO_ENCODED_RUSTFLAGS: '-C\u001fdebuginfo=1\u001f-C\u001flink-arg=-fuse-ld=lld',
+  };
   const resolved = resolveCargoEnvironment({
-    environment: {
-      CARGO_ENCODED_RUSTFLAGS: '-C\u001fdebuginfo=1',
-    },
+    environment,
     platform: 'linux',
-    hasCommand: () => true,
+    hasCommand: (command) => command === 'kache',
   });
 
-  assert.equal(
-    resolved.environment.CARGO_ENCODED_RUSTFLAGS,
-    '-C\u001fdebuginfo=1\u001f-C\u001flink-arg=-fuse-ld=mold',
-  );
-  assert.equal(Object.hasOwn(resolved.environment, 'RUSTFLAGS'), false);
-  assert.equal(resolved.environment.RUSTC_WRAPPER, 'kache');
+  assert.deepEqual(resolved.environment, { ...environment, RUSTC_WRAPPER: 'kache' });
+  assert.equal(resolved.linker, 'unchanged');
 });
 
 test('uses kache by default when installed', () => {
   const resolved = resolveCargoEnvironment({
     environment: { PATH: 'test' },
     platform: 'linux',
-    hasCommand: (command) => command === 'kache' || command === 'mold',
+    hasCommand: (command) => command === 'kache',
   });
 
   assert.equal(resolved.environment.RUSTC_WRAPPER, 'kache');
@@ -172,7 +150,7 @@ test('skips kache silently when it is not installed', () => {
   const resolved = resolveCargoEnvironment({
     environment: { PATH: 'test' },
     platform: 'linux',
-    hasCommand: (command) => command === 'mold',
+    hasCommand: () => false,
   });
 
   assert.equal(Object.hasOwn(resolved.environment, 'RUSTC_WRAPPER'), false);
@@ -201,7 +179,7 @@ test('treats an empty TIKTOOLS_KACHE as the default', () => {
   const resolved = resolveCargoEnvironment({
     environment: { PATH: 'test', TIKTOOLS_KACHE: '' },
     platform: 'linux',
-    hasCommand: (command) => command === 'kache' || command === 'mold',
+    hasCommand: (command) => command === 'kache',
   });
 
   assert.equal(resolved.environment.RUSTC_WRAPPER, 'kache');
@@ -212,7 +190,7 @@ test('sets kache as the rustc wrapper when requested and available', () => {
   const resolved = resolveCargoEnvironment({
     environment: { PATH: 'test', TIKTOOLS_KACHE: '1' },
     platform: 'linux',
-    hasCommand: (command) => command === 'kache' || command === 'mold',
+    hasCommand: (command) => command === 'kache',
   });
 
   assert.equal(resolved.environment.RUSTC_WRAPPER, 'kache');
@@ -239,26 +217,13 @@ test('preserves an existing rustc wrapper ahead of kache', () => {
       if (command === 'kache') {
         kacheDetectionAttempted = true;
       }
-      return command === 'mold';
+      return false;
     },
   });
 
   assert.equal(kacheDetectionAttempted, false);
   assert.equal(resolved.environment.RUSTC_WRAPPER, 'sccache');
   assert.equal(resolved.kache, 'preserved');
-});
-
-test('combines kache with mold on Linux', () => {
-  const resolved = resolveCargoEnvironment({
-    environment: { PATH: 'test', TIKTOOLS_KACHE: '1' },
-    platform: 'linux',
-    hasCommand: (command) => command === 'kache' || command === 'mold',
-  });
-
-  assert.equal(resolved.environment.RUSTFLAGS, '-C link-arg=-fuse-ld=mold');
-  assert.equal(resolved.environment.RUSTC_WRAPPER, 'kache');
-  assert.equal(resolved.linker, 'mold');
-  assert.equal(resolved.kache, 'enabled');
 });
 
 test('combines kache with lld-link on Windows', () => {
@@ -283,10 +248,10 @@ test('keeps custom Rust flags alongside kache', () => {
       RUSTFLAGS: '-C debuginfo=1',
     },
     platform: 'linux',
-    hasCommand: (command) => command === 'kache' || command === 'mold',
+    hasCommand: (command) => command === 'kache',
   });
 
-  assert.equal(resolved.environment.RUSTFLAGS, '-C debuginfo=1 -C link-arg=-fuse-ld=mold');
+  assert.equal(resolved.environment.RUSTFLAGS, '-C debuginfo=1');
   assert.equal(resolved.environment.RUSTC_WRAPPER, 'kache');
   assert.equal(resolved.kache, 'enabled');
 });
