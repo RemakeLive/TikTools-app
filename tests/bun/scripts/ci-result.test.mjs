@@ -29,6 +29,17 @@ test('accepts full, docs-only and explicitly selected CI plans', () => {
   }
 });
 
+test('accepts the frontend-only plan for the update verifier tests and rejects a skipped frontend job', () => {
+  const scope = scopeForPaths([
+    'tests/bun/scripts/generate-update-manifest.test.ts',
+    'tests/bun/scripts/update-verifier-laziness.test.ts',
+  ]);
+  assert.doesNotThrow(() => requireSelectedChecks(dependencyResults(scope)));
+  const jobs = dependencyResults(scope);
+  jobs.frontend.result = 'skipped';
+  assert.throws(() => requireSelectedChecks(jobs), /frontend: expected success/);
+});
+
 test('fails when any selected Rust job is skipped, failed, cancelled or absent', () => {
   for (const lane of ['rust-lint', 'rust', 'rust-variants']) {
     for (const state of ['skipped', 'failure', 'cancelled', undefined]) {

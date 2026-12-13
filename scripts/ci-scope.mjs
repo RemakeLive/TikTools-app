@@ -17,6 +17,12 @@ const liveFeedCheckPaths = new Set([
   'tests/shell/verify-live-feed.sh',
 ]);
 
+// The frontend job runs tests/bun; these two never invoke Cargo or release tooling (#258).
+const frontendTestFixturePaths = new Set([
+  'tests/bun/scripts/generate-update-manifest.test.ts',
+  'tests/bun/scripts/update-verifier-laziness.test.ts',
+]);
+
 // This is a step in the selector job, not another validation domain.
 export function shouldCheckLiveFeed({ eventName, forceFull = false, suite, changedPaths }) {
   if (forceFull || suite === 'full') return true;
@@ -43,7 +49,8 @@ export function scopeForPaths(paths) {
     if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)) continue;
     if (path === '.github/workflows/site.yml') continue; // Explicit manual site gate.
     if (path === 'tests/shell/verify-live-feed.sh') continue; // Covered in the selector job.
-    if (/^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(site|e2e)\/)/.test(path)
+    if (frontendTestFixturePaths.has(path)
+        || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(site|e2e)\/)/.test(path)
         || /^(vite(?:\.[\w-]+)?\.config\.ts|vitest(?:\.[\w-]+)?\.config\.ts|playwright(?:\.[\w-]+)?\.config\.ts|tsconfig(?:\.[\w-]+)?\.json|eslint\.config\.[cm]?js)$/.test(path)) {
       scope.frontend = true;
       continue;
