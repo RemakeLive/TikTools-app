@@ -61,7 +61,9 @@ fresh worktree for a cold measurement. Forge is offline and the adapter does
 not insert a Cargo online override. On a cold machine, run
 `cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu` separately
 where your Cargo network policy permits it. Hosted checks prefetch explicitly
-before the offline build.
+before the offline build, with `CARGO_NET_GIT_FETCH_WITH_CLI=true`: in a cold
+Linux container the git CLI fetched the workspace in 71–77 s against
+115–327 s for libgit2, dominated by the vize and oxc git dependencies (#255).
 
 Use the usual `bun scripts/task.ts rust …` to run ordinary Cargo deliberately.
 Local development and release paths still use their own build outputs;
