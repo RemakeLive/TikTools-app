@@ -134,9 +134,23 @@ Use `msrv` to compare the minimum-supported-Rust lane instead. The split
 MSRV policy reports dependency restores separately from exact `target`
 restores. Dependency inputs may fall back by runner architecture; compiled
 output may not. Only successful pushes to `remake` save a new `target` archive.
+
+- **Before merge:** use the ordinary PR checks to verify both MSRV phases
+  on a cache miss. Confirm the save step is skipped. A PR or manual run
+  cannot seed an archive for its rerun; it can only restore an existing
+  archive with the same fingerprint.
+- **After merge:** use the first successful `remake` push that selected MSRV
+  to verify the save. For a warm measurement, use a later job that reports an
+  exact hit for that key. If a measurement is needed and none exists, rerun
+  just MSRV from the successful push; verify that the image and key still
+  match. If either changed or the cache was evicted, record a miss, not a
+  warm sample. An exact restore alone does not prove that Cargo skipped
+  recompilation or that the job got faster.
+
 Compare the whole job and both Rust phases, and keep cold, exact, and
-different runner versions separate. The helper reads
-up to twelve runs per invocation and rejects snapshot files larger than 16 MiB.
+different runner versions separate. The helper reads existing logs only;
+it accepts up to twelve runs per invocation and rejects snapshot files larger
+than 16 MiB.
 Missing timing or cache data stays unknown. Fetch the run and jobs together
 (the jobs API defaults to the latest attempt). If the metadata shows a job
 carried over from an earlier attempt, the helper marks that sample unmatched.
