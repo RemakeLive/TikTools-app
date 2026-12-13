@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
-translationRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
+sourceRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
+translationRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
 order: 220
 ---
 
@@ -37,6 +37,8 @@ bun scripts/refresh-docs-releases.ts
 ```
 
 This command reads published releases from the GitHub API, retains actual uploaded assets and records the verification date shown on the cards. Builds use the checked-in snapshot offline; they do not fetch GitHub release data. Review the changed snapshot, including platform filenames, release channels and download URLs, before committing it. A source tag alone must not create an installer link, and the snapshot does not enable or verify updater installation.
+
+Refresh it as part of cutting a release, next to the version check. The `docs` CI job runs `bun scripts/refresh-docs-releases.ts --check`, which fails when the newest published release is missing from the snapshot or when the GitHub API cannot be read.
 
 ## Review updater trust {#review-updater-trust}
 

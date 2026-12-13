@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
-translationRevision: "67cf6eb18978dd926dcbd0fbcfe549b60061e157b4275f1e098f0459addbce49"
+sourceRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
+translationRevision: "888bcd408cec28cad4f45b99bfc9a039b48bde8b66c74b73852265ea925560e0"
 order: 220
 ---
 
@@ -37,6 +37,8 @@ bun scripts/refresh-docs-releases.ts
 ```
 
 Este paso consulta GitHub y conserva únicamente publicaciones y archivos publicados cuya carga haya terminado. Revisa los datos resultantes antes de incluirlos en el sitio. La compilación consume la instantánea local y funciona sin consultar GitHub; las tarjetas muestran su fecha de consulta y enlazan las publicaciones actuales para que el lector compruebe cambios posteriores. Una etiqueta de código sin instaladores publicados no debe convertirse en un botón de descarga inventado.
+
+Actualízala como parte de cada publicación, junto a la comprobación de versión. El job `docs` de CI ejecuta `bun scripts/refresh-docs-releases.ts --check`, que falla cuando la publicación más reciente no está en la instantánea o cuando no se puede leer la API de GitHub.
 
 ## Revisar la confianza del actualizador {#review-updater-trust}
 
