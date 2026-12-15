@@ -1,4 +1,4 @@
-"""Validate the pilot's Linux test inventory against the baseline on 36be5e5."""
+"""Validate the pilot's Linux test inventory against the baseline on e441fe3e4."""
 
 import hashlib
 import os
@@ -6,11 +6,12 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# Name inventory of the successful Linux workspace job 151127140023.
-BASELINE_NAMES_SHA256 = "bae0eed162cb385b1b6262b6e0d95f1769f84ba4d7f3d5f6a3efe69ea42d96f0"
+# Name inventory of the successful Linux workspace job 152751175983.
+BASELINE_NAMES_SHA256 = "d4b1e25779b59f4449e495dd41cdaa6a37d8c2106230bc92028b2fd0e1a21ab8"
 
-# The separate ignored list was recorded from the same 81 local Forge binaries.
-BASELINE_IGNORED_SHA256 = "7f11c809d33a22bd1b3140fad68532dd946031823071a06efaa3122a84ab0a72"
+# The 17 ignored tests from the original 81 binaries plus the native broker
+# smoke from #241. The two desktop jobs run that smoke separately.
+BASELINE_IGNORED_SHA256 = "c0266f694794a691edacbe9821bfe27c93e189188840b1abc1f39e887483e55a"
 
 report = Path(sys.argv[1])
 if not report.is_file():
@@ -49,5 +50,5 @@ if path := os.environ.get("GITHUB_STEP_SUMMARY"):
     with open(path, "a", encoding="utf-8") as output:
         print(summary, file=output)
 
-if not same_inventory or (executed, skipped, failed, len(cases) - len(ids)) != (2590, 17, 0, 0):
+if not same_inventory or (executed, skipped, failed, len(cases) - len(ids)) != (2594, 18, 0, 0):
     sys.exit("The pilot must match the pinned Linux baseline and pass every selected test.")
