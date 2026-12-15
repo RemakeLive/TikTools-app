@@ -148,8 +148,9 @@ jobs:
           path: .cache/utilitycss
           key: utilitycss-bin-forge-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/tiktools-utilitycss/**', '.github/actions/forge/action.yml', 'scripts/lib/forge-compiler.mjs') }}
 
-      - name: Install pinned Rust on a CSS compiler cache miss
-        if: steps.utility-css.outputs.cache-hit != 'true'
+      # The standalone provider export test invokes cargo metadata even
+      # when the CSS executable was restored. Keep rustup out of that test.
+      - name: Install pinned Rust for provider metadata and CSS builds
         run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
 
       - uses: ./.github/actions/forge
