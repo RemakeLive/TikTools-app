@@ -73,7 +73,18 @@ pub fn register(router: &mut ControlRouter) {
         "List available LIVE providers",
         false,
         |core: Arc<AppCore>, _: Empty| async move {
-            core.list_live_providers().map_err(ApiError::internal)
+            // Verifying a rollback target can hash a large executable. Hold
+            // the permit in the worker even if the request is cancelled.
+            static INVENTORIES: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+            let permit = INVENTORIES
+                .try_acquire()
+                .map_err(|_| ApiError::new("unavailable", "provider inventory is busy"))?;
+            super::blocking_task("provider inventory", move || {
+                let _permit = permit;
+                core.list_live_providers()
+            })
+            .await?
+            .map_err(ApiError::internal)
         },
     );
     router.register_typed::<Empty, serde_json::Value, _, _>(
