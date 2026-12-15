@@ -160,7 +160,7 @@ function connect(id: string): void {
               v-if="manager.canDisconnect.value && !session.ended"
               size="sm"
               :disabled="pending.has(id)"
-              @click="run(id, () => manager.disconnect(id, session.stream))"
+              @click="run(id, () => manager.disconnect(id, session.stream, session.sessionId))"
             >
               {{ t('providers.disconnect') }}
             </BaseButton>

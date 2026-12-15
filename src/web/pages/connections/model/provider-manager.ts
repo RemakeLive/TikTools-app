@@ -58,8 +58,15 @@ function useProviderSessions(available: Readonly<Ref<boolean>>) {
     const current = sessions.value.get(key);
     if ((session.ended || session.state === 'disconnected') && current && current.sessionId !== session.sessionId) return;
     changedDuringRefresh?.set(key, session);
+    applyAccepted(session);
+  }
+
+  // Buffered updates already passed the stale-session guard when received.
+  // The fetched baseline may describe an older session for the same stream.
+  function applyAccepted(session: ProviderSession): void {
+    const key = sessionKey(session);
     if (active(session)) sessions.value.set(key, session);
-    else if (current?.sessionId === session.sessionId) sessions.value.delete(key);
+    else sessions.value.delete(key);
   }
 
   async function refreshSessions(): Promise<void> {
@@ -71,7 +78,7 @@ function useProviderSessions(available: Readonly<Ref<boolean>>) {
       if (changedDuringRefresh !== changes) return;
       sessions.value = new Map(baseline.filter(active).map((session) => [sessionKey(session), session]));
       changedDuringRefresh = undefined;
-      for (const session of changes.values()) accept(session);
+      for (const session of changes.values()) applyAccepted(session);
       sessionError.value = '';
     } catch (error) {
       if (changedDuringRefresh === changes) {
@@ -173,8 +180,8 @@ export function useProviderManager() {
     await client.call(CONNECT, { providerId: id, channel, stream });
   }
 
-  async function disconnect(id: string, stream: string): Promise<void> {
-    await client.call(DISCONNECT, { providerId: id, stream });
+  async function disconnect(id: string, stream: string, sessionId: string): Promise<void> {
+    await client.call(DISCONNECT, { providerId: id, stream, expectedSessionId: sessionId });
     await refreshSessions();
   }
 

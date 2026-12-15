@@ -62,6 +62,9 @@ pub struct ProviderConnectParams {
 pub struct ProviderDisconnectParams {
     pub provider_id: String,
     pub stream: String,
+    /// Optional for legacy callers. UI stops bind to the displayed session.
+    #[serde(default)]
+    pub expected_session_id: Option<String>,
 }
 
 pub fn register(router: &mut ControlRouter) {
@@ -98,8 +101,12 @@ pub fn register(router: &mut ControlRouter) {
         "Stop an independent provider stream",
         true,
         |core: Arc<AppCore>, params: ProviderDisconnectParams| async move {
-            core.disconnect_live_provider(&params.provider_id, &params.stream)
-                .map_err(ApiError::invalid_params)?;
+            core.disconnect_live_provider_checked(
+                &params.provider_id,
+                &params.stream,
+                params.expected_session_id.as_deref(),
+            )
+            .map_err(ApiError::from)?;
             Ok::<_, ApiError>(serde_json::json!({"stopping": true}))
         },
     );

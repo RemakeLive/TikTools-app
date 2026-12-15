@@ -358,10 +358,29 @@ impl AppCore {
         }
     }
     pub fn disconnect_live_provider(&self, id: &str, stream: &str) -> Result<(), String> {
-        let sessions = recover_mutex(&self.live_platforms.sidecars, "provider processes");
-        let (_, token) = sessions
+        self.disconnect_live_provider_checked(id, stream, None)
+            .map_err(|error| error.message)
+    }
+
+    /// Conditionally cancel the current process while holding the process
+    /// registry lock, so a delayed stop cannot retire its successor.
+    pub fn disconnect_live_provider_checked(
+        &self,
+        id: &str,
+        stream: &str,
+        expected_session_id: Option<&str>,
+    ) -> Result<(), OperationError> {
+        let processes = recover_mutex(&self.live_platforms.sidecars, "provider processes");
+        let (_, token) = processes
             .get(&(id.to_owned(), stream.to_owned()))
-            .ok_or("provider stream not found")?;
+            .ok_or_else(|| OperationError::not_found("provider stream not found"))?;
+        if let Some(expected) = expected_session_id {
+            let sessions = recover_mutex(&self.live_platforms.sessions, "live platform sessions");
+            let current = sessions.get(&(format!("provider:{id}"), stream.to_owned()));
+            if !current.is_some_and(|session| !session.ended && session.session_id == expected) {
+                return Err(OperationError::conflict("provider session has changed"));
+            }
+        }
         token.cancel();
         Ok(())
     }

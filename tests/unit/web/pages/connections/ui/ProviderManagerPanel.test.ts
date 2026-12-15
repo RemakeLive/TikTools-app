@@ -74,6 +74,7 @@ describe('ProviderManagerPanel', () => {
     expect(calls.find((call) => call.method === RPC.liveProviderDisconnect)?.params).toEqual({
       providerId: provider,
       stream: session.stream,
+      expectedSessionId: session.sessionId,
     });
     expect(wrapper.text()).not.toContain(session.channel.handle);
   });
@@ -110,6 +111,20 @@ describe('ProviderManagerPanel', () => {
     baseline.resolve([]);
     await flushPromises();
     expect(wrapper.text()).toContain(session.channel.handle);
+    expect(wrapper.text()).toContain(t('providers.session.connected'));
+    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(true);
+  });
+
+  it('applies an accepted replacement disconnect over an older in-flight snapshot', async () => {
+    const baseline = Promise.withResolvers<unknown[]>();
+    const { wrapper, emitTopic } = await mountPanel([installed], baseline.promise);
+    const replacement = { ...session, sessionId: 'replacement' };
+    emitTopic(TOPIC.livePlatformSession, { session: replacement });
+    emitTopic(TOPIC.livePlatformSession, { session: { ...replacement, state: 'disconnected', ended: true } });
+    baseline.resolve([session]);
+    await flushPromises();
+    expect(wrapper.text()).not.toContain(session.channel.handle);
+    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(false);
   });
 
   it('does not restore a disconnected stream from an in-flight snapshot', async () => {

@@ -256,3 +256,65 @@ async fn session_error_updates_and_terminal_errors_have_distinct_lifecycle() {
     drop(core);
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[tokio::test]
+async fn delayed_stop_cannot_cancel_the_replacement_session() {
+    use tokio_util::sync::CancellationToken;
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    let owner = "provider:acme.test";
+    let provider = "acme.test";
+    let stream = "main";
+    let start: tiktools_live::LiveIngestBatch =
+        serde_json::from_value(batch(json!([session_start()]))).unwrap();
+    assert_eq!(
+        core.ingest_validated_platform_batch(owner, start.clone())
+            .await
+            .unwrap()
+            .accepted,
+        1
+    );
+    let previous = core.live_platform_sessions()[0].session_id.clone();
+    let end = tiktools_live::LiveIngestBatch::new(vec![
+        tiktools_live::PlatformIngestMessage::SessionEnd {
+            stream: stream.into(),
+            error: None,
+        },
+    ]);
+    assert_eq!(
+        core.ingest_validated_platform_batch(owner, end)
+            .await
+            .unwrap()
+            .accepted,
+        1
+    );
+    assert_eq!(
+        core.ingest_validated_platform_batch(owner, start)
+            .await
+            .unwrap()
+            .accepted,
+        1
+    );
+    let current = core.live_platform_sessions()[0].session_id.clone();
+    assert_ne!(current, previous);
+    let token = CancellationToken::new();
+    recover_mutex(&core.live_platforms.sidecars, "provider processes")
+        .insert((provider.into(), stream.into()), (1, token.clone()));
+    let stale = core
+        .disconnect_live_provider_checked(provider, stream, Some(&previous))
+        .unwrap_err();
+    assert_eq!(stale.code, "conflict");
+    assert!(!token.is_cancelled());
+    core.disconnect_live_provider_checked(provider, stream, Some(&current))
+        .unwrap();
+    assert!(token.is_cancelled());
+    let legacy = CancellationToken::new();
+    recover_mutex(&core.live_platforms.sidecars, "provider processes")
+        .insert((provider.into(), stream.into()), (2, legacy.clone()));
+    core.disconnect_live_provider_checked(provider, stream, None)
+        .unwrap();
+    assert!(legacy.is_cancelled());
+    recover_mutex(&core.live_platforms.sidecars, "provider processes").clear();
+    core.shutdown().await;
+    drop(core);
+    let _ = std::fs::remove_dir_all(root);
+}
