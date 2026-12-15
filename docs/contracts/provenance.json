@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "3d098039cc6740c8ab394b2c5183bda6a2cb1c40",
+  "sourceCommit": "e441fe3e40e4dabe0c3241bb4fe11f28eec96d89",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "af887720e322e7e26e01ff4aa94ce823162618bbaa05330bfd6b225d61a82bbc",
   "cliHelpSha256": "6b16a03efbe0ccd5ceccdb7225446c1574a5d8ff024a0b8d936757d44b3a0bfa",
@@ -767,7 +767,7 @@
     "crates/tiktools-core/src/plugin_runtime/polling.rs": "0b82838f33ee6930b732624fbcf1ba829b5bb96a6236ba8e0a7b38cb73e6567f",
     "crates/tiktools-core/src/plugin_runtime/pushed.rs": "b2d486a36c4ee30741b821bdfbfb414e03bc27d0d143fed83283b755f2b02185",
     "crates/tiktools-core/src/plugin_runtime/tests.rs": "38092dd1c973bda3ff830ff67d1a10e060804372031b7842b462fede0d97b46c",
-    "crates/tiktools-core/src/plugin_ui_resources.rs": "9a824a0a04de208eaa428a53d9d707c7a621fcae0e7676c22e4223ec39ef4bfd",
+    "crates/tiktools-core/src/plugin_ui_resources.rs": "5428216a9bb07b65c44a6f24daa774f9ad6a4ab0ed12fb8b1e8f783561e7f741",
     "crates/tiktools-core/src/private_file.rs": "8a258d620c12e7e5bb9f802ce94ada55299116fd0914a97823e75127dfe79286",
     "crates/tiktools-core/src/runtime_state/automation.rs": "28ae2abd110600ec8c4625db0535a3a1e523e131ff6340eb6a436c71f56c1e91",
     "crates/tiktools-core/src/runtime_state/mod.rs": "b295ad03ee9146f1fee028581c5936c60ec80f39f31ef2038afc0c05d52138b1",
