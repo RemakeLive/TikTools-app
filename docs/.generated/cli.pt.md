@@ -72,8 +72,8 @@
 | `tiktools provider info <id>` | consultar os detalhes de um provedor |
 | `tiktools provider link <directory>` | vincular um provedor local **destrutivo** |
 | `tiktools provider unlink <id>` | remover um vínculo local **destrutivo** |
-| `tiktools provider install <directory> <key-id>` | instalar ou substituir um provedor a partir de um pacote assinado **destrutivo** |
-| `tiktools provider update <directory> <key-id>` | atualizar um provedor incluído ou instalado com um pacote assinado **destrutivo** |
+| `tiktools provider install <directory> <key-id> [--first-rollback <sha256&#124;none>]` | instalar ou substituir um provedor a partir de um pacote assinado **destrutivo** |
+| `tiktools provider update <directory> <key-id> [--first-rollback <sha256&#124;none>]` | atualizar um provedor incluído ou instalado com um pacote assinado **destrutivo** |
 | `tiktools provider enable <id>` | ativar um provedor **destrutivo** |
 | `tiktools provider disable <id>` | desativar um provedor **destrutivo** |
 | `tiktools provider rollback <id>` | restaurar a versão instalada anterior ou a cópia incluída **destrutivo** |

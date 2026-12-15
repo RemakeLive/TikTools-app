@@ -31,11 +31,20 @@ application data directory. Obtain it independently from the package publisher
 and verify it before adding it to the profile.
 
 ```bash
-tiktools provider install ./provider-package publisher
+tiktools provider install ./provider-package publisher --first-rollback none
 tiktools provider list
 tiktools provider update ./provider-update publisher
 tiktools provider rollback org.example.live
 ```
+
+On the first installation in a shared profile, the offline CLI cannot tell
+which bundled version another host has run. Run the command without
+`--first-rollback` to see the CLI's candidate version and SHA-256 release ID.
+Check the version and repeat with `--first-rollback <sha256>` to pin that
+exact artifact. If there is no distinct fallback, explicitly choose
+`--first-rollback none` as in the example. The command checks the choice
+under the registry lock before changing any release. Omit this option on
+subsequent updates, which preserve the installed release.
 
 `install` accepts a new package or replaces one with the same provider ID.
 `update` requires a bundled or previously installed provider. When replacing a
@@ -50,6 +59,10 @@ remain after deselection, use `remove` again to finish cleanup.
 The separate `selection` field records the installed or bundled choice beneath
 any development link. Inspecting or rolling back that choice leaves the
 development link active.
+
+An older profile may lack a pinned copy of the outgoing bundle. If the CLI
+cannot preserve that copy, `rollbackWarning` reports that the verified
+rollback succeeded but reversing it will require reinstalling the package.
 
 A rollback can take effect before the filesystem confirms durability. If the
 command reports a durability warning, check `selection` in

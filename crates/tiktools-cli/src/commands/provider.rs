@@ -37,13 +37,13 @@ pub(crate) const SPEC: DomainSpec = DomainSpec {
         VerbSpec::new("unlink", "provider unlink <id>", "remove a local override").destructive(),
         VerbSpec::new(
             "install",
-            "provider install <directory> <key-id>",
+            "provider install <directory> <key-id> [--first-rollback <sha256|none>]",
             "install or replace a provider from a signed package directory",
         )
         .destructive(),
         VerbSpec::new(
             "update",
-            "provider update <directory> <key-id>",
+            "provider update <directory> <key-id> [--first-rollback <sha256|none>]",
             "replace an existing bundled or installed provider with a signed package",
         )
         .destructive(),
@@ -75,8 +75,8 @@ pub(crate) enum Command {
     Info(String),
     Link(PathBuf),
     Unlink(String),
-    Install(PathBuf, String),
-    Update(PathBuf, String),
+    Install(PathBuf, String, Option<String>),
+    Update(PathBuf, String, Option<String>),
     Enable(String),
     Disable(String),
     Rollback(String),
@@ -106,9 +106,20 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
             "remove" => Ok(Command::Remove(value.clone())),
             _ => Err(format!("unknown provider command: {verb}")),
         },
+        [verb, path, key, flag, digest]
+            if !path.is_empty() && valid_key_id(key) && flag == "--first-rollback"
+                && (digest == "none" || (digest.len() == 64 && digest.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()))) =>
+        {
+            let confirmation = Some(digest.clone());
+            match verb.as_str() {
+                "install" => Ok(Command::Install(path.into(), key.clone(), confirmation)),
+                "update" => Ok(Command::Update(path.into(), key.clone(), confirmation)),
+                _ => Err(format!("unknown provider command: {verb}")),
+            }
+        }
         [verb, path, key] if !path.is_empty() && valid_key_id(key) => match verb.as_str() {
-            "install" => Ok(Command::Install(path.into(), key.clone())),
-            "update" => Ok(Command::Update(path.into(), key.clone())),
+            "install" => Ok(Command::Install(path.into(), key.clone(), None)),
+            "update" => Ok(Command::Update(path.into(), key.clone(), None)),
             _ => Err(format!("unknown provider command: {verb}")),
         },
         _ => Err("usage: provider <list|info|sessions|connect|disconnect|link|unlink|install|update|enable|disable|rollback|remove> ...".into()),
@@ -209,10 +220,12 @@ pub(crate) fn execute(command: Command) -> Result<Value, String> {
             registry.remove(&id).map_err(|e| e.to_string())?;
             Ok(json!({"id": id, "removed": true}))
         }
-        Command::Install(dir, key_id) => {
+        Command::Install(dir, key_id, confirmation) => {
+            let registry = registry.offline_install(confirmation);
             apply_signed_package(&registry, &state, &dir, &key_id, false)
         }
-        Command::Update(dir, key_id) => {
+        Command::Update(dir, key_id, confirmation) => {
+            let registry = registry.offline_install(confirmation);
             apply_signed_package(&registry, &state, &dir, &key_id, true)
         }
         Command::Sessions | Command::Connect { .. } | Command::Disconnect { .. } => {
@@ -271,9 +284,21 @@ mod tests {
         assert!(parse(&["enable".into()]).is_err());
         assert_eq!(
             parse(&["update".into(), "package".into(), "official".into()]).unwrap(),
-            Command::Update("package".into(), "official".into())
+            Command::Update("package".into(), "official".into(), None)
         );
         assert!(parse(&["install".into(), "package".into(), "CON".into()]).is_err());
+    }
+
+    #[test]
+    fn first_rollback_accepts_only_an_exact_digest_or_none() {
+        let args =
+            |value: &str| ["install", "pkg", "key", "--first-rollback", value].map(str::to_owned);
+        assert_eq!(
+            parse(&args("none")).unwrap(),
+            Command::Install("pkg".into(), "key".into(), Some("none".into()))
+        );
+        assert!(parse(&args(&"e".repeat(64))).is_ok());
+        assert!(parse(&args("auto")).is_err());
     }
 
     #[test]
@@ -297,6 +322,7 @@ mod tests {
             rollback_available: true,
             error: None,
             durability_warning: Some("selection changed, but durability is unconfirmed".to_owned()),
+            rollback_warning: None,
             selection: Some(tiktools_provider_registry::ProviderSelection {
                 source: tiktools_provider_registry::ProviderSource::Bundled,
                 release_digest: Some("a".repeat(64)),

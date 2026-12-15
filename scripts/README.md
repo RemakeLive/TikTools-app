@@ -169,7 +169,7 @@ node scripts/sign-provider-package.mjs public-key "$TIKTOOLS_HOME/local.pem" "$k
 cargo build --locked -p tiktools-provider-mock
 node scripts/sign-provider-package.mjs sign providers/mock/provider.json \
   target/debug/tiktools-provider-mock "$TIKTOOLS_HOME/local.pem" "$TIKTOOLS_HOME/mock-package"
-bun run tiktools provider install "$TIKTOOLS_HOME/mock-package" local
+bun run tiktools provider install "$TIKTOOLS_HOME/mock-package" local --first-rollback none
 ```
 
 For TikTok, use `providers/tiktok/provider.json` and the executable built with

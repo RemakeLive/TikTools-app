@@ -583,3 +583,111 @@ fn launch_lock_wait_honors_cancellation_and_deadline() {
     );
     assert!(matches!(result, Err(RegistryError::LaunchTimedOut)));
 }
+
+#[test]
+fn inspect_uses_the_verified_artifact_as_the_effective_selection_without_a_link() {
+    let temp = tempfile::tempdir().unwrap();
+    let registry = ProviderRegistry::new(temp.path().join("state"), None);
+    install(&registry, "1.0.0", BINARY).unwrap();
+    let installed = registry.resolve(ID).unwrap().executable;
+    fs::write(installed, b"wrong digest").unwrap();
+
+    let entry = registry.inspect(ID).unwrap();
+    let selection = entry.selection.unwrap();
+    assert_eq!(selection.source, ProviderSource::Installed);
+    assert!(entry.source.is_none());
+    assert!(entry.manifest.is_none() && selection.manifest.is_none());
+    assert_eq!(entry.error, selection.error);
+    assert_eq!(
+        entry.error.unwrap(),
+        RegistryError::ChecksumMismatch.to_string()
+    );
+
+    let local = temp.path().join("local");
+    fixture(&local, "9.0.0");
+    registry.link(&local).unwrap();
+    let entry = registry.inspect(ID).unwrap();
+    assert_eq!(entry.source, Some(ProviderSource::Local));
+    assert_eq!(entry.manifest.unwrap().version, "9.0.0".parse().unwrap());
+    assert!(entry.error.is_none());
+    assert_eq!(
+        entry.selection.unwrap().error.unwrap(),
+        RegistryError::ChecksumMismatch.to_string()
+    );
+}
+
+#[test]
+fn legacy_rollback_applies_verified_target_when_reverse_target_cannot_be_pinned() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("state");
+    let registry = ProviderRegistry::new(&root, None);
+    install(&registry, "2.0.0", b"previous installed release").unwrap();
+    let intended = registry.resolve(ID).unwrap().executable;
+    registry
+        .edit(|state| {
+            let selection = state.providers.get_mut(ID).unwrap();
+            selection.previous = selection.installed.take();
+            Ok(())
+        })
+        .unwrap();
+
+    let bundle = temp.path().join("bundle");
+    fixture(&bundle.join(ID), "1.0.0");
+    let registry = ProviderRegistry::new(&root, Some(bundle));
+    let entry = registry
+        .rollback_with_outgoing_pin(ID, |outgoing| {
+            assert_eq!(outgoing.source, ProviderSource::Bundled);
+            Err(io_error(
+                &outgoing.executable,
+                io::Error::other("staging unavailable"),
+            ))
+        })
+        .unwrap();
+    assert_eq!(registry.resolve(ID).unwrap().executable, intended);
+    assert_eq!(entry.selection.unwrap().source, ProviderSource::Installed);
+    assert!(!entry.rollback_available);
+    assert!(entry.durability_warning.is_none());
+    let warning = entry.rollback_warning.unwrap();
+    assert!(warning.contains("reverse target"));
+    assert!(warning.contains("staging unavailable"));
+}
+
+#[test]
+fn first_offline_install_rechecks_the_confirmed_artifact_before_replacement() {
+    let temp = tempfile::tempdir().unwrap();
+    let bundle = temp.path().join("bundle");
+    let original = fixture(&bundle.join(ID), "1.0.0");
+    let registry = ProviderRegistry::new(temp.path().join("state"), Some(bundle));
+    let confirm = |choice| registry.clone().offline_install(choice);
+    let attempt = |choice| install(&confirm(choice), "2.0.0", b"new version");
+    let Err(RegistryError::ConfirmFirstRollback { expected, .. }) = attempt(None) else {
+        panic!("expected a bundle confirmation request");
+    };
+    assert!(valid_digest(&expected));
+    assert!(!registry.releases(ID).exists());
+    fs::write(&original, b"changed bundle").unwrap();
+    assert!(matches!(
+        attempt(Some(expected.clone())),
+        Err(RegistryError::ConfirmFirstRollback { .. })
+    ));
+    assert!(!registry.releases(ID).exists());
+    fs::write(original, BINARY).unwrap();
+    assert!(attempt(Some(expected)).unwrap().rollback_available);
+    assert!(matches!(
+        attempt(Some("none".into())),
+        Err(RegistryError::AlreadyInstalled)
+    ));
+    assert!(attempt(None).unwrap().rollback_available);
+
+    let empty = ProviderRegistry::new(temp.path().join("empty"), None);
+    let missing = empty.clone().offline_install(None);
+    assert!(
+        matches!(install(&missing, "1.0.0", BINARY), Err(RegistryError::ConfirmFirstRollback { expected, .. }) if expected == "none")
+    );
+    let confirmed = empty.offline_install(Some("none".into()));
+    assert!(
+        !install(&confirmed, "1.0.0", BINARY)
+            .unwrap()
+            .rollback_available
+    );
+}

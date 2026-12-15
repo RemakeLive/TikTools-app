@@ -47,6 +47,16 @@ pub enum RegistryError {
     NotFound(String),
     #[error("provider {0} is disabled")]
     Disabled(String),
+    #[error("Confirm the CLI rollback target for {id} ({description}) with --first-rollback {expected}. The running host may ship a different build.")]
+    ConfirmFirstRollback {
+        id: String,
+        description: String,
+        expected: String,
+    },
+    #[error(
+        "an installed release already exists, inspect provider info and omit --first-rollback"
+    )]
+    AlreadyInstalled,
     #[error("provider launch was cancelled")]
     LaunchCancelled,
     #[error("provider launch timed out while resolving its selection")]
@@ -116,6 +126,9 @@ pub struct ProviderEntry {
     /// Present when an applied rollback could not sync its state directory.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub durability_warning: Option<String>,
+    /// Present when an applied rollback could not retain a reverse target.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rollback_warning: Option<String>,
     /// Durable selection beneath a development override. Included in detailed views.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selection: Option<ProviderSelection>,
@@ -137,6 +150,7 @@ pub struct ProviderSelection {
 pub struct ProviderRegistry {
     state_root: PathBuf,
     bundled_root: Option<PathBuf>,
+    first_rollback: FirstRollback,
     #[cfg(test)]
     sync_state_parent: fn(&Path) -> io::Result<()>,
 }
@@ -184,6 +198,19 @@ impl Selection {
     }
 }
 
+#[derive(Debug, Clone)]
+enum FirstRollback {
+    RegistryBundle,
+    Confirm(Option<String>),
+}
+
+struct BundleSnapshot {
+    manifest: ProviderManifest,
+    bytes: Vec<u8>,
+    binary: Vec<u8>,
+    release: String,
+}
+
 #[derive(Clone, Copy)]
 enum InstallMode {
     Install,
@@ -197,9 +224,17 @@ impl ProviderRegistry {
         Self {
             state_root: state_root.into(),
             bundled_root,
+            first_rollback: FirstRollback::RegistryBundle,
             #[cfg(test)]
             sync_state_parent: fsync_directory,
         }
+    }
+
+    /// Offline callers cannot infer which bundle a separate host used.
+    /// Require an explicit first rollback choice under the install lock.
+    pub fn offline_install(mut self, confirmation: Option<String>) -> Self {
+        self.first_rollback = FirstRollback::Confirm(confirmation);
+        self
     }
 
     /// List providers and report individual package errors on the corresponding
@@ -439,12 +474,33 @@ impl ProviderRegistry {
             {
                 return Err(RegistryError::NotFound(id.clone()));
             }
+            let snapshot = bundle.map(Self::snapshot_bundle).transpose()?;
+            if let FirstRollback::Confirm(confirmation) = &self.first_rollback {
+                if selection.installed.is_some() {
+                    if confirmation.is_some() {
+                        return Err(RegistryError::AlreadyInstalled);
+                    }
+                } else {
+                    let target = snapshot.as_ref().filter(|bundle| bundle.release != release);
+                    let expected = target.map_or("none", |bundle| bundle.release.as_str());
+                    if confirmation.as_deref() != Some(expected) {
+                        return Err(RegistryError::ConfirmFirstRollback {
+                            id: id.clone(),
+                            description: target.map_or_else(
+                                || "no previous release".to_owned(),
+                                |bundle| format!("bundled version {}", bundle.manifest.version),
+                            ),
+                            expected: expected.to_owned(),
+                        });
+                    }
+                }
+            }
             self.stage_release(&manifest, &release, manifest_json, binary)?;
             if selection.installed.as_deref() != Some(&release) {
                 let prior = match selection.installed.take() {
                     Some(digest) => Some((digest, selection.installed_bundled)),
-                    None => bundle
-                        .map(|provider| self.pin_bundle(provider))
+                    None => snapshot
+                        .map(|bundle| self.stage_bundle(bundle))
                         .transpose()?
                         .filter(|digest| digest != &release)
                         .map(|digest| (digest, true)),
@@ -463,6 +519,14 @@ impl ProviderRegistry {
     /// Roll back to the previous verified release. Bundled targets are backed
     /// by a pinned shared copy, independent of either executable's bundle root.
     pub fn rollback(&self, id: &str) -> Result<ProviderEntry, RegistryError> {
+        self.rollback_with_outgoing_pin(id, |bundle| self.pin_bundle(bundle))
+    }
+
+    fn rollback_with_outgoing_pin(
+        &self,
+        id: &str,
+        pin_outgoing: impl FnOnce(ResolvedProvider) -> Result<String, RegistryError>,
+    ) -> Result<ProviderEntry, RegistryError> {
         validate_id(id)?;
         let (mut entry, warning) = self.edit_preserving_commit(|state| {
             let selection = state
@@ -475,12 +539,20 @@ impl ProviderRegistry {
                 // before exposing it as a shared selection.
                 selection.previous = Some(self.pin_bundle(target)?);
             }
+            let mut rollback_warning = None;
             if selection.installed.is_none() {
-                // Older state can also be sitting at an implicit fallback.
-                // Give a valid fallback a shared identity before swapping it out.
-                if let Ok(bundle) = self.read_bundle(id, true) {
-                    selection.installed = Some(self.pin_bundle(bundle)?);
-                    selection.installed_bundled = true;
+                // A legacy profile may be sitting at an implicit fallback.
+                // Preserve it as a reverse target when it can be pinned.
+                match self.read_bundle(id, true).and_then(pin_outgoing) {
+                    Ok(digest) => {
+                        selection.installed = Some(digest);
+                        selection.installed_bundled = true;
+                    }
+                    Err(error) => {
+                        rollback_warning = Some(format!(
+                            "Rollback applied without preserving the reverse target ({error})"
+                        ));
+                    }
                 }
             }
             std::mem::swap(&mut selection.installed, &mut selection.previous);
@@ -488,7 +560,9 @@ impl ProviderRegistry {
                 &mut selection.installed_bundled,
                 &mut selection.previous_bundled,
             );
-            Ok(self.describe_selection(state, id))
+            let mut entry = self.describe_selection(state, id);
+            entry.rollback_warning = rollback_warning;
+            Ok(entry)
         })?;
         entry.durability_warning = warning.map(|warning| warning.to_string());
         Ok(entry)
@@ -509,6 +583,10 @@ impl ProviderRegistry {
     }
 
     fn pin_bundle(&self, provider: ResolvedProvider) -> Result<String, RegistryError> {
+        self.stage_bundle(Self::snapshot_bundle(provider)?)
+    }
+
+    fn snapshot_bundle(provider: ResolvedProvider) -> Result<BundleSnapshot, RegistryError> {
         let mut manifest = provider.manifest;
         let binary = read_bounded(&provider.executable, MAX_EXECUTABLE_BYTES)?;
         let hash = digest(&binary);
@@ -523,8 +601,22 @@ impl ProviderRegistry {
         manifest.sha256 = Some(hash);
         let bytes = serde_json::to_vec(&manifest)?;
         let release = digest(&bytes);
-        self.stage_release(&manifest, &release, &bytes, &binary)?;
-        Ok(release)
+        Ok(BundleSnapshot {
+            manifest,
+            bytes,
+            binary,
+            release,
+        })
+    }
+
+    fn stage_bundle(&self, bundle: BundleSnapshot) -> Result<String, RegistryError> {
+        self.stage_release(
+            &bundle.manifest,
+            &bundle.release,
+            &bundle.bytes,
+            &bundle.binary,
+        )?;
+        Ok(bundle.release)
     }
 
     /// Deselect the provider and remove its installed files. A bundled copy
@@ -696,6 +788,7 @@ impl ProviderRegistry {
                 .is_some_and(|selection| self.read_rollback_target(id, selection).is_ok()),
             error: None,
             durability_warning: None,
+            rollback_warning: None,
             selection: None,
         };
         match self.resolve_selected(state, id, false) {
@@ -731,6 +824,11 @@ impl ProviderRegistry {
             Ok(provider) => (Some(provider.manifest), None),
             Err(error) => (None, Some(error.to_string())),
         };
+        if !selection.is_some_and(|selection| selection.linked.is_some()) {
+            entry.source = manifest.as_ref().map(|_| source);
+            entry.manifest = manifest.clone();
+            entry.error = error.clone();
+        }
         entry.selection = Some(ProviderSelection {
             source,
             release_digest: release.map(str::to_owned),
