@@ -32,6 +32,11 @@ fn fixture(root: &Path, version: &str) -> PathBuf {
     .unwrap();
     let executable = root.join(manifest.executable_filename());
     fs::write(&executable, BINARY).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).unwrap();
+    }
     executable.canonicalize().unwrap()
 }
 
@@ -220,11 +225,8 @@ fn package_executable_cannot_be_a_symlink_outside_the_package() {
 fn registry_edits_serialize_across_instances() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("state");
-    let barrier = Arc::new(Barrier::new(9));
-    std::thread::scope(|scope| {
-        for index in 0..8 {
-            let barrier = Arc::clone(&barrier);
-            let root = root.clone();
+    let fixtures: Vec<_> = (0..8)
+        .map(|index| {
             let path = temp.path().join(index.to_string());
             let executable = fixture(&path, "1.0.0");
             let mut manifest = manifest("1.0.0", None);
@@ -234,14 +236,19 @@ fn registry_edits_serialize_across_instances() {
                 serde_json::to_vec(&manifest).unwrap(),
             )
             .unwrap();
+            (path, executable, manifest.id)
+        })
+        .collect();
+    let barrier = Arc::new(Barrier::new(fixtures.len() + 1));
+    std::thread::scope(|scope| {
+        for (path, executable, id) in fixtures {
+            let barrier = Arc::clone(&barrier);
+            let root = root.clone();
             scope.spawn(move || {
                 let registry = ProviderRegistry::new(root, None);
                 barrier.wait();
                 registry.link(&path).unwrap();
-                assert_eq!(
-                    registry.resolve(&manifest.id).unwrap().executable,
-                    executable
-                );
+                assert_eq!(registry.resolve(&id).unwrap().executable, executable);
             });
         }
         barrier.wait();
@@ -268,4 +275,159 @@ fn update_requires_an_installed_or_bundled_provider() {
             .unwrap()
             .rollback_available
     );
+}
+
+#[test]
+fn launch_guard_holds_selection_against_edits_and_rejects_disabled_providers() {
+    let temp = tempfile::tempdir().unwrap();
+    let registry = ProviderRegistry::new(temp.path(), None);
+    install(&registry, "1.0.0", BINARY).unwrap();
+    let lock_path = temp.path().join("registry.lock");
+    let selected = registry
+        .with_resolved(ID, |provider| {
+            let competing_edit = OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(&lock_path)
+                .unwrap();
+            assert!(matches!(
+                competing_edit.try_lock(),
+                Err(fs::TryLockError::WouldBlock)
+            ));
+            assert_eq!(fs::read(&provider.executable).unwrap(), BINARY);
+            provider.executable
+        })
+        .unwrap();
+
+    registry.set_enabled(ID, false).unwrap();
+    assert!(matches!(
+        registry.with_resolved::<()>(ID, |_| panic!("disabled provider must not launch")),
+        Err(RegistryError::Disabled(_))
+    ));
+    registry.remove(ID).unwrap();
+    assert!(!selected.exists());
+}
+
+#[test]
+fn remove_can_finish_cleanup_after_deselecting_the_provider() {
+    let temp = tempfile::tempdir().unwrap();
+    let registry = ProviderRegistry::new(temp.path(), None);
+    install(&registry, "1.0.0", BINARY).unwrap();
+    let executable = registry.resolve(ID).unwrap().executable;
+
+    let failed = registry.remove_with(ID, |_| {
+        Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "executable still in use",
+        ))
+    });
+    assert!(matches!(
+        failed,
+        Err(RegistryError::CleanupIncomplete { .. })
+    ));
+    assert!(matches!(
+        registry.resolve(ID),
+        Err(RegistryError::NotFound(_))
+    ));
+    assert!(executable.is_file());
+
+    registry.remove(ID).unwrap();
+    assert!(!executable.exists());
+    assert!(!registry.releases(ID).exists());
+}
+
+#[test]
+fn rollback_preserves_visible_selection_when_last_sync_fails() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut registry = ProviderRegistry::new(temp.path(), None);
+    install(&registry, "1.0.0", BINARY).unwrap();
+    let first = registry.resolve(ID).unwrap().executable;
+    install(&registry, "2.0.0", b"new provider").unwrap();
+    let second = registry.resolve(ID).unwrap().executable;
+
+    registry.sync_state_parent = |_| Err(io::Error::other("directory sync failed"));
+    let rolled_back = registry.rollback(ID).unwrap();
+    assert!(rolled_back.durability_warning.is_some());
+    assert_eq!(
+        rolled_back.manifest.unwrap().version,
+        "1.0.0".parse().unwrap()
+    );
+    assert_eq!(registry.resolve(ID).unwrap().executable, first);
+    assert!(second.exists());
+}
+
+#[test]
+fn reinstall_repairs_the_same_digest_without_losing_link_or_rollback() {
+    let temp = tempfile::tempdir().unwrap();
+    let registry = ProviderRegistry::new(temp.path().join("state"), None);
+    install(&registry, "1.0.0", BINARY).unwrap();
+    let previous = registry.resolve(ID).unwrap().executable;
+    install(&registry, "2.0.0", b"new provider").unwrap();
+    let current = registry.resolve(ID).unwrap().executable;
+    fs::write(&current, b"corrupted").unwrap();
+
+    let local = temp.path().join("local");
+    let linked = fixture(&local, "9.0.0");
+    registry.link(&local).unwrap();
+    let repaired = install(&registry, "2.0.0", b"new provider").unwrap();
+    assert!(repaired.rollback_available);
+    assert_eq!(registry.resolve(ID).unwrap().executable, linked);
+
+    registry.unlink(ID).unwrap();
+    assert_eq!(registry.resolve(ID).unwrap().executable, current);
+    assert_eq!(fs::read(&current).unwrap(), b"new provider");
+    registry.rollback(ID).unwrap();
+    assert_eq!(registry.resolve(ID).unwrap().executable, previous);
+}
+
+#[test]
+fn invalid_bundled_provider_is_neither_an_update_base_nor_a_rollback_target() {
+    let temp = tempfile::tempdir().unwrap();
+    let bundle = temp.path().join("bundle");
+    fixture(&bundle.join(ID), "1.0.0");
+    fs::write(bundle.join(ID).join(MANIFEST_NAME), b"invalid").unwrap();
+    let registry = ProviderRegistry::new(temp.path().join("state"), Some(bundle));
+
+    let manifest = serde_json::to_vec(&manifest("2.0.0", Some(BINARY))).unwrap();
+    let key = key_pair();
+    let signature = key.sign(&manifest);
+    let public_key = key.public_key().as_ref().try_into().unwrap();
+    assert!(matches!(
+        registry.update(&manifest, BINARY, signature.as_ref(), public_key),
+        Err(RegistryError::NotFound(_))
+    ));
+    assert!(
+        !install(&registry, "2.0.0", BINARY)
+            .unwrap()
+            .rollback_available
+    );
+    assert!(matches!(
+        registry.rollback(ID),
+        Err(RegistryError::NoRollback(_))
+    ));
+}
+
+#[cfg(unix)]
+#[test]
+fn rollback_rejects_an_executable_that_lost_its_mode_bits() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let temp = tempfile::tempdir().unwrap();
+    let bundle = temp.path().join("bundle");
+    let bundled_executable = fixture(&bundle.join(ID), "1.0.0");
+    let registry = ProviderRegistry::new(temp.path().join("state"), Some(bundle));
+    assert!(
+        install(&registry, "2.0.0", BINARY)
+            .unwrap()
+            .rollback_available
+    );
+    let selected = registry.resolve(ID).unwrap().executable;
+
+    fs::set_permissions(bundled_executable, fs::Permissions::from_mode(0o600)).unwrap();
+    assert!(!registry.list().unwrap()[0].rollback_available);
+    assert!(matches!(
+        registry.rollback(ID),
+        Err(RegistryError::NotExecutable(_))
+    ));
+    assert_eq!(registry.resolve(ID).unwrap().executable, selected);
 }

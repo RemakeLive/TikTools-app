@@ -10,9 +10,9 @@ The registry selects a provider in this order.
 2. The signed package installed in the application profile.
 3. The copy shipped with TikTools, when available.
 
-`tiktools provider unlink <id>` removes the local override. `disable` stops
-launches from any source until `enable` is called. Running streams can be
-stopped with `tiktools provider disconnect <id> <stream>`.
+`tiktools provider unlink <id>` removes the local override. After `disable`
+returns, new processes stay disabled until `enable` is called. Stop a running
+stream with `tiktools provider disconnect <id> <stream>`.
 
 ## Installing a signed provider
 
@@ -40,7 +40,12 @@ tiktools provider rollback org.example.live
 `update` requires a bundled or previously installed provider. A successful update
 preserves the prior installed release or the bundled copy for rollback.
 `remove` clears the development override and installed releases for an ID.
-A bundled copy remains available according to its enabled state.
+A bundled copy remains available according to its enabled state. If files
+remain after deselection, use `remove` again to finish cleanup.
+
+A rollback can take effect before the filesystem confirms durability. If the
+command returns a durability warning, inspect the selected release with
+`tiktools provider info <id>` before requesting another rollback.
 
 Use the [offline sample](../../providers/mock/) to test the development
 workflow with a provider that requires no credentials.

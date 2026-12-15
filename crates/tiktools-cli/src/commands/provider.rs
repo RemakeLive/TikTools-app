@@ -6,7 +6,9 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
 };
-use tiktools_provider_registry::{ProviderManifest, ProviderRegistry, MAX_EXECUTABLE_BYTES};
+use tiktools_provider_registry::{
+    ProviderEntry, ProviderManifest, ProviderRegistry, MAX_EXECUTABLE_BYTES,
+};
 
 pub(crate) const SPEC: DomainSpec = DomainSpec {
     domain: "provider",
@@ -206,8 +208,7 @@ pub(crate) fn execute(command: Command) -> Result<Value, String> {
             Ok(json!({"id": id, "enabled": false}))
         }
         Command::Rollback(id) => {
-            serde_json::to_value(registry.rollback(&id).map_err(|e| e.to_string())?)
-                .map_err(|e| e.to_string())
+            rollback_output(registry.rollback(&id).map_err(|e| e.to_string())?)
         }
         Command::Remove(id) => {
             registry.remove(&id).map_err(|e| e.to_string())?;
@@ -223,6 +224,16 @@ pub(crate) fn execute(command: Command) -> Result<Value, String> {
             Err("provider session commands require a running host".into())
         }
     }
+}
+
+fn rollback_output(mut entry: ProviderEntry) -> Result<Value, String> {
+    if let Some(warning) = &mut entry.durability_warning {
+        warning.push_str(&format!(
+            ". Inspect the selected release with tiktools provider info {} before requesting another rollback.",
+            entry.id
+        ));
+    }
+    serde_json::to_value(entry).map_err(|error| error.to_string())
 }
 
 fn apply_signed_package(
@@ -280,5 +291,21 @@ mod tests {
         let unlink = parse(&["unlink".into(), "org.remakelive.mock".into()]).unwrap();
         assert_eq!(unlink, Command::Unlink("org.remakelive.mock".into()));
         assert!(unlink.as_rpc().is_none());
+    }
+    #[test]
+    fn rollback_output_reports_visible_selection_with_a_durability_warning() {
+        let output = rollback_output(ProviderEntry {
+            id: "org.remakelive.mock".into(),
+            enabled: true,
+            source: Some(tiktools_provider_registry::ProviderSource::Bundled),
+            manifest: None,
+            rollback_available: true,
+            error: None,
+            durability_warning: Some("selection changed, but durability is unconfirmed".to_owned()),
+        })
+        .unwrap();
+        assert_eq!(output["source"], "bundled");
+        let warning = output["durabilityWarning"].as_str().unwrap();
+        assert!(warning.contains("tiktools provider info org.remakelive.mock"));
     }
 }

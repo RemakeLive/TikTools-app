@@ -52,6 +52,21 @@ pub enum RegistryError {
     InvalidState(&'static str),
     #[error("invalid or oversized provider file {0:?}")]
     InvalidFile(PathBuf),
+    #[error("provider executable has no execute bits at {0:?}")]
+    NotExecutable(PathBuf),
+    #[error("registry change took effect, but its durability could not be confirmed at {path:?}: {source}")]
+    CommitDurabilityUnconfirmed {
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
+    #[error("provider {id} was deselected, but files remain at {path:?}: {source}. Retry provider remove to finish cleanup")]
+    CleanupIncomplete {
+        id: String,
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
     #[error("provider filesystem error at {path:?}: {source}")]
     Io {
         path: PathBuf,
@@ -89,12 +104,17 @@ pub struct ProviderEntry {
     pub rollback_available: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// Present when an applied rollback could not sync its state directory.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub durability_warning: Option<String>,
 }
 
 #[derive(Debug, Clone)]
 pub struct ProviderRegistry {
     state_root: PathBuf,
     bundled_root: Option<PathBuf>,
+    #[cfg(test)]
+    sync_state_parent: fn(&Path) -> io::Result<()>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -144,6 +164,11 @@ enum InstallMode {
     Update,
 }
 
+enum LockMode {
+    Launch,
+    Edit,
+}
+
 impl ProviderRegistry {
     /// `bundled_root` contains one directory per provider ID, each with a
     /// `provider.json` and the executable beside it.
@@ -151,6 +176,8 @@ impl ProviderRegistry {
         Self {
             state_root: state_root.into(),
             bundled_root,
+            #[cfg(test)]
+            sync_state_parent: fsync_directory,
         }
     }
 
@@ -188,8 +215,9 @@ impl ProviderRegistry {
             .collect())
     }
 
-    /// Resolve the chosen executable. An invalid override fails visibly so a
-    /// launch cannot silently switch account connections to another binary.
+    /// Inspect the chosen executable. An invalid override fails visibly.
+    /// Use `with_resolved` when launching so the selection stays protected
+    /// through the spawn itself.
     pub fn resolve(&self, id: &str) -> Result<ResolvedProvider, RegistryError> {
         validate_id(id)?;
         let state = self.read_state()?;
@@ -201,6 +229,19 @@ impl ProviderRegistry {
             return Err(RegistryError::Disabled(id.to_owned()));
         }
         self.resolve_selected(&state, id, true)
+    }
+
+    /// Resolve and use the selected executable under the registry's launch
+    /// lock. Use this for the synchronous spawn step only. The callback must
+    /// finish before waiting for handshake and must not edit the registry.
+    pub fn with_resolved<T>(
+        &self,
+        id: &str,
+        use_provider: impl FnOnce(ResolvedProvider) -> T,
+    ) -> Result<T, RegistryError> {
+        validate_id(id)?;
+        let _lock = self.lock(LockMode::Launch)?;
+        Ok(use_provider(self.resolve(id)?))
     }
 
     /// Use an explicitly trusted local provider build. Bundled and installed
@@ -311,8 +352,8 @@ impl ProviderRegistry {
         let release = digest(manifest_json);
         let id = manifest.id.clone();
         self.edit(|state| {
-            let bundled = self.bundled_path(&id).is_some_and(|path| path.is_dir());
             let selection = state.providers.entry(id.clone()).or_default();
+            let bundled = selection.installed.is_none() && self.read_bundle(&id, true).is_ok();
             if matches!(mode, InstallMode::Update) && selection.installed.is_none() && !bundled {
                 return Err(RegistryError::NotFound(id.clone()));
             }
@@ -329,7 +370,7 @@ impl ProviderRegistry {
     /// bundled provider when reverting the first installed replacement.
     pub fn rollback(&self, id: &str) -> Result<ProviderEntry, RegistryError> {
         validate_id(id)?;
-        self.edit(|state| {
+        let (mut entry, warning) = self.edit_preserving_commit(|state| {
             let selection = state
                 .providers
                 .get_mut(id)
@@ -339,60 +380,115 @@ impl ProviderRegistry {
                 std::mem::swap(&mut selection.installed, &mut selection.previous);
                 selection.previous_bundled = selection.previous.is_none();
             } else if selection.previous_bundled {
-                let root = self
-                    .bundled_path(id)
-                    .ok_or_else(|| RegistryError::NoRollback(id.to_owned()))?;
-                read_provider(&root, Some(id), ProviderSource::Bundled, None, true)?;
+                self.read_bundle(id, true)?;
                 selection.previous = selection.installed.take();
                 selection.previous_bundled = false;
             } else {
                 return Err(RegistryError::NoRollback(id.to_owned()));
             }
             Ok(self.describe(state, id))
-        })
+        })?;
+        entry.durability_warning = warning.map(|warning| warning.to_string());
+        Ok(entry)
     }
 
-    /// Remove installed releases and any local override. A bundled provider
+    /// Deselect the provider and remove its installed files. A bundled copy
     /// remains discoverable and any explicit disabled state remains in force.
+    /// An incomplete deletion can be retried after deselection.
     pub fn remove(&self, id: &str) -> Result<(), RegistryError> {
+        self.remove_with(id, |path| fs::remove_dir_all(path))
+    }
+
+    fn remove_with(
+        &self,
+        id: &str,
+        remove_files: impl FnOnce(&Path) -> io::Result<()>,
+    ) -> Result<(), RegistryError> {
         validate_id(id)?;
-        self.edit(|state| {
-            let selection = state
-                .providers
-                .get_mut(id)
-                .ok_or_else(|| RegistryError::NotFound(id.to_owned()))?;
+        let _lock = self.lock(LockMode::Edit)?;
+        let mut state = self.read_state()?;
+        let deselected = state.providers.get_mut(id).is_some_and(|selection| {
             let removed = selection.linked.take().is_some()
                 | selection.installed.take().is_some()
                 | selection.previous.take().is_some();
-            if !removed {
-                return Err(RegistryError::NotFound(id.to_owned()));
-            }
             selection.previous_bundled = false;
-            Ok(())
+            removed
+        });
+        let releases = self.releases(id);
+        let has_files = match fs::symlink_metadata(&releases) {
+            Ok(_) => true,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => false,
+            Err(source) => return Err(io_error(&releases, source)),
+        };
+        if !deselected && !has_files {
+            return Err(RegistryError::NotFound(id.to_owned()));
+        }
+        state.providers.retain(|_, selection| !selection.is_empty());
+        // Retry this sync too after an earlier unconfirmed deselection.
+        // Never remove files while a pre-commit selection could reappear.
+        self.write_state(&state)?;
+        if !has_files {
+            return Ok(());
+        }
+        let cleanup_error = remove_files(&releases).err();
+        let remaining = match fs::symlink_metadata(&releases) {
+            Ok(_) => io::Error::other("release directory still exists"),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => error,
+        };
+        Err(RegistryError::CleanupIncomplete {
+            id: id.to_owned(),
+            path: releases,
+            source: cleanup_error.unwrap_or(remaining),
         })
+    }
+
+    fn lock(&self, mode: LockMode) -> Result<File, RegistryError> {
+        create_dir_all(&self.state_root)?;
+        let path = self.state_root.join("registry.lock");
+        let lock = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(&path)
+            .map_err(|error| io_error(&path, error))?;
+        match mode {
+            LockMode::Launch => lock.lock_shared(),
+            LockMode::Edit => lock.lock(),
+        }
+        .map_err(|error| io_error(&path, error))?;
+        Ok(lock)
     }
 
     fn edit<T>(
         &self,
         edit: impl FnOnce(&mut State) -> Result<T, RegistryError>,
     ) -> Result<T, RegistryError> {
-        create_dir_all(&self.state_root)?;
-        let lock_path = self.state_root.join("registry.lock");
-        let lock = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(&lock_path)
-            .map_err(|error| io_error(&lock_path, error))?;
-        lock.lock().map_err(|error| io_error(&lock_path, error))?;
+        let (result, warning) = self.edit_preserving_commit(edit)?;
+        if let Some(warning) = warning {
+            return Err(warning);
+        }
+        Ok(result)
+    }
+
+    fn edit_preserving_commit<T>(
+        &self,
+        edit: impl FnOnce(&mut State) -> Result<T, RegistryError>,
+    ) -> Result<(T, Option<RegistryError>), RegistryError> {
+        let _lock = self.lock(LockMode::Edit)?;
         let mut state = self.read_state()?;
         let result = edit(&mut state)?;
         state.providers.retain(|_, selection| !selection.is_empty());
-        self.write_state(&state)?;
-        // Collection runs after the atomic commit. A running process can lock
-        // an executable on Windows. The next registry write retries leftovers.
-        self.prune_releases(&state);
-        Ok(result)
+        match self.write_state(&state) {
+            Ok(()) => self.prune_releases(&state),
+            Err(warning @ RegistryError::CommitDurabilityUnconfirmed { .. }) => {
+                // Keep both copies until a durable registry write confirms selection.
+                return Ok((result, Some(warning)));
+            }
+            Err(error) => return Err(error),
+        }
+        Ok((result, None))
     }
 
     fn read_state(&self) -> Result<State, RegistryError> {
@@ -443,7 +539,14 @@ impl ProviderRegistry {
             .map_err(|error| io_error(&path, error))?;
         temp.persist(&path)
             .map_err(|error| io_error(&path, error.error))?;
-        sync_directory(&self.state_root)
+        #[cfg(test)]
+        let sync_parent = self.sync_state_parent;
+        #[cfg(not(test))]
+        let sync_parent = fsync_directory;
+        sync_parent(&self.state_root).map_err(|source| RegistryError::CommitDurabilityUnconfirmed {
+            path: self.state_root.clone(),
+            source,
+        })
     }
 
     fn describe(&self, state: &State, id: &str) -> ProviderEntry {
@@ -453,8 +556,12 @@ impl ProviderRegistry {
             enabled: !selection.is_some_and(|selection| selection.disabled),
             source: None,
             manifest: None,
-            rollback_available: selection.is_some_and(Selection::can_rollback),
+            rollback_available: selection.is_some_and(|selection| {
+                selection.previous.is_some()
+                    || (selection.previous_bundled && self.read_bundle(id, true).is_ok())
+            }),
             error: None,
+            durability_warning: None,
         };
         match self.resolve_selected(state, id, false) {
             Ok(provider) => {
@@ -486,6 +593,14 @@ impl ProviderRegistry {
                 return self.read_installed(id, release, verify_executable);
             }
         }
+        self.read_bundle(id, verify_executable)
+    }
+
+    fn read_bundle(
+        &self,
+        id: &str,
+        verify_executable: bool,
+    ) -> Result<ResolvedProvider, RegistryError> {
         let path = self
             .bundled_path(id)
             .filter(|path| path.is_dir())
@@ -532,9 +647,13 @@ impl ProviderRegistry {
         let id = &manifest.id;
         let releases = self.releases(id);
         let destination = releases.join(release);
-        if destination.exists() {
-            self.read_installed(id, release, true)?;
-            return Ok(());
+        let occupied = match fs::symlink_metadata(&destination) {
+            Ok(_) => true,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => false,
+            Err(error) => return Err(io_error(&destination, error)),
+        };
+        if occupied && self.read_installed(id, release, true).is_ok() {
+            return self.sync_release_path(&releases, &destination);
         }
         create_dir_all(&releases)?;
         let staged = tempfile::tempdir_in(&releases).map_err(|error| io_error(&releases, error))?;
@@ -544,9 +663,42 @@ impl ProviderRegistry {
             binary,
             true,
         )?;
+        read_provider(
+            staged.path(),
+            Some(id),
+            ProviderSource::Installed,
+            Some(release),
+            false,
+        )?;
         sync_directory(staged.path())?;
-        fs::rename(staged.path(), &destination).map_err(|error| io_error(&destination, error))?;
-        sync_directory(&releases)
+        if occupied {
+            // The digest still identifies this release in registry state.
+            // Move the damaged copy aside under the edit lock so selection
+            // and rollback history survive repair of the same artifact.
+            let backup =
+                tempfile::tempdir_in(&releases).map_err(|error| io_error(&releases, error))?;
+            let damaged = backup.path().join("damaged");
+            fs::rename(&destination, &damaged).map_err(|error| io_error(&destination, error))?;
+            if let Err(error) = fs::rename(staged.path(), &destination) {
+                if fs::rename(&damaged, &destination).is_err() {
+                    let _recovery_path = backup.keep();
+                }
+                return Err(io_error(&destination, error));
+            }
+        } else {
+            fs::rename(staged.path(), &destination)
+                .map_err(|error| io_error(&destination, error))?;
+        }
+        self.sync_release_path(&releases, &destination)
+    }
+
+    fn sync_release_path(&self, releases: &Path, destination: &Path) -> Result<(), RegistryError> {
+        // Flush the artifact and each directory entry that selection needs.
+        // The provider's release directory and its parent can both be new.
+        sync_directory(destination)?;
+        sync_directory(releases)?;
+        sync_directory(&self.state_root.join("releases"))?;
+        sync_directory(&self.state_root)
     }
 
     fn prune_releases(&self, state: &State) {
@@ -602,6 +754,14 @@ fn read_provider(
         ));
     }
     let executable = confined_file(&root, &manifest.executable_filename(), MAX_EXECUTABLE_BYTES)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let metadata = fs::metadata(&executable).map_err(|error| io_error(&executable, error))?;
+        if metadata.permissions().mode() & 0o111 == 0 {
+            return Err(RegistryError::NotExecutable(executable));
+        }
+    }
     if verify_executable {
         if let Some(hash) = &manifest.sha256 {
             verify_file_hash(&executable, hash)?;
@@ -684,15 +844,17 @@ fn write_synced(path: &Path, bytes: &[u8], executable: bool) -> Result<(), Regis
     file.sync_all().map_err(|error| io_error(path, error))
 }
 
-#[cfg(unix)]
 fn sync_directory(path: &Path) -> Result<(), RegistryError> {
-    File::open(path)
-        .and_then(|directory| directory.sync_all())
-        .map_err(|error| io_error(path, error))
+    fsync_directory(path).map_err(|error| io_error(path, error))
+}
+
+#[cfg(unix)]
+fn fsync_directory(path: &Path) -> io::Result<()> {
+    File::open(path)?.sync_all()
 }
 
 #[cfg(not(unix))]
-fn sync_directory(_: &Path) -> Result<(), RegistryError> {
+fn fsync_directory(_: &Path) -> io::Result<()> {
     Ok(())
 }
 
