@@ -1,4 +1,4 @@
-"""Validate the pilot's Linux test inventory against the baseline on e441fe3e4."""
+"""Validate the pilot's Linux test inventory against the baseline on 521fab738."""
 
 import hashlib
 import os
@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# Name inventory of the successful Linux workspace job 152751175983.
+# Name inventory of the successful Linux workspace job 152758653133.
 BASELINE_NAMES_SHA256 = "d4b1e25779b59f4449e495dd41cdaa6a37d8c2106230bc92028b2fd0e1a21ab8"
 
 # The 17 ignored tests from the original 81 binaries plus the native broker
