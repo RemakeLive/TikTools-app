@@ -1,0 +1,194 @@
+import { computed, onScopeDispose, ref, watch, type Ref } from 'vue';
+import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
+import { errorMessage } from '@/shared/api/control-contracts.ts';
+import { useControlClient } from '@/shared/api/use-control-client.ts';
+
+const LIST = 'live.provider.list';
+const SESSIONS = 'live.provider.sessions';
+const CONNECT = 'live.provider.connect';
+const DISCONNECT = 'live.provider.disconnect';
+const PLATFORM_PREFIX = 'provider:';
+
+export const TIKTOK_PROVIDER_ID = 'org.remakelive.tiktok';
+
+type ProviderSource = 'local' | 'installed' | 'bundled';
+type ProviderSessionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
+
+export interface ProviderEntry {
+  id: string;
+  enabled: boolean;
+  source?: ProviderSource;
+  manifest?: {
+    name: string;
+    version: string;
+    protocol: number;
+    capabilities?: string[];
+  };
+  rollbackAvailable: boolean;
+  error?: string;
+}
+
+interface ProviderSession {
+  sessionId: string;
+  platform: string;
+  stream: string;
+  state: ProviderSessionState;
+  ended?: boolean;
+  channel?: { handle: string };
+  error?: { message: string };
+}
+
+function active(session: ProviderSession): boolean {
+  return session.platform.startsWith(PLATFORM_PREFIX) && session.state !== 'disconnected';
+}
+
+function sessionKey(session: ProviderSession): string {
+  return JSON.stringify([session.platform, session.stream]);
+}
+
+function useProviderSessions(available: Readonly<Ref<boolean>>) {
+  const client = useControlClient();
+  const sessions = ref(new Map<string, ProviderSession>());
+  const sessionError = ref('');
+  let changedDuringRefresh: Map<string, ProviderSession> | undefined;
+
+  function accept(session: ProviderSession): void {
+    if (!session.platform.startsWith(PLATFORM_PREFIX)) return;
+    const key = sessionKey(session);
+    const current = sessions.value.get(key);
+    if ((session.ended || session.state === 'disconnected') && current && current.sessionId !== session.sessionId) return;
+    changedDuringRefresh?.set(key, session);
+    applyAccepted(session);
+  }
+
+  // Buffered updates already passed the stale-session guard when received.
+  // The fetched baseline may describe an older session for the same stream.
+  function applyAccepted(session: ProviderSession): void {
+    const key = sessionKey(session);
+    if (active(session)) sessions.value.set(key, session);
+    else sessions.value.delete(key);
+  }
+
+  async function refreshSessions(): Promise<void> {
+    if (!available.value) return;
+    const changes = new Map<string, ProviderSession>();
+    changedDuringRefresh = changes;
+    try {
+      const baseline = await client.call<ProviderSession[]>(SESSIONS, {});
+      if (changedDuringRefresh !== changes) return;
+      sessions.value = new Map(baseline.filter(active).map((session) => [sessionKey(session), session]));
+      changedDuringRefresh = undefined;
+      for (const session of changes.values()) applyAccepted(session);
+      sessionError.value = '';
+    } catch (error) {
+      if (changedDuringRefresh === changes) {
+        changedDuringRefresh = undefined;
+        sessionError.value = errorMessage(error);
+      }
+    }
+  }
+
+  watch(available, (enabled, _previous, cleanup) => {
+    if (!enabled) return;
+    const off = client.onTopic<{ session: ProviderSession }>('live.platform.session', ({ session }) => accept(session));
+    const offGap = client.onGap(() => { void refreshSessions(); });
+    cleanup(() => {
+      changedDuringRefresh = undefined;
+      sessions.value.clear();
+      off();
+      offGap();
+    });
+  }, { immediate: true });
+
+  function forProvider(id: string): ProviderSession[] {
+    return [...sessions.value.values()].filter((session) => session.platform === `${PLATFORM_PREFIX}${id}`);
+  }
+
+  return { refreshSessions, sessionError, sessions, forProvider };
+}
+
+export function useProviderManager() {
+  const client = useControlClient();
+  const capabilities = useCapabilityStore();
+  const available = computed(() => capabilities.supports(LIST) === true);
+  const supportsSessions = computed(() => capabilities.supports(SESSIONS) === true);
+  const { refreshSessions, sessionError, sessions, forProvider } = useProviderSessions(supportsSessions);
+  const entries = ref<ProviderEntry[]>([]);
+  const loading = ref(false);
+  const loaded = ref(false);
+  const error = ref('');
+  let inventoryRequest = 0;
+
+  async function refreshInventory(): Promise<void> {
+    if (!available.value) return;
+    const request = ++inventoryRequest;
+    loading.value = true;
+    error.value = '';
+    try {
+      const inventory = await client.call<ProviderEntry[]>(LIST, {});
+      if (request !== inventoryRequest) return;
+      entries.value = inventory;
+      loaded.value = true;
+    } catch (failure) {
+      if (request === inventoryRequest) error.value = errorMessage(failure);
+    } finally {
+      if (request === inventoryRequest) loading.value = false;
+    }
+  }
+
+  async function refresh(): Promise<void> {
+    await Promise.all([refreshInventory(), refreshSessions()]);
+  }
+
+  watch(available, (enabled) => {
+    if (enabled) void refreshInventory();
+    else {
+      inventoryRequest += 1;
+      entries.value = [];
+      loaded.value = false;
+      loading.value = false;
+    }
+  }, { immediate: true });
+  watch(supportsSessions, (enabled) => {
+    if (enabled) void refreshSessions();
+  }, { immediate: true });
+  onScopeDispose(() => { inventoryRequest += 1; });
+
+  const rows = computed(() => {
+    const ids = new Set(entries.value.map(({ id }) => id));
+    // A stream can survive a registry update or the removal of its package.
+    for (const session of sessions.value.values()) ids.add(session.platform.slice(PLATFORM_PREFIX.length));
+    return [...ids].map((id) => ({ id, entry: entries.value.find((entry) => entry.id === id), sessions: forProvider(id) }));
+  });
+
+  function availableForTikTok(capability: string): boolean {
+    if (!loaded.value) return true;
+    const entry = entries.value.find(({ id }) => id === TIKTOK_PROVIDER_ID);
+    return Boolean(entry?.enabled && !entry.error && entry.manifest?.capabilities?.includes(capability));
+  }
+
+  function canConnect(id: string): boolean {
+    const entry = entries.value.find((row) => row.id === id);
+    return capabilities.supports(CONNECT) === true
+      && id !== TIKTOK_PROVIDER_ID
+      && Boolean(entry?.enabled && !entry.error && entry.manifest?.capabilities?.includes('live.ingest'));
+  }
+
+  async function connect(id: string, channel: string): Promise<void> {
+    const stream = globalThis.crypto?.randomUUID?.()
+      ?? `stream-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    await client.call(CONNECT, { providerId: id, channel, stream });
+  }
+
+  async function disconnect(id: string, stream: string, sessionId: string): Promise<void> {
+    await client.call(DISCONNECT, { providerId: id, stream, expectedSessionId: sessionId });
+    await refreshSessions();
+  }
+
+  return {
+    available, loading, loaded, error, sessionError, rows, refresh, availableForTikTok, canConnect, connect, disconnect,
+    canDisconnect: computed(() => capabilities.supports(DISCONNECT) === true),
+  };
+}
+
+export type ProviderManager = ReturnType<typeof useProviderManager>;

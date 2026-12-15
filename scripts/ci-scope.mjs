@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const fullScope = () => ({ docs: true, frontend: true, rust: true, msrv: true, desktop: true, pluginRuntime: true });
+export const fullScope = () => ({ docs: true, frontend: true, rust: true, msrv: true, desktop: true, pluginRuntime: true, providerRuntime: true });
 const emptyScope = () => Object.fromEntries(Object.keys(fullScope()).map((key) => [key, false]));
 const isComparisonPath = (path) => typeof path === 'string' && path.length > 0 && !path.includes('..') && !path.includes('\\');
 

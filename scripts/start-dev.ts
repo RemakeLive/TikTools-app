@@ -1,5 +1,5 @@
 import { repositoryRoot } from './dev-plugins.ts';
-import { developmentPluginRoot as stageDevelopmentPluginRoot, ensureNoStaleHost, spawnOwned } from './lib/dev-orchestrator.ts';
+import { developmentPluginRoot as stageDevelopmentPluginRoot, ensureNoStaleHost, runInherited, spawnOwned } from './lib/dev-orchestrator.ts';
 import { resolvePluginsRepository } from './lib/external-plugins.ts';
 import { startDevUiWatch } from './lib/dev-ui-watch.ts';
 import {
@@ -31,6 +31,9 @@ try {
   fail(`${error instanceof Error ? error.message : String(error)}. Close the existing desktop before starting dev.`);
 }
 refuseStaleOwners('on this machine');
+if (!process.env.TIKTOOLS_BUNDLED_PROVIDERS_DIR) {
+  await runInherited([process.execPath, 'scripts/stage-bundled-providers.ts'], { cwd: repositoryRoot });
+}
 
 // Never guess the Vite port: allocate a free loopback port first, then run
 // Vite with strictPort so it fails loudly instead of drifting to another

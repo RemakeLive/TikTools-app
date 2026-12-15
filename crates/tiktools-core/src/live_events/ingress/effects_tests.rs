@@ -2,10 +2,10 @@ use super::tests::isolated_core;
 use super::*;
 use crate::ipc::messages::HostMessage;
 use crate::HostEmitter;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::NativeLiveEvent;
 use std::sync::Arc;
-use tiktools_tiktok::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser};
+use tiktools_provider_host::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser};
 struct Emitter;
 impl HostEmitter for Emitter {
     fn emit(&self, _: HostMessage) {}
@@ -20,7 +20,7 @@ async fn stalled_persistence_never_hides_originals_and_saturation_is_accounted()
         admit_stamped_event(
             &core,
             &sender,
-            tiktools_tiktok::StampedClientEvent {
+            tiktools_provider_host::StampedClientEvent {
                 generation: 0,
                 event: ClientEvent::Event(NativeLiveEvent {
                     base: CanonicalLiveEvent::Chat(ChatEvent {

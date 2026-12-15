@@ -2,7 +2,7 @@
 | --- | --- |
 | `tiktools plugin list` | 列出已安装的插件 |
 | `tiktools plugin get <id>` | 读取一个插件 |
-| `tiktools plugin install <file.plugin> [--replace] &#124; plugin install <id[@version]&#124;url> [--yes] [--no-wait] [--allow-unsigned]` | 从文件、id@version 或 url 安装 |
+| `tiktools plugin install <file.plugin> [--replace] \| plugin install <id[@version]\|url> [--yes] [--no-wait] [--allow-unsigned]` | 从文件、id@version 或 url 安装 |
 | `tiktools plugin uninstall <id> [--purge]` | 卸载插件 **破坏性** |
 | `tiktools plugin search <query> [--category c] [--page N]` | 在注册表中搜索软件包 |
 | `tiktools plugin inspect <spec>` | 安装前检查软件包规格 |
@@ -13,7 +13,7 @@
 | `tiktools plugin versions <id>` | 列出插件的可用版本 |
 | `tiktools plugin pin <id>` | 将插件固定到当前版本 |
 | `tiktools plugin unpin <id>` | 移除版本固定 |
-| `tiktools plugin policy <id> [--channel stable&#124;beta] [--auto off&#124;notify&#124;patch&#124;minor]` | 设置通道和自动更新策略 |
+| `tiktools plugin policy <id> [--channel stable\|beta] [--auto off\|notify\|patch\|minor]` | 设置通道和自动更新策略 |
 | `tiktools plugin jobs` | 列出软件包任务 |
 | `tiktools plugin job <job-id>` | 检查一个软件包任务 |
 | `tiktools plugin cancel <job-id>` | 取消正在运行的软件包任务 **破坏性** |

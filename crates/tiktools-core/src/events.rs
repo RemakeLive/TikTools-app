@@ -12,7 +12,7 @@ use tiktools_plugin_api::sync::recover_mutex;
 use tokio::sync::broadcast;
 
 mod domain;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 mod generations;
 mod history;
 mod live_history;
@@ -204,6 +204,8 @@ pub enum DomainEvent {
     },
     #[serde(rename = "room.stats", rename_all = "camelCase")]
     RoomStats {
+        creator_id: String,
+        room_id: String,
         viewers: u64,
         total_users: u64,
         top_viewers: Vec<serde_json::Value>,
@@ -341,7 +343,7 @@ pub(crate) fn kind_ring_capacity(kind: &str) -> usize {
 }
 
 #[derive(Default)]
-#[cfg_attr(not(feature = "native-tiktok"), allow(dead_code))]
+#[cfg_attr(not(feature = "provider-runtime"), allow(dead_code))]
 struct FeedHistoryState {
     entries: std::collections::VecDeque<FeedHistoryEntry>,
     /// Investigation rings keyed by the ui event `kind`. Written on the same

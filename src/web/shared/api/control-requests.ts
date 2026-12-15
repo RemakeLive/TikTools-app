@@ -10,6 +10,9 @@ type PendingCall = {
 };
 
 const DEFAULT_TIMEOUT_MS = 150_000;
+// Matches client_timeout_for in tiktools-control-api. Allow the full provider
+// startup budget and the authoritative server response for Connect and Pick.
+const LIVE_CONNECT_TIMEOUT_MS = 390_000;
 const MAX_PENDING_CALLS = 128;
 // Mirrors MAX_REQUEST_BYTES in crates/tiktools-control-api/src/transport.rs
 
@@ -27,7 +30,6 @@ export function createControlRequests(context: {
   handledResponse: () => void;
 }) {
   const transport = context.transport;
-  const timeoutMs = context.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   let nextId = 0;
   const requestPrefix = globalThis.crypto?.randomUUID?.() ??
     `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -88,13 +90,16 @@ export function createControlRequests(context: {
         reject(new ControlCallError('cancelled', 'control request owner disposed; accepted operation may still complete'));
       };
       const cleanupAbort = (): void => { signal?.removeEventListener('abort', onAbort); };
+      const defaultTimeoutMs = method === 'live.connect' || method === 'live.pick'
+        ? LIVE_CONNECT_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
+      const timeoutMs = options?.timeoutMs ?? context.timeoutMs ?? defaultTimeoutMs;
       const timer = setTimeout(() => {
         pending.delete(id);
         cleanupAbort();
         const error = new ControlCallError('timeout', `request ${method} timed out`);
         context.reportTransportError(error.message);
         reject(error);
-      }, options?.timeoutMs ?? timeoutMs);
+      }, timeoutMs);
       pending.set(id, {
         resolve: (result, meta) => {
           try { options?.onMetadata?.(meta); }

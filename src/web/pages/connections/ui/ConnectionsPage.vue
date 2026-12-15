@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { LiveChannel } from '@/types.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useDiscoveryStore } from '@/entities/live-room/model/discovery-store.ts';
@@ -7,8 +8,22 @@ import LiveConnectPanel from '@/features/connect-live/ui/LiveConnectPanel.vue';
 import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPanel.vue';
 import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
 import PluginServersPanel from '@/widgets/plugin-servers/ui/PluginServersPanel.vue';
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import BasePanel from '@/shared/ui/panel/BasePanel.vue';
+import { useProviderManager } from '../model/provider-manager.ts';
+import ProviderManagerPanel from './ProviderManagerPanel.vue';
 
+const { t } = useI18n();
 const connection = useConnectionStore();
+const providers = useProviderManager();
+const tiktokConnectAvailable = computed(() => providers.availableForTikTok('live.connect'));
+const tiktokDiscoveryAvailable = computed(() => providers.availableForTikTok('live.discovery'));
+const tiktokControlsVisible = computed(() => tiktokConnectAvailable.value
+  || connection.status === 'connected'
+  || connection.status === 'connecting'
+  || connection.status === 'retrying'
+  || connection.monitorStatus?.enabled);
+const showTikTok = computed(() => tiktokControlsVisible.value || tiktokDiscoveryAvailable.value);
 const discovery = useDiscoveryStore();
 const saved = loadViewState().connections;
 const useCookie = ref(saved?.showCookie ?? Boolean(connection.cookie));
@@ -81,8 +96,13 @@ usePersistentViewState('connections', () => ({
     class="connections-page"
     data-guide-scope="connections"
   >
-    <div class="connections-page__top">
+    <div
+      v-if="showTikTok"
+      class="connections-page__top"
+      :class="{ 'connections-page__top--single': !tiktokControlsVisible || !tiktokDiscoveryAvailable }"
+    >
       <LiveConnectPanel
+        v-if="tiktokControlsVisible"
         v-model:handle="handle"
         v-model:cookie="cookie"
         v-model:use-cookie="useCookie"
@@ -109,12 +129,23 @@ usePersistentViewState('connections', () => ({
         @select-recent="selectRecent"
       />
       <LiveExplorerPanel
+        v-if="tiktokDiscoveryAvailable"
         data-guide="connection-explorer"
         class="connections-page__explorer"
         :current-creator="connection.activeCreator"
         @connect="connectRoom"
       />
     </div>
+    <BasePanel
+      v-else
+      :title="t('connections.live.title')"
+    >
+      <BaseEmptyState :title="t('providers.tiktokUnavailable')" />
+    </BasePanel>
+    <ProviderManagerPanel
+      v-if="providers.available.value"
+      :manager="providers"
+    />
     <PluginServersPanel
       v-model:selected="selectedServer"
       data-guide="connection-plugins"

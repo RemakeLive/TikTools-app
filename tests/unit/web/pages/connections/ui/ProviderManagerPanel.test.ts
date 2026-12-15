@@ -1,0 +1,152 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
+import { defineComponent, h } from 'vue';
+import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
+import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
+import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
+import { useProviderManager, type ProviderEntry } from '@/pages/connections/model/provider-manager.ts';
+import ProviderManagerPanel from '@/pages/connections/ui/ProviderManagerPanel.vue';
+import { FIXTURE_ID, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
+
+const t = translator();
+const provider = 'org.remakelive.mock';
+const manifest = { name: 'Offline LIVE Demo', version: '0.1.0', protocol: 1, capabilities: ['live.ingest'] };
+const installed: ProviderEntry = { id: provider, source: 'installed', enabled: true, manifest, rollbackAvailable: false };
+const session = {
+  sessionId: 'mock-example',
+  platform: `provider:${provider}`,
+  stream: 'demo-stream',
+  channel: { handle: 'demo-channel' },
+  state: 'connected',
+};
+
+enableAutoUnmount(afterEach);
+
+async function mountPanel(entries: ProviderEntry[], initialSessions: unknown = []) {
+  const methods = [RPC.liveProviderList, RPC.liveProviderSessions, RPC.liveProviderConnect, RPC.liveProviderDisconnect];
+  let sessions = initialSessions;
+  const fake = createFakeControlClient((method) => {
+    if (method === RPC.rpcDiscover) return { methods: methods.map((name) => ({ name })) };
+    if (method === RPC.liveProviderList) return entries;
+    if (method === RPC.liveProviderSessions) return sessions;
+    if (method === RPC.liveProviderDisconnect) sessions = [];
+    return {};
+  });
+  const stores = createStoreHarness(fake.client);
+  await stores.use(() => useCapabilityStore()).refresh(FIXTURE_ID.testHost);
+  const host = defineComponent({
+    setup() {
+      const manager = useProviderManager();
+      return () => h(ProviderManagerPanel, { manager });
+    },
+  });
+  const wrapper = mountWithPlugins(host, { global: { plugins: stores.plugins } });
+  return { wrapper, ...fake };
+}
+
+describe('ProviderManagerPanel', () => {
+  it('lists installed provider details and connects a typed channel', async () => {
+    const { wrapper, calls } = await mountPanel([installed]);
+    await flushPromises();
+    expect(wrapper.text()).toContain(manifest.name);
+    expect(wrapper.text()).toContain(t('providers.source.installed'));
+    expect(wrapper.text()).toContain(manifest.version);
+    expect(wrapper.text()).toContain(t('providers.protocol', { version: manifest.protocol }));
+    await wrapper.get('input').setValue(' demo-channel ');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(calls.find((call) => call.method === RPC.liveProviderConnect)?.params).toEqual({
+      providerId: provider,
+      channel: 'demo-channel',
+      stream: expect.any(String),
+    });
+    expect(wrapper.text()).toContain(t('providers.requested'));
+  });
+
+  it('loads an existing session and disconnects the selected stream', async () => {
+    const { wrapper, calls } = await mountPanel([installed], [session]);
+    await flushPromises();
+    expect(wrapper.text()).toContain(session.channel.handle);
+    const button = defined(wrapper.findAll('button').find((candidate) => candidate.text() === t('providers.disconnect')));
+    await button.trigger('click');
+    await flushPromises();
+    expect(calls.find((call) => call.method === RPC.liveProviderDisconnect)?.params).toEqual({
+      providerId: provider,
+      stream: session.stream,
+      expectedSessionId: session.sessionId,
+    });
+    expect(wrapper.text()).not.toContain(session.channel.handle);
+  });
+
+  it('uses live state changes to remove disconnected streams', async () => {
+    const { wrapper, emitTopic } = await mountPanel([installed]);
+    await flushPromises();
+    emitTopic(TOPIC.livePlatformSession, { session });
+    await flushPromises();
+    expect(wrapper.text()).toContain(session.channel.handle);
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'disconnected' } });
+    await flushPromises();
+    expect(wrapper.text()).not.toContain(session.channel.handle);
+  });
+
+  it('keeps an active error disconnectable and shows a terminal error without a disconnect action', async () => {
+    const { wrapper, emitTopic } = await mountPanel([installed], [session]);
+    await flushPromises();
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'error', ended: false, error: { message: 'Reconnecting failed' } } });
+    await flushPromises();
+    expect(wrapper.text()).toContain('Reconnecting failed');
+    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(true);
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'error', ended: true, error: { message: 'Provider stopped' } } });
+    await flushPromises();
+    expect(wrapper.text()).toContain('Provider stopped');
+    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(false);
+  });
+
+  it('keeps a new session when a stale end races the initial snapshot', async () => {
+    const baseline = Promise.withResolvers<unknown[]>();
+    const { wrapper, emitTopic } = await mountPanel([installed], baseline.promise);
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, sessionId: 'new' } });
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'error', ended: true } });
+    baseline.resolve([]);
+    await flushPromises();
+    expect(wrapper.text()).toContain(session.channel.handle);
+    expect(wrapper.text()).toContain(t('providers.session.connected'));
+    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(true);
+  });
+
+  it('applies an accepted replacement disconnect over an older in-flight snapshot', async () => {
+    const baseline = Promise.withResolvers<unknown[]>();
+    const { wrapper, emitTopic } = await mountPanel([installed], baseline.promise);
+    const replacement = { ...session, sessionId: 'replacement' };
+    emitTopic(TOPIC.livePlatformSession, { session: replacement });
+    emitTopic(TOPIC.livePlatformSession, { session: { ...replacement, state: 'disconnected', ended: true } });
+    baseline.resolve([session]);
+    await flushPromises();
+    expect(wrapper.text()).not.toContain(session.channel.handle);
+    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(false);
+  });
+
+  it('does not restore a disconnected stream from an in-flight snapshot', async () => {
+    const baseline = Promise.withResolvers<unknown[]>();
+    const { wrapper, emitTopic } = await mountPanel([installed], baseline.promise);
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'disconnected' } });
+    baseline.resolve([session]);
+    await flushPromises();
+    expect(wrapper.text()).not.toContain(session.channel.handle);
+  });
+
+  it('keeps provider controls disabled when the provider is disabled', async () => {
+    const { wrapper } = await mountPanel([{ ...installed, enabled: false }]);
+    await flushPromises();
+    expect(wrapper.text()).toContain(t('providers.disabled'));
+    expect(wrapper.find('input').exists()).toBe(false);
+  });
+
+  it('explains how to add a provider when the registry is empty', async () => {
+    const { wrapper } = await mountPanel([]);
+    await flushPromises();
+    expect(wrapper.text()).toContain(t('providers.empty'));
+    expect(wrapper.text()).toContain(t('providers.installHint'));
+  });
+});

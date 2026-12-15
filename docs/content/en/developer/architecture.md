@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b7283deb6153e80d781ae55f6c1f7f12dbd18e09ca4a284af43b737938fdae98"
-translationRevision: "b7283deb6153e80d781ae55f6c1f7f12dbd18e09ca4a284af43b737938fdae98"
+sourceRevision: "b90ffac20a894f3a9e83348fd146ecde7fb8a150bf9646d0fdd9d085cc89a0c4"
+translationRevision: "b90ffac20a894f3a9e83348fd146ecde7fb8a150bf9646d0fdd9d085cc89a0c4"
 order: 30
 ---
 
@@ -48,4 +48,6 @@ If two clients disagree, compare host identity, home directory, build features a
 
 ## Operational details {#operational-details}
 
-The selected binary’s Cargo features determine compiled paths. Core defaults enable `native-plugins` and `napi-vm-node-api`; `persistence` supplies SQLite services, `native-tiktok` the LIVE adapter/ingress, and `plugin-install`, `cloud-auth`, `app-update` add their respective services. Inspect `cargo tree -p tiktools-desktop -e features` (or the actual CLI target), then runtime `system.info`/discovery. Compiled support does not establish configured service availability. Exercise LIVE ingress explicitly with the `native-tiktok` regression in [performance](performance.md).
+The selected binary’s Cargo features determine compiled paths. Core defaults enable `native-plugins` and `napi-vm-node-api`; `persistence` supplies SQLite services, `provider-runtime` the LIVE adapter/ingress, and `plugin-install`, `cloud-auth`, `app-update` add their respective services. Inspect `cargo tree -p tiktools-desktop -e features` (or the actual CLI target), then runtime `system.info`/discovery. Compiled support does not establish configured service availability. Exercise LIVE ingress explicitly with the `provider-runtime` regression in [performance](performance.md).
+
+TikTok LIVE runs in a separate executable bundled by default. The host starts without it. Use `tiktools provider list` to inspect packages and `tiktools provider link <directory>` to test a trusted local build. The host validates the provider identity and protocol before sending the request over standard input. Native providers run with your account’s OS permissions.

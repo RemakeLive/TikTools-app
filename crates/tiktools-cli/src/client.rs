@@ -82,6 +82,7 @@ impl SandboxHome {
             ("TIKTOOLS_TEMP_DIR", "temp"),
             ("TIKTOOLS_BUILTIN_PLUGINS_DIR", "builtin-plugins"),
             ("TIKTOOLS_DEV_PLUGINS_DIR", "development-plugins"),
+            ("TIKTOOLS_BUNDLED_PROVIDERS_DIR", "bundled-providers"),
         ] {
             previous.push((key, std::env::var_os(key)));
             std::env::set_var(key, path.join(directory));

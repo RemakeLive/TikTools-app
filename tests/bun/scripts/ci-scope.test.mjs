@@ -40,6 +40,16 @@ test('real Vue, demo and browser tests keep the frontend gate', () => {
 test('native sources, build scripts, lockfiles and unknown paths preserve every gate', () => {
   for (const path of ['crates/tiktools-core/src/lib.rs', 'Cargo.toml', 'Cargo.lock', 'bun.lock', 'package.json', 'scripts/task.ts', '.github/workflows/ci.yml', 'new-build-system.toml']) assert.deepEqual(scopeForPaths([path]), fullScope());
 });
+test('standalone provider source, lockfiles and packaging select required provider validation', () => {
+  for (const path of [
+    'providers/tiktok/src/main.rs', 'providers/tiktok/Cargo.lock', 'providers.lock',
+    'scripts/export-tiktok-provider.ts', 'crates/tiktools-provider-api/src/lib.rs',
+  ]) assert.equal(selectScope({ eventName: 'pull_request', changedPaths: [path] }).providerRuntime, true, path);
+  assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'native' }).providerRuntime, true);
+  assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'frontend' }).providerRuntime, false);
+  assert.equal(selectScope({ eventName: 'push', changedPaths: ['docs/index.md'] }).providerRuntime, false);
+});
+
 test('mixed changes, deletions and renames cannot hide a native change', () => {
   assert.deepEqual(scopeForPaths(['docs/content/en/index.md', 'src/web/App.vue', 'crates/removed.rs']), fullScope());
   assert.deepEqual(scopeForPaths(['../bad', 'docs/index.md']), fullScope());

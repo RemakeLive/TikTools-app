@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b7283deb6153e80d781ae55f6c1f7f12dbd18e09ca4a284af43b737938fdae98"
-translationRevision: "f3110085ce64f88a6cddc692d50e857696205de7fc2a56fe4ad198cd9963fa8b"
+sourceRevision: "b90ffac20a894f3a9e83348fd146ecde7fb8a150bf9646d0fdd9d085cc89a0c4"
+translationRevision: "c2e84f197dbc1e9ece497de84dc84d742bf7de16d8fd45caabe54f811881e3c0"
 order: 30
 ---
 
@@ -48,4 +48,6 @@ Si dos clientes discrepan, compara identidad del host, directorio de datos, cara
 
 ## Detalles de operación {#operational-details}
 
-Las features Cargo del binario elegido determinan los recorridos compilados. Los defaults del núcleo activan `native-plugins` y `napi-vm-node-api`; `persistence` aporta SQLite, `native-tiktok` adaptador/ingreso LIVE, y `plugin-install`, `cloud-auth`, `app-update` sus servicios. Inspecciona `cargo tree -p tiktools-desktop -e features` (o el CLI elegido), después `system.info`/discovery. Código compilado no demuestra servicio configurado. Ejercita ingreso LIVE con la regresión `native-tiktok` de [rendimiento](performance.md).
+Las features Cargo del binario elegido determinan los recorridos compilados. Los defaults del núcleo activan `native-plugins` y `napi-vm-node-api`; `persistence` aporta SQLite, `provider-runtime` adaptador/ingreso LIVE, y `plugin-install`, `cloud-auth`, `app-update` sus servicios. Inspecciona `cargo tree -p tiktools-desktop -e features` (o el CLI elegido), después `system.info`/discovery. Código compilado no demuestra servicio configurado. Ejercita ingreso LIVE con la regresión `provider-runtime` de [rendimiento](performance.md).
+
+TikTok LIVE se ejecuta en un programa independiente que se incluye por defecto. El host puede iniciarse sin él. Usa `tiktools provider list` para consultar los paquetes y `tiktools provider link <directory>` para probar una compilación local de confianza. El host comprueba la identidad y el protocolo del proveedor antes de enviar la solicitud por la entrada estándar. Los proveedores nativos se ejecutan con los permisos de tu cuenta del sistema operativo.

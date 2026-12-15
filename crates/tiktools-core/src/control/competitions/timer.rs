@@ -30,7 +30,7 @@ impl AppCore {
             // Periodic full refresh allows read-only widgets to recover even
             // when no score changes after they reconnect.
             let mut refreshed = std::time::Instant::now();
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             let mut last_likes: Option<(String, String, u64)> = None;
             loop {
                 let Some(core) = weak.upgrade() else {
@@ -76,7 +76,7 @@ impl AppCore {
                             snapshot: bound_ranking_presentation(snapshot.rank(limit)),
                         });
                 }
-                #[cfg(feature = "native-tiktok")]
+                #[cfg(feature = "provider-runtime")]
                 if refresh_due && core.events.has_domain_subscribers() {
                     // Hold the context read guard through publication so a
                     // room change cannot publish an older room after this one.
@@ -97,7 +97,7 @@ impl AppCore {
                             leaders,
                         });
                 }
-                #[cfg(feature = "native-tiktok")]
+                #[cfg(feature = "provider-runtime")]
                 if core.events.has_domain_subscribers() {
                     let context =
                         crate::recover_rwlock_read(&core.connection_context, "connection context");

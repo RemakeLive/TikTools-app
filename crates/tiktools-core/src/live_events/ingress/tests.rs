@@ -1,12 +1,12 @@
 use super::*;
 use crate::helpers::{now_millis, LiveContext};
 use crate::ipc::messages::HostMessage;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::NativeLiveEvent;
 use crate::{recover_rwlock_read, recover_rwlock_write, AppCore, HostEmitter};
 use serde_json::{json, Value};
 use std::sync::Arc;
-use tiktools_tiktok::events::{
+use tiktools_provider_host::events::{
     CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser, GiftEnrichment, GiftEvent, LikeEvent,
     RoomUserEvent, SocialEvent,
 };
@@ -69,7 +69,7 @@ fn chat() -> NativeLiveEvent {
 }
 
 fn connected(creator: &str) -> ClientEvent {
-    ClientEvent::Connected(tiktools_tiktok::ConnectionInfo {
+    ClientEvent::Connected(tiktools_provider_host::ConnectionInfo {
         unique_id: creator.to_owned(),
         verified_creator: Some(creator.to_owned()),
         room_id: "room".into(),
@@ -82,6 +82,43 @@ fn connected(creator: &str) -> ClientEvent {
     })
 }
 
+#[tokio::test]
+async fn gap_before_dispatch_marks_only_the_new_room() {
+    let core = isolated_core(Arc::new(NoopEmitter));
+    let old = LiveContext {
+        unique_id: "alice".into(),
+        room_id: "previous".into(),
+        connection_id: "1".into(),
+        creator_verified: true,
+    };
+    let new = LiveContext {
+        room_id: "room".into(),
+        connection_id: "2".into(),
+        ..old.clone()
+    };
+    *recover_rwlock_write(&core.connection_context, "test context") = Some(old.clone());
+    let (sender, _undispatched) = tokio::sync::mpsc::channel(1);
+    admit_stamped_event(
+        &core,
+        &sender,
+        tiktools_provider_host::StampedClientEvent {
+            generation: 2,
+            event: connected("alice"),
+        },
+    )
+    .await;
+    crate::live_events::pump::mark_scoped_broadcast_loss(
+        &core.events,
+        &core.live_totals,
+        Some(vec![tiktools_provider_host::LostGeneration {
+            generation: 2,
+            creator: Some("alice".into()),
+        }]),
+    );
+    assert_eq!(core.live_totals.like_integrity_status(&old), "unknown");
+    assert_eq!(core.live_totals.like_integrity_status(&new), "degraded");
+}
+
 /// Feeds `events` (all generation 0) through the ingress queue and runs the
 /// worker until the queue drains.
 async fn run_ingress(core: &Arc<AppCore>, events: impl IntoIterator<Item = ClientEvent>) {
@@ -90,7 +127,7 @@ async fn run_ingress(core: &Arc<AppCore>, events: impl IntoIterator<Item = Clien
         admit_stamped_event(
             core,
             &sender,
-            tiktools_tiktok::StampedClientEvent {
+            tiktools_provider_host::StampedClientEvent {
                 generation: 0,
                 event,
             },
@@ -110,7 +147,8 @@ async fn run_ingress(core: &Arc<AppCore>, events: impl IntoIterator<Item = Clien
 async fn saturated_ingress_attributes_gap_to_stamped_creator_across_reconnect() {
     let core = isolated_core(Arc::new(NoopEmitter));
     let (sender, mut receiver) = tokio::sync::mpsc::channel::<IngressItem>(1);
-    let stamped = |generation, event| tiktools_tiktok::StampedClientEvent { generation, event };
+    let stamped =
+        |generation, event| tiktools_provider_host::StampedClientEvent { generation, event };
     admit_stamped_event(&core, &sender, stamped(1, connected("alice"))).await;
     // Connected is still queued, so the worker has not set the context.
     admit_stamped_event(&core, &sender, stamped(1, ClientEvent::Event(chat()))).await;
@@ -166,7 +204,7 @@ async fn unresolved_shed_loss_is_bound_only_after_matching_connected_event() {
     admit_stamped_event(
         &core,
         &sender,
-        tiktools_tiktok::StampedClientEvent {
+        tiktools_provider_host::StampedClientEvent {
             generation: 7,
             event: ClientEvent::Event(chat()),
         },
@@ -190,7 +228,7 @@ async fn unresolved_shed_loss_is_bound_only_after_matching_connected_event() {
     admit_stamped_event(
         &core,
         &sender,
-        tiktools_tiktok::StampedClientEvent {
+        tiktools_provider_host::StampedClientEvent {
             generation: 7,
             event: connected("alice"),
         },
@@ -274,7 +312,7 @@ async fn contradictory_connected_identity_never_authorizes_lifecycle_events() {
 
 #[tokio::test]
 async fn verified_native_lifecycle_authorizes_only_exact_current_scoped_status() {
-    use tiktools_tiktok::{ConnectionSnapshot, ConnectionState};
+    use tiktools_provider_host::{ConnectionSnapshot, ConnectionState};
     const CHILD: &str = "TIKTOOLS_TEST_VERIFIED_LIVE_STATUS_CHILD";
     const ROOT: &str = "TIKTOOLS_TEST_VERIFIED_LIVE_STATUS_ROOT";
     if std::env::var_os(CHILD).is_none() {
@@ -331,7 +369,7 @@ async fn verified_native_lifecycle_authorizes_only_exact_current_scoped_status()
         admit_stamped_event(
             &core,
             &sender,
-            tiktools_tiktok::StampedClientEvent {
+            tiktools_provider_host::StampedClientEvent {
                 generation: 7,
                 event,
             },
@@ -684,6 +722,30 @@ async fn saturated_queue_drains_and_joins_on_shutdown() {
 #[tokio::test]
 async fn stale_queued_events_report_loss_only_for_their_creator() {
     let core = isolated_core(Arc::new(NoopEmitter));
+    use tiktools_aggregation::model::{Definition, SourceRule};
+    core.aggregations
+        .engine
+        .lock()
+        .unwrap()
+        .create(Definition {
+            schema_version: 1,
+            id: "session".into(),
+            creator_id: "alice".into(),
+            room_id: "room".into(),
+            group_by: Default::default(),
+            window: Default::default(),
+            user_limits: None,
+            capacity: 10,
+            limit: 10,
+            sources: vec![SourceRule {
+                source: "live.chat".into(),
+                metric: "event.count".into(),
+                weight: 1,
+                enabled: true,
+                gift_multipliers: Default::default(),
+            }],
+        })
+        .unwrap();
     let (sender, receiver) = tokio::sync::mpsc::channel::<IngressItem>(8);
     for (generation, event) in [
         (1, connected("alice")),
@@ -693,7 +755,7 @@ async fn stale_queued_events_report_loss_only_for_their_creator() {
         admit_stamped_event(
             &core,
             &sender,
-            tiktools_tiktok::StampedClientEvent { generation, event },
+            tiktools_provider_host::StampedClientEvent { generation, event },
         )
         .await;
     }
@@ -715,6 +777,9 @@ async fn stale_queued_events_report_loss_only_for_their_creator() {
     assert!(!bob.gap);
     assert!(bob.events.is_empty());
     assert_eq!(core.live_ingress.stale.load(Ordering::Relaxed), 2);
+    // Only the stale data packet counts. The stale lifecycle record does not.
+    let health = core.aggregations.engine.lock().unwrap().diagnostics();
+    assert_eq!((health.degraded, health.dropped), (1, 1));
 }
 
 #[tokio::test]
@@ -729,7 +794,7 @@ async fn worker_fences_stale_generations_and_joins() {
     admit_stamped_event(
         &core,
         &sender,
-        tiktools_tiktok::StampedClientEvent {
+        tiktools_provider_host::StampedClientEvent {
             generation: 2,
             event: ClientEvent::Event(chat()),
         },
@@ -828,7 +893,7 @@ async fn admission_preserves_original_generation_before_connected_processing() {
         admit_stamped_event(
             &core,
             &sender,
-            tiktools_tiktok::StampedClientEvent {
+            tiktools_provider_host::StampedClientEvent {
                 generation: 7,
                 event,
             },
@@ -857,7 +922,7 @@ async fn superseded_disconnect_cannot_clear_new_session() {
     admit_stamped_event(
         &core,
         &sender,
-        tiktools_tiktok::StampedClientEvent {
+        tiktools_provider_host::StampedClientEvent {
             generation: 2,
             event: ClientEvent::Disconnected {
                 reason: "stale".into(),

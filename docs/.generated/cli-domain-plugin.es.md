@@ -2,7 +2,7 @@
 | --- | --- |
 | `tiktools plugin list` | listar los plugins instalados |
 | `tiktools plugin get <id>` | leer un plugin |
-| `tiktools plugin install <file.plugin> [--replace] &#124; plugin install <id[@version]&#124;url> [--yes] [--no-wait] [--allow-unsigned]` | instalar desde un archivo, id@version o url |
+| `tiktools plugin install <file.plugin> [--replace] \| plugin install <id[@version]\|url> [--yes] [--no-wait] [--allow-unsigned]` | instalar desde un archivo, id@version o url |
 | `tiktools plugin uninstall <id> [--purge]` | desinstalar un plugin **destructivo** |
 | `tiktools plugin search <query> [--category c] [--page N]` | buscar paquetes en el registro |
 | `tiktools plugin inspect <spec>` | inspeccionar una especificación de paquete antes de instalar |
@@ -13,7 +13,7 @@
 | `tiktools plugin versions <id>` | listar las versiones disponibles de un plugin |
 | `tiktools plugin pin <id>` | fijar un plugin a su versión actual |
 | `tiktools plugin unpin <id>` | quitar la fijación de versión |
-| `tiktools plugin policy <id> [--channel stable&#124;beta] [--auto off&#124;notify&#124;patch&#124;minor]` | establecer el canal y la política de autoactualización |
+| `tiktools plugin policy <id> [--channel stable\|beta] [--auto off\|notify\|patch\|minor]` | establecer el canal y la política de autoactualización |
 | `tiktools plugin jobs` | listar los trabajos de paquetes |
 | `tiktools plugin job <job-id>` | inspeccionar un trabajo de paquete |
 | `tiktools plugin cancel <job-id>` | cancelar un trabajo de paquete en curso **destructivo** |

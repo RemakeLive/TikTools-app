@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
-translationRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
+sourceRevision: "20f20827fb23b48c8a37dad5b5cc717b92cd24ed78fa75046bdcf91fa96ae9cf"
+translationRevision: "20f20827fb23b48c8a37dad5b5cc717b92cd24ed78fa75046bdcf91fa96ae9cf"
 order: 50
 ---
 
@@ -49,6 +49,17 @@ For a local browser adapter, build frontend assets containing index.html and a C
 bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-cli --features local-web --locked
 export TIKTOOLS_HOME=/absolute/path/disposable-home
+```
+
+For TikTok LIVE, build the provider on the same device and link its directory from the same profile before starting the host. Skip these steps for a host without TikTok.
+
+```sh
+cargo build --locked --manifest-path providers/tiktok/Cargo.toml --target-dir providers/tiktok/target --bin tiktools-provider-tiktok
+cp providers/tiktok/provider.json providers/tiktok/target/debug/
+target/debug/tiktools provider link providers/tiktok/target/debug
+```
+
+```sh
 target/debug/tiktools host --ipc
 ```
 

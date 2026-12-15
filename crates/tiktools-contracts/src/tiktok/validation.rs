@@ -1,5 +1,5 @@
+use super::descriptor::{FieldCardinality, FieldSchema, FieldValueKind};
 use serde_json::Value;
-use ttl_live_proto::{FieldCardinality, FieldSchema, FieldValueKind};
 
 use super::projection::SourceTransform;
 

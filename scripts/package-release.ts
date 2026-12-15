@@ -1,5 +1,6 @@
 import { cp, mkdir, rm, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
+import { buildProviderPackages, stageProviderPackages } from './lib/provider-packaging.ts';
 
 const repositoryRoot = resolve(import.meta.dir, '..');
 const supportedPlatforms = {
@@ -14,6 +15,18 @@ const supportedPlatforms = {
     binaryName: 'tiktools-desktop',
     toolchainBinaryName: 'tiktools-toolchain',
     rustTarget: 'x86_64-unknown-linux-gnu',
+  },
+  'macos-aarch64': {
+    archiveExtension: '.tar.gz',
+    binaryName: 'tiktools-desktop',
+    toolchainBinaryName: 'tiktools-toolchain',
+    rustTarget: 'aarch64-apple-darwin',
+  },
+  'macos-x86_64': {
+    archiveExtension: '.tar.gz',
+    binaryName: 'tiktools-desktop',
+    toolchainBinaryName: 'tiktools-toolchain',
+    rustTarget: 'x86_64-apple-darwin',
   },
 } as const;
 
@@ -97,6 +110,10 @@ const versionCheck = Bun.spawn([process.execPath, 'scripts/check-version.ts', '-
 });
 if (await versionCheck.exited !== 0) fail('release version verification failed');
 
+const providers = await buildProviderPackages(repositoryRoot, {
+  target: platformValue,
+  rustTarget: platform.rustTarget,
+});
 const releaseDirectory = resolve(repositoryRoot, 'release');
 const stagingDirectory = join(releaseDirectory, 'staging');
 const bundleName = 'TikTools';
@@ -109,6 +126,7 @@ if (!stageOnly) await rm(archivePath, { force: true });
 await mkdir(bundleDirectory, { recursive: true });
 // Packager lists this directory as a resource, even when all plugins are external.
 await mkdir(join(bundleDirectory, 'plugins'));
+const providerEntries = await stageProviderPackages(bundleDirectory, providers);
 
 await cp(binaryPath, join(bundleDirectory, platform.binaryName));
 await cp(toolchainBinaryPath, join(bundleDirectory, platform.toolchainBinaryName));
@@ -139,13 +157,15 @@ const archiveListing = platformValue === 'windows-x86_64'
   : run('tar', ['-tzf', archivePath]);
 const listingEntries = archiveListing.split(/\r?\n/).map((entry) => entry.replaceAll('\\', '/'));
 const expectedEntries = [
-  `${bundleName}/${platform.binaryName}`,
-  `${bundleName}/${platform.toolchainBinaryName}`,
-  `${bundleName}/web/index.html`,
-  `${bundleName}/LICENSE`,
-  `${bundleName}/README.md`,
+  platform.binaryName,
+  platform.toolchainBinaryName,
+  'web/index.html',
+  'LICENSE',
+  'README.md',
+  ...providerEntries,
 ];
-for (const expectedEntry of expectedEntries) {
+for (const relative of expectedEntries) {
+  const expectedEntry = `${bundleName}/${relative}`;
   if (!listingEntries.some((entry) => entry === expectedEntry)) {
     fail(`archive ${archivePath} does not contain ${expectedEntry}`);
   }
@@ -160,13 +180,7 @@ run('tar', platformValue === 'windows-x86_64'
   ? ['-xf', archivePath, '-C', extractedDirectory]
   : ['-xzf', archivePath, '-C', extractedDirectory]);
 const extractedBundle = join(extractedDirectory, bundleName);
-for (const relative of [
-  platform.binaryName,
-  platform.toolchainBinaryName,
-  'web/index.html',
-  'LICENSE',
-  'README.md',
-]) {
+for (const relative of expectedEntries) {
   if (!(await isFile(join(extractedBundle, relative)))) {
     fail(`extracted archive is missing ${bundleName}/${relative}`);
   }

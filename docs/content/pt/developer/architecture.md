@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b7283deb6153e80d781ae55f6c1f7f12dbd18e09ca4a284af43b737938fdae98"
-translationRevision: "2f8074e0721b3a80713b3bd82261ad500c422da6a6485dee854297d77021d31a"
+sourceRevision: "b90ffac20a894f3a9e83348fd146ecde7fb8a150bf9646d0fdd9d085cc89a0c4"
+translationRevision: "114143486f8bbc3864b837b9aa937ba8f33ec3ca0e11032c68292bd63ee38b99"
 order: 30
 ---
 
@@ -48,4 +48,6 @@ Se dois clientes divergirem, compare identidade do host, diretório de dados, re
 
 ## Detalhes de operação {#operational-details}
 
-As features Cargo do binário escolhido definem os caminhos compilados. O núcleo habilita por padrão `native-plugins` e `napi-vm-node-api`; `persistence` fornece SQLite, `native-tiktok` o adaptador/entrada LIVE, e `plugin-install`, `cloud-auth`, `app-update` seus serviços. Confira `cargo tree -p tiktools-desktop -e features` (ou o CLI real) e depois `system.info`/discovery. Código compilado não comprova serviço configurado. Exercite entrada LIVE com a regressão `native-tiktok` em [desempenho](performance.md).
+As features Cargo do binário escolhido definem os caminhos compilados. O núcleo habilita por padrão `native-plugins` e `napi-vm-node-api`; `persistence` fornece SQLite, `provider-runtime` o adaptador/entrada LIVE, e `plugin-install`, `cloud-auth`, `app-update` seus serviços. Confira `cargo tree -p tiktools-desktop -e features` (ou o CLI real) e depois `system.info`/discovery. Código compilado não comprova serviço configurado. Exercite entrada LIVE com a regressão `provider-runtime` em [desempenho](performance.md).
+
+O TikTok LIVE é executado em um programa separado incluído por padrão. O host pode iniciar sem ele. Use `tiktools provider list` para consultar os pacotes e `tiktools provider link <directory>` para testar uma compilação local confiável. O host verifica a identidade e o protocolo do provedor antes de enviar a solicitação pela entrada padrão. Os provedores nativos têm as permissões da sua conta no sistema operacional.

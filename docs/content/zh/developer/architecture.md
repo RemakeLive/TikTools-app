@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b7283deb6153e80d781ae55f6c1f7f12dbd18e09ca4a284af43b737938fdae98"
-translationRevision: "2085d806bc5b2df6f5a3858dabf9b9d369a2d86227c672e46fcd2ddfb11c96d4"
+sourceRevision: "b90ffac20a894f3a9e83348fd146ecde7fb8a150bf9646d0fdd9d085cc89a0c4"
+translationRevision: "1a5e889a45a4e9fce68e20eca5f85b9bf0966d218ac40191fc6475806e8d6319"
 order: 30
 ---
 
@@ -48,4 +48,6 @@ bun scripts/task.ts rust test -p tiktools-client --test parity --locked
 
 ## 运行细节 {#operational-details}
 
-所选二进制的 Cargo features 决定编译的路径。核心默认启用 `native-plugins` 与 `napi-vm-node-api`；`persistence` 提供 SQLite，`native-tiktok` 提供 LIVE 适配器/入口，`plugin-install`、`cloud-auth`、`app-update` 分别增加相关服务。先检查 `cargo tree -p tiktools-desktop -e features`（或实际 CLI 目标），再检查运行时 `system.info`/discovery。编译支持不等于服务已配置可用。使用[性能指南](performance.md)中的 `native-tiktok` 回归明确测试 LIVE 入口。
+所选二进制的 Cargo features 决定编译的路径。核心默认启用 `native-plugins` 与 `napi-vm-node-api`；`persistence` 提供 SQLite，`provider-runtime` 提供 LIVE 适配器/入口，`plugin-install`、`cloud-auth`、`app-update` 分别增加相关服务。先检查 `cargo tree -p tiktools-desktop -e features`（或实际 CLI 目标），再检查运行时 `system.info`/discovery。编译支持不等于服务已配置可用。使用[性能指南](performance.md)中的 `provider-runtime` 回归明确测试 LIVE 入口。
+
+TikTok LIVE 在默认附带的独立可执行程序中运行。即使没有该程序，主机也能启动。使用 `tiktools provider list` 查看软件包，使用 `tiktools provider link <directory>` 测试可信的本地构建。主机在通过标准输入发送请求之前会检查提供程序的身份和协议。原生提供程序拥有你的操作系统账户权限。

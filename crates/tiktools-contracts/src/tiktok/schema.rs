@@ -1,5 +1,5 @@
+use super::descriptor::FieldValueKind;
 use serde_json::{json, Value};
-use ttl_live_proto::FieldValueKind;
 
 use super::metadata::try_path_metadata;
 use super::projection::PROJECTIONS;

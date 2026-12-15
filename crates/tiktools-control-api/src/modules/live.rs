@@ -49,7 +49,78 @@ pub struct LiveMonitorStartParams {
     pub poll_interval_seconds: Option<u64>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProviderConnectParams {
+    pub provider_id: String,
+    pub stream: String,
+    pub channel: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProviderDisconnectParams {
+    pub provider_id: String,
+    pub stream: String,
+    /// Optional for legacy callers. UI stops bind to the displayed session.
+    #[serde(default)]
+    pub expected_session_id: Option<String>,
+}
+
 pub fn register(router: &mut ControlRouter) {
+    router.register_typed::<Empty, serde_json::Value, _, _>(
+        "live.provider.list",
+        "List available LIVE providers",
+        false,
+        |core: Arc<AppCore>, _: Empty| async move {
+            // Verifying a rollback target can hash a large executable. Hold
+            // the permit in the worker even if the request is cancelled.
+            static INVENTORIES: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+            let permit = INVENTORIES
+                .try_acquire()
+                .map_err(|_| ApiError::new("unavailable", "provider inventory is busy"))?;
+            super::blocking_task("provider inventory", move || {
+                let _permit = permit;
+                core.list_live_providers()
+            })
+            .await?
+            .map_err(ApiError::internal)
+        },
+    );
+    router.register_typed::<Empty, serde_json::Value, _, _>(
+        "live.provider.sessions",
+        "List active LIVE provider sessions",
+        false,
+        |core: Arc<AppCore>, _: Empty| async move {
+            core.list_live_provider_sessions()
+                .map_err(ApiError::internal)
+        },
+    );
+    router.register_typed::<ProviderConnectParams, serde_json::Value, _, _>(
+        "live.provider.connect",
+        "Start an independent provider stream",
+        true,
+        |core: Arc<AppCore>, params: ProviderConnectParams| async move {
+            core.connect_live_provider(params.provider_id, params.stream, params.channel)
+                .await
+                .map_err(ApiError::from)?;
+            Ok::<_, ApiError>(serde_json::json!({"started": true}))
+        },
+    );
+    router.register_typed::<ProviderDisconnectParams, serde_json::Value, _, _>(
+        "live.provider.disconnect",
+        "Stop an independent provider stream",
+        true,
+        |core: Arc<AppCore>, params: ProviderDisconnectParams| async move {
+            core.disconnect_live_provider_checked(
+                &params.provider_id,
+                &params.stream,
+                params.expected_session_id.as_deref(),
+            )
+            .map_err(ApiError::from)?;
+            Ok::<_, ApiError>(serde_json::json!({"stopping": true}))
+        },
+    );
     router.register_typed::<LiveMonitorStartParams, LiveMonitorStatus, _, _>(
         "live.monitor.start",
         "Monitors a creator and connects when LIVE",
@@ -125,4 +196,30 @@ pub fn register(router: &mut ControlRouter) {
             .map_err(ApiError::from)
         },
     );
+}
+
+#[cfg(test)]
+mod provider_policy_tests {
+    use super::*;
+    use crate::{policy::RemotePolicy, router::ControlRouter};
+
+    #[test]
+    fn provider_process_management_denies_remote_callers() {
+        let mut router = ControlRouter::new();
+        register(&mut router);
+        for method in [
+            "live.provider.list",
+            "live.provider.sessions",
+            "live.provider.connect",
+            "live.provider.disconnect",
+        ] {
+            assert!(
+                matches!(
+                    router.get(method).unwrap().remote_policy,
+                    RemotePolicy::Deny
+                ),
+                "{method}"
+            );
+        }
+    }
 }

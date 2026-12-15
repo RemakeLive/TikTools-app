@@ -227,6 +227,26 @@ describe('createControlClient', () => {
       }
     });
 
+    it.each([RPC.liveConnect, RPC.livePick])('waits for the extended startup response to %s', async (method) => {
+      vi.useFakeTimers();
+      const result = { connected: true };
+      const serverDeadlineMs = 375_000;
+      const control = createControlClient();
+      try {
+        installMockIpc();
+        control.attach();
+        const pending = control.call(method).catch((error: unknown) => error);
+        const requestId = sentId();
+        await vi.advanceTimersByTimeAsync(serverDeadlineMs);
+        expect(control.diagnostics?.().pending).toBe(1);
+        respond(requestId, { result });
+        await expect(pending).resolves.toEqual(result);
+      } finally {
+        control.detach();
+        vi.useRealTimers();
+      }
+    });
+
     it('bounds pending admission and releases every slot on detach', async () => {
       const ipc = installMockIpc();
       const control = createControlClient();

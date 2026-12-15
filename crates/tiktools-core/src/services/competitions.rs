@@ -100,7 +100,7 @@ impl CompetitionService {
                 .cloned()
                 .collect::<Vec<_>>();
         let mut checkpoints = Vec::new();
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let ingress_complete = !core.live_ingress_stop.is_cancelled()
             && core.live_ingress.cancelled.load(Ordering::Relaxed) == 0
             && core.live_ingress.abandoned.load(Ordering::Relaxed) == 0
@@ -109,7 +109,7 @@ impl CompetitionService {
                 .admission_cancelled
                 .load(Ordering::Relaxed)
                 == 0;
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let ingress_complete = true;
         for definition in definitions {
             let state = core

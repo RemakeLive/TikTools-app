@@ -83,7 +83,7 @@ impl AppCore {
         if totals.is_null()
             && matches!(
                 &event.base,
-                tiktools_tiktok::events::CanonicalLiveEvent::Gift(_)
+                tiktools_provider_host::events::CanonicalLiveEvent::Gift(_)
             )
         {
             self.record_event_gap();

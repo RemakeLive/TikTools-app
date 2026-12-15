@@ -6,7 +6,7 @@
 | --- | --- |
 | `tiktools plugin list` | lister les plugins installés |
 | `tiktools plugin get <id>` | lire un plugin |
-| `tiktools plugin install <file.plugin> [--replace] &#124; plugin install <id[@version]&#124;url> [--yes] [--no-wait] [--allow-unsigned]` | installer depuis un fichier, id@version ou url |
+| `tiktools plugin install <file.plugin> [--replace] \| plugin install <id[@version]\|url> [--yes] [--no-wait] [--allow-unsigned]` | installer depuis un fichier, id@version ou url |
 | `tiktools plugin uninstall <id> [--purge]` | désinstaller un plugin **destructif** |
 | `tiktools plugin search <query> [--category c] [--page N]` | rechercher des paquets dans le registre |
 | `tiktools plugin inspect <spec>` | inspecter une spécification de paquet avant installation |
@@ -17,7 +17,7 @@
 | `tiktools plugin versions <id>` | lister les versions disponibles d'un plugin |
 | `tiktools plugin pin <id>` | épingler un plugin à sa version actuelle |
 | `tiktools plugin unpin <id>` | retirer l'épinglage de version |
-| `tiktools plugin policy <id> [--channel stable&#124;beta] [--auto off&#124;notify&#124;patch&#124;minor]` | définir le canal et la politique de mise à jour automatique |
+| `tiktools plugin policy <id> [--channel stable\|beta] [--auto off\|notify\|patch\|minor]` | définir le canal et la politique de mise à jour automatique |
 | `tiktools plugin jobs` | lister les travaux de paquets |
 | `tiktools plugin job <job-id>` | inspecter un travail de paquet |
 | `tiktools plugin cancel <job-id>` | annuler un travail de paquet en cours **destructif** |
@@ -61,6 +61,24 @@
 | `tiktools publisher release <release-id>` | créer une release |
 | `tiktools publisher publish <release-id>` | publier une release |
 
+### `tiktools provider` — gérer les fournisseurs de directs
+
+| Commande | Résumé |
+| --- | --- |
+| `tiktools provider list` | lister les fournisseurs |
+| `tiktools provider sessions` | lister les flux actifs des fournisseurs |
+| `tiktools provider connect <id> <stream> <channel>` | connecter un flux du fournisseur **destructif** |
+| `tiktools provider disconnect <id> <stream>` | déconnecter un flux du fournisseur **destructif** |
+| `tiktools provider info <id>` | consulter les détails d’un fournisseur |
+| `tiktools provider link <directory>` | lier un fournisseur local **destructif** |
+| `tiktools provider unlink <id>` | supprimer un lien local **destructif** |
+| `tiktools provider install <directory> <key-id> [--first-rollback <sha256\|none>]` | installer ou remplacer un fournisseur depuis un paquet signé **destructif** |
+| `tiktools provider update <directory> <key-id> [--first-rollback <sha256\|none>]` | mettre à jour un fournisseur inclus ou installé avec un paquet signé **destructif** |
+| `tiktools provider enable <id>` | activer un fournisseur **destructif** |
+| `tiktools provider disable <id>` | désactiver un fournisseur **destructif** |
+| `tiktools provider rollback <id>` | rétablir la version installée précédente ou la copie incluse **destructif** |
+| `tiktools provider remove <id>` | supprimer un fournisseur **destructif** |
+
 ### `tiktools registry` — registres de paquets et le catalogue cloud
 
 | Commande | Résumé |
@@ -86,8 +104,8 @@
 
 | Commande | Résumé |
 | --- | --- |
-| `tiktools live connect --unique-id <id> [--session-cookie <cookie>&#124;--guest] [--room-id <id>]` | se connecter à une salle en direct |
-| `tiktools live pick [--session-cookie <cookie>&#124;--guest]` | choisir une salle en direct interactivement |
+| `tiktools live connect --unique-id <id> [--session-cookie <cookie>\|--guest] [--room-id <id>]` | se connecter à une salle en direct |
+| `tiktools live pick [--session-cookie <cookie>\|--guest]` | choisir une salle en direct interactivement |
 | `tiktools live channels [--keyword text] [--offset N] [--limit N] [--session-cookie <cookie>]` | découvrir les chaînes en direct ; fonctionne sans session |
 | `tiktools live disconnect` | se déconnecter de la salle actuelle **destructif** |
 | `tiktools live status` | état actuel de la connexion |
@@ -110,15 +128,15 @@
 | --- | --- |
 | `tiktools ranking list` | lister les définitions de classement |
 | `tiktools ranking metrics` | métriques disponibles pour les définitions de classement |
-| `tiktools ranking create --record <json&#124;@file>` | créer une définition de classement |
-| `tiktools ranking update --record <json&#124;@file>` | mettre à jour une définition de classement |
+| `tiktools ranking create --record <json\|@file>` | créer une définition de classement |
+| `tiktools ranking update --record <json\|@file>` | mettre à jour une définition de classement |
 | `tiktools ranking get <id>` | lire un classement |
 | `tiktools ranking snapshot <id>` | classement actuel d'un ranking |
 | `tiktools ranking delete <id>` | supprimer un classement **destructif** |
 | `tiktools ranking reset <id>` | réinitialiser l'état accumulé **destructif** |
 | `tiktools ranking pause <id>` | suspendre l'accumulation |
 | `tiktools ranking resume <id>` | reprendre l'accumulation |
-| `tiktools ranking contribute --record <json&#124;@file>` | ajouter une contribution externe |
+| `tiktools ranking contribute --record <json\|@file>` | ajouter une contribution externe |
 
 ### `tiktools competition` — compétitions chronométrées de spectateurs
 
@@ -126,18 +144,18 @@
 | --- | --- |
 | `tiktools competition list` | lister les compétitions |
 | `tiktools competition get <id>` | lire une compétition |
-| `tiktools competition create --record <json&#124;@file>` | créer une compétition |
-| `tiktools competition update --record <json&#124;@file>` | mettre à jour une compétition |
+| `tiktools competition create --record <json\|@file>` | créer une compétition |
+| `tiktools competition update --record <json\|@file>` | mettre à jour une compétition |
 | `tiktools competition delete <id>` | supprimer une compétition **destructif** |
 | `tiktools competition state <id>` | état actuel de la compétition |
 | `tiktools competition results <id>` | résultats finaux ou intermédiaires |
-| `tiktools competition action --record <json&#124;@file>` | enregistrer une action de compétition |
-| `tiktools competition mark-action-uncertain --record <json&#124;@file>` | marquer une action comme incertaine |
-| `tiktools competition resolve-action --record <json&#124;@file>` | résoudre une action incertaine |
+| `tiktools competition action --record <json\|@file>` | enregistrer une action de compétition |
+| `tiktools competition mark-action-uncertain --record <json\|@file>` | marquer une action comme incertaine |
+| `tiktools competition resolve-action --record <json\|@file>` | résoudre une action incertaine |
 | `tiktools competition start <id>` | démarrer une compétition |
 | `tiktools competition finish <id>` | terminer une compétition **destructif** |
 | `tiktools competition candidates <id>` | candidats au titre de gagnant |
-| `tiktools competition select-winner --record <json&#124;@file>` | sélectionner le gagnant |
+| `tiktools competition select-winner --record <json\|@file>` | sélectionner le gagnant |
 | `tiktools competition pause <id>` | suspendre une compétition |
 | `tiktools competition resume <id>` | reprendre une compétition |
 | `tiktools competition cancel <id>` | annuler une compétition **destructif** |
@@ -146,17 +164,17 @@
 
 | Commande | Résumé |
 | --- | --- |
-| `tiktools automation list [--kind event&#124;action&#124;all]` | lister les règles d'automatisation |
+| `tiktools automation list [--kind event\|action\|all]` | lister les règles d'automatisation |
 | `tiktools automation context [--event-type t]` | contexte de modèle disponible pour les règles |
-| `tiktools automation get <id> [--kind event&#124;action]` | lire une règle |
-| `tiktools automation create --record json [--kind event&#124;action]` | créer une règle |
-| `tiktools automation update <id> --record json [--kind event&#124;action]` | mettre à jour une règle |
-| `tiktools automation delete <id> [--kind event&#124;action]` | supprimer une règle **destructif** |
-| `tiktools automation enable <id> [--kind event&#124;action]` | activer une règle |
-| `tiktools automation disable <id> [--kind event&#124;action]` | désactiver une règle |
-| `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | tester une règle à blanc contre un événement d'exemple |
+| `tiktools automation get <id> [--kind event\|action]` | lire une règle |
+| `tiktools automation create --record json [--kind event\|action]` | créer une règle |
+| `tiktools automation update <id> --record json [--kind event\|action]` | mettre à jour une règle |
+| `tiktools automation delete <id> [--kind event\|action]` | supprimer une règle **destructif** |
+| `tiktools automation enable <id> [--kind event\|action]` | activer une règle |
+| `tiktools automation disable <id> [--kind event\|action]` | désactiver une règle |
+| `tiktools automation test (--id <id> \| --record json) [--kind event\|action] [--trigger t] [--event json]` | tester une règle à blanc contre un événement d'exemple |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | déclencher un déclencheur manuellement |
-| `tiktools automation match (--comment text [--user id] &#124; --event json)` | expliquer quels événements correspondraient, sans exécuter |
+| `tiktools automation match (--comment text [--user id] \| --event json)` | expliquer quels événements correspondraient, sans exécuter |
 
 ### `tiktools globals` — globales clé/valeur partagées entre plugins
 
@@ -182,7 +200,7 @@
 
 | Commande | Résumé |
 | --- | --- |
-| `tiktools media validate <path> [--kind audio&#124;video&#124;image&#124;other]` | valider un fichier multimédia avant utilisation dans des actions |
+| `tiktools media validate <path> [--kind audio\|video\|image\|other]` | valider un fichier multimédia avant utilisation dans des actions |
 
 ### `tiktools system` — information et diagnostic du host
 
@@ -210,12 +228,12 @@
 
 | Commande | Résumé |
 | --- | --- |
-| `tiktools api discover [--format json&#124;human]` | lister toutes les méthodes en direct du registre du host |
-| `tiktools api schema <method> [--format json&#124;human]` | description, drapeaux et schémas d'une méthode |
-| `tiktools api call <method> [params-json] [--timeout SEC] [--dry-run] [--confirm] [--redact&#124;--secrets-visible] [--explain] [--format json&#124;human] [--expected-revision N] [--command-id ID --host-instance-id ID] [--include-meta]` | valider et exécuter une méthode ; les destructives exigent --confirm |
+| `tiktools api discover [--format json\|human]` | lister toutes les méthodes en direct du registre du host |
+| `tiktools api schema <method> [--format json\|human]` | description, drapeaux et schémas d'une méthode |
+| `tiktools api call <method> [params-json] [--timeout SEC] [--dry-run] [--confirm] [--redact\|--secrets-visible] [--explain] [--format json\|human] [--expected-revision N] [--command-id ID --host-instance-id ID] [--include-meta]` | valider et exécuter une méthode ; les destructives exigent --confirm |
 | `tiktools api events [--topics t,...] [--timeout SEC] [--max-events N]` | diffuser les événements de domaine NDJSON |
 | `tiktools api event get <name> [--type kind]... [--author text] [--limit N]` | rechercher dans le journal borné du feed |
-| `tiktools api verify [--coverage&#124;--smoke] [--sandbox] [--timeout SEC]` | vérifier la surface de contrôle contre le host |
+| `tiktools api verify [--coverage\|--smoke] [--sandbox] [--timeout SEC]` | vérifier la surface de contrôle contre le host |
 
 ### `tiktools host` — runtimes de host sans interface et le passage direct de rpc
 
@@ -223,7 +241,7 @@
 | --- | --- |
 | `tiktools host --stdio [--events]` | host sans interface sur stdio ; diffuse les événements avec --events |
 | `tiktools host --ipc` | host sans interface en IPC local ; refuse quand un host est déjà en cours |
-| `tiktools rpc <method> [params-json] &#124; rpc --stdio [--events]` | passage direct non typé vers toute méthode du host |
+| `tiktools rpc <method> [params-json] \| rpc --stdio [--events]` | passage direct non typé vers toute méthode du host |
 | `tiktools rpc --stdio [--events]` | boucle de requête/réponse NDJSON sur stdio |
 
 ### `tiktools web` — adaptateur de navigateur local (requiert la feature local-web)

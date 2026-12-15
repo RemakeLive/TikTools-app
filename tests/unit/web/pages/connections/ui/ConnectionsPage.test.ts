@@ -3,14 +3,16 @@ import { enableAutoUnmount, flushPromises, type VueWrapper } from '@vue/test-uti
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import type { LiveMonitorStatus } from '@/entities/connection/model/live-monitor-state.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { ConnectionStatus, LiveChannel } from '@/types.ts';
+import type { ProviderEntry } from '@/pages/connections/model/provider-manager.ts';
 import ConnectionsPage from '../../../../../../src/web/pages/connections/ui/ConnectionsPage.vue';
-import { FIXTURE_ID, RPC, defined } from '../../../../../shared/index.ts';
+import { FIXTURE_ID, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
 
 const t = translator();
 
@@ -25,11 +27,18 @@ const rooms: LiveChannel[] = [
   { uniqueId: 'mango', roomId: '2', nickname: 'Mango', title: '', viewers: 0 },
 ];
 
-async function mountPage(status: ConnectionStatus = 'idle', announce: string[] = []) {
-  const { client, calls } = createFakeControlClient((method) => {
+async function mountPage(
+  status: ConnectionStatus = 'idle',
+  announce: string[] = [],
+  providers: ProviderEntry[] = [],
+  failConnection = false,
+) {
+  const { client, calls, emitTopic } = createFakeControlClient((method) => {
     if (method === RPC.rpcDiscover) return { methods: announce.map((name) => ({ name })) };
+    if (method === RPC.liveProviderList) return providers;
     if (method === RPC.integrationsConnections) return { items: [] };
     if (method === RPC.liveChannels) return { rooms, fetchedAt: Date.now(), source: t('automations.runs.testBadge') };
+    if (failConnection && (method === RPC.liveConnect || method === RPC.livePick)) throw new Error('offline');
     if (method === RPC.liveConnect || method === RPC.livePick) return { connected: true, uniqueId: 'luna', roomId: '1', connectionId: 'c', native: true };
     return {};
   });
@@ -43,7 +52,7 @@ async function mountPage(status: ConnectionStatus = 'idle', announce: string[] =
   if (status === 'connected') connection.activeCreator = 'luna';
   await flushPromises();
   calls.length = 0;
-  return { wrapper, connection, calls };
+  return { wrapper, connection, calls, emitTopic, stores };
 }
 
 function buttonByText(wrapper: VueWrapper, text: string) {
@@ -59,6 +68,31 @@ describe('ConnectionsPage', () => {
     await buttonByText(wrapper, t('connection.connect')).trigger('click');
     await flushPromises();
     expect(calls.find((call) => call.method === RPC.liveConnect)?.params).toMatchObject({ uniqueId: 'luna' });
+  });
+
+  it('keeps another provider’s rows through failed connection and Pick LIVE attempts until manual clear', async () => {
+    const { wrapper, connection, calls, emitTopic, stores } = await mountPage('idle', [], [], true);
+    const feed = stores.use(() => useLiveFeedStore());
+    try {
+      const platform = 'provider:org.remakelive.mock';
+      emitTopic(TOPIC.liveUiEvent, { event: { kind: 'chat', author: 'bob', text: 'hello', platform } });
+      await wrapper.get('#live-handle').setValue('luna');
+      await buttonByText(wrapper, t('connection.connect')).trigger('click');
+      await flushPromises();
+      expect(connection.status).toBe('error');
+      expect(feed.events.some(row => row.platform === platform)).toBe(true);
+      await wrapper.get('button[aria-label="Connect to a random LIVE"]').trigger('click');
+      await flushPromises();
+      expect(calls.some(call => call.method === RPC.livePick)).toBe(true);
+      expect(connection.status).toBe('error');
+      connection.prepareMonitoredConnection('mango');
+      emitTopic(TOPIC.liveConnected, { uniqueId: 'mango', roomId: '2' });
+      expect(feed.events.some(row => row.platform === platform)).toBe(true);
+      feed.resetEvents();
+      expect(feed.events).toHaveLength(0);
+    } finally {
+      feed.dispose();
+    }
   });
 
   it('offers recent creators and a random room', async () => {
@@ -120,6 +154,25 @@ describe('ConnectionsPage', () => {
     await defined(rows[1]).get('button').trigger('click');
     await flushPromises();
     expect(calls.find((call) => call.method === RPC.liveConnect)?.params).toMatchObject({ uniqueId: 'mango' });
+  });
+
+  it('shows bundled TikTok and keeps its existing controls available', async () => {
+    const tiktok: ProviderEntry = {
+      id: 'org.remakelive.tiktok',
+      source: 'bundled',
+      enabled: true,
+      manifest: { name: t('connections.live.title'), version: '1.0.0', protocol: 1, capabilities: [RPC.liveConnect, 'live.discovery'] },
+      rollbackAvailable: false,
+    };
+    const { wrapper } = await mountPage('idle', [RPC.liveProviderList], [tiktok]);
+    expect(wrapper.text()).toContain(t('providers.source.bundled'));
+    expect(wrapper.find('#live-handle').exists()).toBe(true);
+  });
+
+  it('shows the missing TikTok provider when the host registry is empty', async () => {
+    const { wrapper } = await mountPage('idle', [RPC.liveProviderList]);
+    expect(wrapper.find('#live-handle').exists()).toBe(false);
+    expect(wrapper.text()).toContain(t('providers.tiktokUnavailable'));
   });
 
   it('points to plugins when no server connection exists', async () => {

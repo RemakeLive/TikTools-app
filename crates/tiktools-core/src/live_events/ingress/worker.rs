@@ -16,7 +16,7 @@ use std::sync::Arc;
 /// observes `emergency`, which the shutdown ladder cancels after the graceful
 /// drain deadline — and even then the worker stops between items, never
 /// inside one, so a running points award is never reported as cancelled.
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(crate) async fn run_ingress_worker(
     core: Arc<AppCore>,
     receiver: tokio::sync::mpsc::Receiver<IngressItem>,

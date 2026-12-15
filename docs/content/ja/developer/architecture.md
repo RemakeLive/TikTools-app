@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b7283deb6153e80d781ae55f6c1f7f12dbd18e09ca4a284af43b737938fdae98"
-translationRevision: "889a903cb52fe1dec34172b67155bf0d834b6a4acbe38d2e87a5bca5e3372535"
+sourceRevision: "b90ffac20a894f3a9e83348fd146ecde7fb8a150bf9646d0fdd9d085cc89a0c4"
+translationRevision: "f168b0561b9115979483b9e900accd1c53eea3e93e0d14ef7ce3cef8e4768166"
 order: 30
 ---
 
@@ -48,4 +48,6 @@ bun scripts/task.ts rust test -p tiktools-client --test parity --locked
 
 ## 運用の詳細 {#operational-details}
 
-選択バイナリの Cargo features がコンパイル対象を決めます。コア既定は `native-plugins` と `napi-vm-node-api`、`persistence` は SQLite、`native-tiktok` は LIVE アダプターと入口、`plugin-install`・`cloud-auth`・`app-update` は各サービスを追加します。`cargo tree -p tiktools-desktop -e features`（または実際の CLI）と実行時の `system.info`・discovery を確認します。コンパイル済みでも構成済みサービスとは限りません。[性能](performance.md)の `native-tiktok` 回帰で LIVE 入口を明示的に検証します。
+選択バイナリの Cargo features がコンパイル対象を決めます。コア既定は `native-plugins` と `napi-vm-node-api`、`persistence` は SQLite、`provider-runtime` は LIVE アダプターと入口、`plugin-install`・`cloud-auth`・`app-update` は各サービスを追加します。`cargo tree -p tiktools-desktop -e features`（または実際の CLI）と実行時の `system.info`・discovery を確認します。コンパイル済みでも構成済みサービスとは限りません。[性能](performance.md)の `provider-runtime` 回帰で LIVE 入口を明示的に検証します。
+
+TikTok LIVE は標準で同梱される独立した実行ファイルで動作します。このファイルがなくてもホストは起動できます。`tiktools provider list` でパッケージを確認し、`tiktools provider link <directory>` で信頼できるローカルビルドをテストできます。ホストは標準入力にリクエストを送信する前にプロバイダーの識別子とプロトコルを確認します。ネイティブプロバイダーは OS のユーザーアカウントと同じ権限で実行されます。

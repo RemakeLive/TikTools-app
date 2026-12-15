@@ -9,6 +9,7 @@
 #[cfg(feature = "live-benchmark")]
 pub mod benchmark;
 pub use tiktools_contracts as contracts;
+pub use tiktools_provider_host::frame::CONNECT_STARTUP_DEADLINE as LIVE_CONNECT_STARTUP_DEADLINE;
 pub mod control;
 pub mod db;
 pub mod events;
@@ -93,10 +94,12 @@ use serde_json::{json, Value};
 use tiktools_plugin_api::{MediaPickerOptions, MediaSelection};
 use tiktools_plugin_loader::{plugin_roots, PluginManager};
 
-#[cfg(feature = "native-tiktok")]
-use tiktools_tiktok::{events::TikToolsEvent as NativeLiveEvent, ClientEvent, ConnectRequest};
+#[cfg(feature = "provider-runtime")]
+use tiktools_provider_host::{
+    events::ProviderEvent as NativeLiveEvent, ClientEvent, ConnectRequest,
+};
 
-#[cfg(not(feature = "native-tiktok"))]
+#[cfg(not(feature = "provider-runtime"))]
 #[derive(Debug)]
 #[allow(dead_code)]
 struct ConnectRequest {
@@ -120,7 +123,7 @@ use crate::{
     },
 };
 
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 use crate::services::{AwardOptions, PointAction};
 
 pub use services::{
@@ -208,7 +211,7 @@ pub struct AppCore {
     pub events: EventBus,
     emitter: Arc<dyn HostEmitter>,
     pub(crate) automation_state: AutomationRuntimeState,
-    #[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+    #[cfg(all(feature = "persistence", feature = "provider-runtime"))]
     last_analytics_emit_at: AtomicU64,
     /// Monotonic revision of the persisted hotkey behavior projection. The
     /// plugin poll consumes this asynchronously so UI writes never wait for
@@ -220,42 +223,42 @@ pub struct AppCore {
     http_client: Option<reqwest::Client>,
     #[cfg(feature = "http")]
     http_client_error: Option<String>,
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     connection_sequence: AtomicU64,
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     live_points_work: services::points_work::PointsWorkService,
     connection_context: RwLock<Option<LiveContext>>,
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     live_pump_started: AtomicBool,
     /// Cancels *new* LIVE event admission only. Cancelling it stops the pump,
     /// which closes the queue sender and lets the worker drain everything
     /// already accepted. It is deliberately not the worker's token.
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     live_admission: tokio_util::sync::CancellationToken,
     /// Emergency stop for the ordered worker, cancelled only after the
     /// graceful drain deadline expires. The worker then stops between items
     /// and the shutdown ladder accounts for whatever is left.
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     live_ingress_stop: tokio_util::sync::CancellationToken,
     /// Bounded stage deadlines for `AppCore::stop_live_ingress`.
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     live_shutdown_deadlines: Mutex<crate::live_events::pump::LiveShutdownDeadlines>,
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     live_pump_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
     /// Ordered ingress worker: the sole consumer of the bounded LIVE queue.
     /// Joined at shutdown after the pump so accepted events drain.
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     live_ingress_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
     /// Bounded staged-ingestion admission counters (accepted, shed,
     /// lagged, fenced). Always present with the native transport.
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) live_ingress: crate::live_events::ingress::LiveIngressStats,
     /// Canonical replay guard: exact `(type, msg_id)` replays are skipped
     /// with a counter before any side effect. Survives reconnects by
     /// design (replays arrive after them); bounded by TTL plus capacity.
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) live_dedup: crate::live_events::dedup::LiveDedup,
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) live_totals: crate::live_events::totals::LiveTotals,
     pub(crate) aggregations: services::aggregations::AggregationService,
     pub(crate) competitions: services::competitions::CompetitionService,

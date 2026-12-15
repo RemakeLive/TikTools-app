@@ -77,7 +77,7 @@ impl AppCore {
             "name": "tiktools",
             "version": env!("CARGO_PKG_VERSION"),
             "features": {
-                "nativeTikTok": cfg!(feature = "native-tiktok"),
+                "nativeTikTok": cfg!(feature = "provider-runtime"),
                 "persistence": cfg!(feature = "persistence"),
                 "pluginInstall": cfg!(feature = "plugin-install"),
                 "http": cfg!(feature = "http"),
@@ -109,10 +109,10 @@ impl AppCore {
         });
         #[cfg(not(feature = "persistence"))]
         let live_history = Value::Null;
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let automation_active =
             32usize.saturating_sub(self.automation_state.slots.available_permits());
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let automation_active = 0usize;
         let automation_admitted = self.automation_state.admitted.load(Ordering::Relaxed);
         let automation_rejected = self.automation_state.rejected.load(Ordering::Relaxed);
@@ -199,17 +199,17 @@ impl AppCore {
                 "{dropped_plugin_events} plugin event(s) dropped during validation or delivery; see plugins.diagnostics"
             ));
         }
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let live_ingress = self.live_ingress.diagnostics();
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let live_ingress = Value::Null;
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let live_dedup = self.live_dedup.diagnostics();
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let live_dedup = Value::Null;
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let live_generation_seq = self.connection_sequence.load(Ordering::Acquire);
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let live_generation_seq = 0u64;
         let points_diagnostics = self.points.diagnostics();
         // Rejected or permanently failed writes are user-visible data loss:
@@ -235,25 +235,25 @@ impl AppCore {
             processor_latency,
         ) = self.processor_totals();
         let memory = host_memory_diagnostics();
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let (live_pump_alive, live_worker_alive) = (
             recover_mutex(&self.live_pump_task, "LIVE pump").is_some(),
             recover_mutex(&self.live_ingress_task, "LIVE ingress worker").is_some(),
         );
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let (live_pump_alive, live_worker_alive) = (false, false);
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let live_connection =
             serde_json::to_value(self.live.connection_snapshot()).expect("connection snapshot");
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let live_connection = Value::Null;
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let live_points_work = self.live_points_work.diagnostics();
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let live_points_work = Value::Null;
         // An abandoned points worker means awards behind a wedge may never
         // reach SQLite: report it as degraded health, not a buried counter.
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         if live_points_work
             .get("abandonedJoins")
             .and_then(Value::as_u64)
@@ -264,14 +264,14 @@ impl AppCore {
                 "LIVE points worker abandoned past its join deadline; queued awards may remain unresolved".to_owned(),
             );
         }
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let live_totals = self.live_totals.diagnostics();
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         if self.live_ingress.effects_dropped.load(Ordering::Relaxed) > 0 {
             degraded
                 .push("LIVE persistence effects dropped; inspect liveIngress.effects".to_owned());
         }
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let live_totals = Value::Null;
         let aggregation_health =
             recover_mutex(&self.aggregations.engine, "aggregations").diagnostics();
@@ -424,7 +424,7 @@ impl AppCore {
                 });
             }
         }
-        if cfg!(feature = "native-tiktok") {
+        if cfg!(feature = "provider-runtime") {
             let connected = self.live.is_connected();
             checks.push(DoctorCheck {
                 id: "live.transport".to_owned(),
@@ -554,7 +554,7 @@ mod tests {
         assert!(health["aggregations"]["degraded"].is_u64());
         // LIVE staged-ingestion matrix (native transport only; the keys
         // are explicit nulls without it).
-        if cfg!(feature = "native-tiktok") {
+        if cfg!(feature = "provider-runtime") {
             assert!(health["liveIngress"]["capacity"].is_u64());
             assert!(health["liveIngress"]["queued"].is_u64());
             assert!(health["liveIngress"]["accepted"].is_u64());

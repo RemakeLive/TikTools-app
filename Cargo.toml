@@ -16,6 +16,12 @@ members = [
     "crates/tiktools-plugin-installer",
     "crates/tiktools-plugin-devkit",
     "crates/tiktools-live",
+    "crates/tiktools-provider-api",
+    "crates/tiktools-provider-sdk",
+    "crates/tiktools-provider-testkit",
+    "providers/mock",
+    "crates/tiktools-provider-host",
+    "crates/tiktools-provider-registry",
     "crates/tiktools-tls",
     "crates/tiktools-toolchain-contract",
     "crates/tiktools-toolchain",
@@ -26,9 +32,9 @@ members = [
     "crates/tiktools-cloud-auth",
     "crates/tiktools-cloud-sync",
     "crates/tiktools-collaboration",
-    "crates/tiktools-tiktok",
 ]
 exclude = [
+    "providers/tiktok",
     # Installable-plugin examples: built on their own, not part of the app workspace.
     "examples/plugin-remote",
     "examples/plugin-twitch",
@@ -104,13 +110,3 @@ base64 = "0.23.1"
 getrandom = "0.4.3"
 rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
 rquickjs = { version = "0.14.0", features = ["loader", "futures", "array-buffer", "classes", "properties"] }
-
-# The checked-in JavaScript/Bun package was only a compatibility implementation. The desktop
-# host consumes the Rust crates directly from the upstream workspace at a pinned revision.
-ttl-sign-core = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-live-discovery = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-live-events = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-live-proto = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-live-ws = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-sign-headless = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-sign-embedded = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }

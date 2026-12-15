@@ -1,0 +1,20 @@
+{
+  "type": "gift",
+  "user": {
+    "id": 1,
+    "nickname": "fixture",
+    "unique_id": "fixture",
+    "sec_uid": "fixture",
+    "avatar_url": "fixture",
+    "is_subscriber": false,
+    "is_moderator": false
+  },
+  "gift_id": 1,
+  "gift_name": "fixture",
+  "diamond_count": 1,
+  "repeat_count": 1,
+  "combo_count": 1,
+  "group_id": 1,
+  "repeat_end": false,
+  "gift_image_url": "fixture"
+}

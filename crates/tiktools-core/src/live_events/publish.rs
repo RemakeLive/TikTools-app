@@ -165,7 +165,7 @@ impl AppCore {
     }
     // Only native LIVE ingestion and persisted competitions queue events.
     #[cfg_attr(
-        not(any(feature = "native-tiktok", feature = "persistence")),
+        not(any(feature = "provider-runtime", feature = "persistence")),
         allow(dead_code)
     )]
     pub(crate) fn queue_automation_event(self: &Arc<Self>, event: AutomationEvent) {
@@ -186,12 +186,12 @@ impl AppCore {
         // unrestricted here and bounded only by the main semaphore, and
         // non-native types (points, hotkeys, plugin emissions, future
         // platforms) never enter the noise budget.
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let is_noise = matches!(
             crate::live_events::ingress::data_class_for_live_event_type(event_type),
             Some(crate::live_events::ingress::DataClass::Sheddable)
         );
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let is_noise = false;
         let noise_permit = if is_noise {
             match Arc::clone(&self.automation_state.noise_slots).try_acquire_owned() {
@@ -255,7 +255,7 @@ impl AppCore {
     pub(crate) async fn publish_disconnected_event(self: &Arc<Self>) {
         let context = recover_rwlock_write(&self.connection_context, "connection context").take();
         let Some(context) = context else { return };
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let creator_verified = context.creator_verified
             && context
                 .connection_id
@@ -267,14 +267,14 @@ impl AppCore {
                             .events
                             .is_verified_live_generation(generation, &context.unique_id)
                 });
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let creator_verified = context.creator_verified;
         #[cfg(feature = "persistence")]
         if creator_verified {
             self.write_live_session(&context.unique_id, None, false)
                 .await;
         }
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let creator_verified = creator_verified
             && context
                 .connection_id

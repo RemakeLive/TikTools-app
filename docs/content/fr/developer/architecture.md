@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b7283deb6153e80d781ae55f6c1f7f12dbd18e09ca4a284af43b737938fdae98"
-translationRevision: "0593aca6059fe75cef540061e069d43745a6754a25d47aab8850c8270d237816"
+sourceRevision: "b90ffac20a894f3a9e83348fd146ecde7fb8a150bf9646d0fdd9d085cc89a0c4"
+translationRevision: "f981d6638cdfc80b5ed4db4ebd65dbdc401c3d0604f552b462e7acf9e84fec06"
 order: 30
 ---
 
@@ -48,4 +48,6 @@ Si deux clients divergent, comparez l’identité de l’hôte, le répertoire d
 
 ## Détails de fonctionnement {#operational-details}
 
-Les features Cargo du binaire choisi déterminent les chemins compilés. Le cœur active par défaut `native-plugins` et `napi-vm-node-api` ; `persistence` fournit SQLite, `native-tiktok` l’adaptateur/entrée LIVE, et `plugin-install`, `cloud-auth`, `app-update` leurs services. Consultez `cargo tree -p tiktools-desktop -e features` (ou la CLI choisie), puis `system.info`/discovery. La compilation ne prouve pas la disponibilité configurée. Testez l’entrée LIVE avec la régression `native-tiktok` de [performance](performance.md).
+Les features Cargo du binaire choisi déterminent les chemins compilés. Le cœur active par défaut `native-plugins` et `napi-vm-node-api` ; `persistence` fournit SQLite, `provider-runtime` l’adaptateur/entrée LIVE, et `plugin-install`, `cloud-auth`, `app-update` leurs services. Consultez `cargo tree -p tiktools-desktop -e features` (ou la CLI choisie), puis `system.info`/discovery. La compilation ne prouve pas la disponibilité configurée. Testez l’entrée LIVE avec la régression `provider-runtime` de [performance](performance.md).
+
+TikTok LIVE utilise un exécutable indépendant fourni par défaut. Le serveur peut démarrer sans lui. Utilisez `tiktools provider list` pour examiner les paquets et `tiktools provider link <directory>` pour tester une version locale de confiance. Le serveur vérifie l’identité et le protocole du fournisseur avant d’envoyer la demande sur l’entrée standard. Les fournisseurs natifs disposent des droits de votre compte sur le système.

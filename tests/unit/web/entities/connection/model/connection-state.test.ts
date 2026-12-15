@@ -18,7 +18,6 @@ function stubControl(answer: Answer = notStubbed) {
 
 const callbacks = {
   goFeed: () => {},
-  resetFeed: () => {},
   translate: (key: string): string => key,
 };
 
@@ -286,44 +285,6 @@ describe('useConnection reconnect reporting', () => {
     expect(connection.status.value).toBe('retrying');
     expect(connection.reconnectAttempt.value).toBeNull();
     expect(connection.reconnectDelayMs.value).toBeNull();
-  });
-});
-
-describe('useConnection reconnect vs creator switch', () => {
-  test('a reconnect to the same creator does not reset the feed', () => {
-    let resets = 0;
-    const control = stubControl(() => Promise.resolve({ connected: false }));
-    const connection = useConnection(control, {
-      ...callbacks,
-      resetFeed: () => { resets += 1; },
-    });
-
-    connection.handleConnect('alice');
-    const afterFirstConnect = resets;
-    connection.handleReconnect();
-    expect(resets).toBe(afterFirstConnect);
-    connection.dispose();
-  });
-
-  test('switching to another creator resets the feed, a repeat does not', () => {
-    let resets = 0;
-    const control = stubControl(() => Promise.resolve({ connected: false }));
-    const connection = useConnection(control, {
-      ...callbacks,
-      resetFeed: () => { resets += 1; },
-    });
-
-    // Establish a baseline creator first: whether this first connect resets
-    // depends on the persisted username from earlier tests.
-    connection.handleConnect('bob');
-    const baseline = resets;
-
-    connection.handleConnect('bob');
-    expect(resets).toBe(baseline);
-
-    connection.handleConnect('carol');
-    expect(resets).toBe(baseline + 1);
-    connection.dispose();
   });
 });
 

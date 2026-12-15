@@ -29,8 +29,9 @@ e2e-cloud-origin = ["tiktools-core/e2e-cloud-origin"]
 [dependencies]
 tiktools-client = { path = "../tiktools-client" }
 tiktools-tls = { path = "../tiktools-tls", default-features = false }
-tiktools-control-api = { path = "../tiktools-control-api", features = ["native-tiktok", "http"] }
+tiktools-control-api = { path = "../tiktools-control-api", features = ["provider-runtime", "http"] }
 tiktools-core = { path = "../tiktools-core" }
+tiktools-provider-registry = { path = "../tiktools-provider-registry" }
 serde.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["signal"] }

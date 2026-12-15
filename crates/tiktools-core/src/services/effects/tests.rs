@@ -386,10 +386,10 @@ fn named_slots_do_not_depend_on_match_order_and_enforce_bounded_depth() {
     assert!(deepest.named_child("event", "welcome").is_err());
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[test]
 fn native_roots_survive_reconnect_and_restart_but_distinguish_source_room_and_type() {
-    use tiktools_tiktok::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, LikeEvent};
+    use tiktools_provider_host::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, LikeEvent};
     let f = Fixture::new();
     let event = crate::NativeLiveEvent {
         base: CanonicalLiveEvent::Chat(ChatEvent::default()),

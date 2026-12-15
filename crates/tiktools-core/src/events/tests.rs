@@ -257,12 +257,16 @@ fn all_variant_cases() -> Vec<VariantCase> {
         ),
         (
             DomainEvent::RoomStats {
+                creator_id: "alice".into(),
+                room_id: "room".into(),
                 viewers: 7,
                 total_users: 9,
                 top_viewers: vec![],
             },
             "room.stats",
             |data| {
+                assert_eq!(data["creatorId"], "alice");
+                assert_eq!(data["roomId"], "room");
                 assert_eq!(data["viewers"], 7);
                 assert_eq!(data["totalUsers"], 9);
             },

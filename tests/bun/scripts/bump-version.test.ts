@@ -154,10 +154,12 @@ describe('updateStandaloneLockfiles', () => {
       const clean = join(root, 'crates/alpha/tests/fixtures/clean');
       const fixture = join(root, 'crates/loader/tests/fixtures/probe');
       const example = join(root, 'examples/plugin-example');
+      const provider = join(root, 'providers/tiktok');
       await mkdir(stale, { recursive: true });
       await mkdir(clean, { recursive: true });
       await mkdir(fixture, { recursive: true });
       await mkdir(example, { recursive: true });
+      await mkdir(provider, { recursive: true });
       await writeFile(
         join(stale, 'Cargo.lock'),
         '[[package]]\nname = "tiktools-plugin-api"\nversion = "0.2.0"\n\n[[package]]\nname = "other"\nversion = "0.2.0"\n',
@@ -170,6 +172,12 @@ describe('updateStandaloneLockfiles', () => {
       await writeFile(
         join(example, 'Cargo.lock'),
         '[[package]]\nname = "tiktools-live"\nversion = "0.2.0"\n',
+      );
+
+      await writeFile(
+        join(provider, 'Cargo.lock'),
+        '[[package]]\nname = "tiktools-live"\nversion = "0.2.0"\n' +
+          '\n[[package]]\nname = "tiktools-tiktok"\nversion = "1.0.0"\n',
       );
 
       const results = await updateStandaloneLockfiles(
@@ -186,7 +194,10 @@ describe('updateStandaloneLockfiles', () => {
           updated: ['tiktools-plugin-sdk'],
         },
         { path: 'examples/plugin-example/Cargo.lock', updated: ['tiktools-live'] },
+        { path: 'providers/tiktok/Cargo.lock', updated: ['tiktools-live'] },
       ]);
+      const providerLock = await readFile(join(provider, 'Cargo.lock'), 'utf8');
+      expect(providerLock).toContain('name = "tiktools-tiktok"\nversion = "1.0.0"');
       const staleText = await readFile(join(stale, 'Cargo.lock'), 'utf8');
       expect(staleText).toContain('name = "tiktools-plugin-api"\nversion = "0.3.2"');
       expect(staleText).toContain('name = "other"\nversion = "0.2.0"');

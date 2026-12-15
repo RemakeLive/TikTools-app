@@ -10,7 +10,7 @@ impl AppCore {
     /// independently of the lossy effects and presentation queues. Only
     /// matching commands incur a database write.
     pub(crate) async fn route_live_competition_command(self: &Arc<Self>, effect: &LiveEffect) {
-        use tiktools_tiktok::events::CanonicalLiveEvent;
+        use tiktools_provider_host::events::CanonicalLiveEvent;
         let CanonicalLiveEvent::Chat(chat) = &effect.event.base else {
             return;
         };

@@ -1,13 +1,13 @@
 //! Live connection lifecycle and live status operations.
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use super::check_session_cookie_len;
 use super::OperationError;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::helpers::clean_unique_id;
 #[cfg(not(feature = "persistence"))]
 use crate::helpers::LiveContext;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::ConnectRequest;
 use crate::{recover_rwlock_read, AppCore};
 use serde::Deserialize;
@@ -50,24 +50,24 @@ pub struct LiveChannelsResult {
 }
 
 /// Source marker for [`LiveChannelsResult`]; never a claim about TikTok as a whole.
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub const LIVE_SEARCH_SOURCE: &str = "tiktok-live-search";
 
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 const LIVE_CHANNELS_KEYWORD_FALLBACK: &str = "live";
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 const LIVE_CHANNELS_KEYWORD_MAX: usize = 64;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 const LIVE_CHANNELS_OFFSET_MAX: u32 = 10_000;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 const LIVE_CHANNELS_LIMIT_DEFAULT: u32 = 20;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 const LIVE_CHANNELS_LIMIT_MAX: u32 = 50;
 
 /// Trim an optional keyword, fall back to `live` when empty, and cap its
 /// length. This is a browse hint, not an identity: an over-long value is
 /// truncated rather than rejected.
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 fn normalize_live_keyword(keyword: Option<String>) -> String {
     let trimmed = keyword.unwrap_or_default();
     let trimmed = trimmed.trim();
@@ -77,7 +77,7 @@ fn normalize_live_keyword(keyword: Option<String>) -> String {
     trimmed.chars().take(LIVE_CHANNELS_KEYWORD_MAX).collect()
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 fn now_millis() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -87,15 +87,15 @@ fn now_millis() -> u64 {
 
 /// Map a classified discovery failure onto the control-plane error codes the
 /// UI branches on: sign in, slow down, retry, or give up.
-#[cfg(feature = "native-tiktok")]
-fn discovery_failure(error: tiktools_tiktok::discovery::DiscoveryFailure) -> OperationError {
-    use tiktools_tiktok::discovery::DiscoveryFailureKind as Kind;
+#[cfg(feature = "provider-runtime")]
+fn discovery_failure(error: tiktools_provider_host::discovery::DiscoveryFailure) -> OperationError {
+    use tiktools_provider_host::discovery::DiscoveryFailureKind as Kind;
     let code = match error.kind {
         Kind::AuthRequired => "unauthenticated",
         Kind::RateLimited => "rate_limited",
         Kind::Transport => "timeout",
         Kind::InvalidResponse => "invalid_response",
-        Kind::Refused => "unavailable",
+        Kind::Refused | Kind::HostUnavailable => "unavailable",
     };
     OperationError {
         code,
@@ -106,9 +106,9 @@ fn discovery_failure(error: tiktools_tiktok::discovery::DiscoveryFailure) -> Ope
 
 /// Map native connection failures onto stable control-plane codes. The UI can
 /// branch on the code while the message remains suitable for display.
-#[cfg(feature = "native-tiktok")]
-fn live_failure(error: tiktools_tiktok::TikTokError) -> OperationError {
-    use tiktools_tiktok::TikTokError as Error;
+#[cfg(feature = "provider-runtime")]
+fn live_failure(error: tiktools_provider_host::ProviderError) -> OperationError {
+    use tiktools_provider_host::ProviderError as Error;
     let code = match error {
         Error::InvalidCreator => "invalid_params",
         Error::EmptySession | Error::SessionExpired => "unauthenticated",
@@ -133,16 +133,16 @@ impl AppCore {
 
     pub fn live_status(&self) -> LiveStatus {
         let connected = self.live.is_connected();
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let native = true;
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let native = false;
         #[cfg(feature = "persistence")]
         let context = recover_rwlock_read(&self.connection_context, "connection context").clone();
         #[cfg(not(feature = "persistence"))]
         let context: Option<LiveContext> =
             recover_rwlock_read(&self.connection_context, "connection context").clone();
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let context = context.filter(|context| {
             context.connection_id
                 == format!("connection-{}", self.live.connection_snapshot().generation)
@@ -165,12 +165,12 @@ impl AppCore {
         room_id: &str,
         connection_id: &str,
     ) -> bool {
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         {
             let before = self.live.connection_snapshot();
             let generation = before.generation;
             let context = recover_rwlock_read(&self.connection_context, "connection context");
-            let verified = before.state == tiktools_tiktok::ConnectionState::Connected
+            let verified = before.state == tiktools_provider_host::ConnectionState::Connected
                 && context.as_ref().is_some_and(|context| {
                     context.creator_verified
                         && context.unique_id == unique_id
@@ -185,16 +185,16 @@ impl AppCore {
             let after = self.live.connection_snapshot();
             verified
                 && after.generation == generation
-                && after.state == tiktools_tiktok::ConnectionState::Connected
+                && after.state == tiktools_provider_host::ConnectionState::Connected
         }
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         {
             let _ = (unique_id, room_id, connection_id);
             false
         }
     }
 
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub async fn live_connect(
         self: &Arc<Self>,
         unique_id: String,
@@ -208,7 +208,7 @@ impl AppCore {
             .await
     }
 
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) async fn live_connect_monitored(
         self: &Arc<Self>,
         unique_id: String,
@@ -247,7 +247,7 @@ impl AppCore {
         })
     }
 
-    #[cfg(not(feature = "native-tiktok"))]
+    #[cfg(not(feature = "provider-runtime"))]
     pub async fn live_connect(
         self: &Arc<Self>,
         _unique_id: String,
@@ -268,7 +268,7 @@ impl AppCore {
 
     /// Picks the top live room for a session cookie and connects to it.
     /// Room choice is deterministic (first of the viewer-ordered rooms).
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub async fn live_pick(
         self: &Arc<Self>,
         session_cookie: String,
@@ -295,7 +295,7 @@ impl AppCore {
         })
     }
 
-    #[cfg(not(feature = "native-tiktok"))]
+    #[cfg(not(feature = "provider-runtime"))]
     pub async fn live_pick(
         self: &Arc<Self>,
         _session_cookie: String,
@@ -308,7 +308,7 @@ impl AppCore {
     /// Browse currently-live rooms without connecting. Read-only: it never
     /// starts a session, awards points, or fires automation. A missing cookie
     /// falls through to TikTok's guest session.
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub async fn live_channels(
         self: &Arc<Self>,
         keyword: Option<String>,
@@ -356,7 +356,7 @@ impl AppCore {
         })
     }
 
-    #[cfg(not(feature = "native-tiktok"))]
+    #[cfg(not(feature = "provider-runtime"))]
     pub async fn live_channels(
         self: &Arc<Self>,
         _keyword: Option<String>,
@@ -373,6 +373,17 @@ impl AppCore {
 #[cfg(test)]
 mod tests {
     use super::normalize_live_keyword;
+
+    #[cfg(feature = "provider-runtime")]
+    #[test]
+    fn host_discovery_unavailability_preserves_the_public_error_code() {
+        use tiktools_provider_host::discovery::{DiscoveryFailure, DiscoveryFailureKind};
+        let error = super::discovery_failure(DiscoveryFailure {
+            kind: DiscoveryFailureKind::HostUnavailable,
+            message: "provider profile is unavailable".to_owned(),
+        });
+        assert_eq!(error.code(), "unavailable");
+    }
 
     #[test]
     fn keyword_defaults_to_live_when_absent_or_blank() {
@@ -396,21 +407,21 @@ mod tests {
     }
 }
 
-#[cfg(all(test, feature = "native-tiktok"))]
+#[cfg(all(test, feature = "provider-runtime"))]
 mod live_failure_tests {
     use super::live_failure;
-    use tiktools_tiktok::TikTokError;
+    use tiktools_provider_host::ProviderError;
 
     #[test]
     fn live_failures_keep_actionable_control_codes() {
         let cases = [
-            (TikTokError::EmptySession, "unauthenticated"),
-            (TikTokError::SessionExpired, "unauthenticated"),
-            (TikTokError::ChallengeRequired, "challenge_required"),
-            (TikTokError::CreatorOffline, "creator_offline"),
-            (TikTokError::CreatorNotFound, "not_found"),
+            (ProviderError::EmptySession, "unauthenticated"),
+            (ProviderError::SessionExpired, "unauthenticated"),
+            (ProviderError::ChallengeRequired, "challenge_required"),
+            (ProviderError::CreatorOffline, "creator_offline"),
+            (ProviderError::CreatorNotFound, "not_found"),
             (
-                TikTokError::RateLimited { retry_after: None },
+                ProviderError::RateLimited { retry_after: None },
                 "rate_limited",
             ),
         ];

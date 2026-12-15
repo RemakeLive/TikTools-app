@@ -55,7 +55,7 @@ describe('event parser', () => {
   });
 
   test('rejects non-live topics and malformed payloads without throwing', () => {
-    expect(parseLiveEvent({ topic: 'room.stats', data: {} })).toBeNull();
+    expect(parseLiveEvent({ topic: TOPIC.roomStats, data: {} })).toBeNull();
     expect(parseLiveEvent({ topic: TOPIC.liveEvent, data: null })).toBeNull();
     expect(parseLiveEvent({ topic: TOPIC.liveEvent, data: { eventType: 'x' } })).toBeNull();
     expect(

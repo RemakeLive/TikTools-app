@@ -1,0 +1,55 @@
+# LIVE providers
+
+The desktop and headless CLI ship with TikTok LIVE by default. Each stream or discovery query runs in its own executable. TikTools can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page lists available providers, their origin and capabilities. The existing TikTok controls continue to use the selected TikTok package.
+
+## Select a build
+
+| Goal | Command from the TikTools checkout |
+| --- | --- |
+| Build only the host | `cargo build --locked -p tiktools-cli` |
+| Stage the default provider next to a debug host | `bun scripts/stage-bundled-providers.ts` |
+| Stage a build with no bundled providers | `TIKTOOLS_NO_BUNDLED_PROVIDERS=1 bun scripts/stage-bundled-providers.ts` |
+| Use a separate checkout for bundling | `TIKTOOLS_TIKTOK_PROVIDER_SOURCE=../my-provider bun scripts/stage-bundled-providers.ts` |
+| Try the protocol offline | Follow the [mock provider walkthrough](mock/README.md) |
+
+Staging replaces the entire generated `providers` directory in the selected profile. Run it with `--release` for release builds. An explicit `CARGO_BUILD_TARGET` puts the profile directory under the target triple. A provider-free bundle still honors installed and linked packages in the user profile. Set `TIKTOOLS_HOME` to a new temporary directory for an isolated profile.
+
+## Move the TikTok source to a separate repository
+
+The host Cargo graph has no signer dependency. [The provider workspace](tiktok/Cargo.toml) pins the signer and has its own lockfile. The source export includes the SDK dependencies it needs to build outside this repository. Start with an empty output directory.
+
+```sh
+bun scripts/export-tiktok-provider.ts ../my-provider
+cargo test --locked --manifest-path ../my-provider/Cargo.toml
+```
+
+To develop against an existing local signer checkout, supply `--signer` instead. The export uses absolute path overrides, which are specific to the current machine. Review upstream API and fixture changes before distributing a new version.
+
+```sh
+bun scripts/export-tiktok-provider.ts ../local-provider --signer ../tiktok-signer
+cargo build --locked --manifest-path ../local-provider/Cargo.toml --bin tiktools-provider-tiktok
+cp ../local-provider/provider.json ../local-provider/target/debug/
+target/debug/tiktools provider link ../local-provider/target/debug
+target/debug/tiktools provider info org.remakelive.tiktok
+target/debug/tiktools provider unlink org.remakelive.tiktok
+```
+
+On Windows the executable has an additional `.exe` suffix. A link trusts the executable in place, including subsequent rebuilds. Changes apply to the next connection or query. Existing sessions retain their original process. For distribution use [signed packages, updates and rollback](../crates/tiktools-provider-registry/README.md). The offline CLI manages executable trust and installation. Those operations are outside the web control API.
+
+The release lock in [providers.lock](../providers.lock) records the default package. When updating the bundled signer, review the [automation descriptor snapshot](tiktok/contract-export/README.md), fixtures and the provider lockfile together. Run `bun scripts/check-tiktok-signer-revision.ts` to check the boundary. A separately installed package can support more events than the host's compatibility projections.
+
+## Implement another provider
+
+- [API](../crates/tiktools-provider-api/src/frame.rs) defines protocol v1. Standard input and output carry UTF-8 JSON frames with a big-endian unsigned 32-bit length, limited to 4 MiB and 127 nested JSON containers including the envelope. Reserve standard output for the protocol.
+- [SDK](../crates/tiktools-provider-sdk/src/lib.rs) sends the manifest ID and protocol in `Hello`, reads one request and writes responses. Declare `live.ingest` plus the event capabilities you implement. Use [the mock manifest](mock/provider.json) and [example program](mock/src/main.rs) as a starting point.
+- For `Subscribe`, send a `SessionStart` with the requested stream and channel ID, then events or gap/state notifications, followed by one `SessionEnd`. A batch carries 1–96 messages. Listen for `Session::closed()` for cooperative shutdown. The [testkit](../crates/tiktools-provider-testkit/src/lib.rs) runs an executable without a desktop.
+- The [host](../crates/tiktools-provider-host/src/lib.rs) checks identity before sending a request, owns process lifetimes, and terminates unresponsive children. The [core](../crates/tiktools-core/src/live_platforms/sidecar.rs) assigns the platform identity, validates transitions and capabilities, and owns feed, points and automation effects. The limit is 32 streams per provider and 128 across providers.
+- With a running host use `tiktools provider connect <id> <stream> <channel>`, `tiktools provider sessions` and `tiktools provider disconnect <id> <stream>`. The equivalent local control methods are `live.provider.list`, `live.provider.sessions`, `live.provider.connect` and `live.provider.disconnect`.
+
+The TikTok compatibility adapter retains guest and session authentication, discovery, Pick LIVE and the existing single active creator. Connect and Pick send one initial `Connected` response after successful startup. Startup allows up to six minutes for retry delays and network attempts. A `Gap` frame reports lost broadcasts on a continuing connection. Session snapshots mark terminal errors with `ended: true`. Its richer connection frames preserve the current automation metadata. Unknown normalized topics travel as opaque data. Generic subscriptions do not receive TikTok credentials. OAuth requires a provider-specific authorization flow and is not enabled here.
+
+## Trust and storage
+
+Providers are native programs running with the user's OS permissions. Process separation contains crashes but provides no OS sandbox. Only link trusted local builds or install packages from a trusted publisher. The host clears unrelated environment variables and passes the selected session through the request pipe after checking the provider identity, protocol and declared authentication method. Keep credentials out of manifests, logs and command-line arguments.
+
+The registry lives under `$TIKTOOLS_HOME/data/providers` or `$TIKTOOLS_DATA_DIR/providers` when overridden. The host sets `TIKTOOLS_PROVIDER_DATA` to a per-provider runtime directory. For custom TikTok bundles, set `TIKTOOLS_TIKTOK_BUNDLE_SHA256` alongside `TIKTOOLS_TIKTOK_BUNDLE_URL` to verify the expected content. The TikTok provider shares rate-limit deadlines across its processes without saving cookies there.

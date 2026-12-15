@@ -1,5 +1,5 @@
 use super::*;
-use tiktools_tiktok::events::{EventMetadata, EventUser, LikeEvent};
+use tiktools_provider_host::events::{EventMetadata, EventUser, LikeEvent};
 #[test]
 fn like_batches_contribute_packet_count_not_room_cumulative_total() {
     let totals = LiveTotals::default();
@@ -45,11 +45,25 @@ fn likes_ingress_loss_is_sticky_scoped_and_bounded() {
         room_id: "b".into(),
         ..room.clone()
     };
-    totals.mark_like_ingress_loss(Some(&room));
+    totals.bind_like_room(
+        1,
+        &tiktools_provider_host::ConnectionInfo {
+            unique_id: room.unique_id.clone(),
+            verified_creator: Some(room.unique_id.clone()),
+            room_id: room.room_id.clone(),
+            title: String::new(),
+            nickname: String::new(),
+            avatar_url: None,
+            viewers: 0,
+            total_users: 0,
+            gifts: Vec::new(),
+        },
+    );
+    totals.mark_like_ingress_loss(Some(1));
     assert_eq!(totals.like_integrity_status(&room), "degraded");
     assert_eq!(totals.like_integrity_status(&other), "unknown");
     let revision = totals.like_revision();
-    totals.mark_like_ingress_loss(Some(&room));
+    totals.mark_like_ingress_loss(Some(1));
     assert_eq!(totals.like_revision(), revision);
     totals.mark_like_ingress_loss(None);
     assert_eq!(totals.like_integrity_status(&other), "degraded");

@@ -24,7 +24,7 @@ pub(crate) mod runtime_variables;
 pub(crate) use points::valid_viewer_id;
 #[cfg(all(test, feature = "persistence"))]
 pub(crate) use points::AdmissionPause;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(crate) mod points_work;
 mod script;
 pub mod templates;

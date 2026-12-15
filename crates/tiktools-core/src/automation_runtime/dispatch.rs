@@ -441,7 +441,7 @@ impl AppCore {
             );
             return;
         }
-        #[cfg_attr(not(feature = "native-tiktok"), allow(unused_mut))]
+        #[cfg_attr(not(feature = "provider-runtime"), allow(unused_mut))]
         let mut matched = if incoming.is_owner() {
             self.automation.matching_records(&event)
         } else {

@@ -38,7 +38,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::NativeLiveEvent;
 use serde_json::{json, Value};
 use tiktools_plugin_api::sync::recover_mutex;
@@ -162,13 +162,13 @@ impl LiveDedup {
     }
 }
 
-#[cfg(all(test, feature = "native-tiktok"))]
+#[cfg(all(test, feature = "provider-runtime"))]
 mod tests {
     use super::*;
     use crate::ipc::messages::HostMessage;
     use crate::{AppCore, HostEmitter};
     use std::sync::Arc;
-    use tiktools_tiktok::events::{
+    use tiktools_provider_host::events::{
         CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser, GiftEnrichment, GiftEvent,
     };
 
@@ -374,8 +374,8 @@ mod tests {
 
 /// Per-type identity namespace. TikTok message-ID semantics are not
 /// assumed uniform across event kinds.
-pub(crate) fn event_tag(base: &tiktools_tiktok::events::CanonicalLiveEvent) -> u8 {
-    use tiktools_tiktok::events::CanonicalLiveEvent;
+pub(crate) fn event_tag(base: &tiktools_provider_host::events::CanonicalLiveEvent) -> u8 {
+    use tiktools_provider_host::events::CanonicalLiveEvent;
     match base {
         CanonicalLiveEvent::Chat(_) => 1,
         CanonicalLiveEvent::EmoteChat(_) => 8,

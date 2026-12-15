@@ -1,7 +1,9 @@
 /** Event topics pushed by the host and delivered through `control.onTopic`. */
 export const TOPIC = {
   liveUiEvent: 'live.ui-event',
+  roomStats: 'room.stats',
   liveConnected: 'live.connected',
+  livePlatformSession: 'live.platform.session',
   liveEvent: 'live.event',
   pointsChanged: 'points.changed',
   pluginEvent: 'plugin.event',

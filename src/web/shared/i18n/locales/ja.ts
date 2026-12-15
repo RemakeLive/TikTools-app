@@ -1,3 +1,4 @@
+import providers from './providers.ja.ts';
 import settingsLayout from './settings-layout.ja.ts';
 import formsDesign from './forms-design.ja.ts';
 import designKit from './design-kit.ja.ts';
@@ -12,6 +13,7 @@ import syncChanges from './sync-changes.ja.ts';
 import exploreCatalog from './explore-catalog.ja.ts';
 import importDialog from './import-dialog.ja.ts';
 export default {
+  providers,
   
   jsonView,
   changeReview,

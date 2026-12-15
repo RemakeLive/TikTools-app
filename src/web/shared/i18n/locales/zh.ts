@@ -1,3 +1,4 @@
+import providers from './providers.zh.ts';
 import settingsLayout from './settings-layout.zh.ts';
 import formsDesign from './forms-design.zh.ts';
 import designKit from './design-kit.zh.ts';
@@ -12,6 +13,7 @@ import syncChanges from './sync-changes.zh.ts';
 import exploreCatalog from './explore-catalog.zh.ts';
 import importDialog from './import-dialog.zh.ts';
 export default {
+  providers,
   
   jsonView,
   changeReview,

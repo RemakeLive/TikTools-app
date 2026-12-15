@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
-translationRevision: "bff44d415e95c153ddc637721aab6911f0ea5519051cbe1baa13457d14db50cc"
+sourceRevision: "20f20827fb23b48c8a37dad5b5cc717b92cd24ed78fa75046bdcf91fa96ae9cf"
+translationRevision: "b04bc146d79e47ae8c8045a21e5010929081bae717fd8679c202359f56e877e5"
 order: 50
 ---
 
@@ -49,6 +49,17 @@ CLI 与桌面共用控制概念、SQLite 持久化及原生事件处理。依赖
 bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-cli --features local-web --locked
 export TIKTOOLS_HOME=/absolute/path/disposable-home
+```
+
+若要使用 TikTok LIVE，请在同一台设备上编译提供程序，并在启动主机之前使用同一配置文件关联其目录。不使用 TikTok 时可以跳过这些步骤。
+
+```sh
+cargo build --locked --manifest-path providers/tiktok/Cargo.toml --target-dir providers/tiktok/target --bin tiktools-provider-tiktok
+cp providers/tiktok/provider.json providers/tiktok/target/debug/
+target/debug/tiktools provider link providers/tiktok/target/debug
+```
+
+```sh
 target/debug/tiktools host --ipc
 ```
 

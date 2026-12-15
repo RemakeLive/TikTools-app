@@ -1215,10 +1215,10 @@ async fn revoke_and_reapprove_during_delay_never_revives_the_captured_old_run() 
 /// Feeds one native chat event from `alice` (message id `id`, connection
 /// generation `generation`) into the core and returns how many events had
 /// completed before it, to pass to [`wait_done`].
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 fn dispatch_alice_chat(core: &Arc<AppCore>, id: u64, generation: u64) -> u64 {
     use std::sync::atomic::Ordering;
-    use tiktools_tiktok::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser};
+    use tiktools_provider_host::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser};
     let before = core
         .automation_state
         .events_completed
@@ -1247,7 +1247,7 @@ fn dispatch_alice_chat(core: &Arc<AppCore>, id: u64, generation: u64) -> u64 {
 }
 
 /// Waits (up to 5 s) until the core has completed more events than `before`.
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 async fn wait_done(core: &Arc<AppCore>, before: u64) {
     use std::sync::atomic::Ordering;
     tokio::time::timeout(std::time::Duration::from_secs(5), async {
@@ -1545,7 +1545,7 @@ async fn reusable_multi_author_event_chain_requires_both_current_topic_grants() 
     f.core().shutdown().await;
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn native_ingress_drives_reusable_internal_event_chain_until_topic_revoked() {
     let f = Fixture::new();
@@ -1897,7 +1897,7 @@ async fn reusable_grant_creates_and_edits_active_automation_atomically() {
     assert_eq!(f.points("alice"), 5.0);
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn native_live_ingress_applies_reusable_grants_only_for_verified_generation() {
     let f = Fixture::new();

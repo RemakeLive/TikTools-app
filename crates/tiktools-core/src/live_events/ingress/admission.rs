@@ -1,12 +1,12 @@
 //! Stamped event admission, bounded backpressure and explicit overload loss.
 use super::{DataClass, IngressItem, LiveIngressStats, Ordering, CRITICAL_SEND_TIMEOUT};
-use crate::{recover_rwlock_read, AppCore};
-#[cfg(feature = "native-tiktok")]
+use crate::AppCore;
+#[cfg(feature = "provider-runtime")]
 use crate::{ClientEvent, NativeLiveEvent};
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(crate) fn classify_data_event(event: &NativeLiveEvent) -> DataClass {
-    use tiktools_tiktok::events::CanonicalLiveEvent;
+    use tiktools_provider_host::events::CanonicalLiveEvent;
     match &event.base {
         // Every gift packet can contribute a monetary increment. Protect
         // progress as well as finals with the existing bounded backpressure.
@@ -14,14 +14,14 @@ pub(crate) fn classify_data_event(event: &NativeLiveEvent) -> DataClass {
         // Subscriptions and red envelopes carry monetary value like gifts.
         CanonicalLiveEvent::Subscribe(_) | CanonicalLiveEvent::Envelope(_) => DataClass::Critical,
         CanonicalLiveEvent::Social(social) => {
-            match tiktools_tiktok::events::classify_social_action(social.action) {
-                tiktools_tiktok::events::SocialKind::Follow
-                | tiktools_tiktok::events::SocialKind::Share
-                | tiktools_tiktok::events::SocialKind::Repost => DataClass::Critical,
+            match tiktools_provider_host::events::classify_social_action(social.action) {
+                tiktools_provider_host::events::SocialKind::Follow
+                | tiktools_provider_host::events::SocialKind::Share
+                | tiktools_provider_host::events::SocialKind::Repost => DataClass::Critical,
                 // An unconfirmed social action has no durable side effect yet,
                 // so it sheds under overload like the other high-volume ticks.
-                tiktools_tiktok::events::SocialKind::Other
-                | tiktools_tiktok::events::SocialKind::Unknown => DataClass::Sheddable,
+                tiktools_provider_host::events::SocialKind::Other
+                | tiktools_provider_host::events::SocialKind::Unknown => DataClass::Sheddable,
             }
         }
         // Chat, likes, joins, room stats, control, questions, pins, room
@@ -50,7 +50,7 @@ pub(crate) fn classify_data_event(event: &NativeLiveEvent) -> DataClass {
 ///
 /// Types outside both namespaces (plugin emissions, points, hotkeys)
 /// return `None`: the noise budget does not apply to them.
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(crate) fn data_class_for_live_event_type(event_type: &str) -> Option<DataClass> {
     let kind = event_type
         .strip_prefix("tiktok.")
@@ -72,7 +72,7 @@ pub(crate) async fn admit_event(
     admit_stamped_event(
         core,
         sender,
-        tiktools_tiktok::StampedClientEvent {
+        tiktools_provider_host::StampedClientEvent {
             generation: core.connection_sequence.load(Ordering::Acquire),
             event,
         },
@@ -88,18 +88,22 @@ pub(crate) async fn admit_event(
 pub(crate) async fn admit_stamped_event(
     core: &AppCore,
     sender: &tokio::sync::mpsc::Sender<IngressItem>,
-    stamped: tiktools_tiktok::StampedClientEvent,
+    stamped: tiktools_provider_host::StampedClientEvent,
 ) {
-    let tiktools_tiktok::StampedClientEvent { generation, event } = stamped;
+    let tiktools_provider_host::StampedClientEvent { generation, event } = stamped;
     let stats = &core.live_ingress;
     stats.received.fetch_add(1, Ordering::Relaxed);
     if matches!(&event, ClientEvent::Event(_)) {
         stats.decoded.fetch_add(1, Ordering::Relaxed);
     }
+    if let ClientEvent::Connected(info) = &event {
+        core.live_totals.bind_like_room(generation, info);
+    }
     if core.live_admission.is_cancelled() {
         stats.admission_cancelled.fetch_add(1, Ordering::Relaxed);
         if matches!(&event, ClientEvent::Event(_)) {
             core.events.record_live_ingress_gap(generation);
+            core.aggregations.ingress_loss(1);
         }
         return;
     }
@@ -172,7 +176,7 @@ fn publish_reserved(
     permit.send(item);
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 async fn admit_full(
     core: &AppCore,
     sender: &tokio::sync::mpsc::Sender<IngressItem>,
@@ -186,7 +190,7 @@ async fn admit_full(
     if !critical {
         core.events.record_live_ingress_gap(item.generation);
         if let ClientEvent::Event(data) = &item.event {
-            if let tiktools_tiktok::events::CanonicalLiveEvent::Like(like) = &data.base {
+            if let tiktools_provider_host::events::CanonicalLiveEvent::Like(like) = &data.base {
                 stats.dropped_like_batches.fetch_add(1, Ordering::Relaxed);
                 stats
                     .dropped_like_units
@@ -194,8 +198,8 @@ async fn admit_full(
                 // Like goals can no longer claim an exact observed count:
                 // distinguish this gap from a rule whose filter did not match.
                 core.record_event_gap();
-                let context = recover_rwlock_read(&core.connection_context, "connection context");
-                core.live_totals.mark_like_ingress_loss(context.as_ref());
+                core.live_totals
+                    .mark_like_ingress_loss(Some(item.generation));
             }
         }
         core.aggregations.ingress_loss(1);
@@ -212,6 +216,7 @@ async fn admit_full(
         () = core.live_admission.cancelled() => {
             stats.admission_cancelled.fetch_add(1, Ordering::Relaxed);
             core.events.record_live_ingress_gap(item.generation);
+            core.aggregations.ingress_loss(1);
             return;
         }
         reserved = tokio::time::timeout(CRITICAL_SEND_TIMEOUT, sender.reserve()) => reserved,
@@ -235,7 +240,7 @@ async fn admit_full(
     }
 }
 
-#[cfg(all(test, feature = "native-tiktok"))]
+#[cfg(all(test, feature = "provider-runtime"))]
 mod tests {
     use super::{data_class_for_live_event_type, DataClass};
 

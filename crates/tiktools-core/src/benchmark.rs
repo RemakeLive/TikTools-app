@@ -4,11 +4,11 @@ use crate::live_events::ingress::{
     admit_stamped_event, run_ingress_worker, INGRESS_QUEUE_CAPACITY,
 };
 use crate::{recover_mutex, AppCore};
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::{ClientEvent, NativeLiveEvent};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tiktools_tiktok::events::{
+use tiktools_provider_host::events::{
     CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser, GiftEnrichment, GiftEvent, LikeEvent,
 };
 
@@ -35,9 +35,9 @@ impl AppCore {
         admit_stamped_event(
             self,
             &sender,
-            tiktools_tiktok::StampedClientEvent {
+            tiktools_provider_host::StampedClientEvent {
                 generation: self.connection_sequence.load(Ordering::Acquire),
-                event: ClientEvent::Connected(tiktools_tiktok::ConnectionInfo {
+                event: ClientEvent::Connected(tiktools_provider_host::ConnectionInfo {
                     unique_id: "synthetic-benchmark".to_owned(),
                     verified_creator: Some("synthetic-benchmark".to_owned()),
                     room_id: "benchmark".to_owned(),
@@ -115,7 +115,7 @@ impl LiveBenchmarkInput {
         admit_stamped_event(
             &self.core,
             &self.sender,
-            tiktools_tiktok::StampedClientEvent {
+            tiktools_provider_host::StampedClientEvent {
                 generation: self.core.connection_sequence.load(Ordering::Acquire),
                 event: ClientEvent::Event(NativeLiveEvent {
                     base,

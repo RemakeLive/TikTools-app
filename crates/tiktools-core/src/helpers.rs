@@ -1,5 +1,5 @@
 use super::{builtin_action_types, builtin_translations, json, SystemTime, Value, UNIX_EPOCH};
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use super::{ClientEvent, NativeLiveEvent};
 
 pub(crate) fn empty_behavior_snapshot() -> serde_json::Value {
@@ -449,18 +449,20 @@ pub(crate) struct LiveContext {
     pub(crate) creator_verified: bool,
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(crate) fn clean_unique_id(value: &str) -> Option<String> {
     let value = value.trim().trim_start_matches('@');
     (!value.is_empty()).then_some(value.to_owned())
 }
 
-#[cfg(feature = "native-tiktok")]
-pub(crate) fn native_user(event: &NativeLiveEvent) -> Option<&tiktools_tiktok::events::EventUser> {
+#[cfg(feature = "provider-runtime")]
+pub(crate) fn native_user(
+    event: &NativeLiveEvent,
+) -> Option<&tiktools_provider_host::events::EventUser> {
     event.user()
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(crate) fn client_event_kind(event: &ClientEvent) -> &'static str {
     match event {
         ClientEvent::Connected(_) => "connected",
@@ -474,8 +476,10 @@ pub(crate) fn client_event_kind(event: &ClientEvent) -> &'static str {
 /// UI-ready `room.stats` contributor row (`TopViewerPayload`): rank, score,
 /// identity, and the display-only avatar URL. Renderers fall back to
 /// initials when the avatar is absent.
-#[cfg(feature = "native-tiktok")]
-pub(crate) fn top_viewer_value(viewer: &tiktools_tiktok::events::TopViewer) -> serde_json::Value {
+#[cfg(feature = "provider-runtime")]
+pub(crate) fn top_viewer_value(
+    viewer: &tiktools_provider_host::events::TopViewer,
+) -> serde_json::Value {
     let mut value = json!({
         "rank": viewer.rank,
         "score": viewer.score,
@@ -490,8 +494,8 @@ pub(crate) fn top_viewer_value(viewer: &tiktools_tiktok::events::TopViewer) -> s
     value
 }
 
-#[cfg(feature = "native-tiktok")]
-pub(crate) fn user_value(user: &tiktools_tiktok::events::EventUser) -> serde_json::Value {
+#[cfg(feature = "provider-runtime")]
+pub(crate) fn user_value(user: &tiktools_provider_host::events::EventUser) -> serde_json::Value {
     serde_json::to_value(crate::contracts::AutomationUser {
         user_id: (user.id != 0).then(|| user.id.to_string()),
         unique_id: clean_unique_id(&user.unique_id).unwrap_or_else(|| "viewer".to_owned()),

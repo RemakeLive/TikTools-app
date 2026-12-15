@@ -96,7 +96,7 @@ impl AppCore {
             }
             // Presentation-only snapshot: automation and points still consume
             // the original LikeEvent.count for every admitted packet.
-            if let tiktools_tiktok::events::CanonicalLiveEvent::Like(like) = &event.base {
+            if let tiktools_provider_host::events::CanonicalLiveEvent::Like(like) = &event.base {
                 if let Some(total) = totals["user"]["total"].as_u64() {
                     ui["likeUserTotal"] = json!(total);
                     let identity = if like.user.id != 0 {
@@ -115,17 +115,17 @@ impl AppCore {
                 // chat and the newer subscription/envelope/control/question/
                 // pin/notice/banner/goal/link kinds): they render and fire
                 // automation, but award nothing directly.
-                tiktools_tiktok::events::CanonicalLiveEvent::EmoteChat(_)
-                | tiktools_tiktok::events::CanonicalLiveEvent::Subscribe(_)
-                | tiktools_tiktok::events::CanonicalLiveEvent::Envelope(_)
-                | tiktools_tiktok::events::CanonicalLiveEvent::Control(_)
-                | tiktools_tiktok::events::CanonicalLiveEvent::Question(_)
-                | tiktools_tiktok::events::CanonicalLiveEvent::RoomPin(_)
-                | tiktools_tiktok::events::CanonicalLiveEvent::Room(_)
-                | tiktools_tiktok::events::CanonicalLiveEvent::Banner(_)
-                | tiktools_tiktok::events::CanonicalLiveEvent::GoalUpdate(_)
-                | tiktools_tiktok::events::CanonicalLiveEvent::LinkMic(_) => false,
-                tiktools_tiktok::events::CanonicalLiveEvent::Gift(_) => {
+                tiktools_provider_host::events::CanonicalLiveEvent::EmoteChat(_)
+                | tiktools_provider_host::events::CanonicalLiveEvent::Subscribe(_)
+                | tiktools_provider_host::events::CanonicalLiveEvent::Envelope(_)
+                | tiktools_provider_host::events::CanonicalLiveEvent::Control(_)
+                | tiktools_provider_host::events::CanonicalLiveEvent::Question(_)
+                | tiktools_provider_host::events::CanonicalLiveEvent::RoomPin(_)
+                | tiktools_provider_host::events::CanonicalLiveEvent::Room(_)
+                | tiktools_provider_host::events::CanonicalLiveEvent::Banner(_)
+                | tiktools_provider_host::events::CanonicalLiveEvent::GoalUpdate(_)
+                | tiktools_provider_host::events::CanonicalLiveEvent::LinkMic(_) => false,
+                tiktools_provider_host::events::CanonicalLiveEvent::Gift(_) => {
                     options.diamond_count = totals["diamonds"].as_u64().map(|n| n as f64);
                     totals["increment"].as_u64().unwrap_or(0) > 0
                         || totals["diamonds"].as_u64().unwrap_or(0) > 0
@@ -178,7 +178,7 @@ impl AppCore {
                 });
                 self.events.record_suppressed_live_event(ui, creator);
             }
-            if let (tiktools_tiktok::events::CanonicalLiveEvent::Like(like), Some(context)) =
+            if let (tiktools_provider_host::events::CanonicalLiveEvent::Like(like), Some(context)) =
                 (&event.base, context)
             {
                 if like.count > 0 {
@@ -209,7 +209,11 @@ impl AppCore {
             });
             (should_award && !suppress_points).then_some((author, action, options, reason))
         } else {
-            if let tiktools_tiktok::events::CanonicalLiveEvent::RoomUser(room) = &event.base {
+            if let (
+                tiktools_provider_host::events::CanonicalLiveEvent::RoomUser(room),
+                Some(context),
+            ) = (&event.base, context)
+            {
                 let ranked = if room.top_viewers.is_empty() {
                     &room.ranked_viewers
                 } else {
@@ -217,6 +221,8 @@ impl AppCore {
                 };
                 self.events
                     .publish_domain(crate::events::DomainEvent::RoomStats {
+                        creator_id: context.unique_id.clone(),
+                        room_id: context.room_id.clone(),
                         viewers: room.total,
                         total_users: room.total_user,
                         top_viewers: ranked.iter().take(25).map(top_viewer_value).collect(),

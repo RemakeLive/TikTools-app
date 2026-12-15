@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { requireSelectedChecks } from '../../../scripts/ci-result.mjs';
 import { fullScope, scopeForPaths, selectScope } from '../../../scripts/ci-scope.mjs';
 
-const jobByOutput = { pluginRuntime: 'plugin-runtime' };
+const jobByOutput = { pluginRuntime: 'plugin-runtime', providerRuntime: 'live-provider' };
 
 function dependencyResults(scope = fullScope()) {
   const outputs = {};
@@ -51,8 +51,8 @@ test('fails when any selected Rust job is skipped, failed, cancelled or absent',
   }
 });
 
-test('fails when either selected native matrix lane is unsuccessful', () => {
-  for (const lane of ['plugin-runtime', 'desktop']) {
+test('fails when a selected native matrix lane is unsuccessful', () => {
+  for (const lane of ['plugin-runtime', 'live-provider', 'desktop']) {
     for (const result of ['failure', 'cancelled', 'skipped']) {
       const jobs = dependencyResults();
       jobs[lane].result = result;

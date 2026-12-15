@@ -10,7 +10,8 @@ impl AppCore {
     pub(crate) async fn apply_live_effect(self: &Arc<Self>, effect: LiveEffect) {
         #[cfg(feature = "persistence")]
         {
-            if let tiktools_tiktok::events::CanonicalLiveEvent::RoomUser(room) = &effect.event.base
+            if let tiktools_provider_host::events::CanonicalLiveEvent::RoomUser(room) =
+                &effect.event.base
             {
                 self.record_analytics_viewers_for(
                     room.total,

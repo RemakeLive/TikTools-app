@@ -9,7 +9,9 @@ impl AppCore {
     /// Route accepted canonical deltas on the ordered ingress owner. The
     /// identity and participant assignment are committed before projection.
     pub(crate) async fn route_live_competition_score(self: &Arc<Self>, effect: &LiveEffect) {
-        use tiktools_tiktok::events::{classify_social_action, CanonicalLiveEvent, SocialKind};
+        use tiktools_provider_host::events::{
+            classify_social_action, CanonicalLiveEvent, SocialKind,
+        };
         if matches!(&effect.event.base, CanonicalLiveEvent::Gift(_)) {
             self.route_live_competition_gift(effect).await;
             return;

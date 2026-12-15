@@ -63,11 +63,11 @@ pub(crate) use delivery::{DeliveryToken, PendingDelivery};
 mod competitions;
 pub(crate) use commands::{CommandDatabase, CommandTransaction};
 pub(crate) use competitions::{CompetitionActivation, CompetitionActivationTarget};
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 mod gift_accounting;
 pub(crate) use competitions::ActionClaimOutcome;
 pub(crate) use competitions::{CompetitionExecutionAdmission, CompetitionExecutionFence};
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(crate) use competitions::{GiftInput, GiftOutcome, ScoredInput, ScoredOutcome};
 mod meta;
 mod owner_adoption;

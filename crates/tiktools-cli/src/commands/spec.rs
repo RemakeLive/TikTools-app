@@ -118,6 +118,7 @@ pub fn registry() -> Vec<DomainSpec> {
     #[allow(unused_mut)]
     let mut domains = vec![
         super::plugins::SPEC,
+        super::provider::SPEC,
         super::packages::REGISTRY_SPEC,
         super::processors::SPEC,
         super::live::SPEC,
@@ -362,6 +363,7 @@ mod tests {
     /// a new domain added to `parse_command` without a spec fails here.
     const DISPATCHED: &[&str] = &[
         "plugin",
+        "provider",
         "cloud",
         "publisher",
         "registry",

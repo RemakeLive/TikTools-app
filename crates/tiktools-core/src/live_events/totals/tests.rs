@@ -1,5 +1,5 @@
 use super::*;
-use tiktools_tiktok::events::{EventMetadata, EventUser, GiftEvent};
+use tiktools_provider_host::events::{EventMetadata, EventUser, GiftEvent};
 #[test]
 fn cumulative_progress_final_and_missing_groups() {
     let totals = LiveTotals::default();

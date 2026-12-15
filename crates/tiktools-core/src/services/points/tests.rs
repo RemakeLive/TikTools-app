@@ -1,7 +1,7 @@
 use super::*;
 #[cfg(feature = "persistence")]
 mod approved;
-#[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+#[cfg(all(feature = "persistence", feature = "provider-runtime"))]
 mod approved_crash;
 #[cfg(feature = "persistence")]
 mod commands;

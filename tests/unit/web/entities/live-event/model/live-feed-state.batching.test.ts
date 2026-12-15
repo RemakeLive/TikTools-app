@@ -84,7 +84,7 @@ describe('live feed rendering', () => {
     harness.emit(TOPIC.liveUiEvent, chatEvent('dispose', FIXTURE_ID.user1, 1));
     expect(live.events.value).toHaveLength(1);
     expect(harness.unsubscribed).toContain(TOPIC.liveUiEvent);
-    expect(harness.unsubscribed).toContain('room.stats');
+    expect(harness.unsubscribed).toContain(TOPIC.roomStats);
   });
 
   it('duplicate replays are ignored', () => {

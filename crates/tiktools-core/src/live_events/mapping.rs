@@ -1,17 +1,19 @@
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::helpers::{clean_unique_id, native_user, user_value};
 use crate::helpers::{now_millis, LiveContext};
-#[cfg(all(test, feature = "native-tiktok"))]
+#[cfg(all(test, feature = "provider-runtime"))]
 use crate::recover_rwlock_read;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::services::{AwardOptions, PointAction};
 use crate::AppCore;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::NativeLiveEvent;
 use serde_json::json;
 
-#[cfg(feature = "native-tiktok")]
-fn automation_user(user: &tiktools_tiktok::events::EventUser) -> crate::contracts::AutomationUser {
+#[cfg(feature = "provider-runtime")]
+fn automation_user(
+    user: &tiktools_provider_host::events::EventUser,
+) -> crate::contracts::AutomationUser {
     crate::contracts::AutomationUser {
         user_id: (user.id != 0).then(|| user.id.to_string()),
         unique_id: clean_unique_id(&user.unique_id).unwrap_or_else(|| "viewer".to_owned()),
@@ -23,9 +25,9 @@ fn automation_user(user: &tiktools_tiktok::events::EventUser) -> crate::contract
     }
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 fn goal_subgoal_automation(
-    subgoal: &tiktools_tiktok::events::GoalSubGoal,
+    subgoal: &tiktools_provider_host::events::GoalSubGoal,
 ) -> crate::contracts::GoalSubGoalAutomationData {
     crate::contracts::GoalSubGoalAutomationData {
         subgoal_type: subgoal.subgoal_type,
@@ -40,9 +42,9 @@ fn goal_subgoal_automation(
     }
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 fn goal_pin_automation(
-    pin_info: &tiktools_tiktok::events::GoalPinInfo,
+    pin_info: &tiktools_provider_host::events::GoalPinInfo,
 ) -> crate::contracts::GoalPinInfoAutomationData {
     crate::contracts::GoalPinInfoAutomationData {
         pin: pin_info.pin,
@@ -55,9 +57,9 @@ fn goal_pin_automation(
 
 /// Stable wire name of a classified control kind, matching the canonical
 /// `ControlKind` serde names.
-#[cfg(feature = "native-tiktok")]
-fn control_kind_name(kind: tiktools_tiktok::events::ControlKind) -> &'static str {
-    use tiktools_tiktok::events::ControlKind;
+#[cfg(feature = "provider-runtime")]
+fn control_kind_name(kind: tiktools_provider_host::events::ControlKind) -> &'static str {
+    use tiktools_provider_host::events::ControlKind;
     match kind {
         ControlKind::StreamPaused => "stream_paused",
         ControlKind::StreamUnpaused => "stream_unpaused",
@@ -68,9 +70,9 @@ fn control_kind_name(kind: tiktools_tiktok::events::ControlKind) -> &'static str
     }
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 fn automation_emotes(
-    emotes: &[tiktools_tiktok::events::LiveEmote],
+    emotes: &[tiktools_provider_host::events::LiveEmote],
 ) -> Vec<crate::contracts::ChatAutomationEmote> {
     emotes
         .iter()
@@ -86,7 +88,7 @@ fn automation_emotes(
 }
 
 impl AppCore {
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn ui_event_and_points(
         &self,
         event: &NativeLiveEvent,
@@ -96,7 +98,7 @@ impl AppCore {
         // update, link mic) supply their own display author in their arm;
         // the default user keeps their empty fields out of the shared
         // avatar/role stamps below.
-        let fallback_user = tiktools_tiktok::events::EventUser::default();
+        let fallback_user = tiktools_provider_host::events::EventUser::default();
         let user = native_user(event).unwrap_or(&fallback_user);
         let unique_id = clean_unique_id(&user.unique_id).unwrap_or_else(|| "viewer".to_owned());
         let base_options = || AwardOptions {
@@ -107,7 +109,7 @@ impl AppCore {
             ..AwardOptions::default()
         };
         let (mut ui_event, action, options, reason) = match &event.base {
-            tiktools_tiktok::events::CanonicalLiveEvent::Chat(chat) => Some((
+            tiktools_provider_host::events::CanonicalLiveEvent::Chat(chat) => Some((
                 json!({
                     "kind": "chat",
                     "author": unique_id,
@@ -122,7 +124,7 @@ impl AppCore {
                 base_options(),
                 "chat",
             )),
-            tiktools_tiktok::events::CanonicalLiveEvent::EmoteChat(chat) => Some((
+            tiktools_provider_host::events::CanonicalLiveEvent::EmoteChat(chat) => Some((
                 json!({
                     "kind": "chat",
                     "author": unique_id,
@@ -139,7 +141,7 @@ impl AppCore {
                 base_options(),
                 "emote_chat",
             )),
-            tiktools_tiktok::events::CanonicalLiveEvent::Gift(gift) => {
+            tiktools_provider_host::events::CanonicalLiveEvent::Gift(gift) => {
                 let gift_name = event.gift_name().unwrap_or("Gift");
                 let diamond_count = event.gift_diamond_count().unwrap_or(gift.diamond_count);
                 let count = gift.repeat_count.max(gift.combo_count).max(1);
@@ -169,7 +171,7 @@ impl AppCore {
                 });
                 Some((event, PointAction::Gift, options, "gift"))
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::Like(like) => {
+            tiktools_provider_host::events::CanonicalLiveEvent::Like(like) => {
                 let count = like.count;
                 let mut options = base_options();
                 options.count = Some(count as f64);
@@ -188,7 +190,7 @@ impl AppCore {
                     "like",
                 ))
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::Member(_) => Some((
+            tiktools_provider_host::events::CanonicalLiveEvent::Member(_) => Some((
                 json!({
                     "kind": "member",
                     "author": unique_id,
@@ -201,10 +203,10 @@ impl AppCore {
                 base_options(),
                 "join",
             )),
-            tiktools_tiktok::events::CanonicalLiveEvent::Social(social) => {
-                use tiktools_tiktok::events::SocialKind;
+            tiktools_provider_host::events::CanonicalLiveEvent::Social(social) => {
+                use tiktools_provider_host::events::SocialKind;
                 let (text, i18n_key, point_action, reason) =
-                    match tiktools_tiktok::events::classify_social_action(social.action) {
+                    match tiktools_provider_host::events::classify_social_action(social.action) {
                         SocialKind::Follow => (
                             "followed the creator",
                             "followedCreator",
@@ -241,7 +243,7 @@ impl AppCore {
                     reason,
                 ))
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::Subscribe(subscribe) => Some((
+            tiktools_provider_host::events::CanonicalLiveEvent::Subscribe(subscribe) => Some((
                 json!({
                     "kind": "subscribe",
                     "author": unique_id,
@@ -257,7 +259,7 @@ impl AppCore {
                 base_options(),
                 "subscribe",
             )),
-            tiktools_tiktok::events::CanonicalLiveEvent::Envelope(envelope) => {
+            tiktools_provider_host::events::CanonicalLiveEvent::Envelope(envelope) => {
                 let author = clean_unique_id(&envelope.send_user_name)
                     .or_else(|| {
                         (!envelope.send_user_id.is_empty()).then(|| envelope.send_user_id.clone())
@@ -283,12 +285,12 @@ impl AppCore {
                 }
                 Some((ui_event, PointAction::Manual, base_options(), "envelope"))
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::Control(control) => {
-                use tiktools_tiktok::events::ControlKind;
+            tiktools_provider_host::events::CanonicalLiveEvent::Control(control) => {
+                use tiktools_provider_host::events::ControlKind;
                 let author = context
                     .and_then(|context| clean_unique_id(&context.unique_id))
                     .unwrap_or_else(|| "viewer".to_owned());
-                let kind = tiktools_tiktok::events::classify_control_action(control.action);
+                let kind = tiktools_provider_host::events::classify_control_action(control.action);
                 let kind_name = control_kind_name(kind);
                 let text = if !control.tips.is_empty() {
                     control.tips.clone()
@@ -322,7 +324,7 @@ impl AppCore {
                     "control",
                 ))
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::Question(question) => Some((
+            tiktools_provider_host::events::CanonicalLiveEvent::Question(question) => Some((
                 json!({
                     "kind": "question",
                     "author": unique_id,
@@ -336,7 +338,7 @@ impl AppCore {
                 base_options(),
                 "question",
             )),
-            tiktools_tiktok::events::CanonicalLiveEvent::RoomPin(pin) => {
+            tiktools_provider_host::events::CanonicalLiveEvent::RoomPin(pin) => {
                 let text = match pin.action {
                     1 => "pinned a message",
                     2 => "unpinned a message",
@@ -358,7 +360,7 @@ impl AppCore {
                     "room_pin",
                 ))
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::Room(room) => {
+            tiktools_provider_host::events::CanonicalLiveEvent::Room(room) => {
                 let author = context
                     .and_then(|context| clean_unique_id(&context.unique_id))
                     .unwrap_or_else(|| "viewer".to_owned());
@@ -375,7 +377,7 @@ impl AppCore {
                 }
                 Some((ui_event, PointAction::Manual, base_options(), "room_notice"))
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::Banner(banner) => {
+            tiktools_provider_host::events::CanonicalLiveEvent::Banner(banner) => {
                 let author = context
                     .and_then(|context| clean_unique_id(&context.unique_id))
                     .unwrap_or_else(|| "viewer".to_owned());
@@ -398,7 +400,7 @@ impl AppCore {
                     "banner",
                 ))
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::GoalUpdate(goal) => {
+            tiktools_provider_host::events::CanonicalLiveEvent::GoalUpdate(goal) => {
                 let author = clean_unique_id(&goal.contributor_display_id)
                     .or_else(|| {
                         (!goal.contributor_id_str.is_empty())
@@ -428,7 +430,7 @@ impl AppCore {
                 }
                 Some((ui_event, PointAction::Manual, base_options(), "goal_update"))
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::LinkMic(linkmic) => {
+            tiktools_provider_host::events::CanonicalLiveEvent::LinkMic(linkmic) => {
                 let author = if linkmic.user_id != 0 {
                     linkmic.user_id.to_string()
                 } else {
@@ -486,7 +488,7 @@ impl AppCore {
         }
         Some((ui_event, action, options, reason))
     }
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     #[cfg(test)]
     pub(crate) fn normalize_native_event(
         &self,
@@ -498,14 +500,14 @@ impl AppCore {
         self.normalize_native_event_with_context(event, Some(&context))
     }
 
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn normalize_native_event_with_context(
         &self,
         event: &NativeLiveEvent,
         context: Option<&LiveContext>,
     ) -> Option<serde_json::Value> {
         let (event_type, data, user) = match &event.base {
-            tiktools_tiktok::events::CanonicalLiveEvent::Chat(chat) => {
+            tiktools_provider_host::events::CanonicalLiveEvent::Chat(chat) => {
                 let parsed_command = crate::contracts::parse_chat_command(&chat.comment);
                 (
                     "tiktok.chat",
@@ -525,7 +527,7 @@ impl AppCore {
                     Some(user_value(&chat.user)),
                 )
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::EmoteChat(chat) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::EmoteChat(chat) => (
                 "tiktok.emote_chat",
                 serde_json::to_value(crate::contracts::EmoteChatAutomationData {
                     emotes: automation_emotes(&chat.emotes),
@@ -536,7 +538,7 @@ impl AppCore {
                 .expect("emote chat automation data must serialize"),
                 Some(user_value(&chat.user)),
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Gift(gift) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::Gift(gift) => (
                 "tiktok.gift",
                 serde_json::to_value(crate::contracts::GiftAutomationData {
                     aggregation: None,
@@ -556,7 +558,7 @@ impl AppCore {
                 .expect("gift automation data must serialize"),
                 Some(user_value(&gift.user)),
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Like(like) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::Like(like) => (
                 "tiktok.like",
                 serde_json::to_value(crate::contracts::LikeAutomationData {
                     aggregation: None,
@@ -569,7 +571,7 @@ impl AppCore {
                 .expect("like automation data must serialize"),
                 Some(user_value(&like.user)),
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Member(member) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::Member(member) => (
                 "tiktok.join",
                 serde_json::to_value(crate::contracts::MemberAutomationData {
                     member_count: member.member_count,
@@ -581,13 +583,13 @@ impl AppCore {
                 .expect("member automation data must serialize"),
                 Some(user_value(&member.user)),
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Social(social) => (
-                match tiktools_tiktok::events::classify_social_action(social.action) {
-                    tiktools_tiktok::events::SocialKind::Follow => "tiktok.follow",
-                    tiktools_tiktok::events::SocialKind::Share => "tiktok.share",
-                    tiktools_tiktok::events::SocialKind::Repost => "tiktok.repost",
-                    tiktools_tiktok::events::SocialKind::Other
-                    | tiktools_tiktok::events::SocialKind::Unknown => "tiktok.social",
+            tiktools_provider_host::events::CanonicalLiveEvent::Social(social) => (
+                match tiktools_provider_host::events::classify_social_action(social.action) {
+                    tiktools_provider_host::events::SocialKind::Follow => "tiktok.follow",
+                    tiktools_provider_host::events::SocialKind::Share => "tiktok.share",
+                    tiktools_provider_host::events::SocialKind::Repost => "tiktok.repost",
+                    tiktools_provider_host::events::SocialKind::Other
+                    | tiktools_provider_host::events::SocialKind::Unknown => "tiktok.social",
                 },
                 serde_json::to_value(crate::contracts::SocialAutomationData {
                     action: social.action,
@@ -600,7 +602,7 @@ impl AppCore {
                 .expect("social automation data must serialize"),
                 Some(user_value(&social.user)),
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::RoomUser(room) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::RoomUser(room) => (
                 "tiktok.room_stats",
                 serde_json::to_value(crate::contracts::RoomStatsAutomationData {
                     viewers: room.total,
@@ -614,7 +616,7 @@ impl AppCore {
                 .expect("room stats automation data must serialize"),
                 None,
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Subscribe(subscribe) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::Subscribe(subscribe) => (
                 "tiktok.subscribe",
                 serde_json::to_value(crate::contracts::SubscribeAutomationData {
                     sub_month: subscribe.sub_month,
@@ -635,7 +637,7 @@ impl AppCore {
                 .expect("subscribe automation data must serialize"),
                 Some(user_value(&subscribe.user)),
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Envelope(envelope) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::Envelope(envelope) => (
                 "tiktok.envelope",
                 serde_json::to_value(crate::contracts::EnvelopeAutomationData {
                     envelope_id: envelope.envelope_id.clone(),
@@ -661,13 +663,13 @@ impl AppCore {
                 .expect("envelope automation data must serialize"),
                 None,
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Control(control) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::Control(control) => (
                 "tiktok.control",
                 serde_json::to_value(crate::contracts::ControlAutomationData {
                     action: control.action,
-                    kind: control_kind_name(tiktools_tiktok::events::classify_control_action(
-                        control.action,
-                    ))
+                    kind: control_kind_name(
+                        tiktools_provider_host::events::classify_control_action(control.action),
+                    )
                     .to_owned(),
                     tips: control.tips.clone(),
                     float_text: control.float_text.clone(),
@@ -680,7 +682,7 @@ impl AppCore {
                 .expect("control automation data must serialize"),
                 None,
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Question(question) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::Question(question) => (
                 "tiktok.question",
                 serde_json::to_value(crate::contracts::QuestionAutomationData {
                     question_id: question.question_id,
@@ -696,7 +698,7 @@ impl AppCore {
                 .expect("question automation data must serialize"),
                 Some(user_value(&question.user)),
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::RoomPin(pin) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::RoomPin(pin) => (
                 "tiktok.room_pin",
                 // The pinned payload is not recursed into: the pin scalars
                 // identify it, and the operator rides the envelope `user`.
@@ -714,7 +716,7 @@ impl AppCore {
                 .expect("room pin automation data must serialize"),
                 Some(user_value(&pin.operator)),
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Room(room) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::Room(room) => (
                 "tiktok.room_notice",
                 serde_json::to_value(crate::contracts::RoomAutomationData {
                     content: room.content.clone(),
@@ -735,7 +737,7 @@ impl AppCore {
                 .expect("room notice automation data must serialize"),
                 None,
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Banner(banner) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::Banner(banner) => (
                 "tiktok.banner",
                 serde_json::to_value(crate::contracts::BannerAutomationData {
                     display_text: banner.display_text.clone(),
@@ -747,7 +749,7 @@ impl AppCore {
                 .expect("banner automation data must serialize"),
                 None,
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::GoalUpdate(goal) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::GoalUpdate(goal) => (
                 "tiktok.goal_update",
                 serde_json::to_value(crate::contracts::GoalUpdateAutomationData {
                     contributor_id: goal.contributor_id,
@@ -781,7 +783,7 @@ impl AppCore {
                 .expect("goal update automation data must serialize"),
                 None,
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::LinkMic(linkmic) => (
+            tiktools_provider_host::events::CanonicalLiveEvent::LinkMic(linkmic) => (
                 "tiktok.link_mic",
                 serde_json::to_value(crate::contracts::LinkMicAutomationData {
                     message_type: linkmic.message_type,
@@ -877,7 +879,7 @@ impl AppCore {
     }
 }
 
-#[cfg(all(test, feature = "native-tiktok"))]
+#[cfg(all(test, feature = "provider-runtime"))]
 mod regression_tests {
     use super::*;
     use crate::ipc::messages::HostMessage;
@@ -893,7 +895,9 @@ mod regression_tests {
     /// No browser mock and no LIVE network connection required.
     #[tokio::test]
     async fn e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates() {
-        use tiktools_tiktok::events::{CanonicalLiveEvent, EventMetadata, EventUser, LikeEvent};
+        use tiktools_provider_host::events::{
+            CanonicalLiveEvent, EventMetadata, EventUser, LikeEvent,
+        };
 
         let core = Arc::new(AppCore::new(Arc::new(Emitter)));
         *recover_rwlock_write(&core.connection_context, "test context") = Some(LiveContext {
@@ -1041,13 +1045,16 @@ mod regression_tests {
             creator_verified: true,
         });
         let mut receiver = core.events.subscribe_projection();
-        let events = tiktools_tiktok::events::decode_batch(
-            include_bytes!("../../../tiktools-tiktok/tests/fixtures/deep-gift.batch.pb"),
-            &mut std::collections::HashMap::new(),
-        )
-        .unwrap();
-        assert_eq!(events.len(), 1);
-        let mut gift = events.into_iter().next().unwrap();
+        let mut gift = NativeLiveEvent {
+            base: serde_json::from_str(include_str!("../../tests/fixtures/live/deep-gift.json"))
+                .unwrap(),
+            metadata: tiktools_provider_host::events::EventMetadata {
+                method: "WebcastGiftMessage".into(),
+                msg_id: 9007199254740994,
+                is_history: false,
+            },
+            gift: None,
+        };
         let captured = recover_rwlock_read(&core.connection_context, "test context")
             .clone()
             .unwrap();
@@ -1140,7 +1147,7 @@ mod regression_tests {
     }
 
     #[tokio::test]
-    async fn protobuf_gift_and_emotes_publish_both_ui_and_automation_contracts() {
+    async fn provider_gift_and_emotes_publish_both_ui_and_automation_contracts() {
         let core = Arc::new(AppCore::new(Arc::new(Emitter)));
         *recover_rwlock_write(&core.connection_context, "test context") = Some(LiveContext {
             unique_id: "creator".into(),
@@ -1151,26 +1158,26 @@ mod regression_tests {
         let fixtures: [(&str, &[u8], &str); 3] = [
             (
                 "WebcastGiftMessage",
-                include_bytes!("../../tests/fixtures/live/gift.pb"),
+                include_bytes!("../../tests/fixtures/live/gift.json"),
                 "tiktok.gift",
             ),
             (
                 "WebcastChatMessage",
-                include_bytes!("../../tests/fixtures/live/chat-inline-emote.pb"),
+                include_bytes!("../../tests/fixtures/live/chat-inline-emote.json"),
                 "tiktok.chat",
             ),
             (
                 "WebcastEmoteChatMessage",
-                include_bytes!("../../tests/fixtures/live/emote-chat.pb"),
+                include_bytes!("../../tests/fixtures/live/emote-chat.json"),
                 "tiktok.emote_chat",
             ),
         ];
         for (method, bytes, expected_type) in fixtures {
             let mut receiver = core.events.subscribe_projection();
-            let base = ttl_live_events::decode_event(method, bytes);
+            let base = serde_json::from_slice(bytes).unwrap();
             let event = NativeLiveEvent {
                 base,
-                metadata: tiktools_tiktok::events::EventMetadata {
+                metadata: tiktools_provider_host::events::EventMetadata {
                     method: method.into(),
                     msg_id: 9007199254740993,
                     is_history: false,
@@ -1216,7 +1223,7 @@ mod regression_tests {
     /// User-less kinds carry no envelope user and no points award.
     #[tokio::test]
     async fn new_live_event_kinds_publish_ui_and_automation_contracts() {
-        use tiktools_tiktok::events::{
+        use tiktools_provider_host::events::{
             BannerEvent, CanonicalLiveEvent, ChatEvent, ControlEvent, EnvelopeEvent, EventMetadata,
             EventUser, GoalPinInfo, GoalSubGoal, GoalUpdateEvent, LinkMicEvent, QuestionEvent,
             RoomEvent, RoomPinEvent, SocialEvent, SubscribeEvent,

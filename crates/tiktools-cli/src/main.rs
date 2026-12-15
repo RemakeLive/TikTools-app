@@ -53,7 +53,7 @@ fn run() -> i32 {
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let json_mode = raw.iter().any(|arg| arg == "--json");
     let standalone = raw.iter().any(|arg| arg == "--standalone");
-    let args: Vec<String> = raw
+    let mut args: Vec<String> = raw
         .into_iter()
         .filter(|arg| arg != "--json" && arg != "--standalone")
         .collect();
@@ -133,6 +133,33 @@ fn run() -> i32 {
     if args[0] == "--version" || args[0] == "-V" || args[0] == "version" {
         println!("tiktools {}", env!("CARGO_PKG_VERSION"));
         return 0;
+    }
+    if args[0] == "provider" {
+        let command = match commands::provider::parse(&args[1..]) {
+            Ok(command) => command,
+            Err(error) => {
+                eprintln!("tiktools: {error}\n{}", usage_hint());
+                return 2;
+            }
+        };
+        if let Some(rpc) = command.as_rpc() {
+            args = rpc;
+        } else {
+            return match commands::provider::execute(command) {
+                Ok(value) => {
+                    if json_mode {
+                        println!("{}", value);
+                    } else {
+                        output::print_human("provider", value);
+                    }
+                    0
+                }
+                Err(error) => {
+                    eprintln!("tiktools: {error}");
+                    1
+                }
+            };
+        }
     }
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()

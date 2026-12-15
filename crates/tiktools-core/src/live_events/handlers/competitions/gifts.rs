@@ -7,7 +7,8 @@ use std::sync::{atomic::Ordering, Arc};
 
 impl AppCore {
     pub(super) async fn route_live_competition_gift(self: &Arc<Self>, effect: &LiveEffect) {
-        let tiktools_tiktok::events::CanonicalLiveEvent::Gift(gift) = &effect.event.base else {
+        let tiktools_provider_host::events::CanonicalLiveEvent::Gift(gift) = &effect.event.base
+        else {
             return;
         };
         let Some(context) = effect.context.as_ref() else {

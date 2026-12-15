@@ -215,16 +215,16 @@ pub struct AnalyticsSummaryData {
     pub audience: AnalyticsAudience,
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 impl AnalyticsEventRecord {
     /// Map a canonical LIVE event to counters. Returns `None` for room stats
     /// (handled as peaks), unknown packets, and kinds with no analytics
     /// counters (subscriptions, envelopes, control, questions, pins, room
     /// notices, banners, goal updates, link mics).
     pub fn from_canonical_event(
-        event: &tiktools_tiktok::events::TikToolsEvent,
+        event: &tiktools_provider_host::events::ProviderEvent,
     ) -> Option<AnalyticsEventRecord> {
-        use tiktools_tiktok::events::CanonicalLiveEvent;
+        use tiktools_provider_host::events::CanonicalLiveEvent;
 
         let unique_id = crate::helpers::clean_unique_id(
             event
@@ -264,12 +264,12 @@ impl AnalyticsEventRecord {
                 // not counted as a follow or a share, but it still flows to
                 // points/automation/feed as `tiktok.social` — this suppresses
                 // the analytics row only.
-                match tiktools_tiktok::events::classify_social_action(social.action) {
-                    tiktools_tiktok::events::SocialKind::Follow => record.follows = 1,
-                    tiktools_tiktok::events::SocialKind::Share => record.shares = 1,
-                    tiktools_tiktok::events::SocialKind::Repost
-                    | tiktools_tiktok::events::SocialKind::Other
-                    | tiktools_tiktok::events::SocialKind::Unknown => return None,
+                match tiktools_provider_host::events::classify_social_action(social.action) {
+                    tiktools_provider_host::events::SocialKind::Follow => record.follows = 1,
+                    tiktools_provider_host::events::SocialKind::Share => record.shares = 1,
+                    tiktools_provider_host::events::SocialKind::Repost
+                    | tiktools_provider_host::events::SocialKind::Other
+                    | tiktools_provider_host::events::SocialKind::Unknown => return None,
                 }
             }
             CanonicalLiveEvent::EmoteChat(_)

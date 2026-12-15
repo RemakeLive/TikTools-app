@@ -7,7 +7,7 @@ use crate::{
     services::effects::{ApprovedPointsKey, ApprovedPointsOperation, EffectExecution},
 };
 use std::path::PathBuf;
-use tiktools_tiktok::events::{CanonicalLiveEvent, ChatEvent, EventMetadata};
+use tiktools_provider_host::events::{CanonicalLiveEvent, ChatEvent, EventMetadata};
 
 const PRINCIPAL: &str = "__approved-points-runtime-v1";
 const METHOD: &str = "automation.points.adjust";

@@ -1,4 +1,4 @@
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use super::clean_unique_id;
 use super::{AppCore, Arc, HostMessage, PageMessage, Value};
 
@@ -170,9 +170,9 @@ impl AppCore {
         session_cookie: String,
         room_id: Option<String>,
     ) {
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let display_id = clean_unique_id(&unique_id);
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let display_id = {
             let trimmed = unique_id.trim().trim_start_matches('@');
             (!trimmed.is_empty()).then(|| trimmed.to_owned())

@@ -1,7 +1,7 @@
 //! State owned by AppCore; native ingestion and control operations share it.
 use std::sync::Mutex;
 use tiktools_aggregation::engine::Engine;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use tiktools_aggregation::model::Contribution;
 
 #[derive(Default)]
@@ -380,7 +380,7 @@ impl AggregationService {
             .ok_or_else(|| {
                 crate::db::DatabaseError::Invalid("aggregation checkpoint owner unavailable".into())
             })?;
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let ingress_complete = !core.live_ingress_stop.is_cancelled()
             && core
                 .live_ingress
@@ -397,7 +397,7 @@ impl AggregationService {
                 .admission_cancelled
                 .load(std::sync::atomic::Ordering::Relaxed)
                 == 0;
-        #[cfg(not(feature = "native-tiktok"))]
+        #[cfg(not(feature = "provider-runtime"))]
         let ingress_complete = true;
         let ids = {
             let mut engine = crate::recover_mutex(&core.aggregations.engine, "aggregations");
@@ -425,23 +425,28 @@ impl AggregationService {
         Ok(())
     }
 
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
+    pub(crate) fn unknown_ingress_gap(&self) {
+        crate::recover_mutex(&self.engine, "aggregations").mark_unknown_ingress_gap();
+    }
+
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn ingress_loss(&self, count: u64) {
         crate::recover_mutex(&self.engine, "aggregations").mark_ingress_loss(count);
     }
 
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn mark_gap(&self, creator: &str, room: &str, source: &str) {
         crate::recover_mutex(&self.engine, "aggregations").mark_gap(creator, room, source);
     }
 
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn metric_gap(&self, creator: &str, room: &str, source: &str, metric: &str) {
         crate::recover_mutex(&self.engine, "aggregations")
             .mark_metric_gap(creator, room, source, metric);
     }
 
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn observe(
         &self,
         contribution: Contribution<'_>,

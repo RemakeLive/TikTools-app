@@ -1,0 +1,84 @@
+[package]
+name = "tiktools-tiktok"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Desktop-independent TikTok client boundary"
+
+[[bin]]
+name = "tiktools-provider-tiktok"
+path = "src/main.rs"
+
+[dependencies]
+tiktools-provider-sdk = { path = "../../crates/tiktools-provider-sdk" }
+tiktools-tls = { path = "../../crates/tiktools-tls", features = ["aws-lc-rs"] }
+tiktools-plugin-sdk = { workspace = true, features = ["http-client-no-provider"] }
+tiktools-plugin-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+fastrand.workspace = true
+httpdate = "1"
+tokio.workspace = true
+tokio-util.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+ttl-sign-core.workspace = true
+ttl-live-discovery.workspace = true
+ttl-live-events.workspace = true
+ttl-live-ws.workspace = true
+ttl-sign-headless.workspace = true
+ttl-sign-embedded.workspace = true
+base64.workspace = true
+flate2.workspace = true
+regex.workspace = true
+sha2.workspace = true
+
+# Android has no shipped QuickJS bindings: generate against native Bionic headers.
+# Both this crate and ttl-sign-embedded now use rquickjs 0.14, so a single
+# bindgen target dep is enough (feature unification enables it everywhere).
+[target.'cfg(target_os = "android")'.dependencies]
+rquickjs = { version = "0.14.0", default-features = false, features = ["bindgen"] }
+
+[dev-dependencies]
+# Tests build real clients; rustls gets its aws-lc-rs provider in test builds only.
+reqwest = { workspace = true, features = ["rustls"] }
+
+tokio = { workspace = true, features = ["test-util"] }
+prost = "0.14.6"
+ttl-live-proto.workspace = true
+
+[workspace]
+resolver = "2"
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.100"
+
+[workspace.dependencies]
+tiktools-plugin-api = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
+tiktools-plugin-sdk = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+thiserror = "2.0.21"
+tracing = "0.1.44"
+fastrand = "2.5.0"
+tokio-util = "0.7.20"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "sync", "macros", "time", "net", "io-util", "io-std", "fs"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "query", "rustls-no-provider"] }
+regex = "1.13"
+rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12"] }
+sha2 = "0.11.1"
+flate2 = "1.1.11"
+base64 = "0.23.1"
+ttl-sign-core = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-live-discovery = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-live-events = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-live-proto = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-live-ws = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-sign-headless = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-sign-embedded = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }

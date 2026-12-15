@@ -6,7 +6,7 @@
 | --- | --- |
 | `tiktools plugin list` | インストール済みプラグインを一覧表示 |
 | `tiktools plugin get <id>` | プラグインを1つ読み取る |
-| `tiktools plugin install <file.plugin> [--replace] &#124; plugin install <id[@version]&#124;url> [--yes] [--no-wait] [--allow-unsigned]` | ファイル、id@version または url からインストール |
+| `tiktools plugin install <file.plugin> [--replace] \| plugin install <id[@version]\|url> [--yes] [--no-wait] [--allow-unsigned]` | ファイル、id@version または url からインストール |
 | `tiktools plugin uninstall <id> [--purge]` | プラグインをアンインストール **破壊的** |
 | `tiktools plugin search <query> [--category c] [--page N]` | レジストリでパッケージを検索 |
 | `tiktools plugin inspect <spec>` | インストール前にパッケージ仕様を検査 |
@@ -17,7 +17,7 @@
 | `tiktools plugin versions <id>` | プラグインの利用可能なバージョンを一覧表示 |
 | `tiktools plugin pin <id>` | プラグインを現在のバージョンにピン留め |
 | `tiktools plugin unpin <id>` | バージョンのピン留めを解除 |
-| `tiktools plugin policy <id> [--channel stable&#124;beta] [--auto off&#124;notify&#124;patch&#124;minor]` | チャンネルと自動更新ポリシーを設定 |
+| `tiktools plugin policy <id> [--channel stable\|beta] [--auto off\|notify\|patch\|minor]` | チャンネルと自動更新ポリシーを設定 |
 | `tiktools plugin jobs` | パッケージジョブを一覧表示 |
 | `tiktools plugin job <job-id>` | パッケージジョブを1つ検査 |
 | `tiktools plugin cancel <job-id>` | 実行中のパッケージジョブをキャンセル **破壊的** |
@@ -61,6 +61,24 @@
 | `tiktools publisher release <release-id>` | リリースを作成 |
 | `tiktools publisher publish <release-id>` | リリースを公開 |
 
+### `tiktools provider` — ライブプロバイダーを管理
+
+| コマンド | 概要 |
+| --- | --- |
+| `tiktools provider list` | プロバイダーを一覧表示 |
+| `tiktools provider sessions` | プロバイダーの稼働中のストリームを一覧表示 |
+| `tiktools provider connect <id> <stream> <channel>` | プロバイダーのストリームに接続 **破壊的** |
+| `tiktools provider disconnect <id> <stream>` | プロバイダーのストリームを切断 **破壊的** |
+| `tiktools provider info <id>` | プロバイダーの詳細を表示 |
+| `tiktools provider link <directory>` | ローカルのプロバイダーをリンク **破壊的** |
+| `tiktools provider unlink <id>` | ローカルのリンクを解除 **破壊的** |
+| `tiktools provider install <directory> <key-id> [--first-rollback <sha256\|none>]` | 署名済みパッケージからプロバイダーをインストールまたは置換 **破壊的** |
+| `tiktools provider update <directory> <key-id> [--first-rollback <sha256\|none>]` | 署名済みパッケージで同梱またはインストール済みのプロバイダーを更新 **破壊的** |
+| `tiktools provider enable <id>` | プロバイダーを有効にする **破壊的** |
+| `tiktools provider disable <id>` | プロバイダーを無効にする **破壊的** |
+| `tiktools provider rollback <id>` | 以前インストールしたバージョンまたは同梱版に戻す **破壊的** |
+| `tiktools provider remove <id>` | プロバイダーを削除 **破壊的** |
+
 ### `tiktools registry` — パッケージレジストリとクラウドカタログ
 
 | コマンド | 概要 |
@@ -86,8 +104,8 @@
 
 | コマンド | 概要 |
 | --- | --- |
-| `tiktools live connect --unique-id <id> [--session-cookie <cookie>&#124;--guest] [--room-id <id>]` | ライブルームに接続 |
-| `tiktools live pick [--session-cookie <cookie>&#124;--guest]` | ライブルームを対話的に選択 |
+| `tiktools live connect --unique-id <id> [--session-cookie <cookie>\|--guest] [--room-id <id>]` | ライブルームに接続 |
+| `tiktools live pick [--session-cookie <cookie>\|--guest]` | ライブルームを対話的に選択 |
 | `tiktools live channels [--keyword text] [--offset N] [--limit N] [--session-cookie <cookie>]` | ライブチャンネルを発見；セッションなしで動作 |
 | `tiktools live disconnect` | 現在のルームから切断 **破壊的** |
 | `tiktools live status` | 現在の接続状態 |
@@ -110,15 +128,15 @@
 | --- | --- |
 | `tiktools ranking list` | ランキング定義を一覧表示 |
 | `tiktools ranking metrics` | ランキング定義で利用可能なメトリクス |
-| `tiktools ranking create --record <json&#124;@file>` | ランキング定義を作成 |
-| `tiktools ranking update --record <json&#124;@file>` | ランキング定義を更新 |
+| `tiktools ranking create --record <json\|@file>` | ランキング定義を作成 |
+| `tiktools ranking update --record <json\|@file>` | ランキング定義を更新 |
 | `tiktools ranking get <id>` | ランキングを1つ読み取る |
 | `tiktools ranking snapshot <id>` | ランキングの現在の順位 |
 | `tiktools ranking delete <id>` | ランキングを削除 **破壊的** |
 | `tiktools ranking reset <id>` | 蓄積状態をリセット **破壊的** |
 | `tiktools ranking pause <id>` | 蓄積を一時停止 |
 | `tiktools ranking resume <id>` | 蓄積を再開 |
-| `tiktools ranking contribute --record <json&#124;@file>` | 外部の貢献を追加 |
+| `tiktools ranking contribute --record <json\|@file>` | 外部の貢献を追加 |
 
 ### `tiktools competition` — 時間制限付き視聴者コンペティション
 
@@ -126,18 +144,18 @@
 | --- | --- |
 | `tiktools competition list` | コンペティションを一覧表示 |
 | `tiktools competition get <id>` | コンペティションを1つ読み取る |
-| `tiktools competition create --record <json&#124;@file>` | コンペティションを作成 |
-| `tiktools competition update --record <json&#124;@file>` | コンペティションを更新 |
+| `tiktools competition create --record <json\|@file>` | コンペティションを作成 |
+| `tiktools competition update --record <json\|@file>` | コンペティションを更新 |
 | `tiktools competition delete <id>` | コンペティションを削除 **破壊的** |
 | `tiktools competition state <id>` | 現在のコンペティション状態 |
 | `tiktools competition results <id>` | 最終または中間結果 |
-| `tiktools competition action --record <json&#124;@file>` | コンペティションアクションを記録 |
-| `tiktools competition mark-action-uncertain --record <json&#124;@file>` | アクションを不確実としてフラグ |
-| `tiktools competition resolve-action --record <json&#124;@file>` | 不確実なアクションを解決 |
+| `tiktools competition action --record <json\|@file>` | コンペティションアクションを記録 |
+| `tiktools competition mark-action-uncertain --record <json\|@file>` | アクションを不確実としてフラグ |
+| `tiktools competition resolve-action --record <json\|@file>` | 不確実なアクションを解決 |
 | `tiktools competition start <id>` | コンペティションを開始 |
 | `tiktools competition finish <id>` | コンペティションを終了 **破壊的** |
 | `tiktools competition candidates <id>` | 勝者候補 |
-| `tiktools competition select-winner --record <json&#124;@file>` | 勝者を選択 |
+| `tiktools competition select-winner --record <json\|@file>` | 勝者を選択 |
 | `tiktools competition pause <id>` | コンペティションを一時停止 |
 | `tiktools competition resume <id>` | コンペティションを再開 |
 | `tiktools competition cancel <id>` | コンペティションをキャンセル **破壊的** |
@@ -146,17 +164,17 @@
 
 | コマンド | 概要 |
 | --- | --- |
-| `tiktools automation list [--kind event&#124;action&#124;all]` | 自動化ルールを一覧表示 |
+| `tiktools automation list [--kind event\|action\|all]` | 自動化ルールを一覧表示 |
 | `tiktools automation context [--event-type t]` | ルールで利用可能なテンプレートコンテキスト |
-| `tiktools automation get <id> [--kind event&#124;action]` | ルールを1つ読み取る |
-| `tiktools automation create --record json [--kind event&#124;action]` | ルールを作成 |
-| `tiktools automation update <id> --record json [--kind event&#124;action]` | ルールを更新 |
-| `tiktools automation delete <id> [--kind event&#124;action]` | ルールを削除 **破壊的** |
-| `tiktools automation enable <id> [--kind event&#124;action]` | ルールを有効化 |
-| `tiktools automation disable <id> [--kind event&#124;action]` | ルールを無効化 |
-| `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | サンプルイベントに対してルールをドライラン |
+| `tiktools automation get <id> [--kind event\|action]` | ルールを1つ読み取る |
+| `tiktools automation create --record json [--kind event\|action]` | ルールを作成 |
+| `tiktools automation update <id> --record json [--kind event\|action]` | ルールを更新 |
+| `tiktools automation delete <id> [--kind event\|action]` | ルールを削除 **破壊的** |
+| `tiktools automation enable <id> [--kind event\|action]` | ルールを有効化 |
+| `tiktools automation disable <id> [--kind event\|action]` | ルールを無効化 |
+| `tiktools automation test (--id <id> \| --record json) [--kind event\|action] [--trigger t] [--event json]` | サンプルイベントに対してルールをドライラン |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | トリガーを手動で発火 |
-| `tiktools automation match (--comment text [--user id] &#124; --event json)` | 実行せずに、どのイベントが一致するか説明 |
+| `tiktools automation match (--comment text [--user id] \| --event json)` | 実行せずに、どのイベントが一致するか説明 |
 
 ### `tiktools globals` — プラグイン間で共有されるキー/バリューグローバル
 
@@ -182,7 +200,7 @@
 
 | コマンド | 概要 |
 | --- | --- |
-| `tiktools media validate <path> [--kind audio&#124;video&#124;image&#124;other]` | アクションで使用する前にメディアファイルを検証 |
+| `tiktools media validate <path> [--kind audio\|video\|image\|other]` | アクションで使用する前にメディアファイルを検証 |
 
 ### `tiktools system` — ホスト情報と診断
 
@@ -210,12 +228,12 @@
 
 | コマンド | 概要 |
 | --- | --- |
-| `tiktools api discover [--format json&#124;human]` | ホストレジストリからすべてのメソッドをライブで一覧表示 |
-| `tiktools api schema <method> [--format json&#124;human]` | メソッド1つの説明、フラグ、スキーマ |
-| `tiktools api call <method> [params-json] [--timeout SEC] [--dry-run] [--confirm] [--redact&#124;--secrets-visible] [--explain] [--format json&#124;human] [--expected-revision N] [--command-id ID --host-instance-id ID] [--include-meta]` | メソッドを検証して実行；破壊的メソッドには --confirm が必要 |
+| `tiktools api discover [--format json\|human]` | ホストレジストリからすべてのメソッドをライブで一覧表示 |
+| `tiktools api schema <method> [--format json\|human]` | メソッド1つの説明、フラグ、スキーマ |
+| `tiktools api call <method> [params-json] [--timeout SEC] [--dry-run] [--confirm] [--redact\|--secrets-visible] [--explain] [--format json\|human] [--expected-revision N] [--command-id ID --host-instance-id ID] [--include-meta]` | メソッドを検証して実行；破壊的メソッドには --confirm が必要 |
 | `tiktools api events [--topics t,...] [--timeout SEC] [--max-events N]` | NDJSON ドメインイベントをストリーム |
 | `tiktools api event get <name> [--type kind]... [--author text] [--limit N]` | 有界フィードジャーナルを検索 |
-| `tiktools api verify [--coverage&#124;--smoke] [--sandbox] [--timeout SEC]` | ホストに対してコントロールサーフェスを検証 |
+| `tiktools api verify [--coverage\|--smoke] [--sandbox] [--timeout SEC]` | ホストに対してコントロールサーフェスを検証 |
 
 ### `tiktools host` — ヘッドレスホストランタイムと生の rpc パススルー
 
@@ -223,7 +241,7 @@
 | --- | --- |
 | `tiktools host --stdio [--events]` | stdio 上のヘッドレスホスト；--events でイベントをストリーム |
 | `tiktools host --ipc` | ローカル IPC 上のヘッドレスホスト；ホスト実行中は拒否 |
-| `tiktools rpc <method> [params-json] &#124; rpc --stdio [--events]` | 任意のホストメソッドへの型なしパススルー |
+| `tiktools rpc <method> [params-json] \| rpc --stdio [--events]` | 任意のホストメソッドへの型なしパススルー |
 | `tiktools rpc --stdio [--events]` | stdio 上の NDJSON リクエスト/レスポンスループ |
 
 ### `tiktools web` — ローカルブラウザアダプター（local-web フィーチャーが必要）

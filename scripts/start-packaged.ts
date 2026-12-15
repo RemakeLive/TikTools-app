@@ -7,6 +7,9 @@ import { developmentPluginRoot, runInherited, spawnOwned } from './lib/dev-orche
 // normal development (`bun run start`) uses the Vite dev server instead.
 await runInherited([process.execPath, 'scripts/task.ts', 'frontend-build'], { cwd: repositoryRoot });
 
+if (!process.env.TIKTOOLS_BUNDLED_PROVIDERS_DIR) {
+  await runInherited([process.execPath, 'scripts/stage-bundled-providers.ts'], { cwd: repositoryRoot });
+}
 const stagedPluginRoot = await developmentPluginRoot();
 
 const environment = { ...process.env };

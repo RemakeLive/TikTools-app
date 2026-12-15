@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
-translationRevision: "c49342d83aaa8ca8e1dd41dab35116a69d175e7df62e30829af9479851684092"
+sourceRevision: "20f20827fb23b48c8a37dad5b5cc717b92cd24ed78fa75046bdcf91fa96ae9cf"
+translationRevision: "41c81be1e33a6d79074b2015c77039e7b4402d174062b09be187321393d804a1"
 order: 50
 ---
 
@@ -49,6 +49,17 @@ CLI とデスクトップは操作の概念、SQLite 永続化、ネイティブ
 bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-cli --features local-web --locked
 export TIKTOOLS_HOME=/absolute/path/disposable-home
+```
+
+TikTok LIVE を使用する場合は、同じ端末でプロバイダーをビルドし、ホストを起動する前に同じプロファイルでディレクトリを登録します。TikTok を使わない場合はこの手順を省略できます。
+
+```sh
+cargo build --locked --manifest-path providers/tiktok/Cargo.toml --target-dir providers/tiktok/target --bin tiktools-provider-tiktok
+cp providers/tiktok/provider.json providers/tiktok/target/debug/
+target/debug/tiktools provider link providers/tiktok/target/debug
+```
+
+```sh
 target/debug/tiktools host --ipc
 ```
 

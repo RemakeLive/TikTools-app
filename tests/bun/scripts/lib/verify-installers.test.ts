@@ -13,7 +13,7 @@ import {
   verifyLinuxDesktop,
 } from '../../../../scripts/lib/verify-installers.ts';
 
-test.skipIf(process.platform !== 'linux')('DEB verifies the current bundle without bundled plugins and rejects changed web assets', async () => {
+test.skipIf(process.platform !== 'linux')('DEB verifies the bundled provider and rejects changed package files', async () => {
   const root = await mkdtemp(join(tmpdir(), 'tiktools-deb-bundle-'));
   const staging = join(root, 'staging');
   const data = join(root, 'data');
@@ -52,8 +52,25 @@ test.skipIf(process.platform !== 'linux')('DEB verifies the current bundle witho
       run('tar', '-czf', 'data.tar.gz', '-C', data, 'usr');
       run('ar', 'rc', 'fixture.deb', 'debian-binary', 'control.tar.gz', 'data.tar.gz');
     };
+    const provider = 'providers/org.remakelive.tiktok';
+    const sidecar = `${provider}/tiktools-provider-tiktok`;
+    await mkdir(join(staging, provider), { recursive: true });
+    await mkdir(join(resources, provider), { recursive: true });
+    await writeFile(join(staging, sidecar), 'TikTok provider fixture');
+    await chmod(join(staging, sidecar), 0o755);
+    await copyFile(join(staging, sidecar), join(resources, sidecar));
+    await writeFile(join(staging, provider, 'provider.json'), '{}');
+    await copyFile(join(staging, provider, 'provider.json'), join(resources, provider, 'provider.json'));
+    const installer = join(root, 'fixture.deb');
     pack();
-    await expect(verifyInstaller(staging, join(root, 'fixture.deb'), 'deb', '4.2.0')).resolves.toBeUndefined();
+    await expect(verifyInstaller(staging, installer, 'deb', '4.2.0')).resolves.toBeUndefined();
+
+    // A changed provider cannot match the digest in its packaged manifest.
+    await writeFile(join(resources, sidecar), 'changed provider');
+    pack();
+    await expect(verifyInstaller(staging, installer, 'deb', '4.2.0'))
+      .rejects.toThrow(`installer content mismatch: ${sidecar}`);
+    await copyFile(join(staging, sidecar), join(resources, sidecar));
     await writeFile(join(resources, 'web/index.html'), 'changed');
     pack();
     await expect(verifyInstaller(staging, join(root, 'fixture.deb'), 'deb', '4.2.0')).rejects.toThrow('installer content mismatch: web/index.html');
