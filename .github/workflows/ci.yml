@@ -619,10 +619,9 @@ jobs:
           node scripts/cargo-with-linker.mjs build --release --locked -p tiktools-cli --features tiktools-cli/local-web -p tiktools-desktop
           node scripts/check-windows-pe.ts target/release/tiktools-desktop.exe
 
-  # The pilot must never report a successful required CI check.
   result:
     # GitHub treats skipped jobs as successful required checks. Use a different
-    # name for ignored label events so they cannot replace the real CI result.
+    # name for the pilot and ignored labels so neither replaces the real CI result.
     name: >-
       ${{ github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot' && 'Not a required CI run' ||
           (!github.event.label.name ||
