@@ -8,9 +8,9 @@ It is separate from this repository's CI maintenance initiative (formerly called
 ## Run it locally
 
 The opt-in route supports Linux x86-64 with glibc. It requires the official
-[Forge v0.2.0 archive](https://github.com/0xtlt/forge/releases/tag/v0.2.0),
+[Forge v0.2.1 archive](https://github.com/0xtlt/forge/releases/tag/v0.2.1),
 the exact Rust `1.100.1` toolchain, and GNU `timeout`. Follow upstream's
-[release verification guide](https://github.com/0xtlt/forge/blob/v0.2.0/SECURITY.md)
+[release verification guide](https://github.com/0xtlt/forge/blob/v0.2.1/SECURITY.md)
 before extracting the Linux x86-64 archive. The launcher independently checks
 the compiler and backend payload hashes. No script installs Forge globally.
 
@@ -42,7 +42,7 @@ sends its actual test compilation through strict Forge. Calling
 `forge nextest run` directly would instead pass through to ordinary Cargo and
 can yield a green LLVM result. Upstream intentionally forwards external Cargo
 commands, including Nextest, unchanged
-([Forge CLI source](https://github.com/0xtlt/forge/blob/v0.2.0/crates/forge-tool/src/front.rs),
+([Forge CLI source](https://github.com/0xtlt/forge/blob/v0.2.1/crates/forge-tool/src/front.rs),
 [upstream #1267](https://github.com/0xtlt/forge/pull/1267)).
 Use the adapter rather than interpreting a passing passthrough as Forge coverage.
 Doctests can be selected separately with
@@ -52,9 +52,10 @@ compilation defaults to one job. Only opt in to
 `TIKTOOLS_FORGE_BUILD_JOBS=2` or `3` when memory allows. This controls
 Cargo build concurrency, not how many tests Nextest executes in parallel.
 
-Strict mode rejects LLVM fallback for **target** code. The standard library,
-build scripts, and proc macros can still use LLVM by upstream design. The
-worktree's `.tiktools-forge/v0.2.0/` keeps outputs apart from normal Cargo
+Strict mode rejects LLVM fallback for **target** code. Forge v0.2.1 enables
+host proc macros by default on supported Linux hosts. The standard library,
+build scripts and host-side fallback can still use LLVM. The
+worktree's `.tiktools-forge/v0.2.1/` keeps outputs apart from normal Cargo
 and release paths. Shared Forge stores and native-object caching are disabled
 for these measurements; Cargo can reuse that worktree's own output. Use a
 fresh worktree for a cold measurement. Forge is offline and the adapter does
@@ -92,7 +93,7 @@ No tests are filtered out; Nextest fails if it discovers none. There is no
 second automatic aggregation pilot and no retry with LLVM.
 
 - Windows keeps its native MSVC path. The MSRV job still checks the declared
-  Rust 1.100.0, which cannot load the v0.2.0 backend built for 1.100.1.
+  Rust 1.100.0, which cannot load the v0.2.1 backend built for 1.100.1.
 - Build scripts, proc macros and the standard library are not Forge target
   codegen. The standalone Node-API and musl compatibility fixtures retain their
   independent build paths. CodeQL uses its supported Rust no-build mode.
@@ -105,6 +106,24 @@ second automatic aggregation pilot and no retry with LLVM.
   `bun scripts/package-installers.ts --appimage-only` with a Linux release tag
   and platform set for an AppImage-only local build. This skips producing the
   portable tarball and Debian installer, but still checks the packaged payload.
+
+## Manual Linux test runner pilot
+
+Use the **CI** workflow on the branch under evaluation. Select
+`suite=forge-pilot` and enable `forge_warm` for a second pass on the same
+runner. This runs `forge test --fast` on Linux x86-64 with four concurrent
+tests and three build jobs. Both passes share a ten-minute job budget.
+The pilot has a separate concurrency group and cannot satisfy `CI checks`.
+Nextest remains the required workspace runner.
+
+Each pass requires a fresh JUnit report. The verifier checks the exact
+binary and test name pairs for executed and ignored tests separately.
+A duplicate, failure, flaky result or inventory change fails the pilot.
+When tests change, update the counts and SHA-256 digests from an independent
+successful Linux Nextest run and the ignored test list. Hash sorted UTF-8
+lines of `binary<TAB>test<LF>` for each group. The warm pass must also show
+no Cargo compilation. Compare the Cargo `Finished` time, runner `Summary`
+time and total wall time separately.
 
 ## Evidence and promotion gates
 

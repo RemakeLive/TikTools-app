@@ -63,9 +63,9 @@ test('output and compiler cannot be silently replaced by environment settings', 
     },
   });
 
-  assert.equal(resolved.target, join(root, '.tiktools-forge', 'v0.2.0', 'target'));
+  assert.equal(resolved.target, join(root, '.tiktools-forge', 'v0.2.1', 'target'));
   assert.equal(resolved.environment.CARGO_TARGET_DIR, resolved.target);
-  assert.equal(resolved.environment.CARGO_BUILD_BUILD_DIR, join(root, '.tiktools-forge', 'v0.2.0', 'build'));
+  assert.equal(resolved.environment.CARGO_BUILD_BUILD_DIR, join(root, '.tiktools-forge', 'v0.2.1', 'build'));
   assert.equal(resolved.environment.RUSTUP_TOOLCHAIN, '1.100.1');
   assert.equal(resolved.environment.RUSTC_WRAPPER, '');
   assert.equal(resolved.environment.FORGE_NO_LLVM_FALLBACK, '1');
@@ -138,6 +138,7 @@ test('the built-in Forge runner is opt-in and keeps strict codegen and job limit
     ['test', '--fast', '--fast'],
     ['test', '--fast', '--build-jobs=30'],
     ['test', '--fast', '--llvm'],
+    ['test', '--fast', '--no-host-macros'],
   ]) assert.throws(() => invocation(argv), /cannot use/u);
 });
 
@@ -151,8 +152,8 @@ test('unverified platforms, Rust revisions and backend overrides fail closed', (
   assert.throws(() => invocation(['test', '-Ctarget']), /cannot use/u);
   assert.throws(() => invocation(['check', '--config=build.rustc="other"']), /cannot use/u);
   assert.throws(() => invocation(['clippy', '--', '-Zcodegen-backend=llvm']), /backend/u);
-  assert.throws(() => validateForgeRustc(verifiedRustc.replaceAll('1.100.1', '1.100.0')), /Forge v0.2.0 needs/u);
-  assert.throws(() => validateForgeRustc(verifiedRustc.replace('16a87', '00000')), /Forge v0.2.0 needs/u);
+  assert.throws(() => validateForgeRustc(verifiedRustc.replaceAll('1.100.1', '1.100.0')), /Forge v0.2.1 needs/u);
+  assert.throws(() => validateForgeRustc(verifiedRustc.replace('16a87', '00000')), /Forge v0.2.1 needs/u);
   assert.doesNotThrow(() => validateForgeRustc(verifiedRustc));
 });
 
@@ -166,7 +167,7 @@ test('direct Cargo entry rejects a mismatched compiler without executing it', { 
       encoding: 'utf8',
     });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /does not match the pinned Forge v0.2.0 Linux release/u);
+    assert.match(result.stderr, /does not match the pinned Forge v0.2.1 Linux release/u);
     assert.doesNotMatch(result.stderr, /unexpected-launch/u);
   } finally {
     rmSync(directory, { recursive: true, force: true });

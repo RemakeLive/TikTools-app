@@ -256,5 +256,5 @@ jobs:
               exit 1
               ;;
           esac
-          printf 'Forge v0.2.0, Rust 1.100.1, Linux x86-64: %s passed. Standalone diagnostic; required checks run in CI.\n' \
+          printf 'Forge v0.2.1, Rust 1.100.1, Linux x86-64: %s passed. Standalone diagnostic; required checks run in CI.\n' \
             "$FORGE_CASE" >> "$GITHUB_STEP_SUMMARY"
