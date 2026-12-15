@@ -100,7 +100,10 @@ fn signed_install_update_rollback_and_remove() {
     assert_eq!(installed.source, Some(ProviderSource::Installed));
     assert!(installed.rollback_available);
     registry.rollback(ID).unwrap();
-    assert_eq!(registry.resolve(ID).unwrap().executable, bundled_executable);
+    let pinned_bundle = registry.resolve(ID).unwrap();
+    assert_ne!(pinned_bundle.executable, bundled_executable);
+    assert_eq!(pinned_bundle.source, ProviderSource::Bundled);
+    assert_eq!(fs::read(&pinned_bundle.executable).unwrap(), BINARY);
     registry.rollback(ID).unwrap();
     let previous = registry.resolve(ID).unwrap().executable;
     assert!(
@@ -345,6 +348,9 @@ fn rollback_preserves_visible_selection_when_last_sync_fails() {
     install(&registry, "2.0.0", b"new provider").unwrap();
     let second = registry.resolve(ID).unwrap().executable;
 
+    let unreferenced = registry.releases(ID).join("a".repeat(64));
+    fs::create_dir(&unreferenced).unwrap();
+
     registry.sync_state_parent = |_| Err(io::Error::other("directory sync failed"));
     let rolled_back = registry.rollback(ID).unwrap();
     assert!(rolled_back.durability_warning.is_some());
@@ -354,6 +360,11 @@ fn rollback_preserves_visible_selection_when_last_sync_fails() {
     );
     assert_eq!(registry.resolve(ID).unwrap().executable, first);
     assert!(second.exists());
+    assert!(unreferenced.exists());
+
+    registry.sync_state_parent = fsync_directory;
+    registry.set_enabled(ID, true).unwrap();
+    assert!(!unreferenced.exists());
 }
 
 #[test]
@@ -414,7 +425,7 @@ fn rollback_rejects_an_executable_that_lost_its_mode_bits() {
 
     let temp = tempfile::tempdir().unwrap();
     let bundle = temp.path().join("bundle");
-    let bundled_executable = fixture(&bundle.join(ID), "1.0.0");
+    fixture(&bundle.join(ID), "1.0.0");
     let registry = ProviderRegistry::new(temp.path().join("state"), Some(bundle));
     assert!(
         install(&registry, "2.0.0", BINARY)
@@ -423,11 +434,152 @@ fn rollback_rejects_an_executable_that_lost_its_mode_bits() {
     );
     let selected = registry.resolve(ID).unwrap().executable;
 
-    fs::set_permissions(bundled_executable, fs::Permissions::from_mode(0o600)).unwrap();
+    let state = registry.read_state().unwrap();
+    let pinned = registry
+        .read_rollback_target(ID, &state.providers[ID])
+        .unwrap();
+    fs::set_permissions(pinned.executable, fs::Permissions::from_mode(0o600)).unwrap();
     assert!(!registry.list().unwrap()[0].rollback_available);
     assert!(matches!(
         registry.rollback(ID),
         Err(RegistryError::NotExecutable(_))
     ));
     assert_eq!(registry.resolve(ID).unwrap().executable, selected);
+}
+
+#[test]
+fn offline_rollback_selects_same_artifact_for_other_hosts_and_keeps_the_link() {
+    let temp = tempfile::tempdir().unwrap();
+    let cli_bundle = temp.path().join("cli-bundle");
+    let original = fixture(&cli_bundle.join(ID), "1.0.0");
+    let host_bundle = temp.path().join("host-bundle");
+    let unrelated = fixture(&host_bundle.join(ID), "7.0.0");
+    fs::write(unrelated, b"host bundle").unwrap();
+
+    let state = temp.path().join("profile");
+    let cli = ProviderRegistry::new(&state, Some(cli_bundle));
+    let host = ProviderRegistry::new(&state, Some(host_bundle));
+    let stripped_host = ProviderRegistry::new(&state, None);
+    assert!(
+        install(&cli, "2.0.0", b"updated provider")
+            .unwrap()
+            .rollback_available
+    );
+    fs::remove_file(original).unwrap();
+
+    let local = temp.path().join("local");
+    let local_executable = fixture(&local, "9.0.0");
+    cli.link(&local).unwrap();
+    let updated = cli.inspect(ID).unwrap();
+    assert_eq!(updated.source, Some(ProviderSource::Local));
+    assert_eq!(updated.selection.unwrap().source, ProviderSource::Installed);
+
+    let result = cli.rollback(ID).unwrap();
+    assert_eq!(result.source, Some(ProviderSource::Local));
+    assert_eq!(cli.resolve(ID).unwrap().executable, local_executable);
+    let selection = result.selection.unwrap();
+    assert_eq!(selection.source, ProviderSource::Bundled);
+    assert_eq!(
+        selection.manifest.unwrap().version,
+        "1.0.0".parse().unwrap()
+    );
+    assert!(selection.release_digest.is_some());
+
+    cli.unlink(ID).unwrap();
+    for host in [host, stripped_host] {
+        host.with_resolved(ID, |provider| {
+            assert_eq!(provider.source, ProviderSource::Bundled);
+            assert_eq!(provider.manifest.version, "1.0.0".parse().unwrap());
+            assert_eq!(fs::read(provider.executable).unwrap(), BINARY);
+        })
+        .unwrap();
+        assert_eq!(
+            host.inspect(ID).unwrap().selection.unwrap().release_digest,
+            selection.release_digest
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn update_rollback_available_requires_a_valid_installed_target() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let temp = tempfile::tempdir().unwrap();
+    let registry = ProviderRegistry::new(temp.path(), None);
+    install(&registry, "1.0.0", BINARY).unwrap();
+    let older = registry.resolve(ID).unwrap().executable;
+    assert!(
+        install(&registry, "2.0.0", b"updated provider")
+            .unwrap()
+            .rollback_available
+    );
+
+    fs::set_permissions(older, fs::Permissions::from_mode(0o600)).unwrap();
+    assert!(!registry.inspect(ID).unwrap().rollback_available);
+    assert!(matches!(
+        registry.rollback(ID),
+        Err(RegistryError::NotExecutable(_))
+    ));
+    assert_eq!(
+        registry.resolve(ID).unwrap().manifest.version,
+        "2.0.0".parse().unwrap()
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn remove_persists_deselection_even_when_releases_cannot_be_inspected() {
+    let temp = tempfile::tempdir().unwrap();
+    let registry = ProviderRegistry::new(temp.path(), None);
+    install(&registry, "1.0.0", BINARY).unwrap();
+
+    // A file in place of a parent directory makes symlink_metadata return
+    // NotADirectory. Retain the release to test recoverable cleanup.
+    let releases = temp.path().join("releases");
+    let relocated = temp.path().join("relocated");
+    fs::rename(&releases, &relocated).unwrap();
+    fs::write(&releases, b"blocked").unwrap();
+    assert!(matches!(
+        registry.remove(ID),
+        Err(RegistryError::CleanupIncomplete { .. })
+    ));
+    assert!(matches!(
+        registry.resolve(ID),
+        Err(RegistryError::NotFound(_))
+    ));
+
+    fs::remove_file(&releases).unwrap();
+    fs::rename(&relocated, &releases).unwrap();
+    registry.remove(ID).unwrap();
+    assert!(!registry.releases(ID).exists());
+}
+
+#[test]
+fn launch_lock_wait_honors_cancellation_and_deadline() {
+    use std::cell::Cell;
+
+    let temp = tempfile::tempdir().unwrap();
+    let registry = ProviderRegistry::new(temp.path(), None);
+    install(&registry, "1.0.0", BINARY).unwrap();
+    let _edit_lock = registry.edit_lock().unwrap();
+    let polls = Cell::new(0);
+    let result = registry.with_resolved_until::<()>(
+        ID,
+        Instant::now() + Duration::from_secs(5),
+        || {
+            polls.set(polls.get() + 1);
+            polls.get() > 2
+        },
+        |_| panic!("cancelled launch acquired the lock"),
+    );
+    assert!(matches!(result, Err(RegistryError::LaunchCancelled)));
+
+    let result = registry.with_resolved_until::<()>(
+        ID,
+        Instant::now() + Duration::from_millis(20),
+        || false,
+        |_| panic!("timed-out launch acquired the lock"),
+    );
+    assert!(matches!(result, Err(RegistryError::LaunchTimedOut)));
 }

@@ -9,12 +9,18 @@ pub use loss_tracking::{LostGeneration, TrackedReceiveError, TrackedReceiver};
 use bus::{ConnectionOwner, EventSender};
 use discovery::{DiscoveryFailure, DiscoveryFailureKind, LiveRoom};
 use frame::{Frame, Request};
-use std::{path::PathBuf, process::Stdio, time::Duration};
-use tiktools_provider_registry::{ProviderRegistry, ResolvedProvider};
+use std::{
+    path::PathBuf,
+    process::Stdio,
+    time::{Duration, Instant},
+};
+use tiktools_provider_registry::{ProviderRegistry, RegistryError, ResolvedProvider};
 use tokio::{
     process::{Child, ChildStdin, ChildStdout, Command},
     sync::broadcast,
 };
+
+const LAUNCH_ADMISSION_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Launch settings owned by the application, never loaded from an untrusted manifest.
 /// Avoid Debug because an operator-supplied URL may contain private information.
@@ -46,6 +52,13 @@ impl ProviderConfig {
             .map_err(|_| ProviderError::Task("provider resolution failed".into()))?
             .map_err(|e| ProviderError::Task(e.to_string()))?;
         Ok(found)
+    }
+}
+
+fn launch_error(error: RegistryError) -> ProviderError {
+    match error {
+        RegistryError::LaunchTimedOut => ProviderError::RetryableTransport(error.to_string()),
+        _ => ProviderError::Task(error.to_string()),
     }
 }
 
@@ -83,24 +96,30 @@ impl ProviderProcess {
         let settings = config.clone();
         let cancelled = tokio_util::sync::CancellationToken::new();
         let _guard = cancelled.clone().drop_guard();
+        let deadline = Instant::now() + LAUNCH_ADMISSION_TIMEOUT;
         let (mut child, request) = tokio::task::spawn_blocking(move || {
-            registry.with_resolved(&settings.provider_id, |provider| {
-                if cancelled.is_cancelled()
-                    || selected.is_some_and(|previous| {
-                        previous.source != provider.source
-                            || previous.manifest != provider.manifest
-                            || previous.executable != provider.executable
-                    })
-                {
-                    return Err(ProviderError::Task("provider selection superseded".into()));
-                }
-                let child = Self::spawn(&settings, &request, provider)?;
-                Ok((child, request))
-            })
+            registry.with_resolved_until(
+                &settings.provider_id,
+                deadline,
+                || cancelled.is_cancelled(),
+                |provider| {
+                    if cancelled.is_cancelled()
+                        || selected.is_some_and(|previous| {
+                            previous.source != provider.source
+                                || previous.manifest != provider.manifest
+                                || previous.executable != provider.executable
+                        })
+                    {
+                        return Err(ProviderError::Task("provider selection superseded".into()));
+                    }
+                    let child = Self::spawn(&settings, &request, provider)?;
+                    Ok((child, request))
+                },
+            )
         })
         .await
         .map_err(|_| ProviderError::Task("provider launch failed".into()))?
-        .map_err(|e| ProviderError::Task(e.to_string()))??;
+        .map_err(launch_error)??;
         let mut output = child.stdout.take().expect("piped stdout");
         let mut input = child.stdin.take().expect("piped stdin");
         tokio::time::timeout(Duration::from_secs(5), async {
@@ -201,8 +220,11 @@ impl ProviderProcess {
             .spawn()
             .map_err(|_| ProviderError::Task("could not launch LIVE provider".into()))
     }
+    async fn receive_frame(&mut self) -> Result<Frame, ProviderError> {
+        frame::read(&mut self.output).await.map_err(ipc_error)
+    }
     pub async fn receive(&mut self) -> Result<Frame, ProviderError> {
-        match frame::read(&mut self.output).await.map_err(ipc_error)? {
+        match self.receive_frame().await? {
             Frame::Failure { error } => Err(error),
             frame => Ok(frame),
         }
@@ -354,7 +376,9 @@ impl ProviderClient {
     async fn query(&self, request: Request) -> Result<Frame, ProviderError> {
         bus::interruptible(&tokio_util::sync::CancellationToken::new(), async {
             let mut process = ProviderProcess::start(&self.config, request).await?;
-            process.receive().await
+            // Preserve the origin of a failure. A child may send its own Task
+            // response, whereas local launch errors never produce a frame.
+            process.receive_frame().await
         })
         .await
     }
@@ -366,6 +390,7 @@ impl ProviderClient {
             .await?
         {
             Frame::Room { room_id } => Ok(room_id),
+            Frame::Failure { error } => Err(error),
             _ => Err(ProviderError::Discovery("invalid room response".into())),
         }
     }
@@ -375,27 +400,46 @@ impl ProviderClient {
         keyword: &str,
         offset: usize,
     ) -> Result<Vec<LiveRoom>, DiscoveryFailure> {
-        match self
-            .query(Request::Browse {
+        browse_response(
+            self.query(Request::Browse {
                 session_cookie: session_cookie.into(),
                 keyword: keyword.into(),
                 offset,
             })
-            .await
-        {
-            Ok(Frame::Rooms { result }) => result,
-            Err(error) => Err(DiscoveryFailure {
-                kind: match error {
-                    ProviderError::Task(_) => DiscoveryFailureKind::Refused,
-                    _ => DiscoveryFailureKind::Transport,
-                },
-                message: error.to_string(),
-            }),
-            _ => Err(DiscoveryFailure {
-                kind: DiscoveryFailureKind::InvalidResponse,
-                message: "invalid browse response".into(),
-            }),
-        }
+            .await,
+        )
+    }
+}
+
+fn browse_response(
+    response: Result<Frame, ProviderError>,
+) -> Result<Vec<LiveRoom>, DiscoveryFailure> {
+    match response {
+        Ok(Frame::Rooms { result }) => result,
+        Ok(Frame::Failure { error }) => Err(DiscoveryFailure {
+            kind: match error {
+                ProviderError::EmptySession
+                | ProviderError::SessionExpired
+                | ProviderError::ChallengeRequired => DiscoveryFailureKind::AuthRequired,
+                ProviderError::RateLimited { .. } => DiscoveryFailureKind::RateLimited,
+                ProviderError::RetryableTransport(_) | ProviderError::Transport(_) => {
+                    DiscoveryFailureKind::Transport
+                }
+                _ => DiscoveryFailureKind::Refused,
+            },
+            message: error.to_string(),
+        }),
+        Err(error) => Err(DiscoveryFailure {
+            kind: match error {
+                ProviderError::Task(_) => DiscoveryFailureKind::HostUnavailable,
+                _ => DiscoveryFailureKind::Transport,
+            },
+            message: error.to_string(),
+        }),
+        _ => Err(DiscoveryFailure {
+            kind: DiscoveryFailureKind::InvalidResponse,
+            message: "invalid browse response".into(),
+        }),
     }
 }
 
@@ -432,9 +476,22 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn browse_refuses_unavailable_profile_before_launch() {
+    async fn browse_reports_unavailable_profile_as_a_host_failure() {
         let client = ProviderClient::new(ProviderConfig::default());
         let error = client.live_channels_page("", "", 0).await.unwrap_err();
-        assert_eq!(error.kind, DiscoveryFailureKind::Refused);
+        assert_eq!(error.kind, DiscoveryFailureKind::HostUnavailable);
+    }
+
+    #[test]
+    fn browse_keeps_provider_refusals_and_admission_deadlines_distinct() {
+        let refusal = browse_response(Ok(Frame::Failure {
+            error: ProviderError::Task("browse disabled".into()),
+        }))
+        .unwrap_err();
+        assert_eq!(refusal.kind, DiscoveryFailureKind::Refused);
+
+        let timeout =
+            browse_response(Err(launch_error(RegistryError::LaunchTimedOut))).unwrap_err();
+        assert_eq!(timeout.kind, DiscoveryFailureKind::Transport);
     }
 }

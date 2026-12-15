@@ -7,7 +7,8 @@ Use the session commands with your normal TikTools host running.
 The registry selects a provider in this order.
 
 1. The development directory selected by `tiktools provider link <directory>`.
-2. The signed package installed in the application profile.
+2. The selected release stored in the application profile. This can be an
+   installed package or a verified copy of a formerly bundled release.
 3. The copy shipped with TikTools, when available.
 
 `tiktools provider unlink <id>` removes the local override. After `disable`
@@ -37,14 +38,21 @@ tiktools provider rollback org.example.live
 ```
 
 `install` accepts a new package or replaces one with the same provider ID.
-`update` requires a bundled or previously installed provider. A successful update
-preserves the prior installed release or the bundled copy for rollback.
+`update` requires a bundled or previously installed provider. When replacing a
+bundled provider for the first time, the registry stores a verified copy in the
+shared profile for rollback. Hosts using that profile can launch the pinned
+copy even when their own bundle is different or missing.
 `remove` clears the development override and installed releases for an ID.
 A bundled copy remains available according to its enabled state. If files
 remain after deselection, use `remove` again to finish cleanup.
 
+`tiktools provider info <id>` reports the effective provider at the top level.
+The separate `selection` field records the installed or bundled choice beneath
+any development link. Inspecting or rolling back that choice leaves the
+development link active.
+
 A rollback can take effect before the filesystem confirms durability. If the
-command returns a durability warning, inspect the selected release with
+command reports a durability warning, check `selection` in
 `tiktools provider info <id>` before requesting another rollback.
 
 Use the [offline sample](../../providers/mock/) to test the development

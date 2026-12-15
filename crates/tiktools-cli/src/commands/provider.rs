@@ -181,13 +181,8 @@ pub(crate) fn execute(command: Command) -> Result<Value, String> {
     match command {
         Command::List => value(registry.list().map_err(|e| e.to_string())?),
         Command::Info(id) => {
-            let entry = registry
-                .list()
-                .map_err(|e| e.to_string())?
-                .into_iter()
-                .find(|entry| entry.id == id)
-                .ok_or_else(|| format!("provider {id} is not registered"))?;
-            serde_json::to_value(entry).map_err(|e| e.to_string())
+            serde_json::to_value(registry.inspect(&id).map_err(|error| error.to_string())?)
+                .map_err(|error| error.to_string())
         }
         Command::Link(path) => {
             serde_json::to_value(registry.link(&path).map_err(|e| e.to_string())?)
@@ -229,7 +224,7 @@ pub(crate) fn execute(command: Command) -> Result<Value, String> {
 fn rollback_output(mut entry: ProviderEntry) -> Result<Value, String> {
     if let Some(warning) = &mut entry.durability_warning {
         warning.push_str(&format!(
-            ". Inspect the selected release with tiktools provider info {} before requesting another rollback.",
+            ". Inspect the selection field with tiktools provider info {} before requesting another rollback.",
             entry.id
         ));
     }
@@ -302,6 +297,7 @@ mod tests {
             rollback_available: true,
             error: None,
             durability_warning: Some("selection changed, but durability is unconfirmed".to_owned()),
+            selection: None,
         })
         .unwrap();
         assert_eq!(output["source"], "bundled");

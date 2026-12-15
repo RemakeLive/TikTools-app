@@ -95,7 +95,7 @@ fn discovery_failure(error: tiktools_provider_host::discovery::DiscoveryFailure)
         Kind::RateLimited => "rate_limited",
         Kind::Transport => "timeout",
         Kind::InvalidResponse => "invalid_response",
-        Kind::Refused => "unavailable",
+        Kind::Refused | Kind::HostUnavailable => "unavailable",
     };
     OperationError {
         code,
@@ -373,6 +373,17 @@ impl AppCore {
 #[cfg(test)]
 mod tests {
     use super::normalize_live_keyword;
+
+    #[cfg(feature = "provider-runtime")]
+    #[test]
+    fn host_discovery_unavailability_preserves_the_public_error_code() {
+        use tiktools_provider_host::discovery::{DiscoveryFailure, DiscoveryFailureKind};
+        let error = super::discovery_failure(DiscoveryFailure {
+            kind: DiscoveryFailureKind::HostUnavailable,
+            message: "provider profile is unavailable".to_owned(),
+        });
+        assert_eq!(error.code(), "unavailable");
+    }
 
     #[test]
     fn keyword_defaults_to_live_when_absent_or_blank() {

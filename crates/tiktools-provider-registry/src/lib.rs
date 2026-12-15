@@ -5,14 +5,18 @@
 //! trusted Ed25519 key signs their manifest and the executable matches its
 //! pinned SHA-256 digest. Process isolation and permissions belong to the host.
 
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 mod manifest;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod windows_fs;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use ring::signature;
 use serde::{Deserialize, Serialize};
@@ -27,6 +31,7 @@ pub const MAX_EXECUTABLE_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_STATE_BYTES: u64 = 4 * 1024 * 1024;
 const STATE_NAME: &str = "registry.json";
 const STATE_VERSION: u32 = 1;
+const LAUNCH_LOCK_RETRY: Duration = Duration::from_millis(10);
 
 #[derive(Debug, thiserror::Error)]
 pub enum RegistryError {
@@ -42,6 +47,10 @@ pub enum RegistryError {
     NotFound(String),
     #[error("provider {0} is disabled")]
     Disabled(String),
+    #[error("provider launch was cancelled")]
+    LaunchCancelled,
+    #[error("provider launch timed out while resolving its selection")]
+    LaunchTimedOut,
     #[error("provider {0} has no previous revision")]
     NoRollback(String),
     #[error("the manifest signature does not match the trusted Ed25519 key")]
@@ -107,6 +116,21 @@ pub struct ProviderEntry {
     /// Present when an applied rollback could not sync its state directory.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub durability_warning: Option<String>,
+    /// Durable selection beneath a development override. Included in detailed views.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selection: Option<ProviderSelection>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderSelection {
+    pub source: ProviderSource,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub release_digest: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manifest: Option<ProviderManifest>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -142,6 +166,8 @@ struct Selection {
     linked: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     installed: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    installed_bundled: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     previous: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -162,11 +188,6 @@ impl Selection {
 enum InstallMode {
     Install,
     Update,
-}
-
-enum LockMode {
-    Launch,
-    Edit,
 }
 
 impl ProviderRegistry {
@@ -215,6 +236,18 @@ impl ProviderRegistry {
             .collect())
     }
 
+    /// Inspect the current provider and any selection beneath a local link.
+    pub fn inspect(&self, id: &str) -> Result<ProviderEntry, RegistryError> {
+        validate_id(id)?;
+        let state = self.read_state()?;
+        if !state.providers.contains_key(id)
+            && !self.bundled_path(id).is_some_and(|path| path.is_dir())
+        {
+            return Err(RegistryError::NotFound(id.to_owned()));
+        }
+        Ok(self.describe_selection(&state, id))
+    }
+
     /// Inspect the chosen executable. An invalid override fails visibly.
     /// Use `with_resolved` when launching so the selection stays protected
     /// through the spawn itself.
@@ -232,16 +265,58 @@ impl ProviderRegistry {
     }
 
     /// Resolve and use the selected executable under the registry's launch
-    /// lock. Use this for the synchronous spawn step only. The callback must
-    /// finish before waiting for handshake and must not edit the registry.
+    /// lock. The synchronous callback performs only the spawn step.
     pub fn with_resolved<T>(
         &self,
         id: &str,
         use_provider: impl FnOnce(ResolvedProvider) -> T,
     ) -> Result<T, RegistryError> {
+        self.with_resolved_until(
+            id,
+            Instant::now() + Duration::from_secs(5),
+            || false,
+            use_provider,
+        )
+    }
+
+    /// Acquire the shared launch lock with bounded, cancellable retries,
+    /// then keep it through resolution and spawn. The callback must return
+    /// before waiting for handshake and must not edit the registry.
+    pub fn with_resolved_until<T>(
+        &self,
+        id: &str,
+        deadline: Instant,
+        cancelled: impl Fn() -> bool,
+        use_provider: impl FnOnce(ResolvedProvider) -> T,
+    ) -> Result<T, RegistryError> {
         validate_id(id)?;
-        let _lock = self.lock(LockMode::Launch)?;
-        Ok(use_provider(self.resolve(id)?))
+        let check = || {
+            if cancelled() {
+                Err(RegistryError::LaunchCancelled)
+            } else if Instant::now() >= deadline {
+                Err(RegistryError::LaunchTimedOut)
+            } else {
+                Ok(())
+            }
+        };
+        check()?;
+        let (lock, path) = self.open_lock()?;
+        loop {
+            check()?;
+            match lock.try_lock_shared() {
+                Ok(()) => break,
+                Err(fs::TryLockError::WouldBlock) => {
+                    std::thread::sleep(
+                        LAUNCH_LOCK_RETRY.min(deadline.saturating_duration_since(Instant::now())),
+                    );
+                }
+                Err(fs::TryLockError::Error(error)) => return Err(io_error(&path, error)),
+            }
+        }
+        check()?;
+        let provider = self.resolve(id);
+        check()?;
+        Ok(use_provider(provider?))
     }
 
     /// Use an explicitly trusted local provider build. Bundled and installed
@@ -353,21 +428,40 @@ impl ProviderRegistry {
         let id = manifest.id.clone();
         self.edit(|state| {
             let selection = state.providers.entry(id.clone()).or_default();
-            let bundled = selection.installed.is_none() && self.read_bundle(&id, true).is_ok();
-            if matches!(mode, InstallMode::Update) && selection.installed.is_none() && !bundled {
+            let bundle = selection
+                .installed
+                .is_none()
+                .then(|| self.read_bundle(&id, true).ok())
+                .flatten();
+            if matches!(mode, InstallMode::Update)
+                && selection.installed.is_none()
+                && bundle.is_none()
+            {
                 return Err(RegistryError::NotFound(id.clone()));
             }
             self.stage_release(&manifest, &release, manifest_json, binary)?;
             if selection.installed.as_deref() != Some(&release) {
-                selection.previous = selection.installed.replace(release);
-                selection.previous_bundled = bundled && selection.previous.is_none();
+                let prior = match selection.installed.take() {
+                    Some(digest) => Some((digest, selection.installed_bundled)),
+                    None => bundle
+                        .map(|provider| self.pin_bundle(provider))
+                        .transpose()?
+                        .filter(|digest| digest != &release)
+                        .map(|digest| (digest, true)),
+                };
+                let (previous, previous_bundled) =
+                    prior.map_or((None, false), |(digest, bundled)| (Some(digest), bundled));
+                selection.previous = previous;
+                selection.previous_bundled = previous_bundled;
+                selection.installed = Some(release);
             }
+            selection.installed_bundled = false;
             Ok(self.describe(state, &id))
         })
     }
 
-    /// Roll back to the previous verified installed release, or to the
-    /// bundled provider when reverting the first installed replacement.
+    /// Roll back to the previous verified release. Bundled targets are backed
+    /// by a pinned shared copy, independent of either executable's bundle root.
     pub fn rollback(&self, id: &str) -> Result<ProviderEntry, RegistryError> {
         validate_id(id)?;
         let (mut entry, warning) = self.edit_preserving_commit(|state| {
@@ -375,21 +469,62 @@ impl ProviderRegistry {
                 .providers
                 .get_mut(id)
                 .ok_or_else(|| RegistryError::NotFound(id.to_owned()))?;
-            if let Some(previous) = &selection.previous {
-                self.read_installed(id, previous, true)?;
-                std::mem::swap(&mut selection.installed, &mut selection.previous);
-                selection.previous_bundled = selection.previous.is_none();
-            } else if selection.previous_bundled {
-                self.read_bundle(id, true)?;
-                selection.previous = selection.installed.take();
-                selection.previous_bundled = false;
-            } else {
-                return Err(RegistryError::NoRollback(id.to_owned()));
+            let target = self.read_rollback_target(id, selection)?;
+            if selection.previous.is_none() {
+                // Migrate a bundle fallback written by an earlier registry
+                // before exposing it as a shared selection.
+                selection.previous = Some(self.pin_bundle(target)?);
             }
-            Ok(self.describe(state, id))
+            if selection.installed.is_none() {
+                // Older state can also be sitting at an implicit fallback.
+                // Give a valid fallback a shared identity before swapping it out.
+                if let Ok(bundle) = self.read_bundle(id, true) {
+                    selection.installed = Some(self.pin_bundle(bundle)?);
+                    selection.installed_bundled = true;
+                }
+            }
+            std::mem::swap(&mut selection.installed, &mut selection.previous);
+            std::mem::swap(
+                &mut selection.installed_bundled,
+                &mut selection.previous_bundled,
+            );
+            Ok(self.describe_selection(state, id))
         })?;
         entry.durability_warning = warning.map(|warning| warning.to_string());
         Ok(entry)
+    }
+
+    fn read_rollback_target(
+        &self,
+        id: &str,
+        selection: &Selection,
+    ) -> Result<ResolvedProvider, RegistryError> {
+        if let Some(release) = &selection.previous {
+            self.read_release(id, release, selection.previous_bundled, true)
+        } else if selection.previous_bundled {
+            self.read_bundle(id, true)
+        } else {
+            Err(RegistryError::NoRollback(id.to_owned()))
+        }
+    }
+
+    fn pin_bundle(&self, provider: ResolvedProvider) -> Result<String, RegistryError> {
+        let mut manifest = provider.manifest;
+        let binary = read_bounded(&provider.executable, MAX_EXECUTABLE_BYTES)?;
+        let hash = digest(&binary);
+        if manifest
+            .sha256
+            .as_deref()
+            .is_some_and(|expected| expected != hash)
+        {
+            return Err(RegistryError::ChecksumMismatch);
+        }
+        manifest.target = Some(current_target());
+        manifest.sha256 = Some(hash);
+        let bytes = serde_json::to_vec(&manifest)?;
+        let release = digest(&bytes);
+        self.stage_release(&manifest, &release, &bytes, &binary)?;
+        Ok(release)
     }
 
     /// Deselect the provider and remove its installed files. A bundled copy
@@ -405,31 +540,27 @@ impl ProviderRegistry {
         remove_files: impl FnOnce(&Path) -> io::Result<()>,
     ) -> Result<(), RegistryError> {
         validate_id(id)?;
-        let _lock = self.lock(LockMode::Edit)?;
+        let _lock = self.edit_lock()?;
         let mut state = self.read_state()?;
         let deselected = state.providers.get_mut(id).is_some_and(|selection| {
             let removed = selection.linked.take().is_some()
                 | selection.installed.take().is_some()
                 | selection.previous.take().is_some();
             selection.previous_bundled = false;
+            selection.installed_bundled = false;
             removed
         });
         let releases = self.releases(id);
-        let has_files = match fs::symlink_metadata(&releases) {
-            Ok(_) => true,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => false,
-            Err(source) => return Err(io_error(&releases, source)),
-        };
-        if !deselected && !has_files {
+        if !deselected
+            && fs::symlink_metadata(&releases)
+                .is_err_and(|error| error.kind() == io::ErrorKind::NotFound)
+        {
             return Err(RegistryError::NotFound(id.to_owned()));
         }
         state.providers.retain(|_, selection| !selection.is_empty());
         // Retry this sync too after an earlier unconfirmed deselection.
         // Never remove files while a pre-commit selection could reappear.
         self.write_state(&state)?;
-        if !has_files {
-            return Ok(());
-        }
         let cleanup_error = remove_files(&releases).err();
         let remaining = match fs::symlink_metadata(&releases) {
             Ok(_) => io::Error::other("release directory still exists"),
@@ -443,7 +574,7 @@ impl ProviderRegistry {
         })
     }
 
-    fn lock(&self, mode: LockMode) -> Result<File, RegistryError> {
+    fn open_lock(&self) -> Result<(File, PathBuf), RegistryError> {
         create_dir_all(&self.state_root)?;
         let path = self.state_root.join("registry.lock");
         let lock = OpenOptions::new()
@@ -453,11 +584,12 @@ impl ProviderRegistry {
             .truncate(false)
             .open(&path)
             .map_err(|error| io_error(&path, error))?;
-        match mode {
-            LockMode::Launch => lock.lock_shared(),
-            LockMode::Edit => lock.lock(),
-        }
-        .map_err(|error| io_error(&path, error))?;
+        Ok((lock, path))
+    }
+
+    fn edit_lock(&self) -> Result<File, RegistryError> {
+        let (lock, path) = self.open_lock()?;
+        lock.lock().map_err(|error| io_error(&path, error))?;
         Ok(lock)
     }
 
@@ -476,7 +608,7 @@ impl ProviderRegistry {
         &self,
         edit: impl FnOnce(&mut State) -> Result<T, RegistryError>,
     ) -> Result<(T, Option<RegistryError>), RegistryError> {
-        let _lock = self.lock(LockMode::Edit)?;
+        let _lock = self.edit_lock()?;
         let mut state = self.read_state()?;
         let result = edit(&mut state)?;
         state.providers.retain(|_, selection| !selection.is_empty());
@@ -517,6 +649,7 @@ impl ProviderRegistry {
                 .into_iter()
                 .flatten()
                 .any(|value| !valid_digest(value))
+                || (selection.installed_bundled && selection.installed.is_none())
             {
                 return Err(RegistryError::InvalidState("invalid provider selection"));
             }
@@ -537,6 +670,9 @@ impl ProviderRegistry {
         temp.as_file()
             .sync_all()
             .map_err(|error| io_error(&path, error))?;
+        #[cfg(windows)]
+        windows_fs::persist(temp, &path).map_err(|error| io_error(&path, error))?;
+        #[cfg(not(windows))]
         temp.persist(&path)
             .map_err(|error| io_error(&path, error.error))?;
         #[cfg(test)]
@@ -556,12 +692,11 @@ impl ProviderRegistry {
             enabled: !selection.is_some_and(|selection| selection.disabled),
             source: None,
             manifest: None,
-            rollback_available: selection.is_some_and(|selection| {
-                selection.previous.is_some()
-                    || (selection.previous_bundled && self.read_bundle(id, true).is_ok())
-            }),
+            rollback_available: selection
+                .is_some_and(|selection| self.read_rollback_target(id, selection).is_ok()),
             error: None,
             durability_warning: None,
+            selection: None,
         };
         match self.resolve_selected(state, id, false) {
             Ok(provider) => {
@@ -570,6 +705,38 @@ impl ProviderRegistry {
             }
             Err(error) => entry.error = Some(error.to_string()),
         }
+        entry
+    }
+
+    fn describe_selection(&self, state: &State, id: &str) -> ProviderEntry {
+        let mut entry = self.describe(state, id);
+        let selection = state.providers.get(id);
+        let release = selection.and_then(|selection| selection.installed.as_deref());
+        let bundled = selection.is_some_and(|selection| selection.installed_bundled);
+        let (source, resolved) = if let Some(release) = release {
+            (
+                if bundled {
+                    ProviderSource::Bundled
+                } else {
+                    ProviderSource::Installed
+                },
+                self.read_release(id, release, bundled, true),
+            )
+        } else if self.bundled_path(id).is_some_and(|path| path.is_dir()) {
+            (ProviderSource::Bundled, self.read_bundle(id, true))
+        } else {
+            return entry;
+        };
+        let (manifest, error) = match resolved {
+            Ok(provider) => (Some(provider.manifest), None),
+            Err(error) => (None, Some(error.to_string())),
+        };
+        entry.selection = Some(ProviderSelection {
+            source,
+            release_digest: release.map(str::to_owned),
+            manifest,
+            error,
+        });
         entry
     }
 
@@ -590,7 +757,12 @@ impl ProviderRegistry {
                 );
             }
             if let Some(release) = &selection.installed {
-                return self.read_installed(id, release, verify_executable);
+                return self.read_release(
+                    id,
+                    release,
+                    selection.installed_bundled,
+                    verify_executable,
+                );
             }
         }
         self.read_bundle(id, verify_executable)
@@ -622,16 +794,21 @@ impl ProviderRegistry {
         self.state_root.join("releases").join(id)
     }
 
-    fn read_installed(
+    fn read_release(
         &self,
         id: &str,
         release: &str,
+        bundled: bool,
         verify_executable: bool,
     ) -> Result<ResolvedProvider, RegistryError> {
         read_provider(
             &self.releases(id).join(release),
             Some(id),
-            ProviderSource::Installed,
+            if bundled {
+                ProviderSource::Bundled
+            } else {
+                ProviderSource::Installed
+            },
             Some(release),
             verify_executable,
         )
@@ -652,7 +829,7 @@ impl ProviderRegistry {
             Err(error) if error.kind() == io::ErrorKind::NotFound => false,
             Err(error) => return Err(io_error(&destination, error)),
         };
-        if occupied && self.read_installed(id, release, true).is_ok() {
+        if occupied && self.read_release(id, release, false, true).is_ok() {
             return self.sync_release_path(&releases, &destination);
         }
         create_dir_all(&releases)?;

@@ -27,6 +27,8 @@ pub enum DiscoveryFailureKind {
     InvalidResponse,
     /// The provider refused for another reason (region, finished room, ...).
     Refused,
+    /// The host could not resolve or start the provider.
+    HostUnavailable,
 }
 
 /// A classified LIVE browse failure. The message is safe to surface: it is
