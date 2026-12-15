@@ -27,34 +27,6 @@ use super::args::{flag_value, flag_values, positional, split_first};
 use super::spec::{DomainSpec, VerbSpec};
 use super::{result_value, CommandError};
 
-/// Built-in triggers mirrored from the web `BUILTIN_EVENT_TYPES` contract.
-/// Advisory only: the host owns trigger validation at create time.
-const BUILTIN_TRIGGERS: &[&str] = &[
-    "tiktok.chat",
-    "tiktok.gift",
-    "tiktok.like",
-    "tiktok.follow",
-    "tiktok.share",
-    "tiktok.repost",
-    "tiktok.join",
-    "tiktok.social",
-    "tiktok.room_stats",
-    "tiktok.connected",
-    "tiktok.disconnected",
-    "live.chat",
-    "live.follow",
-    "live.subscription",
-    "live.gift",
-    "live.like",
-    "live.share",
-    "live.join",
-    "live.room_stats",
-    "live.connected",
-    "live.disconnected",
-    "points.awarded",
-    "plugin.emit",
-];
-
 const MAX_TEMPLATE_FILE_BYTES: u64 = 262_144;
 
 pub enum Command {
@@ -255,7 +227,17 @@ fn available_action_types(snapshot: &Value) -> BTreeSet<String> {
 }
 
 fn known_triggers(snapshot: &Value) -> BTreeSet<String> {
-    let mut triggers: BTreeSet<String> = BUILTIN_TRIGGERS.iter().map(ToString::to_string).collect();
+    // Canonical names without a producer remain unavailable until activated.
+    // The catalog also retains the historical names still emitted by providers.
+    let mut triggers = BTreeSet::new();
+    for descriptor in tiktools_core::contracts::event_catalog::EVENTS {
+        if descriptor.v1 {
+            triggers.insert(descriptor.id.to_owned());
+        }
+        if let Some(legacy) = descriptor.legacy_id {
+            triggers.insert(legacy.to_owned());
+        }
+    }
     if let Some(types) = snapshot.get("eventTypes").and_then(Value::as_array) {
         for entry in types {
             if let Some(name) = entry.get("type").and_then(Value::as_str) {
@@ -874,11 +856,62 @@ async fn export_profile(
 
 #[cfg(test)]
 mod tests {
-    use super::parse;
-    use super::Command;
+    use super::{check_requirements, known_triggers, parse, Command};
+    use tiktools_core::services::templates::parse_rule_template;
 
     fn args(words: &[&str]) -> Vec<String> {
         words.iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn template_requirements_follow_event_catalog_and_plugin_inventory() {
+        let snapshot = serde_json::json!({
+            "actionTypes": [{"id":"core.log", "source":{"kind":"builtin"}}],
+            "eventTypes": [{"type":"example.provider.event"}]
+        });
+        let available = known_triggers(&snapshot);
+        for descriptor in tiktools_core::contracts::event_catalog::EVENTS {
+            assert_eq!(
+                available.contains(descriptor.id),
+                descriptor.v1,
+                "{}",
+                descriptor.id
+            );
+            if let Some(legacy) = descriptor.legacy_id {
+                assert!(available.contains(legacy), "{legacy}");
+            }
+        }
+        assert_eq!(
+            available.len(),
+            42,
+            "41 built-in trigger forms and one plugin type"
+        );
+        for trigger in [
+            "tiktok.link_mic",
+            "tiktok.goal_update",
+            "competition.started",
+            "example.provider.event",
+        ] {
+            let document = serde_json::json!({
+                "templateVersion": 1,
+                "id": "test-rule",
+                "title": "Test rule",
+                "actions": [{"name":"Log", "typeId":"core.log", "config":{"message":"hello"}}],
+                "event": {"name":"Trigger", "trigger":trigger}
+            });
+            let template = parse_rule_template(&document).expect("valid test template");
+            assert!(
+                check_requirements(&snapshot, &[template]).is_ok(),
+                "{trigger}"
+            );
+        }
+        let unknown = serde_json::json!({
+            "templateVersion": 1, "id":"unknown-rule", "title":"Unknown rule",
+            "actions":[{"name":"Log", "typeId":"core.log", "config":{"message":"hello"}}],
+            "event":{"name":"Trigger", "trigger":"example.unknown"}
+        });
+        let template = parse_rule_template(&unknown).expect("valid unknown trigger document");
+        assert!(check_requirements(&snapshot, &[template]).is_err());
     }
 
     #[test]

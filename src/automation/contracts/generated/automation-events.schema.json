@@ -2875,6 +2875,88 @@
       "type": "object",
       "x-native-method": "WebcastLinkMicMethod"
     },
+    "LiveGiftAutomationData": {
+      "properties": {
+        "aggregation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GiftAggregation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount": {
+          "description": "Decimal text preserves the original denomination and precision.",
+          "type": "string"
+        },
+        "comboCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "diamondCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "giftIconUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "giftId": {
+          "type": "string"
+        },
+        "giftName": {
+          "type": "string"
+        },
+        "groupId": {
+          "type": "string"
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "repeatCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "repeatEnd": {
+          "type": "boolean"
+        },
+        "streakable": {
+          "type": "boolean"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "giftId",
+        "giftName",
+        "diamondCount",
+        "repeatCount",
+        "comboCount",
+        "groupId",
+        "repeatEnd",
+        "streakable",
+        "method",
+        "msgId",
+        "isHistory",
+        "amount",
+        "unit"
+      ],
+      "type": "object"
+    },
     "MemberAutomationData": {
       "properties": {
         "action": {
@@ -3673,6 +3755,55 @@
       ],
       "type": "object",
       "x-native-method": "WebcastSubNotifyMessage"
+    },
+    "SubscriptionAutomationData": {
+      "description": "Subscription payload published by provider-neutral LIVE ingress.",
+      "properties": {
+        "action": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "gifted": {
+          "type": "boolean"
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "memberCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "method": {
+          "type": "string"
+        },
+        "months": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "tier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "memberCount",
+        "gifted",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3726,6 +3857,9 @@
     "linkMic": {
       "$ref": "#/$defs/LinkMicAutomationData"
     },
+    "liveGift": {
+      "$ref": "#/$defs/LiveGiftAutomationData"
+    },
     "member": {
       "$ref": "#/$defs/MemberAutomationData"
     },
@@ -3752,6 +3886,9 @@
     },
     "subscribe": {
       "$ref": "#/$defs/SubscribeAutomationData"
+    },
+    "subscription": {
+      "$ref": "#/$defs/SubscriptionAutomationData"
     }
   },
   "required": [
@@ -3763,11 +3900,13 @@
     "chat",
     "emoteChat",
     "gift",
+    "liveGift",
     "like",
     "social",
     "member",
     "roomStats",
     "subscribe",
+    "subscription",
     "envelope",
     "control",
     "question",
@@ -3782,5 +3921,258 @@
     "competition"
   ],
   "title": "AutomationContracts",
-  "type": "object"
+  "type": "object",
+  "x-event-catalog": {
+    "events": [
+      {
+        "dataInterface": "ChatAutomationData",
+        "id": "live.chat",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.chat",
+        "scope": "chat",
+        "v1": true
+      },
+      {
+        "dataInterface": "EmoteChatAutomationData",
+        "id": "live.emote_chat",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.emote_chat",
+        "scope": "user",
+        "v1": false
+      },
+      {
+        "dataInterface": "LiveGiftAutomationData",
+        "id": "live.gift",
+        "legacyDataInterface": "GiftAutomationData",
+        "legacyId": "tiktok.gift",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "LikeAutomationData",
+        "id": "live.like",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.like",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "SocialAutomationData",
+        "id": "live.follow",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.follow",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "SocialAutomationData",
+        "id": "live.share",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.share",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "SocialAutomationData",
+        "id": "live.repost",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.repost",
+        "scope": "user",
+        "v1": false
+      },
+      {
+        "dataInterface": "MemberAutomationData",
+        "id": "live.join",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.join",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "SocialAutomationData",
+        "id": "live.social",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.social",
+        "scope": "user",
+        "v1": false
+      },
+      {
+        "dataInterface": "RoomStatsAutomationData",
+        "id": "live.room_stats",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.room_stats",
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "ConnectionAutomationData",
+        "id": "live.connected",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.connected",
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "ConnectionAutomationData",
+        "id": "live.disconnected",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.disconnected",
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "SubscriptionAutomationData",
+        "id": "live.subscription",
+        "legacyDataInterface": "SubscribeAutomationData",
+        "legacyId": "tiktok.subscribe",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "EnvelopeAutomationData",
+        "id": "live.envelope",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.envelope",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "ControlAutomationData",
+        "id": "live.control",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.control",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "QuestionAutomationData",
+        "id": "live.question",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.question",
+        "scope": "user",
+        "v1": false
+      },
+      {
+        "dataInterface": "RoomPinAutomationData",
+        "id": "live.room_pin",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.room_pin",
+        "scope": "user",
+        "v1": false
+      },
+      {
+        "dataInterface": "RoomAutomationData",
+        "id": "live.room_notice",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.room_notice",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "BannerAutomationData",
+        "id": "live.banner",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.banner",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "GoalUpdateAutomationData",
+        "id": "live.goal_update",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.goal_update",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "LinkMicAutomationData",
+        "id": "live.link_mic",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.link_mic",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "PointsAwardedAutomationData",
+        "id": "points.awarded",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "PluginEmitAutomationData",
+        "id": "plugin.emit",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.started",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.paused",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.resumed",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.cancelled",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.finished",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.winner.selected",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.action.completed",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.action.failed",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      }
+    ],
+    "version": 1
+  }
 }

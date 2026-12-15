@@ -407,6 +407,24 @@ export interface LinkMicAutomationData {
   "win": boolean;
 }
 
+export interface LiveGiftAutomationData {
+  "aggregation"?: { "cumulative": number; "diamonds": number; "increment": number } | null;
+  "amount": string;
+  "comboCount": number;
+  "diamondCount": number;
+  "giftIconUrl"?: string | null;
+  "giftId": string;
+  "giftName": string;
+  "groupId": string;
+  "isHistory": boolean;
+  "method": string;
+  "msgId": string;
+  "repeatCount": number;
+  "repeatEnd": boolean;
+  "streakable": boolean;
+  "unit": string;
+}
+
 export interface MemberAutomationData {
   "action": number;
   "isHistory": boolean;
@@ -507,4 +525,15 @@ export interface SubscribeAutomationData {
   "subMonth": number;
   "subscribeType": number;
   "subscribingStatus": number;
+}
+
+export interface SubscriptionAutomationData {
+  "action": number;
+  "gifted": boolean;
+  "isHistory": boolean;
+  "memberCount": number;
+  "method": string;
+  "months"?: number | null;
+  "msgId": string;
+  "tier"?: string | null;
 }

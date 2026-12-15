@@ -1,6 +1,6 @@
 // THIS FILE IS GENERATED. Run bun scripts/task.ts contracts.
 
-export const EVENT_REGISTRY_VERSION = 9 as const;
+export const EVENT_REGISTRY_VERSION = 10 as const;
 
 const USER_SAMPLE = {
   "avatarUrl": "sample",
@@ -112,6 +112,8 @@ const ENVELOPE_FIELDS = [
     }
   }
 ] as const;
+
+const OPTIONAL_USER_FIELDS = ENVELOPE_FIELDS.map((field) => ({ ...field, optional: true } as const));
 
 const DATA_FIELDS_CHAT_AUTOMATION_DATA = [
   {
@@ -3905,6 +3907,852 @@ const DATA_FIELDS_LINK_MIC_AUTOMATION_DATA = [
   }
 ] as const;
 
+const NEUTRAL_DATA_FIELDS_CHAT_AUTOMATION_DATA = [
+  {
+    "path": "event.data.args",
+    "tsType": "string | null",
+    "kind": "string",
+    "optional": true,
+    "label": {
+      "default": "Args",
+      "i18key": "automation.event.field.event.data.args.label"
+    },
+    "hint": {
+      "default": "ChatAutomationData.args",
+      "i18key": "automation.event.field.event.data.args.hint"
+    },
+    "sourceField": "args"
+  },
+  {
+    "path": "event.data.command",
+    "tsType": "string | null",
+    "kind": "string",
+    "optional": true,
+    "label": {
+      "default": "Command",
+      "i18key": "automation.event.field.event.data.command.label"
+    },
+    "hint": {
+      "default": "ChatAutomationData.command",
+      "i18key": "automation.event.field.event.data.command.hint"
+    },
+    "sourceField": "command"
+  },
+  {
+    "path": "event.data.comment",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Comment",
+      "i18key": "automation.event.field.event.data.comment.label"
+    },
+    "hint": {
+      "default": "ChatAutomationData.comment",
+      "i18key": "automation.event.field.event.data.comment.hint"
+    },
+    "sourceField": "comment"
+  },
+  {
+    "path": "event.data.emotes",
+    "tsType": "{ \"emoteType\": number | null; \"id\": string; \"imageUrl\": string | null; \"index\": number | null; \"packageId\": string | null; \"shortcode\": string | null }[]",
+    "kind": "array",
+    "optional": true,
+    "label": {
+      "default": "Emotes",
+      "i18key": "automation.event.field.event.data.emotes.label"
+    },
+    "hint": {
+      "default": "ChatAutomationData.emotes",
+      "i18key": "automation.event.field.event.data.emotes.hint"
+    },
+    "sourceField": "emotes"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "ChatAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "ChatAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "ChatAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.prefix",
+    "tsType": "string | null",
+    "kind": "string",
+    "optional": true,
+    "label": {
+      "default": "Prefix",
+      "i18key": "automation.event.field.event.data.prefix.label"
+    },
+    "hint": {
+      "default": "ChatAutomationData.prefix",
+      "i18key": "automation.event.field.event.data.prefix.hint"
+    },
+    "sourceField": "prefix"
+  }
+] as const;
+
+const DATA_FIELDS_LIVE_GIFT_AUTOMATION_DATA = [
+  {
+    "path": "event.data.aggregation",
+    "tsType": "{ \"cumulative\": number; \"diamonds\": number; \"increment\": number } | null",
+    "kind": "object",
+    "optional": true,
+    "label": {
+      "default": "Aggregation",
+      "i18key": "automation.event.field.event.data.aggregation.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.aggregation",
+      "i18key": "automation.event.field.event.data.aggregation.hint"
+    },
+    "sourceField": "aggregation"
+  },
+  {
+    "path": "event.data.amount",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Amount",
+      "i18key": "automation.event.field.event.data.amount.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.amount",
+      "i18key": "automation.event.field.event.data.amount.hint"
+    },
+    "sourceField": "amount"
+  },
+  {
+    "path": "event.data.comboCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Combo Count",
+      "i18key": "automation.event.field.event.data.comboCount.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.comboCount",
+      "i18key": "automation.event.field.event.data.comboCount.hint"
+    },
+    "sourceField": "comboCount"
+  },
+  {
+    "path": "event.data.diamondCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Diamond Count",
+      "i18key": "automation.event.field.event.data.diamondCount.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.diamondCount",
+      "i18key": "automation.event.field.event.data.diamondCount.hint"
+    },
+    "sourceField": "diamondCount"
+  },
+  {
+    "path": "event.data.giftIconUrl",
+    "tsType": "string | null",
+    "kind": "string",
+    "optional": true,
+    "label": {
+      "default": "Gift Icon Url",
+      "i18key": "automation.event.field.event.data.giftIconUrl.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.giftIconUrl",
+      "i18key": "automation.event.field.event.data.giftIconUrl.hint"
+    },
+    "sourceField": "giftIconUrl"
+  },
+  {
+    "path": "event.data.giftId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Gift Id",
+      "i18key": "automation.event.field.event.data.giftId.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.giftId",
+      "i18key": "automation.event.field.event.data.giftId.hint"
+    },
+    "sourceField": "giftId"
+  },
+  {
+    "path": "event.data.giftName",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Gift Name",
+      "i18key": "automation.event.field.event.data.giftName.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.giftName",
+      "i18key": "automation.event.field.event.data.giftName.hint"
+    },
+    "sourceField": "giftName"
+  },
+  {
+    "path": "event.data.groupId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Group Id",
+      "i18key": "automation.event.field.event.data.groupId.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.groupId",
+      "i18key": "automation.event.field.event.data.groupId.hint"
+    },
+    "sourceField": "groupId"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.repeatCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Repeat Count",
+      "i18key": "automation.event.field.event.data.repeatCount.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.repeatCount",
+      "i18key": "automation.event.field.event.data.repeatCount.hint"
+    },
+    "sourceField": "repeatCount"
+  },
+  {
+    "path": "event.data.repeatEnd",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Repeat End",
+      "i18key": "automation.event.field.event.data.repeatEnd.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.repeatEnd",
+      "i18key": "automation.event.field.event.data.repeatEnd.hint"
+    },
+    "sourceField": "repeatEnd"
+  },
+  {
+    "path": "event.data.streakable",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Streakable",
+      "i18key": "automation.event.field.event.data.streakable.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.streakable",
+      "i18key": "automation.event.field.event.data.streakable.hint"
+    },
+    "sourceField": "streakable"
+  },
+  {
+    "path": "event.data.unit",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Unit",
+      "i18key": "automation.event.field.event.data.unit.label"
+    },
+    "hint": {
+      "default": "LiveGiftAutomationData.unit",
+      "i18key": "automation.event.field.event.data.unit.hint"
+    },
+    "sourceField": "unit"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_LIKE_AUTOMATION_DATA = [
+  {
+    "path": "event.data.aggregation",
+    "tsType": "{ \"global\": { \"previous\": number; \"total\": number } | null; \"user\": { \"previous\": number; \"total\": number } | null } | null",
+    "kind": "object",
+    "optional": true,
+    "label": {
+      "default": "Aggregation",
+      "i18key": "automation.event.field.event.data.aggregation.label"
+    },
+    "hint": {
+      "default": "LikeAutomationData.aggregation",
+      "i18key": "automation.event.field.event.data.aggregation.hint"
+    },
+    "sourceField": "aggregation"
+  },
+  {
+    "path": "event.data.count",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Count",
+      "i18key": "automation.event.field.event.data.count.label"
+    },
+    "hint": {
+      "default": "LikeAutomationData.count",
+      "i18key": "automation.event.field.event.data.count.hint"
+    },
+    "sourceField": "count"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "LikeAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "LikeAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "LikeAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.total",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Total",
+      "i18key": "automation.event.field.event.data.total.label"
+    },
+    "hint": {
+      "default": "LikeAutomationData.total",
+      "i18key": "automation.event.field.event.data.total.hint"
+    },
+    "sourceField": "total"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_SOCIAL_AUTOMATION_DATA = [
+  {
+    "path": "event.data.action",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Action",
+      "i18key": "automation.event.field.event.data.action.label"
+    },
+    "hint": {
+      "default": "SocialAutomationData.action",
+      "i18key": "automation.event.field.event.data.action.hint"
+    },
+    "sourceField": "action"
+  },
+  {
+    "path": "event.data.followCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Follow Count",
+      "i18key": "automation.event.field.event.data.followCount.label"
+    },
+    "hint": {
+      "default": "SocialAutomationData.followCount",
+      "i18key": "automation.event.field.event.data.followCount.hint"
+    },
+    "sourceField": "followCount"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "SocialAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "SocialAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "SocialAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.shareCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Share Count",
+      "i18key": "automation.event.field.event.data.shareCount.label"
+    },
+    "hint": {
+      "default": "SocialAutomationData.shareCount",
+      "i18key": "automation.event.field.event.data.shareCount.hint"
+    },
+    "sourceField": "shareCount"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_MEMBER_AUTOMATION_DATA = [
+  {
+    "path": "event.data.action",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Action",
+      "i18key": "automation.event.field.event.data.action.label"
+    },
+    "hint": {
+      "default": "MemberAutomationData.action",
+      "i18key": "automation.event.field.event.data.action.hint"
+    },
+    "sourceField": "action"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "MemberAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.memberCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Member Count",
+      "i18key": "automation.event.field.event.data.memberCount.label"
+    },
+    "hint": {
+      "default": "MemberAutomationData.memberCount",
+      "i18key": "automation.event.field.event.data.memberCount.hint"
+    },
+    "sourceField": "memberCount"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "MemberAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "MemberAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_ROOM_STATS_AUTOMATION_DATA = [
+  {
+    "path": "event.data.anonymous",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Anonymous",
+      "i18key": "automation.event.field.event.data.anonymous.label"
+    },
+    "hint": {
+      "default": "RoomStatsAutomationData.anonymous",
+      "i18key": "automation.event.field.event.data.anonymous.hint"
+    },
+    "sourceField": "anonymous"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "RoomStatsAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "RoomStatsAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "RoomStatsAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.popularity",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Popularity",
+      "i18key": "automation.event.field.event.data.popularity.label"
+    },
+    "hint": {
+      "default": "RoomStatsAutomationData.popularity",
+      "i18key": "automation.event.field.event.data.popularity.hint"
+    },
+    "sourceField": "popularity"
+  },
+  {
+    "path": "event.data.totalUsers",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Total Users",
+      "i18key": "automation.event.field.event.data.totalUsers.label"
+    },
+    "hint": {
+      "default": "RoomStatsAutomationData.totalUsers",
+      "i18key": "automation.event.field.event.data.totalUsers.hint"
+    },
+    "sourceField": "totalUsers"
+  },
+  {
+    "path": "event.data.viewers",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Viewers",
+      "i18key": "automation.event.field.event.data.viewers.label"
+    },
+    "hint": {
+      "default": "RoomStatsAutomationData.viewers",
+      "i18key": "automation.event.field.event.data.viewers.hint"
+    },
+    "sourceField": "viewers"
+  }
+] as const;
+
+const DATA_FIELDS_SUBSCRIPTION_AUTOMATION_DATA = [
+  {
+    "path": "event.data.action",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Action",
+      "i18key": "automation.event.field.event.data.action.label"
+    },
+    "hint": {
+      "default": "SubscriptionAutomationData.action",
+      "i18key": "automation.event.field.event.data.action.hint"
+    },
+    "sourceField": "action"
+  },
+  {
+    "path": "event.data.gifted",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Gifted",
+      "i18key": "automation.event.field.event.data.gifted.label"
+    },
+    "hint": {
+      "default": "SubscriptionAutomationData.gifted",
+      "i18key": "automation.event.field.event.data.gifted.hint"
+    },
+    "sourceField": "gifted"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "SubscriptionAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.memberCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Member Count",
+      "i18key": "automation.event.field.event.data.memberCount.label"
+    },
+    "hint": {
+      "default": "SubscriptionAutomationData.memberCount",
+      "i18key": "automation.event.field.event.data.memberCount.hint"
+    },
+    "sourceField": "memberCount"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "SubscriptionAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.months",
+    "tsType": "number | null",
+    "kind": "number",
+    "optional": true,
+    "label": {
+      "default": "Months",
+      "i18key": "automation.event.field.event.data.months.label"
+    },
+    "hint": {
+      "default": "SubscriptionAutomationData.months",
+      "i18key": "automation.event.field.event.data.months.hint"
+    },
+    "sourceField": "months"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "SubscriptionAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.tier",
+    "tsType": "string | null",
+    "kind": "string",
+    "optional": true,
+    "label": {
+      "default": "Tier",
+      "i18key": "automation.event.field.event.data.tier.label"
+    },
+    "hint": {
+      "default": "SubscriptionAutomationData.tier",
+      "i18key": "automation.event.field.event.data.tier.hint"
+    },
+    "sourceField": "tier"
+  }
+] as const;
+
 const DATA_FIELDS_POINTS_AWARDED_AUTOMATION_DATA = [
   {
     "path": "event.data.currencyName",
@@ -5808,7 +6656,7 @@ const INTEL_SAMPLE_DEFAULT = {
 } as const;
 
 export const GENERATED_EVENT_REGISTRY = {
-  "version": 9,
+  "version": 10,
   "generatedBy": "tiktools-core automation contracts",
   "generatedFrom": [
     "crates/tiktools-contracts/src",
@@ -6348,100 +7196,67 @@ export const GENERATED_EVENT_REGISTRY = {
     },
     "live.chat": {
       "dataInterface": "ChatAutomationData",
-      "sourceInterface": "WebcastChatMessage",
+      "sourceInterface": "ChatAutomationData",
       "sampleEvent": {
         "id": "sample-event",
         "type": "live.chat",
         "timestamp": 0,
+        "user": USER_SAMPLE,
         "data": {
           "args": "sample",
           "command": "sample",
           "comment": "Hello there",
           "emotes": [],
           "isHistory": false,
-          "method": "WebcastSampleMessage",
+          "method": "live.chat",
           "msgId": "1",
           "prefix": "sample"
         },
-        "intel": INTEL_SAMPLE_DEFAULT
+        "intel": INTEL_SAMPLE_CHAT
       },
-      "fields": [...DATA_FIELDS_CHAT_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
-    },
-    "live.follow": {
-      "dataInterface": "SocialAutomationData",
-      "sourceInterface": "WebcastSocialMessage",
-      "sampleEvent": {
-        "id": "sample-event",
-        "type": "live.follow",
-        "timestamp": 0,
-        "data": {
-          "action": 1,
-          "followCount": 1,
-          "isHistory": false,
-          "method": "WebcastSampleMessage",
-          "msgId": "1",
-          "shareCount": 1
-        },
-        "intel": INTEL_SAMPLE_DEFAULT
-      },
-      "fields": [...DATA_FIELDS_SOCIAL_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
-    },
-    "live.subscription": {
-      "dataInterface": "SocialAutomationData",
-      "sourceInterface": "WebcastSocialMessage",
-      "sampleEvent": {
-        "id": "sample-event",
-        "type": "live.subscription",
-        "timestamp": 0,
-        "data": {
-          "action": 1,
-          "followCount": 1,
-          "isHistory": false,
-          "method": "WebcastSampleMessage",
-          "msgId": "1",
-          "shareCount": 1
-        },
-        "intel": INTEL_SAMPLE_DEFAULT
-      },
-      "fields": [...DATA_FIELDS_SOCIAL_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+      "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_CHAT_AUTOMATION_DATA, ...INTEL_FIELDS_CHAT]
     },
     "live.gift": {
-      "dataInterface": "GiftAutomationData",
-      "sourceInterface": "WebcastGiftMessage",
+      "dataInterface": "LiveGiftAutomationData",
+      "sourceInterface": "LiveGiftAutomationData",
       "sampleEvent": {
         "id": "sample-event",
         "type": "live.gift",
         "timestamp": 0,
+        "user": USER_SAMPLE,
         "data": {
           "aggregation": {
             "cumulative": 1,
             "diamonds": 1,
             "increment": 1
           },
+          "amount": "1.00",
           "comboCount": 1,
-          "diamondCount": 1,
+          "diamondCount": 0,
           "giftIconUrl": "sample",
-          "giftId": "5655",
-          "giftName": "Rose",
+          "giftId": "demo-gift",
+          "giftName": "Demo gift",
           "groupId": "sample",
           "isHistory": false,
-          "method": "WebcastSampleMessage",
+          "method": "live.gift",
           "msgId": "1",
           "repeatCount": 1,
-          "repeatEnd": false,
-          "streakable": false
+          "repeatEnd": true,
+          "streakable": false,
+          "unit": "credits"
         },
         "intel": INTEL_SAMPLE_DEFAULT
       },
-      "fields": [...DATA_FIELDS_GIFT_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+      "fields": [...OPTIONAL_USER_FIELDS, ...DATA_FIELDS_LIVE_GIFT_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
     },
     "live.like": {
       "dataInterface": "LikeAutomationData",
-      "sourceInterface": "WebcastLikeMessage",
+      "sourceInterface": "LikeAutomationData",
       "sampleEvent": {
         "id": "sample-event",
         "type": "live.like",
         "timestamp": 0,
+        "user": USER_SAMPLE,
         "data": {
           "aggregation": {
             "global": {
@@ -6455,54 +7270,76 @@ export const GENERATED_EVENT_REGISTRY = {
           },
           "count": 1,
           "isHistory": false,
-          "method": "WebcastSampleMessage",
+          "method": "live.like",
           "msgId": "1",
           "total": 1
         },
         "intel": INTEL_SAMPLE_DEFAULT
       },
-      "fields": [...DATA_FIELDS_LIKE_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+      "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_LIKE_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
     },
-    "live.share": {
+    "live.follow": {
       "dataInterface": "SocialAutomationData",
-      "sourceInterface": "WebcastSocialMessage",
+      "sourceInterface": "SocialAutomationData",
       "sampleEvent": {
         "id": "sample-event",
-        "type": "live.share",
+        "type": "live.follow",
         "timestamp": 0,
+        "user": USER_SAMPLE,
         "data": {
           "action": 1,
           "followCount": 1,
           "isHistory": false,
-          "method": "WebcastSampleMessage",
+          "method": "live.follow",
           "msgId": "1",
           "shareCount": 1
         },
         "intel": INTEL_SAMPLE_DEFAULT
       },
-      "fields": [...DATA_FIELDS_SOCIAL_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+      "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_SOCIAL_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
+    },
+    "live.share": {
+      "dataInterface": "SocialAutomationData",
+      "sourceInterface": "SocialAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.share",
+        "timestamp": 0,
+        "user": USER_SAMPLE,
+        "data": {
+          "action": 2,
+          "followCount": 1,
+          "isHistory": false,
+          "method": "live.share",
+          "msgId": "1",
+          "shareCount": 1
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_SOCIAL_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
     },
     "live.join": {
       "dataInterface": "MemberAutomationData",
-      "sourceInterface": "WebcastMemberMessage",
+      "sourceInterface": "MemberAutomationData",
       "sampleEvent": {
         "id": "sample-event",
         "type": "live.join",
         "timestamp": 0,
+        "user": USER_SAMPLE,
         "data": {
-          "action": 1,
+          "action": 0,
           "isHistory": false,
           "memberCount": 1,
-          "method": "WebcastSampleMessage",
+          "method": "live.join",
           "msgId": "1"
         },
         "intel": INTEL_SAMPLE_DEFAULT
       },
-      "fields": [...DATA_FIELDS_MEMBER_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+      "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_MEMBER_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
     },
     "live.room_stats": {
       "dataInterface": "RoomStatsAutomationData",
-      "sourceInterface": "WebcastRoomUserSeqMessage",
+      "sourceInterface": "RoomStatsAutomationData",
       "sampleEvent": {
         "id": "sample-event",
         "type": "live.room_stats",
@@ -6510,7 +7347,7 @@ export const GENERATED_EVENT_REGISTRY = {
         "data": {
           "anonymous": 1,
           "isHistory": false,
-          "method": "WebcastSampleMessage",
+          "method": "live.room_stats",
           "msgId": "1",
           "popularity": 1,
           "totalUsers": 1,
@@ -6518,7 +7355,7 @@ export const GENERATED_EVENT_REGISTRY = {
         },
         "intel": INTEL_SAMPLE_DEFAULT
       },
-      "fields": [...DATA_FIELDS_ROOM_STATS_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+      "fields": [...NEUTRAL_DATA_FIELDS_ROOM_STATS_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
     },
     "live.connected": {
       "dataInterface": "ConnectionAutomationData",
@@ -6549,6 +7386,28 @@ export const GENERATED_EVENT_REGISTRY = {
         "intel": INTEL_SAMPLE_DEFAULT
       },
       "fields": [...DATA_FIELDS_CONNECTION_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+    },
+    "live.subscription": {
+      "dataInterface": "SubscriptionAutomationData",
+      "sourceInterface": "SubscriptionAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.subscription",
+        "timestamp": 0,
+        "user": USER_SAMPLE,
+        "data": {
+          "action": 3,
+          "gifted": false,
+          "isHistory": false,
+          "memberCount": 1,
+          "method": "live.subscription",
+          "months": 1,
+          "msgId": "1",
+          "tier": "sample"
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...OPTIONAL_USER_FIELDS, ...DATA_FIELDS_SUBSCRIPTION_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
     },
     "points.awarded": {
       "dataInterface": "PointsAwardedAutomationData",

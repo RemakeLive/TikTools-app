@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { eventCatalogSource, readEventCatalog, v1EventProfiles } from './lib/contracts/catalog.ts';
 import { registrySource } from './lib/contracts/registry.ts';
 import {
   generatedIndexSource,
@@ -40,12 +41,15 @@ async function main(): Promise<void> {
   const schema = JSON.parse(await readFile(outputSchemaPath, 'utf8')) as JsonRecord;
   const defs = isRecord(schema.$defs) ? schema.$defs : {};
   const names = Object.keys(defs).sort();
+  const catalog = readEventCatalog(schema);
+  const profiles = v1EventProfiles(catalog);
   const outputs = new Map<string, string>([
     ['automation-events.schema.json', `${JSON.stringify(schema, null, 2)}\n`],
     ['json-value.ts', generatedJsonValueSource()],
     ['automation-events.ts', generatedTypeSource(schema)],
     ['index.ts', generatedIndexSource(names)],
-    ['event-registry.generated.ts', registrySource(schema)],
+    ['event-catalog.generated.ts', eventCatalogSource(catalog, profiles)],
+    ['event-registry.generated.ts', registrySource(schema, profiles)],
   ]);
 
   const mismatches: string[] = [];
@@ -61,7 +65,7 @@ async function main(): Promise<void> {
     }
   }
   // Drop legacy outputs (per-definition re-export files) so stale checkouts
-  // converge on the five files above.
+  // converge on the current generated files.
   if (!checkMode) {
     for (const entry of await readdir(generatedDirectory)) {
       if (!outputs.has(entry)) await rm(join(generatedDirectory, entry), { force: true });
