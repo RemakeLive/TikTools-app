@@ -48,7 +48,7 @@ test('the Linux test runner pilot is opt-in and independent of required CI', () 
   assert.match(runner, /verify-forge-pilot\.py/u);
   assert.doesNotMatch(pilot, /\s+needs:|continue-on-error|cargo-nextest|--forge nextest/u);
   assert.match(job(ci, 'changes'), /inputs.suite != 'forge-pilot'/u);
-  assert.match(ci, /group: ci-.*'-forge-pilot' \|\| ''/u);
+  assert.match(ci, /group: >-\s+ci-[\s\S]*?github\.run_id \}\}.*'-forge-pilot' \|\| ''/u);
   assert.doesNotMatch(job(ci, 'result').match(/needs:.*$/mu)[0], /forge-pilot/u);
 });
 
