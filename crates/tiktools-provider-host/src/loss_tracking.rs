@@ -30,8 +30,8 @@ struct Run {
 struct History {
     last: u64,
     runs: VecDeque<Run>,
-    // A gap occupies one channel slot, but represents multiple lost events.
-    gaps: BTreeMap<u64, u64>,
+    // A gap occupies one channel slot. None records an unconfirmed tail.
+    gaps: BTreeMap<u64, Option<u64>>,
     gaps_expired_through: u64,
     // None means the same generation was observed with conflicting identities.
     bindings: BTreeMap<u64, Option<String>>,
@@ -40,7 +40,7 @@ struct History {
 }
 
 impl History {
-    fn record(&mut self, generation: u64, event: &Result<ClientEvent, u64>) {
+    fn record(&mut self, generation: u64, event: &Result<ClientEvent, Option<u64>>) {
         let Some(sequence) = self.last.checked_add(1) else {
             self.exhausted = true;
             return;
@@ -107,7 +107,7 @@ impl History {
         self.gaps
             .range(first..=last)
             .try_fold(last - first + 1, |count, (_, lost)| {
-                count.checked_add(lost.checked_sub(1)?)
+                count.checked_add((*lost)?.checked_sub(1)?)
             })
     }
 
@@ -167,7 +167,7 @@ pub struct LostGeneration {
 #[derive(Debug)]
 pub enum TrackedReceiveError {
     Lagged {
-        /// None when the number of events behind overwritten slots is unknown.
+        /// None when the number of lost events is unknown.
         count: Option<u64>,
         generations: Option<Vec<LostGeneration>>,
     },
@@ -182,7 +182,7 @@ type PauseBarriers = Option<(Arc<std::sync::Barrier>, Arc<std::sync::Barrier>)>;
 #[derive(Clone)]
 pub(crate) struct TrackedItem {
     generation: u64,
-    event: Result<ClientEvent, u64>,
+    event: Result<ClientEvent, Option<u64>>,
 }
 
 #[derive(Clone, Default)]
@@ -215,7 +215,7 @@ impl LossTracker {
         &self,
         sender: &broadcast::Sender<TrackedItem>,
         generation: u64,
-        count: u64,
+        count: Option<u64>,
     ) {
         self.publish(sender, generation, Err(count));
     }
@@ -224,7 +224,7 @@ impl LossTracker {
         &self,
         sender: &broadcast::Sender<TrackedItem>,
         generation: u64,
-        event: Result<ClientEvent, u64>,
+        event: Result<ClientEvent, Option<u64>>,
     ) {
         match self.history.try_lock() {
             Ok(mut history) => {
@@ -345,7 +345,7 @@ impl TrackedReceiver {
                         event,
                     }),
                     Err(count) => Err(TrackedReceiveError::Lagged {
-                        count: Some(count),
+                        count,
                         generations: Some(vec![LostGeneration {
                             generation: item.generation,
                             creator: self.delivered_creator(item.generation),
@@ -515,7 +515,7 @@ mod tests {
         let tracker = LossTracker::default();
         let mut receiver = tracker.subscribe(&sender);
         tracker.send(&sender, 3, connected("alice"));
-        tracker.send_gap(&sender, 3, 47);
+        tracker.send_gap(&sender, 3, Some(47));
         receiver.recv().await.unwrap();
         assert!(
             matches!(receiver.recv().await, Err(TrackedReceiveError::Lagged {
@@ -539,7 +539,7 @@ mod tests {
         let mut receiver = tracker.subscribe(&sender);
         tracker.send(&sender, 9, connected("alice"));
         receiver.recv().await.unwrap();
-        tracker.send_gap(&sender, 9, 47);
+        tracker.send_gap(&sender, 9, Some(47));
         let hold = tracker.history.lock().unwrap();
         let result = std::future::Future::poll(
             std::pin::pin!(receiver.recv()).as_mut(),
@@ -558,9 +558,9 @@ mod tests {
         let (sender, _) = broadcast::channel(2);
         let tracker = LossTracker::default();
         let mut receiver = tracker.subscribe(&sender);
-        tracker.send_gap(&sender, 3, 47);
+        tracker.send_gap(&sender, 3, Some(47));
         tracker.send(&sender, 3, item());
-        tracker.send_gap(&sender, 3, 5);
+        tracker.send_gap(&sender, 3, Some(5));
         assert!(
             matches!(receiver.recv().await, Err(TrackedReceiveError::Lagged {
             count: Some(47), generations: Some(ref g)
@@ -576,11 +576,38 @@ mod tests {
         assert_eq!(receiver.recv().await.unwrap().generation, 4);
     }
 
+    #[tokio::test]
+    async fn overwritten_unknown_gap_keeps_the_count_unknown_and_preserves_attribution() {
+        let (sender, _) = broadcast::channel(2);
+        let tracker = LossTracker::default();
+        let mut receiver = tracker.subscribe(&sender);
+        tracker.send(&sender, 3, connected("alice"));
+        receiver.recv().await.unwrap();
+        tracker.send_gap(&sender, 3, Some(47));
+        tracker.send_gap(&sender, 3, None);
+        tracker.send(&sender, 3, item());
+        tracker.send(&sender, 4, connected("bob"));
+
+        assert!(matches!(
+            receiver.recv().await,
+            Err(TrackedReceiveError::Lagged { count: None, generations: Some(entries) })
+                if entries.len() == 1 && entries[0].generation == 3
+                    && entries[0].creator.as_deref() == Some("alice")
+        ));
+        tracker.send(&sender, 4, item());
+        assert!(matches!(
+            receiver.recv().await,
+            Err(TrackedReceiveError::Lagged { count: Some(1), generations: Some(entries) })
+                if entries.len() == 1 && entries[0].generation == 3
+        ));
+        assert_eq!(receiver.recv().await.unwrap().generation, 4);
+    }
+
     #[test]
     fn expired_or_overflowing_gap_counts_are_unknown() {
         let mut history = History::default();
         for _ in 0..=MAX_RUNS {
-            history.record(3, &Err(u64::MAX));
+            history.record(3, &Err(Some(u64::MAX)));
         }
         assert_eq!(history.lost_count(1, 1), None);
         assert_eq!(history.lost_count(2, 3), None);

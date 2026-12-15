@@ -56,7 +56,7 @@ impl EventSender {
         }
         self.loss.send(&self.stamped, generation, event);
     }
-    pub(super) fn send_gap(&self, generation: u64, count: u64) {
+    pub(super) fn send_gap(&self, generation: u64, count: Option<u64>) {
         self.loss.send_gap(&self.stamped, generation, count);
     }
 

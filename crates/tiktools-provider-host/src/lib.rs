@@ -331,25 +331,8 @@ impl ProviderClient {
                         ()=stop.cancelled()=>break,
                         result=process.receive()=>result
                     };
-                    let event = match next {
-                        Ok(Frame::Connected { .. }) => match next.and_then(connected) {
-                            Ok(info) => ClientEvent::Connected(info),
-                            Err(error) => ClientEvent::Disconnected {
-                                reason: error.to_string(),
-                            },
-                        },
-                        Ok(Frame::Gap { lost }) if lost > 0 => {
-                            events.send_gap(generation, lost);
-                            continue;
-                        }
-                        Ok(Frame::Event { event })
-                            if !matches!(*event, ClientEvent::Connected(_)) =>
-                        {
-                            *event
-                        }
-                        _ => ClientEvent::Disconnected {
-                            reason: "provider stopped or returned an invalid event".into(),
-                        },
+                    let Some(event) = relay_live_frame(&events, generation, next) else {
+                        continue;
                     };
                     let ended = matches!(event, ClientEvent::Disconnected { .. });
                     match &event {
@@ -409,6 +392,31 @@ impl ProviderClient {
             .await,
         )
     }
+}
+
+fn relay_live_frame(
+    events: &EventSender,
+    generation: u64,
+    next: Result<Frame, ProviderError>,
+) -> Option<ClientEvent> {
+    let reason = match next {
+        Ok(frame @ Frame::Connected { .. }) => match connected(frame) {
+            Ok(info) => return Some(ClientEvent::Connected(info)),
+            Err(error) => error.to_string(),
+        },
+        Ok(Frame::Gap { lost }) if lost > 0 => {
+            events.send_gap(generation, Some(lost));
+            return None;
+        }
+        Ok(Frame::Event { event }) if !matches!(*event, ClientEvent::Connected(_)) => {
+            return Some(*event);
+        }
+        _ => "provider stopped or returned an invalid event".into(),
+    };
+    // A broken stream leaves the provider's queued events unaccounted for.
+    // An explicit Disconnected event above confirms the end of the stream.
+    events.send_gap(generation, None);
+    Some(ClientEvent::Disconnected { reason })
 }
 
 fn browse_response(
@@ -474,6 +482,54 @@ fn connected(frame: Frame) -> Result<ConnectionInfo, ProviderError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn broken_stream_reports_unknown_loss_before_disconnect() {
+        let events = EventSender::new();
+        let mut tracked = events.subscribe_stamped_with_loss();
+        let mut legacy = events.subscribe();
+        let (mut output, child) = tokio::io::duplex(64);
+        drop(child);
+        let next = frame::read::<Frame>(&mut output).await.map_err(ipc_error);
+        let event = relay_live_frame(&events, 7, next).expect("terminal event");
+        events.send(7, event);
+
+        assert!(matches!(
+            tracked.recv().await,
+            Err(TrackedReceiveError::Lagged { count: None, generations: Some(entries) })
+                if entries.len() == 1 && entries[0].generation == 7
+        ));
+        assert!(matches!(
+            tracked.recv().await.unwrap().event,
+            ClientEvent::Disconnected { .. }
+        ));
+        assert!(matches!(
+            legacy.try_recv(),
+            Ok(ClientEvent::Disconnected { .. })
+        ));
+        assert!(matches!(
+            legacy.try_recv(),
+            Err(broadcast::error::TryRecvError::Empty)
+        ));
+    }
+
+    #[tokio::test]
+    async fn explicit_provider_disconnect_has_no_unconfirmed_loss() {
+        let events = EventSender::new();
+        let mut tracked = events.subscribe_stamped_with_loss();
+        let next = Ok(Frame::Event {
+            event: Box::new(ClientEvent::Disconnected {
+                reason: "ended".into(),
+            }),
+        });
+        let event = relay_live_frame(&events, 7, next).expect("terminal event");
+        events.send(7, event);
+
+        assert!(matches!(
+            tracked.recv().await.unwrap().event,
+            ClientEvent::Disconnected { reason } if reason == "ended"
+        ));
+    }
 
     #[tokio::test]
     async fn browse_reports_unavailable_profile_as_a_host_failure() {
