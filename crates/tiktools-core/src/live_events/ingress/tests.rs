@@ -82,6 +82,43 @@ fn connected(creator: &str) -> ClientEvent {
     })
 }
 
+#[tokio::test]
+async fn gap_before_dispatch_marks_only_the_new_room() {
+    let core = isolated_core(Arc::new(NoopEmitter));
+    let old = LiveContext {
+        unique_id: "alice".into(),
+        room_id: "previous".into(),
+        connection_id: "1".into(),
+        creator_verified: true,
+    };
+    let new = LiveContext {
+        room_id: "room".into(),
+        connection_id: "2".into(),
+        ..old.clone()
+    };
+    *recover_rwlock_write(&core.connection_context, "test context") = Some(old.clone());
+    let (sender, _undispatched) = tokio::sync::mpsc::channel(1);
+    admit_stamped_event(
+        &core,
+        &sender,
+        tiktools_provider_host::StampedClientEvent {
+            generation: 2,
+            event: connected("alice"),
+        },
+    )
+    .await;
+    crate::live_events::pump::mark_scoped_broadcast_loss(
+        &core.events,
+        &core.live_totals,
+        Some(vec![tiktools_provider_host::LostGeneration {
+            generation: 2,
+            creator: Some("alice".into()),
+        }]),
+    );
+    assert_eq!(core.live_totals.like_integrity_status(&old), "unknown");
+    assert_eq!(core.live_totals.like_integrity_status(&new), "degraded");
+}
+
 /// Feeds `events` (all generation 0) through the ingress queue and runs the
 /// worker until the queue drains.
 async fn run_ingress(core: &Arc<AppCore>, events: impl IntoIterator<Item = ClientEvent>) {

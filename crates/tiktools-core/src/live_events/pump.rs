@@ -6,7 +6,7 @@ use super::ingress::{
 use crate::helpers::client_event_kind;
 #[cfg(feature = "provider-runtime")]
 use crate::recover_mutex;
-#[cfg(any(feature = "provider-runtime", feature = "persistence"))]
+#[cfg(feature = "persistence")]
 use crate::recover_rwlock_read;
 use crate::AppCore;
 #[cfg(feature = "provider-runtime")]
@@ -67,8 +67,9 @@ fn deadline_from_env(name: &str, fallback: Duration) -> Duration {
 }
 
 #[cfg(feature = "provider-runtime")]
-fn mark_scoped_broadcast_loss(
+pub(super) fn mark_scoped_broadcast_loss(
     events: &crate::EventBus,
+    totals: &super::totals::LiveTotals,
     generations: Option<Vec<tiktools_provider_host::LostGeneration>>,
 ) {
     if let Some(generations) = generations {
@@ -77,7 +78,10 @@ fn mark_scoped_broadcast_loss(
                 events.bind_live_generation(lost.generation, creator);
             }
             events.record_live_ingress_gap(lost.generation);
+            totals.mark_like_ingress_loss(Some(lost.generation));
         }
+    } else {
+        totals.mark_like_ingress_loss(None);
     }
 }
 
@@ -133,7 +137,11 @@ impl AppCore {
                         count,
                         generations,
                     }) => {
-                        mark_scoped_broadcast_loss(&lag_core.events, generations);
+                        mark_scoped_broadcast_loss(
+                            &lag_core.events,
+                            &lag_core.live_totals,
+                            generations,
+                        );
                         lag_core.live_ingress.lagged.fetch_add(1, Ordering::Relaxed);
                         lag_core.record_event_gap();
                         if let Some(count) = count {
@@ -141,11 +149,6 @@ impl AppCore {
                         } else {
                             lag_core.aggregations.unknown_ingress_gap();
                         }
-                        let context =
-                            recover_rwlock_read(&lag_core.connection_context, "connection context");
-                        lag_core
-                            .live_totals
-                            .mark_like_ingress_loss(context.as_ref());
                         tracing::warn!(?count, "native TikTok event receiver lagged; analytics and event stream incomplete")
                     }
                     Err(tiktools_provider_host::TrackedReceiveError::Closed) => {
@@ -275,8 +278,10 @@ mod tests {
     #[test]
     fn broadcast_loss_marks_only_its_verified_creator() {
         let bus = EventBus::new(16);
+        let totals = Default::default();
         super::mark_scoped_broadcast_loss(
             &bus,
+            &totals,
             Some(vec![tiktools_provider_host::LostGeneration {
                 generation: 1,
                 creator: Some("alice".into()),
@@ -287,7 +292,7 @@ mod tests {
         assert!(alice.gap);
         assert!(!bob.gap);
         // Unattributable overload must not reveal another creator's activity.
-        super::mark_scoped_broadcast_loss(&bus, None);
+        super::mark_scoped_broadcast_loss(&bus, &totals, None);
         assert!(!bus.creator_feed("bob", None, 0, 64, 2048).unwrap().gap);
     }
 

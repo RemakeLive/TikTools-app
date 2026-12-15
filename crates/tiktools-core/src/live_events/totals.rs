@@ -38,6 +38,9 @@ struct State {
     like_participants: usize,
     like_identities: HashMap<(String, String, String), LikeIdentity>,
     like_revision: u64,
+    // Admission can run ahead of dispatch. Retain only bounded, verified
+    // generation bindings. None means conflicting or unverified evidence.
+    like_rooms: std::collections::BTreeMap<u64, Option<(String, String)>>,
     like_degraded_scopes: std::collections::HashSet<(String, String)>,
     like_untracked_scope_failure: bool,
     like_unknown_ingress_loss: bool,
@@ -198,22 +201,45 @@ impl LiveTotals {
             _ => Value::Null,
         }
     }
-    /// Current authoritative per-viewer like ranking for one creator/room.
-    /// This is independent of the lossy UI feed, points and TikTok snapshots.
-    /// A native ingress drop may contain likes even when its payload is not
-    /// available. Keep the loss sticky for the affected scope.
-    pub(crate) fn mark_like_ingress_loss(&self, context: Option<&LiveContext>) {
+    pub(crate) fn bind_like_room(
+        &self,
+        generation: u64,
+        info: &tiktools_provider_host::ConnectionInfo,
+    ) {
+        let valid = info.verified_creator.as_deref() == Some(&info.unique_id)
+            && [&info.unique_id, &info.room_id].iter().all(|id| {
+                !id.is_empty()
+                    && id.len() <= 256
+                    && id.trim() == id.as_str()
+                    && !id.chars().any(char::is_control)
+            });
+        let scope = valid.then(|| (info.unique_id.clone(), info.room_id.clone()));
         let mut state = recover_mutex(&self.0, "LIVE like leaderboard");
-        let changed = match context {
-            Some(context)
+        state
+            .like_rooms
+            .entry(generation)
+            .and_modify(|previous| {
+                if *previous != scope {
+                    *previous = None;
+                }
+            })
+            .or_insert(scope);
+        if state.like_rooms.len() > 128 {
+            state.like_rooms.pop_first();
+        }
+    }
+
+    /// Only attribute losses to the original generation. If its room cannot
+    /// be established, keep the existing conservative unknown-loss flag.
+    pub(crate) fn mark_like_ingress_loss(&self, generation: Option<u64>) {
+        let mut state = recover_mutex(&self.0, "LIVE like leaderboard");
+        let scope = generation.and_then(|id| state.like_rooms.get(&id)?.clone());
+        let changed = match scope {
+            Some(scope)
                 if state.like_degraded_scopes.len() < CAPACITY
-                    || state
-                        .like_degraded_scopes
-                        .contains(&(context.unique_id.clone(), context.room_id.clone())) =>
+                    || state.like_degraded_scopes.contains(&scope) =>
             {
-                state
-                    .like_degraded_scopes
-                    .insert((context.unique_id.clone(), context.room_id.clone()))
+                state.like_degraded_scopes.insert(scope)
             }
             _ if !state.like_unknown_ingress_loss => {
                 state.like_unknown_ingress_loss = true;
