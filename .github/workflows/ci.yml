@@ -67,6 +67,7 @@ jobs:
       desktop: ${{ steps.scope.outputs.desktop }}
       pluginRuntime: ${{ steps.scope.outputs.pluginRuntime }}
       checkPluginTimeoutFixture: ${{ steps.scope.outputs.checkPluginTimeoutFixture }}
+      checkNativeDevBroker: ${{ steps.scope.outputs.checkNativeDevBroker }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -618,6 +619,59 @@ jobs:
         run: |
           node scripts/cargo-with-linker.mjs build --release --locked -p tiktools-cli --features tiktools-cli/local-web -p tiktools-desktop
           node scripts/check-windows-pe.ts target/release/tiktools-desktop.exe
+
+      - name: Set up the pinned SDK for native broker smoke
+        if: needs.changes.outputs.checkNativeDevBroker == 'true'
+        uses: ./.github/actions/bun-ci
+
+      - name: Check native inline broker on WebKitGTK
+        if: runner.os == 'Linux' && needs.changes.outputs.checkNativeDevBroker == 'true'
+        timeout-minutes: 10
+        shell: bash
+        env:
+          TIKTOOLS_FORGE_BUILD_JOBS: '3'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+          GDK_BACKEND: x11
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+        run: |
+          set -euo pipefail
+          command -v xvfb-run
+          command -v dbus-run-session
+          tmp=$(mktemp -d /tmp/tk-native-broker.XXXXXX)
+          trap 'rm -rf "$tmp"' EXIT
+          export TIKTOOLS_TEST_BUNDLED_PLUGIN_UI="$tmp/bundled.mjs"
+          bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser --outfile="$TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
+          dbus-run-session -- xvfb-run -a node scripts/cargo-with-linker.mjs --forge test \
+            -p tiktools-desktop --bin tiktools-desktop --locked \
+            window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent \
+            -- --exact --ignored --test-threads=1 --nocapture 2>&1 | tee "$tmp/result"
+          grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK' "$tmp/result"
+
+      - name: Check native inline broker on WebView2
+        if: runner.os == 'Windows' && needs.changes.outputs.checkNativeDevBroker == 'true'
+        timeout-minutes: 10
+        shell: pwsh
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+        run: |
+          $root = Join-Path $env:TEMP ("tiktools-native-broker-" + [guid]::NewGuid().ToString("N"))
+          $env:TIKTOOLS_TEST_BUNDLED_PLUGIN_UI = Join-Path $root "bundled.mjs"
+          New-Item -ItemType Directory $root -Force | Out-Null
+          try {
+            bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser --outfile="$env:TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
+            if ($LASTEXITCODE -ne 0) { throw "Native smoke SDK bundle build failed" }
+            $lines = @(node scripts/cargo-with-linker.mjs test -p tiktools-desktop --bin tiktools-desktop --locked window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent -- --exact --ignored --test-threads=1 --nocapture 2>&1)
+            $code = $LASTEXITCODE
+            $lines | Write-Output
+            if ($code -ne 0 -or -not (($lines -join "`n") -match 'NATIVE_INLINE_BROKER_OK WebView2')) {
+              throw "Native WebView2 broker smoke did not pass"
+            }
+          } finally {
+            Remove-Item -Recurse -Force $root
+          }
 
   result:
     # GitHub treats skipped jobs as successful required checks. Use a different

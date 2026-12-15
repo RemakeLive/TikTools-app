@@ -24,6 +24,7 @@ time sudo DEBIAN_FRONTEND=noninteractive apt-get "${apt_opts[@]}" install --no-i
   libgtk-3-dev \
   libwebkit2gtk-4.1-dev \
   libxdo-dev \
+  libxkbcommon-x11-0 \
   pkg-config
 echo "::endgroup::"
 # Persist the downloaded packages for the next run.

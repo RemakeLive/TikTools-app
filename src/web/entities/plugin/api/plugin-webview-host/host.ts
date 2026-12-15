@@ -18,6 +18,7 @@ import {
   flushTourStart,
   registerLiveGuideHost,
   unregisterLiveGuideHost,
+  withdrawLiveGuideHost,
   type PluginGuideAnnouncement,
 } from './guide-announcements.ts';
 
@@ -93,10 +94,13 @@ export interface PluginWebviewHostOptions {
   requestTimeoutMs?: number;
 }
 
+type BackendMethod = Exclude<BrokerMethod, 'events.unsubscribe' | 'guides.announce'>;
+
 const MAX_ID_LENGTH = 128;
 const MAX_TOPIC_LENGTH = 128;
 const MAX_ACTION_LENGTH = 256;
 const MAX_SOURCE_LENGTH = 512;
+const HOST_TOUR_START_TOPIC = 'host.tour-start';
 
 const developmentHosts = new Set<PluginWebviewHost>();
 export function pluginHostDiagnostics() {
@@ -139,14 +143,15 @@ export class PluginWebviewHost {
     this.outstanding.clear();
   }
 
-  pushEvent(event: string, data: unknown): void {
-    if (!this.topics.has(event)) return;
+  pushEvent(event: string, data: unknown): boolean {
+    if (!this.topics.has(event)) return false;
     this.options.postToFrame({ apiVersion: BROKER_API_VERSION, event, data });
+    return true;
   }
 
   async handleFrameMessage(data: unknown, source: MessageEventSource | null): Promise<void> {
     if (this.disposed) return;
-    if (source !== this.frameWindow) return;
+    if (!this.frameWindow || source !== this.frameWindow) return;
     if (!data || typeof data !== 'object' || Array.isArray(data)) return;
     const envelope = data as Record<string, unknown>;
     if (envelope.apiVersion !== BROKER_API_VERSION) return;
@@ -175,6 +180,27 @@ export class PluginWebviewHost {
       });
       return;
     }
+    const validParams = (params ?? {}) as Record<string, unknown>;
+    const topics = validParams.topics;
+    const tourReadiness = method === 'events.subscribe' && Array.isArray(topics)
+      && topics.length === 1 && topics[0] === HOST_TOUR_START_TOPIC;
+    // These bounded operations only update this frame's subscriptions or guide
+    // catalog. The dedicated tour watch cannot reserve plugin event or RPC work.
+    if (method === 'events.unsubscribe' || method === 'guides.announce' || tourReadiness) {
+      try {
+        if (method === 'guides.announce') {
+          this.announceGuideCatalog(validParams);
+        } else {
+          const names = this.eventTopics(validParams);
+          if (tourReadiness) this.ensureSubscriptionCapacity(names);
+          this.applySubscription(names, tourReadiness);
+        }
+        this.respond({ apiVersion: BROKER_API_VERSION, id, ok: true, result: true });
+      } catch (error) {
+        this.respondError(id, error);
+      }
+      return;
+    }
     if (this.outstanding.size >= 128) {
       this.respond({ apiVersion: BROKER_API_VERSION, id, ok: false, error: 'plugin broker admission full' });
       return;
@@ -188,20 +214,16 @@ export class PluginWebviewHost {
       entry.controller.abort();
     }, this.options.requestTimeoutMs ?? 30_000);
     try {
-      const result = await this.route(method as BrokerMethod, (params ?? {}) as Record<string, unknown>, entry.controller.signal);
+      const result = await this.route(method as BackendMethod, validParams, entry.controller.signal);
       if (this.disposed || entry.expired) return;
-      if (result.effect === 'subscribed' && new Set([...this.topics.keys(), ...result.topics]).size > 32) {
-        throw new Error('plugin broker subscription capacity exhausted');
-      }
-      if (result.effect === 'subscribed' || result.effect === 'unsubscribed') {
-        this.applySubscription(result.topics, result.effect === 'subscribed');
+      if (result.effect === 'subscribed') {
+        this.ensureSubscriptionCapacity(result.topics);
+        this.applySubscription(result.topics, true);
       }
       this.respond({ apiVersion: BROKER_API_VERSION, id, ok: true, result: result.value });
     } catch (error) {
       if (this.disposed || entry.expired) return;
-      const message = error instanceof Error ? error.message : String(error);
-      this.options.onError?.(message);
-      this.respond({ apiVersion: BROKER_API_VERSION, id, ok: false, error: message });
+      this.respondError(id, error);
     } finally {
       if (entry.timer !== null) clearTimeout(entry.timer);
       this.outstanding.delete(entry);
@@ -210,6 +232,69 @@ export class PluginWebviewHost {
 
   private respond(response: BrokerResponse): void {
     if (!this.disposed) this.options.postToFrame(response);
+  }
+
+  private respondError(id: string, error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+    this.options.onError?.(message);
+    this.respond({ apiVersion: BROKER_API_VERSION, id, ok: false, error: message });
+  }
+
+  private eventTopics(params: Record<string, unknown>): string[] {
+    const topics = params.topics;
+    if (!Array.isArray(topics) || topics.length === 0 || topics.length > 32) {
+      throw new Error('events subscription needs 1..=32 topics');
+    }
+    const names: string[] = [];
+    for (const topic of topics) {
+      if (typeof topic !== 'string' || topic.length === 0 || topic.length > MAX_TOPIC_LENGTH
+        || (!topic.startsWith('plugin.') && !isHostEventTopic(topic))) {
+        throw new Error('event topics are plugin.* names or host locale/theme topics');
+      }
+      names.push(topic);
+    }
+    return names;
+  }
+
+  private announceGuideCatalog(params: Record<string, unknown>): void {
+    const guides = params.guides;
+    if (!Array.isArray(guides) || guides.length > 16) {
+      throw new Error('guides.announce needs an array of at most 16 guides');
+    }
+    const clean: PluginGuideAnnouncement[] = [];
+    for (const entry of guides) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new Error('guides.announce entries need id/title/description');
+      }
+      const record = entry as Record<string, unknown>;
+      if (
+        typeof record.id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(record.id)
+        || typeof record.title !== 'string' || record.title.length === 0 || record.title.length > 120
+        || typeof record.description !== 'string' || record.description.length > 400
+      ) {
+        throw new Error('guides.announce entries need id/title/description');
+      }
+      clean.push({
+        id: record.id,
+        title: record.title,
+        description: record.description,
+        steps: typeof record.steps === 'number' && record.steps > 0 ? Math.min(Math.floor(record.steps), 32) : 1,
+      });
+    }
+    const pluginId = this.options.pluginId;
+    if (clean.length === 0) {
+      withdrawLiveGuideHost(pluginId, this);
+      return;
+    }
+    registerLiveGuideHost(pluginId, this);
+    announceGuides(pluginId, clean);
+    flushTourStart(pluginId);
+  }
+
+  private ensureSubscriptionCapacity(topics: string[]): void {
+    if (new Set([...this.topics.keys(), ...topics]).size > 32) {
+      throw new Error('plugin broker subscription capacity exhausted');
+    }
   }
 
   private applySubscription(topics: string[], subscribe: boolean): void {
@@ -229,10 +314,10 @@ export class PluginWebviewHost {
   }
 
   private async route(
-    method: BrokerMethod,
+    method: BackendMethod,
     params: Record<string, unknown>,
     signal: AbortSignal,
-  ): Promise<{ value: unknown; effect?: 'subscribed' | 'unsubscribed'; topics: string[] }> {
+  ): Promise<{ value: unknown; effect?: 'subscribed'; topics: string[] }> {
     const backend = this.options.backend;
     switch (method) {
       case 'settings.get':
@@ -275,30 +360,10 @@ export class PluginWebviewHost {
           topics: [],
         };
       }
-      case 'events.subscribe':
-      case 'events.unsubscribe': {
-        const topics = params.topics;
-        if (!Array.isArray(topics) || topics.length === 0 || topics.length > 32) {
-          throw new Error('events subscription needs 1..=32 topics');
-        }
-        for (const topic of topics) {
-          const valid =
-            typeof topic === 'string' &&
-            topic.length > 0 &&
-            topic.length <= MAX_TOPIC_LENGTH &&
-            (topic.startsWith('plugin.') || isHostEventTopic(topic));
-          if (!valid) {
-            throw new Error('event topics are plugin.* names or host locale/theme topics');
-          }
-        }
-        if (method === 'events.subscribe' && new Set([...this.topics.keys(), ...topics as string[]]).size > 32) {
-          throw new Error('plugin broker subscription capacity exhausted');
-        }
-        return {
-          value: true,
-          effect: method === 'events.subscribe' ? 'subscribed' : 'unsubscribed',
-          topics: topics as string[],
-        };
+      case 'events.subscribe': {
+        const topics = this.eventTopics(params);
+        this.ensureSubscriptionCapacity(topics);
+        return { value: true, effect: 'subscribed', topics };
       }
       case 'media.pick': {
         const options: MediaPickOptions = {};
@@ -319,34 +384,6 @@ export class PluginWebviewHost {
           options.extensions = params.extensions as string[];
         }
         return { value: await backend.pickMedia(options, signal), topics: [] };
-      }
-      case 'guides.announce': {
-        const guides = params.guides;
-        if (!Array.isArray(guides) || guides.length > 16) {
-          throw new Error('guides.announce needs an array of at most 16 guides');
-        }
-        const clean: PluginGuideAnnouncement[] = [];
-        for (const entry of guides) {
-          if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
-          const record = entry as Record<string, unknown>;
-          if (
-            typeof record.id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(record.id)
-            || typeof record.title !== 'string' || record.title.length === 0 || record.title.length > 120
-            || typeof record.description !== 'string' || record.description.length > 400
-          ) {
-            throw new Error('guides.announce entries need id/title/description');
-          }
-          clean.push({
-            id: record.id,
-            title: record.title.slice(0, 120),
-            description: record.description.slice(0, 400),
-            steps: typeof record.steps === 'number' && record.steps > 0 ? Math.min(Math.floor(record.steps), 32) : 1,
-          });
-        }
-        registerLiveGuideHost(this.options.pluginId, this);
-        announceGuides(this.options.pluginId, clean);
-        flushTourStart(this.options.pluginId);
-        return { value: true, topics: [] };
       }
       case 'host.locale':
         return { value: await backend.getLocale(), topics: [] };

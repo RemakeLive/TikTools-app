@@ -126,11 +126,20 @@ impl DesktopApp {
         // Plugin UI assets for the inline tab frames, in dev and packaged
         // builds alike (the main document URL is irrelevant: the scheme is
         // registered on the WebView itself).
-        let plugin_assets =
-            crate::plugin_webview::assets::SharedPluginAssetServer::new(self.core.clone());
+        let plugin_assets = crate::plugin_webview::assets::SharedPluginAssetServer::new(
+            self.core.clone(),
+            &self.frontend,
+        );
         builder = builder.with_custom_protocol(
             crate::plugin_webview::assets::PLUGIN_ASSET_SCHEME.to_owned(),
-            move |_id, request| plugin_assets.respond(request),
+            move |_id, request| {
+                #[cfg(test)]
+                let path = request.uri().path().to_owned();
+                let response = plugin_assets.respond(request);
+                #[cfg(test)]
+                tracing::debug!(%path, status = %response.status(), "native inline asset response");
+                response
+            },
         );
         builder = builder.with_url(self.frontend.url().as_str());
         tracing::debug!(

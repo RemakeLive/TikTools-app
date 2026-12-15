@@ -38,6 +38,26 @@ export function shouldCheckPluginTimeoutFixture({ eventName, forceFull = false, 
   return changedPaths.includes('crates/tiktools-plugin-loader/src/process.rs');
 }
 
+// Run the native inline fixture only when its transport or pinned SDK changes.
+export function shouldCheckNativeDevBroker({ eventName, forceFull = false, suite, changedPaths }) {
+  if (forceFull || suite === 'full' || suite === 'native') return true;
+  if (eventName === 'workflow_dispatch' && (suite === 'docs' || suite === 'frontend')) return false;
+  if (!Array.isArray(changedPaths) || changedPaths.some((path) => !isComparisonPath(path))) return true;
+  return changedPaths.some((path) => path.startsWith('vendor/tiktools-plugin-sdk/')
+    || path.startsWith('tests/fixtures/native-dev-broker/')
+    || path.startsWith('crates/tiktools-desktop/src/plugin_webview/')
+    || path.startsWith('crates/tiktools-desktop/src/window/smoke/')
+    || [
+      'crates/tiktools-core/src/plugin_ui_resources.rs',
+      'crates/tiktools-core/vendor/broker.js',
+      'crates/tiktools-core/vendor/plugin-ui/broker.js',
+      'crates/tiktools-desktop/src/webview.rs',
+      'crates/tiktools-desktop/src/window/lifecycle/main_webview.rs',
+      'crates/tiktools-desktop/src/window/smoke.rs',
+      'scripts/build-plugin-ui-host-resources.ts',
+    ].includes(path));
+}
+
 /** Unknown paths and failed comparisons run every existing gate. Native suites
  * remain complete and serial; only changes proven to be frontend/docs can omit them. */
 export function scopeForPaths(paths) {
@@ -103,6 +123,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ...selectScope(selection),
     checkLiveFeed: shouldCheckLiveFeed(selection),
     checkPluginTimeoutFixture: shouldCheckPluginTimeoutFixture(selection),
+    checkNativeDevBroker: shouldCheckNativeDevBroker(selection),
   };
   const output = Object.entries(outputs).map(([key, value]) => `${key}=${value}`).join('\n') + '\n';
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);

@@ -27,6 +27,10 @@ const MODAL_BODY_CLASSES = 'ui-plugin-modal-body';
 const TAB_PANEL_CLASSES = 'ui-plugin-tab-panel';
 const TAB_PANEL_HIDDEN_CLASSES = 'hidden';
 const MODAL_CLASSES = 'ui-plugin-modal';
+const UNAVAILABLE_SETTING_LABEL = 'This setting is unavailable for the current configuration.';
+const INVALID_RANGE_SETTING_LABEL = 'Correct the slider value before saving this setting.';
+const CONFIRM_FIXED_RANGE_LABEL = 'Use displayed value';
+const INVALID_NUMBER_SETTING_LABEL = 'Enter a valid number or clear the field before saving.';
 const KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const INPUT_TYPES = new Set(['text', 'url', 'password', 'number']);
 function validKey(key, required = false) {
@@ -38,11 +42,6 @@ function assertKey(key, required = false) {
     if (!validKey(key, required))
         throw new Error(`invalid plugin UI key \`${key ?? '(missing)'}\``);
 }
-function validateBinding(bind) {
-    if (!bind.startsWith('settings.') || bind.length <= 'settings.'.length || bind.includes('__proto__')) {
-        throw new Error(`invalid plugin UI binding \`${bind}\``);
-    }
-}
 function validateNodes(nodes, keys = new Set()) {
     for (const node of nodes) {
         assertKey(node.key);
@@ -52,7 +51,7 @@ function validateNodes(nodes, keys = new Set()) {
             keys.add(node.key);
         }
         if ('bind' in node)
-            validateBinding(node.bind);
+            pathSegments(node.bind);
         if ((node.type === 'input' || node.type === 'textarea' || node.type === 'select' || node.type === 'checkbox' || node.type === 'range' || node.type === 'button') && !node.key) {
             throw new Error(`${node.type} nodes need a stable key`);
         }
@@ -65,8 +64,12 @@ function validateNodes(nodes, keys = new Set()) {
             assertKey(node.key, true);
             if (!node.tabs.length)
                 throw new Error('tabs nodes need at least one tab');
+            const tabIds = new Set();
             for (const tab of node.tabs) {
                 assertKey(tab.id, true);
+                if (tabIds.has(tab.id))
+                    throw new Error(`duplicate plugin UI tab id \`${tab.id}\``);
+                tabIds.add(tab.id);
                 validateNodes(tab.children, keys);
             }
         }
@@ -75,38 +78,76 @@ function validateNodes(nodes, keys = new Set()) {
 function objectRecord(value) {
     return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
+function arrayIndex(container, segment) {
+    if (!/^(0|[1-9][0-9]*)$/.test(segment))
+        return undefined;
+    const index = Number(segment);
+    return index < container.length && Object.hasOwn(container, index) ? index : undefined;
+}
+function isSettingsContainer(value) {
+    return Array.isArray(value) || objectRecord(value);
+}
+function readSetting(container, segment) {
+    if (Array.isArray(container)) {
+        const index = arrayIndex(container, segment);
+        return index === undefined ? undefined : container[index];
+    }
+    return Object.hasOwn(container, segment) ? container[segment] : undefined;
+}
 function readPath(source, binding) {
     let current = source;
     for (const segment of pathSegments(binding)) {
-        if (!objectRecord(current))
+        if (!isSettingsContainer(current))
             return undefined;
-        current = current[segment];
+        current = readSetting(current, segment);
     }
     return current;
 }
 function pathSegments(binding) {
-    const segments = binding.slice('settings.'.length).split('.');
-    if (segments.some((segment) => segment === '__proto__' || segment === 'constructor' || segment === 'prototype')) {
+    const prefix = 'settings.';
+    if (!binding.startsWith(prefix))
+        throw new Error(`invalid plugin UI binding \`${binding}\``);
+    const segments = binding.slice(prefix.length).split('.');
+    if (segments.some((segment) => !segment))
+        throw new Error(`invalid plugin UI binding \`${binding}\``);
+    if (segments.some((segment) => segment.includes('__proto__') || segment === 'constructor' || segment === 'prototype')) {
         throw new Error(`unsafe settings path \`${binding}\``);
     }
     return segments;
 }
-function writePath(target, binding, value) {
+function resolveDestination(target, binding) {
     const segments = pathSegments(binding);
     let current = target;
-    for (const segment of segments.slice(0, -1)) {
-        const next = current[segment];
-        if (!objectRecord(next)) {
-            current[segment] = {};
+    for (const [depth, segment] of segments.entries()) {
+        const leaf = depth === segments.length - 1;
+        const index = Array.isArray(current) ? arrayIndex(current, segment) : undefined;
+        if (Array.isArray(current) && index === undefined)
+            return undefined;
+        const existing = readSetting(current, segment);
+        if (!leaf && isSettingsContainer(existing)) {
+            current = existing;
+            continue;
         }
-        const nested = current[segment];
-        if (!objectRecord(nested))
-            throw new Error(`invalid settings path \`${binding}\``);
-        current = nested;
+        // An absent object branch can be created; existing values and array
+        // shapes cannot be replaced just to traverse a binding.
+        if (!leaf && existing !== undefined)
+            return undefined;
+        const tail = segments.slice(depth + 1);
+        if (Array.isArray(current))
+            return { array: true, container: current, key: index, tail };
+        return { array: false, container: current, key: segment, tail };
     }
-    const last = segments.at(-1);
-    if (last)
-        current[last] = value;
+}
+function writePath(target, binding, value) {
+    const destination = resolveDestination(target, binding);
+    if (!destination)
+        return false;
+    const replacement = destination.tail.reduceRight((nested, key) => ({ [key]: nested }), value);
+    if (destination.array)
+        destination.container[destination.key] = replacement;
+    else
+        destination.container[destination.key] = replacement;
+    return true;
 }
 function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -122,11 +163,10 @@ function controlId(key) {
 function modalId(key) {
     return key;
 }
-function tabButtonId(tabsKey, tabId) {
-    return `${tabsKey}-${tabId}`;
-}
-function tabPanelId(tabsKey, tabId) {
-    return `${tabsKey}-panel-${tabId}`;
+// Public keys must start with a letter. Prefix the owner length so that
+// owner/child keys containing dashes cannot alias another generated ID.
+function generatedId(kind, owner, child = '') {
+    return `__plugin-ui-${kind}-${owner.length}-${owner}-${child}`;
 }
 export function renderPluginUi(root, definition, context) {
     validateNodes(definition.nodes);
@@ -136,25 +176,97 @@ export function renderPluginUi(root, definition, context) {
     const texts = new Map();
     const tabs = new Map();
     const modals = new Map();
-    function syncControl(control, bind) {
-        const value = readPath(state, bind);
-        if (control instanceof HTMLInputElement && control.type === 'checkbox')
-            control.checked = value === true;
-        else if (control instanceof HTMLInputElement && control.type === 'range')
-            control.value = String(typeof value === 'number' ? value : control.min);
-        else if (control instanceof HTMLSelectElement && value === undefined) {
-            // Native selects already fall back to their first enabled option; writing
-            // an empty string would create a visually blank value that no option owns.
+    const boundControls = new Map();
+    const invalidRanges = new Set();
+    function updateFieldFeedback(control, { label, feedback }, message) {
+        feedback.hidden = message === null;
+        if (message === null) {
+            control.removeAttribute('aria-describedby');
+            return;
         }
-        else
-            control.value = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+        feedback.textContent = message;
+        if (!feedback.parentElement)
+            label.insertAdjacentElement('afterend', feedback);
+        control.setAttribute('aria-describedby', feedback.id);
     }
-    function syncAllControls() {
-        for (const control of root.querySelectorAll('[data-plugin-ui-bind]')) {
-            const bind = control.dataset.pluginUiBind;
-            if (bind)
-                syncControl(control, bind);
+    function syncControl(control, bind, editable, field, preserveValue = false) {
+        control.disabled = !editable;
+        let message = editable ? null : context.unavailableSettingLabel ?? UNAVAILABLE_SETTING_LABEL;
+        let canConfirmFixedRange = false;
+        if (!preserveValue || !editable || (control instanceof HTMLInputElement && control.type === 'range')) {
+            const value = readPath(state, bind);
+            if (control instanceof HTMLInputElement && control.type === 'checkbox')
+                control.checked = value === true;
+            else if (control instanceof HTMLInputElement && control.type === 'range') {
+                control.value = typeof value === 'number' && Number.isFinite(value) ? String(value) : control.min;
+                // Browsers may clamp or snap a range to the permitted values.
+                // Keep the saved value intact and make the mismatch explicit.
+                const invalid = editable && value != null && (typeof value !== 'number' || value !== control.valueAsNumber || control.validity.stepMismatch);
+                canConfirmFixedRange = editable && (invalid || value == null)
+                    && Number(control.min) === Number(control.max)
+                    && Number.isFinite(control.valueAsNumber) && !control.validity.stepMismatch;
+                if (invalid) {
+                    invalidRanges.add(control);
+                    control.setAttribute('aria-invalid', 'true');
+                    message = context.invalidRangeSettingLabel ?? INVALID_RANGE_SETTING_LABEL;
+                }
+                else {
+                    invalidRanges.delete(control);
+                    control.removeAttribute('aria-invalid');
+                }
+            }
+            else if (control instanceof HTMLSelectElement) {
+                const selectValue = typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+                // A missing or unlisted value is visibly unset until the user selects a value.
+                const index = Array.from(control.options).findIndex((option, index) => index > 0 && option.value === selectValue);
+                control.selectedIndex = index < 0 ? 0 : index;
+            }
+            else
+                control.value = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
         }
+        updateFieldFeedback(control, field, message);
+        if (canConfirmFixedRange && control instanceof HTMLInputElement) {
+            if (!field.confirm) {
+                const button = element('button', BUTTON_CLASSES, context.confirmFixedRangeLabel ?? CONFIRM_FIXED_RANGE_LABEL);
+                button.type = 'button';
+                button.addEventListener('click', () => {
+                    // The user explicitly accepts the displayed value even though a
+                    // fixed slider cannot produce a value-changing input event.
+                    if (field.confirm === button && !control.disabled) {
+                        writeControl(control, bind, control.valueAsNumber);
+                        control.focus();
+                    }
+                });
+                field.confirm = button;
+                (field.feedback.parentElement ? field.feedback : field.label).insertAdjacentElement('afterend', button);
+            }
+            if (message === null)
+                field.confirm.removeAttribute('aria-describedby');
+            else
+                field.confirm.setAttribute('aria-describedby', field.feedback.id);
+        }
+        else if (field.confirm) {
+            field.confirm.remove();
+            delete field.confirm;
+        }
+    }
+    function syncAllControls(origin, changedBind) {
+        for (const [bind, controls] of boundControls) {
+            // A change can only affect the value or writability of bindings on
+            // the same path, its ancestors, or its descendants.
+            if (changedBind && bind !== changedBind && !bind.startsWith(`${changedBind}.`) && !changedBind.startsWith(`${bind}.`))
+                continue;
+            const editable = resolveDestination(state, bind) !== undefined;
+            for (const [control, feedback] of controls)
+                syncControl(control, bind, editable, feedback, control === origin);
+        }
+    }
+    function writeControl(control, bind, value) {
+        if (!writePath(state, bind, value)) {
+            syncAllControls(undefined, bind);
+            return;
+        }
+        syncAllControls(control, bind);
     }
     function showTab(tabsKey, tabId, updateHash = true) {
         const entry = tabs.get(tabsKey);
@@ -182,22 +294,51 @@ export function renderPluginUi(root, definition, context) {
         if (dialog?.open)
             dialog.close();
     }
-    async function runAction(node, button) {
+    async function runAction(node, button, feedback) {
         const action = node.action ?? { type: 'emit', event: node.key };
         button.disabled = true;
         try {
-            if (action.type === 'save-settings')
+            if (action.type === 'save-settings') {
+                if (invalidRanges.size)
+                    throw new Error(context.invalidRangeSettingLabel ?? INVALID_RANGE_SETTING_LABEL);
+                for (const controls of boundControls.values()) {
+                    for (const control of controls.keys()) {
+                        if (control instanceof HTMLInputElement && control.type === 'number' && !control.disabled && control.validity.badInput) {
+                            throw new Error(INVALID_NUMBER_SETTING_LABEL);
+                        }
+                    }
+                }
                 await context.saveSettings?.(structuredClone(state));
-            if (action.type === 'execute-action')
-                await context.executeAction?.(action.actionType, action.config ?? {});
+            }
+            if (action.type === 'execute-action') {
+                const outcome = await context.executeAction?.(action.actionType, action.config ?? {});
+                if (objectRecord(outcome) && outcome.ok === false) {
+                    const message = typeof outcome.error === 'string' && outcome.error.trim() ? outcome.error
+                        : typeof outcome.summary === 'string' && outcome.summary.trim() ? outcome.summary
+                            : 'Plugin action failed';
+                    throw new Error(message);
+                }
+            }
             if (action.type === 'open-modal')
                 openModal(action.target);
             if (action.type === 'close-modal')
                 closeModal(action.target);
             if (action.type === 'start-tour')
-                context.startTour?.(action.id);
+                await context.startTour?.(action.id);
             if (action.type === 'emit')
-                context.emit?.(action.event, action.payload ?? {});
+                await context.emit?.(action.event, action.payload ?? {});
+            feedback.textContent = '';
+            feedback.remove();
+            button.removeAttribute('aria-describedby');
+        }
+        catch (error) {
+            if (root.contains(button)) {
+                // Attach the live region before updating it so the failure is announced.
+                if (!feedback.parentElement)
+                    button.insertAdjacentElement('afterend', feedback);
+                feedback.textContent = error instanceof Error && error.message ? error.message : 'Plugin action failed';
+                button.setAttribute('aria-describedby', feedback.id);
+            }
         }
         finally {
             button.disabled = false;
@@ -210,6 +351,12 @@ export function renderPluginUi(root, definition, context) {
         const caption = element('span', FIELD_LABEL_CLASSES, node.label ?? node.title ?? node.key);
         control.id = controlId(node.key);
         control.dataset.pluginUiBind = node.bind;
+        const controls = boundControls.get(node.bind) ?? new Map();
+        const feedback = element('span', MUTED_TEXT_CLASSES);
+        feedback.id = generatedId('setting-unavailable', node.key);
+        feedback.hidden = true;
+        controls.set(control, { label: wrapper, feedback });
+        boundControls.set(node.bind, controls);
         if (checkbox)
             wrapper.append(control, caption);
         else
@@ -226,11 +373,15 @@ export function renderPluginUi(root, definition, context) {
         switch (node.type) {
             case 'stack': {
                 const container = element('section', STACK_CLASSES);
+                if (node.key)
+                    container.id = node.key;
                 renderChildren(node.children, container);
                 return container;
             }
             case 'card': {
                 const container = element('section', CARD_CLASSES);
+                if (node.key)
+                    container.id = node.key;
                 if (node.title)
                     container.append(element('h2', HEADING_CLASSES, node.title));
                 const body = element('div', STACK_CLASSES);
@@ -269,8 +420,12 @@ export function renderPluginUi(root, definition, context) {
                 }
                 return status;
             }
-            case 'separator':
-                return element('hr', SEPARATOR_CLASSES);
+            case 'separator': {
+                const separator = element('hr', SEPARATOR_CLASSES);
+                if (node.key)
+                    separator.id = node.key;
+                return separator;
+            }
             case 'input': {
                 const input = element('input', INPUT_CLASSES);
                 input.type = node.inputType ?? 'text';
@@ -278,9 +433,15 @@ export function renderPluginUi(root, definition, context) {
                 if (node.placeholder)
                     input.placeholder = node.placeholder;
                 input.addEventListener('input', () => {
-                    writePath(state, node.bind, input.type === 'number' ? Number(input.value) : input.value);
+                    if (input.type !== 'number')
+                        writeControl(input, node.bind, input.value);
+                    else if (!input.validity.badInput) {
+                        if (input.value === '')
+                            writeControl(input, node.bind, null);
+                        else if (Number.isFinite(input.valueAsNumber))
+                            writeControl(input, node.bind, input.valueAsNumber);
+                    }
                 });
-                queueMicrotask(() => syncControl(input, node.bind));
                 return labeledControl(node, input);
             }
             case 'textarea': {
@@ -288,27 +449,34 @@ export function renderPluginUi(root, definition, context) {
                 textarea.rows = node.rows ?? 3;
                 if (node.placeholder)
                     textarea.placeholder = node.placeholder;
-                textarea.addEventListener('input', () => writePath(state, node.bind, textarea.value));
-                queueMicrotask(() => syncControl(textarea, node.bind));
+                textarea.addEventListener('input', () => writeControl(textarea, node.bind, textarea.value));
                 return labeledControl(node, textarea);
             }
             case 'select': {
                 const select = element('select', SELECT_CLASSES);
+                // A disabled blank placeholder has no save value and no localized
+                // text requirement. The wrapping label still names the control.
+                const unset = element('option', '', '');
+                unset.disabled = true;
+                unset.hidden = true;
+                unset.value = '';
+                select.append(unset);
                 for (const option of node.options) {
                     const item = element('option', '', option.label);
                     item.value = option.value;
                     item.disabled = option.disabled === true;
                     select.append(item);
                 }
-                select.addEventListener('change', () => writePath(state, node.bind, select.value));
-                queueMicrotask(() => syncControl(select, node.bind));
+                select.addEventListener('change', () => {
+                    if (select.selectedIndex > 0)
+                        writeControl(select, node.bind, select.value);
+                });
                 return labeledControl(node, select);
             }
             case 'checkbox': {
                 const input = element('input', CHECKBOX_CLASSES);
                 input.type = 'checkbox';
-                input.addEventListener('change', () => writePath(state, node.bind, input.checked));
-                queueMicrotask(() => syncControl(input, node.bind));
+                input.addEventListener('change', () => writeControl(input, node.bind, input.checked));
                 return labeledControl(node, input);
             }
             case 'range': {
@@ -317,36 +485,39 @@ export function renderPluginUi(root, definition, context) {
                 input.min = String(node.min ?? 0);
                 input.max = String(node.max ?? 1);
                 input.step = String(node.step ?? 0.01);
-                input.addEventListener('input', () => writePath(state, node.bind, Number(input.value)));
-                queueMicrotask(() => syncControl(input, node.bind));
+                input.addEventListener('input', () => writeControl(input, node.bind, Number(input.value)));
                 return labeledControl(node, input);
             }
             case 'button': {
                 const button = element('button', node.variant === 'primary' ? BUTTON_PRIMARY_CLASSES : node.variant === 'danger' ? BUTTON_DANGER_CLASSES : BUTTON_CLASSES, node.title ?? node.label ?? node.key);
                 button.type = 'button';
                 button.id = node.key;
-                button.addEventListener('click', () => void runAction(node, button));
+                const feedback = element('p', STATUS_ERROR_CLASSES);
+                feedback.id = generatedId('action-error', node.key);
+                feedback.setAttribute('role', 'alert');
+                button.addEventListener('click', () => void runAction(node, button, feedback));
                 return button;
             }
             case 'tabs': {
                 const container = element('section', TABS_CLASSES);
+                container.id = node.key;
                 const list = element('div', TAB_LIST_CLASSES);
                 list.setAttribute('role', 'tablist');
-                const initial = node.active ?? node.tabs[0]?.id ?? '';
+                const initial = (node.tabs.find(({ id }) => id === node.active) ?? node.tabs[0]).id;
                 const entry = { active: initial, initial, buttons: new Map(), panels: new Map(), hash: node.hash === true };
                 tabs.set(node.key, entry);
                 const panels = element('div', TABS_CLASSES);
                 for (const tab of node.tabs) {
                     const button = element('button', TAB_CLASSES, tab.label);
                     button.type = 'button';
-                    button.id = tabButtonId(node.key, tab.id);
+                    button.id = generatedId('tab', node.key, tab.id);
                     button.setAttribute('role', 'tab');
-                    button.setAttribute('aria-controls', tabPanelId(node.key, tab.id));
+                    button.setAttribute('aria-controls', generatedId('panel', node.key, tab.id));
                     button.addEventListener('click', () => showTab(node.key, tab.id));
                     entry.buttons.set(tab.id, button);
                     list.append(button);
                     const panel = element('section', TAB_PANEL_CLASSES);
-                    panel.id = tabPanelId(node.key, tab.id);
+                    panel.id = generatedId('panel', node.key, tab.id);
                     panel.setAttribute('role', 'tabpanel');
                     panel.setAttribute('aria-labelledby', button.id);
                     panel.hidden = tab.id !== initial;
@@ -365,9 +536,10 @@ export function renderPluginUi(root, definition, context) {
             case 'modal': {
                 const dialog = element('dialog', MODAL_CLASSES);
                 dialog.id = modalId(node.key);
-                dialog.setAttribute('aria-labelledby', `${node.key}-title`);
-                dialog.append(element('h2', HEADING_CLASSES, node.title));
-                dialog.firstElementChild?.setAttribute('id', `${node.key}-title`);
+                const title = element('h2', HEADING_CLASSES, node.title);
+                title.id = generatedId('modal-title', node.key);
+                dialog.setAttribute('aria-labelledby', title.id);
+                dialog.append(title);
                 const body = element('div', MODAL_BODY_CLASSES);
                 renderChildren(node.children, body);
                 dialog.append(body);
@@ -380,7 +552,7 @@ export function renderPluginUi(root, definition, context) {
     const container = element('div', ROOT_CLASSES);
     renderChildren(definition.nodes, container);
     root.append(container);
-    queueMicrotask(syncAllControls);
+    syncAllControls();
     const onHashChange = () => {
         const id = window.location.hash.slice(1);
         for (const [key, entry] of tabs) {
@@ -395,9 +567,10 @@ export function renderPluginUi(root, definition, context) {
         root,
         state,
         updateSettings(settings) {
+            const replacement = structuredClone(settings);
             for (const key of Object.keys(state))
                 delete state[key];
-            Object.assign(state, structuredClone(settings));
+            Object.assign(state, replacement);
             syncAllControls();
         },
         showTab: (tabsKey, tabId) => showTab(tabsKey, tabId),
@@ -411,6 +584,8 @@ export function renderPluginUi(root, definition, context) {
         destroy() {
             for (const cleanup of cleanups)
                 cleanup();
+            boundControls.clear();
+            invalidRanges.clear();
             root.textContent = '';
         },
     };

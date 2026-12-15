@@ -2,6 +2,9 @@
 # shebangs, byte-exact staleness checks, hashes and embedded resources must match across platforms.
 * text=auto eol=lf
 
+# Preserve the package bytes checked against the upstream SDK distribution.
+vendor/tiktools-plugin-sdk/*.tgz binary -eol
+
 # Generated outputs: collapsed in PR diffs and left out of language stats.
 *.generated.* linguist-generated
 **/generated/** linguist-generated
