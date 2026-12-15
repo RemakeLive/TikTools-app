@@ -292,15 +292,22 @@ mod tests {
         let output = rollback_output(ProviderEntry {
             id: "org.remakelive.mock".into(),
             enabled: true,
-            source: Some(tiktools_provider_registry::ProviderSource::Bundled),
+            source: Some(tiktools_provider_registry::ProviderSource::Local),
             manifest: None,
             rollback_available: true,
             error: None,
             durability_warning: Some("selection changed, but durability is unconfirmed".to_owned()),
-            selection: None,
+            selection: Some(tiktools_provider_registry::ProviderSelection {
+                source: tiktools_provider_registry::ProviderSource::Bundled,
+                release_digest: Some("a".repeat(64)),
+                manifest: None,
+                error: None,
+            }),
         })
         .unwrap();
-        assert_eq!(output["source"], "bundled");
+        assert_eq!(output["source"], "local");
+        assert_eq!(output["selection"]["source"], "bundled");
+        assert_eq!(output["selection"]["releaseDigest"], "a".repeat(64));
         let warning = output["durabilityWarning"].as_str().unwrap();
         assert!(warning.contains("tiktools provider info org.remakelive.mock"));
     }
