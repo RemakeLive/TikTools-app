@@ -2,7 +2,7 @@
 | --- | --- |
 | `tiktools plugin list` | インストール済みプラグインを一覧表示 |
 | `tiktools plugin get <id>` | プラグインを1つ読み取る |
-| `tiktools plugin install <file.plugin> [--replace] &#124; plugin install <id[@version]&#124;url> [--yes] [--no-wait] [--allow-unsigned]` | ファイル、id@version または url からインストール |
+| `tiktools plugin install <file.plugin> [--replace] \| plugin install <id[@version]\|url> [--yes] [--no-wait] [--allow-unsigned]` | ファイル、id@version または url からインストール |
 | `tiktools plugin uninstall <id> [--purge]` | プラグインをアンインストール **破壊的** |
 | `tiktools plugin search <query> [--category c] [--page N]` | レジストリでパッケージを検索 |
 | `tiktools plugin inspect <spec>` | インストール前にパッケージ仕様を検査 |
@@ -13,7 +13,7 @@
 | `tiktools plugin versions <id>` | プラグインの利用可能なバージョンを一覧表示 |
 | `tiktools plugin pin <id>` | プラグインを現在のバージョンにピン留め |
 | `tiktools plugin unpin <id>` | バージョンのピン留めを解除 |
-| `tiktools plugin policy <id> [--channel stable&#124;beta] [--auto off&#124;notify&#124;patch&#124;minor]` | チャンネルと自動更新ポリシーを設定 |
+| `tiktools plugin policy <id> [--channel stable\|beta] [--auto off\|notify\|patch\|minor]` | チャンネルと自動更新ポリシーを設定 |
 | `tiktools plugin jobs` | パッケージジョブを一覧表示 |
 | `tiktools plugin job <job-id>` | パッケージジョブを1つ検査 |
 | `tiktools plugin cancel <job-id>` | 実行中のパッケージジョブをキャンセル **破壊的** |
