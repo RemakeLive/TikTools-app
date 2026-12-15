@@ -22,6 +22,17 @@ export interface ProviderPlatform {
   rustTarget: string;
 }
 
+/** Cargo includes an explicit build target in the application artifact path. */
+export function providerArtifactRoot(
+  root: string,
+  profile: 'debug' | 'release',
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const target = env.CARGO_BUILD_TARGET?.trim();
+  const directory = env.CARGO_TARGET_DIR?.trim() || env.CARGO_BUILD_TARGET_DIR?.trim() || 'target';
+  return resolve(root, directory, target ? component(target, 'build target') : '', profile);
+}
+
 interface ProviderPackage {
   id: string;
   executable: string;

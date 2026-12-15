@@ -240,7 +240,8 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
     }
   }));
 
-  unsubscribers.push(control.onTopic<{ uniqueId?: string; roomId?: string }>('live.connected', (data) => {
+  const setSession = (data: { uniqueId?: string; roomId?: string }): void => {
+    if (disposed) return;
     const scope = JSON.stringify([data.uniqueId ?? '', data.roomId ?? '']);
     const restartedWithHistory = sessionScope === '' && historyScope === scope && restoredEvents.length > 0;
     if (scope !== sessionScope) {
@@ -287,7 +288,8 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
     }
     // Idempotent: also reloads ranking snapshots after a same-room reconnect.
     void feedRankings.connect(data.uniqueId ?? '', data.roomId ?? '');
-  }));
+  };
+  unsubscribers.push(control.onTopic('live.connected', setSession));
   unsubscribers.push(control.onTopic<{ event: UiEvent; sequence?: number; cursor?: number }>('live.ui-event', (data) => {
     const deliveredCursor = data.cursor ?? data.event.feedCursor;
     const cursor = typeof deliveredCursor === 'number' && Number.isSafeInteger(deliveredCursor) ? deliveredCursor : undefined;
@@ -376,6 +378,7 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
     setStreamContainerRef,
     restoreScrollPosition,
     refresh,
+    setSession,
     dispose,
   };
 }

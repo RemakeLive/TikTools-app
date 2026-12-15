@@ -109,7 +109,7 @@ export function useAppRuntime() {
     void Promise.allSettled([
       capabilities.refresh(LOCAL_HOST_CONTEXT),
       processors.refresh(),
-      connection.refreshStatus(),
+      connection.refreshStatus(live.setSession),
       connection.refreshMonitor(),
       points.refresh(),
       connection.refreshCreators(),
@@ -260,7 +260,7 @@ export function useAppRuntime() {
     presentationMounted = true;
     document.addEventListener('visibilitychange', onVisibilityChange);
     updatePresentation();
-    void connection.refreshStatus();
+    void connection.refreshStatus(live.setSession);
     void connection.refreshMonitor();
     if (activeTab.value !== 'feed' && activeTab.value !== 'points') void points.refresh();
     void connection.refreshCreators();

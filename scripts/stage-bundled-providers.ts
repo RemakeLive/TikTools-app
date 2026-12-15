@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { buildProviderPackages, stageProviderPackages } from './lib/provider-packaging.ts';
+import { buildProviderPackages, providerArtifactRoot, stageProviderPackages } from './lib/provider-packaging.ts';
 
 const args = process.argv.slice(2);
 if (args.length > 1 || (args.length === 1 && args[0] !== '--release')) {
@@ -21,7 +21,7 @@ if (!arch || !toolchain) throw new Error('bundled providers are unavailable on t
 const target = { target: `${platform}-${arch}`, rustTarget: `${arch}-${toolchain}` };
 const packages = await buildProviderPackages(root, target, profile);
 
-const targetRoot = resolve(root, process.env.CARGO_TARGET_DIR?.trim() || 'target', profile);
+const targetRoot = providerArtifactRoot(root, profile);
 await mkdir(targetRoot, { recursive: true });
 const staging = await mkdtemp(join(targetRoot, '.providers-'));
 const destination = join(targetRoot, 'providers');

@@ -8202,6 +8202,10 @@ button.explore-list__open:focus-visible {
   min-height: 360px;
 }
 
+.connections-page__top--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* The lower panel is where navigation happens (list -> server settings), so it takes the remaining height. */
 .connections-page__servers {
   flex: 1 0 auto;
@@ -8219,6 +8223,61 @@ button.explore-list__open:focus-visible {
   }
 }
 
+
+.provider-manager__list,
+.provider-manager__sessions {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.provider-manager__row {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.provider-manager__row + .provider-manager__row {
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.provider-manager__heading,
+.provider-manager__meta,
+.provider-manager__connect,
+.provider-manager__session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.provider-manager__heading h3,
+.provider-manager__hint,
+.provider-manager__capabilities {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.provider-manager__field {
+  display: grid;
+  flex: 0 1 20rem;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.provider-manager__connect {
+  align-items: end;
+}
+
+.provider-manager__meta,
+.provider-manager__hint,
+.provider-manager__capabilities {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
 /* src/web/pages/debug/ui/DebugPage.vue. */
 .debug-page { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 .debug-page__header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: var(--border-width) solid var(--color-border); background: var(--color-bg-panel-header); }

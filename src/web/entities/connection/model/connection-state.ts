@@ -222,7 +222,7 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     cookie.value = value;
   };
 
-  const refreshStatus = async (): Promise<void> => {
+  const refreshStatus = async (onActive?: (session: { uniqueId: string; roomId: string }) => void): Promise<void> => {
     const requestRevision = revision;
     const refresh = ++statusRefresh;
     try {
@@ -232,6 +232,7 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
         status.value = 'connected';
         clearReconnect();
         if (result.uniqueId) noteCreatorSeen(normalizeUsername(result.uniqueId), false);
+        if (result.uniqueId && result.roomId) onActive?.({ uniqueId: result.uniqueId, roomId: result.roomId });
       } else {
         status.value = 'disconnected';
         clearReconnect();

@@ -2,7 +2,21 @@ import { expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildProviderPackages, stageProviderPackages } from '../../../../scripts/lib/provider-packaging.ts';
+import { buildProviderPackages, providerArtifactRoot, stageProviderPackages } from '../../../../scripts/lib/provider-packaging.ts';
+
+const fixtureEnv = { ...process.env };
+delete fixtureEnv.TIKTOOLS_NO_BUNDLED_PROVIDERS;
+delete fixtureEnv.TIKTOOLS_TIKTOK_PROVIDER_SOURCE;
+
+test('matches the Cargo artifact path for targeted and default builds', () => {
+  const root = tmpdir();
+  for (const profile of ['debug', 'release'] as const) {
+    expect(providerArtifactRoot(root, profile, {})).toBe(join(root, 'target', profile));
+    const target = 'x86_64-unknown-linux-gnu';
+    expect(providerArtifactRoot(root, profile, { CARGO_BUILD_TARGET: target, CARGO_TARGET_DIR: 'custom' }))
+      .toBe(join(root, 'custom', target, profile));
+  }
+});
 
 const version = '1.0.0';
 const id = 'org.remakelive.tiktok';
@@ -50,7 +64,7 @@ test('builds a locked provider and stages a platform-specific manifest beside th
   try {
     await makeRepository(work);
     const target = { target: 'windows-x86_64', rustTarget: 'x86_64-pc-windows-msvc' };
-    const packages = await buildProviderPackages(work, target, 'release', { ...process.env });
+    const packages = await buildProviderPackages(work, target, 'release', { ...fixtureEnv });
     const staging = join(work, 'stage');
     const relative = `providers/${id}`;
     expect(await stageProviderPackages(staging, packages))
@@ -72,7 +86,7 @@ test('fails when the provider Cargo lock selects another signer revision', async
     const directory = await makeRepository(work);
     const lock = join(directory, 'Cargo.lock');
     await writeFile(lock, (await readFile(lock, 'utf8')).replaceAll(revision, '0'.repeat(40)));
-    await expect(buildProviderPackages(work, releaseTarget, 'release', { ...process.env }))
+    await expect(buildProviderPackages(work, releaseTarget, 'release', { ...fixtureEnv }))
       .rejects.toThrow('provider Cargo.lock must pin every signer crate');
   } finally {
     await rm(work, { recursive: true, force: true });
@@ -89,7 +103,7 @@ test('supports staging a local development source and packaging without provider
     const manifest = await readFile(join(source, 'provider.json'), 'utf8');
     await writeFile(join(local, 'provider.json'), manifest.replace(version, '1.1.0-dev.1'));
     const packages = await buildProviderPackages(work, releaseTarget, 'debug', {
-      ...process.env, TIKTOOLS_TIKTOK_PROVIDER_SOURCE: local,
+      ...fixtureEnv, TIKTOOLS_TIKTOK_PROVIDER_SOURCE: local,
     });
     const staging = join(work, 'stage');
     await stageProviderPackages(staging, packages);
@@ -101,7 +115,7 @@ test('supports staging a local development source and packaging without provider
     }
 
     const empty = await buildProviderPackages(work, releaseTarget, 'debug', {
-      ...process.env, TIKTOOLS_NO_BUNDLED_PROVIDERS: '1',
+      ...fixtureEnv, TIKTOOLS_NO_BUNDLED_PROVIDERS: '1',
     });
     expect(await stageProviderPackages(join(work, 'empty'), empty)).toEqual([]);
   } finally {
@@ -125,13 +139,13 @@ test('bundles a second provider without a signer pin and still requires the TikT
     }));
     const lock = join(work, 'providers.lock');
     await writeFile(lock, JSON.stringify({ schemaVersion: 1, providers: [pin] }));
-    const built = await buildProviderPackages(work, releaseTarget, 'debug', { ...process.env });
+    const built = await buildProviderPackages(work, releaseTarget, 'debug', { ...fixtureEnv });
     expect(await stageProviderPackages(join(work, 'stage'), built)).toEqual([
       `providers/${mockId}/provider.json`, `providers/${mockId}/${mockExecutable}`,
     ]);
 
     await writeFile(lock, JSON.stringify({ schemaVersion: 1, providers: [{ ...pin, id }] }));
-    await expect(buildProviderPackages(work, releaseTarget, 'release', { ...process.env }))
+    await expect(buildProviderPackages(work, releaseTarget, 'release', { ...fixtureEnv }))
       .rejects.toThrow('invalid lock entry for provider');
   } finally {
     await rm(work, { recursive: true, force: true });
