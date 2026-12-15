@@ -70,7 +70,15 @@ pub struct ProviderProcess {
     child: Child,
     input: Option<ChildStdin>,
     output: ChildStdout,
+    drain_deadline: Option<tokio::time::Instant>,
 }
+const SESSION_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
+
+fn begin_drain(input: &mut Option<ChildStdin>, deadline: &mut Option<tokio::time::Instant>) {
+    drop(input.take());
+    deadline.get_or_insert_with(|| tokio::time::Instant::now() + SESSION_DRAIN_TIMEOUT);
+}
+
 impl ProviderProcess {
     pub async fn start(config: &ProviderConfig, request: Request) -> Result<Self, ProviderError> {
         Self::launch(config, request, None).await
@@ -141,6 +149,7 @@ impl ProviderProcess {
         Ok(Self {
             child,
             input: Some(input),
+            drain_deadline: None,
             output,
         })
     }
@@ -224,7 +233,43 @@ impl ProviderProcess {
         frame::read(&mut self.output).await.map_err(ipc_error)
     }
     pub async fn receive(&mut self) -> Result<Frame, ProviderError> {
-        match self.receive_frame().await? {
+        Self::response(self.receive_frame().await?)
+    }
+
+    /// Request a cooperative end without abandoning any buffered output.
+    pub fn begin_drain(&mut self) {
+        begin_drain(&mut self.input, &mut self.drain_deadline);
+    }
+
+    /// Preserve the pending length-prefixed read across cancellation. The
+    /// deadline covers the whole tail, even if the child keeps writing.
+    pub async fn receive_until_stop(
+        &mut self,
+        stop: &tokio_util::sync::CancellationToken,
+    ) -> Result<Frame, ProviderError> {
+        let read = frame::read::<Frame>(&mut self.output);
+        tokio::pin!(read);
+        if self.drain_deadline.is_none() {
+            tokio::select! {
+                biased;
+                () = stop.cancelled() => begin_drain(&mut self.input, &mut self.drain_deadline),
+                frame = &mut read => return Self::response(frame.map_err(ipc_error)?),
+            }
+        }
+        let end = self.drain_deadline.expect("drain started");
+        let timeout = || ProviderError::Transport("provider session drain timed out".into());
+        if tokio::time::Instant::now() >= end {
+            return Err(timeout());
+        }
+        let frame = tokio::time::timeout_at(end, read)
+            .await
+            .map_err(|_| timeout())?
+            .map_err(ipc_error)?;
+        Self::response(frame)
+    }
+
+    fn response(frame: Frame) -> Result<Frame, ProviderError> {
+        match frame {
             Frame::Failure { error } => Err(error),
             frame => Ok(frame),
         }

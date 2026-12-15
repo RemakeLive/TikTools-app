@@ -208,13 +208,19 @@ impl AppCore {
             };
             if let Ok(mut process) = start {
                 'receive: loop {
-                    let next = tokio::select! {
-                        biased;
-                        _ = token.cancelled() => {
-                            failure = OperationError::unavailable("provider connection cancelled");
-                            break;
+                    // A pending read remains owned by receive_until_stop when
+                    // cancellation closes the request pipe and starts draining.
+                    let next = if phase == Phase::Active {
+                        process.receive_until_stop(&token).await
+                    } else {
+                        tokio::select! {
+                            biased;
+                            _ = token.cancelled() => {
+                                failure = OperationError::unavailable("provider connection cancelled");
+                                break;
+                            }
+                            next = process.receive() => next
                         }
-                        next = process.receive() => next
                     };
                     let batch = match next {
                         Ok(Frame::Ingest { batch }) => batch,
@@ -246,9 +252,15 @@ impl AppCore {
                         }
                     }
                     for message in batch.messages {
-                        if let Some(error) = cancellation_error(&token) {
-                            failure = error;
-                            break 'receive;
+                        if token.is_cancelled() {
+                            // Finish projecting a validated batch once its session
+                            // has started, even if readiness is still pending.
+                            if phase == Phase::Waiting {
+                                failure =
+                                    OperationError::unavailable("provider connection cancelled");
+                                break 'receive;
+                            }
+                            process.begin_drain();
                         }
                         let next = next_phase(&message, phase, &stream, &channel, &caps)
                             .expect("prevalidated transition");
@@ -281,11 +293,6 @@ impl AppCore {
                                 break 'receive;
                             }
                         }
-                    }
-                    // Finish any in-flight ingestion, then honor a stop before readiness.
-                    if let Some(error) = cancellation_error(&token) {
-                        failure = error;
-                        break;
                     }
                     // Serialize the readiness commit with disconnect, which
                     // accepts cancellation under the same registry lock.
@@ -324,9 +331,9 @@ impl AppCore {
                 if still_active {
                     let batch = LiveIngestBatch::new(vec![PlatformIngestMessage::SessionEnd {
                         stream,
-                        error: (!token.is_cancelled()).then(|| tiktools_live::PlatformError {
-                            code: "provider_stopped".into(),
-                            message: "The provider stopped before ending this session.".into(),
+                        error: Some(tiktools_live::PlatformError {
+                            code: "provider_loss_unconfirmed".into(),
+                            message: "The provider stopped without confirming session end; event loss is unknown.".into(),
                         }),
                     }]);
                     let _ = core.ingest_validated_platform_batch(&identity, batch).await;
