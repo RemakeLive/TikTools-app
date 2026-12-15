@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - remake
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches:
       - remake
@@ -24,7 +25,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Unrelated label edits must never cancel a validation run.
+  group: >-
+    ci-${{ github.workflow }}-${{
+      (!github.event.label.name ||
+       (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci'))
+      && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -40,6 +46,12 @@ env:
 jobs:
   changes:
     name: Select relevant checks
+    # Maintainers can opt in with run-ci (RemakeLive/TikTools-app#268).
+    if: >-
+      (!github.event.label.name ||
+       (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci')) &&
+      (github.event.pull_request.user.login != 'dependabot[bot]' ||
+       contains(github.event.pull_request.labels.*.name, 'run-ci'))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     outputs:
@@ -616,12 +628,25 @@ jobs:
           }
 
   result:
-    name: CI checks
-    if: always()
+    # GitHub treats skipped jobs as successful required checks. Use a different
+    # name for ignored label events so they cannot replace the real CI result.
+    name: >-
+      ${{ (!github.event.label.name ||
+           (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci'))
+          && 'CI checks' || 'Ignore unrelated label' }}
+    if: >-
+      always() &&
+      (!github.event.label.name ||
+       (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci'))
     needs: [changes, docs, frontend, rust-lint, rust, rust-variants, msrv, plugin-runtime, desktop]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
+      - name: Require approval for Dependabot CI
+        if: github.event.pull_request.user.login == 'dependabot[bot]' && !contains(github.event.pull_request.labels.*.name, 'run-ci')
+        run: |
+          echo '::error::Add the run-ci label to approve CI for this Dependabot pull request.'
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
