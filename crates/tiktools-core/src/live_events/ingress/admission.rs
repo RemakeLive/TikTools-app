@@ -1,6 +1,6 @@
 //! Stamped event admission, bounded backpressure and explicit overload loss.
 use super::{DataClass, IngressItem, LiveIngressStats, Ordering, CRITICAL_SEND_TIMEOUT};
-use crate::{recover_rwlock_read, AppCore};
+use crate::AppCore;
 #[cfg(feature = "provider-runtime")]
 use crate::{ClientEvent, NativeLiveEvent};
 
@@ -95,6 +95,9 @@ pub(crate) async fn admit_stamped_event(
     stats.received.fetch_add(1, Ordering::Relaxed);
     if matches!(&event, ClientEvent::Event(_)) {
         stats.decoded.fetch_add(1, Ordering::Relaxed);
+    }
+    if let ClientEvent::Connected(info) = &event {
+        core.live_totals.bind_like_room(generation, info);
     }
     if core.live_admission.is_cancelled() {
         stats.admission_cancelled.fetch_add(1, Ordering::Relaxed);
@@ -195,8 +198,8 @@ async fn admit_full(
                 // Like goals can no longer claim an exact observed count:
                 // distinguish this gap from a rule whose filter did not match.
                 core.record_event_gap();
-                let context = recover_rwlock_read(&core.connection_context, "connection context");
-                core.live_totals.mark_like_ingress_loss(context.as_ref());
+                core.live_totals
+                    .mark_like_ingress_loss(Some(item.generation));
             }
         }
         core.aggregations.ingress_loss(1);
