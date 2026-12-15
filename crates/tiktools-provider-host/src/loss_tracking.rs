@@ -334,6 +334,11 @@ impl TrackedReceiver {
         history.bindings.get(&generation)?.clone()
     }
 
+    /// Pending channel slots include loss notices that still need accounting.
+    pub fn has_pending(&self) -> bool {
+        !self.receiver.is_empty()
+    }
+
     pub async fn recv(&mut self) -> Result<StampedClientEvent, TrackedReceiveError> {
         match self.receiver.recv().await {
             Ok(item) => {

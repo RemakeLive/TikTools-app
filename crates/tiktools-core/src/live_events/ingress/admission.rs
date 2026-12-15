@@ -100,6 +100,7 @@ pub(crate) async fn admit_stamped_event(
         stats.admission_cancelled.fetch_add(1, Ordering::Relaxed);
         if matches!(&event, ClientEvent::Event(_)) {
             core.events.record_live_ingress_gap(generation);
+            core.aggregations.ingress_loss(1);
         }
         return;
     }
@@ -212,6 +213,7 @@ async fn admit_full(
         () = core.live_admission.cancelled() => {
             stats.admission_cancelled.fetch_add(1, Ordering::Relaxed);
             core.events.record_live_ingress_gap(item.generation);
+            core.aggregations.ingress_loss(1);
             return;
         }
         reserved = tokio::time::timeout(CRITICAL_SEND_TIMEOUT, sender.reserve()) => reserved,

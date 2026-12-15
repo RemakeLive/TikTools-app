@@ -251,7 +251,7 @@ async fn stream(
     client: &NativeTikTokClient,
     request: Request,
 ) -> io::Result<()> {
-    let mut events = client.subscribe();
+    let events = client.subscribe();
     let closed = Session::closed();
     tokio::pin!(closed);
     let connect = async {
@@ -284,39 +284,63 @@ async fn stream(
     // A lagging broadcast may already have lost Connected. A successful
     // Connect or Pick must always return this response before stream traffic.
     session.send(connected(info.clone())).await?;
-    let mut projection = StreamProjection::new(info);
+    // Host EOF requests retirement. Continue forwarding while the native
+    // producer stops. Its ordered Disconnected marker follows all queued data.
+    let retire = async {
+        closed.await;
+        client.disconnect_native().await
+    };
+    forward_stream(
+        StreamProjection::new(info),
+        events,
+        || client.connection_snapshot().state,
+        retire,
+        async |frame| session.send(frame).await,
+    )
+    .await
+}
+
+async fn forward_stream(
+    mut projection: StreamProjection,
+    mut events: tokio::sync::broadcast::Receiver<ClientEvent>,
+    state: impl Fn() -> ConnectionState,
+    retire: impl std::future::Future<Output = Result<(), TikTokError>>,
+    mut send: impl std::ops::AsyncFnMut(Frame) -> io::Result<()>,
+) -> io::Result<()> {
+    tokio::pin!(retire);
+    let mut retired = false;
     loop {
         let next = tokio::select! {
             biased;
-            () = &mut closed => {
-                let _ = client.disconnect_native().await;
-                return Ok(());
+            result = &mut retire, if !retired => {
+                if let Err(error) = result {
+                    return send(failure(error)).await;
+                }
+                retired = true;
+                continue;
             }
             result = events.recv() => result,
         };
         match next {
             Ok(event) => {
                 if let Some((frame, ended)) = projection.event(event)? {
-                    session.send(frame).await?;
+                    send(frame).await?;
                     if ended {
                         return Ok(());
                     }
                 }
             }
             Err(RecvError::Lagged(lost)) => {
-                session.send(Frame::Gap { lost }).await?;
-                if let Some(frame) =
-                    projection.recover_after_gap(client.connection_snapshot().state)
-                {
-                    session.send(frame).await?;
+                send(Frame::Gap { lost }).await?;
+                if let Some(frame) = projection.recover_after_gap(state()) {
+                    send(frame).await?;
                 }
             }
             Err(RecvError::Closed) => {
-                return session
-                    .send(Frame::Failure {
-                        error: ProviderError::Transport("provider event stream interrupted".into()),
-                    })
-                    .await;
+                return send(Frame::Failure {
+                    error: ProviderError::Transport("provider event stream interrupted".into()),
+                })
+                .await;
             }
         }
     }
@@ -406,6 +430,41 @@ mod tests {
             .is_none());
         drop(tx);
         assert!(matches!(rx.recv().await, Err(RecvError::Closed)));
+    }
+
+    #[tokio::test]
+    async fn host_eof_drains_queued_events_before_forwarding_the_terminal_marker() {
+        let (tx, rx) = tokio::sync::broadcast::channel(4);
+        let info = connection_info();
+        tx.send(ClientEvent::Connected(info.clone())).unwrap();
+        tx.send(reconnecting()).unwrap();
+        let retire = async {
+            tx.send(ClientEvent::Disconnected {
+                reason: "requested".into(),
+            })
+            .unwrap();
+            Ok(())
+        };
+        let mut frames = Vec::new();
+        forward_stream(
+            StreamProjection::new(info),
+            rx,
+            || ConnectionState::Idle,
+            retire,
+            async |frame| {
+                frames.push(frame);
+                Ok(())
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(frames.len(), 2);
+        assert!(
+            matches!(&frames[0], Frame::Event { event } if matches!(event.as_ref(), api::ClientEvent::Reconnecting { .. }))
+        );
+        assert!(
+            matches!(&frames[1], Frame::Event { event } if matches!(event.as_ref(), api::ClientEvent::Disconnected { .. }))
+        );
     }
 
     #[test]

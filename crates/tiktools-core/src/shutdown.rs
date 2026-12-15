@@ -40,7 +40,14 @@ impl AppCore {
         // when shutdown begins; `notify_waiters` alone would be lost before
         // the task reaches its select point.
         self.plugin_state.poll_shutdown.notify_one();
-        // LIVE ingestion stops first and in its own order: admission closes,
+        // Keep the receiver alive while the provider drains or reports its
+        // unconfirmed tail. Advance the generation only after worker drain.
+        #[cfg(feature = "provider-runtime")]
+        if let Err(error) = self.live.finish_stream().await {
+            self.shutdown_update_safe.store(false, Ordering::Release);
+            tracing::error!(%error, "LIVE producer did not finish before ingress shutdown");
+        }
+        // LIVE ingestion stops in its own order: admission closes,
         // the pump exits (dropping the queue sender), and the worker drains
         // every event already accepted before it is joined. The observer
         // token stays open during that drain so drained events keep their

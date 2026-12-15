@@ -685,6 +685,30 @@ async fn saturated_queue_drains_and_joins_on_shutdown() {
 #[tokio::test]
 async fn stale_queued_events_report_loss_only_for_their_creator() {
     let core = isolated_core(Arc::new(NoopEmitter));
+    use tiktools_aggregation::model::{Definition, SourceRule};
+    core.aggregations
+        .engine
+        .lock()
+        .unwrap()
+        .create(Definition {
+            schema_version: 1,
+            id: "session".into(),
+            creator_id: "alice".into(),
+            room_id: "room".into(),
+            group_by: Default::default(),
+            window: Default::default(),
+            user_limits: None,
+            capacity: 10,
+            limit: 10,
+            sources: vec![SourceRule {
+                source: "live.chat".into(),
+                metric: "event.count".into(),
+                weight: 1,
+                enabled: true,
+                gift_multipliers: Default::default(),
+            }],
+        })
+        .unwrap();
     let (sender, receiver) = tokio::sync::mpsc::channel::<IngressItem>(8);
     for (generation, event) in [
         (1, connected("alice")),
@@ -716,6 +740,9 @@ async fn stale_queued_events_report_loss_only_for_their_creator() {
     assert!(!bob.gap);
     assert!(bob.events.is_empty());
     assert_eq!(core.live_ingress.stale.load(Ordering::Relaxed), 2);
+    // Only the stale data packet counts. The stale lifecycle record does not.
+    let health = core.aggregations.engine.lock().unwrap().diagnostics();
+    assert_eq!((health.degraded, health.dropped), (1, 1));
 }
 
 #[tokio::test]

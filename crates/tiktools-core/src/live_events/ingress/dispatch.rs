@@ -41,6 +41,9 @@ pub(super) async fn run_ingress_dispatch(
         if item.generation < current {
             if matches!(&item.event, ClientEvent::Event(_)) {
                 core.events.record_live_ingress_gap(item.generation);
+                // Drained observations may reach the worker after replacement.
+                // They cannot be credited to the successor or silently lost.
+                core.aggregations.ingress_loss(1);
             }
             core.live_ingress.in_flight.fetch_sub(1, Ordering::Relaxed);
             core.live_ingress.stale.fetch_add(1, Ordering::Relaxed);
@@ -121,6 +124,7 @@ pub(super) async fn run_ingress_dispatch(
     while let Ok(item) = receiver.try_recv() {
         if matches!(item.event, ClientEvent::Event(_)) {
             core.events.record_live_ingress_gap(item.generation);
+            core.aggregations.ingress_loss(1);
         }
         core.live_ingress.queued.fetch_sub(1, Ordering::Relaxed);
         core.live_ingress.cancelled.fetch_add(1, Ordering::Relaxed);

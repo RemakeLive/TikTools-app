@@ -24,8 +24,8 @@ use std::time::Duration;
 #[cfg(feature = "provider-runtime")]
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct LiveShutdownDeadlines {
-    /// Pump stop: admission is closed first, so the pump only waits for the
-    /// event it is currently admitting.
+    /// Pump stop includes accounting for the retained broadcast tail after
+    /// admission has closed.
     pub(crate) pump: Duration,
     /// Graceful drain: already-admitted events are processed to completion.
     pub(crate) drain: Duration,
@@ -108,7 +108,14 @@ impl AppCore {
             loop {
                 let event = tokio::select! {
                     biased;
-                    () = pump_admission.cancelled() => break,
+                    () = pump_admission.cancelled() => {
+                        // The producer is retired. Account for retained loss
+                        // notices and rejected data before dropping this reader.
+                        if !receiver.has_pending() {
+                            break;
+                        }
+                        receiver.recv().await
+                    },
                     event = receiver.recv() => event,
                 };
                 match event {
