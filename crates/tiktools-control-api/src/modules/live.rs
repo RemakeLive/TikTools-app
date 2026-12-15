@@ -89,7 +89,7 @@ pub fn register(router: &mut ControlRouter) {
         |core: Arc<AppCore>, params: ProviderConnectParams| async move {
             core.connect_live_provider(params.provider_id, params.stream, params.channel)
                 .await
-                .map_err(ApiError::invalid_params)?;
+                .map_err(ApiError::from)?;
             Ok::<_, ApiError>(serde_json::json!({"started": true}))
         },
     );

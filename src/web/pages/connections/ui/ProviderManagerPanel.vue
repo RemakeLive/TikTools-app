@@ -157,7 +157,7 @@ function connect(id: string): void {
               :tone="session.state === 'connected' ? 'success' : session.state === 'error' ? 'error' : 'info'"
             />
             <BaseButton
-              v-if="manager.canDisconnect.value"
+              v-if="manager.canDisconnect.value && !session.ended"
               size="sm"
               :disabled="pending.has(id)"
               @click="run(id, () => manager.disconnect(id, session.stream))"

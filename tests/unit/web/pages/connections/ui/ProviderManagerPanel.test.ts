@@ -89,6 +89,29 @@ describe('ProviderManagerPanel', () => {
     expect(wrapper.text()).not.toContain(session.channel.handle);
   });
 
+  it('keeps an active error disconnectable and shows a terminal error without a disconnect action', async () => {
+    const { wrapper, emitTopic } = await mountPanel([installed], [session]);
+    await flushPromises();
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'error', ended: false, error: { message: 'Reconnecting failed' } } });
+    await flushPromises();
+    expect(wrapper.text()).toContain('Reconnecting failed');
+    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(true);
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'error', ended: true, error: { message: 'Provider stopped' } } });
+    await flushPromises();
+    expect(wrapper.text()).toContain('Provider stopped');
+    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(false);
+  });
+
+  it('keeps a new session when a stale end races the initial snapshot', async () => {
+    const baseline = Promise.withResolvers<unknown[]>();
+    const { wrapper, emitTopic } = await mountPanel([installed], baseline.promise);
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, sessionId: 'new' } });
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'error', ended: true } });
+    baseline.resolve([]);
+    await flushPromises();
+    expect(wrapper.text()).toContain(session.channel.handle);
+  });
+
   it('does not restore a disconnected stream from an in-flight snapshot', async () => {
     const baseline = Promise.withResolvers<unknown[]>();
     const { wrapper, emitTopic } = await mountPanel([installed], baseline.promise);

@@ -206,3 +206,53 @@ async fn fast_decision_lane_redacts_platform_feed_text_without_hiding_shell() {
     );
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[tokio::test]
+async fn session_error_updates_and_terminal_errors_have_distinct_lifecycle() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    let mut domain = core.events.subscribe_domain();
+    let owner = "acme.twitch";
+    core.ingest_live_platform_batch(owner, batch(json!([session_start()])))
+        .await
+        .unwrap();
+    core.ingest_live_platform_batch(
+        owner,
+        batch(json!([{
+            "kind":"session_state", "stream":"main", "state":"error",
+            "error":{"code":"temporary", "message":"retrying"}
+        }])),
+    )
+    .await
+    .unwrap();
+    core.ingest_live_platform_batch(
+        owner,
+        batch(json!([{
+            "kind":"session_end", "stream":"main",
+            "error":{"code":"transport", "message":"closed"}
+        }])),
+    )
+    .await
+    .unwrap();
+    let mut snapshots = Vec::new();
+    while let Ok(event) = domain.try_recv() {
+        if let crate::events::DomainEvent::LivePlatformSession { session } = event {
+            snapshots.push(session);
+        }
+    }
+    let active = snapshots
+        .iter()
+        .find(|s| s.error.as_ref().is_some_and(|e| e.code == "temporary"))
+        .unwrap();
+    assert_eq!(active.state, SessionState::Error);
+    assert!(!active.ended);
+    let ended = snapshots
+        .iter()
+        .find(|s| s.error.as_ref().is_some_and(|e| e.code == "transport"))
+        .unwrap();
+    assert_eq!(ended.state, SessionState::Error);
+    assert!(ended.ended);
+    assert!(core.live_platform_sessions().is_empty());
+    core.shutdown().await;
+    drop(core);
+    let _ = std::fs::remove_dir_all(root);
+}

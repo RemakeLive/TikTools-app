@@ -33,15 +33,9 @@ struct DedupKey {
     source: String,
 }
 
-#[derive(Debug, Clone)]
-struct PlatformSession {
-    snapshot: PlatformSessionSnapshot,
-    ended: bool,
-}
-
 #[derive(Default)]
 pub(crate) struct LivePlatformService {
-    sessions: Mutex<BTreeMap<(String, String), PlatformSession>>,
+    sessions: Mutex<BTreeMap<(String, String), PlatformSessionSnapshot>>,
     sidecars: Mutex<BTreeMap<(String, String), (u64, tokio_util::sync::CancellationToken)>>,
     sidecars_changed: tokio::sync::Notify,
     dedup: Mutex<(HashMap<DedupKey, Instant>, VecDeque<DedupKey>)>,
@@ -75,9 +69,10 @@ impl LivePlatformService {
                 continue;
             }
             if let Some(mut session) = sessions.remove(&key) {
-                session.snapshot.state = SessionState::Disconnected;
-                session.snapshot.updated_at = tiktools_live::now_millis();
-                ended.push(session.snapshot);
+                session.ended = true;
+                session.state = SessionState::Disconnected;
+                session.updated_at = tiktools_live::now_millis();
+                ended.push(session);
             }
         }
         ended

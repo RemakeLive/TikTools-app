@@ -33,6 +33,7 @@ interface ProviderSession {
   platform: string;
   stream: string;
   state: ProviderSessionState;
+  ended?: boolean;
   channel?: { handle: string };
   error?: { message: string };
 }
@@ -54,9 +55,11 @@ function useProviderSessions(available: Readonly<Ref<boolean>>) {
   function accept(session: ProviderSession): void {
     if (!session.platform.startsWith(PLATFORM_PREFIX)) return;
     const key = sessionKey(session);
+    const current = sessions.value.get(key);
+    if ((session.ended || session.state === 'disconnected') && current && current.sessionId !== session.sessionId) return;
     changedDuringRefresh?.set(key, session);
     if (active(session)) sessions.value.set(key, session);
-    else if (sessions.value.get(key)?.sessionId === session.sessionId) sessions.value.delete(key);
+    else if (current?.sessionId === session.sessionId) sessions.value.delete(key);
   }
 
   async function refreshSessions(): Promise<void> {

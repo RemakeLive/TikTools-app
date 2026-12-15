@@ -281,6 +281,9 @@ pub struct PlatformSessionSnapshot {
     pub platform: String,
     pub stream: String,
     pub state: SessionState,
+    /// True when the host has retired this session, including terminal errors.
+    #[serde(default)]
+    pub ended: bool,
     #[serde(default)]
     pub channel: Option<ChannelIdentity>,
     pub capabilities: Capabilities,

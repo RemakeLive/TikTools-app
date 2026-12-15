@@ -103,7 +103,11 @@ async fn mock_provider_connects_projects_all_events_and_cleans_up_after_failure(
     let error = core
         .connect_live_provider(ID.into(), "bad".into(), "x".repeat(129))
         .await;
-    assert!(error.is_err());
+    assert_eq!(error.unwrap_err().code, "unavailable");
+    let malformed = core
+        .connect_live_provider(ID.into(), "../bad".into(), "alice".into())
+        .await;
+    assert_eq!(malformed.unwrap_err().code, "invalid_params");
     core.connect_live_provider(ID.into(), "bad".into(), "alice".into())
         .await
         .unwrap();

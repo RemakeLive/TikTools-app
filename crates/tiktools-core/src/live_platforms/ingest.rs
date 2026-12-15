@@ -4,7 +4,6 @@ use super::project::{automation_envelope, system_envelope, ui_event};
 use super::validate::{
     valid_capabilities, valid_stream, validate_channel, validate_error, validate_event_input,
 };
-use super::PlatformSession;
 use crate::services::{AwardOptions, PointAction};
 use crate::{events, recover_mutex, AppCore, AutomationEvent};
 use serde_json::{json, Map, Value};
@@ -136,32 +135,30 @@ impl AppCore {
                     };
                     let entry = sessions.entry(key).or_insert_with(|| {
                         let sequence = self.next_sequence();
-                        PlatformSession {
-                            snapshot: PlatformSessionSnapshot {
-                                session_id: format!("platform-session-{sequence}"),
-                                connection_id: format!("platform-connection-{sequence}"),
-                                platform: plugin_id.to_owned(),
-                                stream: stream.clone(),
-                                state: SessionState::Connecting,
-                                channel: None,
-                                capabilities: capabilities.clone(),
-                                reconnect_attempt: 0,
-                                retry_after_ms: None,
-                                error: None,
-                                started_at: now,
-                                updated_at: now,
-                            },
+                        PlatformSessionSnapshot {
+                            session_id: format!("platform-session-{sequence}"),
+                            connection_id: format!("platform-connection-{sequence}"),
+                            platform: plugin_id.to_owned(),
+                            stream: stream.clone(),
+                            state: SessionState::Connecting,
                             ended: false,
+                            channel: None,
+                            capabilities: capabilities.clone(),
+                            reconnect_attempt: 0,
+                            retry_after_ms: None,
+                            error: None,
+                            started_at: now,
+                            updated_at: now,
                         }
                     });
                     entry.ended = false;
-                    entry.snapshot.channel = Some(channel);
-                    entry.snapshot.capabilities = capabilities;
-                    entry.snapshot.state = SessionState::Connected;
-                    entry.snapshot.error = None;
-                    entry.snapshot.retry_after_ms = None;
-                    entry.snapshot.updated_at = now;
-                    entry.snapshot.clone()
+                    entry.channel = Some(channel);
+                    entry.capabilities = capabilities;
+                    entry.state = SessionState::Connected;
+                    entry.error = None;
+                    entry.retry_after_ms = None;
+                    entry.updated_at = now;
+                    entry.clone()
                 };
                 self.events
                     .publish_domain(events::DomainEvent::LivePlatformSession {
@@ -192,12 +189,12 @@ impl AppCore {
                     let session = sessions
                         .get_mut(&(plugin_id.to_owned(), stream.clone()))
                         .ok_or_else(|| "platform session does not exist".to_owned())?;
-                    session.snapshot.state = state;
-                    session.snapshot.reconnect_attempt = reconnect_attempt;
-                    session.snapshot.retry_after_ms = retry_after_ms.filter(|ms| *ms <= 3_600_000);
-                    session.snapshot.error = error;
-                    session.snapshot.updated_at = tiktools_live::now_millis();
-                    session.snapshot.clone()
+                    session.state = state;
+                    session.reconnect_attempt = reconnect_attempt;
+                    session.retry_after_ms = retry_after_ms.filter(|ms| *ms <= 3_600_000);
+                    session.error = error;
+                    session.updated_at = tiktools_live::now_millis();
+                    session.clone()
                 };
                 self.events
                     .publish_domain(events::DomainEvent::LivePlatformSession { session: snapshot });
@@ -217,14 +214,14 @@ impl AppCore {
                         .get_mut(&(plugin_id.to_owned(), stream.clone()))
                         .ok_or_else(|| "platform session does not exist".to_owned())?;
                     session.ended = true;
-                    session.snapshot.state = if error.is_some() {
+                    session.state = if error.is_some() {
                         SessionState::Error
                     } else {
                         SessionState::Disconnected
                     };
-                    session.snapshot.error = error;
-                    session.snapshot.updated_at = tiktools_live::now_millis();
-                    session.snapshot.clone()
+                    session.error = error;
+                    session.updated_at = tiktools_live::now_millis();
+                    session.clone()
                 };
                 if let Some(input) = system_event_input(LivePayload::Disconnected) {
                     let _ = self.ingest_session_event(plugin_id, &stream, input).await;
@@ -245,7 +242,6 @@ impl AppCore {
                     sessions
                         .get(&(plugin_id.to_owned(), stream))
                         .ok_or_else(|| "platform session does not exist".to_owned())?
-                        .snapshot
                         .connection_id
                         .clone()
                 };
@@ -279,7 +275,7 @@ impl AppCore {
                 .filter(|session| {
                     !session.ended || matches!(input.payload, LivePayload::Disconnected)
                 })
-                .map(|session| session.snapshot.clone())
+                .cloned()
         }
         .ok_or_else(|| "platform session does not exist".to_owned())?;
         if session.state != SessionState::Connected
@@ -490,7 +486,7 @@ impl AppCore {
         recover_mutex(&self.live_platforms.sessions, "live platform sessions")
             .values()
             .filter(|session| !session.ended)
-            .map(|session| session.snapshot.clone())
+            .cloned()
             .collect()
     }
 

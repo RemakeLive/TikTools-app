@@ -1,6 +1,6 @@
 //! Host-owned process sessions for independently installed providers.
 use super::validate::valid_stream;
-use crate::{recover_mutex, AppCore};
+use crate::{control::OperationError, recover_mutex, AppCore};
 use std::sync::{Arc, Weak};
 use tiktools_live::{Capabilities, LiveIngestBatch, PlatformIngestMessage};
 use tiktools_provider_host::{
@@ -95,6 +95,12 @@ fn next_phase(
     }
 }
 
+fn cancellation_error(token: &CancellationToken) -> Option<OperationError> {
+    token
+        .is_cancelled()
+        .then(|| OperationError::unavailable("provider connection cancelled"))
+}
+
 /// If the caller drops the connect future, the supervisor still owns and cleans
 /// up the child. Cancel it unless startup was delivered successfully.
 struct CancelOnDrop(Option<CancellationToken>);
@@ -117,8 +123,8 @@ impl AppCore {
         let sessions = recover_mutex(&self.live_platforms.sessions, "live platform sessions");
         let snapshots: Vec<_> = sessions
             .values()
-            .filter(|session| !session.ended && session.snapshot.platform.starts_with("provider:"))
-            .map(|session| session.snapshot.clone())
+            .filter(|session| !session.ended && session.platform.starts_with("provider:"))
+            .cloned()
             .collect();
         serde_json::to_value(snapshots).map_err(|e| e.to_string())
     }
@@ -127,9 +133,11 @@ impl AppCore {
         id: String,
         stream: String,
         channel: String,
-    ) -> Result<(), String> {
+    ) -> Result<(), OperationError> {
         if id == TIKTOK_PROVIDER_ID {
-            return Err("use the TikTok connection commands for the bundled provider".into());
+            return Err(OperationError::invalid(
+                "use the TikTok connection commands for the bundled provider",
+            ));
         }
         if !valid_stream(&stream)
             || channel.is_empty()
@@ -137,16 +145,19 @@ impl AppCore {
             || channel.trim() != channel
             || channel.chars().any(char::is_control)
         {
-            return Err("invalid stream or channel".into());
+            return Err(OperationError::invalid("invalid stream or channel"));
         }
         if self
             .shutdown_started
             .load(std::sync::atomic::Ordering::Acquire)
         {
-            return Err("host is shutting down".into());
+            return Err(OperationError::unavailable("host is shutting down"));
         }
         let config = config(self, &id);
-        let resolved = config.resolve().await.map_err(|e| e.to_string())?;
+        let resolved = config
+            .resolve()
+            .await
+            .map_err(|e| OperationError::unavailable(e.to_string()))?;
         let caps = resolved.manifest.capabilities.clone();
         let key = (id.clone(), stream.clone());
         let token = CancellationToken::new();
@@ -157,7 +168,7 @@ impl AppCore {
                 .shutdown_started
                 .load(std::sync::atomic::Ordering::Acquire)
             {
-                return Err("host is shutting down".into());
+                return Err(OperationError::unavailable("host is shutting down"));
             }
             if sessions.len() >= 128
                 || sessions
@@ -166,10 +177,14 @@ impl AppCore {
                     .count()
                     >= 32
             {
-                return Err("provider session capacity reached".into());
+                return Err(OperationError::unavailable(
+                    "provider session capacity reached",
+                ));
             }
             if sessions.contains_key(&key) {
-                return Err("provider stream already connected".into());
+                return Err(OperationError::conflict(
+                    "provider stream already connected",
+                ));
             }
             sessions.insert(key.clone(), (generation, token.clone()));
         }
@@ -178,29 +193,37 @@ impl AppCore {
             channel: channel.clone(),
         };
         let owner = Arc::downgrade(self);
-        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel::<Result<(), String>>();
+        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel::<Result<(), OperationError>>();
         let mut caller_guard = CancelOnDrop(Some(token.clone()));
         tokio::spawn(async move {
             let identity = format!("provider:{id}");
             let mut phase = Phase::Waiting;
             let mut ready = Some(ready_tx);
-            let mut failure = "provider exited before starting the session".to_owned();
+            let mut failure =
+                OperationError::unavailable("provider exited before starting the session");
             let start = tokio::select! {
                 biased;
-                _ = token.cancelled() => Err("provider connection cancelled".to_owned()),
-                result = ProviderProcess::start_resolved(&config, request, resolved) => result.map_err(|e| e.to_string()),
+                _ = token.cancelled() => Err(OperationError::unavailable("provider connection cancelled")),
+                result = ProviderProcess::start_resolved(&config, request, resolved) => result.map_err(|e| OperationError::unavailable(e.to_string())),
             };
             if let Ok(mut process) = start {
                 'receive: loop {
-                    let next = tokio::select! { biased; _ = token.cancelled() => break, next = process.receive() => next };
+                    let next = tokio::select! {
+                        biased;
+                        _ = token.cancelled() => {
+                            failure = OperationError::unavailable("provider connection cancelled");
+                            break;
+                        }
+                        next = process.receive() => next
+                    };
                     let batch = match next {
                         Ok(Frame::Ingest { batch }) => batch,
                         Ok(_) => {
-                            failure = "unexpected provider frame".into();
+                            failure = OperationError::unavailable("unexpected provider frame");
                             break;
                         }
                         Err(error) => {
-                            failure = error.to_string();
+                            failure = OperationError::unavailable(error.to_string());
                             break;
                         }
                     };
@@ -208,7 +231,7 @@ impl AppCore {
                         || batch.messages.is_empty()
                         || batch.messages.len() > tiktools_live::MAX_BATCH_MESSAGES
                     {
-                        failure = "invalid provider batch".into();
+                        failure = OperationError::unavailable("invalid provider batch");
                         break;
                     }
                     // Check the complete transition before publishing any part of a frame.
@@ -217,12 +240,16 @@ impl AppCore {
                         match next_phase(message, checked, &stream, &channel, &caps) {
                             Ok(next) => checked = next,
                             Err(error) => {
-                                failure = error.into();
+                                failure = OperationError::unavailable(error);
                                 break 'receive;
                             }
                         }
                     }
                     for message in batch.messages {
+                        if let Some(error) = cancellation_error(&token) {
+                            failure = error;
+                            break 'receive;
+                        }
                         let next = next_phase(&message, phase, &stream, &channel, &caps)
                             .expect("prevalidated transition");
                         let Some(core) = Weak::upgrade(&owner) else {
@@ -246,20 +273,38 @@ impl AppCore {
                                 // Already projected by this session.
                             }
                             Ok(_) => {
-                                failure = "provider event rejected".into();
+                                failure = OperationError::unavailable("provider event rejected");
                                 break 'receive;
                             }
                             Err(error) => {
-                                failure = error;
+                                failure = OperationError::unavailable(error);
                                 break 'receive;
                             }
                         }
                     }
-                    // A finite provider may send its entire session in one batch.
-                    if let Some(tx) = ready.take() {
-                        if tx.send(Ok(())).is_err() {
+                    // Finish any in-flight ingestion, then honor a stop before readiness.
+                    if let Some(error) = cancellation_error(&token) {
+                        failure = error;
+                        break;
+                    }
+                    // Serialize the readiness commit with disconnect, which
+                    // accepts cancellation under the same registry lock.
+                    if ready.is_some() {
+                        let Some(core) = Weak::upgrade(&owner) else {
+                            break;
+                        };
+                        let sessions =
+                            recover_mutex(&core.live_platforms.sidecars, "provider processes");
+                        if let Some(error) = cancellation_error(&token) {
+                            failure = error;
                             break;
                         }
+                        if let Some(tx) = ready.take() {
+                            if tx.send(Ok(())).is_err() {
+                                break;
+                            }
+                        }
+                        drop(sessions);
                     }
                     if phase == Phase::Ended {
                         break;
@@ -294,8 +339,8 @@ impl AppCore {
         });
         let result = tokio::time::timeout(std::time::Duration::from_secs(10), ready_rx)
             .await
-            .map_err(|_| "provider session startup timed out".to_owned())?
-            .map_err(|_| "provider supervisor exited".to_owned())?;
+            .map_err(|_| OperationError::timeout("provider session startup timed out"))?
+            .map_err(|_| OperationError::unavailable("provider supervisor exited"))?;
         if result.is_ok() {
             caller_guard.0 = None;
         }
@@ -433,6 +478,15 @@ mod tests {
         drop(accepted);
         assert!(!retained.is_cancelled());
     }
+    #[test]
+    fn cancellation_fences_further_messages_and_readiness() {
+        let token = CancellationToken::new();
+        assert!(cancellation_error(&token).is_none());
+        token.cancel();
+        let error = cancellation_error(&token).unwrap();
+        assert_eq!(error.code, "unavailable");
+    }
+
     #[test]
     fn declared_capabilities_are_an_upper_bound() {
         let caps = Capabilities {
