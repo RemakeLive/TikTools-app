@@ -112,8 +112,10 @@ test('creates a gift ranking prefilled from the live room and copies its OBS URL
   await page.getByRole('button', { name: t('rankingsPage.form.create') }).click();
 
   await expect(page.getByText(t('rankingsPage.form.created'))).toBeVisible();
-  const [created] = await calls(page, RPC.rankingsCreate);
-  expect(created).toMatchObject({
+  // Restoring the live room also provisions the feed's own session rankings.
+  const created = (await calls(page, RPC.rankingsCreate)).filter(({ id }) => id === 'top-gifts');
+  expect(created).toHaveLength(1);
+  expect(created[0]).toMatchObject({
     id: 'top-gifts',
     creatorId: 'creator',
     roomId: 'room',
