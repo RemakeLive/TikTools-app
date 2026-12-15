@@ -21964,6 +21964,14 @@ Stop an independent provider stream
     },
     "stream": {
       "type": "string"
+    },
+    "expectedSessionId": {
+      "description": "Optional for legacy callers. UI stops bind to the displayed session.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
     }
   },
   "additionalProperties": false,
