@@ -93,6 +93,15 @@ impl Engine {
         }
     }
 
+    /// Count one accounting gap, as for a recovery gap. Keep the dropped
+    /// event counter reserved for losses with a known size.
+    pub fn mark_unknown_ingress_gap(&mut self) {
+        for ranking in self.rankings.values_mut().filter(|ranking| !ranking.paused) {
+            ranking.rejected = ranking.rejected.saturating_add(1);
+            let _ = ranking.state.touch();
+        }
+    }
+
     /// An ingress loss has unknown event identity and scope. Conservatively
     /// flag all running rankings rather than claim their totals are complete.
     pub fn mark_ingress_loss(&mut self, count: u64) {
@@ -103,5 +112,47 @@ impl Engine {
             ranking.dropped = ranking.dropped.saturating_add(count);
             let _ = ranking.state.touch();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Engine;
+    use crate::model::{Definition, SourceRule};
+
+    #[test]
+    fn unknown_gap_degrades_active_rankings_without_guessing_dropped_events() {
+        let mut engine = Engine::default();
+        for id in ["running", "paused"] {
+            engine
+                .create(Definition {
+                    schema_version: 1,
+                    id: id.into(),
+                    creator_id: "creator".into(),
+                    room_id: "room".into(),
+                    group_by: Default::default(),
+                    window: Default::default(),
+                    user_limits: None,
+                    capacity: 10,
+                    limit: 10,
+                    sources: vec![SourceRule {
+                        source: "live.like".into(),
+                        metric: "like.count".into(),
+                        weight: 1,
+                        enabled: true,
+                        gift_multipliers: Default::default(),
+                    }],
+                })
+                .unwrap();
+        }
+        engine.set_paused("paused", true).unwrap().unwrap();
+        engine.mark_unknown_ingress_gap();
+        let health = engine.diagnostics();
+        assert_eq!(
+            (health.degraded, health.rejected, health.dropped),
+            (1, 1, 0)
+        );
+        engine.mark_ingress_loss(47);
+        assert_eq!(engine.diagnostics().dropped, 47);
     }
 }

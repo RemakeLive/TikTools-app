@@ -426,6 +426,11 @@ impl AggregationService {
     }
 
     #[cfg(feature = "provider-runtime")]
+    pub(crate) fn unknown_ingress_gap(&self) {
+        crate::recover_mutex(&self.engine, "aggregations").mark_unknown_ingress_gap();
+    }
+
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn ingress_loss(&self, count: u64) {
         crate::recover_mutex(&self.engine, "aggregations").mark_ingress_loss(count);
     }

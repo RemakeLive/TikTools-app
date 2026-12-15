@@ -30,6 +30,9 @@ struct Run {
 struct History {
     last: u64,
     runs: VecDeque<Run>,
+    // A gap occupies one channel slot, but represents multiple lost events.
+    gaps: BTreeMap<u64, u64>,
+    gaps_expired_through: u64,
     // None means the same generation was observed with conflicting identities.
     bindings: BTreeMap<u64, Option<String>>,
     expired_through: Option<u64>,
@@ -37,7 +40,7 @@ struct History {
 }
 
 impl History {
-    fn record(&mut self, generation: u64, event: Option<&ClientEvent>) {
+    fn record(&mut self, generation: u64, event: &Result<ClientEvent, u64>) {
         let Some(sequence) = self.last.checked_add(1) else {
             self.exhausted = true;
             return;
@@ -59,7 +62,15 @@ impl History {
                 self.runs.pop_front();
             }
         }
-        if let Some(ClientEvent::Connected(info)) = event {
+        if let Err(count) = event {
+            self.gaps.insert(sequence, *count);
+            if self.gaps.len() > MAX_RUNS {
+                if let Some((expired, _)) = self.gaps.pop_first() {
+                    self.gaps_expired_through = expired;
+                }
+            }
+        }
+        if let Ok(ClientEvent::Connected(info)) = event {
             if self
                 .expired_through
                 .is_some_and(|watermark| generation <= watermark)
@@ -86,6 +97,18 @@ impl History {
                 }
             }
         }
+    }
+
+    fn lost_count(&self, first: u64, last: u64) -> Option<u64> {
+        if self.exhausted || first <= self.gaps_expired_through || last > self.last || first > last
+        {
+            return None;
+        }
+        self.gaps
+            .range(first..=last)
+            .try_fold(last - first + 1, |count, (_, lost)| {
+                count.checked_add(lost.checked_sub(1)?)
+            })
     }
 
     fn generations(&self, first: u64, last: u64) -> Option<Vec<LostGeneration>> {
@@ -144,7 +167,8 @@ pub struct LostGeneration {
 #[derive(Debug)]
 pub enum TrackedReceiveError {
     Lagged {
-        count: u64,
+        /// None when the number of events behind overwritten slots is unknown.
+        count: Option<u64>,
         generations: Option<Vec<LostGeneration>>,
     },
     Closed,
@@ -204,7 +228,7 @@ impl LossTracker {
     ) {
         match self.history.try_lock() {
             Ok(mut history) => {
-                history.record(generation, event.as_ref().ok());
+                history.record(generation, &event);
                 let _ = sender.send(TrackedItem { generation, event });
             }
             Err(_) => {
@@ -275,7 +299,7 @@ pub struct TrackedReceiver {
 }
 
 impl TrackedReceiver {
-    fn attribution(&self, start: u64, end: u64) -> Option<Vec<LostGeneration>> {
+    fn overwritten(&self, start: u64, end: u64) -> Option<TrackedReceiveError> {
         if !self.reliable_start
             || self.tracker.exhausted.load(Ordering::SeqCst)
             || self.tracker.uncertainty.load(Ordering::SeqCst) != self.uncertainty
@@ -283,15 +307,31 @@ impl TrackedReceiver {
             return None;
         }
         let history = self.tracker.history.try_lock().ok()?;
-        let result = history.generations(start, end.checked_sub(1)?)?;
+        let last = end.checked_sub(1)?;
+        let count = history.lost_count(start, last);
         let cutoff = self.tracker.unsafe_before.load(Ordering::SeqCst);
-        if result.iter().any(|entry| entry.generation < cutoff) {
-            return None;
-        }
+        let generations = history
+            .generations(start, last)
+            .filter(|entries| entries.iter().all(|entry| entry.generation >= cutoff));
         if self.tracker.uncertainty.load(Ordering::SeqCst) != self.uncertainty {
             return None;
         }
-        Some(result)
+        Some(TrackedReceiveError::Lagged { count, generations })
+    }
+
+    // A delivered gap carries its own generation. Identity evidence is optional:
+    // the event bus may already have a verified binding for that generation.
+    fn delivered_creator(&self, generation: u64) -> Option<String> {
+        let history = self.tracker.history.try_lock().ok()?;
+        if self.tracker.exhausted.load(Ordering::SeqCst)
+            || generation < self.tracker.unsafe_before.load(Ordering::SeqCst)
+            || history
+                .expired_through
+                .is_some_and(|expired| generation <= expired)
+        {
+            return None;
+        }
+        history.bindings.get(&generation)?.clone()
     }
 
     pub async fn recv(&mut self) -> Result<StampedClientEvent, TrackedReceiveError> {
@@ -305,10 +345,11 @@ impl TrackedReceiver {
                         event,
                     }),
                     Err(count) => Err(TrackedReceiveError::Lagged {
-                        count,
-                        generations: first
-                            .zip(self.next)
-                            .and_then(|(start, end)| self.attribution(start, end)),
+                        count: Some(count),
+                        generations: Some(vec![LostGeneration {
+                            generation: item.generation,
+                            creator: self.delivered_creator(item.generation),
+                        }]),
                     }),
                 }
             }
@@ -316,10 +357,13 @@ impl TrackedReceiver {
             Err(broadcast::error::RecvError::Lagged(count)) => {
                 let first = self.next;
                 self.next = first.and_then(|start| start.checked_add(count));
-                let generations = first
+                Err(first
                     .zip(self.next)
-                    .and_then(|(start, end)| self.attribution(start, end));
-                Err(TrackedReceiveError::Lagged { count, generations })
+                    .and_then(|(start, end)| self.overwritten(start, end))
+                    .unwrap_or(TrackedReceiveError::Lagged {
+                        count: None,
+                        generations: None,
+                    }))
             }
         }
     }
@@ -369,7 +413,7 @@ mod tests {
                 count,
                 generations: Some(generations),
             } => {
-                assert_eq!(count, 5);
+                assert_eq!(count, Some(5));
                 assert_eq!(generations.len(), 1);
                 assert_eq!(generations[0].generation, 1);
                 assert_eq!(generations[0].creator.as_deref(), Some("alice"));
@@ -403,7 +447,7 @@ mod tests {
         assert!(matches!(
             receiver.recv().await,
             Err(TrackedReceiveError::Lagged {
-                count: 2,
+                count: None,
                 generations: None
             })
         ));
@@ -475,7 +519,7 @@ mod tests {
         receiver.recv().await.unwrap();
         assert!(
             matches!(receiver.recv().await, Err(TrackedReceiveError::Lagged {
-            count: 47, generations: Some(ref g)
+            count: Some(47), generations: Some(ref g)
         }) if g[0].creator.as_deref() == Some("alice"))
         );
         tracker.send(&sender, 4, connected("bob"));
@@ -483,9 +527,64 @@ mod tests {
         tracker.send(&sender, 4, item());
         assert!(
             matches!(receiver.recv().await, Err(TrackedReceiveError::Lagged {
-            count: 1, generations: Some(ref g)
+            count: Some(1), generations: Some(ref g)
         }) if g[0].creator.as_deref() == Some("bob"))
         );
+    }
+
+    #[tokio::test]
+    async fn delivered_gap_retains_generation_even_without_a_history_lock() {
+        let (sender, _) = broadcast::channel(2);
+        let tracker = LossTracker::default();
+        let mut receiver = tracker.subscribe(&sender);
+        tracker.send(&sender, 9, connected("alice"));
+        receiver.recv().await.unwrap();
+        tracker.send_gap(&sender, 9, 47);
+        let hold = tracker.history.lock().unwrap();
+        let result = std::future::Future::poll(
+            std::pin::pin!(receiver.recv()).as_mut(),
+            &mut std::task::Context::from_waker(std::task::Waker::noop()),
+        );
+        drop(hold);
+        assert!(
+            matches!(result, std::task::Poll::Ready(Err(TrackedReceiveError::Lagged {
+            count: Some(47), generations: Some(ref entries)
+        })) if entries[0].generation == 9 && entries[0].creator.is_none())
+        );
+    }
+
+    #[tokio::test]
+    async fn overwritten_gaps_count_events_and_advance_only_by_slots() {
+        let (sender, _) = broadcast::channel(2);
+        let tracker = LossTracker::default();
+        let mut receiver = tracker.subscribe(&sender);
+        tracker.send_gap(&sender, 3, 47);
+        tracker.send(&sender, 3, item());
+        tracker.send_gap(&sender, 3, 5);
+        assert!(
+            matches!(receiver.recv().await, Err(TrackedReceiveError::Lagged {
+            count: Some(47), generations: Some(ref g)
+        }) if g[0].generation == 3)
+        );
+        tracker.send(&sender, 4, item());
+        tracker.send(&sender, 4, item());
+        assert!(
+            matches!(receiver.recv().await, Err(TrackedReceiveError::Lagged {
+            count: Some(6), generations: Some(ref g)
+        }) if g[0].generation == 3)
+        );
+        assert_eq!(receiver.recv().await.unwrap().generation, 4);
+    }
+
+    #[test]
+    fn expired_or_overflowing_gap_counts_are_unknown() {
+        let mut history = History::default();
+        for _ in 0..=MAX_RUNS {
+            history.record(3, &Err(u64::MAX));
+        }
+        assert_eq!(history.lost_count(1, 1), None);
+        assert_eq!(history.lost_count(2, 3), None);
+        assert_eq!(history.lost_count(2, 2), Some(u64::MAX));
     }
 
     #[tokio::test]
@@ -503,7 +602,7 @@ mod tests {
         assert!(matches!(
             receiver.recv().await,
             Err(TrackedReceiveError::Lagged {
-                count: 1,
+                count: Some(1),
                 generations: None
             })
         ));
@@ -513,7 +612,7 @@ mod tests {
         tracker.send(&sender, 8, item());
         assert!(
             matches!(receiver.recv().await, Err(TrackedReceiveError::Lagged {
-            count: 1, generations: Some(ref g)
+            count: Some(1), generations: Some(ref g)
         }) if g[0].creator.as_deref() == Some("charlie"))
         );
     }

@@ -129,13 +129,17 @@ impl AppCore {
                         mark_scoped_broadcast_loss(&lag_core.events, generations);
                         lag_core.live_ingress.lagged.fetch_add(1, Ordering::Relaxed);
                         lag_core.record_event_gap();
-                        lag_core.aggregations.ingress_loss(count);
+                        if let Some(count) = count {
+                            lag_core.aggregations.ingress_loss(count);
+                        } else {
+                            lag_core.aggregations.unknown_ingress_gap();
+                        }
                         let context =
                             recover_rwlock_read(&lag_core.connection_context, "connection context");
                         lag_core
                             .live_totals
                             .mark_like_ingress_loss(context.as_ref());
-                        tracing::warn!(count, "native TikTok event receiver lagged; analytics and event stream incomplete")
+                        tracing::warn!(?count, "native TikTok event receiver lagged; analytics and event stream incomplete")
                     }
                     Err(tiktools_provider_host::TrackedReceiveError::Closed) => {
                         tracing::warn!("native TikTok event stream closed");
