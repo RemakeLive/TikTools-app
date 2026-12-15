@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b076354149b518004d3ab24b78267af1317e6c73f8f2f954a4465974f990a918"
-translationRevision: "65b7951db2677c07d5f7d255207a1064a0f79a6e471dc0b7aba9762410e7b5b9"
+sourceRevision: "9996e5233636f2aee31b4f901da6aa277aea85222c99857898004ddd756ffc7e"
+translationRevision: "1e2252d6270f1fefb4f570df8b5325d187e18bcf127950372de5be23ecd846b2"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Choisir la plus petite frontière de plugin répondant à votre intégration. Ti
 3. Déclarez les [permissions et l’interface](permissions-ui.md) pour que l’hôte puisse examiner les effets et afficher la configuration.
 4. Consultez l’[empaquetage et le registre](packaging-registry.md) pour l’intégrité, la confiance de l’éditeur et la politique de mise à jour.
 
-L’autorité Rust de bas niveau est [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api) : validation du manifeste, protocole et contrats d’interface. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) fournit l’interface de création Rust ; `packages/plugin-sdk` contient les utilitaires TypeScript et le [schéma pour l’éditeur](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). Le chargement à l’exécution appartient à `crates/tiktools-plugin-loader`, pas à l’interface.
+L’autorité Rust de bas niveau est [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api) : validation du manifeste, protocole et contrats d’interface. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) fournit l’interface de création Rust ; `@tiktools/plugin-sdk` contient les utilitaires TypeScript et le [schéma pour l’éditeur](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/a659dc0d1e70cba6a7cb26edf0c5b89b111cb580/packages/plugin-sdk/plugin.schema.json). Le chargement à l’exécution appartient à `crates/tiktools-plugin-loader`, pas à l’interface.
 
 ## Comprendre les contributions {#understand-contributions}
 

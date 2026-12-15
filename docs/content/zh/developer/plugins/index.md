@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b076354149b518004d3ab24b78267af1317e6c73f8f2f954a4465974f990a918"
-translationRevision: "958e22f4b2bed96c6321d479ff0a522a49dfd8e7d4c55ca3806bb18b6f3fec0c"
+sourceRevision: "9996e5233636f2aee31b4f901da6aa277aea85222c99857898004ddd756ffc7e"
+translationRevision: "63df7abf877b868314aeb6341a005b035ef56745f6293fda3ccebe08e68b0e9e"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ order: 240
 3. 声明[权限与 UI](permissions-ui.md)，让宿主可以审查效果并渲染配置。
 4. 通过[打包与注册表](packaging-registry.md)处理完整性、发布者信任及更新策略。
 
-底层 Rust 权威实现是 [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api)，负责清单验证、协议和 UI 契约。[`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) 提供 Rust 作者接口；`packages/plugin-sdk` 包含 TypeScript 辅助函数及[编辑器 schema](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json)。运行时加载属于 `crates/tiktools-plugin-loader`，不属于前端。
+底层 Rust 权威实现是 [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api)，负责清单验证、协议和 UI 契约。[`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) 提供 Rust 作者接口；`@tiktools/plugin-sdk` 包含 TypeScript 辅助函数及[编辑器 schema](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/a659dc0d1e70cba6a7cb26edf0c5b89b111cb580/packages/plugin-sdk/plugin.schema.json)。运行时加载属于 `crates/tiktools-plugin-loader`，不属于前端。
 
 ## 理解插件贡献类型 {#understand-contributions}
 

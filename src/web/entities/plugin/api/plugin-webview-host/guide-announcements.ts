@@ -30,7 +30,8 @@ export function watchPluginGuides(listener: () => void): () => void {
 }
 
 export function announceGuides(pluginId: string, guides: PluginGuideAnnouncement[]): void {
-  announcedGuides.set(pluginId, guides);
+  if (guides.length > 0) announcedGuides.set(pluginId, guides);
+  else announcedGuides.delete(pluginId);
   for (const listener of [...guideListeners]) listener();
 }
 
@@ -51,9 +52,7 @@ export function requestPluginTour(pluginId: string, tourId: string): void {
 export function flushTourStart(pluginId: string): void {
   const tourId = pendingTourStarts.get(pluginId);
   const host = liveGuideHosts.get(pluginId);
-  if (!tourId || !host) return;
-  pendingTourStarts.delete(pluginId);
-  host.pushEvent('host.tour-start', tourId);
+  if (tourId && host?.pushEvent('host.tour-start', tourId)) pendingTourStarts.delete(pluginId);
 }
 
 export function registerLiveGuideHost(pluginId: string, host: PluginWebviewHost): void {
@@ -62,4 +61,11 @@ export function registerLiveGuideHost(pluginId: string, host: PluginWebviewHost)
 
 export function unregisterLiveGuideHost(pluginId: string, host: PluginWebviewHost): void {
   if (liveGuideHosts.get(pluginId) === host) liveGuideHosts.delete(pluginId);
+}
+
+export function withdrawLiveGuideHost(pluginId: string, host: PluginWebviewHost): void {
+  const live = liveGuideHosts.get(pluginId);
+  if (live && live !== host) return;
+  liveGuideHosts.delete(pluginId);
+  if (announcedGuides.has(pluginId)) announceGuides(pluginId, []);
 }

@@ -5,7 +5,7 @@ import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('all CI consumers invalidate browser assets on a workspace-only change', (t) => {
+test('all CI consumers invalidate browser assets when the pinned SDK changes', (t) => {
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   const job = name => ci.split(`\n  ${name}:\n`)[1]?.split(/\n  [\w-]+:\n/u)[0] ?? '';
   assert.ok(job('frontend').includes('uses: ./.github/actions/web-assets'));
@@ -20,8 +20,10 @@ test('all CI consumers invalidate browser assets on a workspace-only change', (t
   const patterns = Array.from(inputs.matchAll(/'([^']+)'/g), match => match[1]);
   const root = mkdtempSync(join(tmpdir(), 'web-assets-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const tour = join(root, 'packages/plugin-ui/src/tour');
-  mkdirSync(tour, { recursive: true });
+  const sdk = join(root, 'vendor', 'tiktools-plugin-sdk');
+  mkdirSync(sdk, { recursive: true });
+  const inputsUnderTest = [join(root, 'bun.lock'), join(sdk, 'tiktools-plugin-ui-test.tgz')];
+  for (const file of inputsUnderTest) writeFileSync(file, 'original');
   const fingerprint = () => {
     const hash = createHash('sha256');
     for (const path of globSync(patterns, { cwd: root, withFileTypes: true })) {
@@ -29,10 +31,11 @@ test('all CI consumers invalidate browser assets on a workspace-only change', (t
     }
     return hash.digest('hex');
   };
-  writeFileSync(join(tour, 'start.ts'), 'original');
   const initial = fingerprint();
-  writeFileSync(join(tour, 'start.ts'), 'changed');
-  assert.notEqual(fingerprint(), initial);
-  writeFileSync(join(tour, 'start.ts'), 'original');
-  assert.equal(fingerprint(), initial);
+  for (const file of inputsUnderTest) {
+    writeFileSync(file, 'changed');
+    assert.notEqual(fingerprint(), initial, file);
+    writeFileSync(file, 'original');
+    assert.equal(fingerprint(), initial, file);
+  }
 });

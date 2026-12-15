@@ -177,3 +177,6 @@ fn native_main_rpc_reload() {
     assert!(driver.failure.is_none());
     assert_eq!(driver.app.emitter.ipc_slots.available_permits(), 128);
 }
+
+#[cfg(all(debug_assertions, any(target_os = "linux", target_os = "windows")))]
+mod native_dev_origin;

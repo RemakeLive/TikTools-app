@@ -21,11 +21,11 @@ use tiktools_core::plugin_ui_resources::{
 };
 use tiktools_core::AppCore;
 use wry::http::{
-    header::{ACCESS_CONTROL_ALLOW_ORIGIN, CONTENT_TYPE},
+    header::{ACCESS_CONTROL_ALLOW_ORIGIN, CACHE_CONTROL, CONTENT_TYPE},
     Request, Response, StatusCode,
 };
 
-use crate::webview::{content_type, requested_path};
+use crate::webview::{content_type, requested_path, FrontendSource};
 
 pub const PLUGIN_ASSET_SCHEME: &str = "tiktools-plugin";
 pub const PLUGIN_ASSET_HOST: &str = "app";
@@ -40,6 +40,8 @@ pub const WINDOWS_PLUGIN_HOST: &str = "tiktools-plugin.app";
 /// components). Colliding plugin files are unreachable, which is
 /// intentional — the prefix is part of the host contract.
 pub const HOST_RESOURCE_PREFIX: &str = "__tiktools";
+/// Host-generated module for an inline frame's exact debug parent origin.
+const NATIVE_DEV_ORIGIN_MODULE: &str = "native-dev-origin.js";
 
 /// Entry URL for a plugin page. Fragments never reach the asset server,
 /// so the page id travels in the hash for the plugin router.
@@ -121,6 +123,7 @@ impl PluginAssetServer {
             &path,
             self.style_cache.as_path(),
             &raw_path,
+            None,
         ) {
             return response;
         }
@@ -136,11 +139,15 @@ impl PluginAssetServer {
 #[derive(Clone)]
 pub struct SharedPluginAssetServer {
     core: Arc<AppCore>,
+    native_dev_origin: Option<String>,
 }
 
 impl SharedPluginAssetServer {
-    pub fn new(core: Arc<AppCore>) -> Self {
-        Self { core }
+    pub fn new(core: Arc<AppCore>, frontend: &FrontendSource) -> Self {
+        Self {
+            core,
+            native_dev_origin: frontend.native_dev_origin(),
+        }
     }
 
     pub fn respond(&self, request: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
@@ -181,7 +188,13 @@ impl SharedPluginAssetServer {
                 return plugin_error_response(owner, &raw_path, StatusCode::BAD_REQUEST, message);
             }
         };
-        if let Some(response) = serve_host_resource(owner, &path, &assets.style_cache, &raw_path) {
+        if let Some(response) = serve_host_resource(
+            owner,
+            &path,
+            &assets.style_cache,
+            &raw_path,
+            self.native_dev_origin.as_deref(),
+        ) {
             return response;
         }
         serve_asset_file(owner, &assets.asset_root, &path, &raw_path)
@@ -249,12 +262,38 @@ fn serve_host_resource(
     path: &std::path::Path,
     style_cache: &std::path::Path,
     raw_path: &str,
+    native_dev_origin: Option<&str>,
 ) -> Option<Response<Cow<'static, [u8]>>> {
     let mut components = path.components();
     if components.next() != Some(std::path::Component::Normal(HOST_RESOURCE_PREFIX.as_ref())) {
         return None;
     }
     let relative: std::path::PathBuf = components.collect();
+    if relative.as_os_str() == NATIVE_DEV_ORIGIN_MODULE {
+        // Never read this reserved module from the plugin package or artifact
+        // cache. Only the main WebView's chosen debug FrontendSource can set
+        // it; a query, Origin header or caller-chosen plugin path cannot.
+        let canonical = format!("/{plugin_id}/{HOST_RESOURCE_PREFIX}/{NATIVE_DEV_ORIGIN_MODULE}");
+        if raw_path != canonical {
+            return Some(plugin_error_response(
+                plugin_id,
+                raw_path,
+                StatusCode::NOT_FOUND,
+                "plugin host resource not found".to_owned(),
+            ));
+        }
+        let origin = serde_json::to_string(&native_dev_origin)
+            .expect("optional origin string should serialize");
+        return Some(
+            plugin_response_builder(StatusCode::OK)
+                .header(CONTENT_TYPE, "text/javascript; charset=utf-8")
+                .header(CACHE_CONTROL, "no-store")
+                .body(Cow::Owned(
+                    format!("export default {origin};\n").into_bytes(),
+                ))
+                .expect("origin module response builder should accept static headers"),
+        );
+    }
     if relative.as_os_str() == "vue.js" {
         return Some(
             plugin_response_builder(StatusCode::OK)
@@ -716,7 +755,7 @@ mod tests {
                 .unwrap()
                 .as_nanos()
         ));
-        let server = SharedPluginAssetServer::new(webview_core(&root));
+        let server = SharedPluginAssetServer::new(webview_core(&root), &packaged_frontend(&root));
         // Success still carries CORS + CSP + content type.
         let response = get(&server, "/webui/index.html");
         assert_eq!(response.status(), StatusCode::OK);
@@ -877,8 +916,85 @@ mod tests {
         let _ = fs::remove_dir_all(root);
     }
 
+    fn packaged_frontend(root: &std::path::Path) -> FrontendSource {
+        FrontendSource::EmbeddedAssets {
+            root: Arc::new(root.to_path_buf()),
+        }
+    }
+
     fn get(server: &SharedPluginAssetServer, uri: &str) -> wry::http::Response<Cow<'static, [u8]>> {
         server.respond(Request::builder().uri(uri).body(Vec::new()).unwrap())
+    }
+
+    fn assert_origin_module(response: Response<Cow<'static, [u8]>>, expected: &[u8]) {
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.body().as_ref(), expected);
+        assert_eq!(cors_header(&response), Some("*"));
+        assert_eq!(csp_header(&response), Some(PLUGIN_CONTENT_SECURITY_POLICY));
+        assert_eq!(response.headers()[CACHE_CONTROL], "no-store");
+        assert_eq!(
+            response.headers()[CONTENT_TYPE],
+            "text/javascript; charset=utf-8"
+        );
+    }
+
+    #[test]
+    fn native_dev_origin_uses_the_chosen_frontend_not_the_asset_request() {
+        let root = asset_root("native-dev-origin");
+        let core = webview_core(&root);
+        let frontend = FrontendSource::DevelopmentServer(
+            "http://127.0.0.1:31248/shell?tab=plugins#view"
+                .parse()
+                .unwrap(),
+        );
+        let server = SharedPluginAssetServer::new(core, &frontend);
+        let response = server.respond(
+            Request::builder()
+                .uri("/webui/__tiktools/native-dev-origin.js?origin=http://127.0.0.1:3000")
+                .header("origin", "null")
+                .header("referer", "http://127.0.0.1:3000/shell")
+                .body(Vec::new())
+                .unwrap(),
+        );
+        let expected: &[u8] = if cfg!(debug_assertions) {
+            b"export default \"http://127.0.0.1:31248\";\n"
+        } else {
+            b"export default null;\n"
+        };
+        assert_origin_module(response, expected);
+        assert_eq!(
+            get(&server, "/unregistered/__tiktools/native-dev-origin.js").status(),
+            StatusCode::NOT_FOUND
+        );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn packaged_and_popout_origin_modules_cannot_be_shadowed() {
+        let root = asset_root("native-origin-no-shadow");
+        let core = webview_core(&root);
+        let ui = root.join("webui/ui/dist");
+        let cache = root.join("webui/.devcache");
+        fs::create_dir_all(ui.join(HOST_RESOURCE_PREFIX)).unwrap();
+        fs::create_dir_all(&cache).unwrap();
+        // Both destinations are plugin-controlled. The same reserved URL
+        // never reads either file, even when the native origin is unset.
+        for path in [
+            ui.join(HOST_RESOURCE_PREFIX).join(NATIVE_DEV_ORIGIN_MODULE),
+            cache.join(NATIVE_DEV_ORIGIN_MODULE),
+        ] {
+            fs::write(path, "not a native origin descriptor").unwrap();
+        }
+        let packaged = SharedPluginAssetServer::new(core, &packaged_frontend(&root));
+        let popout = PluginAssetServer::new("webui".into(), Arc::new(ui), Arc::new(cache));
+        let uri = "/webui/__tiktools/native-dev-origin.js";
+        assert_origin_module(get(&packaged, uri), b"export default null;\n");
+        assert_origin_module(get_one(&popout, uri), b"export default null;\n");
+        assert_eq!(
+            get(&packaged, "/webui/__tiktools/./native-dev-origin.js").status(),
+            StatusCode::NOT_FOUND
+        );
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]
@@ -891,7 +1007,7 @@ mod tests {
                 .unwrap()
                 .as_nanos()
         ));
-        let server = SharedPluginAssetServer::new(webview_core(&root));
+        let server = SharedPluginAssetServer::new(webview_core(&root), &packaged_frontend(&root));
         // Installed webview plugin serves with the strict CSP.
         let response = get(&server, "/webui/index.html");
         assert_eq!(response.status(), StatusCode::OK);

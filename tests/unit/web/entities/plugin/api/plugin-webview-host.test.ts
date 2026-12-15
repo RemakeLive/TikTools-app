@@ -5,7 +5,10 @@ import {
   BROKER_API_VERSION,
   PluginWebviewHost,
   controlBackend,
+  pluginGuides,
   pluginUiUrl,
+  requestPluginTour,
+  watchPluginGuides,
   type BrokerBackend,
   type BrokerEvent,
   type BrokerOkResponse,
@@ -278,7 +281,6 @@ test('guide announcements validate entries and flush pending tour starts', async
   );
   expect(reply(posted[1]).ok).toBe(false);
   // Act: a valid announcement flushes the tour start requested beforehand.
-  const { requestPluginTour } = await import('../../../../../../src/web/entities/plugin/api/plugin-webview-host.ts');
   requestPluginTour('owner.plugin', 'first-voice');
   await host.handleFrameMessage(
     {
@@ -295,6 +297,81 @@ test('guide announcements validate entries and flush pending tour starts', async
   const start = posted.find((entry) => entry !== undefined && 'event' in entry && entry.event === 'host.tour-start');
   expect(start).toEqual({ apiVersion: 1, event: 'host.tour-start', data: 'first-voice' });
   host.dispose();
+});
+
+test('guide catalog withdrawal preserves a tour request for the next subscribed frame', async () => {
+  const pluginId = 'catalog-withdrawal-test';
+  const first = harness(pluginId);
+  const replacement = harness(pluginId);
+  const guides = [{ id: 'first-voice', title: 'First voice', description: 'Say something' }];
+  try {
+    await first.send('s', RPC.eventsSubscribe, { topics: ['host.tour-start'] });
+    await first.send('a', 'guides.announce', { guides });
+    expect(pluginGuides(pluginId)).toHaveLength(1);
+
+    await replacement.send('not-owner', 'guides.announce', { guides: [] });
+    expect(pluginGuides(pluginId)).toHaveLength(1);
+    await first.send('invalid', 'guides.announce', { guides: [null] });
+    expect(reply(first.posted.at(-1)).ok).toBe(false);
+    expect(pluginGuides(pluginId)).toHaveLength(1);
+
+    await first.send('u', 'events.unsubscribe', { topics: ['host.tour-start'] });
+    requestPluginTour(pluginId, 'first-voice');
+    await first.send('w', 'guides.announce', { guides: [] });
+    expect(ok(first.posted.at(-1)).result).toBe(true);
+    expect(pluginGuides(pluginId)).toEqual([]);
+    first.host.dispose();
+
+    await replacement.send('s', RPC.eventsSubscribe, { topics: ['host.tour-start'] });
+    await replacement.send('a', 'guides.announce', { guides });
+    expect(replacement.posted).toContainEqual({ apiVersion: 1, event: 'host.tour-start', data: 'first-voice' });
+    await replacement.send('w', 'guides.announce', { guides: [] });
+  } finally {
+    first.host.dispose();
+    replacement.host.dispose();
+  }
+});
+
+test('replacement frame can withdraw the cached catalog if its previous owner is gone', async () => {
+  const pluginId = 'retired-catalog-test';
+  const original = harness(pluginId);
+  const replacement = harness(pluginId);
+  const notify = vi.fn();
+  const unwatch = watchPluginGuides(notify);
+  try {
+    await original.send('a', 'guides.announce', { guides: [{ id: 'demo', title: 'Demo', description: '' }] });
+    original.host.dispose();
+    expect(pluginGuides(pluginId)).toHaveLength(1);
+
+    await replacement.send('w', 'guides.announce', { guides: [] });
+    expect(ok(replacement.posted.at(-1)).result).toBe(true);
+    expect(pluginGuides(pluginId)).toEqual([]);
+    expect(notify).toHaveBeenCalledTimes(2);
+
+    await replacement.send('w-again', 'guides.announce', { guides: [] });
+    expect(notify).toHaveBeenCalledTimes(2);
+  } finally {
+    unwatch();
+    original.host.dispose();
+    replacement.host.dispose();
+  }
+});
+
+test('tour readiness, catalog updates, and topic cleanup stay local to the frame', async () => {
+  const { host, posted, send } = harness('catalog-cleanup-test');
+  try {
+    const readiness = send('s', RPC.eventsSubscribe, { topics: ['host.tour-start'] });
+    expect(host.diagnostics()).toEqual({ pending: 0, timers: 0, subscriptions: 1 });
+    expect(ok(posted.at(-1)).id).toBe('s');
+    const remove = send('u', 'events.unsubscribe', { topics: ['host.tour-start'] });
+    const update = send('a', 'guides.announce', { guides: [{ id: 'guide', title: 'Guide', description: '' }] });
+    expect(host.diagnostics()).toEqual({ pending: 0, timers: 0, subscriptions: 0 });
+    expect(ok(posted.at(-1)).id).toBe('a');
+    await Promise.all([readiness, remove, update]);
+    await send('w', 'guides.announce', { guides: [] });
+  } finally {
+    host.dispose();
+  }
 });
 
 test('frame URLs stay on the plugin scheme with a test override', () => {
