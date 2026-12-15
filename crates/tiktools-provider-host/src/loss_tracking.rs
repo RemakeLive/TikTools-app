@@ -37,7 +37,7 @@ struct History {
 }
 
 impl History {
-    fn record(&mut self, generation: u64, event: &ClientEvent) {
+    fn record(&mut self, generation: u64, event: Option<&ClientEvent>) {
         let Some(sequence) = self.last.checked_add(1) else {
             self.exhausted = true;
             return;
@@ -59,7 +59,7 @@ impl History {
                 self.runs.pop_front();
             }
         }
-        if let ClientEvent::Connected(info) = event {
+        if let Some(ClientEvent::Connected(info)) = event {
             if self
                 .expired_through
                 .is_some_and(|watermark| generation <= watermark)
@@ -153,10 +153,21 @@ pub enum TrackedReceiveError {
 #[cfg(test)]
 type PauseBarriers = Option<(Arc<std::sync::Barrier>, Arc<std::sync::Barrier>)>;
 
+/// A provider gap travels in order with observations. It consumes one
+/// channel slot and must not change the next local broadcast sequence.
+#[derive(Clone)]
+pub(crate) struct TrackedItem {
+    generation: u64,
+    event: Result<ClientEvent, u64>,
+}
+
 #[derive(Clone, Default)]
 pub(crate) struct LossTracker {
     history: Arc<Mutex<History>>,
     uncertainty: Arc<AtomicU64>,
+    // One past the newest generation whose identity may have changed
+    // outside History::record. Zero means no identity was skipped.
+    unsafe_before: Arc<AtomicU64>,
     untracked_inflight: Arc<AtomicUsize>,
     exhausted: Arc<AtomicBool>,
     #[cfg(test)]
@@ -169,14 +180,32 @@ impl LossTracker {
     /// existing subscribers, because the ordering can no longer be proven.
     pub(crate) fn send(
         &self,
-        sender: &broadcast::Sender<StampedClientEvent>,
+        sender: &broadcast::Sender<TrackedItem>,
         generation: u64,
         event: ClientEvent,
     ) {
+        self.publish(sender, generation, Ok(event));
+    }
+
+    pub(crate) fn send_gap(
+        &self,
+        sender: &broadcast::Sender<TrackedItem>,
+        generation: u64,
+        count: u64,
+    ) {
+        self.publish(sender, generation, Err(count));
+    }
+
+    fn publish(
+        &self,
+        sender: &broadcast::Sender<TrackedItem>,
+        generation: u64,
+        event: Result<ClientEvent, u64>,
+    ) {
         match self.history.try_lock() {
             Ok(mut history) => {
-                history.record(generation, &event);
-                let _ = sender.send(StampedClientEvent { generation, event });
+                history.record(generation, event.as_ref().ok());
+                let _ = sender.send(TrackedItem { generation, event });
             }
             Err(_) => {
                 // This counter spans the actual send. A new subscription must
@@ -190,6 +219,13 @@ impl LossTracker {
                     }
                 }
                 let _inflight = Inflight(&self.untracked_inflight);
+                if matches!(event, Ok(ClientEvent::Connected(_))) {
+                    if let Some(next) = generation.checked_add(1) {
+                        self.unsafe_before.fetch_max(next, Ordering::SeqCst);
+                    } else {
+                        self.exhausted.store(true, Ordering::SeqCst);
+                    }
+                }
                 if self
                     .uncertainty
                     .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_add(1))
@@ -202,15 +238,12 @@ impl LossTracker {
                     entered.wait();
                     release.wait();
                 }
-                let _ = sender.send(StampedClientEvent { generation, event });
+                let _ = sender.send(TrackedItem { generation, event });
             }
         }
     }
 
-    pub(crate) fn subscribe(
-        &self,
-        sender: &broadcast::Sender<StampedClientEvent>,
-    ) -> TrackedReceiver {
+    pub(crate) fn subscribe(&self, sender: &broadcast::Sender<TrackedItem>) -> TrackedReceiver {
         let history = recover_mutex(&self.history, "provider loss history");
         // Snapshot before subscribing: a producer that fails try_lock during
         // either step changes this epoch before it emits its untracked event.
@@ -234,7 +267,7 @@ impl LossTracker {
 
 /// Receiver of the existing broadcast, with optional loss attribution.
 pub struct TrackedReceiver {
-    receiver: broadcast::Receiver<StampedClientEvent>,
+    receiver: broadcast::Receiver<TrackedItem>,
     tracker: LossTracker,
     uncertainty: u64,
     reliable_start: bool,
@@ -242,31 +275,50 @@ pub struct TrackedReceiver {
 }
 
 impl TrackedReceiver {
+    fn attribution(&self, start: u64, end: u64) -> Option<Vec<LostGeneration>> {
+        if !self.reliable_start
+            || self.tracker.exhausted.load(Ordering::SeqCst)
+            || self.tracker.uncertainty.load(Ordering::SeqCst) != self.uncertainty
+        {
+            return None;
+        }
+        let history = self.tracker.history.try_lock().ok()?;
+        let result = history.generations(start, end.checked_sub(1)?)?;
+        let cutoff = self.tracker.unsafe_before.load(Ordering::SeqCst);
+        if result.iter().any(|entry| entry.generation < cutoff) {
+            return None;
+        }
+        if self.tracker.uncertainty.load(Ordering::SeqCst) != self.uncertainty {
+            return None;
+        }
+        Some(result)
+    }
+
     pub async fn recv(&mut self) -> Result<StampedClientEvent, TrackedReceiveError> {
         match self.receiver.recv().await {
-            Ok(event) => {
-                self.next = self.next.and_then(|n| n.checked_add(1));
-                Ok(event)
+            Ok(item) => {
+                let first = self.next;
+                self.next = first.and_then(|n| n.checked_add(1));
+                match item.event {
+                    Ok(event) => Ok(StampedClientEvent {
+                        generation: item.generation,
+                        event,
+                    }),
+                    Err(count) => Err(TrackedReceiveError::Lagged {
+                        count,
+                        generations: first
+                            .zip(self.next)
+                            .and_then(|(start, end)| self.attribution(start, end)),
+                    }),
+                }
             }
             Err(broadcast::error::RecvError::Closed) => Err(TrackedReceiveError::Closed),
             Err(broadcast::error::RecvError::Lagged(count)) => {
                 let first = self.next;
-                let end = first.and_then(|start| start.checked_add(count));
-                self.next = end;
-                let generations = first.zip(end).and_then(|(start, end)| {
-                    if !self.reliable_start
-                        || self.tracker.exhausted.load(Ordering::SeqCst)
-                        || self.tracker.uncertainty.load(Ordering::SeqCst) != self.uncertainty
-                    {
-                        return None;
-                    }
-                    let history = self.tracker.history.try_lock().ok()?;
-                    let result = history.generations(start, end.checked_sub(1)?);
-                    if self.tracker.uncertainty.load(Ordering::SeqCst) != self.uncertainty {
-                        return None;
-                    }
-                    result
-                });
+                self.next = first.and_then(|start| start.checked_add(count));
+                let generations = first
+                    .zip(self.next)
+                    .and_then(|(start, end)| self.attribution(start, end));
                 Err(TrackedReceiveError::Lagged { count, generations })
             }
         }
@@ -411,6 +463,59 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    #[tokio::test]
+    async fn provider_gap_preserves_count_and_next_local_sequence() {
+        let (sender, _) = broadcast::channel(2);
+        let tracker = LossTracker::default();
+        let mut receiver = tracker.subscribe(&sender);
+        tracker.send(&sender, 3, connected("alice"));
+        tracker.send_gap(&sender, 3, 47);
+        receiver.recv().await.unwrap();
+        assert!(
+            matches!(receiver.recv().await, Err(TrackedReceiveError::Lagged {
+            count: 47, generations: Some(ref g)
+        }) if g[0].creator.as_deref() == Some("alice"))
+        );
+        tracker.send(&sender, 4, connected("bob"));
+        tracker.send(&sender, 4, item());
+        tracker.send(&sender, 4, item());
+        assert!(
+            matches!(receiver.recv().await, Err(TrackedReceiveError::Lagged {
+            count: 1, generations: Some(ref g)
+        }) if g[0].creator.as_deref() == Some("bob"))
+        );
+    }
+
+    #[tokio::test]
+    async fn untracked_connection_invalidates_identity_for_later_subscribers() {
+        let (sender, _) = broadcast::channel(2);
+        let tracker = LossTracker::default();
+        tracker.send(&sender, 7, connected("alice"));
+        let hold = tracker.history.lock().unwrap();
+        tracker.send(&sender, 7, connected("bob"));
+        drop(hold);
+        let mut receiver = tracker.subscribe(&sender);
+        for _ in 0..3 {
+            tracker.send(&sender, 7, item());
+        }
+        assert!(matches!(
+            receiver.recv().await,
+            Err(TrackedReceiveError::Lagged {
+                count: 1,
+                generations: None
+            })
+        ));
+        let mut receiver = tracker.subscribe(&sender);
+        tracker.send(&sender, 8, connected("charlie"));
+        tracker.send(&sender, 8, item());
+        tracker.send(&sender, 8, item());
+        assert!(
+            matches!(receiver.recv().await, Err(TrackedReceiveError::Lagged {
+            count: 1, generations: Some(ref g)
+        }) if g[0].creator.as_deref() == Some("charlie"))
+        );
     }
 
     #[tokio::test]

@@ -155,6 +155,28 @@ fn cloud_login_deadlines_leave_time_for_callback_and_server_response() {
     }
 }
 
+#[test]
+fn live_startup_deadlines_cover_provider_retries_and_leave_time_to_return() {
+    for method in ["live.connect", "live.pick"] {
+        let server = request_timeout_for(method);
+        let client = client_timeout_for(method);
+        assert_eq!(
+            server - tiktools_core::LIVE_CONNECT_STARTUP_DEADLINE,
+            Duration::from_secs(15)
+        );
+        assert_eq!(client - server, Duration::from_secs(15));
+    }
+    for method in [
+        "live.status",
+        "live.connect.extra",
+        "live.provider.connect",
+        "live.channels",
+    ] {
+        assert_eq!(request_timeout_for(method), REQUEST_TIMEOUT);
+        assert_eq!(client_timeout_for(method), REQUEST_TIMEOUT);
+    }
+}
+
 #[tokio::test]
 async fn remote_storage_failures_omit_owner_diagnostics_but_local_failures_keep_them() {
     let (core, root) = test_core("tt-private-error");

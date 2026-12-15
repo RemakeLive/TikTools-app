@@ -9,6 +9,7 @@
 #[cfg(feature = "live-benchmark")]
 pub mod benchmark;
 pub use tiktools_contracts as contracts;
+pub use tiktools_provider_host::frame::CONNECT_STARTUP_DEADLINE as LIVE_CONNECT_STARTUP_DEADLINE;
 pub mod control;
 pub mod db;
 pub mod events;

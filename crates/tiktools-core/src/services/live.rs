@@ -39,8 +39,18 @@ impl LiveService {
 
     #[cfg(feature = "provider-runtime")]
     pub(crate) fn for_profile(paths: &crate::paths::AppPaths) -> Self {
+        Self::with_native_config(Self::profile_config(&paths.data, |key| {
+            std::env::var_os(key)
+        }))
+    }
+
+    #[cfg(feature = "provider-runtime")]
+    fn profile_config(
+        data: &std::path::Path,
+        read: impl Fn(&str) -> Option<std::ffi::OsString>,
+    ) -> ProviderConfig {
         let mut config = ProviderConfig {
-            state_root: paths.data.join("providers"),
+            state_root: data.join("providers"),
             bundled_root: crate::paths::bundled_provider_root(),
             provider_id: crate::live_platforms::TIKTOK_PROVIDER_ID.into(),
             ..Default::default()
@@ -49,16 +59,17 @@ impl LiveService {
         for key in [
             "TIKTOOLS_TIKTOK_SIGNING_BUNDLE",
             "TIKTOOLS_TIKTOK_BUNDLE_URL",
+            "TIKTOOLS_TIKTOK_BUNDLE_SHA256",
         ] {
-            if let Some(value) = std::env::var_os(key) {
+            if let Some(value) = read(key) {
                 config.environment.insert(key, value);
             }
         }
         config.environment.insert(
             "TIKTOOLS_TIKTOK_BUNDLE_CACHE",
-            paths.data.join("webmssdk.js").into_os_string(),
+            data.join("webmssdk.js").into_os_string(),
         );
-        Self::with_native_config(config)
+        config
     }
 
     #[cfg(feature = "provider-runtime")]
@@ -173,3 +184,21 @@ impl LiveService {
 #[cfg(not(feature = "provider-runtime"))]
 #[derive(Default)]
 pub struct NativeConfig;
+
+#[cfg(all(test, feature = "provider-runtime"))]
+#[test]
+fn creator_profile_forwards_url_and_pin_together() {
+    let config = LiveService::profile_config(std::path::Path::new("fixture"), |key| match key {
+        "TIKTOOLS_TIKTOK_BUNDLE_URL" => Some("https://example.invalid/custom.js".into()),
+        "TIKTOOLS_TIKTOK_BUNDLE_SHA256" => Some("a".repeat(64).into()),
+        _ => None,
+    });
+    assert_eq!(
+        config.environment["TIKTOOLS_TIKTOK_BUNDLE_URL"],
+        "https://example.invalid/custom.js"
+    );
+    assert_eq!(
+        config.environment["TIKTOOLS_TIKTOK_BUNDLE_SHA256"],
+        std::ffi::OsString::from("a".repeat(64))
+    );
+}

@@ -84,7 +84,10 @@ pub(in super::super) async fn load_signing_bundle(
     Ok(source)
 }
 
-fn expected_bundle_hash(config: &NativeTikTokConfig, pin_official: bool) -> Option<String> {
+pub(super) fn expected_bundle_hash(
+    config: &NativeTikTokConfig,
+    pin_official: bool,
+) -> Option<String> {
     if let Ok(hash) = std::env::var("TIKTOOLS_TIKTOK_BUNDLE_SHA256") {
         let hash = hash.trim();
         if !hash.is_empty() {

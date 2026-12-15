@@ -60,8 +60,7 @@ pub struct ProviderProcess {
 }
 impl ProviderProcess {
     pub async fn start(config: &ProviderConfig, request: Request) -> Result<Self, ProviderError> {
-        let provider = config.resolve().await?;
-        Self::start_resolved(config, request, provider).await
+        Self::launch(config, request, None).await
     }
 
     /// Start the exact provider selected by the caller after validating its manifest.
@@ -70,12 +69,74 @@ impl ProviderProcess {
         request: Request,
         provider: ResolvedProvider,
     ) -> Result<Self, ProviderError> {
-        let capability = match &request {
+        Self::launch(config, request, Some(provider)).await
+    }
+
+    async fn launch(
+        config: &ProviderConfig,
+        request: Request,
+        selected: Option<ResolvedProvider>,
+    ) -> Result<Self, ProviderError> {
+        // Pin the selection until spawn. A caller that already inspected a
+        // manifest must never end up talking to a different provider.
+        let registry = config.registry()?;
+        let settings = config.clone();
+        let cancelled = tokio_util::sync::CancellationToken::new();
+        let _guard = cancelled.clone().drop_guard();
+        let (mut child, request) = tokio::task::spawn_blocking(move || {
+            registry.with_resolved(&settings.provider_id, |provider| {
+                if cancelled.is_cancelled()
+                    || selected.is_some_and(|previous| {
+                        previous.source != provider.source
+                            || previous.manifest != provider.manifest
+                            || previous.executable != provider.executable
+                    })
+                {
+                    return Err(ProviderError::Task("provider selection superseded".into()));
+                }
+                let child = Self::spawn(&settings, &request, provider)?;
+                Ok((child, request))
+            })
+        })
+        .await
+        .map_err(|_| ProviderError::Task("provider launch failed".into()))?
+        .map_err(|e| ProviderError::Task(e.to_string()))??;
+        let mut output = child.stdout.take().expect("piped stdout");
+        let mut input = child.stdin.take().expect("piped stdin");
+        tokio::time::timeout(Duration::from_secs(5), async {
+            match frame::read::<Frame>(&mut output).await.map_err(ipc_error)? {
+                Frame::Hello {
+                    id,
+                    protocol: frame::PROTOCOL,
+                } if id == config.provider_id => (),
+                _ => {
+                    return Err(ProviderError::Task(
+                        "LIVE provider protocol mismatch".into(),
+                    ))
+                }
+            }
+            frame::write(&mut input, &request).await.map_err(ipc_error)
+        })
+        .await
+        .map_err(|_| ProviderError::RetryableTransport("provider handshake timed out".into()))??;
+        Ok(Self {
+            child,
+            input: Some(input),
+            output,
+        })
+    }
+
+    fn spawn(
+        config: &ProviderConfig,
+        request: &Request,
+        provider: ResolvedProvider,
+    ) -> Result<Child, ProviderError> {
+        let capability = match request {
             Request::Subscribe { .. } => "live.ingest",
             Request::Connect { .. } | Request::Pick { .. } => "live.connect",
             Request::Lookup { .. } | Request::Browse { .. } => "live.discovery",
         };
-        let auth = match &request {
+        let auth = match request {
             Request::Connect { request } => Some(request.session_cookie.as_str()),
             Request::Pick { session_cookie } | Request::Browse { session_cookie, .. } => {
                 Some(session_cookie.as_str())
@@ -136,32 +197,9 @@ impl ProviderProcess {
         command.envs(&config.environment);
         #[cfg(windows)]
         command.creation_flags(0x08000000);
-        let mut child = command
+        command
             .spawn()
-            .map_err(|_| ProviderError::Task("could not launch LIVE provider".into()))?;
-        let mut output = child.stdout.take().expect("piped stdout");
-        let mut input = child.stdin.take().expect("piped stdin");
-        tokio::time::timeout(Duration::from_secs(5), async {
-            match frame::read::<Frame>(&mut output).await.map_err(ipc_error)? {
-                Frame::Hello {
-                    id,
-                    protocol: frame::PROTOCOL,
-                } if id == config.provider_id => (),
-                _ => {
-                    return Err(ProviderError::Task(
-                        "LIVE provider protocol mismatch".into(),
-                    ))
-                }
-            }
-            frame::write(&mut input, &request).await.map_err(ipc_error)
-        })
-        .await
-        .map_err(|_| ProviderError::Task("provider handshake timed out".into()))??;
-        Ok(Self {
-            child,
-            input: Some(input),
-            output,
-        })
+            .map_err(|_| ProviderError::Task("could not launch LIVE provider".into()))
     }
     pub async fn receive(&mut self) -> Result<Frame, ProviderError> {
         match frame::read(&mut self.output).await.map_err(ipc_error)? {
@@ -231,7 +269,7 @@ impl ProviderClient {
         let config = self.config.clone();
         self.owner
             .connect(move |generation, stop, state, ready| async move {
-                let result = bus::interruptible(&stop, async {
+                let result = bus::interruptible_startup(&stop, async {
                     let mut process = ProviderProcess::start(&config, request).await?;
                     let frame = process.receive().await?;
                     Ok((process, connected(frame)?))
@@ -254,9 +292,17 @@ impl ProviderClient {
                         return;
                     }
                 };
-                state.transition(generation, ConnectionState::Connected);
-                events.send(generation, ClientEvent::Connected(info.clone()));
-                let _ = ready.send(Ok(info));
+                let mut ready = Some(ready);
+                if !state.commit_ready(generation, || {
+                    events.send(generation, ClientEvent::Connected(info.clone()));
+                    let _ = ready.take().expect("startup response").send(Ok(info));
+                }) {
+                    process.stop().await;
+                    let _ = ready
+                        .expect("startup cancelled")
+                        .send(Err(ProviderError::Task("connection superseded".into())));
+                    return;
+                }
                 loop {
                     let next = tokio::select! {
                         biased;
@@ -270,6 +316,10 @@ impl ProviderClient {
                                 reason: error.to_string(),
                             },
                         },
+                        Ok(Frame::Gap { lost }) if lost > 0 => {
+                            events.send_gap(generation, lost);
+                            continue;
+                        }
                         Ok(Frame::Event { event })
                             if !matches!(*event, ClientEvent::Connected(_)) =>
                         {
@@ -335,7 +385,10 @@ impl ProviderClient {
         {
             Ok(Frame::Rooms { result }) => result,
             Err(error) => Err(DiscoveryFailure {
-                kind: DiscoveryFailureKind::Transport,
+                kind: match error {
+                    ProviderError::Task(_) => DiscoveryFailureKind::Refused,
+                    _ => DiscoveryFailureKind::Transport,
+                },
                 message: error.to_string(),
             }),
             _ => Err(DiscoveryFailure {
@@ -372,4 +425,16 @@ fn connected(frame: Frame) -> Result<ConnectionInfo, ProviderError> {
         gift.streakable = streakable.contains(&gift.id);
     }
     Ok(info)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn browse_refuses_unavailable_profile_before_launch() {
+        let client = ProviderClient::new(ProviderConfig::default());
+        let error = client.live_channels_page("", "", 0).await.unwrap_err();
+        assert_eq!(error.kind, DiscoveryFailureKind::Refused);
+    }
 }

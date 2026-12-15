@@ -9,6 +9,10 @@ use std::{
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
+const MAX_RETRY_AFTER: Duration = Duration::from_secs(365 * 24 * 60 * 60);
+const MAX_RATE_LIMIT_JITTER: Duration = Duration::from_millis(7_500);
+const MAX_SHARED_COOLDOWN: Duration = MAX_RETRY_AFTER.saturating_add(MAX_RATE_LIMIT_JITTER);
+
 #[derive(Clone, Default)]
 pub(super) struct Cooldown {
     local: Arc<Mutex<Option<tokio::time::Instant>>>,
@@ -50,7 +54,7 @@ fn merge_deadline(
         .unwrap_or_default();
     Ok(Duration::from_millis(previous.max(requested))
         .checked_sub(now)
-        .filter(|d| !d.is_zero() && d.as_secs() <= 365 * 24 * 60 * 60))
+        .filter(|d| !d.is_zero() && *d <= MAX_SHARED_COOLDOWN))
 }
 
 impl Cooldown {
@@ -124,7 +128,7 @@ fn delay(
                 .min(Duration::from_secs(300));
             Some(
                 retry_after.unwrap_or(fallback).max(fallback)
-                    + Duration::from_secs_f64(7.5 * sample.clamp(0.0, 1.0)),
+                    + MAX_RATE_LIMIT_JITTER.mul_f64(sample.clamp(0.0, 1.0)),
             )
         }
         TikTokError::RetryableTransport(_) => {
@@ -204,14 +208,14 @@ pub(super) fn retry_after(
     let text = value?.to_str().ok()?.trim();
     if let Ok(seconds) = text.parse::<u64>() {
         // Bound representable deadlines; long cooldowns are never retried early.
-        return Some(Duration::from_secs(seconds.min(365 * 24 * 60 * 60)));
+        return Some(Duration::from_secs(seconds).min(MAX_RETRY_AFTER));
     }
     Some(
         httpdate::parse_http_date(text)
             .ok()?
             .duration_since(now)
             .unwrap_or_default()
-            .min(Duration::from_secs(365 * 24 * 60 * 60)),
+            .min(MAX_RETRY_AFTER),
     )
 }
 
@@ -311,6 +315,48 @@ mod tests {
         let wait = Cooldown::shared(dir.clone()).remaining().await.unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         assert!(wait > Duration::from_secs(100));
+    }
+
+    #[test]
+    fn shared_deadline_accepts_the_maximum_retry_after_with_jitter() {
+        let dir = std::env::temp_dir().join(format!("tiktools-cooldown-{}", fastrand::u64(..)));
+        let delay = delay(
+            &TikTokError::RateLimited {
+                retry_after: Some(MAX_RETRY_AFTER),
+            },
+            1,
+            &ttl_live_ws::ReconnectPolicy::default(),
+            1.0,
+        )
+        .unwrap();
+        assert_eq!(delay, MAX_SHARED_COOLDOWN);
+        let stored = merge_deadline(&dir, SystemTime::now().checked_add(delay)).unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+        assert!(
+            stored.is_some(),
+            "the replacement must inherit the long cooldown"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn startup_budget_allows_the_third_attempt_after_both_rate_limit_waits() {
+        let context = context();
+        let calls = AtomicUsize::new(0);
+        let began = tokio::time::Instant::now();
+        let result = tokio::time::timeout(
+            tiktools_provider_sdk::api::frame::CONNECT_STARTUP_DEADLINE,
+            context.run(|| async {
+                tokio::time::sleep(Duration::from_secs(59)).await;
+                match calls.fetch_add(1, Ordering::Relaxed) {
+                    0 | 1 => Err(TikTokError::RateLimited { retry_after: None }),
+                    _ => Ok(()),
+                }
+            }),
+        )
+        .await;
+        assert!(matches!(result, Ok(Ok(()))));
+        assert_eq!(calls.load(Ordering::Relaxed), 3);
+        assert!(began.elapsed() >= Duration::from_secs(3 * 59 + 30 + 60));
     }
 
     #[tokio::test(start_paused = true)]

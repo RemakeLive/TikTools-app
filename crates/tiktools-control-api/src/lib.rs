@@ -57,23 +57,26 @@ use tiktools_core::AppCore;
 /// two minutes (manifest `timeoutMs`), so the RPC budget sits above that.
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(150);
 
-/// Login completion waits up to 180 seconds for the browser callback before
-/// redeeming it; other handlers keep the standard budget.
+/// Extra time after the provider budget for cancellation and the final
+/// host response. The normal IPC method limit remains smaller.
+const LIVE_CONNECT_REQUEST_TIMEOUT: Duration =
+    tiktools_core::LIVE_CONNECT_STARTUP_DEADLINE.saturating_add(Duration::from_secs(15));
+
 pub fn request_timeout_for(method: &str) -> Duration {
-    if method == "cloud.login.complete" {
-        Duration::from_secs(240)
-    } else {
-        REQUEST_TIMEOUT
+    match method {
+        "cloud.login.complete" => Duration::from_secs(240),
+        "live.connect" | "live.pick" => LIVE_CONNECT_REQUEST_TIMEOUT,
+        _ => REQUEST_TIMEOUT,
     }
 }
 
-/// The local IPC client must wait past the server's login deadline so the
-/// authoritative timeout response can arrive. Other methods are unchanged.
+/// Give the IPC client time to receive the authoritative server timeout.
 pub fn client_timeout_for(method: &str) -> Duration {
-    if method == "cloud.login.complete" {
-        Duration::from_secs(270)
-    } else {
-        REQUEST_TIMEOUT
+    match method {
+        "cloud.login.complete" => Duration::from_secs(270),
+        // Keep the web default in control-requests.ts aligned with this value.
+        "live.connect" | "live.pick" => LIVE_CONNECT_REQUEST_TIMEOUT + Duration::from_secs(15),
+        _ => REQUEST_TIMEOUT,
     }
 }
 

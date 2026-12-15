@@ -36,7 +36,7 @@ pub struct StampedClientEvent {
 #[derive(Clone)]
 pub(super) struct EventSender {
     legacy: broadcast::Sender<ClientEvent>,
-    stamped: broadcast::Sender<StampedClientEvent>,
+    stamped: broadcast::Sender<crate::loss_tracking::TrackedItem>,
     loss: crate::loss_tracking::LossTracker,
 }
 
@@ -56,6 +56,10 @@ impl EventSender {
         }
         self.loss.send(&self.stamped, generation, event);
     }
+    pub(super) fn send_gap(&self, generation: u64, count: u64) {
+        self.loss.send_gap(&self.stamped, generation, count);
+    }
+
     pub(super) fn subscribe(&self) -> broadcast::Receiver<ClientEvent> {
         self.legacy.subscribe()
     }
@@ -89,6 +93,20 @@ impl LifecycleState {
             true
         });
     }
+    /// Publish the success and its event under the same lock as retirement.
+    /// A retired startup cannot report success, even if the process has
+    /// already returned its first valid Connected frame.
+    pub(super) fn commit_ready(&self, generation: u64, publish: impl FnOnce()) -> bool {
+        self.0.send_if_modified(|current| {
+            if current.generation != generation || current.state != ConnectionState::Connecting {
+                return false;
+            }
+            current.state = ConnectionState::Connected;
+            publish();
+            true
+        })
+    }
+
     fn advance(&self, state: ConnectionState) -> u64 {
         let mut generation = 0;
         self.0.send_modify(|current| {
@@ -144,10 +162,10 @@ impl ConnectionOwner {
 
     async fn retire(&self, active: &mut Option<ActiveConnection>) -> Result<(), ProviderError> {
         if let Some(previous) = active.as_mut() {
-            previous.stop.cancel();
             let generation = self.snapshot().generation;
             self.state
                 .transition(generation, ConnectionState::Disconnecting);
+            previous.stop.cancel();
             match tokio::time::timeout(TEARDOWN_DEADLINE, &mut previous.task).await {
                 Ok(result) => {
                     active.take();
@@ -220,6 +238,9 @@ impl ConnectionOwner {
 impl Drop for ConnectionOwner {
     fn drop(&mut self) {
         if let Some(active) = self.active.get_mut().as_ref() {
+            let generation = self.state.snapshot().generation;
+            self.state
+                .transition(generation, ConnectionState::Disconnecting);
             active.stop.cancel();
         }
     }
@@ -229,10 +250,38 @@ pub(super) async fn interruptible<T>(
     stop: &CancellationToken,
     future: impl Future<Output = Result<T, ProviderError>>,
 ) -> Result<T, ProviderError> {
+    wait_with_deadline(
+        stop,
+        NETWORK_DEADLINE,
+        "connection network deadline exceeded",
+        future,
+    )
+    .await
+}
+
+pub(super) async fn interruptible_startup<T>(
+    stop: &CancellationToken,
+    future: impl Future<Output = Result<T, ProviderError>>,
+) -> Result<T, ProviderError> {
+    wait_with_deadline(
+        stop,
+        crate::frame::CONNECT_STARTUP_DEADLINE,
+        "provider startup deadline exceeded",
+        future,
+    )
+    .await
+}
+
+async fn wait_with_deadline<T>(
+    stop: &CancellationToken,
+    duration: Duration,
+    timeout_message: &'static str,
+    future: impl Future<Output = Result<T, ProviderError>>,
+) -> Result<T, ProviderError> {
     tokio::select! {
         biased;
         () = stop.cancelled() => Err(ProviderError::Task("connection superseded".into())),
-        result = tokio::time::timeout(NETWORK_DEADLINE, future) => result.unwrap_or_else(|_| Err(ProviderError::RetryableTransport("connection network deadline exceeded".into()))),
+        result = tokio::time::timeout(duration, future) => result.unwrap_or_else(|_| Err(ProviderError::RetryableTransport(timeout_message.into()))),
     }
 }
 
@@ -293,6 +342,45 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn startup_cannot_commit_after_retirement_is_accepted() {
+        let owner = Arc::new(ConnectionOwner::new());
+        let first_owner = Arc::clone(&owner);
+        let (started, started_rx) = oneshot::channel();
+        let pending = tokio::spawn(async move {
+            first_owner
+                .connect(|generation, stop, state, ready| async move {
+                    let _ = started.send(());
+                    stop.cancelled().await;
+                    assert!(!state.commit_ready(generation, || {
+                        panic!("retired connection published readiness");
+                    }));
+                    let _ = ready.send(Err(ProviderError::Task("connection superseded".into())));
+                })
+                .await
+        });
+        started_rx.await.unwrap();
+        owner.disconnect().await.unwrap();
+        assert!(matches!(
+            pending.await.unwrap(),
+            Err(ProviderError::Task(message)) if message == "connection superseded"
+        ));
+        assert_eq!(owner.snapshot().state, ConnectionState::Idle);
+    }
+
+    #[test]
+    fn readiness_commits_once_for_current_startup() {
+        let state = LifecycleState::new();
+        let first = state.advance(ConnectionState::Connecting);
+        let current = state.advance(ConnectionState::Connecting);
+        assert!(!state.commit_ready(first, || panic!("retired generation published")));
+        let mut published = false;
+        assert!(state.commit_ready(current, || published = true));
+        assert!(published);
+        assert_eq!(state.snapshot().state, ConnectionState::Connected);
+        assert!(!state.commit_ready(current, || panic!("readiness published twice")));
+    }
+
+    #[tokio::test]
     async fn disconnect_during_initialization_releases_the_task() {
         let owner = Arc::new(ConnectionOwner::new());
         let (started, started_rx) = oneshot::channel();
@@ -334,8 +422,8 @@ mod tests {
         assert_eq!(owner.snapshot().generation, 256);
     }
 
-    #[test]
-    fn retired_generations_cannot_change_current_state() {
+    #[tokio::test]
+    async fn retired_generations_cannot_change_current_state() {
         let state = LifecycleState::new();
         let first = state.advance(ConnectionState::Connecting);
         let second = state.advance(ConnectionState::Connected);
@@ -343,14 +431,14 @@ mod tests {
         assert_eq!(state.snapshot().generation, second);
         assert_eq!(state.snapshot().state, ConnectionState::Connected);
         let sender = EventSender::new();
-        let mut stream = sender.stamped.subscribe();
+        let mut stream = sender.subscribe_stamped_with_loss();
         sender.send(
             first,
             ClientEvent::Disconnected {
                 reason: "old".into(),
             },
         );
-        assert_eq!(stream.try_recv().unwrap().generation, first);
+        assert_eq!(stream.recv().await.unwrap().generation, first);
     }
     #[tokio::test]
     async fn unexpected_task_failure_cannot_leave_connected_status() {

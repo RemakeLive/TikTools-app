@@ -158,6 +158,51 @@ mod tests {
     }
 
     #[test]
+    fn custom_url_pin_survives_process_boundary() {
+        const MODE: &str = "TIKTOOLS_TEST_BUNDLE_PIN";
+        let bundle = valid_bundle();
+        if let Ok(mode) = std::env::var(MODE) {
+            let config = crate::NativeTikTokConfig::default();
+            assert_eq!(config.bundle_url, "https://example.invalid/custom.js");
+            let pin = crate::client::bundle::expected_bundle_hash(&config, true);
+            let validation = validate_bundle(&bundle, pin.as_deref());
+            if mode == "match" {
+                validation.unwrap();
+            } else {
+                assert!(matches!(
+                    validation,
+                    Err(BundleValidationError::HashMismatch { .. })
+                ));
+            }
+            return;
+        }
+
+        // Run the adapter with process-local settings to avoid racing other tests.
+        let test = std::thread::current();
+        let name = test.name().expect("named test thread");
+        for (mode, pin) in [
+            ("match", hex_lower(&Sha256::digest(&bundle))),
+            ("mismatch", "0".repeat(64)),
+        ] {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", name])
+                .env(MODE, mode)
+                .env(
+                    "TIKTOOLS_TIKTOK_BUNDLE_URL",
+                    "https://example.invalid/custom.js",
+                )
+                .env("TIKTOOLS_TIKTOK_BUNDLE_SHA256", pin)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success()
+                    && String::from_utf8_lossy(&output.stdout).contains("1 passed"),
+                "{output:?}"
+            );
+        }
+    }
+
+    #[test]
     fn validates_integrity_and_required_entry_points() {
         let bundle = valid_bundle();
         let sha256 = hex_lower(&Sha256::digest(&bundle));
