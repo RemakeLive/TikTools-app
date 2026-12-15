@@ -62,12 +62,19 @@ case "\${1:-}" in
 --update-installation-type) printf '"unknown"\\n' ;;
 *)
   mkdir -p "$TIKTOOLS_HOME/logs"
-  echo 'WebView frontend-ready' > "$TIKTOOLS_HOME/logs/tiktools.log"
-  sh -c 'trap "" INT TERM; while :; do sleep 1; done' &
-  echo $! > "$SMOKE_DESCENDANT_PID_FILE"
+  trap 'exit 0' INT TERM
   printf '%s ' "$XDG_RUNTIME_DIR" > "$SMOKE_DESCENDANT_PID_FILE.runtime"
   stat -c %a "$XDG_RUNTIME_DIR" >> "$SMOKE_DESCENDANT_PID_FILE.runtime"
-  trap 'exit 0' INT TERM
+  # The supervisor may stop us as soon as the log marker appears.
+  sh -c '
+    trap "" INT TERM
+    echo $$ > "$SMOKE_DESCENDANT_PID_FILE"
+    echo "WebView frontend-ready" > "$TIKTOOLS_HOME/logs/tiktools.log"
+    while :
+    do
+      sleep 1
+    done
+  ' &
   wait
   ;;
 esac
