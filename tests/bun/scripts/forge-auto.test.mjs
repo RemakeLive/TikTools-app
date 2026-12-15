@@ -10,7 +10,7 @@ const workflow = name => readFileSync(`.github/workflows/${name}.yml`, 'utf8');
 const job = (source, name) => source.split(`\n  ${name}:\n`)[1]?.split(/\n  [\w-]+:\n/u)[0];
 const ci = workflow('ci');
 
-test('required Linux checks replace the pilot with strict Forge without dropping coverage', () => {
+test('required Linux checks keep strict Forge and existing coverage', () => {
   const rust = job(ci, 'rust');
   const lint = job(ci, 'rust-lint');
   const variants = job(ci, 'rust-variants');
@@ -33,8 +33,23 @@ test('required Linux checks replace the pilot with strict Forge without dropping
   assert.match(variants, /--forge test -p tiktools-cli --features local-web --locked/u);
   assert.match(variants, /--forge run .*--bin tiktools -- api verify --sandbox/u);
   assert.doesNotMatch(rust, /continue-on-error|rust-test-sharded|\.\/target\/debug\/tiktools/u);
-  assert.doesNotMatch(ci, /forge-pilot|forgePilot/u);
   assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend, rust-lint, rust, rust-variants, msrv, plugin-runtime, desktop\]/u);
+});
+
+test('the Linux test runner pilot is opt-in and independent of required CI', () => {
+  const pilot = job(ci, 'forge-pilot');
+  assert.match(pilot, /if: github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot'/u);
+  assert.match(pilot, /runs-on: ubuntu-24\.04\s+timeout-minutes: 10/u);
+  assert.match(pilot, /validation-tool: cargo/u);
+  assert.match(pilot, /scripts\/forge-pilot\.sh cold/u);
+  assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/forge-pilot\.sh warm/u);
+  const runner = readFileSync('scripts/forge-pilot.sh', 'utf8');
+  assert.match(runner, /--forge test --fast --workspace --locked/u);
+  assert.match(runner, /verify-forge-pilot\.py/u);
+  assert.doesNotMatch(pilot, /\s+needs:|continue-on-error|cargo-nextest|--forge nextest/u);
+  assert.match(job(ci, 'changes'), /inputs.suite != 'forge-pilot'/u);
+  assert.match(ci, /group: >-\s+ci-[\s\S]*?github\.run_id \}\}.*'-forge-pilot' \|\| ''/u);
+  assert.doesNotMatch(job(ci, 'result').match(/needs:.*$/mu)[0], /forge-pilot/u);
 });
 
 test('only the Rust variants lane opts into headless prerequisites', () => {

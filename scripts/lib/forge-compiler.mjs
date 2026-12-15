@@ -4,16 +4,16 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { isAbsolute, join } from 'node:path';
 import { constants } from 'node:os';
 
-export const FORGE_VERSION = 'v0.2.0';
+export const FORGE_VERSION = 'v0.2.1';
 export const FORGE_TOOLCHAIN = '1.100.1';
 export const FORGE_HOST = 'x86_64-unknown-linux-gnu';
 export const FORGE_OUTPUT_ROOT = `.tiktools-forge/${FORGE_VERSION}`;
 const FORGE_RUSTC = 'rustc 1.100.1 (20ddd0171 2026-11-25)';
 const FORGE_RUSTC_COMMIT = '20ddd01716a87c0fcf06ae4752d85a4abc15bcdf';
-const FORGE_RELEASE = '3d67651fed3d';
+const FORGE_RELEASE = '349bab09df74';
 const NEXTEST = '0.9.136';
-const FORGE_EXECUTABLE_SHA = '50ee01987371db76168d65e2c16782c7d10f523dda2146f6a1c5494b52cc85b8';
-const FORGE_BACKEND_SHA = '48a6dac65f18d77f1f8fc48ebb79bf9cc2a757e6ae16a179a77d98233bcfde3a';
+const FORGE_EXECUTABLE_SHA = 'd5bceafc6241ecd22f8ab98c7bd3c149651abdbfacca2c007c6fb185c69fe889';
+const FORGE_BACKEND_SHA = '7d5f2d7e35aadc1d06e6db78969ba7bd88e4b29812ef2633f93bef17d98da7f7';
 
 // GNU timeout manages the whole process group, including Cargo and rustc.
 // Leave five seconds for termination without exceeding ten minutes.
@@ -24,7 +24,7 @@ const TARGET_CODE_COMMANDS = new Set(['build', 'test', 'run', 'nextest']);
 const FORGE_FRONTEND_COMMANDS = new Set(['check', 'clippy']);
 const PINNED_FLAGS = new Set([
   '--config', '--manifest-path', '--target', '--target-dir', '--build-dir', '--jobs', '--power',
-  '--llvm', '--fast', '--host-macros',
+  '--llvm', '--fast', '--host-macros', '--no-host-macros', '--build-jobs',
   '--archive-file', '--archive-format', '--cargo-metadata', '--binaries-metadata',
   '--workspace-remap', '--target-dir-remap', '--build-dir-remap', '--rerun', '--unit-graph',
   '--extract-to', '--extract-overwrite', '--persist-extract-tempdir',
@@ -75,7 +75,9 @@ export function forgeCargoKind(args) {
   // Leave test/libtest and application arguments untouched. Clippy also treats
   // everything after "--" as compiler arguments, so don't allow its own backend.
   const boundary = args.indexOf('--');
-  for (const flag of args.slice(1, boundary < 0 ? args.length : boundary)) {
+  for (const [index, flag] of args.slice(1, boundary < 0 ? args.length : boundary).entries()) {
+    // Forge's built-in runner is opt-in and only valid as the first test flag.
+    if (command === 'test' && index === 0 && flag === '--fast') continue;
     if (PINNED_FLAGS.has(flag.split('=')[0]) || /^-[jCZR]/u.test(flag)) {
       throw new Error(`cannot use ${flag} in the isolated Forge task`);
     }

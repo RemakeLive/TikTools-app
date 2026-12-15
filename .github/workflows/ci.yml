@@ -18,8 +18,12 @@ on:
       suite:
         description: 'Run only the required validation domain; full preserves every gate'
         type: choice
-        options: [docs, frontend, native, full]
+        options: [docs, frontend, native, full, forge-pilot]
         default: full
+      forge_warm:
+        description: 'Run a second Forge pilot pass on the same Linux runner'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,7 +34,7 @@ concurrency:
     ci-${{ github.workflow }}-${{
       (!github.event.label.name ||
        (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci'))
-      && github.ref || github.run_id }}
+      && github.ref || github.run_id }}${{ github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot' && '-forge-pilot' || '' }}
   cancel-in-progress: true
 
 env:
@@ -48,6 +52,7 @@ jobs:
     name: Select relevant checks
     # Maintainers can opt in with run-ci (RemakeLive/TikTools-app#268).
     if: >-
+      (github.event_name != 'workflow_dispatch' || inputs.suite != 'forge-pilot') &&
       (!github.event.label.name ||
        (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci')) &&
       (github.event.pull_request.user.login != 'dependabot[bot]' ||
@@ -249,6 +254,47 @@ jobs:
 
       - name: Test Rust workspace with strict Forge and Nextest
         run: node scripts/cargo-with-linker.mjs --forge nextest run --workspace --locked --no-tests fail
+
+  forge-pilot:
+    name: Forge test runner (Linux pilot)
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-forge-ci
+        with:
+          validation-tool: cargo
+      - name: Verify Linux test prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v udevadm >/dev/null; then
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y --no-install-recommends udev
+          fi
+          test "$(command -v udevadm)" != ''
+          echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
+      - name: Fetch locked test-fixture inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fetch --locked --manifest-path crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/Cargo.toml --target x86_64-unknown-linux-gnu
+          cargo fetch --locked --manifest-path crates/tiktools-plugin-loader/tests/fixtures/musl-probe/Cargo.toml --target x86_64-unknown-linux-musl
+      - name: Build and run with Forge, without Nextest
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec bash scripts/forge-pilot.sh cold
+      - name: Reuse the build and rerun the same Forge tests
+        if: inputs.forge_warm
+        shell: bash
+        run: bash scripts/forge-pilot.sh warm
 
   rust-variants:
     name: Rust doctests and feature variants
@@ -629,13 +675,15 @@ jobs:
 
   result:
     # GitHub treats skipped jobs as successful required checks. Use a different
-    # name for ignored label events so they cannot replace the real CI result.
+    # name for the pilot and ignored labels so neither replaces the real CI result.
     name: >-
-      ${{ (!github.event.label.name ||
+      ${{ github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot' && 'Not a required CI run' ||
+          (!github.event.label.name ||
            (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci'))
           && 'CI checks' || 'Ignore unrelated label' }}
     if: >-
       always() &&
+      (github.event_name != 'workflow_dispatch' || inputs.suite != 'forge-pilot') &&
       (!github.event.label.name ||
        (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci'))
     needs: [changes, docs, frontend, rust-lint, rust, rust-variants, msrv, plugin-runtime, desktop]

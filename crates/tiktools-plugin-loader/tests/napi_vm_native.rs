@@ -106,7 +106,10 @@ fn native_library() -> &'static Path {
         // nextest launches a process per case. Let Cargo lock and freshness-check
         // one target directory. Each guest still gets its own copy of the bytes.
         let target_dir = scratch_dir().join("napi-vm-native-fixture-target");
+        // --target-dir alone does not override a separate Cargo build directory.
+        // Keep this fixture's intermediate artifacts out of the host workspace.
         let output = std::process::Command::new("cargo")
+            .env_remove("CARGO_BUILD_BUILD_DIR")
             .args(["build", "--locked", "--release", "--manifest-path"])
             .arg(fixture_crate_dir().join("Cargo.toml"))
             .arg("--target-dir")
@@ -299,7 +302,9 @@ fn musl_target_selects_musl_binary() {
         return;
     }
     let target_dir = scratch_root("musl-probe-target");
+    // Even a missing musl target can invalidate shared host proc macros.
     let output = std::process::Command::new("cargo")
+        .env_remove("CARGO_BUILD_BUILD_DIR")
         .args([
             "build",
             "--locked",
