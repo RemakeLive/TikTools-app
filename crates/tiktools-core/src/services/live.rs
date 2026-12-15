@@ -171,6 +171,11 @@ impl LiveService {
         self.client.creator_live_room(creator).await
     }
 
+    #[cfg(feature = "provider-runtime")]
+    pub(crate) async fn finish_stream(&self) -> Result<(), ProviderError> {
+        self.client.finish_stream().await
+    }
+
     pub async fn disconnect(&self) {
         #[cfg(feature = "provider-runtime")]
         if let Err(error) = self.client.disconnect().await {

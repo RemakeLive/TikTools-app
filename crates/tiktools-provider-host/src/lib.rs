@@ -264,6 +264,12 @@ impl ProviderClient {
     pub fn connection_snapshot(&self) -> ConnectionSnapshot {
         self.owner.snapshot()
     }
+    /// Permanently stop accepting new streams and finish the producer without fencing
+    /// the observations already admitted for the last generation.
+    pub async fn finish_stream(&self) -> Result<(), ProviderError> {
+        self.owner.finish_stream().await
+    }
+
     pub async fn disconnect(&self) -> Result<(), ProviderError> {
         let generation = self.owner.disconnect().await?;
         self.events.send(
@@ -325,33 +331,16 @@ impl ProviderClient {
                         .send(Err(ProviderError::Task("connection superseded".into())));
                     return;
                 }
-                loop {
-                    let next = tokio::select! {
-                        biased;
-                        ()=stop.cancelled()=>break,
-                        result=process.receive()=>result
-                    };
-                    let Some(event) = relay_live_frame(&events, generation, next) else {
-                        continue;
-                    };
-                    let ended = matches!(event, ClientEvent::Disconnected { .. });
-                    match &event {
-                        ClientEvent::Connected(_) => {
-                            state.transition(generation, ConnectionState::Connected)
-                        }
-                        ClientEvent::Reconnecting { .. } => {
-                            state.transition(generation, ConnectionState::Reconnecting)
-                        }
-                        ClientEvent::Disconnected { .. } => {
-                            state.transition(generation, ConnectionState::Failed)
-                        }
-                        _ => (),
-                    }
-                    events.send(generation, event);
-                    if ended {
-                        break;
-                    }
-                }
+                relay_live_stream(
+                    &mut process.output,
+                    || drop(process.input.take()),
+                    &stop,
+                    &state,
+                    &events,
+                    generation,
+                    STREAM_DRAIN_DEADLINE,
+                )
+                .await;
                 process.stop().await;
             })
             .await
@@ -391,6 +380,74 @@ impl ProviderClient {
             })
             .await,
         )
+    }
+}
+
+// The native close may take three seconds. Leave room for process reaping
+// (750 ms) within ConnectionOwner's five-second retirement deadline.
+const STREAM_DRAIN_DEADLINE: Duration = Duration::from_millis(3500);
+
+async fn relay_live_stream(
+    output: &mut (impl tokio::io::AsyncRead + Unpin),
+    close_request: impl FnOnce(),
+    stop: &tokio_util::sync::CancellationToken,
+    state: &bus::LifecycleState,
+    events: &EventSender,
+    generation: u64,
+    drain_deadline: Duration,
+) {
+    // Keep the same reader future across cancellation. A length prefix or
+    // part of a payload may already have been consumed when stop wins.
+    let forward = async {
+        loop {
+            // A continuously writable child must not starve the drain timer.
+            if stop.is_cancelled() {
+                tokio::task::yield_now().await;
+            }
+            let next = frame::read(output).await.map_err(ipc_error);
+            let Some(event) = relay_live_frame(events, generation, next) else {
+                continue;
+            };
+            let ended = matches!(event, ClientEvent::Disconnected { .. });
+            if stop.is_cancelled() {
+                // Only the owner may publish the new lifecycle after retirement.
+                // The terminal frame confirms all prior observations were relayed.
+                if ended {
+                    return;
+                }
+                if matches!(event, ClientEvent::Event(_)) {
+                    events.send(generation, event);
+                }
+                continue;
+            }
+            match &event {
+                ClientEvent::Connected(_) => {
+                    state.transition(generation, ConnectionState::Connected)
+                }
+                ClientEvent::Reconnecting { .. } => {
+                    state.transition(generation, ConnectionState::Reconnecting)
+                }
+                ClientEvent::Disconnected { .. } => {
+                    state.transition(generation, ConnectionState::Failed)
+                }
+                _ => (),
+            }
+            events.send(generation, event);
+            if ended {
+                return;
+            }
+        }
+    };
+    tokio::pin!(forward);
+    tokio::select! {
+        biased;
+        () = stop.cancelled() => {
+            close_request();
+            if tokio::time::timeout(drain_deadline, forward).await.is_err() {
+                events.send_gap(generation, None);
+            }
+        }
+        () = &mut forward => {}
     }
 }
 
@@ -482,6 +539,133 @@ fn connected(frame: Frame) -> Result<ConnectionInfo, ProviderError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn retirement_finishes_partial_frames_and_preserves_tail_order_before_replacement() {
+        use tokio::io::AsyncWriteExt;
+        let events = EventSender::new();
+        let mut tracked = events.subscribe_stamped_with_loss();
+        let state = bus::LifecycleState::new();
+        let stop = tokio_util::sync::CancellationToken::new();
+        let (mut host, mut child) = tokio::io::duplex(32);
+        let (closed, request_eof) = tokio::sync::oneshot::channel();
+        let like = ClientEvent::Event(events::ProviderEvent {
+            base: events::CanonicalLiveEvent::Like(events::LikeEvent::default()),
+            metadata: events::EventMetadata {
+                method: "like".into(),
+                msg_id: 42,
+                is_history: false,
+            },
+            gift: None,
+        });
+        let mut bytes = Vec::new();
+        frame::write(
+            &mut bytes,
+            &Frame::Event {
+                event: Box::new(like),
+            },
+        )
+        .await
+        .unwrap();
+        child.write_all(&bytes[..9]).await.unwrap();
+        let relay = relay_live_stream(
+            &mut host,
+            || closed.send(()).unwrap(),
+            &stop,
+            &state,
+            &events,
+            7,
+            STREAM_DRAIN_DEADLINE,
+        );
+        tokio::pin!(relay);
+        // Poll until the partially read frame blocks. Starting a fresh read
+        // on cancellation would interpret the remaining JSON as a length.
+        tokio::select! {
+            biased;
+            () = &mut relay => panic!("retired before cancellation"),
+            () = std::future::ready(()) => (),
+        }
+        stop.cancel();
+        let finish = async {
+            request_eof.await.unwrap();
+            child.write_all(&bytes[9..]).await.unwrap();
+            frame::write(&mut child, &Frame::Gap { lost: 11 })
+                .await
+                .unwrap();
+            frame::write(
+                &mut child,
+                &Frame::Event {
+                    event: Box::new(ClientEvent::Disconnected {
+                        reason: "retired".into(),
+                    }),
+                },
+            )
+            .await
+            .unwrap();
+        };
+        tokio::time::timeout(Duration::from_secs(2), async {
+            tokio::join!(relay, finish)
+        })
+        .await
+        .unwrap();
+        events.send(
+            8,
+            ClientEvent::Reconnecting {
+                attempt: 1,
+                delay_ms: 0,
+            },
+        );
+        let last = tracked.recv().await.unwrap();
+        assert_eq!(last.generation, 7);
+        assert!(matches!(last.event, ClientEvent::Event(data) if data.msg_id() == 42));
+        assert!(
+            matches!(tracked.recv().await, Err(TrackedReceiveError::Lagged {
+            count: Some(11), generations: Some(entries)
+        }) if entries[0].generation == 7)
+        );
+        assert_eq!(tracked.recv().await.unwrap().generation, 8);
+    }
+
+    #[tokio::test]
+    async fn retirement_reports_unconfirmed_tail_on_timeout_or_eof() {
+        for eof in [false, true] {
+            let events = EventSender::new();
+            let mut tracked = events.subscribe_stamped_with_loss();
+            let stop = tokio_util::sync::CancellationToken::new();
+            stop.cancel();
+            let (mut host, child) = tokio::io::duplex(16);
+            let _keep_open = (!eof).then_some(child);
+            let mut closed = false;
+            let state = bus::LifecycleState::new();
+            tokio::time::timeout(
+                Duration::from_secs(2),
+                relay_live_stream(
+                    &mut host,
+                    || closed = true,
+                    &stop,
+                    &state,
+                    &events,
+                    7,
+                    Duration::from_millis(10),
+                ),
+            )
+            .await
+            .unwrap();
+            assert!(closed);
+            events.send(
+                8,
+                ClientEvent::Disconnected {
+                    reason: "requested".into(),
+                },
+            );
+            assert!(
+                matches!(tracked.recv().await, Err(TrackedReceiveError::Lagged {
+                count: None, generations: Some(entries)
+            }) if entries.len() == 1 && entries[0].generation == 7)
+            );
+            assert_eq!(tracked.recv().await.unwrap().generation, 8);
+        }
+    }
 
     #[tokio::test]
     async fn broken_stream_reports_unknown_loss_before_disconnect() {

@@ -6,7 +6,7 @@
 | --- | --- |
 | `tiktools plugin list` | list installed plugins |
 | `tiktools plugin get <id>` | read one plugin |
-| `tiktools plugin install <file.plugin> [--replace] &#124; plugin install <id[@version]&#124;url> [--yes] [--no-wait] [--allow-unsigned]` | install from a file, id@version or url |
+| `tiktools plugin install <file.plugin> [--replace] \| plugin install <id[@version]\|url> [--yes] [--no-wait] [--allow-unsigned]` | install from a file, id@version or url |
 | `tiktools plugin uninstall <id> [--purge]` | uninstall a plugin **destructive** |
 | `tiktools plugin search <query> [--category c] [--page N]` | search packages in the registry |
 | `tiktools plugin inspect <spec>` | inspect a package spec before installing |
@@ -17,7 +17,7 @@
 | `tiktools plugin versions <id>` | list available versions of a plugin |
 | `tiktools plugin pin <id>` | pin a plugin to its current version |
 | `tiktools plugin unpin <id>` | remove the version pin |
-| `tiktools plugin policy <id> [--channel stable&#124;beta] [--auto off&#124;notify&#124;patch&#124;minor]` | set channel and auto-update policy |
+| `tiktools plugin policy <id> [--channel stable\|beta] [--auto off\|notify\|patch\|minor]` | set channel and auto-update policy |
 | `tiktools plugin jobs` | list package jobs |
 | `tiktools plugin job <job-id>` | inspect one package job |
 | `tiktools plugin cancel <job-id>` | cancel a running package job **destructive** |
@@ -72,8 +72,8 @@
 | `tiktools provider info <id>` | inspect a provider |
 | `tiktools provider link <directory>` | link a local provider **destructive** |
 | `tiktools provider unlink <id>` | remove a local override **destructive** |
-| `tiktools provider install <directory> <key-id> [--first-rollback <sha256&#124;none>]` | install or replace a provider from a signed package directory **destructive** |
-| `tiktools provider update <directory> <key-id> [--first-rollback <sha256&#124;none>]` | replace an existing bundled or installed provider with a signed package **destructive** |
+| `tiktools provider install <directory> <key-id> [--first-rollback <sha256\|none>]` | install or replace a provider from a signed package directory **destructive** |
+| `tiktools provider update <directory> <key-id> [--first-rollback <sha256\|none>]` | replace an existing bundled or installed provider with a signed package **destructive** |
 | `tiktools provider enable <id>` | enable a provider **destructive** |
 | `tiktools provider disable <id>` | disable a provider **destructive** |
 | `tiktools provider rollback <id>` | restore the previous installed release or the bundled provider **destructive** |
@@ -104,8 +104,8 @@
 
 | Command | Summary |
 | --- | --- |
-| `tiktools live connect --unique-id <id> [--session-cookie <cookie>&#124;--guest] [--room-id <id>]` | connect to a live room |
-| `tiktools live pick [--session-cookie <cookie>&#124;--guest]` | pick a live room interactively |
+| `tiktools live connect --unique-id <id> [--session-cookie <cookie>\|--guest] [--room-id <id>]` | connect to a live room |
+| `tiktools live pick [--session-cookie <cookie>\|--guest]` | pick a live room interactively |
 | `tiktools live channels [--keyword text] [--offset N] [--limit N] [--session-cookie <cookie>]` | discover live channels; works without a session |
 | `tiktools live disconnect` | disconnect from the current room **destructive** |
 | `tiktools live status` | current connection status |
@@ -128,15 +128,15 @@
 | --- | --- |
 | `tiktools ranking list` | list ranking definitions |
 | `tiktools ranking metrics` | metrics available to ranking definitions |
-| `tiktools ranking create --record <json&#124;@file>` | create a ranking definition |
-| `tiktools ranking update --record <json&#124;@file>` | update a ranking definition |
+| `tiktools ranking create --record <json\|@file>` | create a ranking definition |
+| `tiktools ranking update --record <json\|@file>` | update a ranking definition |
 | `tiktools ranking get <id>` | read one ranking |
 | `tiktools ranking snapshot <id>` | current standings of one ranking |
 | `tiktools ranking delete <id>` | delete a ranking **destructive** |
 | `tiktools ranking reset <id>` | reset accumulated state **destructive** |
 | `tiktools ranking pause <id>` | pause accumulation |
 | `tiktools ranking resume <id>` | resume accumulation |
-| `tiktools ranking contribute --record <json&#124;@file>` | add an external contribution |
+| `tiktools ranking contribute --record <json\|@file>` | add an external contribution |
 
 ### `tiktools competition` — timed viewer competitions
 
@@ -144,18 +144,18 @@
 | --- | --- |
 | `tiktools competition list` | list competitions |
 | `tiktools competition get <id>` | read one competition |
-| `tiktools competition create --record <json&#124;@file>` | create a competition |
-| `tiktools competition update --record <json&#124;@file>` | update a competition |
+| `tiktools competition create --record <json\|@file>` | create a competition |
+| `tiktools competition update --record <json\|@file>` | update a competition |
 | `tiktools competition delete <id>` | delete a competition **destructive** |
 | `tiktools competition state <id>` | current competition state |
 | `tiktools competition results <id>` | final or intermediate results |
-| `tiktools competition action --record <json&#124;@file>` | record a competition action |
-| `tiktools competition mark-action-uncertain --record <json&#124;@file>` | flag an action as uncertain |
-| `tiktools competition resolve-action --record <json&#124;@file>` | resolve an uncertain action |
+| `tiktools competition action --record <json\|@file>` | record a competition action |
+| `tiktools competition mark-action-uncertain --record <json\|@file>` | flag an action as uncertain |
+| `tiktools competition resolve-action --record <json\|@file>` | resolve an uncertain action |
 | `tiktools competition start <id>` | start a competition |
 | `tiktools competition finish <id>` | finish a competition **destructive** |
 | `tiktools competition candidates <id>` | winner candidates |
-| `tiktools competition select-winner --record <json&#124;@file>` | select the winner |
+| `tiktools competition select-winner --record <json\|@file>` | select the winner |
 | `tiktools competition pause <id>` | pause a competition |
 | `tiktools competition resume <id>` | resume a competition |
 | `tiktools competition cancel <id>` | cancel a competition **destructive** |
@@ -164,17 +164,17 @@
 
 | Command | Summary |
 | --- | --- |
-| `tiktools automation list [--kind event&#124;action&#124;all]` | list automation rules |
+| `tiktools automation list [--kind event\|action\|all]` | list automation rules |
 | `tiktools automation context [--event-type t]` | template context available to rules |
-| `tiktools automation get <id> [--kind event&#124;action]` | read one rule |
-| `tiktools automation create --record json [--kind event&#124;action]` | create a rule |
-| `tiktools automation update <id> --record json [--kind event&#124;action]` | update a rule |
-| `tiktools automation delete <id> [--kind event&#124;action]` | delete a rule **destructive** |
-| `tiktools automation enable <id> [--kind event&#124;action]` | enable a rule |
-| `tiktools automation disable <id> [--kind event&#124;action]` | disable a rule |
-| `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | dry-run a rule against a sample event |
+| `tiktools automation get <id> [--kind event\|action]` | read one rule |
+| `tiktools automation create --record json [--kind event\|action]` | create a rule |
+| `tiktools automation update <id> --record json [--kind event\|action]` | update a rule |
+| `tiktools automation delete <id> [--kind event\|action]` | delete a rule **destructive** |
+| `tiktools automation enable <id> [--kind event\|action]` | enable a rule |
+| `tiktools automation disable <id> [--kind event\|action]` | disable a rule |
+| `tiktools automation test (--id <id> \| --record json) [--kind event\|action] [--trigger t] [--event json]` | dry-run a rule against a sample event |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | fire a trigger manually |
-| `tiktools automation match (--comment text [--user id] &#124; --event json)` | explain which events would match, without executing |
+| `tiktools automation match (--comment text [--user id] \| --event json)` | explain which events would match, without executing |
 
 ### `tiktools globals` — shared key/value globals across plugins
 
@@ -200,7 +200,7 @@
 
 | Command | Summary |
 | --- | --- |
-| `tiktools media validate <path> [--kind audio&#124;video&#124;image&#124;other]` | validate a media file before use in actions |
+| `tiktools media validate <path> [--kind audio\|video\|image\|other]` | validate a media file before use in actions |
 
 ### `tiktools system` — host information and diagnostics
 
@@ -228,12 +228,12 @@
 
 | Command | Summary |
 | --- | --- |
-| `tiktools api discover [--format json&#124;human]` | list every method live from the host registry |
-| `tiktools api schema <method> [--format json&#124;human]` | one method's description, flags and schemas |
-| `tiktools api call <method> [params-json] [--timeout SEC] [--dry-run] [--confirm] [--redact&#124;--secrets-visible] [--explain] [--format json&#124;human] [--expected-revision N] [--command-id ID --host-instance-id ID] [--include-meta]` | validate and execute one method; destructive methods need --confirm |
+| `tiktools api discover [--format json\|human]` | list every method live from the host registry |
+| `tiktools api schema <method> [--format json\|human]` | one method's description, flags and schemas |
+| `tiktools api call <method> [params-json] [--timeout SEC] [--dry-run] [--confirm] [--redact\|--secrets-visible] [--explain] [--format json\|human] [--expected-revision N] [--command-id ID --host-instance-id ID] [--include-meta]` | validate and execute one method; destructive methods need --confirm |
 | `tiktools api events [--topics t,...] [--timeout SEC] [--max-events N]` | stream NDJSON domain events |
 | `tiktools api event get <name> [--type kind]... [--author text] [--limit N]` | search the bounded feed journal |
-| `tiktools api verify [--coverage&#124;--smoke] [--sandbox] [--timeout SEC]` | verify the control surface against the host |
+| `tiktools api verify [--coverage\|--smoke] [--sandbox] [--timeout SEC]` | verify the control surface against the host |
 
 ### `tiktools host` — headless host runtimes and the raw rpc passthrough
 
@@ -241,7 +241,7 @@
 | --- | --- |
 | `tiktools host --stdio [--events]` | headless host on stdio; streams events with --events |
 | `tiktools host --ipc` | headless host on local IPC; refuses when a host is running |
-| `tiktools rpc <method> [params-json] &#124; rpc --stdio [--events]` | untyped passthrough to any host method |
+| `tiktools rpc <method> [params-json] \| rpc --stdio [--events]` | untyped passthrough to any host method |
 | `tiktools rpc --stdio [--events]` | NDJSON request/response loop on stdio |
 
 ### `tiktools web` — local browser adapter (requires the local-web feature)

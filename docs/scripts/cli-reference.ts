@@ -37,7 +37,7 @@ const labels = {
   ja: { command: 'コマンド', summary: '概要', destructive: '破壊的', conventions: '規約' },
 } as const;
 
-const cell = (value: string) => '`' + value.replaceAll('|', '&#124;').replaceAll('`', '') + '`';
+const cell = (value: string) => '`' + value.replaceAll('|', '\\|').replaceAll('`', '') + '`';
 
 /**
  * Renders the CLI command registry as one section per domain with a verb

@@ -144,15 +144,21 @@ struct ActiveConnection {
     task: tokio::task::JoinHandle<()>,
 }
 
+#[derive(Default)]
+struct Ownership {
+    active: Option<ActiveConnection>,
+    shutdown: bool,
+}
+
 pub(super) struct ConnectionOwner {
-    active: Mutex<Option<ActiveConnection>>,
+    ownership: Mutex<Ownership>,
     state: LifecycleState,
 }
 
 impl ConnectionOwner {
     pub(super) fn new() -> Self {
         Self {
-            active: Mutex::new(None),
+            ownership: Mutex::new(Ownership::default()),
             state: LifecycleState::new(),
         }
     }
@@ -198,8 +204,11 @@ impl ConnectionOwner {
     {
         // The control lock protects ownership changes only. Network setup
         // runs in the owned task, after this guard has been dropped.
-        let mut active = self.active.lock().await;
-        self.retire(&mut active).await?;
+        let mut owner = self.ownership.lock().await;
+        if owner.shutdown {
+            return Err(ProviderError::Task("provider host is shutting down".into()));
+        }
+        self.retire(&mut owner.active).await?;
         let generation = self.state.advance(ConnectionState::Connecting);
         let stop = CancellationToken::new();
         let (ready, answer) = oneshot::channel();
@@ -213,8 +222,8 @@ impl ConnectionOwner {
             let _exit = exit;
             future.await;
         });
-        *active = Some(ActiveConnection { stop, task });
-        drop(active);
+        owner.active = Some(ActiveConnection { stop, task });
+        drop(owner);
         let info = match answer.await {
             Ok(result) => result?,
             Err(error) => {
@@ -228,16 +237,24 @@ impl ConnectionOwner {
         Ok((generation, info))
     }
 
+    // Shutdown must keep the last generation valid while AppCore drains its
+    // accepted queue. The normal disconnect advances it after that drain.
+    pub(super) async fn finish_stream(&self) -> Result<(), ProviderError> {
+        let mut owner = self.ownership.lock().await;
+        owner.shutdown = true;
+        self.retire(&mut owner.active).await
+    }
+
     pub(super) async fn disconnect(&self) -> Result<u64, ProviderError> {
-        let mut active = self.active.lock().await;
-        self.retire(&mut active).await?;
+        let mut owner = self.ownership.lock().await;
+        self.retire(&mut owner.active).await?;
         Ok(self.state.advance(ConnectionState::Idle))
     }
 }
 
 impl Drop for ConnectionOwner {
     fn drop(&mut self) {
-        if let Some(active) = self.active.get_mut().as_ref() {
+        if let Some(active) = self.ownership.get_mut().active.as_ref() {
             let generation = self.state.snapshot().generation;
             self.state
                 .transition(generation, ConnectionState::Disconnecting);
@@ -337,8 +354,33 @@ mod tests {
         assert!(first.await.unwrap().is_err());
         assert_eq!(owner.snapshot().generation, 2);
         owner.disconnect().await.unwrap();
-        assert!(owner.active.lock().await.is_none());
+        assert!(owner.ownership.lock().await.active.is_none());
         assert_eq!(owner.snapshot().state, ConnectionState::Idle);
+    }
+
+    #[tokio::test]
+    async fn shutdown_joins_without_fencing_the_final_generation_or_allowing_replacement() {
+        let owner = ConnectionOwner::new();
+        let (generation, _) = owner
+            .connect(|generation, stop, state, ready| async move {
+                state.transition(generation, ConnectionState::Connected);
+                ready.send(Ok(info())).unwrap();
+                stop.cancelled().await;
+            })
+            .await
+            .unwrap();
+        owner.finish_stream().await.unwrap();
+        assert_eq!(owner.snapshot().generation, generation);
+        assert_eq!(owner.snapshot().state, ConnectionState::Idle);
+        assert!(owner.ownership.lock().await.active.is_none());
+        let result = owner
+            .connect(|_, _, _, _| async {
+                panic!("a replacement started during shutdown");
+            })
+            .await;
+        assert!(matches!(result, Err(ProviderError::Task(_))));
+        owner.disconnect().await.unwrap();
+        assert!(owner.snapshot().generation > generation);
     }
 
     #[tokio::test]
@@ -397,7 +439,7 @@ mod tests {
         started_rx.await.unwrap();
         owner.disconnect().await.unwrap();
         assert!(request.await.unwrap().is_err());
-        assert!(owner.active.lock().await.is_none());
+        assert!(owner.ownership.lock().await.active.is_none());
     }
 
     #[tokio::test]
@@ -452,7 +494,7 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(owner.snapshot().state, ConnectionState::Failed);
         assert!(owner.disconnect().await.is_err());
-        assert!(owner.active.lock().await.is_none());
+        assert!(owner.ownership.lock().await.active.is_none());
         owner.disconnect().await.unwrap();
     }
     #[tokio::test]

@@ -6,7 +6,7 @@
 | --- | --- |
 | `tiktools plugin list` | 列出已安装的插件 |
 | `tiktools plugin get <id>` | 读取一个插件 |
-| `tiktools plugin install <file.plugin> [--replace] &#124; plugin install <id[@version]&#124;url> [--yes] [--no-wait] [--allow-unsigned]` | 从文件、id@version 或 url 安装 |
+| `tiktools plugin install <file.plugin> [--replace] \| plugin install <id[@version]\|url> [--yes] [--no-wait] [--allow-unsigned]` | 从文件、id@version 或 url 安装 |
 | `tiktools plugin uninstall <id> [--purge]` | 卸载插件 **破坏性** |
 | `tiktools plugin search <query> [--category c] [--page N]` | 在注册表中搜索软件包 |
 | `tiktools plugin inspect <spec>` | 安装前检查软件包规格 |
@@ -17,7 +17,7 @@
 | `tiktools plugin versions <id>` | 列出插件的可用版本 |
 | `tiktools plugin pin <id>` | 将插件固定到当前版本 |
 | `tiktools plugin unpin <id>` | 移除版本固定 |
-| `tiktools plugin policy <id> [--channel stable&#124;beta] [--auto off&#124;notify&#124;patch&#124;minor]` | 设置通道和自动更新策略 |
+| `tiktools plugin policy <id> [--channel stable\|beta] [--auto off\|notify\|patch\|minor]` | 设置通道和自动更新策略 |
 | `tiktools plugin jobs` | 列出软件包任务 |
 | `tiktools plugin job <job-id>` | 检查一个软件包任务 |
 | `tiktools plugin cancel <job-id>` | 取消正在运行的软件包任务 **破坏性** |
@@ -72,8 +72,8 @@
 | `tiktools provider info <id>` | 查看提供方详情 |
 | `tiktools provider link <directory>` | 链接本地提供方 **破坏性** |
 | `tiktools provider unlink <id>` | 取消本地链接 **破坏性** |
-| `tiktools provider install <directory> <key-id> [--first-rollback <sha256&#124;none>]` | 从签名软件包安装或替换提供方 **破坏性** |
-| `tiktools provider update <directory> <key-id> [--first-rollback <sha256&#124;none>]` | 使用签名软件包更新随应用附带或已安装的提供方 **破坏性** |
+| `tiktools provider install <directory> <key-id> [--first-rollback <sha256\|none>]` | 从签名软件包安装或替换提供方 **破坏性** |
+| `tiktools provider update <directory> <key-id> [--first-rollback <sha256\|none>]` | 使用签名软件包更新随应用附带或已安装的提供方 **破坏性** |
 | `tiktools provider enable <id>` | 启用提供方 **破坏性** |
 | `tiktools provider disable <id>` | 停用提供方 **破坏性** |
 | `tiktools provider rollback <id>` | 还原到之前安装的版本或随应用附带的版本 **破坏性** |
@@ -104,8 +104,8 @@
 
 | 命令 | 摘要 |
 | --- | --- |
-| `tiktools live connect --unique-id <id> [--session-cookie <cookie>&#124;--guest] [--room-id <id>]` | 连接到直播房间 |
-| `tiktools live pick [--session-cookie <cookie>&#124;--guest]` | 交互式选择直播房间 |
+| `tiktools live connect --unique-id <id> [--session-cookie <cookie>\|--guest] [--room-id <id>]` | 连接到直播房间 |
+| `tiktools live pick [--session-cookie <cookie>\|--guest]` | 交互式选择直播房间 |
 | `tiktools live channels [--keyword text] [--offset N] [--limit N] [--session-cookie <cookie>]` | 发现直播频道；无需会话即可工作 |
 | `tiktools live disconnect` | 断开当前房间的连接 **破坏性** |
 | `tiktools live status` | 当前连接状态 |
@@ -128,15 +128,15 @@
 | --- | --- |
 | `tiktools ranking list` | 列出排名定义 |
 | `tiktools ranking metrics` | 排名定义可用的指标 |
-| `tiktools ranking create --record <json&#124;@file>` | 创建排名定义 |
-| `tiktools ranking update --record <json&#124;@file>` | 更新排名定义 |
+| `tiktools ranking create --record <json\|@file>` | 创建排名定义 |
+| `tiktools ranking update --record <json\|@file>` | 更新排名定义 |
 | `tiktools ranking get <id>` | 读取一个排名 |
 | `tiktools ranking snapshot <id>` | 排名的当前排名情况 |
 | `tiktools ranking delete <id>` | 删除排名 **破坏性** |
 | `tiktools ranking reset <id>` | 重置累积状态 **破坏性** |
 | `tiktools ranking pause <id>` | 暂停累积 |
 | `tiktools ranking resume <id>` | 恢复累积 |
-| `tiktools ranking contribute --record <json&#124;@file>` | 添加外部贡献 |
+| `tiktools ranking contribute --record <json\|@file>` | 添加外部贡献 |
 
 ### `tiktools competition` — 定时观众竞赛
 
@@ -144,18 +144,18 @@
 | --- | --- |
 | `tiktools competition list` | 列出竞赛 |
 | `tiktools competition get <id>` | 读取一个竞赛 |
-| `tiktools competition create --record <json&#124;@file>` | 创建竞赛 |
-| `tiktools competition update --record <json&#124;@file>` | 更新竞赛 |
+| `tiktools competition create --record <json\|@file>` | 创建竞赛 |
+| `tiktools competition update --record <json\|@file>` | 更新竞赛 |
 | `tiktools competition delete <id>` | 删除竞赛 **破坏性** |
 | `tiktools competition state <id>` | 当前竞赛状态 |
 | `tiktools competition results <id>` | 最终或中间结果 |
-| `tiktools competition action --record <json&#124;@file>` | 记录竞赛动作 |
-| `tiktools competition mark-action-uncertain --record <json&#124;@file>` | 将动作标记为不确定 |
-| `tiktools competition resolve-action --record <json&#124;@file>` | 解决不确定的动作 |
+| `tiktools competition action --record <json\|@file>` | 记录竞赛动作 |
+| `tiktools competition mark-action-uncertain --record <json\|@file>` | 将动作标记为不确定 |
+| `tiktools competition resolve-action --record <json\|@file>` | 解决不确定的动作 |
 | `tiktools competition start <id>` | 开始竞赛 |
 | `tiktools competition finish <id>` | 结束竞赛 **破坏性** |
 | `tiktools competition candidates <id>` | 获胜者候选人 |
-| `tiktools competition select-winner --record <json&#124;@file>` | 选择获胜者 |
+| `tiktools competition select-winner --record <json\|@file>` | 选择获胜者 |
 | `tiktools competition pause <id>` | 暂停竞赛 |
 | `tiktools competition resume <id>` | 恢复竞赛 |
 | `tiktools competition cancel <id>` | 取消竞赛 **破坏性** |
@@ -164,17 +164,17 @@
 
 | 命令 | 摘要 |
 | --- | --- |
-| `tiktools automation list [--kind event&#124;action&#124;all]` | 列出自动化规则 |
+| `tiktools automation list [--kind event\|action\|all]` | 列出自动化规则 |
 | `tiktools automation context [--event-type t]` | 规则可用的模板上下文 |
-| `tiktools automation get <id> [--kind event&#124;action]` | 读取一条规则 |
-| `tiktools automation create --record json [--kind event&#124;action]` | 创建规则 |
-| `tiktools automation update <id> --record json [--kind event&#124;action]` | 更新规则 |
-| `tiktools automation delete <id> [--kind event&#124;action]` | 删除规则 **破坏性** |
-| `tiktools automation enable <id> [--kind event&#124;action]` | 启用规则 |
-| `tiktools automation disable <id> [--kind event&#124;action]` | 禁用规则 |
-| `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | 对示例事件空跑一条规则 |
+| `tiktools automation get <id> [--kind event\|action]` | 读取一条规则 |
+| `tiktools automation create --record json [--kind event\|action]` | 创建规则 |
+| `tiktools automation update <id> --record json [--kind event\|action]` | 更新规则 |
+| `tiktools automation delete <id> [--kind event\|action]` | 删除规则 **破坏性** |
+| `tiktools automation enable <id> [--kind event\|action]` | 启用规则 |
+| `tiktools automation disable <id> [--kind event\|action]` | 禁用规则 |
+| `tiktools automation test (--id <id> \| --record json) [--kind event\|action] [--trigger t] [--event json]` | 对示例事件空跑一条规则 |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | 手动触发触发器 |
-| `tiktools automation match (--comment text [--user id] &#124; --event json)` | 解释哪些事件会匹配，不执行 |
+| `tiktools automation match (--comment text [--user id] \| --event json)` | 解释哪些事件会匹配，不执行 |
 
 ### `tiktools globals` — 插件间共享的键/值全局变量
 
@@ -200,7 +200,7 @@
 
 | 命令 | 摘要 |
 | --- | --- |
-| `tiktools media validate <path> [--kind audio&#124;video&#124;image&#124;other]` | 在动作中使用前验证媒体文件 |
+| `tiktools media validate <path> [--kind audio\|video\|image\|other]` | 在动作中使用前验证媒体文件 |
 
 ### `tiktools system` — 主机信息和诊断
 
@@ -228,12 +228,12 @@
 
 | 命令 | 摘要 |
 | --- | --- |
-| `tiktools api discover [--format json&#124;human]` | 从主机注册表实时列出所有方法 |
-| `tiktools api schema <method> [--format json&#124;human]` | 一个方法的描述、标志和架构 |
-| `tiktools api call <method> [params-json] [--timeout SEC] [--dry-run] [--confirm] [--redact&#124;--secrets-visible] [--explain] [--format json&#124;human] [--expected-revision N] [--command-id ID --host-instance-id ID] [--include-meta]` | 验证并执行一个方法；破坏性方法需要 --confirm |
+| `tiktools api discover [--format json\|human]` | 从主机注册表实时列出所有方法 |
+| `tiktools api schema <method> [--format json\|human]` | 一个方法的描述、标志和架构 |
+| `tiktools api call <method> [params-json] [--timeout SEC] [--dry-run] [--confirm] [--redact\|--secrets-visible] [--explain] [--format json\|human] [--expected-revision N] [--command-id ID --host-instance-id ID] [--include-meta]` | 验证并执行一个方法；破坏性方法需要 --confirm |
 | `tiktools api events [--topics t,...] [--timeout SEC] [--max-events N]` | 流式传输 NDJSON 域事件 |
 | `tiktools api event get <name> [--type kind]... [--author text] [--limit N]` | 搜索有界动态日志 |
-| `tiktools api verify [--coverage&#124;--smoke] [--sandbox] [--timeout SEC]` | 针对主机验证控制面 |
+| `tiktools api verify [--coverage\|--smoke] [--sandbox] [--timeout SEC]` | 针对主机验证控制面 |
 
 ### `tiktools host` — 无界面主机运行时和原始 rpc 直通
 
@@ -241,7 +241,7 @@
 | --- | --- |
 | `tiktools host --stdio [--events]` | stdio 上的无界面主机；用 --events 流式传输事件 |
 | `tiktools host --ipc` | 本地 IPC 上的无界面主机；有主机运行时拒绝启动 |
-| `tiktools rpc <method> [params-json] &#124; rpc --stdio [--events]` | 到任何主机方法的无类型直通 |
+| `tiktools rpc <method> [params-json] \| rpc --stdio [--events]` | 到任何主机方法的无类型直通 |
 | `tiktools rpc --stdio [--events]` | stdio 上的 NDJSON 请求/响应循环 |
 
 ### `tiktools web` — 本地浏览器适配器（需要 local-web 特性）
