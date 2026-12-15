@@ -12,7 +12,9 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
     const fixtures = [
       'Cargo.toml', 'package.json', 'Packager.toml', 'LICENSE', 'README.md',
       'scripts/package-release.ts', 'scripts/bump-version.ts', 'scripts/check-version.ts',
+      'scripts/lib/provider-packaging.ts',
     ];
+    await mkdir(join(work, 'scripts/lib'), { recursive: true });
     for (const file of fixtures) {
       await cp(join(root, file), join(work, file));
     }
@@ -31,6 +33,7 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
       env: {
         ...process.env, RELEASE_PLATFORM: 'linux-x86_64', RELEASE_TAG: `v${version}`,
         RELEASE_BINARY: binary, RELEASE_TOOLCHAIN_BINARY: binary,
+        TIKTOOLS_NO_BUNDLED_PROVIDERS: '1', TIKTOOLS_TIKTOK_PROVIDER_SOURCE: '',
       },
     });
 
@@ -39,6 +42,7 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
     expect(await readFile(archive, 'utf8')).toBe('keep original package');
     expect(await Bun.file(join(work, 'release/staging/TikTools/tiktools-toolchain')).exists()).toBe(true);
     expect(await Bun.file(join(work, 'release/staging/TikTools/web/index.html')).exists()).toBe(true);
+    expect(await Bun.file(join(work, 'release/staging/TikTools/providers/org.remakelive.tiktok/provider.json')).exists()).toBe(false);
   } finally {
     await rm(work, { recursive: true, force: true });
   }

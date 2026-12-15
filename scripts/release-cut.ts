@@ -102,7 +102,7 @@ console.log('== verify version consistency');
 await run(['bun', 'scripts/check-version.ts']);
 
 console.log('== commit and push both remotes');
-await run(['git', 'add', 'Cargo.toml', 'Cargo.lock', 'Packager.toml', 'package.json', 'crates', 'docs/contracts']);
+await run(['git', 'add', 'Cargo.toml', 'Cargo.lock', 'Packager.toml', 'package.json', 'crates', 'providers', 'docs/contracts']);
 if ((await run(['git', 'status', '--porcelain'], { capture: true })) === '') {
   fail('version bump produced no changes; already at this version?');
 }

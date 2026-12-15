@@ -63,6 +63,16 @@ impl AppCore {
             .map_err(|error| error.to_string())?;
         let batch: LiveIngestBatch = serde_json::from_value(data)
             .map_err(|error| format!("invalid live ingest batch: {error}"))?;
+        self.ingest_validated_platform_batch(plugin_id, batch).await
+    }
+
+    pub(crate) async fn ingest_validated_platform_batch(
+        self: &Arc<Self>,
+        owner_id: &str,
+        batch: LiveIngestBatch,
+    ) -> Result<LiveIngestOutcome, String> {
+        self.live_platforms.set_owner(self);
+        let plugin_id = owner_id;
         if batch.schema_version != SCHEMA_VERSION {
             return Err("unsupported live ingest schema version".into());
         }

@@ -1,10 +1,10 @@
 //! Bounded cumulative counters, after replay admission. Originals are never
 //! replaced. Combo identity is independent of message identity and delivery.
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::helpers::clean_unique_id;
 use crate::helpers::LiveContext;
 use crate::recover_mutex;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::NativeLiveEvent;
 use serde_json::{json, Value};
 use std::{
@@ -12,7 +12,7 @@ use std::{
     sync::Mutex,
     time::{Duration, Instant},
 };
-use tiktools_tiktok::events::CanonicalLiveEvent;
+use tiktools_provider_host::events::CanonicalLiveEvent;
 const CAPACITY: usize = 4096;
 const RETENTION: Duration = Duration::from_secs(300);
 const LIKE_LEADERBOARD_LIMIT: usize = 10;

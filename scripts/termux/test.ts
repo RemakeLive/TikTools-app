@@ -27,7 +27,7 @@ try {
     }
   };
 
-  for (const crate of ['tiktools-cli', 'tiktools-control-api', 'tiktools-client', 'tiktools-core', 'tiktools-tiktok']) {
+  for (const crate of ['tiktools-cli', 'tiktools-control-api', 'tiktools-client', 'tiktools-core', 'tiktools-provider-host']) {
     const result = cargoTest(['-p', crate]);
     if (result.status === 0) {
       console.log(`PASS: ${crate}`);
@@ -36,7 +36,8 @@ try {
       failed = true;
     }
   }
-  report(cargoTest(['-p', 'tiktools-core', '--features', 'persistence,native-tiktok,http']).status === 0, 'core with CLI capabilities');
+  report(cargoTest(['--manifest-path', 'providers/tiktok/Cargo.toml']).status === 0, 'standalone TikTok provider');
+  report(cargoTest(['-p', 'tiktools-core', '--features', 'persistence,provider-runtime,http']).status === 0, 'core with CLI capabilities');
 
   if (hostTriple().includes('android')) {
     report(

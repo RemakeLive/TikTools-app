@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e09bdeb7a2d824de8b416799879e59243dc98b2ed905649663bfbf35e83698d8"
-translationRevision: "e09bdeb7a2d824de8b416799879e59243dc98b2ed905649663bfbf35e83698d8"
+sourceRevision: "b71faae6daa95b93330d4d4fb85d09cd62635dbc8d19031701ef7ceca5076997"
+translationRevision: "b71faae6daa95b93330d4d4fb85d09cd62635dbc8d19031701ef7ceca5076997"
 order: 110
 ---
 
@@ -33,7 +33,7 @@ The frontend runtime exposes aggregate diagnostics in development or when built 
 
 ```sh
 bun scripts/task.ts test web live-feed-state
-bun scripts/task.ts rust test -p tiktools-core --features persistence,native-tiktok --test live_throughput --locked
+bun scripts/task.ts rust test -p tiktools-core --features persistence,provider-runtime --test live_throughput --locked
 ```
 
 Inspect feature requirements before enabling a native benchmark; ordinary focused unit checks need no real TikTok connection. Use `crates/tiktools-core/tests/live_throughput.rs` and the desktop outbox tests as implementation references.

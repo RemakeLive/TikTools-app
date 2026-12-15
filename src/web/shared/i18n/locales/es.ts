@@ -1,3 +1,4 @@
+import providers from './providers.es.ts';
 import settingsLayout from './settings-layout.es.ts';
 import formsDesign from './forms-design.es.ts';
 import designKit from './design-kit.es.ts';
@@ -14,6 +15,7 @@ import importDialog from './import-dialog.es.ts';
 import type { MessageSchema } from '../i18n.ts';
 
 export default {
+  providers,
   
   jsonView,
   changeReview,

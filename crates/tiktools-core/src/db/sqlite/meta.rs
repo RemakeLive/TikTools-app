@@ -63,7 +63,7 @@ impl DatabaseManager {
         )?;
         Ok(())
     }
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn save_creator(
         &self,
         unique_id: &str,
@@ -180,7 +180,7 @@ impl DatabaseManager {
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn save_gift_catalog(&self, gifts: &[Value]) -> Result<(), DatabaseError> {
         // One transaction for the whole catalog ingest: per-gift
         // autocommits at connect time starved the points writer of the

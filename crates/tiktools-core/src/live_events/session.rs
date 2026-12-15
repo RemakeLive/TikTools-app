@@ -1,13 +1,13 @@
 use crate::AppCore;
-#[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+#[cfg(all(feature = "persistence", feature = "provider-runtime"))]
 use crate::NativeLiveEvent;
-#[cfg(all(feature = "native-tiktok", feature = "persistence"))]
+#[cfg(all(feature = "provider-runtime", feature = "persistence"))]
 use serde_json::Value;
-#[cfg(all(feature = "native-tiktok", feature = "persistence"))]
+#[cfg(all(feature = "provider-runtime", feature = "persistence"))]
 use std::sync::Arc;
 
 impl AppCore {
-    #[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+    #[cfg(all(feature = "persistence", feature = "provider-runtime"))]
     pub(crate) async fn record_analytics_event(
         self: &Arc<Self>,
         event: &NativeLiveEvent,
@@ -19,7 +19,7 @@ impl AppCore {
         };
         if matches!(
             event.base,
-            tiktools_tiktok::events::CanonicalLiveEvent::Gift(_)
+            tiktools_provider_host::events::CanonicalLiveEvent::Gift(_)
         ) {
             record.gifts =
                 i64::try_from(totals["increment"].as_u64().unwrap_or(0)).unwrap_or(i64::MAX);
@@ -38,7 +38,7 @@ impl AppCore {
         self.publish_analytics_updated(&creator);
     }
 
-    #[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+    #[cfg(all(feature = "persistence", feature = "provider-runtime"))]
     pub(crate) async fn record_analytics_viewers_for(
         self: &Arc<Self>,
         viewers: u64,
@@ -56,7 +56,7 @@ impl AppCore {
         self.publish_analytics_updated(&creator);
     }
 
-    #[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+    #[cfg(all(feature = "persistence", feature = "provider-runtime"))]
     async fn submit_analytics(&self, record: crate::db::AnalyticsWrite) {
         if let Err(error) = self.analytics_writer.submit(record).await {
             tracing::error!(%error, "analytics record was not admitted");
@@ -65,7 +65,7 @@ impl AppCore {
     }
     /// Publishes `analytics.updated` at a bounded rate. Live events are
     /// high-rate; subscribers only need a periodic refresh signal.
-    #[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+    #[cfg(all(feature = "persistence", feature = "provider-runtime"))]
     pub(crate) fn publish_analytics_updated(&self, creator: &str) {
         const MIN_INTERVAL_MS: u64 = 5_000;
         let now = crate::helpers::now_millis();

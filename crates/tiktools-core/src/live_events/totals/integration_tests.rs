@@ -3,19 +3,19 @@ use crate::ipc::messages::HostMessage;
 use crate::{AppCore, HostEmitter};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tiktools_tiktok::events::{EventMetadata, EventUser, GiftEvent};
+use tiktools_provider_host::events::{EventMetadata, EventUser, GiftEvent};
 struct Emitter;
 impl HostEmitter for Emitter {
     fn emit(&self, _: HostMessage) {}
 }
-#[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+#[cfg(all(feature = "persistence", feature = "provider-runtime"))]
 #[tokio::test]
 async fn mixed_poll_scores_canonical_likes_and_recovers_them() {
     use tiktools_aggregation::model::{Definition as Ranking, GroupBy, SourceRule};
     use tiktools_competitions::{
         CompetitionKind, Definition, OptionDefinition, SelectionMode, TiePolicy, Transition,
     };
-    use tiktools_tiktok::events::{ChatEvent, LikeEvent, SocialEvent};
+    use tiktools_provider_host::events::{ChatEvent, LikeEvent, SocialEvent};
     let root = std::env::temp_dir().join(format!(
         "tiktools-mixed-poll-{}-{}",
         std::process::id(),
@@ -633,7 +633,7 @@ async fn matching_live_commands_are_persisted_once_after_native_dedup() {
         CommandParticipation, CompetitionKind, Definition, OptionDefinition, ParticipationOutcome,
         SelectionMode, TiePolicy, Transition,
     };
-    use tiktools_tiktok::events::ChatEvent;
+    use tiktools_provider_host::events::ChatEvent;
     let root = std::env::temp_dir().join(format!(
         "tiktools-command-ingress-{}-{}",
         std::process::id(),
@@ -1147,7 +1147,7 @@ async fn matching_live_commands_are_persisted_once_after_native_dedup() {
 #[tokio::test]
 async fn runtime_ranking_checkpoint_survives_crash_and_reset() {
     use tiktools_aggregation::model::{Definition, SourceRule};
-    use tiktools_tiktok::events::LikeEvent;
+    use tiktools_provider_host::events::LikeEvent;
     let root = std::env::temp_dir().join(format!(
         "tiktools-runtime-checkpoint-{}-{}",
         std::process::id(),
@@ -1235,7 +1235,7 @@ async fn runtime_ranking_checkpoint_survives_crash_and_reset() {
 #[tokio::test]
 async fn session_ranking_recovers_after_drained_shutdown() {
     use tiktools_aggregation::model::{Definition, SourceRule};
-    use tiktools_tiktok::events::LikeEvent;
+    use tiktools_provider_host::events::LikeEvent;
     let root = std::env::temp_dir().join(format!(
         "tiktools-session-checkpoint-{}-{}",
         std::process::id(),
@@ -1322,7 +1322,7 @@ async fn session_ranking_recovers_after_drained_shutdown() {
 #[tokio::test]
 async fn ranking_uses_deduplicated_like_packet_deltas() {
     use tiktools_aggregation::model::{Definition, SourceRule};
-    use tiktools_tiktok::events::LikeEvent;
+    use tiktools_provider_host::events::LikeEvent;
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
     *core.connection_context.write().unwrap() = Some(LiveContext {
         unique_id: "creator".into(),
@@ -1391,7 +1391,7 @@ async fn ranking_uses_deduplicated_like_packet_deltas() {
 #[cfg(not(feature = "persistence"))]
 #[tokio::test]
 async fn wider_likes_snapshot_publishes_complete_bounded_projection() {
-    use tiktools_tiktok::events::LikeEvent;
+    use tiktools_provider_host::events::LikeEvent;
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
     *core.connection_context.write().unwrap() = Some(LiveContext {
         unique_id: "creator".into(),
@@ -1444,7 +1444,7 @@ async fn wider_likes_snapshot_publishes_complete_bounded_projection() {
 #[cfg(not(feature = "persistence"))]
 #[tokio::test]
 async fn likes_snapshot_refresh_restores_room_without_replaying_events() {
-    use tiktools_tiktok::events::LikeEvent;
+    use tiktools_provider_host::events::LikeEvent;
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
     *core.connection_context.write().unwrap() = Some(LiveContext {
         unique_id: "creator".into(),
@@ -1495,7 +1495,7 @@ async fn likes_snapshot_refresh_restores_room_without_replaying_events() {
 #[tokio::test]
 async fn ranking_updates_publish_snapshot_and_reconnect_can_read_it() {
     use tiktools_aggregation::model::{Definition, SourceRule};
-    use tiktools_tiktok::events::LikeEvent;
+    use tiktools_provider_host::events::LikeEvent;
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
     *core.connection_context.write().unwrap() = Some(LiveContext {
         unique_id: "creator".into(),
@@ -1583,7 +1583,7 @@ async fn ranking_updates_publish_snapshot_and_reconnect_can_read_it() {
 #[tokio::test]
 async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
     use tiktools_aggregation::model::{Definition, SourceRule};
-    use tiktools_tiktok::events::LikeEvent;
+    use tiktools_provider_host::events::LikeEvent;
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
     *core.connection_context.write().unwrap() = Some(LiveContext {
         unique_id: "creator".into(),
@@ -1685,7 +1685,7 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
         "unknown"
     );
     let mut share = NativeLiveEvent {
-        base: CanonicalLiveEvent::Social(tiktools_tiktok::events::SocialEvent {
+        base: CanonicalLiveEvent::Social(tiktools_provider_host::events::SocialEvent {
             user: EventUser {
                 id: 1,
                 ..Default::default()

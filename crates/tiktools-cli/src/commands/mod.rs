@@ -20,6 +20,7 @@ pub mod packages;
 pub mod plugins;
 pub mod points;
 pub mod processors;
+pub mod provider;
 #[cfg(feature = "cloud-auth")]
 pub mod publishers;
 pub mod rankings;

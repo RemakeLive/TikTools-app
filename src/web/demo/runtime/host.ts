@@ -210,6 +210,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       if (item.type === 'unknown') continue;
       if (item.type === 'roomUser') {
         wire.emitTopic('room.stats', {
+          creatorId, roomId,
           viewers: item.viewers,
           totalUsers: item.totalUser,
           topViewers: item.topViewers.map((viewer) => ({
@@ -325,6 +326,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     wire.emitTopic('live.connected', state.liveStatus);
     if (session.snapshot) {
       wire.emitTopic('room.stats', {
+        creatorId: uniqueId, roomId: session.roomId,
         viewers: session.snapshot.viewers,
         totalUsers: session.snapshot.totalUsers,
         topViewers: [],
@@ -488,7 +490,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     wire.emitTopic('live.ui-event', { event, cursor: ticks, sequence: ticks });
     wire.emitTopic('points.changed', { uniqueId: event.author, delta, totalPoints: event.points, level: event.level });
     wire.emitTopic('ui.points.snapshot', { viewers: board() });
-    wire.emitTopic('room.stats', { viewers: state.leaderboard.length, totalUsers: state.leaderboard.length, topViewers: [...state.leaderboard].sort((left, right) => Number(right.totalCoins) - Number(left.totalCoins)).map((user, index) => ({ rank: index + 1, score: user.totalCoins, delta: 0, uniqueId: user.uniqueId, nickname: user.nickname, userId: user.userId })) });
+    wire.emitTopic('room.stats', { creatorId: state.liveStatus.uniqueId ?? 'demo_creator', roomId: state.liveStatus.roomId ?? 'demo-room', viewers: state.leaderboard.length, totalUsers: state.leaderboard.length, topViewers: [...state.leaderboard].sort((left, right) => Number(right.totalCoins) - Number(left.totalCoins)).map((user, index) => ({ rank: index + 1, score: user.totalCoins, delta: 0, uniqueId: user.uniqueId, nickname: user.nickname, userId: user.userId })) });
     wire.emitTopic('live.likes-ranking', { creatorId: 'demo_creator', roomId: 'demo-room', leaders: [...sessionLikes].sort((left, right) => right[1] - left[1]).flatMap(([uniqueId, score], index) => {
       const user = state.leaderboard.find((user) => user.uniqueId === uniqueId);
       return user ? [{ rank: index + 1, score, uniqueId, nickname: user.nickname, userId: user.userId }] : [];

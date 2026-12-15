@@ -22,7 +22,6 @@ export interface LiveStatusResult {
 export interface ConnectionCallbacks {
   /** Optional, user-enabled navigation to the feed after a connection event. */
   goFeed: () => void;
-  resetFeed: () => void;
   translate: (key: string) => string;
 }
 
@@ -131,7 +130,6 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   /** Shared by direct and monitored connections: the monitor never calls live.connect. */
   const prepareConnection = (target: string): void => {
     error.value = '';
-    if (target !== activeCreatorRef.value) callbacks.resetFeed();
     activeCreator.value = target;
     activeCreatorRef.value = target;
     uniqueId.value = target;
@@ -171,7 +169,6 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   const handlePickLive = (): void => {
     const requestRevision = ++revision;
     error.value = '';
-    callbacks.resetFeed();
     status.value = 'connecting';
     clearReconnect();
     const previousCreator = activeCreatorRef.value;

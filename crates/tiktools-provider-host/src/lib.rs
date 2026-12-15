@@ -1,0 +1,375 @@
+//! Local LIVE provider process supervision.
+#![forbid(unsafe_code)]
+pub use tiktools_provider_api::*;
+mod bus;
+mod loss_tracking;
+pub use bus::{ConnectionSnapshot, ConnectionState, StampedClientEvent};
+pub use loss_tracking::{LostGeneration, TrackedReceiveError, TrackedReceiver};
+
+use bus::{ConnectionOwner, EventSender};
+use discovery::{DiscoveryFailure, DiscoveryFailureKind, LiveRoom};
+use frame::{Frame, Request};
+use std::{path::PathBuf, process::Stdio, time::Duration};
+use tiktools_provider_registry::{ProviderRegistry, ResolvedProvider};
+use tokio::{
+    process::{Child, ChildStdin, ChildStdout, Command},
+    sync::broadcast,
+};
+
+/// Launch settings owned by the application, never loaded from an untrusted manifest.
+/// Avoid Debug because an operator-supplied URL may contain private information.
+#[derive(Clone, Default)]
+pub struct ProviderConfig {
+    pub state_root: PathBuf,
+    pub bundled_root: Option<PathBuf>,
+    pub provider_id: String,
+    pub environment: std::collections::BTreeMap<&'static str, std::ffi::OsString>,
+}
+
+impl ProviderConfig {
+    pub fn registry(&self) -> Result<ProviderRegistry, ProviderError> {
+        if !self.state_root.is_absolute() {
+            return Err(ProviderError::Task(
+                "provider profile is unavailable".into(),
+            ));
+        }
+        Ok(ProviderRegistry::new(
+            &self.state_root,
+            self.bundled_root.clone(),
+        ))
+    }
+    pub async fn resolve(&self) -> Result<ResolvedProvider, ProviderError> {
+        let registry = self.registry()?;
+        let id = self.provider_id.clone();
+        let found = tokio::task::spawn_blocking(move || registry.resolve(&id))
+            .await
+            .map_err(|_| ProviderError::Task("provider resolution failed".into()))?
+            .map_err(|e| ProviderError::Task(e.to_string()))?;
+        Ok(found)
+    }
+}
+
+fn ipc_error(_: std::io::Error) -> ProviderError {
+    ProviderError::Transport("provider channel closed or invalid".into())
+}
+
+pub struct ProviderProcess {
+    child: Child,
+    input: Option<ChildStdin>,
+    output: ChildStdout,
+}
+impl ProviderProcess {
+    pub async fn start(config: &ProviderConfig, request: Request) -> Result<Self, ProviderError> {
+        let provider = config.resolve().await?;
+        Self::start_resolved(config, request, provider).await
+    }
+
+    /// Start the exact provider selected by the caller after validating its manifest.
+    pub async fn start_resolved(
+        config: &ProviderConfig,
+        request: Request,
+        provider: ResolvedProvider,
+    ) -> Result<Self, ProviderError> {
+        let capability = match &request {
+            Request::Subscribe { .. } => "live.ingest",
+            Request::Connect { .. } | Request::Pick { .. } => "live.connect",
+            Request::Lookup { .. } | Request::Browse { .. } => "live.discovery",
+        };
+        let auth = match &request {
+            Request::Connect { request } => Some(request.session_cookie.as_str()),
+            Request::Pick { session_cookie } | Request::Browse { session_cookie, .. } => {
+                Some(session_cookie.as_str())
+            }
+            Request::Lookup { .. } | Request::Subscribe { .. } => None,
+        };
+        if provider.manifest.id != config.provider_id
+            || auth.is_some_and(|cookie| {
+                let method = if cookie.is_empty() {
+                    "guest"
+                } else {
+                    "session"
+                };
+                !provider.manifest.authentication.iter().any(|a| a == method)
+            })
+            || !provider
+                .manifest
+                .capabilities
+                .iter()
+                .any(|c| c == capability)
+        {
+            return Err(ProviderError::Task(
+                "provider manifest does not authorize request".into(),
+            ));
+        }
+        let mut command = Command::new(provider.executable);
+        // A provider is a trusted native executable, not a sandbox. Do not
+        // propagate unrelated service tokens, plugin config or loader overrides.
+        command.env_clear();
+        command.env(
+            "TIKTOOLS_PROVIDER_DATA",
+            config.state_root.join("runtime").join(&config.provider_id),
+        );
+        for key in [
+            "PATH",
+            "SystemRoot",
+            "WINDIR",
+            "TEMP",
+            "TMP",
+            "TMPDIR",
+            "LANG",
+            "SSL_CERT_FILE",
+            "SSL_CERT_DIR",
+            "TZ",
+            "HOME",
+            "USERPROFILE",
+            "LOCALAPPDATA",
+        ] {
+            if let Some(value) = std::env::var_os(key) {
+                command.env(key, value);
+            }
+        }
+        command
+            .kill_on_drop(true)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        command.envs(&config.environment);
+        #[cfg(windows)]
+        command.creation_flags(0x08000000);
+        let mut child = command
+            .spawn()
+            .map_err(|_| ProviderError::Task("could not launch LIVE provider".into()))?;
+        let mut output = child.stdout.take().expect("piped stdout");
+        let mut input = child.stdin.take().expect("piped stdin");
+        tokio::time::timeout(Duration::from_secs(5), async {
+            match frame::read::<Frame>(&mut output).await.map_err(ipc_error)? {
+                Frame::Hello {
+                    id,
+                    protocol: frame::PROTOCOL,
+                } if id == config.provider_id => (),
+                _ => {
+                    return Err(ProviderError::Task(
+                        "LIVE provider protocol mismatch".into(),
+                    ))
+                }
+            }
+            frame::write(&mut input, &request).await.map_err(ipc_error)
+        })
+        .await
+        .map_err(|_| ProviderError::Task("provider handshake timed out".into()))??;
+        Ok(Self {
+            child,
+            input: Some(input),
+            output,
+        })
+    }
+    pub async fn receive(&mut self) -> Result<Frame, ProviderError> {
+        match frame::read(&mut self.output).await.map_err(ipc_error)? {
+            Frame::Failure { error } => Err(error),
+            frame => Ok(frame),
+        }
+    }
+    pub async fn stop(&mut self) {
+        // Closing the request pipe lets a cooperative stream finish its
+        // network teardown. A broken provider cannot hold up replacement.
+        drop(self.input.take());
+        if !matches!(
+            tokio::time::timeout(Duration::from_millis(750), self.child.wait()).await,
+            Ok(Ok(_))
+        ) {
+            let _ = self.child.kill().await;
+        }
+    }
+}
+
+pub struct ProviderClient {
+    config: ProviderConfig,
+    events: EventSender,
+    owner: ConnectionOwner,
+}
+impl ProviderClient {
+    pub fn new(config: ProviderConfig) -> Self {
+        Self {
+            config,
+            events: EventSender::new(),
+            owner: ConnectionOwner::new(),
+        }
+    }
+    pub fn subscribe(&self) -> broadcast::Receiver<ClientEvent> {
+        self.events.subscribe()
+    }
+    pub fn subscribe_stamped_with_loss(&self) -> TrackedReceiver {
+        self.events.subscribe_stamped_with_loss()
+    }
+    pub fn connection_snapshot(&self) -> ConnectionSnapshot {
+        self.owner.snapshot()
+    }
+    pub async fn disconnect(&self) -> Result<(), ProviderError> {
+        let generation = self.owner.disconnect().await?;
+        self.events.send(
+            generation,
+            ClientEvent::Disconnected {
+                reason: "disconnect requested".into(),
+            },
+        );
+        Ok(())
+    }
+    pub async fn connect_generation(
+        &self,
+        request: ConnectRequest,
+    ) -> Result<(u64, ConnectionInfo), ProviderError> {
+        self.open(Request::Connect { request }).await
+    }
+    pub async fn pick_generation(
+        &self,
+        session_cookie: String,
+    ) -> Result<(u64, ConnectionInfo), ProviderError> {
+        self.open(Request::Pick { session_cookie }).await
+    }
+    async fn open(&self, request: Request) -> Result<(u64, ConnectionInfo), ProviderError> {
+        let events = self.events.clone();
+        let config = self.config.clone();
+        self.owner
+            .connect(move |generation, stop, state, ready| async move {
+                let result = bus::interruptible(&stop, async {
+                    let mut process = ProviderProcess::start(&config, request).await?;
+                    let frame = process.receive().await?;
+                    Ok((process, connected(frame)?))
+                })
+                .await;
+                let (mut process, info) = match result {
+                    Ok(value) => value,
+                    Err(error) => {
+                        if !stop.is_cancelled() {
+                            state.transition(generation, ConnectionState::Failed);
+                            events.send(
+                                generation,
+                                ClientEvent::Error {
+                                    phase: ErrorPhase::Connect,
+                                    message: error.to_string(),
+                                },
+                            );
+                        }
+                        let _ = ready.send(Err(error));
+                        return;
+                    }
+                };
+                state.transition(generation, ConnectionState::Connected);
+                events.send(generation, ClientEvent::Connected(info.clone()));
+                let _ = ready.send(Ok(info));
+                loop {
+                    let next = tokio::select! {
+                        biased;
+                        ()=stop.cancelled()=>break,
+                        result=process.receive()=>result
+                    };
+                    let event = match next {
+                        Ok(Frame::Connected { .. }) => match next.and_then(connected) {
+                            Ok(info) => ClientEvent::Connected(info),
+                            Err(error) => ClientEvent::Disconnected {
+                                reason: error.to_string(),
+                            },
+                        },
+                        Ok(Frame::Event { event })
+                            if !matches!(*event, ClientEvent::Connected(_)) =>
+                        {
+                            *event
+                        }
+                        _ => ClientEvent::Disconnected {
+                            reason: "provider stopped or returned an invalid event".into(),
+                        },
+                    };
+                    let ended = matches!(event, ClientEvent::Disconnected { .. });
+                    match &event {
+                        ClientEvent::Connected(_) => {
+                            state.transition(generation, ConnectionState::Connected)
+                        }
+                        ClientEvent::Reconnecting { .. } => {
+                            state.transition(generation, ConnectionState::Reconnecting)
+                        }
+                        ClientEvent::Disconnected { .. } => {
+                            state.transition(generation, ConnectionState::Failed)
+                        }
+                        _ => (),
+                    }
+                    events.send(generation, event);
+                    if ended {
+                        break;
+                    }
+                }
+                process.stop().await;
+            })
+            .await
+    }
+    async fn query(&self, request: Request) -> Result<Frame, ProviderError> {
+        bus::interruptible(&tokio_util::sync::CancellationToken::new(), async {
+            let mut process = ProviderProcess::start(&self.config, request).await?;
+            process.receive().await
+        })
+        .await
+    }
+    pub async fn creator_live_room(&self, creator: &str) -> Result<Option<String>, ProviderError> {
+        match self
+            .query(Request::Lookup {
+                creator: creator.into(),
+            })
+            .await?
+        {
+            Frame::Room { room_id } => Ok(room_id),
+            _ => Err(ProviderError::Discovery("invalid room response".into())),
+        }
+    }
+    pub async fn live_channels_page(
+        &self,
+        session_cookie: &str,
+        keyword: &str,
+        offset: usize,
+    ) -> Result<Vec<LiveRoom>, DiscoveryFailure> {
+        match self
+            .query(Request::Browse {
+                session_cookie: session_cookie.into(),
+                keyword: keyword.into(),
+                offset,
+            })
+            .await
+        {
+            Ok(Frame::Rooms { result }) => result,
+            Err(error) => Err(DiscoveryFailure {
+                kind: DiscoveryFailureKind::Transport,
+                message: error.to_string(),
+            }),
+            _ => Err(DiscoveryFailure {
+                kind: DiscoveryFailureKind::InvalidResponse,
+                message: "invalid browse response".into(),
+            }),
+        }
+    }
+}
+
+fn connected(frame: Frame) -> Result<ConnectionInfo, ProviderError> {
+    let Frame::Connected {
+        mut info,
+        verified_creator,
+        streakable,
+    } = frame
+    else {
+        return Err(ProviderError::Task("expected a connection response".into()));
+    };
+    if info.room_id.is_empty()
+        || info.unique_id.is_empty()
+        || info.unique_id.len() > 256
+        || info.gifts.len() > 4096
+    {
+        return Err(ProviderError::Task(
+            "invalid connection identity or catalog".into(),
+        ));
+    }
+    info.verified_creator = verified_creator.filter(|v| v == &info.unique_id);
+    let streakable = streakable
+        .into_iter()
+        .collect::<std::collections::HashSet<_>>();
+    for gift in &mut info.gifts {
+        gift.streakable = streakable.contains(&gift.id);
+    }
+    Ok(info)
+}

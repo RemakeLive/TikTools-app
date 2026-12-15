@@ -206,7 +206,7 @@ jobs:
           # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
           # Keep this key stable across source-only commits; Cargo decides which
           # restored artifacts are stale, while exact hits avoid duplicate uploads.
-          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}
+          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock', 'providers/tiktok/Cargo.lock', 'providers.lock') }}
           restore-keys: |
             cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 
@@ -223,7 +223,7 @@ jobs:
           # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
           # Keep this key stable across source-only commits; Cargo decides which
           # restored artifacts are stale, while exact hits avoid duplicate uploads.
-          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}
+          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock', 'providers/tiktok/Cargo.lock', 'providers.lock') }}
           restore-keys: |
             cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 

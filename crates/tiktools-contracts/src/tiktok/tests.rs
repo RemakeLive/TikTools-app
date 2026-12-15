@@ -1,10 +1,10 @@
+use super::descriptor::{FieldCardinality, FieldKind, FieldSchema, FieldValueKind};
 use super::metadata::{field_for_path, try_field_for_path, try_path_metadata};
+use super::method as live_method;
 use super::projection::{SourceTransform, PROJECTIONS};
 use super::validation::validate_projection;
 use crate::automation_contract_schema;
 use serde_json::{json, Value};
-use ttl_live_events::method as live_method;
-use ttl_live_proto::{FieldCardinality, FieldKind, FieldSchema, FieldValueKind};
 
 fn source_for(contract: &str, field: &str) -> Value {
     let schema = automation_contract_schema();

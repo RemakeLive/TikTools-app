@@ -104,7 +104,7 @@ impl EffectExecution {
     /// The actual typed native ingress identity remains stable across
     /// reconnects/restarts. Editable event JSON and connection generations do
     /// not participate. Missing upstream identity explicitly starts fresh work.
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn native(
         event: &crate::NativeLiveEvent,
         context: &crate::LiveContext,

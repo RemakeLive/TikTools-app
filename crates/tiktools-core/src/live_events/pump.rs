@@ -1,19 +1,19 @@
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use super::ingress::{
     admit_stamped_event, run_ingress_worker, IngressLifecycle, INGRESS_QUEUE_CAPACITY,
 };
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::helpers::client_event_kind;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::recover_mutex;
-#[cfg(any(feature = "native-tiktok", feature = "persistence"))]
+#[cfg(any(feature = "provider-runtime", feature = "persistence"))]
 use crate::recover_rwlock_read;
 use crate::AppCore;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use std::sync::atomic::Ordering;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use std::sync::Arc;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use std::time::Duration;
 
 /// Bounded deadlines for the LIVE pump/ingress shutdown ladder. Every stage
@@ -21,7 +21,7 @@ use std::time::Duration;
 /// handler) can delay shutdown only by an explicit, configurable amount —
 /// never forever. Override with the `TIKTOOLS_LIVE_*_DEADLINE_MS`
 /// environment variables for slow environments or tests.
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct LiveShutdownDeadlines {
     /// Pump stop: admission is closed first, so the pump only waits for the
@@ -34,7 +34,7 @@ pub(crate) struct LiveShutdownDeadlines {
     pub(crate) stop: Duration,
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 impl Default for LiveShutdownDeadlines {
     fn default() -> Self {
         Self {
@@ -45,7 +45,7 @@ impl Default for LiveShutdownDeadlines {
     }
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 impl LiveShutdownDeadlines {
     pub(crate) fn from_env() -> Self {
         let defaults = Self::default();
@@ -57,7 +57,7 @@ impl LiveShutdownDeadlines {
     }
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 fn deadline_from_env(name: &str, fallback: Duration) -> Duration {
     std::env::var(name)
         .ok()
@@ -66,10 +66,10 @@ fn deadline_from_env(name: &str, fallback: Duration) -> Duration {
         .unwrap_or(fallback)
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 fn mark_scoped_broadcast_loss(
     events: &crate::EventBus,
-    generations: Option<Vec<tiktools_tiktok::LostGeneration>>,
+    generations: Option<Vec<tiktools_provider_host::LostGeneration>>,
 ) {
     if let Some(generations) = generations {
         for lost in generations {
@@ -82,7 +82,7 @@ fn mark_scoped_broadcast_loss(
 }
 
 impl AppCore {
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) fn start_live_event_pump(self: &Arc<Self>) {
         // Never resurrect the pipeline once shutdown began or admission
         // stopped: a pump started after `stop_live_ingress` would never be
@@ -122,7 +122,10 @@ impl AppCore {
                         // counted instead of vanishing with this task.
                         admit_stamped_event(&pump_core, &sender, event).await;
                     }
-                    Err(tiktools_tiktok::TrackedReceiveError::Lagged { count, generations }) => {
+                    Err(tiktools_provider_host::TrackedReceiveError::Lagged {
+                        count,
+                        generations,
+                    }) => {
                         mark_scoped_broadcast_loss(&lag_core.events, generations);
                         lag_core.live_ingress.lagged.fetch_add(1, Ordering::Relaxed);
                         lag_core.record_event_gap();
@@ -134,7 +137,7 @@ impl AppCore {
                             .mark_like_ingress_loss(context.as_ref());
                         tracing::warn!(count, "native TikTok event receiver lagged; analytics and event stream incomplete")
                     }
-                    Err(tiktools_tiktok::TrackedReceiveError::Closed) => {
+                    Err(tiktools_provider_host::TrackedReceiveError::Closed) => {
                         tracing::warn!("native TikTok event stream closed");
                         break;
                     }
@@ -163,7 +166,7 @@ impl AppCore {
     ///
     /// Both task handles are consumed, so both tasks release their
     /// `Arc<AppCore>` references when this returns.
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub(crate) async fn stop_live_ingress(&self) {
         let deadlines = *recover_mutex(&self.live_shutdown_deadlines, "LIVE shutdown deadlines");
         self.live_admission.cancel();
@@ -238,7 +241,7 @@ impl AppCore {
     }
 }
 
-#[cfg(all(test, feature = "native-tiktok"))]
+#[cfg(all(test, feature = "provider-runtime"))]
 mod tests {
     use super::super::ingress::{
         admit_stamped_event, run_ingress_worker, IngressItem, IngressLifecycle,
@@ -246,12 +249,12 @@ mod tests {
     };
     use crate::events::EventBus;
     use crate::ipc::messages::HostMessage;
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     use crate::{recover_mutex, ClientEvent};
     use crate::{AppCore, HostEmitter};
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     use std::sync::atomic::Ordering;
-    #[cfg(any(feature = "native-tiktok", test))]
+    #[cfg(any(feature = "provider-runtime", test))]
     use std::sync::Arc;
     struct NoopEmitter;
     impl HostEmitter for NoopEmitter {
@@ -263,7 +266,7 @@ mod tests {
         let bus = EventBus::new(16);
         super::mark_scoped_broadcast_loss(
             &bus,
-            Some(vec![tiktools_tiktok::LostGeneration {
+            Some(vec![tiktools_provider_host::LostGeneration {
                 generation: 1,
                 creator: Some("alice".into()),
             }]),
@@ -329,7 +332,7 @@ mod tests {
             admit_stamped_event(
                 &core,
                 &sender,
-                tiktools_tiktok::StampedClientEvent {
+                tiktools_provider_host::StampedClientEvent {
                     generation: 0,
                     event: ClientEvent::Reconnecting {
                         attempt: 1,
@@ -381,7 +384,7 @@ mod tests {
                 admit_stamped_event(
                     &producer_core,
                     &sender,
-                    tiktools_tiktok::StampedClientEvent {
+                    tiktools_provider_host::StampedClientEvent {
                         generation: 0,
                         event: ClientEvent::Reconnecting {
                             attempt: 1,
@@ -424,10 +427,10 @@ mod tests {
     /// explicit accounting of both the queued and the in-flight event.
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn stalled_points_persistence_cannot_deadlock_shutdown() {
-        use tiktools_tiktok::events::{ChatEvent, EventMetadata, EventUser};
-        fn chat() -> tiktools_tiktok::events::TikToolsEvent {
-            tiktools_tiktok::events::TikToolsEvent {
-                base: tiktools_tiktok::events::CanonicalLiveEvent::Chat(ChatEvent {
+        use tiktools_provider_host::events::{ChatEvent, EventMetadata, EventUser};
+        fn chat() -> tiktools_provider_host::events::ProviderEvent {
+            tiktools_provider_host::events::ProviderEvent {
+                base: tiktools_provider_host::events::CanonicalLiveEvent::Chat(ChatEvent {
                     user: EventUser {
                         id: 7,
                         unique_id: "spectator".to_owned(),
@@ -468,7 +471,7 @@ mod tests {
             admit_stamped_event(
                 &core,
                 &sender,
-                tiktools_tiktok::StampedClientEvent {
+                tiktools_provider_host::StampedClientEvent {
                     generation: 0,
                     event: ClientEvent::Event(event),
                 },

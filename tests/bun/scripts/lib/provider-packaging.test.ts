@@ -1,0 +1,139 @@
+import { expect, test } from 'bun:test';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildProviderPackages, stageProviderPackages } from '../../../../scripts/lib/provider-packaging.ts';
+
+const version = '1.0.0';
+const id = 'org.remakelive.tiktok';
+const executable = 'tiktools-provider-tiktok';
+const revision = 'fb16fee9840b218d72609cf7563548fbdbb01c2c';
+const releaseTarget = { target: 'linux-x86_64', rustTarget: 'x86_64-unknown-linux-gnu' };
+
+async function makeRepository(work: string): Promise<string> {
+  const source = 'providers/tiktok';
+  const directory = join(work, source);
+  await mkdir(directory, { recursive: true });
+  await mkdir(join(work, 'scripts'));
+  await writeFile(join(work, 'providers.lock'), JSON.stringify({
+    schemaVersion: 1, providers: [{ id, version, protocol: 1, source, signerRevision: revision }],
+  }));
+  await writeFile(join(directory, 'Cargo.lock'), [
+    'version = 4',
+    '[[package]]',
+    'name = "ttl-live-proto"',
+    'version = "0.4.0"',
+    `source = "git+https://github.com/nglmercer/tiktok-signer?rev=${revision}#${revision}"`,
+  ].join('\n'));
+  await writeFile(join(directory, 'Cargo.toml'), '[workspace]\n');
+  await writeFile(join(directory, 'provider.json'), JSON.stringify({
+    schemaVersion: 1, id, name: 'TikTok LIVE', version, protocol: 1, executable,
+  }));
+  // Exercise the real build arguments and staging against a fixture executable.
+  await writeFile(join(work, 'scripts/cargo-with-linker.mjs'), `
+    import { mkdirSync, writeFileSync } from 'node:fs';
+    import { join } from 'node:path';
+    const args = process.argv.slice(2);
+    const get = flag => args[args.indexOf(flag) + 1];
+    if (args[0] !== 'build' || !args.includes('--locked') ||
+        !get('--manifest-path').endsWith('Cargo.toml')) process.exit(1);
+    const platform = get('--target');
+    const out = join(get('--target-dir'), platform, args.includes('--release') ? 'release' : 'debug');
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, get('--bin') + (platform.includes('windows') ? '.exe' : '')), 'provider bytes');
+  `);
+  return directory;
+}
+
+test('builds a locked provider and stages a platform-specific manifest beside the app', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'tiktools-provider-test-'));
+  try {
+    await makeRepository(work);
+    const target = { target: 'windows-x86_64', rustTarget: 'x86_64-pc-windows-msvc' };
+    const packages = await buildProviderPackages(work, target, 'release', { ...process.env });
+    const staging = join(work, 'stage');
+    const relative = `providers/${id}`;
+    expect(await stageProviderPackages(staging, packages))
+      .toEqual([`${relative}/provider.json`, `${relative}/${executable}.exe`]);
+    const manifest = await Bun.file(join(staging, relative, 'provider.json')).json();
+    expect(manifest).toEqual({
+      schemaVersion: 1, id, name: 'TikTok LIVE', version, protocol: 1, executable,
+      target: target.target, sha256: new Bun.CryptoHasher('sha256').update('provider bytes').digest('hex'),
+    });
+    expect(await readFile(join(staging, relative, `${executable}.exe`), 'utf8')).toBe('provider bytes');
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('fails when the provider Cargo lock selects another signer revision', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'tiktools-provider-test-'));
+  try {
+    const directory = await makeRepository(work);
+    const lock = join(directory, 'Cargo.lock');
+    await writeFile(lock, (await readFile(lock, 'utf8')).replaceAll(revision, '0'.repeat(40)));
+    await expect(buildProviderPackages(work, releaseTarget, 'release', { ...process.env }))
+      .rejects.toThrow('provider Cargo.lock must pin every signer crate');
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('supports staging a local development source and packaging without providers', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'tiktools-provider-test-'));
+  try {
+    const source = await makeRepository(work);
+    const local = join(work, 'local-provider');
+    await mkdir(local);
+    await writeFile(join(local, 'Cargo.toml'), '[workspace]\n');
+    const manifest = await readFile(join(source, 'provider.json'), 'utf8');
+    await writeFile(join(local, 'provider.json'), manifest.replace(version, '1.1.0-dev.1'));
+    const packages = await buildProviderPackages(work, releaseTarget, 'debug', {
+      ...process.env, TIKTOOLS_TIKTOK_PROVIDER_SOURCE: local,
+    });
+    const staging = join(work, 'stage');
+    await stageProviderPackages(staging, packages);
+    const bundled = await Bun.file(join(staging, 'providers', id, 'provider.json')).json();
+    expect(bundled.version).toBe('1.1.0-dev.1');
+    if (process.platform !== 'win32') {
+      const info = await stat(join(staging, 'providers', id, executable));
+      expect(info.mode & 0o111).toBe(0o111);
+    }
+
+    const empty = await buildProviderPackages(work, releaseTarget, 'debug', {
+      ...process.env, TIKTOOLS_NO_BUNDLED_PROVIDERS: '1',
+    });
+    expect(await stageProviderPackages(join(work, 'empty'), empty)).toEqual([]);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('bundles a second provider without a signer pin and still requires the TikTok pin', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'tiktools-provider-test-'));
+  try {
+    await makeRepository(work);
+    const source = 'providers/mock';
+    const mock = join(work, source);
+    const mockId = 'org.remakelive.mock';
+    const mockExecutable = 'tiktools-provider-mock';
+    const pin = { id: mockId, version, protocol: 1, source };
+    await mkdir(mock);
+    await writeFile(join(mock, 'Cargo.toml'), '[workspace]\n');
+    await writeFile(join(mock, 'provider.json'), JSON.stringify({
+      schemaVersion: 1, id: mockId, name: 'Mock LIVE', version, protocol: 1, executable: mockExecutable,
+    }));
+    const lock = join(work, 'providers.lock');
+    await writeFile(lock, JSON.stringify({ schemaVersion: 1, providers: [pin] }));
+    const built = await buildProviderPackages(work, releaseTarget, 'debug', { ...process.env });
+    expect(await stageProviderPackages(join(work, 'stage'), built)).toEqual([
+      `providers/${mockId}/provider.json`, `providers/${mockId}/${mockExecutable}`,
+    ]);
+
+    await writeFile(lock, JSON.stringify({ schemaVersion: 1, providers: [{ ...pin, id }] }));
+    await expect(buildProviderPackages(work, releaseTarget, 'release', { ...process.env }))
+      .rejects.toThrow('invalid lock entry for provider');
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});

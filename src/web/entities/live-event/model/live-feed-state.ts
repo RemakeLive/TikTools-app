@@ -40,6 +40,8 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
   let sessionCreator = '';
   let rankingCreator = '';
   let rankingRoom = '';
+  type RoomStats = { creatorId: string; roomId: string; viewers: number; topViewers: TopViewerPayload[] };
+  let pendingStats: RoomStats | null = null;
   let disposed = false;
   let presentationActive = true;
   const events = shallowRef<DisplayEvent[]>(restoredEvents);
@@ -135,6 +137,7 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
     if (historyTimer !== null) { clearTimeout(historyTimer); historyTimer = null; }
     history?.clear();
     historyScope = sessionScope;
+    pendingStats = null;
     nextEventId = 0;
     categoryCounts.clear();
     events.value = [];
@@ -273,6 +276,10 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
       // live.connected. Preserve a snapshot from the SAME room in that case.
       if (rankingCreator !== (data.uniqueId ?? '') ||
           rankingRoom !== (data.roomId ?? '')) likeLeaders.value = [];
+      const sameStats = pendingStats?.creatorId === (data.uniqueId ?? '') && pendingStats.roomId === (data.roomId ?? '');
+      topViewers.value = sameStats && pendingStats ? pendingStats.topViewers : [];
+      liveViewers.value = sameStats && pendingStats ? pendingStats.viewers : 0;
+      pendingStats = null;
       sessionScope = scope;
       sessionRoom = data.roomId ?? '';
       sessionCreator = data.uniqueId ?? '';
@@ -307,13 +314,17 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
         typeof leader.score === 'number' && Number.isSafeInteger(leader.score) && leader.score > 0)
       .slice(0, 10);
   }));
-  unsubscribers.push(control.onTopic<{ viewers: number; totalUsers: number; topViewers: TopViewerPayload[] }>(
-    'room.stats',
-    (data) => {
+  unsubscribers.push(control.onTopic<RoomStats>('room.stats', (data) => {
+    if (typeof data.creatorId !== 'string' || typeof data.roomId !== 'string' ||
+        !Number.isFinite(data.viewers) || !Array.isArray(data.topViewers)) return;
+    if (data.creatorId === sessionCreator && data.roomId === sessionRoom && sessionScope) {
       topViewers.value = data.topViewers;
       liveViewers.value = data.viewers;
-    },
-  ));
+    } else {
+      // A lossy snapshot can arrive immediately before its reliable connection event.
+      pendingStats = data;
+    }
+  }));
   unsubscribers.push(control.onTopic<{ gifts: GiftCatalogEntry[] }>('gifts.catalog', (data) => {
     refreshRevision += 1;
     giftCatalog.value = data.gifts;

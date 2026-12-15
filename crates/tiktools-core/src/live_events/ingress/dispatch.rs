@@ -2,11 +2,11 @@
 use super::{classify_data_event, DataClass, IngressItem, IngressLifecycle, Ordering};
 use crate::helpers::now_millis;
 use crate::AppCore;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::ClientEvent;
 use std::sync::Arc;
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(super) async fn run_ingress_dispatch(
     core: Arc<AppCore>,
     mut receiver: tokio::sync::mpsc::Receiver<IngressItem>,

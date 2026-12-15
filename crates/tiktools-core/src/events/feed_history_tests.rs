@@ -94,7 +94,7 @@ fn creator_feed_reports_eviction_and_changed_stream_without_leaking_other_histor
     assert_eq!(recovered.events[0].text, "new");
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[test]
 fn creator_feed_loss_waits_for_trusted_generation_and_remains_scoped() {
     let bus = EventBus::new(2);
@@ -131,7 +131,7 @@ fn creator_feed_loss_waits_for_trusted_generation_and_remains_scoped() {
     assert_eq!(bob_after.events[0].text, "private");
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[test]
 fn creator_feed_ambiguous_or_unbounded_generation_state_fails_closed() {
     let bus = EventBus::new(2);
@@ -148,7 +148,7 @@ fn creator_feed_ambiguous_or_unbounded_generation_state_fails_closed() {
     assert!(bus.creator_feed("alice", None, 0, 64, 2048).is_err());
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[test]
 fn unverified_generation_never_binds_pending_or_future_loss() {
     let bus = EventBus::new(2);
@@ -175,7 +175,7 @@ fn creator_feed_entropy_failure_is_explicit_and_does_not_disable_local_history()
     publish_creator(&bus, "alice", "still in local history");
     assert!(bus.creator_feed("alice", None, 0, 64, 2048).is_err());
     assert_eq!(bus.feed_backfill(0, 64).events.len(), 1);
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     {
         // Entropy failure only disables the feed, not an independently
         // verified native creator or Owner automation context.

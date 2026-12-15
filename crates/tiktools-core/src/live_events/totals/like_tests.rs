@@ -1,5 +1,5 @@
 use super::*;
-use tiktools_tiktok::events::{EventMetadata, EventUser, LikeEvent};
+use tiktools_provider_host::events::{EventMetadata, EventUser, LikeEvent};
 #[test]
 fn like_batches_contribute_packet_count_not_room_cumulative_total() {
     let totals = LiveTotals::default();

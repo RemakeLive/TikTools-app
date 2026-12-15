@@ -29,11 +29,21 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.doesNotMatch(rust, /clippy|--exclude/u);
   assert.match(rust, /--forge nextest run --workspace --locked --no-tests fail/u);
   assert.match(variants, /--forge test --workspace --locked --doc/u);
-  assert.match(variants, /--forge test -p tiktools-core .*--features native-tiktok/u);
+  assert.match(variants, /--forge test -p tiktools-core .*--features provider-runtime/u);
   assert.match(variants, /--forge test -p tiktools-cli --features local-web --locked/u);
   assert.match(variants, /--forge run .*--bin tiktools -- api verify --sandbox/u);
   assert.doesNotMatch(rust, /continue-on-error|rust-test-sharded|\.\/target\/debug\/tiktools/u);
-  assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend, rust-lint, rust, rust-variants, msrv, plugin-runtime, desktop\]/u);
+  assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend, rust-lint, rust, rust-variants, msrv, plugin-runtime, live-provider, desktop\]/u);
+});
+
+test('standalone provider validation builds the exported workspace on Linux and Windows', () => {
+  const provider = job(ci, 'live-provider');
+  assert.match(provider, /if: needs.changes.outputs.providerRuntime == 'true'/u);
+  assert.match(provider, /os: \[ubuntu-24\.04, windows-latest\]/u);
+  assert.match(provider, /run: cargo fmt --manifest-path providers\/tiktok\/Cargo.toml -- --check/u);
+  assert.match(provider, /bun scripts\/export-tiktok-provider.ts "\$RUNNER_TEMP\/tiktools-provider-source"/u);
+  assert.match(provider, /cargo-with-linker.mjs test --locked --manifest-path "\$RUNNER_TEMP\/tiktools-provider-source\/Cargo.toml"/u);
+  assert.doesNotMatch(provider, /--forge|continue-on-error/u);
 });
 
 test('the Linux test runner pilot is opt-in and independent of required CI', () => {

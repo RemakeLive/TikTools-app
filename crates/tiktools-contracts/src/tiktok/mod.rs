@@ -6,9 +6,9 @@
 //! the generated JSON Schema as `x-native-method` / `x-native-source`, so the
 //! TypeScript registry and autocomplete can show where each value comes from.
 //!
-//! Raw schema facts come from the pinned signer registry: field numbers,
-//! protobuf names, JSON names, logical types, and cardinality are read off
-//! [`ttl_live_proto::FieldSchema`], never restated here. This table owns only
+//! Raw schema facts come from a snapshot of the pinned signer registry: field numbers,
+//! protobuf names, JSON names, logical types, and cardinality are read
+//! from [`FieldSchema`]. See `providers/tiktok/contract-export` to refresh the snapshot. This table owns only
 //! what the descriptors cannot know — the normalization semantics (which
 //! source path feeds which TikTools field, and through which [`SourceTransform`]).
 //! Generation fails loudly when a transform disagrees with the descriptor
@@ -23,13 +23,18 @@
 //! * Transforms are declared, not inferred. The descriptor says what the
 //!   source *is*; the table says what normalization *does* with it.
 
+mod descriptor;
 mod metadata;
+mod method;
 mod projection;
 mod schema;
 #[cfg(test)]
 mod tests;
 mod validation;
 
+pub use descriptor::{
+    FieldCardinality, FieldKind, FieldSchema, FieldValueKind, DESCRIPTOR_REVISION,
+};
 pub use metadata::{
     field_for_path, try_field_for_path, try_path_metadata, PathMetadata, StaleProjection,
 };

@@ -3,7 +3,7 @@
 use super::TikToolsClient;
 use tiktools_control_api::modules::live::{
     LiveChannelsParams, LiveChannelsResult, LiveConnectParams, LiveMonitorStartParams,
-    LiveMonitorStatus, LivePickParams, LiveStatus,
+    LiveMonitorStatus, LivePickParams, LiveStatus, ProviderConnectParams, ProviderDisconnectParams,
 };
 use tiktools_control_api::modules::ui::LiveHistoryParams;
 use tiktools_control_api::modules::Empty;
@@ -13,6 +13,10 @@ use tiktools_control_api::ClientError;
 /// through its constant, so the coverage list and the methods
 /// cannot drift apart; the parity test pins the list to the registry.
 pub(crate) const METHODS: &[&str] = &[
+    LIVE_PROVIDER_LIST,
+    LIVE_PROVIDER_SESSIONS,
+    LIVE_PROVIDER_CONNECT,
+    LIVE_PROVIDER_DISCONNECT,
     LIVE_CONNECT,
     LIVE_PICK,
     LIVE_DISCONNECT,
@@ -25,6 +29,10 @@ pub(crate) const METHODS: &[&str] = &[
     LIVE_HISTORY_STATS,
 ];
 
+const LIVE_PROVIDER_LIST: &str = "live.provider.list";
+const LIVE_PROVIDER_SESSIONS: &str = "live.provider.sessions";
+const LIVE_PROVIDER_CONNECT: &str = "live.provider.connect";
+const LIVE_PROVIDER_DISCONNECT: &str = "live.provider.disconnect";
 const LIVE_CONNECT: &str = "live.connect";
 const LIVE_PICK: &str = "live.pick";
 const LIVE_DISCONNECT: &str = "live.disconnect";
@@ -37,6 +45,32 @@ const LIVE_HISTORY: &str = "live.history";
 const LIVE_HISTORY_STATS: &str = "live.history.stats";
 
 impl TikToolsClient {
+    /// RPC method `live.provider.list`.
+    pub async fn live_provider_list(&self) -> Result<serde_json::Value, ClientError> {
+        self.call(LIVE_PROVIDER_LIST, Empty::default()).await
+    }
+
+    /// RPC method `live.provider.sessions`.
+    pub async fn live_provider_sessions(&self) -> Result<serde_json::Value, ClientError> {
+        self.call(LIVE_PROVIDER_SESSIONS, Empty::default()).await
+    }
+
+    /// RPC method `live.provider.connect`.
+    pub async fn live_provider_connect(
+        &self,
+        params: ProviderConnectParams,
+    ) -> Result<serde_json::Value, ClientError> {
+        self.call(LIVE_PROVIDER_CONNECT, params).await
+    }
+
+    /// RPC method `live.provider.disconnect`.
+    pub async fn live_provider_disconnect(
+        &self,
+        params: ProviderDisconnectParams,
+    ) -> Result<serde_json::Value, ClientError> {
+        self.call(LIVE_PROVIDER_DISCONNECT, params).await
+    }
+
     /// Connects the native TikTok live client.
     /// RPC method `live.connect`.
     pub async fn live_connect(&self, params: LiveConnectParams) -> Result<LiveStatus, ClientError> {

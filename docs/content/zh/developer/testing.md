@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
-translationRevision: "1354f2c1db585ddfb64a89a698917edd927038657911a7f21eaade38ca9a60fe"
+sourceRevision: "f6d953575e833a38f8ceee6a21c7c5f654d2a2ddff093a51a6defd71e1e484e8"
+translationRevision: "3b1b6657d46e84248bcd156ee537ddc1492aed70cba7fceb5354af8b485225f3"
 order: 210
 ---
 
@@ -24,7 +24,7 @@ order: 210
 bun scripts/task.ts test
 bun scripts/task.ts test web control-client
 bun scripts/task.ts test bun automation
-bun scripts/task.ts test rust tiktools-core batched_likes --features persistence,native-tiktok
+bun scripts/task.ts test rust tiktools-core batched_likes --features persistence,provider-runtime
 bun scripts/task.ts rust test -p tiktools-client --test parity --locked
 bun scripts/task.ts contracts --check
 ```

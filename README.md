@@ -89,6 +89,7 @@ bun run start   # desktop host + Vite dev server
 | [Testing](docs/content/en/developer/testing.md) | Unit, contract, E2E and site verification |
 | [Control API](docs/content/en/developer/control-api.md) | Typed JSON-RPC surface every client uses |
 | [Agents & SDK](docs/content/en/developer/agents.md) | Build scripts/agents against the host |
+| [LIVE providers](providers/README.md) | Bundle, replace or develop a standalone LIVE provider |
 | [Plugins](docs/content/en/developer/plugins/quickstart.md) | Author runtime plugin packages |
 | [Frontend](docs/content/en/developer/frontend.md) | Vue structure, stores and conventions |
 | [Contributing](docs/content/en/developer/contributing.md) | Checks, CI requirements and release policy |

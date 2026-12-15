@@ -267,16 +267,16 @@ async fn test_action_is_a_dry_run_for_audio() {
     let _ = std::fs::remove_dir_all(root);
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[tokio::test]
 async fn native_live_event_reaches_the_domain_boundary() {
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter.clone()));
     let mut domain = core.events.subscribe_domain();
     core.handle_native_event(ClientEvent::Event(NativeLiveEvent {
-        base: tiktools_tiktok::events::CanonicalLiveEvent::Chat(
-            tiktools_tiktok::events::ChatEvent {
-                user: tiktools_tiktok::events::EventUser {
+        base: tiktools_provider_host::events::CanonicalLiveEvent::Chat(
+            tiktools_provider_host::events::ChatEvent {
+                user: tiktools_provider_host::events::EventUser {
                     id: 42,
                     unique_id: "alice".to_owned(),
                     nickname: "Alice".to_owned(),
@@ -289,7 +289,7 @@ async fn native_live_event_reaches_the_domain_boundary() {
                 ..Default::default()
             },
         ),
-        metadata: tiktools_tiktok::events::EventMetadata {
+        metadata: tiktools_provider_host::events::EventMetadata {
             method: "WebcastChatMessage".to_owned(),
             msg_id: 1,
             is_history: false,
@@ -316,10 +316,10 @@ async fn native_live_event_reaches_the_domain_boundary() {
         .any(|message| matches!(message, HostMessage::Leaderboard { .. })));
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[tokio::test]
 async fn native_avatar_reaches_ui_points_and_room_tops() {
-    use tiktools_tiktok::events::{
+    use tiktools_provider_host::events::{
         CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser, RoomUserEvent, TopViewer,
     };
 
@@ -415,6 +415,7 @@ async fn native_avatar_reaches_ui_points_and_room_tops() {
             viewers,
             total_users,
             top_viewers,
+            ..
         } = event
         {
             assert_eq!(viewers, 120);
@@ -1100,7 +1101,7 @@ fn normalized_live_event_publishes_domain_event_before_automation() {
     assert!(events.try_recv().is_err());
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[tokio::test]
 async fn saturated_automation_slots_do_not_drop_domain_events() {
     let emitter = Arc::new(RecordingEmitter::default());
@@ -1141,6 +1142,8 @@ fn ui_ready_domain_topics_match_frontend_contract() {
     assert_eq!(ui["data"]["event"]["kind"], "chat");
 
     let stats = serde_json::to_value(crate::events::DomainEvent::RoomStats {
+        creator_id: "alice".into(),
+        room_id: "room".into(),
         viewers: 7,
         total_users: 9,
         top_viewers: Vec::new(),
@@ -2997,11 +3000,11 @@ fn private_core(name: &str) -> (Arc<AppCore>, PathBuf) {
     (core, root)
 }
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 #[tokio::test]
 async fn committed_point_awards_feed_points_rankings() {
     use tiktools_aggregation::model::{Definition, SourceRule};
-    use tiktools_tiktok::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser};
+    use tiktools_provider_host::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser};
     let (core, root) = private_core("points-ranking");
     let context = LiveContext {
         unique_id: "creator".into(),

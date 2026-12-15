@@ -124,15 +124,11 @@ impl AppCore {
         let capabilities = Arc::new(CapabilityBroker::new(db.paths().plugin_data.clone()));
 
         let live = {
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             {
-                let config = tiktools_tiktok::NativeTikTokConfig {
-                    bundle_cache_path: Some(db.paths().data.join("webmssdk.js")),
-                    ..Default::default()
-                };
-                LiveService::with_native_config(config)
+                LiveService::for_profile(db.paths())
             }
-            #[cfg(not(feature = "native-tiktok"))]
+            #[cfg(not(feature = "provider-runtime"))]
             {
                 LiveService::new()
             }
@@ -200,7 +196,7 @@ impl AppCore {
         #[cfg(feature = "persistence")]
         events.set_live_history_writer(Arc::clone(&live_history_writer));
         let points = Arc::new(PointsService::new(db.clone()));
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         let live_points_work = services::points_work::PointsWorkService::new(Arc::clone(&points));
         let core = Self {
             collaboration: Mutex::new(None),
@@ -227,7 +223,7 @@ impl AppCore {
             live_monitor: live_monitor::LiveMonitor::default(),
             live_platforms: crate::live_platforms::LivePlatformService::default(),
             points,
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             live_points_work,
             automation,
             #[cfg(feature = "persistence")]
@@ -246,7 +242,7 @@ impl AppCore {
             events,
             emitter,
             automation_state: AutomationRuntimeState::default(),
-            #[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+            #[cfg(all(feature = "persistence", feature = "provider-runtime"))]
             last_analytics_emit_at: AtomicU64::new(0),
             hotkey_sync_revision: AtomicU64::new(1),
             variable_revision_binding: fastrand::u128(..),
@@ -256,28 +252,28 @@ impl AppCore {
             http_client,
             #[cfg(feature = "http")]
             http_client_error,
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             connection_sequence: AtomicU64::new(0),
             connection_context: RwLock::new(None),
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             live_pump_started: AtomicBool::new(false),
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             live_admission: tokio_util::sync::CancellationToken::new(),
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             live_ingress_stop: tokio_util::sync::CancellationToken::new(),
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             live_shutdown_deadlines: Mutex::new(
                 crate::live_events::pump::LiveShutdownDeadlines::from_env(),
             ),
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             live_pump_task: Mutex::new(None),
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             live_ingress_task: Mutex::new(None),
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             live_ingress: crate::live_events::ingress::LiveIngressStats::default(),
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             live_dedup: crate::live_events::dedup::LiveDedup::default(),
-            #[cfg(feature = "native-tiktok")]
+            #[cfg(feature = "provider-runtime")]
             live_totals: crate::live_events::totals::LiveTotals::default(),
             #[cfg(feature = "persistence")]
             aggregations: services::aggregations::AggregationService::restore(&db),

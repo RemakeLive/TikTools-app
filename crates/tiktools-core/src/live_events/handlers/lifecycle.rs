@@ -45,8 +45,8 @@ impl AppCore {
             }
             ClientEvent::Error { phase, message } => {
                 let phase_name = match phase {
-                    tiktools_tiktok::ErrorPhase::Connect => "connect",
-                    tiktools_tiktok::ErrorPhase::Live => "live",
+                    tiktools_provider_host::ErrorPhase::Connect => "connect",
+                    tiktools_provider_host::ErrorPhase::Live => "live",
                 };
                 self.events
                     .publish_domain(crate::events::DomainEvent::LiveError {
@@ -56,7 +56,10 @@ impl AppCore {
             }
         }
     }
-    pub(crate) async fn handle_connected(self: &Arc<Self>, info: tiktools_tiktok::ConnectionInfo) {
+    pub(crate) async fn handle_connected(
+        self: &Arc<Self>,
+        info: tiktools_provider_host::ConnectionInfo,
+    ) {
         self.live_dedup.set_scope(&info.unique_id, &info.room_id);
         let sequence = self.connection_sequence.load(Ordering::Acquire);
         let context = LiveContext {

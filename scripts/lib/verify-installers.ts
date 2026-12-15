@@ -116,6 +116,21 @@ async function checkContents(staging: string, resources: string, binary: string,
       }
     }
   }
+  const stagedProviders = join(staging, 'providers');
+  if (await lstat(stagedProviders).then((info) => info.isDirectory(), () => false)) {
+    // A packaged provider's checksum is part of provider.json. Its sidecar
+    // must retain identical bytes even when the AppImage patches the desktop ELF.
+    for (const entry of await files(stagedProviders)) {
+      const packaged = join(resources, 'providers', entry);
+      const info = await lstat(packaged);
+      if (!info.isFile() || await digest(join(stagedProviders, entry)) !== await digest(packaged)) {
+        throw new Error(`installer content mismatch: providers/${entry}`);
+      }
+      if (process.platform !== 'win32' && basename(entry) !== 'provider.json' && (info.mode & 0o111) === 0) {
+        throw new Error(`installer provider lost executable permissions: providers/${entry}`);
+      }
+    }
+  }
   for (const file of ['LICENSE', 'README.md']) {
     if (await digest(join(staging, file)) !== await digest(join(resources, file))) throw new Error(`installer content mismatch: ${file}`);
   }

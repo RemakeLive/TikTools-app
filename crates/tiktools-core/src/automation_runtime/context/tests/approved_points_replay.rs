@@ -9,7 +9,7 @@ use crate::{
     events::{DomainEvent, DomainSubscription, DomainTryRecvError},
     services::{effects::EffectExecution, AwardOptions, PointAction},
 };
-use tiktools_tiktok::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser};
+use tiktools_provider_host::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser};
 
 fn seed(f: &Fixture, id: &str, amount: f64) {
     f.core()

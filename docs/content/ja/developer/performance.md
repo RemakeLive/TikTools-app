@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e09bdeb7a2d824de8b416799879e59243dc98b2ed905649663bfbf35e83698d8"
-translationRevision: "1cf13b16ffedc7f6acdc3049f3cea40b292e72cd85fe01327f39b6679c15350c"
+sourceRevision: "b71faae6daa95b93330d4d4fb85d09cd62635dbc8d19031701ef7ceca5076997"
+translationRevision: "9746f23fbce1d4ddc3490f3a25bde72b52bebb735efa9c633212504005ed7f12"
 order: 110
 ---
 
@@ -33,7 +33,7 @@ order: 110
 
 ```sh
 bun scripts/task.ts test web live-feed-state
-bun scripts/task.ts rust test -p tiktools-core --features persistence,native-tiktok --test live_throughput --locked
+bun scripts/task.ts rust test -p tiktools-core --features persistence,provider-runtime --test live_throughput --locked
 ```
 
 ネイティブ測定の前に機能要件を確認します。通常の対象単体検査に実際の TikTok 接続は不要です。実装の根拠として `crates/tiktools-core/tests/live_throughput.rs` とデスクトップ outbox のテストを使います。

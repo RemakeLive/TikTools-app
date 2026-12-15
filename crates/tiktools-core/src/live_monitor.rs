@@ -3,7 +3,7 @@ use crate::{control::OperationError, AppCore};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 use tiktools_plugin_api::sync::{recover_rwlock_read, recover_rwlock_write};
 use tokio::sync::Mutex;
@@ -86,7 +86,7 @@ impl AppCore {
         self.live_monitor_status()
     }
 
-    #[cfg(feature = "native-tiktok")]
+    #[cfg(feature = "provider-runtime")]
     pub async fn live_monitor_start(
         self: &Arc<Self>,
         unique_id: String,
@@ -138,7 +138,7 @@ impl AppCore {
         Ok(status)
     }
 
-    #[cfg(not(feature = "native-tiktok"))]
+    #[cfg(not(feature = "provider-runtime"))]
     pub async fn live_monitor_start(
         self: &Arc<Self>,
         _: String,
@@ -151,10 +151,10 @@ impl AppCore {
     }
 }
 
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 type MonitorFuture<'a, T> =
     std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, String>> + Send + 'a>>;
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 trait MonitorBackend: Send + Sync {
     fn lookup<'a>(&'a self, creator: &'a str) -> MonitorFuture<'a, Option<String>>;
     fn connect<'a>(&'a self, creator: &'a str, room: String) -> MonitorFuture<'a, ()>;
@@ -167,12 +167,12 @@ trait MonitorBackend: Send + Sync {
         })
     }
 }
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 struct CoreBackend {
     core: std::sync::Weak<AppCore>,
     session_cookie: String,
 }
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 impl MonitorBackend for CoreBackend {
     fn lookup<'a>(&'a self, creator: &'a str) -> MonitorFuture<'a, Option<String>> {
         Box::pin(async move {
@@ -196,9 +196,9 @@ impl MonitorBackend for CoreBackend {
         self.core.upgrade().is_some_and(|core| {
             matches!(
                 core.live.connection_snapshot().state,
-                tiktools_tiktok::ConnectionState::Connected
-                    | tiktools_tiktok::ConnectionState::Connecting
-                    | tiktools_tiktok::ConnectionState::Reconnecting
+                tiktools_provider_host::ConnectionState::Connected
+                    | tiktools_provider_host::ConnectionState::Connecting
+                    | tiktools_provider_host::ConnectionState::Reconnecting
             )
         })
     }
@@ -209,14 +209,14 @@ impl MonitorBackend for CoreBackend {
         }
     }
 }
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 fn epoch_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64
 }
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 async fn run_monitor(
     backend: Arc<dyn MonitorBackend>,
     state: Arc<RwLock<LiveMonitorStatus>>,
@@ -275,7 +275,7 @@ async fn run_monitor(
         tokio::select! { biased; _ = stop.cancelled() => return, _ = backend.wait(delay) => {} }
     }
 }
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 fn monitor_delay(interval: u64, failures: u32) -> Duration {
     Duration::from_secs(
         interval

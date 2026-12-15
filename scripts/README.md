@@ -36,7 +36,10 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 | `release-cut.ts` | Bun | Cuts a release: bump, regenerate docs provenance, verify, commit, push and tag |
 | `release-watch.ts` | Bun | Follows a release workflow; `--replacement-site-run` verifies a newer deployment separately when the recorded run was cancelled |
 | `refresh-docs-releases.ts` | Bun | Refreshes the documentation releases snapshot from the GitHub API |
-| `package-release.ts` | Bun | Stages and archives the portable release for one platform |
+| `package-release.ts` | Bun | Stages and archives the portable release and its bundled LIVE providers |
+| `stage-bundled-providers.ts` | Bun | Builds native LIVE providers alongside the local CLI and desktop executables |
+| `export-tiktok-provider.ts` | Bun | Writes a standalone TikTok provider source checkout |
+| `sign-provider-package.mjs` | Node | Creates a signed provider package and exports a raw public key |
 | `package-installers.ts` | Bun | Packages installers from the already verified staging tree |
 | `smoke-appimage.ts` | Bun | Starts an AppImage with disposable data and waits for the real frontend |
 | `check-windows-pe.ts` | Bun or Node | Confirms a Windows executable uses the GUI subsystem |
@@ -116,3 +119,62 @@ Run with Node from the checkout root.
 ## Other
 
 `appimage/linuxdeploy-plugin-tiktoolswebkit.sh` stays a shell script on purpose: linuxdeploy executes it on Linux packaging hosts only, and `package-installers.ts` copies it into the packager cache. `appimage/gstreamer-plugins.txt` lists the GStreamer plugins bundled into the AppImage.
+
+## Bundle LIVE providers
+
+Portable release packaging builds the TikTok provider by default. Its independent
+Cargo workspace and lockfile live in `providers/tiktok`. The release pin in
+`providers.lock` fixes the manifest version, protocol and signer revision.
+Packaging writes a per-platform manifest containing the provider executable's SHA-256.
+
+Desktop development stages the same package automatically. For a direct CLI
+or desktop launch, run `bun scripts/stage-bundled-providers.ts` first. Pass
+`--release` when launching a locally built release binary. The provider is
+staged in `providers/org.remakelive.tiktok` next to the chosen build profile.
+
+Set `TIKTOOLS_TIKTOK_PROVIDER_SOURCE` to a local provider checkout containing
+a compatible `provider.json`, `Cargo.toml` and `Cargo.lock` to build that
+checkout. Use `TIKTOOLS_NO_BUNDLED_PROVIDERS=1` to stage an empty provider
+directory for the portable release or development build.
+
+### Build the provider outside TikTools
+
+Export the provider's sources, fixtures, lockfile and vendored SDK dependencies.
+Cargo can then resolve the provider without the TikTools checkout.
+
+```sh
+bun scripts/export-tiktok-provider.ts ../tiktools-provider-tiktok
+cargo build --manifest-path ../tiktools-provider-tiktok/Cargo.toml --release --locked --bin tiktools-provider-tiktok
+```
+
+Use `--signer ../tiktok-signer` when exporting a development copy against a
+local signer checkout. This adds path overrides for all pinned signer crates
+and refreshes the exported lockfile. Point `TIKTOOLS_TIKTOK_PROVIDER_SOURCE`
+at the resulting checkout to use it in desktop development or portable staging.
+
+### Sign and install a local provider
+
+Use an Ed25519 private key in unencrypted PEM format. The example keeps the
+test profile and signing key in a new directory. Install reads 32 raw public
+key bytes from the profile's trusted-key folder. The provider package carries
+the executable, its manifest, and the raw detached signature.
+
+```sh
+export TIKTOOLS_HOME="$(mktemp -d)"
+keys="$TIKTOOLS_HOME/data/providers/trusted-keys"
+mkdir -p "$keys"
+(umask 077 && openssl genpkey -algorithm ED25519 -out "$TIKTOOLS_HOME/local.pem")
+node scripts/sign-provider-package.mjs public-key "$TIKTOOLS_HOME/local.pem" "$keys/local.pub"
+
+cargo build --locked -p tiktools-provider-mock
+node scripts/sign-provider-package.mjs sign providers/mock/provider.json \
+  target/debug/tiktools-provider-mock "$TIKTOOLS_HOME/local.pem" "$TIKTOOLS_HOME/mock-package"
+bun run tiktools provider install "$TIKTOOLS_HOME/mock-package" local
+```
+
+For TikTok, use `providers/tiktok/provider.json` and the executable built with
+`cargo build --locked --manifest-path providers/tiktok/Cargo.toml --bin tiktools-provider-tiktok`.
+Use the Windows executable's `.exe` filename on Windows. Sign on the intended
+host platform so the manifest carries its target and the copied executable's
+SHA-256. The tool requires a new package directory and a new public key file.
+Keep the private PEM outside the package when sharing the signed files.

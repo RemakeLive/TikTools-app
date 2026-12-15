@@ -16,6 +16,9 @@ use tiktools_live::{LiveEnvelope, PlatformSessionSnapshot, SessionState, INGEST_
 
 mod ingest;
 mod project;
+mod sidecar;
+#[cfg(feature = "provider-runtime")]
+pub(crate) use sidecar::TIKTOK_PROVIDER_ID;
 mod validate;
 
 const DEDUP_CAPACITY: usize = 50_000;
@@ -39,6 +42,8 @@ struct PlatformSession {
 #[derive(Default)]
 pub(crate) struct LivePlatformService {
     sessions: Mutex<BTreeMap<(String, String), PlatformSession>>,
+    sidecars: Mutex<BTreeMap<(String, String), (u64, tokio_util::sync::CancellationToken)>>,
+    sidecars_changed: tokio::sync::Notify,
     dedup: Mutex<(HashMap<DedupKey, Instant>, VecDeque<DedupKey>)>,
     owner: Mutex<Option<std::sync::Weak<AppCore>>>,
 }

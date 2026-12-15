@@ -20,6 +20,11 @@ impl NativeTikTokClient {
         }
     }
 
+    /// Share rate-limit deadlines across one-shot queries and replacement streams.
+    pub fn share_cooldown(&mut self, directory: std::path::PathBuf) {
+        self.cooldown = retry::Cooldown::shared(directory);
+    }
+
     pub(in super::super) async fn check_cooldown(&self) -> Result<(), TikTokError> {
         if let Some(remaining) = self.cooldown.remaining().await {
             return Err(TikTokError::RateLimited {

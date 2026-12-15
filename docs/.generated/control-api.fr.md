@@ -161,6 +161,10 @@
 | [`live.monitor.status`](#rpc-live-monitor-status) | false | false | false | — | false |
 | [`live.monitor.stop`](#rpc-live-monitor-stop) | true | false | false | — | false |
 | [`live.pick`](#rpc-live-pick) | true | false | false | — | false |
+| [`live.provider.connect`](#rpc-live-provider-connect) | true | false | false | — | false |
+| [`live.provider.disconnect`](#rpc-live-provider-disconnect) | true | false | false | — | false |
+| [`live.provider.list`](#rpc-live-provider-list) | false | false | false | — | false |
+| [`live.provider.sessions`](#rpc-live-provider-sessions) | false | false | false | — | false |
 | [`live.status`](#rpc-live-status) | false | false | false | — | false |
 | [`media.pick`](#rpc-media-pick) | true | false | true | — | false |
 | [`media.validate`](#rpc-media-validate) | false | false | false | — | false |
@@ -21882,6 +21886,170 @@ Connects to the top live room for a session cookie
     "connected",
     "native"
   ]
+}
+```
+
+:::
+
+### live.provider.connect {#rpc-live-provider-connect}
+
+Description du contrat:
+
+```text
+Start an independent provider stream
+```
+
+`{"sideEffect":true,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details Paramètres
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProviderConnectParams",
+  "type": "object",
+  "properties": {
+    "providerId": {
+      "type": "string"
+    },
+    "stream": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "providerId",
+    "stream",
+    "channel"
+  ]
+}
+```
+
+:::
+
+::: details Résultat
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnyValue"
+}
+```
+
+:::
+
+### live.provider.disconnect {#rpc-live-provider-disconnect}
+
+Description du contrat:
+
+```text
+Stop an independent provider stream
+```
+
+`{"sideEffect":true,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details Paramètres
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProviderDisconnectParams",
+  "type": "object",
+  "properties": {
+    "providerId": {
+      "type": "string"
+    },
+    "stream": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "providerId",
+    "stream"
+  ]
+}
+```
+
+:::
+
+::: details Résultat
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnyValue"
+}
+```
+
+:::
+
+### live.provider.list {#rpc-live-provider-list}
+
+Description du contrat:
+
+```text
+List available LIVE providers
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details Paramètres
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Empty",
+  "description": "Empty `{}` params shared by read-only methods.",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Résultat
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnyValue"
+}
+```
+
+:::
+
+### live.provider.sessions {#rpc-live-provider-sessions}
+
+Description du contrat:
+
+```text
+List active LIVE provider sessions
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details Paramètres
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Empty",
+  "description": "Empty `{}` params shared by read-only methods.",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Résultat
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnyValue"
 }
 ```
 

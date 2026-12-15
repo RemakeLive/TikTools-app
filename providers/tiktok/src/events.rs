@@ -239,13 +239,18 @@ mod tests {
                 streakable: true,
             },
         );
+        let mut base = ttl_live_events::decode_event(
+            "WebcastGiftMessage",
+            include_bytes!("../tests/fixtures/gift.pb"),
+        );
+        let CanonicalLiveEvent::Gift(event) = &mut base else {
+            panic!("expected a gift fixture");
+        };
+        event.gift_id = 1;
+        event.gift_name = "Event Rose".into();
+        event.gift_image_url = Some("https://cdn.example/event.png".into());
         let gift = TikToolsEvent {
-            base: CanonicalLiveEvent::Gift(GiftEvent {
-                gift_id: 1,
-                gift_name: "Event Rose".into(),
-                gift_image_url: Some("https://cdn.example/event.png".into()),
-                ..Default::default()
-            }),
+            base,
             metadata: EventMetadata {
                 method: "WebcastGiftMessage".into(),
                 msg_id: 1,

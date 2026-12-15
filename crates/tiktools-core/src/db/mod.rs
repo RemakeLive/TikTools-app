@@ -67,7 +67,7 @@ pub(crate) use sqlite::{CompetitionActivation, CompetitionActivationTarget};
 pub(crate) use sqlite::{CompetitionExecutionAdmission, CompetitionExecutionFence};
 #[cfg(feature = "persistence")]
 pub(crate) use sqlite::{DeliveryToken, PendingDelivery};
-#[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+#[cfg(all(feature = "persistence", feature = "provider-runtime"))]
 pub(crate) use sqlite::{GiftInput, GiftOutcome, ScoredInput, ScoredOutcome};
 #[cfg(all(feature = "persistence", feature = "cloud-auth"))]
 pub(crate) use sqlite::{LocalPluginSyncIntent, PluginSyncOutboxEntry, UntrackedPluginReview};

@@ -429,7 +429,7 @@ mod tests {
         assert!(completed);
     }
 
-    #[cfg(all(feature = "native-tiktok", target_os = "linux"))]
+    #[cfg(all(feature = "provider-runtime", target_os = "linux"))]
     #[tokio::test]
     #[ignore = "opt-in Linux RSS stress profiling; run alone with --nocapture"]
     async fn synthetic_canonical_analytics_memory_cycles() {
@@ -447,9 +447,9 @@ mod tests {
         }
         let db = Arc::new(super::super::tests::test_manager());
         let event = crate::NativeLiveEvent {
-            base: tiktools_tiktok::events::CanonicalLiveEvent::Chat(
-                tiktools_tiktok::events::ChatEvent {
-                    user: tiktools_tiktok::events::EventUser {
+            base: tiktools_provider_host::events::CanonicalLiveEvent::Chat(
+                tiktools_provider_host::events::ChatEvent {
+                    user: tiktools_provider_host::events::EventUser {
                         id: 1,
                         unique_id: "synthetic".into(),
                         nickname: "Synthetic".into(),
@@ -462,7 +462,7 @@ mod tests {
                     ..Default::default()
                 },
             ),
-            metadata: tiktools_tiktok::events::EventMetadata {
+            metadata: tiktools_provider_host::events::EventMetadata {
                 method: "WebcastChatMessage".into(),
                 msg_id: 1,
                 is_history: false,

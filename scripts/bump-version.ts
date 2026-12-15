@@ -127,11 +127,15 @@ export function setCargoLockVersions(
 }
 
 /**
- * Standalone crates with their own lockfiles (test fixtures excluded from
- * the workspace). Their locks pin workspace crates by version,
- * so a bump must refresh them too or `--locked` builds fail.
+ * Standalone fixtures, examples and bundled LIVE providers lock workspace
+ * path dependencies by version. Refresh those entries during the app bump
+ * so the standalone projects still build with `--locked`.
  */
-const STANDALONE_LOCK_PATTERNS = ['crates/*/tests/fixtures/*/Cargo.lock', 'examples/*/Cargo.lock'];
+const STANDALONE_LOCK_PATTERNS = [
+  'crates/*/tests/fixtures/*/Cargo.lock',
+  'examples/*/Cargo.lock',
+  'providers/*/Cargo.lock',
+];
 
 export interface StandaloneLockResult {
   /** Repo-relative lockfile path with forward slashes. */
@@ -168,7 +172,7 @@ export async function updateStandaloneLockfiles(
 
 function printHelp(): void {
   console.log(`Update the application version in Cargo.toml, Cargo.lock, package.json,
-and standalone fixture/example lockfiles.
+and standalone fixture, example and provider lockfiles.
 
 Usage:
   bun scripts/task.ts version bump <version>
@@ -268,7 +272,7 @@ async function main(): Promise<void> {
   // The bump touches every crate Cargo.toml, and the docs contract provenance
   // hashes those sources — without regenerating it, the post-release site
   // deploy fails its staleness check.
-  console.log(`Next steps to cut the release:\n  bun docs/scripts/regenerate-control.ts\n  git add Cargo.toml Cargo.lock package.json Packager.toml crates docs/contracts\n  git commit -m "chore: release v${version}"\n  git tag v${version}\n  git push origin HEAD --tags`);
+  console.log(`Next steps to cut the release:\n  bun docs/scripts/regenerate-control.ts\n  git add Cargo.toml Cargo.lock package.json Packager.toml crates providers docs/contracts\n  git commit -m "chore: release v${version}"\n  git tag v${version}\n  git push origin HEAD --tags`);
 }
 
 if (import.meta.main) {

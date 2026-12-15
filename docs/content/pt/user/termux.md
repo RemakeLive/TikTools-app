@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
-translationRevision: "af5c55f91a6439f4dd3c31516aa9b6a5ba115b08a659baee7d15ab43db744ef6"
+sourceRevision: "20f20827fb23b48c8a37dad5b5cc717b92cd24ed78fa75046bdcf91fa96ae9cf"
+translationRevision: "f877ce7f24ef0b6ca03a3b6e08cb06365d8bfd1a7a577dcb38627af50709c816"
 order: 50
 ---
 
@@ -49,6 +49,17 @@ Para navegador local, construa assets com index.html e CLI com `local-web`. Remo
 bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-cli --features local-web --locked
 export TIKTOOLS_HOME=/absolute/path/disposable-home
+```
+
+Para usar o TikTok LIVE, compile o provedor no mesmo dispositivo e vincule o diretório com o mesmo perfil antes de iniciar o host. Ignore essas etapas se não usar o TikTok.
+
+```sh
+cargo build --locked --manifest-path providers/tiktok/Cargo.toml --target-dir providers/tiktok/target --bin tiktools-provider-tiktok
+cp providers/tiktok/provider.json providers/tiktok/target/debug/
+target/debug/tiktools provider link providers/tiktok/target/debug
+```
+
+```sh
 target/debug/tiktools host --ipc
 ```
 

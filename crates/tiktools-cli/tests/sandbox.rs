@@ -34,6 +34,7 @@ fn sandbox_ignores_production_path_overrides_and_development_plugins() {
         "TIKTOOLS_TEMP_DIR",
         "TIKTOOLS_BUILTIN_PLUGINS_DIR",
         "TIKTOOLS_DEV_PLUGINS_DIR",
+        "TIKTOOLS_BUNDLED_PROVIDERS_DIR",
     ] {
         command.env(key, root.join(key));
     }

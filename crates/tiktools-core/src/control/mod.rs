@@ -161,7 +161,7 @@ pub use cloud_workspace::{
     WorkspaceInventoryRepairParams, WorkspaceInventoryReview, WorkspaceV2Discovery,
     WorkspaceV2DiscoveryState, WorkspaceV2Migration, WorkspaceV2Preview,
 };
-#[cfg(any(test, feature = "native-tiktok"))]
+#[cfg(any(test, feature = "provider-runtime"))]
 pub(crate) use helpers::check_session_cookie_len;
 pub(crate) use helpers::{clean_plugin_id, clean_record_id, fresh_record_id};
 pub use live::{LiveChannel, LiveChannelsResult, LiveStatus};

@@ -79,19 +79,19 @@ mod worker;
 
 #[cfg(test)]
 pub(crate) use admission::admit_event;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(crate) use admission::admit_stamped_event;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(crate) use admission::{classify_data_event, data_class_for_live_event_type};
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use dispatch::run_ingress_dispatch;
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 pub(crate) use worker::run_ingress_worker;
 
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::time::Duration;
 
-#[cfg(feature = "native-tiktok")]
+#[cfg(feature = "provider-runtime")]
 use crate::ClientEvent;
 
 /// Bounded ingress capacity. 4× the upstream 512-event broadcast so a slow
@@ -215,5 +215,5 @@ pub(crate) enum DataClass {
 
 #[cfg(test)]
 mod effects_tests;
-#[cfg(all(test, feature = "native-tiktok"))]
+#[cfg(all(test, feature = "provider-runtime"))]
 mod tests;

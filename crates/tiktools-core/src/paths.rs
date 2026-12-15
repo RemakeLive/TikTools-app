@@ -147,6 +147,15 @@ pub fn resource_path(executable_directory: &Path, name: &str) -> PathBuf {
     adjacent
 }
 
+/// Release builds only trust the installed application resource path.
+pub fn bundled_provider_root() -> Option<PathBuf> {
+    #[cfg(debug_assertions)]
+    if let Some(path) = env::var_os("TIKTOOLS_BUNDLED_PROVIDERS_DIR") {
+        return Some(normalize(PathBuf::from(path)));
+    }
+    executable_directory().map(|dir| resource_path(&dir, "providers"))
+}
+
 /// Unit tests may run one process per test (nextest) or share a process
 /// (libtest); either way an unset `TIKTOOLS_HOME` must never resolve to the
 /// operator's real data root. A PID-scoped temp dir matches the isolation

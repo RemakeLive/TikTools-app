@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "org.remakelive.mock",
+  "name": "Offline LIVE Demo",
+  "version": "0.1.0",
+  "protocol": 1,
+  "executable": "tiktools-provider-mock",
+  "capabilities": [
+    "live.ingest",
+    "live.chat",
+    "live.follows",
+    "live.likes",
+    "live.roomStats"
+  ]
+}

@@ -16,6 +16,12 @@ impl AppCore {
                 finished.await;
             }
         }
+        if !self.stop_all_live_providers().await {
+            self.shutdown_update_safe.store(false, Ordering::Release);
+            tracing::error!(
+                "provider processes did not stop within five seconds; application update is unsafe"
+            );
+        }
         self.plugins.close_start_admission();
         self.automation_write_settled.notify_waiters();
         #[cfg(feature = "persistence")]
@@ -39,7 +45,7 @@ impl AppCore {
         // every event already accepted before it is joined. The observer
         // token stays open during that drain so drained events keep their
         // automation side effects instead of being silently dropped here.
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         self.stop_live_ingress().await;
         // Persistent cancellation: every supervisor and worker observes
         // shutdown no matter when it reaches its select point, and no
@@ -105,7 +111,7 @@ impl AppCore {
         // Join the owned points writer last: every earlier shutdown step may
         // still award points (disconnect handling included), and accepted
         // writes must reach SQLite before the process exits.
-        #[cfg(feature = "native-tiktok")]
+        #[cfg(feature = "provider-runtime")]
         if !self.live_points_work.shutdown().await {
             self.shutdown_update_safe.store(false, Ordering::Release);
         }

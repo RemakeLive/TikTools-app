@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
-translationRevision: "3430908114aedc0611afd45df6d2f761bb50b0479933f385a96a03850c067b04"
+sourceRevision: "f6d953575e833a38f8ceee6a21c7c5f654d2a2ddff093a51a6defd71e1e484e8"
+translationRevision: "2c1d07370813a586716cb2acae3ee3f024f02523f2aeab5191bc9438c11c85e6"
 order: 210
 ---
 
@@ -24,7 +24,7 @@ Escolha verificações que possam comprovar o comportamento alterado. Use Bun 1.
 bun scripts/task.ts test
 bun scripts/task.ts test web control-client
 bun scripts/task.ts test bun automation
-bun scripts/task.ts test rust tiktools-core batched_likes --features persistence,native-tiktok
+bun scripts/task.ts test rust tiktools-core batched_likes --features persistence,provider-runtime
 bun scripts/task.ts rust test -p tiktools-client --test parity --locked
 bun scripts/task.ts contracts --check
 ```

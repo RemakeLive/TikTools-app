@@ -1,4 +1,4 @@
-use ttl_live_proto::{FieldKind, FieldSchema};
+use super::descriptor::{schema_by_name, schema_for_method, FieldKind, FieldSchema};
 
 /// A projection path that no longer resolves against the pinned registry.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -23,7 +23,7 @@ pub struct PathMetadata {
 /// Resolves a dotted protobuf path against the current registry.
 ///
 /// Nested segments (e.g. `gift` in `gift.name`) must be message-typed and are
-/// followed through [`ttl_live_proto::schema_by_name`]. Any drift — unknown
+/// followed through [`schema_by_name`]. Any drift — unknown
 /// method, renamed field, scalar in the middle of the path, missing nested
 /// descriptor — is an error so generation fails instead of stamping stale
 /// provenance.
@@ -33,7 +33,7 @@ pub fn try_path_metadata(method: &str, path: &str) -> Result<PathMetadata, Stale
         path: path.to_owned(),
         reason,
     };
-    let mut schema = ttl_live_proto::schema_for_method(method)
+    let mut schema = schema_for_method(method)
         .ok_or_else(|| stale("unknown method (not in the pinned registry)".to_owned()))?;
     let segments: Vec<&str> = path.split('.').collect();
     let mut json_segments = Vec::with_capacity(segments.len());
@@ -55,7 +55,7 @@ pub fn try_path_metadata(method: &str, path: &str) -> Result<PathMetadata, Stale
         }
         match field.kind {
             FieldKind::Message(qualified) => {
-                schema = ttl_live_proto::schema_by_name(qualified)
+                schema = schema_by_name(qualified)
                     .ok_or_else(|| stale(format!("nested type {qualified} has no descriptor")))?;
             }
             _ => {
@@ -75,11 +75,11 @@ pub fn try_path_metadata(method: &str, path: &str) -> Result<PathMetadata, Stale
 pub fn try_field_for_path(
     method: &str,
     path: &str,
-) -> Result<&'static ttl_live_proto::FieldSchema, StaleProjection> {
+) -> Result<&'static FieldSchema, StaleProjection> {
     try_path_metadata(method, path).map(|metadata| metadata.field)
 }
 
 /// [`try_field_for_path`] that panics loudly on drift.
-pub fn field_for_path(method: &str, path: &str) -> &'static ttl_live_proto::FieldSchema {
+pub fn field_for_path(method: &str, path: &str) -> &'static FieldSchema {
     try_field_for_path(method, path).unwrap_or_else(|error| panic!("{error}"))
 }

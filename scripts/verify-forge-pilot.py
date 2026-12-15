@@ -1,4 +1,4 @@
-"""Validate the pilot's Linux test inventory against the baseline on 521fab738."""
+"""Validate the pilot's Linux test inventory against the Linux Nextest inventory."""
 
 import hashlib
 import os
@@ -6,8 +6,10 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# Name inventory of the successful Linux workspace job 152758653133.
-BASELINE_NAMES_SHA256 = "d4b1e25779b59f4449e495dd41cdaa6a37d8c2106230bc92028b2fd0e1a21ab8"
+# Derived independently with cargo nextest list --workspace --locked --message-format json
+# on Linux. Compared with job 152758653133, 41 TikTok cases now run in the
+# standalone provider job, one mapping test was renamed and 33 tests added.
+BASELINE_NAMES_SHA256 = "321602f263ed8bdb9d6913f89ad26572df0e029d2323766bdaf9b7c44544a282"
 
 # The 17 ignored tests from the original 81 binaries plus the native broker
 # smoke from #241. The two desktop jobs run that smoke separately.
@@ -50,5 +52,5 @@ if path := os.environ.get("GITHUB_STEP_SUMMARY"):
     with open(path, "a", encoding="utf-8") as output:
         print(summary, file=output)
 
-if not same_inventory or (executed, skipped, failed, len(cases) - len(ids)) != (2594, 18, 0, 0):
+if not same_inventory or (executed, skipped, failed, len(cases) - len(ids)) != (2586, 18, 0, 0):
     sys.exit("The pilot must match the pinned Linux baseline and pass every selected test.")

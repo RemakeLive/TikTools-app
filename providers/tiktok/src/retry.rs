@@ -10,37 +10,93 @@ use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
 #[derive(Clone, Default)]
-pub(super) struct Cooldown(Arc<Mutex<Option<tokio::time::Instant>>>);
+pub(super) struct Cooldown {
+    local: Arc<Mutex<Option<tokio::time::Instant>>>,
+    shared: Option<std::path::PathBuf>,
+}
+
+// One deadline per profile, with no identity, request data or cookies. Hold a
+// file lock only while merging deadlines, never over a network request.
+fn merge_deadline(
+    directory: &std::path::Path,
+    extend: Option<SystemTime>,
+) -> std::io::Result<Option<Duration>> {
+    use std::io::{Read, Seek, Write};
+    std::fs::create_dir_all(directory)?;
+    let mut file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(directory.join("cooldown"))?;
+    file.lock()?;
+    let mut bytes = [0; 8];
+    let previous = if file.metadata()?.len() == 8 {
+        file.read_exact(&mut bytes)?;
+        u64::from_be_bytes(bytes)
+    } else {
+        0
+    };
+    let requested = extend
+        .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_millis() as u64);
+    if requested > previous {
+        file.rewind()?;
+        file.write_all(&requested.to_be_bytes())?;
+        file.set_len(8)?;
+    }
+    let now = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap_or_default();
+    Ok(Duration::from_millis(previous.max(requested))
+        .checked_sub(now)
+        .filter(|d| !d.is_zero() && d.as_secs() <= 365 * 24 * 60 * 60))
+}
 
 impl Cooldown {
+    pub(super) fn shared(directory: std::path::PathBuf) -> Self {
+        Self {
+            shared: Some(directory),
+            ..Self::default()
+        }
+    }
+
+    async fn merge(&self, extend: Option<SystemTime>) -> Option<Duration> {
+        let directory = self.shared.clone()?;
+        tokio::task::spawn_blocking(move || merge_deadline(&directory, extend))
+            .await
+            .ok()?
+            .ok()?
+    }
+
     pub(super) async fn remaining(&self) -> Option<Duration> {
-        self.0
+        let shared = self.merge(None).await;
+        self.local
             .lock()
             .await
             .and_then(|deadline| deadline.checked_duration_since(tokio::time::Instant::now()))
             .filter(|delay| !delay.is_zero())
+            .max(shared)
     }
 
     pub(super) async fn extend(&self, delay: Duration) {
         let deadline = tokio::time::Instant::now() + delay;
-        let mut current = self.0.lock().await;
-        *current = Some(current.map_or(deadline, |previous| previous.max(deadline)));
+        {
+            let mut current = self.local.lock().await;
+            *current = Some(current.map_or(deadline, |previous| previous.max(deadline)));
+        }
+        self.merge(SystemTime::now().checked_add(delay)).await;
     }
 
     pub(super) async fn wait(&self, stop: &CancellationToken) -> Result<(), TikTokError> {
-        loop {
-            let deadline = *self.0.lock().await;
-            match deadline {
-                Some(deadline) if deadline > tokio::time::Instant::now() => {
-                    tokio::select! {
-                        biased;
-                        () = stop.cancelled() => return Err(TikTokError::Task("connection superseded".into())),
-                        () = tokio::time::sleep_until(deadline) => {}
-                    }
-                }
-                _ => return Ok(()),
+        while let Some(delay) = self.remaining().await {
+            tokio::select! {
+                biased;
+                () = stop.cancelled() => return Err(TikTokError::Task("connection superseded".into())),
+                () = tokio::time::sleep(delay) => {}
             }
         }
+        Ok(())
     }
 }
 
@@ -241,6 +297,20 @@ mod tests {
             ),
             None
         );
+    }
+
+    #[tokio::test]
+    async fn new_provider_process_cannot_shorten_an_existing_rate_limit() {
+        let dir = std::env::temp_dir().join(format!("tiktools-cooldown-{}", fastrand::u64(..)));
+        Cooldown::shared(dir.clone())
+            .extend(Duration::from_secs(120))
+            .await;
+        Cooldown::shared(dir.clone())
+            .extend(Duration::from_secs(10))
+            .await;
+        let wait = Cooldown::shared(dir.clone()).remaining().await.unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+        assert!(wait > Duration::from_secs(100));
     }
 
     #[tokio::test(start_paused = true)]

@@ -2,6 +2,7 @@
 export const TOPIC = {
   liveUiEvent: 'live.ui-event',
   liveConnected: 'live.connected',
+  livePlatformSession: 'live.platform.session',
   liveEvent: 'live.event',
   pointsChanged: 'points.changed',
   pluginEvent: 'plugin.event',

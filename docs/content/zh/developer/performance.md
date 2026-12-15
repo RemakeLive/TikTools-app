@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e09bdeb7a2d824de8b416799879e59243dc98b2ed905649663bfbf35e83698d8"
-translationRevision: "0a964b1b99a8fbc2866433057232a856014c95ee61d52ba1673a48f191fcdfee"
+sourceRevision: "b71faae6daa95b93330d4d4fb85d09cd62635dbc8d19031701ef7ceca5076997"
+translationRevision: "35e8b64c81331a594b97cfafe040ad9883d2ee30781a3f4fe1962af9c2c50258"
 order: 110
 ---
 
@@ -33,7 +33,7 @@ order: 110
 
 ```sh
 bun scripts/task.ts test web live-feed-state
-bun scripts/task.ts rust test -p tiktools-core --features persistence,native-tiktok --test live_throughput --locked
+bun scripts/task.ts rust test -p tiktools-core --features persistence,provider-runtime --test live_throughput --locked
 ```
 
 启用原生基准前检查功能要求；普通针对性单元检查无需真实 TikTok 连接。以 `crates/tiktools-core/tests/live_throughput.rs` 和桌面发件箱测试作为实现参考。

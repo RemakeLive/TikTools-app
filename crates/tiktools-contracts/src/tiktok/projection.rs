@@ -1,4 +1,4 @@
-use ttl_live_events::method as live_method;
+use super::method as live_method;
 
 /// How a normalized JSON value derives from its protobuf source field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,7 +41,7 @@ pub(super) struct Projection {
     pub(super) contract: &'static str,
     /// camelCase JSON key, e.g. `giftId`.
     pub(super) field: &'static str,
-    /// Vendor method, one of `ttl_live_events::method::*`.
+    /// Vendor method as it appears on the wire.
     pub(super) method: &'static str,
     /// Dotted protobuf path, e.g. `gift.name` for the nested gift detail.
     pub(super) path: &'static str,

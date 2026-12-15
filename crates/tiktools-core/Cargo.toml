@@ -49,9 +49,10 @@ cloud-sync = ["cloud-auth", "dep:tiktools-cloud-sync"]
 persistence = ["dep:rusqlite"]
 http = ["dep:reqwest", "dep:tokio-tungstenite", "tiktools-plugin-sdk/http-client-no-provider"]
 tiktok-network = ["dep:tokio-tungstenite"]
-native-tiktok = ["dep:tiktools-tiktok"]
+native-tiktok = ["provider-runtime"]
+provider-runtime = []
 # Explicit synthetic harness only; excluded from normal release artifacts.
-live-benchmark = ["native-tiktok"]
+live-benchmark = ["provider-runtime"]
 app-update = ["dep:tiktools-app-update"]
 
 [dependencies]
@@ -66,7 +67,7 @@ tiktools-contracts = { path = "../tiktools-contracts" }
 tiktools-plugin-api.workspace = true
 tiktools-plugin-sdk.workspace = true
 tiktools-plugin-loader = { path = "../tiktools-plugin-loader", default-features = false }
-tiktools-tiktok = { path = "../tiktools-tiktok", optional = true }
+tiktools-provider-host = { path = "../tiktools-provider-host" }
 tiktools-plugin-installer = { path = "../tiktools-plugin-installer", optional = true }
 tiktools-plugin-package = { path = "../tiktools-plugin-package", optional = true }
 tiktools-plugin-registry = { path = "../tiktools-plugin-registry", optional = true }
@@ -83,8 +84,6 @@ serde.workspace = true
 serde_json.workspace = true
 ryu-js.workspace = true
 schemars.workspace = true
-ttl-live-events.workspace = true
-ttl-live-proto.workspace = true
 fastrand.workspace = true
 getrandom.workspace = true
 thiserror.workspace = true

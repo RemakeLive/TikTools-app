@@ -15,7 +15,7 @@ impl AppCore {
         context: &LiveContext,
         totals: &Value,
     ) {
-        use tiktools_tiktok::events::CanonicalLiveEvent;
+        use tiktools_provider_host::events::CanonicalLiveEvent;
         let (source, user, gift, metrics) = match &event.base {
             CanonicalLiveEvent::Like(like) => {
                 let user = if like.user.id != 0 {
@@ -83,7 +83,7 @@ impl AppCore {
                 )
             }
             CanonicalLiveEvent::Social(social) => {
-                use tiktools_tiktok::events::SocialKind;
+                use tiktools_provider_host::events::SocialKind;
                 let user = native_user(event)
                     .map(|u| {
                         if u.id != 0 {
@@ -93,7 +93,7 @@ impl AppCore {
                         }
                     })
                     .unwrap_or_default();
-                match tiktools_tiktok::events::classify_social_action(social.action) {
+                match tiktools_provider_host::events::classify_social_action(social.action) {
                     SocialKind::Share => (
                         "tiktok.share",
                         user,
