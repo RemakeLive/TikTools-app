@@ -57,16 +57,39 @@ const PLUGIN_UI_KIT_CSS_BYTES: &[u8] = include_bytes!("../vendor/plugin-ui/kit.c
 /// Embedded bytes for a `plugin-ui/<module>` host resource, when the
 /// relative path names one of the vendored first-party modules.
 pub fn plugin_ui_module_bytes(relative: &Path) -> Option<&'static [u8]> {
-    match relative.to_str()? {
-        "plugin-ui/broker.js" => Some(PLUGIN_UI_BROKER_BYTES),
-        "plugin-ui/guides.js" => Some(PLUGIN_UI_GUIDES_BYTES),
-        "plugin-ui/icons.js" => Some(PLUGIN_UI_ICONS_BYTES),
-        "plugin-ui/kit.js" => Some(PLUGIN_UI_KIT_BYTES),
-        "plugin-ui/jsx-runtime.js" => Some(PLUGIN_UI_JSX_RUNTIME_BYTES),
-        "plugin-ui/styles.js" => Some(PLUGIN_UI_STYLES_BYTES),
-        "plugin-ui/tour.js" => Some(PLUGIN_UI_TOUR_BYTES),
-        "plugin-ui/utility.generated.js" => Some(PLUGIN_UI_UTILITY_BYTES),
-        "plugin-ui/kit.css" => Some(PLUGIN_UI_KIT_CSS_BYTES),
+    // Desktop rebuilds the resource path from components, using native
+    // separators. Match the directory as a Path on both supported platforms.
+    match relative.strip_prefix("plugin-ui").ok()?.to_str()? {
+        "broker.js" => Some(PLUGIN_UI_BROKER_BYTES),
+        "guides.js" => Some(PLUGIN_UI_GUIDES_BYTES),
+        "icons.js" => Some(PLUGIN_UI_ICONS_BYTES),
+        "kit.js" => Some(PLUGIN_UI_KIT_BYTES),
+        "jsx-runtime.js" => Some(PLUGIN_UI_JSX_RUNTIME_BYTES),
+        "styles.js" => Some(PLUGIN_UI_STYLES_BYTES),
+        "tour.js" => Some(PLUGIN_UI_TOUR_BYTES),
+        "utility.generated.js" => Some(PLUGIN_UI_UTILITY_BYTES),
+        "kit.css" => Some(PLUGIN_UI_KIT_CSS_BYTES),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hosted_ui_uses_native_path_components_and_exact_module_names() {
+        let directory = Path::new("plugin-ui");
+        for path in [directory.join("broker.js"), "plugin-ui/broker.js".into()] {
+            assert_eq!(plugin_ui_module_bytes(&path), Some(PLUGIN_UI_BROKER_BYTES));
+        }
+        for path in [
+            "broker.js",
+            "other/broker.js",
+            "plugin-ui/nested/broker.js",
+            "plugin-ui/../broker.js",
+        ] {
+            assert!(plugin_ui_module_bytes(Path::new(path)).is_none());
+        }
     }
 }
