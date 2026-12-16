@@ -175,7 +175,7 @@ export function useProviderManager() {
   });
 
   function availableForTikTok(capability: string): boolean {
-    if (!loaded.value) return true;
+    if (!loaded.value) return !available.value;
     const entry = entries.value.find(({ id }) => id === TIKTOK_PROVIDER_ID);
     return Boolean(entry?.enabled && !entry.error && entry.manifest?.capabilities?.includes(capability));
   }

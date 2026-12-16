@@ -10,7 +10,7 @@ name = "tiktools-twitch-plugin"
 path = "src/main.rs"
 
 [dependencies]
-tiktools-live = { path = "../../crates/tiktools-live" }
+tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
 tiktools-plugin-sdk = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-tls = { path = "../../crates/tiktools-tls", features = ["ring"] }
 serde_json = "1"

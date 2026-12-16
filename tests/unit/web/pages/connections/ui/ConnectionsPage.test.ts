@@ -12,7 +12,7 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { ConnectionStatus, LiveChannel } from '@/types.ts';
 import type { ProviderEntry } from '@/pages/connections/model/provider-manager.ts';
 import ConnectionsPage from '../../../../../../src/web/pages/connections/ui/ConnectionsPage.vue';
-import { FIXTURE_ID, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
+import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
 
 const t = translator();
 
@@ -186,6 +186,21 @@ describe('ConnectionsPage', () => {
     expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(2);
     expect(wrapper.text().split(t('connections.live.title'))).toHaveLength(2);
     expect(wrapper.find('#live-handle').exists()).toBe(true);
+  });
+
+  it('shows Twitch alone when it is the only bundled platform', async () => {
+    const twitch: ProviderEntry = {
+      id: 'org.remakelive.twitch',
+      source: 'bundled',
+      enabled: true,
+      manifest: { name: 'Twitch', version: '0.1.0', protocol: 1, capabilities: ['live.ingest', EVENT_KIND.liveChat] },
+      rollbackAvailable: false,
+    };
+    const { wrapper } = await mountPage('idle', [RPC.liveProviderList, RPC.liveProviderConnect], [twitch]);
+    expect(wrapper.text()).toContain('Twitch');
+    expect(wrapper.text()).not.toContain(t('connections.live.title'));
+    expect(wrapper.find('#live-handle').exists()).toBe(false);
+    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(1);
   });
 
   it('shows the empty platform chooser when the host registry is empty', async () => {

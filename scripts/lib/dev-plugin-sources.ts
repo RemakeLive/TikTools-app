@@ -60,7 +60,9 @@ async function manifestId(packageDirectory: string): Promise<string | null> {
 
 /** First-party reference plugins that are not duplicated in the external examples checkout. */
 export function firstPartyPluginDirectories(repositoryRoot: string): string[] {
-  return [join(repositoryRoot, 'examples', 'plugin-twitch')];
+  // Retain the legacy example for explicit plugin-devkit tests only.
+  const only = process.env.TIKTOOLS_DEV_PLUGINS_ONLY?.split(',').map(id => id.trim());
+  return only?.includes('tiktools.twitch') ? [join(repositoryRoot, 'examples', 'plugin-twitch')] : [];
 }
 
 /** Development package sources, first-party first so the canonical reference in this checkout wins an id conflict. */
@@ -79,6 +81,7 @@ export async function developmentPluginSources(
   if (!pluginsRepository) return sources;
   for (const packageDirectory of await externalPluginDirectories(pluginsRepository)) {
     const id = await manifestId(packageDirectory);
+    if (id === 'tiktools.twitch') continue;
     if (id && seen.has(id)) {
       console.log(`Skipping ${id} from the external checkout: the first-party reference plugin is authoritative in development.`);
       continue;

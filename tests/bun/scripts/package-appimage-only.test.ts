@@ -13,6 +13,7 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
       'Cargo.toml', 'package.json', 'Packager.toml', 'LICENSE', 'README.md',
       'scripts/package-release.ts', 'scripts/bump-version.ts', 'scripts/check-version.ts',
       'scripts/lib/provider-packaging.ts',
+      'scripts/lib/provider-release.ts',
     ];
     await mkdir(join(work, 'scripts/lib'), { recursive: true });
     for (const file of fixtures) {

@@ -1,6 +1,6 @@
 # Twitch Live reference plugin
 
-Reference implementation of TikTools' plugin-first live platform architecture.
+Legacy devkit fixture. For normal use, select the [standalone Twitch provider](https://github.com/RemakeLive/tiktools-provider-twitch) in Connections. Development launches skip this fixture unless explicitly requested with `TIKTOOLS_DEV_PLUGINS_ONLY=tiktools.twitch`.
 
 The plugin owns Twitch transport and mapping only. TikTools validates the ingestion batches and owns feed, automation, points, identity, replay protection, persistence and analytics.
 

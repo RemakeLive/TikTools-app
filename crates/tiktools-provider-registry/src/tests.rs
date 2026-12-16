@@ -732,3 +732,46 @@ fn add_directory_requires_profile_trust_and_never_replaces_an_existing_provider(
     assert!(!restored.enabled);
     assert!(matches!(add("demo"), Err(RegistryError::AlreadyInstalled)));
 }
+
+#[test]
+fn streamed_and_in_memory_checksums_match_the_million_a_sha256_vector() {
+    let expected = "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0";
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("provider");
+    let mut bytes = vec![b'a'; 1_000_000];
+    fs::write(&path, &bytes).unwrap();
+    assert_eq!(digest(&bytes), expected);
+    verify_file_hash(&path, expected).unwrap();
+
+    // A change in the final partial buffer must invalidate the entire executable.
+    bytes[999_999] = b'b';
+    fs::write(&path, bytes).unwrap();
+    assert!(matches!(
+        verify_file_hash(&path, expected),
+        Err(RegistryError::ChecksumMismatch)
+    ));
+}
+
+#[test]
+fn official_add_requires_the_exact_signed_release_and_never_replaces_an_existing_package() {
+    let dir = tempfile::tempdir().unwrap();
+    let registry = ProviderRegistry::new(dir.path(), None);
+    let bytes = serde_json::to_vec(&manifest("1.0.0", Some(BINARY))).unwrap();
+    let release = digest(&bytes);
+    let key = key_pair();
+    let public = key.public_key().as_ref().try_into().unwrap();
+    let signature = key.sign(&bytes);
+    let add = |id, pin, binary: &[u8], sig: &[u8]| {
+        registry.add_pinned(id, pin, &bytes, binary, sig, public)
+    };
+    assert!(add("other", &release, BINARY, signature.as_ref()).is_err());
+    assert!(add(ID, "stale", BINARY, signature.as_ref()).is_err());
+    assert!(add(ID, &release, b"changed", signature.as_ref()).is_err());
+    assert!(add(ID, &release, BINARY, &[0; 64]).is_err());
+    assert!(registry.list().unwrap().is_empty());
+    add(ID, &release, BINARY, signature.as_ref()).unwrap();
+    assert!(matches!(
+        add(ID, &release, BINARY, signature.as_ref()),
+        Err(RegistryError::AlreadyInstalled)
+    ));
+}

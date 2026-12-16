@@ -99,7 +99,12 @@ Example plugins live in the separate
 repository; the app and its CI work without it. Two reference plugins also live
 here: [`examples/plugin-remote`](examples/plugin-remote) (the remote-control
 gateway, not packaged) and [`examples/plugin-twitch`](examples/plugin-twitch)
-(a plugin-first live platform).
+(an opt-in devkit fixture).
+
+[Twitch](https://github.com/RemakeLive/tiktools-provider-twitch) and
+[TikTok](https://github.com/RemakeLive/tiktools-provider-tiktok) use the same
+[LIVE provider SDK](https://github.com/RemakeLive/tiktools-provider-sdk).
+Choose the platforms to ship with [the bundle settings](providers/README.md).
 
 ## License
 

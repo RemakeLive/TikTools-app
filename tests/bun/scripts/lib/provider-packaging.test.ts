@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildProviderPackages, providerArtifactRoot, stageProviderPackages } from '../../../../scripts/lib/provider-packaging.ts';
 
-const fixtureEnv = { ...process.env };
+const fixtureEnv: NodeJS.ProcessEnv = { ...process.env, TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE: '1' };
+const metadata = { name: 'TikTok LIVE', repository: 'tiktools-provider-tiktok', publicKey: 'a'.repeat(64), artifacts: {} };
 delete fixtureEnv.TIKTOOLS_NO_BUNDLED_PROVIDERS;
+delete fixtureEnv.TIKTOOLS_BUNDLED_PROVIDERS;
 delete fixtureEnv.TIKTOOLS_TIKTOK_PROVIDER_SOURCE;
 
 test('matches the Cargo artifact path for targeted and default builds', () => {
@@ -30,7 +32,7 @@ async function makeRepository(work: string): Promise<string> {
   await mkdir(directory, { recursive: true });
   await mkdir(join(work, 'scripts'));
   await writeFile(join(work, 'providers.lock'), JSON.stringify({
-    schemaVersion: 1, providers: [{ id, version, protocol: 1, source, signerRevision: revision }],
+    schemaVersion: 2, providers: [{ ...metadata, id, version, protocol: 1, source, signerRevision: revision }],
   }));
   await writeFile(join(directory, 'Cargo.lock'), [
     'version = 4',
@@ -131,20 +133,30 @@ test('bundles a second provider without a signer pin and still requires the TikT
     const mock = join(work, source);
     const mockId = 'org.remakelive.mock';
     const mockExecutable = 'tiktools-provider-mock';
-    const pin = { id: mockId, version, protocol: 1, source };
+    const pin = { ...metadata, id: mockId, version, protocol: 1, source };
     await mkdir(mock);
     await writeFile(join(mock, 'Cargo.toml'), '[workspace]\n');
     await writeFile(join(mock, 'provider.json'), JSON.stringify({
       schemaVersion: 1, id: mockId, name: 'Mock LIVE', version, protocol: 1, executable: mockExecutable,
     }));
     const lock = join(work, 'providers.lock');
-    await writeFile(lock, JSON.stringify({ schemaVersion: 1, providers: [pin] }));
-    const built = await buildProviderPackages(work, releaseTarget, 'debug', { ...fixtureEnv });
+    // An excluded provider should not need a checkout, signer or compiler.
+    const inventory = await Bun.file(lock).json();
+    await writeFile(lock, JSON.stringify({ schemaVersion: 2, providers: [...inventory.providers, pin] }));
+    await rm(join(work, 'providers/tiktok'), { recursive: true });
+    for (const selection of ['', 'missing', mockId + ',' + mockId]) {
+      await expect(buildProviderPackages(work, releaseTarget, 'debug', {
+        ...fixtureEnv, TIKTOOLS_BUNDLED_PROVIDERS: selection,
+      })).rejects.toThrow('bundled provider');
+    }
+    const built = await buildProviderPackages(work, releaseTarget, 'debug', {
+      ...fixtureEnv, TIKTOOLS_BUNDLED_PROVIDERS: mockId,
+    });
     expect(await stageProviderPackages(join(work, 'stage'), built)).toEqual([
       `providers/${mockId}/provider.json`, `providers/${mockId}/${mockExecutable}`,
     ]);
 
-    await writeFile(lock, JSON.stringify({ schemaVersion: 1, providers: [{ ...pin, id }] }));
+    await writeFile(lock, JSON.stringify({ schemaVersion: 2, providers: [{ ...pin, id }] }));
     await expect(buildProviderPackages(work, releaseTarget, 'release', { ...fixtureEnv }))
       .rejects.toThrow('invalid lock entry for provider');
   } finally {

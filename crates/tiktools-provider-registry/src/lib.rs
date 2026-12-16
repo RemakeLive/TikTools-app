@@ -20,7 +20,6 @@ use std::time::{Duration, Instant};
 
 use ring::signature;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 pub use manifest::{
     current_target, ProviderManifest, MANIFEST_NAME, PROTOCOL_VERSION, SCHEMA_VERSION,
@@ -368,6 +367,23 @@ impl ProviderRegistry {
         }
         items.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
         Ok(items)
+    }
+
+    /// Add a first-party release selected from the host's embedded catalog.
+    /// The webview can only echo a digest. The host supplies the pin and key.
+    pub fn add_pinned(
+        &self,
+        id: &str,
+        release: &str,
+        manifest: &[u8],
+        binary: &[u8],
+        signature: &[u8],
+        public_key: &[u8; 32],
+    ) -> Result<ProviderEntry, RegistryError> {
+        if digest(manifest) != release || ProviderManifest::parse(manifest)?.id != id {
+            return Err(RegistryError::ChecksumMismatch);
+        }
+        self.install_package(InstallMode::Add, manifest, binary, signature, public_key)
     }
 
     pub fn add_from_catalog(
@@ -1240,7 +1256,7 @@ fn confined_file(root: &Path, file: &str, max: u64) -> Result<PathBuf, RegistryE
 fn verify_file_hash(path: &Path, hash: &str) -> Result<(), RegistryError> {
     let file = File::open(path).map_err(|error| io_error(path, error))?;
     let mut reader = file.take(MAX_EXECUTABLE_BYTES + 1);
-    let mut hasher = Sha256::new();
+    let mut hasher = ring::digest::Context::new(&ring::digest::SHA256);
     let mut buffer = [0; 16 * 1024];
     loop {
         let read = reader
@@ -1254,7 +1270,7 @@ fn verify_file_hash(path: &Path, hash: &str) -> Result<(), RegistryError> {
     if reader.limit() == 0 {
         return Err(RegistryError::InvalidFile(path.to_owned()));
     }
-    if digest_hex(&hasher.finalize()) != hash {
+    if digest_hex(hasher.finish().as_ref()) != hash {
         return Err(RegistryError::ChecksumMismatch);
     }
     Ok(())

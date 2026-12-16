@@ -1,12 +1,32 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "providers": [
     {
       "id": "org.remakelive.tiktok",
-      "version": "1.0.2",
+      "version": "1.0.4",
       "protocol": 1,
       "source": "providers/tiktok",
-      "signerRevision": "e8e8d9dd4643a09b3b8760d63954f4a85c13105d"
+      "signerRevision": "e8e8d9dd4643a09b3b8760d63954f4a85c13105d",
+      "name": "TikTok LIVE",
+      "repository": "tiktools-provider-tiktok",
+      "publicKey": "ba55dbcf6ad8f932bf9ec414a19a6af465b8fccda1d85da8780a4bf88c5e04bd",
+      "artifacts": {
+        "linux-x86_64": "375244148aa37c59450353e422a3a12bc8d1e903c2488136e7e5dc2d845763a8",
+        "windows-x86_64": "6446c36aa9e2c3579e26e8d0a2ebeb72ab693f944cffc8d4c6121d9604f30140"
+      }
+    },
+    {
+      "id": "org.remakelive.twitch",
+      "version": "0.1.1",
+      "protocol": 1,
+      "source": "providers/twitch",
+      "name": "Twitch",
+      "repository": "tiktools-provider-twitch",
+      "publicKey": "b445e70307e28edb18e1064ac628d00be7e447240bc68ad8476875e09e227932",
+      "artifacts": {
+        "linux-x86_64": "3b168aea1d91e79e6d119e86e46bf72f9940df163edd14b2fdfb53f1ff86e5b3",
+        "windows-x86_64": "5adf8ef07c1f972861f9def021a76e6ca273bc150c09deae720d1ccfec72441f"
+      }
     }
   ]
 }

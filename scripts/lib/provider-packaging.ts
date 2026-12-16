@@ -1,3 +1,4 @@
+import { fetchRelease, type ReleasePin } from './provider-release.ts';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { chmod, copyFile, lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -9,10 +10,7 @@ const MANIFEST = 'provider.json';
 const COMPONENT = /^[a-z0-9][a-z0-9._-]*$/;
 const REVISION = /^[0-9a-f]{40}$/;
 
-interface ProviderPin {
-  id: string;
-  version: string;
-  protocol: number;
+interface ProviderPin extends ReleasePin {
   source: string;
   signerRevision?: string;
 }
@@ -33,7 +31,7 @@ export function providerArtifactRoot(
   return resolve(root, directory, target ? component(target, 'build target') : '', profile);
 }
 
-interface ProviderPackage {
+type ProviderPackage = Awaited<ReturnType<typeof fetchRelease>> | {
   id: string;
   executable: string;
   manifest: Record<string, unknown>;
@@ -63,7 +61,7 @@ function component(value: unknown, name: string): string {
 
 async function readPins(repository: string): Promise<ProviderPin[]> {
   const lock = record(await Bun.file(join(repository, 'providers.lock')).json());
-  if (lock.schemaVersion !== 1 || !Array.isArray(lock.providers) || lock.providers.length === 0) {
+  if (lock.schemaVersion !== 2 || !Array.isArray(lock.providers) || lock.providers.length === 0) {
     throw new Error('invalid providers.lock');
   }
   const ids = new Set<string>();
@@ -71,6 +69,11 @@ async function readPins(repository: string): Promise<ProviderPin[]> {
     const pin = record(value);
     const id = component(pin.id, 'ID');
     const source = string(pin.source, 'source path');
+    const artifacts = Object.fromEntries(Object.entries(record(pin.artifacts)).map(([key, value]) =>
+      [component(key, 'target'), string(value, 'manifest digest')]));
+    const name = string(pin.name, 'name');
+    const repositoryName = component(pin.repository, 'repository');
+    const publicKey = string(pin.publicKey, 'public key');
     const signerRevision = pin.signerRevision === undefined ? undefined : string(pin.signerRevision, 'signer revision');
     if (ids.has(id) || !source.startsWith('providers/') ||
         source.split('/').some((part) => !COMPONENT.test(part) || part.endsWith('.')) ||
@@ -79,7 +82,10 @@ async function readPins(repository: string): Promise<ProviderPin[]> {
       throw new Error(`invalid lock entry for provider ${id}`);
     }
     ids.add(id);
-    return { id, version: string(pin.version, 'version'), protocol: pin.protocol, source, signerRevision };
+    return {
+      id, version: string(pin.version, 'version'), protocol: pin.protocol, source, signerRevision,
+      name, artifacts, repository: repositoryName, publicKey,
+    };
   });
 }
 
@@ -101,7 +107,7 @@ async function fileHash(path: string): Promise<string> {
   return hash.digest('hex');
 }
 
-/** Compile the locked provider workspace independently of the host Cargo graph. */
+/** Fetch signed releases by default. Source builds require an explicit developer choice. */
 export async function buildProviderPackages(
   repository: string,
   platform: ProviderPlatform,
@@ -111,12 +117,27 @@ export async function buildProviderPackages(
   const disabled = env.TIKTOOLS_NO_BUNDLED_PROVIDERS === '1';
   const override = env.TIKTOOLS_TIKTOK_PROVIDER_SOURCE?.trim();
   if (disabled && override) throw new Error('a provider source override requires bundled providers');
+  const requested = env.TIKTOOLS_BUNDLED_PROVIDERS;
+  if (disabled && requested !== undefined) throw new Error('conflicting bundled provider settings');
   if (disabled) return [];
 
-  const pins = await readPins(repository);
+  const inventory = await readPins(repository);
+  const candidates = new Map(inventory.map(pin => [pin.id, pin]));
+  const ids = requested === undefined ? [...candidates.keys()] : requested.split(',').map(id => id.trim());
+  if (new Set(ids).size !== ids.length) throw new Error('duplicate bundled provider');
+  const pins = ids.map(id => {
+    const pin = candidates.get(id);
+    if (!pin) throw new Error(`unknown bundled provider: ${id}`);
+    return pin;
+  });
+  if (override && !ids.includes(TIKTOK_PROVIDER)) throw new Error('TikTok source supplied for an excluded provider');
   const packages: ProviderPackage[] = [];
   for (const pin of pins) {
     const fromLocalSource = override && pin.id === TIKTOK_PROVIDER;
+    if (!fromLocalSource && env.TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE !== '1') {
+      packages.push(await fetchRelease(pin, platform.target, join(repository, 'target', 'provider-releases')));
+      continue;
+    }
     const directory = resolve(repository, fromLocalSource ? override : pin.source);
     const manifest = record(await Bun.file(join(directory, MANIFEST)).json());
     const version = string(manifest.version, 'version');
@@ -160,10 +181,17 @@ export async function stageProviderPackages(directory: string, packages: readonl
     const destination = join(root, pkg.id);
     await mkdir(destination, { recursive: true });
     const binary = join(destination, pkg.executable);
-    await copyFile(pkg.binary, binary);
+    if ('signature' in pkg) {
+      await writeFile(binary, pkg.binary);
+      await writeFile(join(destination, MANIFEST), pkg.bytes);
+      await writeFile(join(destination, 'provider.sig'), pkg.signature);
+      entries.push(`providers/${pkg.id}/provider.sig`);
+    } else {
+      await copyFile(pkg.binary, binary);
+      const manifest = { ...pkg.manifest, target: pkg.target, sha256: await fileHash(binary) };
+      await writeFile(join(destination, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+    }
     if (!pkg.target.startsWith('windows-')) await chmod(binary, 0o755);
-    const manifest = { ...pkg.manifest, target: pkg.target, sha256: await fileHash(binary) };
-    await writeFile(join(destination, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
     entries.push(`providers/${pkg.id}/${MANIFEST}`, `providers/${pkg.id}/${pkg.executable}`);
   }
   return entries;

@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "tiktools-bundled-twitch"
+version = "0.1.1"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "tiktools-provider-twitch"
+path = "src/main.rs"
+
+[dependencies]
+tiktools-provider-twitch = { git = "https://github.com/RemakeLive/tiktools-provider-twitch", rev = "a175f86f11beffcb83398486a3cd907f4e62b191" }

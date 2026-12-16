@@ -5,6 +5,7 @@ mod lifecycle;
 mod live_benchmark;
 pub(crate) mod outbox;
 pub(crate) mod projection;
+mod provider_releases;
 pub(crate) mod reload;
 #[cfg(test)]
 mod smoke;
