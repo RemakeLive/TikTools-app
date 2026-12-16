@@ -1,5 +1,6 @@
 /** Representative sample values derived from the automation JSON Schema. */
 
+import type { V1EventProfile } from './catalog.ts';
 import { kindForSchema, resolveSchema, type JsonRecord, type Schema } from './schema.ts';
 
 export function sampleForSchema(schema: Schema, root: JsonRecord): unknown {
@@ -28,28 +29,45 @@ export function sampleForSchema(schema: Schema, root: JsonRecord): unknown {
   }
 }
 
-export function sampleForField(name: string, schema: Schema, root: JsonRecord, eventType?: string): unknown {
+export function sampleForField(
+  name: string,
+  schema: Schema,
+  root: JsonRecord,
+  profile?: V1EventProfile,
+): unknown {
   switch (name) {
-    case 'giftName': return 'Rose';
-    case 'giftId': return '5655';
+    case 'amount': return '1.00';
+    case 'unit': return 'credits';
+    case 'giftName': return profile?.legacy ? 'Rose' : 'Demo gift';
+    case 'giftId': return profile?.legacy ? '5655' : 'demo-gift';
     case 'comment': return 'Hello there';
     case 'msgId': return '1';
-    case 'method': return 'WebcastSampleMessage';
+    case 'method': return profile?.legacy ? 'WebcastSampleMessage' : profile?.id ?? 'sample';
     case 'emitType': return 'plugin.sample';
-    // A fresh internal emit has no nesting; the generic number sampler (1)
-    // would misrepresent it as already-nested.
+    // An initial emit starts with no nesting.
     case 'depth': return 0;
-    // `action` discriminates the social/member trigger: follow is 1, share
-    // is 3, and anything else is the generic social/join case. The generic
-    // sampler (1 for every number) made share/social/join samples claim to
-    // be follows, so filters and previews tested against the wrong shape.
+    // Generic gifts carry an amount and unit rather than diamonds. Keep the
+    // V1 compatibility field at zero for the neutral event sample.
+    case 'diamondCount':
+      if (profile?.canonicalId === 'live.gift' && !profile.legacy) return 0;
+      break;
+    case 'repeatEnd':
+      if (profile?.canonicalId === 'live.gift' && !profile.legacy) return true;
+      break;
+    // V1 social/member payloads keep their source-specific discriminator.
     case 'action': {
-      if (eventType === 'tiktok.share') return 3;
-      if (eventType === 'tiktok.repost') return 4;
-      if (eventType === 'tiktok.follow') return 1;
-      if (eventType === 'tiktok.social' || eventType === 'tiktok.join') return 0;
-      return sampleForSchema(schema, root);
+      switch (profile?.canonicalId) {
+        case 'live.follow': return 1;
+        case 'live.share': return profile.legacy ? 3 : 2;
+        case 'live.repost': return 4;
+        case 'live.social':
+        case 'live.join': return 0;
+        case 'live.subscription':
+          if (!profile.legacy) return 3;
+          break;
+      }
+      break;
     }
-    default: return sampleForSchema(schema, root);
   }
+  return sampleForSchema(schema, root);
 }

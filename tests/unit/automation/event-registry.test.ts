@@ -15,7 +15,7 @@ import {
 import { fieldsForTrigger } from '../../../src/automation/behavior/fields.ts';
 import { matchesFilter } from '../../../src/automation/behavior/testing/filter-matcher.ts';
 import type { AutomationEventType, JsonValue } from '../../../src/automation/types.ts';
-import { BUILTIN_EVENT_TYPES } from '../../../src/automation/contracts/events.ts';
+import { BUILTIN_EVENT_CONTRACTS, BUILTIN_EVENT_TYPES, EVENT_CATALOG, EVENT_CATALOG_VERSION } from '../../../src/automation/contracts/events.ts';
 import { normalizeEvent } from '../../../src/automation/behavior/schema.ts';
 import type { PluginEventType } from '../../../src/automation/behavior/types.ts';
 import { EVENT_KIND } from '../../shared/index.ts';
@@ -123,8 +123,65 @@ describe('event registry', () => {
     expect(gift).toContain('event.intel.user.nickname.tts.text');
   });
 
-  test('registry version tracks the protobuf-provenance shape', () => {
-    expect(EVENT_REGISTRY_VERSION).toBe(9);
+  test('projects canonical descriptors into the supported V1 trigger set exactly once', () => {
+    expect(EVENT_CATALOG_VERSION).toBe(1);
+    const ids = new Set(EVENT_CATALOG.map((entry) => entry.id));
+    expect(ids.size).toBe(31);
+    expect([...ids].filter((id) => id.startsWith('live.'))).toHaveLength(21);
+    const published = new Set<string>();
+    for (const entry of EVENT_CATALOG) {
+      if (entry.legacyId) {
+        published.add(entry.legacyId);
+        expect(BUILTIN_EVENT_CONTRACTS[entry.legacyId]).toBe(entry.legacyDataInterface ?? entry.dataInterface);
+      }
+      if (entry.v1) {
+        published.add(entry.id);
+        expect(BUILTIN_EVENT_CONTRACTS[entry.id]).toBe(entry.dataInterface);
+      } else {
+        expect(registryEntryFor(entry.id)).toBeUndefined();
+      }
+    }
+    expect(ALL_TYPES).toHaveLength(41);
+    expect(new Set(ALL_TYPES)).toEqual(published);
+  });
+
+  test('neutral events expose user fields and optional enrichment without vendor provenance', () => {
+    const fields = fieldsForEventType(EVENT_KIND.liveChat, { includeDisabled: true });
+    expect(fields.find((field) => field.path === 'event.user.uniqueId')?.optional).toBe(true);
+    expect(fields.find((field) => field.path === 'event.intel.comment.tts.text')?.optional).toBe(true);
+    for (const { id, v1 } of EVENT_CATALOG) {
+      if (!v1 || !id.startsWith('live.')) continue;
+      const entry = registryEntryFor(id);
+      expect(entry?.sourceInterface).toBe(entry?.dataInterface);
+      expect(entry?.fields.some((field) => field.sourceMethod !== undefined)).toBe(false);
+    }
+  });
+
+  test('live gift rules allow native gifts without denomination fields', () => {
+    const fields = fieldsForEventType(EVENT_KIND.liveGift);
+    for (const path of ['event.data.amount', 'event.data.unit']) {
+      expect(fields.find((field) => field.path === path)?.optional).toBe(true);
+    }
+    expect(fields.find((field) => field.path === 'event.data.giftId')?.optional).toBe(false);
+  });
+
+  test('neutral gifts preserve denomination without assuming a diamond value', () => {
+    const sample = dataOf(sampleEventForType(EVENT_KIND.liveGift));
+    expect(sample).toMatchObject({ amount: '1.00', unit: 'credits', diamondCount: 0, repeatEnd: true });
+    expect(dataOf(sampleEventForType(EVENT_KIND.tiktokGift))).not.toHaveProperty('unit');
+  });
+
+  test('subscription samples describe tiers, months and gifted status independently of follows', () => {
+    const sample = dataOf(sampleEventForType(EVENT_KIND.liveSubscription));
+    expect(sample).toMatchObject({ action: 3, gifted: false, method: EVENT_KIND.liveSubscription });
+    expect(sample).toHaveProperty('tier');
+    expect(sample).toHaveProperty('months');
+    expect(sample).not.toHaveProperty('followCount');
+    expect(sample).not.toHaveProperty('shareCount');
+  });
+
+  test('registry version tracks the canonical data profiles', () => {
+    expect(EVENT_REGISTRY_VERSION).toBe(10);
   });
 
   test('chat comment traces back to the vendor content field', () => {

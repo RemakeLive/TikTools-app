@@ -8,7 +8,7 @@
  * names that renumber whenever one field is added.
  */
 
-import { BUILTIN_EVENT_CONTRACTS } from '../../../src/automation/contracts/events.ts';
+import type { EventScope, V1EventProfile } from './catalog.ts';
 import { sampleForField, sampleForSchema } from './sampling.ts';
 import {
   isRecord,
@@ -173,7 +173,7 @@ function flattenIntelPaths(
   });
 }
 
-function intelFieldsFor(schema: JsonRecord, scope: 'chat' | 'user' | 'processing'): RegistryFieldJson[] {
+function intelFieldsFor(schema: JsonRecord, scope: EventScope): RegistryFieldJson[] {
   const defs = isRecord(schema.$defs) ? schema.$defs : {};
   const out: RegistryFieldJson[] = [];
   if (scope === 'chat') {
@@ -226,9 +226,9 @@ function intelSampleFor(schema: JsonRecord, curated: boolean): unknown {
   return curated ? deepMergeSample(generated, INTEL_SAMPLE_EVENT) : generated;
 }
 
-const EVENT_REGISTRY_VERSION = 9;
+const EVENT_REGISTRY_VERSION = 10;
 
-export function registrySource(schema: JsonRecord): string {
+export function registrySource(schema: JsonRecord, profiles: readonly V1EventProfile[]): string {
   const defs = isRecord(schema.$defs) ? schema.$defs : {};
   const user = schemaObject(defs.AutomationUser);
 
@@ -259,18 +259,21 @@ export function registrySource(schema: JsonRecord): string {
   const intelSampleDefault = intelSampleFor(schema, false);
 
   const events: JsonRecord = {};
-  for (const [eventType, contractName] of Object.entries(BUILTIN_EVENT_CONTRACTS)) {
-    const contract = contractName ? schemaObject(defs[contractName]) : {};
-    // Protobuf-backed contracts name their vendor message (`x-native-method`);
-    // that is the native source, while `dataInterface` keeps the normalized
-    // TikTools DTO. App-only contracts keep the DTO as their source.
-    const definition = contractName ? defs[contractName] : undefined;
-    const rawNativeMethod = isRecord(definition) ? definition['x-native-method'] : undefined;
-    const nativeMethod = typeof rawNativeMethod === 'string' ? rawNativeMethod : undefined;
-    const required = new Set(contract.required ?? []);
-    if (contractName && !dataFields.has(contractName)) {
-      dataFields.set(contractName, Object.entries(contract.properties ?? {}).map(([key, value]) => {
-        const native = nativeSourceFor(contractName, key, schema);
+  for (const profile of profiles) {
+    const { id: eventType, dataInterface: contractName, scope: intelScope, legacy } = profile;
+    const definition = schemaObject(defs[contractName]);
+    const properties = definition.properties ?? {};
+    const nativeMethod = legacy && typeof definition['x-native-method'] === 'string'
+      ? definition['x-native-method']
+      : undefined;
+    const hasNativeFields = Object.values(properties).some((property) => isRecord(property) && isRecord(property['x-native-source']));
+    // A neutral event may reuse a legacy DTO for V1 payload compatibility.
+    // Give it its own field table when sharing would attach native metadata.
+    const dataTable = constantName(!legacy && hasNativeFields ? 'NEUTRAL_DATA_FIELDS' : 'DATA_FIELDS', contractName);
+    const required = new Set(definition.required ?? []);
+    if (!dataFields.has(dataTable)) {
+      dataFields.set(dataTable, Object.entries(properties).map(([key, value]) => {
+        const native = legacy ? nativeSourceFor(contractName, key, schema) : undefined;
         return {
           path: `event.data.${key}`,
           tsType: typeNameFromSchema(value, schema),
@@ -292,31 +295,26 @@ export function registrySource(schema: JsonRecord): string {
         };
       }));
     }
-    const hasUser = eventType.startsWith('tiktok.') && ![
-      'tiktok.room_stats', 'tiktok.connected', 'tiktok.disconnected',
-      'tiktok.envelope', 'tiktok.control', 'tiktok.room_notice',
-      'tiktok.banner', 'tiktok.goal_update', 'tiktok.link_mic',
-    ].includes(eventType);
-    const intelScope = eventType === 'tiktok.chat' ? 'chat' : hasUser ? 'user' : 'processing';
+    const hasUser = intelScope !== 'processing';
     const sampleData: JsonRecord = {};
-    for (const [key, value] of Object.entries(contract.properties ?? {})) {
-      sampleData[key] = sampleForField(key, value, schema, eventType);
+    for (const [key, value] of Object.entries(properties)) {
+      sampleData[key] = sampleForField(key, value, schema, profile);
     }
     const fieldReferences = [
-      ...(hasUser ? ['...ENVELOPE_FIELDS'] : []),
-      ...(contractName ? [`...${constantName('DATA_FIELDS', contractName)}`] : []),
+      ...(hasUser ? [legacy ? '...ENVELOPE_FIELDS' : '...OPTIONAL_USER_FIELDS'] : []),
+      `...${dataTable}`,
       `...${constantName('INTEL_FIELDS', intelScope)}`,
     ];
     events[eventType] = {
-      dataInterface: contractName ?? 'JsonObject',
-      sourceInterface: nativeMethod ?? contractName ?? '-',
+      dataInterface: contractName,
+      sourceInterface: nativeMethod ?? contractName,
       sampleEvent: {
         id: 'sample-event',
         type: eventType,
         timestamp: 0,
         ...(hasUser ? { user: ref('USER_SAMPLE') } : {}),
         data: sampleData,
-        intel: ref(eventType === 'tiktok.chat' ? 'INTEL_SAMPLE_CHAT' : 'INTEL_SAMPLE_DEFAULT'),
+        intel: ref(intelScope === 'chat' ? 'INTEL_SAMPLE_CHAT' : 'INTEL_SAMPLE_DEFAULT'),
       },
       fields: ref(`[${fieldReferences.join(', ')}]`),
     };
@@ -325,9 +323,10 @@ export function registrySource(schema: JsonRecord): string {
   const constants: string[] = [
     `const USER_SAMPLE = ${emit(sampleUser)} as const;`,
     `const ENVELOPE_FIELDS = ${emit(envelopeFields)} as const;`,
+    'const OPTIONAL_USER_FIELDS = ENVELOPE_FIELDS.map((field) => ({ ...field, optional: true } as const));',
   ];
-  for (const [contractName, fields] of dataFields) {
-    constants.push(`const ${constantName('DATA_FIELDS', contractName)} = ${emit(fields)} as const;`);
+  for (const [tableName, fields] of dataFields) {
+    constants.push(`const ${tableName} = ${emit(fields)} as const;`);
   }
   for (const [scope, fields] of Object.entries(intelFields)) {
     constants.push(`const ${constantName('INTEL_FIELDS', scope)} = ${emit(fields)} as const;`);

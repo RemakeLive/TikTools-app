@@ -45,6 +45,7 @@
     "LikeAggregation",
     "LikeAutomationData",
     "LinkMicAutomationData",
+    "LiveGiftAutomationData",
     "MemberAutomationData",
     "PluginEmitAutomationData",
     "PointsAwardedAutomationData",
@@ -54,6 +55,7 @@
     "RoomStatsAutomationData",
     "SelectionMode",
     "SocialAutomationData",
-    "SubscribeAutomationData"
+    "SubscribeAutomationData",
+    "SubscriptionAutomationData"
   ]
 }

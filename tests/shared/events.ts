@@ -9,6 +9,7 @@ export const EVENT_KIND = {
   tiktokEmoteChat: 'tiktok.emote_chat',
   tiktokSocial: 'tiktok.social',
   liveChat: 'live.chat',
+  liveGift: 'live.gift',
   liveSubscription: 'live.subscription',
   hotkeyPressed: 'hotkey.pressed',
 } as const;

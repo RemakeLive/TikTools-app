@@ -18,6 +18,7 @@ pub use chat_command::{
     CHAT_COMMAND_PREFIXES,
 };
 
+pub mod event_catalog;
 pub mod tiktok;
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -168,6 +169,19 @@ pub struct GiftAggregation {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+pub struct LiveGiftAutomationData {
+    #[serde(flatten)]
+    pub gift: GiftAutomationData,
+    /// Decimal text preserves the original denomination and precision.
+    /// V1 rules also match native gifts that omit both denomination fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct GiftAutomationData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aggregation: Option<GiftAggregation>,
@@ -225,6 +239,20 @@ pub struct RoomStatsAutomationData {
     pub total_users: u64,
     pub popularity: u64,
     pub anonymous: u64,
+    pub method: String,
+    pub msg_id: String,
+    pub is_history: bool,
+}
+
+/// Subscription payload published by provider-neutral LIVE ingress.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SubscriptionAutomationData {
+    pub action: i32,
+    pub member_count: u64,
+    pub tier: Option<String>,
+    pub months: Option<u64>,
+    pub gifted: bool,
     pub method: String,
     pub msg_id: String,
     pub is_history: bool,
@@ -517,11 +545,13 @@ pub struct AutomationContracts {
     pub chat: ChatAutomationData,
     pub emote_chat: EmoteChatAutomationData,
     pub gift: GiftAutomationData,
+    pub live_gift: LiveGiftAutomationData,
     pub like: LikeAutomationData,
     pub social: SocialAutomationData,
     pub member: MemberAutomationData,
     pub room_stats: RoomStatsAutomationData,
     pub subscribe: SubscribeAutomationData,
+    pub subscription: SubscriptionAutomationData,
     pub envelope: EnvelopeAutomationData,
     pub control: ControlAutomationData,
     pub question: QuestionAutomationData,
@@ -541,6 +571,10 @@ pub fn automation_contract_schema() -> Value {
     let mut schema = serde_json::to_value(schemars::schema_for!(AutomationContracts))
         .expect("automation contract schema must serialize");
     tiktok::replace_tiktok_contract_schemas(&mut schema);
+    schema["x-event-catalog"] = serde_json::json!({
+        "version": event_catalog::VERSION,
+        "events": event_catalog::EVENTS,
+    });
     schema
 }
 
