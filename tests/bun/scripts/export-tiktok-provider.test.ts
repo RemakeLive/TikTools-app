@@ -13,8 +13,25 @@ test('exports a provider workspace that resolves independently with its original
     await mkdir(checkout);
     await exportTikTokProvider(checkout);
     const lock = await readFile(join(checkout, 'Cargo.lock'), 'utf8');
-    const pins = await Bun.file(join(app, 'providers.lock')).json();
-    expect(lock).toContain(`tiktok-signer?rev=${pins.providers[0].signerRevision}#${pins.providers[0].signerRevision}`);
+    const pins: { providers: Array<{ id: string, signerRevision?: string }> } = await Bun.file(join(app, 'providers.lock')).json();
+    const revision = pins.providers.find(item => item.id === 'org.remakelive.tiktok')?.signerRevision;
+    expect(revision).toMatch(/^[a-f0-9]{40}$/);
+    const parsed = Bun.TOML.parse(lock);
+    const packages = 'package' in parsed ? parsed.package : undefined;
+    if (!Array.isArray(packages)) throw new Error('Expected a Cargo package list');
+    const signer = packages.filter(pkg => /^ttl-(live|sign)-/.test(pkg.name));
+    expect(signer.map(pkg => pkg.name).sort()).toEqual([
+      'ttl-live-discovery',
+      'ttl-live-events',
+      'ttl-live-proto',
+      'ttl-live-ws',
+      'ttl-sign-core',
+      'ttl-sign-embedded',
+      'ttl-sign-headless',
+    ]);
+    for (const pkg of signer) {
+      expect(pkg.source).toBe(`git+https://github.com/RemakeLive/tiktok-signer?rev=${revision}#${revision}`);
+    }
     const metadata = Bun.spawnSync(
       ['cargo', 'metadata', '--format-version', '1', '--offline', '--locked', '--no-deps'],
       { cwd: checkout },

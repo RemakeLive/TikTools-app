@@ -52,14 +52,14 @@ The TikTok compatibility adapter retains guest and session authentication, disco
 
 Providers are native programs running with the user's OS permissions. Process separation contains crashes but provides no OS sandbox. Only link trusted local builds or install packages from a trusted publisher. The host clears unrelated environment variables and passes the selected session through the request pipe after checking the provider identity, protocol and declared authentication method. Keep credentials out of manifests, logs and command-line arguments.
 
-The registry lives under `$TIKTOOLS_HOME/data/providers` or `$TIKTOOLS_DATA_DIR/providers` when overridden. The host sets `TIKTOOLS_PROVIDER_DATA` to a per-provider runtime directory. For custom TikTok bundles, set `TIKTOOLS_TIKTOK_BUNDLE_SHA256` alongside `TIKTOOLS_TIKTOK_BUNDLE_URL` to verify the expected content. The TikTok provider shares rate-limit deadlines across its processes without saving cookies there.
+The registry lives under `$TIKTOOLS_HOME/data/providers` or `$TIKTOOLS_DATA_DIR/providers` when overridden. The host sets `TIKTOOLS_PROVIDER_DATA` to a per-provider runtime directory. A mirror configured through `TIKTOOLS_TIKTOK_BUNDLE_URL` must serve the exact bundle pinned by the embedded Signer. `TIKTOOLS_TIKTOK_BUNDLE_SHA256` can add a check. Rotation requires a provider rebuild. The TikTok provider shares rate-limit deadlines across its processes without saving cookies there.
 
 ## Manage desktop platforms
 
-In **Connections**, select a platform to see its channel controls. Switching platforms leaves current sessions running. Choose **+** to view the selected package, refresh the inventory or change whether new connections are allowed.
+In **Connections**, select a platform to see its channel controls. Switching platforms leaves current sessions running. Choose **+** to refresh the catalog or add another platform.
 
 The switch in the connection header controls whether a platform accepts new connections. **+** opens the catalog. Choose **Add** to install a verified package or enable an inactive platform. The dialog does not ask for keys, paths or IDs.
 
 ### Publish a local catalog entry
 
-Provision the publisher’s 32-byte Ed25519 key separately in `providers/trusted-keys/<publisher>.pub` under the profile data directory. Place the signed package under `providers/catalog/<provider-id>/` with `provider.json`, `provider.sig`, the executable for this platform and a `publisher.txt` containing the publisher name. The desktop validates the manifest against the provisioned key before listing it and checks the selected release and binary digest on installation. The package cannot supply its own trust anchor. Use the CLI for updates and rollback.
+Provision the publisher’s 32-byte Ed25519 key separately in `providers/trusted-keys/<publisher>.pub` under the profile data directory. Place the signed package under `providers/catalog/<provider-id>/` with `provider.json`, `provider.sig`, the executable for this platform and a `publisher.txt` containing the publisher name. The desktop validates the manifest against the provisioned key before listing it and checks the selected release and binary digest on installation. The package cannot supply its own trust anchor. Use the CLI for updates, rollback and all installation of IDs reserved by `providers.lock`, including when the local build omits its bundle.

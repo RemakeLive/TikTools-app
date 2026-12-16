@@ -1,6 +1,8 @@
 import { lstat, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
+import { checkoutProvider } from './lib/checkout-provider.ts';
+
 const app = resolve(import.meta.dir, '..');
 const providerDirectory = join(app, 'providers/tiktok');
 const signerUrl = 'https://github.com/RemakeLive/tiktok-signer';
@@ -60,21 +62,7 @@ export async function exportTikTokProvider(destination: string, signer?: string)
   await verifyDestination(path);
   const temporary = await mkdtemp(join(dirname(path), '.tiktools-provider-export-'));
   try {
-    const wrapper = await manifest(join(providerDirectory, 'Cargo.toml'));
-    const pin = table(table(wrapper.dependencies)['tiktools-tiktok']);
-    const url = 'https://github.com/RemakeLive/tiktools-provider-tiktok';
-    if (pin.git !== url || typeof pin.rev !== 'string' || !/^[a-f0-9]{40}$/.test(pin.rev)) {
-      throw new Error('expected a pinned TikTok provider commit');
-    }
-    // Match the app's LF checkout so fixture parity remains byte-for-byte on Windows.
-    for (const args of [
-      ['init', '-q'],
-      ['fetch', '--depth=1', url, pin.rev],
-      ['-c', 'core.autocrlf=false', 'checkout', '-q', '--detach', pin.rev],
-    ]) {
-      const child = Bun.spawn(['git', ...args], { cwd: temporary, stdin: 'ignore', stderr: 'inherit' });
-      if (await child.exited !== 0) throw new Error('could not export pinned TikTok provider');
-    }
+    checkoutProvider(app, temporary);
     await rm(join(temporary, '.git'), { recursive: true });
     for (const fixture of ['gift', 'chat-inline-emote', 'emote-chat', 'deep-gift']) {
       const host = await readFile(join(app, 'crates/tiktools-core/tests/fixtures/live', fixture + '.json'));

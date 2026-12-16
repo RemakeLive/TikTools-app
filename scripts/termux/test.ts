@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Termux test matrix with an isolated TIKTOOLS_HOME. Replaces scripts/termux/test.sh.
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cargoJobs, hostTriple, run } from './common.ts';
+import { checkoutProvider } from '../lib/checkout-provider.ts';
+import { cargoJobs, hostTriple, repoRoot, run } from './common.ts';
 
 const scratch = mkdtempSync(join(process.env.TMPDIR || process.env.HOME || tmpdir(), 'tt-tests.'));
 let failed = false;
@@ -36,7 +37,10 @@ try {
       failed = true;
     }
   }
-  report(cargoTest(['--manifest-path', 'providers/tiktok/Cargo.toml']).status === 0, 'standalone TikTok provider');
+  const provider = join(scratch, 'provider');
+  mkdirSync(provider);
+  checkoutProvider(repoRoot, provider);
+  report(cargoTest(['--manifest-path', join(provider, 'Cargo.toml')]).status === 0, 'standalone TikTok provider');
   report(cargoTest(['-p', 'tiktools-core', '--features', 'persistence,provider-runtime,http']).status === 0, 'core with CLI capabilities');
 
   if (hostTriple().includes('android')) {
