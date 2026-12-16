@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "cc043fe52144cb372dc0d5510534e220318fad05",
+  "sourceCommit": "c5e2395a1effbc4209ac0a40b9c5d452b3ac9cfe",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "8d93cc1791becfcdcd9f2fe4cd297868258bc3df3d78f85b921c13fd8ddb8304",
   "cliHelpSha256": "9dcbcfe6a261a04d73a41c2a77a982da5fc10c8ab9cc32456a5f344730e815ed",
@@ -295,7 +295,7 @@
     "crates/tiktools-contracts/src/bin/generate-contracts.rs": "62285b67c503004c340b3618f6abc2082f022f663cbf88785b4eae455efbf1fd",
     "crates/tiktools-contracts/src/chat_command.rs": "731252c27080ca2d89b0a511ef44fbc29bcf71da94e1fe02c0414a0b45897bea",
     "crates/tiktools-contracts/src/event_catalog.rs": "b9381b96a0f63beeec44099b341ba936e581e5af0d0a9237d1d3e161e235c77e",
-    "crates/tiktools-contracts/src/lib.rs": "31e86bc4c8be7238515ca8baea0e6c0d83a336327bd74c5bbdd2535c5dc06c9b",
+    "crates/tiktools-contracts/src/lib.rs": "7cc538c5474bfa6e50b60ddbae236c1fe9ecdc2d9f6bbe65c1f7e79e6dab5fd0",
     "crates/tiktools-contracts/src/tiktok/descriptor.rs": "fcc8a1f6f1410cdc212a95bb40db5da0905d44d5361b7733dad1cb767dbe83d6",
     "crates/tiktools-contracts/src/tiktok/descriptor_snapshot.rs": "08061db4342b7e2282b63b958d505722c0572bd773874d15bdc0f0338591be13",
     "crates/tiktools-contracts/src/tiktok/metadata.rs": "569c1a7bbc25e8b843d8afc6b228624a8e3ac49bdc40e72b88611a67ccf5b4cc",
