@@ -1,4 +1,5 @@
 import { translator } from '@/shared/i18n/test-message.ts';
+import { viewerRecord } from '../../../../support/viewers.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
@@ -21,18 +22,12 @@ beforeEach(() => {
 });
 
 function viewer(uniqueId: string, points: number): ViewerRecord {
-  return {
+  return viewerRecord({
     uniqueId,
     points,
     level: Math.floor(points / 100) + 1,
     isSubscriber: uniqueId === 'luna',
-    totalChats: 0,
-    totalCoins: 0,
-    totalLikes: 0,
-    totalShares: 0,
-    firstSeen: 0,
-    lastSeen: 0,
-  };
+  });
 }
 
 async function mountPage(status: ConnectionStatus = 'idle') {

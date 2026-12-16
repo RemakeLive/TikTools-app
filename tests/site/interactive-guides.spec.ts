@@ -178,7 +178,9 @@ for (const locale of docLocales) {
     await expect(page.locator('.demo-toolbar__recovery')).toHaveCount(0);
   });
 
-  test(`${locale}: installation tabs support keyboard navigation and retain direct platform anchors`, async ({ page }) => {
+  // Tab semantics/anchors are locale-invariant built markup, so structure
+  // runs in en only; these pages are not visited per-locale.
+  if (locale === 'en') test(`${locale}: installation tabs support keyboard navigation and retain direct platform anchors`, async ({ page }) => {
     await page.goto(`${locale}/user/installation.html`);
     expect(await page.locator('.doc-requirements li').count()).toBeGreaterThanOrEqual(3);
     const tabs = page.locator('.doc-tabs');
@@ -199,16 +201,9 @@ for (const locale of docLocales) {
     await expect(page.locator('h2#linux')).toBeInViewport();
     await page.setViewportSize(viewport.mobile);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    if (locale === 'es') {
-      await expect(page.locator('.VPSidebar')).not.toBeInViewport();
-      if (qaArtifacts) {
-        await page.evaluate(() => window.scrollTo(0,0));
-        await qaScreenshot(page, 'tiktools-redesign-es-installation-mobile.png', { fullPage: true });
-      }
-    }
   });
 
-  test(`${locale}: release cards use published assets and filter by operating system`, async ({ page }) => {
+  if (locale === 'en') test(`${locale}: release cards use published assets and filter by operating system`, async ({ page }) => {
     await page.goto(`${locale}/releases/`);
     await expect(page.locator('.release-card')).toHaveCount(snapshot.releases.length);
     const first = page.locator('.release-card').first();
@@ -224,14 +219,13 @@ for (const locale of docLocales) {
     }
     await page.setViewportSize(viewport.mobile);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    if (locale === 'es') await qaScreenshot(page, 'tiktools-redesign-es-releases-mobile.png', { fullPage: true });
   });
 }
 
-test('all focused product pages fit an embedded mobile viewport and preserve their real controls', async ({ page }) => {
-  const errors = trackPageErrors(page);
-  await page.setViewportSize(FOCUSED_PAGE_VIEWPORT);
-  for (const [panel, root] of [['automation', '.automations-page'], ['points', '.points-page'], ['overlays', '.overlays-page']] as const) {
+for (const [panel, root] of [['automation', '.automations-page'], ['points', '.points-page'], ['overlays', '.overlays-page']] as const) {
+  test(`focused ${panel} page fits an embedded mobile viewport and preserves its real controls`, async ({ page }) => {
+    const errors = trackPageErrors(page);
+    await page.setViewportSize(FOCUSED_PAGE_VIEWPORT);
     await page.goto(demoUrl({ scenario: panel, embed: panel }));
     await expect(page.getByTestId(demoTestId.play)).toBeEnabled();
     await expect(page.locator(root)).toBeVisible();
@@ -239,6 +233,6 @@ test('all focused product pages fit an embedded mobile viewport and preserve the
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByTestId(demoTestId.play).click();
     await expect(page.getByTestId(demoTestId.eventCount)).toContainText(eventCountText(1));
-  }
-  expect(errors).toEqual([]);
-});
+    expect(errors).toEqual([]);
+  });
+}

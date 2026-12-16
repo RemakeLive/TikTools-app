@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { supportedLocales } from '../../../src/web/shared/i18n/supported-locales.ts';
-import { translatorFor, type MessageKey } from '../../../src/pairing/messages.ts';
+import { pairingMessageKeys, translatorFor } from '../../../src/pairing/messages.ts';
 import { mountPairing, resolveLocale, type PairingEnvironment } from '../../../src/pairing/pairing.ts';
 import { expectElement } from '../support/dom.ts';
 import { defined } from '../../shared/index.ts';
@@ -27,11 +27,7 @@ const bodyMarkup = stripRepeatedly(
 const en = translatorFor('en');
 const fr = translatorFor('fr');
 
-const MESSAGE_KEYS: readonly MessageKey[] = [
-  'documentTitle', 'title', 'intro', 'label', 'connect', 'renew', 'invalidCode',
-  'adapterUnavailable', 'signingIn', 'requesting', 'newCodePrinted', 'waitSeconds',
-  'lockedOut', 'alreadyPaired', 'renewFailed',
-];
+const MESSAGE_KEYS = pairingMessageKeys;
 
 function response(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });

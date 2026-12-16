@@ -15,13 +15,20 @@ const useBuiltApp = process.env.TIKTOOLS_E2E_BUILT_APP === '1';
  *
  * Docs: `docs/content/en/developer/testing.md`.
  */
+const e2eWorkers = Number(process.env.TIKTOOLS_E2E_WORKERS ?? 2);
+if (!Number.isInteger(e2eWorkers) || e2eWorkers < 1) throw new Error('TIKTOOLS_E2E_WORKERS must be a positive integer.');
+
 export default defineConfig({
   testDir: './tests/e2e',
 
-  // Keep local specs serial by default. CI can set a worker budget without
-  // running tests within the same file concurrently.
-  fullyParallel: false,
-  workers: 1,
+  // Tests are parallel by default (each installs its own fake host on its
+  // own page); the lifecycle spec's two tests serialize with each other via
+  // test.describe.serial, but the other worker still runs concurrently —
+  // its heap readings are recorded, never asserted, so load only costs
+  // noise. Default 2 workers fits the 12 CPU / 14 GiB machine; CI passes
+  // --workers=3.
+  fullyParallel: true,
+  workers: e2eWorkers,
   ...(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? { reporter: [['dot'], ['json']] } : {}),
 
   use: {

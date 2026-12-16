@@ -10,7 +10,7 @@ the code they exercise (Rust `#[cfg(test)]` modules inside `crates/*/src/`,
 tests/
   rust/<crate>/<module>.rs   # Cargo [[test]] targets (path="../../tests/rust/...")
   unit/web/...               # Vitest (happy-dom), migrated from src/web
-  unit/widgets/...           # Vitest *.vitest-case.ts (vitest.widgets.config.ts)
+  unit/widgets/...           # Vitest (same vitest.config.ts as unit/web)
   unit/demo|automation|plugin-ui|shared|pairing/...  # Vitest, converted from bun:test
   bun/scripts|packages|widgets/  # `bun test` suites needing Bun-only APIs
   site/                      # Playwright site specs (playwright.site.config.ts)
@@ -26,7 +26,7 @@ so its in-src tests cannot move at all.
 ## Running
 
 ```sh
-bun run test                  # fast gate: bun units + Vitest + widgets Vitest
+bun run test                  # fast gate: bun units + Vitest
 bun run test <area> [filter]  # targeted: web|bun|rust|e2e ...
 bun run test rust <crate> [filter] [--features <list>]
 bun scripts/task.ts rust-test-sharded   # full Rust suite (cargo-nextest when installed)

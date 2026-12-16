@@ -18,6 +18,7 @@ import { useRuleTemplates } from '../../../../../../src/web/entities/rule-templa
 import { applyRuleTemplate, parseRuleTemplate } from '../../../../../../src/web/entities/rule-template/lib/rule-templates.ts';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
 import { createAutomationHost } from '../../../../support/automation-host.ts';
+import { liveAction, liveEvent } from '../../../../support/automation.ts';
 import { isRecord } from '../../../../support/json.ts';
 
 interface RawSubmission {
@@ -27,25 +28,18 @@ interface RawSubmission {
 const isRawSubmission = (value: unknown): value is RawSubmission =>
   isRecord(value) && isRecord(value['acknowledgement']) && Array.isArray(value['acknowledgement']['resourceVersions']);
 
-const action = (id = 'old-action'): LiveAction => ({
-  schemaVersion: 2,
+const action = (id = 'old-action'): LiveAction => liveAction({
   id,
   name: id,
   enabled: false,
   typeId: ACTION_TYPE.coreLog,
   config: { message: 'private-source' },
 });
-const event = (id = 'old-event', actionIds = ['old-action']): LiveEvent => ({
-  schemaVersion: 1,
+const event = (id = 'old-event', actionIds = ['old-action']): LiveEvent => liveEvent({
   id,
   name: id,
-  enabled: false,
   trigger: EVENT_KIND.tiktokChat,
-  filters: [],
   actionIds,
-  cooldownMs: 0,
-  cooldownScope: 'global',
-  runMode: 'all',
 });
 function fixture() {
   const host = createAutomationHost({ source: { actions: [action()], events: [event()] } });
@@ -89,47 +83,64 @@ test('manual template application reviews and preserves enabled values through c
   expect(saved.definitions.events.find((row) => row.id === entry.event.id)?.enabled).toBe(true);
 });
 
-test('creating a profile applies directly because it has no hidden record effects', async () => {
-  const f = fixture();
-  const context = await f.journal.refreshSnapshot();
-  await f.journal.request(
-    { operation: LIBRARY_OPERATION.createProfile, id: 'direct-profile', name: 'Direct', description: '' },
-    context,
-  );
-  expect(f.journal.draft.value).toBeNull();
-  expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
-  expect(f.journal.snapshot.value?.catalog.packs.some((pack) => pack.id === 'direct-profile')).toBe(true);
-});
+type JournalFixture = ReturnType<typeof fixture>;
 
-test('a switch between empty profiles applies directly without opening review', async () => {
-  const f = fixture();
-  f.source.actions.splice(0);
-  f.source.events.splice(0);
-  f.native.library.setCatalog({
-    packs: [
-      { id: 'a', name: 'Profile A', description: '', eventIds: [], actionIds: [] },
-      { id: 'b', name: 'Profile B', description: '', eventIds: [], actionIds: [] },
-    ],
-    activeId: 'a',
-    templates: [],
+const directApplyCases: Array<{
+  title: string;
+  arrange(f: JournalFixture): void;
+  mutation(f: JournalFixture): LibraryMutation;
+  assertApplied(f: JournalFixture): void;
+}> = [
+  {
+    title: 'creating a profile applies directly because it has no hidden record effects',
+    arrange: () => {},
+    mutation: () => ({ operation: LIBRARY_OPERATION.createProfile, id: 'direct-profile', name: 'Direct', description: '' }),
+    assertApplied: (f) => {
+      expect(f.journal.snapshot.value?.catalog.packs.some((pack) => pack.id === 'direct-profile')).toBe(true);
+    },
+  },
+  {
+    title: 'a switch between empty profiles applies directly without opening review',
+    arrange: (f) => {
+      f.source.actions.splice(0);
+      f.source.events.splice(0);
+      f.native.library.setCatalog({
+        packs: [
+          { id: 'a', name: 'Profile A', description: '', eventIds: [], actionIds: [] },
+          { id: 'b', name: 'Profile B', description: '', eventIds: [], actionIds: [] },
+        ],
+        activeId: 'a',
+        templates: [],
+      });
+    },
+    mutation: () => ({ operation: 'switch-profile', id: 'b' }),
+    assertApplied: (f) => {
+      expect(f.journal.snapshot.value?.catalog.activeId).toBe('b');
+    },
+  },
+  {
+    title: 'a profile switch with no activation changes applies directly without opening review',
+    arrange: () => {},
+    mutation: () => ({ operation: 'switch-profile', id: 'b' }),
+    assertApplied: (f) => {
+      expect(f.journal.snapshot.value?.catalog.activeId).toBe('b');
+      expect(f.source.actions[0]?.enabled).toBe(false);
+      expect(f.source.events[0]?.enabled).toBe(false);
+    },
+  },
+];
+
+for (const directCase of directApplyCases) {
+  test(directCase.title, async () => {
+    const f = fixture();
+    directCase.arrange(f);
+    const context = await f.journal.refreshSnapshot();
+    await f.journal.request(directCase.mutation(f), context);
+    expect(f.journal.draft.value).toBeNull();
+    expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
+    directCase.assertApplied(f);
   });
-  const context = await f.journal.refreshSnapshot();
-  await f.journal.request({ operation: 'switch-profile', id: 'b' }, context);
-  expect(f.journal.draft.value).toBeNull();
-  expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
-  expect(f.journal.snapshot.value?.catalog.activeId).toBe('b');
-});
-
-test('a profile switch with no activation changes applies directly without opening review', async () => {
-  const f = fixture();
-  const context = await f.journal.refreshSnapshot();
-  await f.journal.request({ operation: 'switch-profile', id: 'b' }, context);
-  expect(f.journal.draft.value).toBeNull();
-  expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
-  expect(f.journal.snapshot.value?.catalog.activeId).toBe('b');
-  expect(f.source.actions[0]?.enabled).toBe(false);
-  expect(f.source.events[0]?.enabled).toBe(false);
-});
+}
 
 test('a profile switch that changes activation still waits for owner review', async () => {
   const f = fixture();

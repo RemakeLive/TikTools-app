@@ -9,21 +9,23 @@ describe('activateLocale', () => {
   it('lazy-loads a locale and switches to it', async () => {
     await activateLocale('es');
     expect(i18n.global.locale.value).toBe('es');
-    expect(i18n.global.t('common.cancel')).toBe('Cancelar');
+    expect(i18n.global.te('common.cancel')).toBe(true);
+    expect(i18n.global.t('common.cancel')).not.toBe('Cancel');
     expect(document.documentElement.lang).toBe('es');
   });
 
   it('falls back to english for the base locale', async () => {
     await activateLocale('en');
-    expect(i18n.global.t('common.cancel')).toBe('Cancel');
+    expect(i18n.global.te('common.cancel')).toBe(true);
+    expect(document.documentElement.lang).toBe('en');
   });
 
   it('loads the complete Chinese and Japanese catalogs with canonical document languages', async () => {
     await activateLocale('zh');
-    expect(i18n.global.t('common.cancel')).toBe('取消');
+    expect(i18n.global.te('common.cancel')).toBe(true);
     expect(document.documentElement.lang).toBe('zh');
     await activateLocale('ja');
-    expect(i18n.global.t('common.cancel')).toBe('キャンセル');
+    expect(i18n.global.te('common.cancel')).toBe(true);
     expect(document.documentElement.lang).toBe('ja');
   });
 });

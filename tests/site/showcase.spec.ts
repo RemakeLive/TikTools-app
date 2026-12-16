@@ -6,8 +6,6 @@ import { showcaseCopy } from '../../src/web/demo/showcase/copy.ts';
 import { showcaseSteps } from '../../src/web/demo/showcase/script.ts';
 import { defined } from '../shared/index.ts';
 
-/** Whole recording test: the poll may take `timeout.showcaseRun`, the rest is setup. */
-const RECORDING_TEST_MS = 90_000;
 /**
  * Reduced motion must not advance the showcase;
  * wait this long, then check it has not moved.
@@ -35,17 +33,16 @@ test('the showcase walks the real views on its own, with a spotlight and a toolt
   expect(errors).toEqual([]);
 });
 
-test('a recording run plays every step once and flags the end', async ({ page }) => {
-  test.setTimeout(RECORDING_TEST_MS);
+// Director progression (advance-all, loop-back) is pinned at unit level
+// (tests/unit/demo/showcase.test.ts); this replay only proves the record
+// mode reaches the end in a real DOM and flags it on <html> — the one
+// assert with no unit equivalent. Pace 8 (the accepted maximum) keeps it
+// to a single fast run without collecting every visited tip.
+test('a recording run flags the end on the document element', async ({ page }) => {
+  test.setTimeout(90_000);
   const errors = trackPageErrors(page);
-  await page.goto(demoUrl({ showcase: true, record: true, framed: true, pace: TEST_PACE, instance: instanceId('showcase', 'record') }));
-  const visited = new Set<string>();
-  await expect.poll(async () => {
-    const text = await page.locator(selector.showcaseTip).textContent().catch(() => null);
-    if (text) visited.add(text);
-    return page.locator('html').getAttribute('data-showcase-done');
-  }, { timeout: timeout.showcaseRun, intervals: [timeout.showcasePoll] }).toBe('true');
-  expect([...visited]).toEqual(expect.arrayContaining(showcaseSteps.map((step) => showcaseCopy.en[step.id])));
+  await page.goto(demoUrl({ showcase: true, record: true, pace: 8, instance: instanceId('showcase', 'record') }));
+  await expect(page.locator('html')).toHaveAttribute('data-showcase-done', 'true', { timeout: timeout.showcaseRun });
   expect(errors).toEqual([]);
 });
 
@@ -61,7 +58,5 @@ test('reduced motion shows the first step still and waits for the viewer', async
   await expect(page.locator('html')).not.toHaveAttribute('data-showcase-done', 'true');
 });
 
-test('showcase options cannot be mixed with a tour or a focused panel', async ({ page }) => {
-  await page.goto(demoUrl({ showcase: true, embed: 'feed' }));
-  await expect(page.getByRole('alert')).toHaveText('The showcase runs on the feed scenario without a tour, panel or preview.');
-});
+// Showcase option rejection (tour/embed mixing) is pinned at unit level
+// (tests/unit/demo/showcase.test.ts).

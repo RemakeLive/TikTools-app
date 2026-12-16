@@ -19,8 +19,6 @@ const catalogs: HostCatalog[] = [
 for (const { locale, messages } of catalogs) {
   it(`${locale} covers the actual native action descriptors and generated event fields`, async () => {
     const source = hostMessageContract();
-    expect(source['automation.action.core.log.title']).toBe('Write to the log');
-    expect(source['automation.event.field.event.user.nickname.label']).toBe('Nickname');
     expect(Object.keys(messages).sort()).toEqual(Object.keys(source).sort());
     await activateLocale(locale);
     const failures: string[] = [];

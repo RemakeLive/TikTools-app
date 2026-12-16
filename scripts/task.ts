@@ -88,7 +88,7 @@ async function frontendLint(checkUpstreamUrls = true): Promise<void> {
   // oxlint cannot express. Both must stay zero-diagnostic, same as the
   // retired eslint pipeline did.
   // An explicit format enables standalone HTML checks in Actions and agents (#288).
-  await tool('oxlint-vize', '-c', '.oxlintrc.json', '-f', 'default', '--deny-warnings', 'src', 'scripts', 'tests/unit', 'tests/e2e', 'tests/site', 'tests/shared', 'tests/bun', 'vite.config.ts', 'vitest.config.ts', 'vitest.widgets.config.ts');
+  await tool('oxlint-vize', '-c', '.oxlintrc.json', '-f', 'default', '--deny-warnings', 'src', 'scripts', 'tests/unit', 'tests/e2e', 'tests/site', 'tests/shared', 'tests/bun', 'vite.config.ts', 'vitest.config.ts');
   await script('lint-custom.ts');
   // The gate typecheck is the native TypeScript 7.1 beta through Vize's
   // content mapper: measured zero divergences against vue-tsc on this
@@ -115,9 +115,10 @@ async function rustLint(): Promise<void> {
 }
 
 async function tests(): Promise<void> {
-  // The same three suites as `bun run test`: Bun units, web Vitest and
-  // widgets Vitest, one invocation each so an unmatched pattern fails loudly
-  // instead of hiding behind a sibling suite that still matches.
+  // The same two suites as `bun run test`: Bun units and web Vitest (which
+  // includes the widget runtime cases), one invocation each so an unmatched
+  // pattern fails loudly instead of hiding behind a sibling suite that
+  // still matches.
   // Plugin packages live in the external plugins-example-tiktools
   // repository and run their own suites there.
   // Browser specs (tests/e2e, widget/gateway .e2e.ts) need

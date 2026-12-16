@@ -31,8 +31,8 @@ async function freezeClock(page: Parameters<typeof installFakeHost>[0]) {
 }
 
 test('main feed empty state', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, emptyState());
-  await openApp(page);
+  const consoleCapture = await installFakeHost(page, emptyState(), { fonts: true });
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await expect(page.getByText(t('feed.empty'), { exact: false })).toBeVisible();
   await expect(page).toHaveScreenshot('feed-empty.png', { fullPage: true });
@@ -41,8 +41,8 @@ test('main feed empty state', async ({ page }) => {
 });
 
 test('connected creator feed', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, connectedCreatorState());
-  await openApp(page);
+  const consoleCapture = await installFakeHost(page, connectedCreatorState(), { fonts: true });
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await expect(page.getByRole('navigation', { name: 'Main Navigation' })).toBeVisible();
   await expect(page).toHaveScreenshot('feed-connected.png', { fullPage: true });
@@ -50,31 +50,36 @@ test('connected creator feed', async ({ page }) => {
   consoleCapture.assertClean();
 });
 
-test('connections page', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, sonicboomConnectedState());
-  await openApp(page);
+// One boot covers the three sonicboom-connected captures by navigating
+// between them; screenshot names stay the pinned baselines.
+test('sonicboom connected: connections, connection success, plugins', async ({ page }) => {
+  const consoleCapture = await installFakeHost(page, sonicboomConnectedState(), { fonts: true });
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
-  await page.getByRole('link', { name: t('navigation.connections') }).click();
-  await expect(page.getByText(t('connections.servers.title'))).toBeVisible();
-  await expect(page).toHaveScreenshot('connections.png', { fullPage: true });
-  await assertNoUnhandledCalls(page);
-  consoleCapture.assertClean();
-});
-
-test('plugins page', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, sonicboomConnectedState());
-  await openApp(page);
-  await freezeClock(page);
-  await page.getByRole('link', { name: 'Plugins' }).click();
-  await expect(page.getByRole('heading', { name: 'Plugins' }).first()).toBeVisible();
-  await expect(page).toHaveScreenshot('plugins.png', { fullPage: true });
+  await test.step('connections page', async () => {
+    await page.getByRole('link', { name: t('navigation.connections') }).click();
+    await expect(page.getByText(t('connections.servers.title'))).toBeVisible();
+    await expect(page).toHaveScreenshot('connections.png', { fullPage: true });
+  });
+  await test.step('plugin connection success', async () => {
+    await page.getByRole('button', { name: /SonicBoom Server/ }).click();
+    await expect(page.getByText('Connected in 12 ms')).toBeVisible();
+    const urlField = page.locator(SEL.pluginServerInput).first();
+    await expect(urlField).toHaveValue('http://127.0.0.1:17842');
+    await expect(page).toHaveScreenshot('plugin-connection-success.png', { fullPage: true });
+  });
+  await test.step('plugins page', async () => {
+    await page.getByRole('link', { name: 'Plugins' }).click();
+    await expect(page.getByRole('heading', { name: 'Plugins' }).first()).toBeVisible();
+    await expect(page).toHaveScreenshot('plugins.png', { fullPage: true });
+  });
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();
 });
 
 test('plugin declarative form', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, formPageState());
-  await openApp(page);
+  const consoleCapture = await installFakeHost(page, formPageState(), { fonts: true });
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await page.getByRole('link', { name: 'Server settings' }).click();
   await expect(page.getByRole('heading', { name: 'Server settings' }).first()).toBeVisible();
@@ -84,8 +89,8 @@ test('plugin declarative form', async ({ page }) => {
 });
 
 test('plugin dynamic list', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, listPageState());
-  await openApp(page);
+  const consoleCapture = await installFakeHost(page, listPageState(), { fonts: true });
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await page.getByRole('link', { name: 'Voices' }).click();
   await expect(page.getByText('M1').first()).toBeVisible();
@@ -95,8 +100,8 @@ test('plugin dynamic list', async ({ page }) => {
 });
 
 test('legacy plugin panel note', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, ttsPageState());
-  await openApp(page);
+  const consoleCapture = await installFakeHost(page, ttsPageState(), { fonts: true });
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
   await expect(page.getByText('This panel moved to the plugin view.')).toBeVisible();
@@ -106,10 +111,10 @@ test('legacy plugin panel note', async ({ page }) => {
 });
 
 test('plugin inline frame', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, webviewPageState());
+  const consoleCapture = await installFakeHost(page, webviewPageState(), { fonts: true });
   await installPluginUiOverride(page);
   await routePluginFixture(page);
-  await openApp(page);
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
   const frame = page.frameLocator(SEL.pluginFrame);
@@ -120,8 +125,8 @@ test('plugin inline frame', async ({ page }) => {
 });
 
 test('plugin connection error', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, sonicboomDisconnectedState());
-  await openApp(page);
+  const consoleCapture = await installFakeHost(page, sonicboomDisconnectedState(), { fonts: true });
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await page.getByRole('link', { name: t('navigation.connections') }).click();
   await page.getByRole('button', { name: /SonicBoom Server/ }).click();
@@ -133,25 +138,11 @@ test('plugin connection error', async ({ page }) => {
   consoleCapture.assertClean();
 });
 
-test('plugin connection success', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, sonicboomConnectedState());
-  await openApp(page);
-  await freezeClock(page);
-  await page.getByRole('link', { name: t('navigation.connections') }).click();
-  await page.getByRole('button', { name: /SonicBoom Server/ }).click();
-  await expect(page.getByText('Connected in 12 ms')).toBeVisible();
-  const urlField = page.locator(SEL.pluginServerInput).first();
-  await expect(urlField).toHaveValue('http://127.0.0.1:17842');
-  await expect(page).toHaveScreenshot('plugin-connection-success.png', { fullPage: true });
-  await assertNoUnhandledCalls(page);
-  consoleCapture.assertClean();
-});
-
 test('light theme inline frame', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, webviewPageState(), { theme: 'light' });
+  const consoleCapture = await installFakeHost(page, webviewPageState(), { theme: 'light', fonts: true });
   await installPluginUiOverride(page);
   await routePluginFixture(page);
-  await openApp(page);
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
   const frame = page.frameLocator(SEL.pluginFrame);
@@ -162,10 +153,10 @@ test('light theme inline frame', async ({ page }) => {
 });
 
 test('Spanish locale inline frame', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, webviewPageState(), { locale: 'es' });
+  const consoleCapture = await installFakeHost(page, webviewPageState(), { locale: 'es', fonts: true });
   await installPluginUiOverride(page);
   await routePluginFixture(page);
-  await openApp(page);
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
   await expect(page.getByRole('button', { name: te('plugins.page.openWindow') })).toBeVisible();
@@ -177,8 +168,8 @@ test('Spanish locale inline frame', async ({ page }) => {
 });
 
 test('connection-only plugin page is hidden from nav', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, connectionPageState());
-  await openApp(page);
+  const consoleCapture = await installFakeHost(page, connectionPageState(), { fonts: true });
+  await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await expect(page.getByRole('link', { name: 'Connection', exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: t('navigation.connections') }).click();

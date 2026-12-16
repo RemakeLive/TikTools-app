@@ -251,7 +251,9 @@ export async function installFakeHost(
   state: E2EHostState,
   options: {
     locale?: string;
-    theme?: string
+    theme?: string;
+    /** Deterministic fonts: only pixel-comparing specs (screenshots) pay for them. */
+    fonts?: boolean
   } = {},
 ): Promise<ConsoleCapture> {
   const errors: string[] = [];
@@ -261,7 +263,7 @@ export async function installFakeHost(
   page.on('pageerror', (error) => {
     errors.push(error instanceof Error ? error.message : String(error));
   });
-  await installDeterministicFonts(page);
+  if (options.fonts) await installDeterministicFonts(page);
   await page.addInitScript(
     ({ initial, locale, theme, localeKey }) => {
       window.__TIKTOOLS_E2E_STATE__ = initial;
@@ -352,8 +354,8 @@ export async function waitForFrontend(page: Page): Promise<void> {
 }
 
 /** Opens the app at a route and waits until the frontend reports ready. */
-export async function openApp(page: Page, route: string = ROUTE.root): Promise<void> {
+export async function openApp(page: Page, route: string = ROUTE.root, options: { fonts?: boolean } = {}): Promise<void> {
   await page.goto(route);
   await waitForFrontend(page);
-  await waitForDeterministicFonts(page);
+  if (options.fonts) await waitForDeterministicFonts(page);
 }

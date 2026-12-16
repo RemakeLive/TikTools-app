@@ -1,5 +1,10 @@
 import { flushPromises } from '@vue/test-utils';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+
+// Fake-timer tests restore real timers even when an assertion fails.
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 import type { HostMessage } from '../../../../../../src/shared/messages.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
@@ -237,11 +242,13 @@ test('10k run completions commit one bounded recent-run patch', async () => {
   const { client, emitTopic } = createFakeControlClient(notStubbed);
   const automation = useAutomation(client);
   const before = automation.behaviorRuns.value;
+  vi.useFakeTimers();
   for (let i = 0; i < 10_000; i += 1) {
     emitTopic('automation.run.completed', { run: { id: `run-${i}`, at: i, status: 'ok', summary: 'done' } });
   }
   expect(automation.behaviorRuns.value).toBe(before);
-  await new Promise((resolve) => setTimeout(resolve, 120));
+  await vi.advanceTimersByTimeAsync(120);
+  vi.useRealTimers();
   expect(automation.behaviorRuns.value).toHaveLength(60);
   expect(automation.behaviorRuns.value[0]?.id).toBe('run-9999');
   automation.setPresentationActive(false);

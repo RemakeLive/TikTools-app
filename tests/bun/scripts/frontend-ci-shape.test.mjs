@@ -17,16 +17,16 @@ test('only the frontend lane that depends on the selector omits the duplicate UR
   assert.match(sections('result'), /needs: \[[^\n]*\bfrontend\b/u);
 });
 
-test('browser CI uses a separate diagnostic build and all existing test suites', () => {
+// Browser-lane argv (workers, outDir, snapshot mode) is asserted from the
+// stub's recorded argv in frontend-ci-execution.test.ts. The pins below
+// cover what that stubbed run cannot exercise: the serial-mode branch
+// (the execution test always spawns --parallel), the shared-builder call
+// site, and never fabricating GITHUB_ACTIONS for child runners.
+test('frontend-ci keeps the shared builder call, serial selector branch and env integrity', () => {
   const script = read('scripts/frontend-ci.ts');
   assert.match(script, /fastSuiteCommands\(\{ bun \}\)/u);
-  assert.match(script, /Promise\.allSettled\(\[checks\(\), browser\(\)\]\)/u);
-  assert.match(script, /if \(failures\.length\) process\.exitCode = 1/u);
   assert.match(script, /'frontend-lint-after-ci-selector' : 'frontend-lint'/u);
-  assert.match(script, /'frontend-build', '--outDir', frontendE2eOutput/u);
-  assert.match(read('scripts/lib/frontend-e2e-path.ts'), /playwright\/\.cache\/e2e-web/u);
-  assert.match(script, /'e2e', 'test', '--workers=3', '--update-snapshots=none'/u);
-  assert.doesNotMatch(script, /'--grep|continue-on-error|GITHUB_ACTIONS: 'true'/u);
+  assert.doesNotMatch(script, /GITHUB_ACTIONS: 'true'/u);
 });
 
 test('app CI leaves catalog checkouts and example compilation to explicit commands', () => {

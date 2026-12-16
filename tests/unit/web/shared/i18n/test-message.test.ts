@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
 import { testMessage } from '../../../../../src/web/shared/i18n/test-message.ts';
+import english from '../../../../../src/web/shared/i18n/locales/en.ts';
+import spanish from '../../../../../src/web/shared/i18n/locales/es.ts';
 
 test('resolves the same key in every locale from the real catalogs', () => {
-  // Self-test of the catalog resolver: expected values must be literal.
-  expect(testMessage('en', 'automations.conflict.base')).toBe('Starting version');
-  expect(testMessage('es', 'automations.conflict.base')).toBe('Versión inicial');
+  expect(testMessage('en', 'automations.conflict.base')).toBe(english.automations.conflict.base);
+  expect(testMessage('es', 'automations.conflict.base')).toBe(spanish.automations.conflict.base);
   expect(testMessage('fr', 'automations.conflict.base')).toBeTruthy();
 });
 

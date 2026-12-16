@@ -49,11 +49,6 @@ describe('credential provider', () => {
   });
 });
 
-describe('demo mode', () => {
-  test('parses the demo fragment param', () => {
-  });
-});
-
 describe('widget display settings', () => {
   test('follow settings default and parse query overrides', () => {
     expect(parseFollowSettings('')).toEqual({ visibleMs: 4000, enterMs: 400, exitMs: 400, showUniqueId: true });

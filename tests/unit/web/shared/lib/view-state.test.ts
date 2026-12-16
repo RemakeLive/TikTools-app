@@ -1,4 +1,9 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+
+// Fake-timer tests restore real timers even when an assertion fails.
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 // Bun's test runtime has no DOM: back localStorage with an
 // in-memory map so the module's storage access works. The
@@ -185,7 +190,8 @@ test('openServers keeps only boolean entries within the cap', () => {
   expect(restored['bad']).toBeUndefined();
 });
 
-test('debounce coalesces rapid calls into one', async () => {
+test('debounce coalesces rapid calls into one', () => {
+  vi.useFakeTimers();
   let calls = 0;
   const save = debounce(() => {
     calls += 1;
@@ -194,15 +200,18 @@ test('debounce coalesces rapid calls into one', async () => {
   save();
   save();
   expect(calls).toBe(0);
-  await new Promise((resolve) => setTimeout(resolve, 45));
+  vi.advanceTimersByTime(45);
+  vi.useRealTimers();
   expect(calls).toBe(1);
 });
 
-test('cancelled debounce releases pending callback', async () => {
+test('cancelled debounce releases pending callback', () => {
+  vi.useFakeTimers();
   let calls = 0;
   const callback = debounce(() => { calls += 1; }, 1);
   callback();
   callback.cancel();
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  vi.advanceTimersByTime(5);
+  vi.useRealTimers();
   expect(calls).toBe(0);
 });

@@ -140,8 +140,12 @@ test('the embedded demo hands vertical scroll back to the landing page', async (
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
-test('product landing pages show the real demo automatically and fit every viewport', async ({ page }) => {
-  for (const route of ['', ...docLocales.map((locale) => `${locale}/`)]) {
+// One generated test per route so locales parallelize and name failures.
+// Retired-selector / iframe-count / first-chat asserts live in
+// interactive-guides.spec.ts for the localized landings; the root page
+// keeps its own copies below.
+for (const route of ['', ...docLocales.map((locale) => `${locale}/`)]) {
+  test(`product landing page shows the real demo and fits every viewport: ${route || 'root'}`, async ({ page }) => {
     await page.goto(route);
     const title = page.locator('h1');
     await expect(title).toHaveCount(1);
@@ -150,11 +154,13 @@ test('product landing pages show the real demo automatically and fit every viewp
     await expect(page.locator('.docs-home__eyebrow')).toHaveCSS('white-space', 'nowrap');
     await expect(page.locator('main a[href*="/user/"]').first()).toBeVisible();
     await expect(page.locator('main a[href*="/developer/"]').first()).toBeVisible();
-    for (const retired of retiredLandingSelectors) {
-      await expect(page.locator(retired)).toHaveCount(0);
+    if (route === '') {
+      for (const retired of retiredLandingSelectors) {
+        await expect(page.locator(retired)).toHaveCount(0);
+      }
+      await expect(page.locator('iframe')).toHaveCount(1);
+      await expectFirstChatMessage(stageFrame(page));
     }
-    await expect(page.locator('iframe')).toHaveCount(1);
-    await expectFirstChatMessage(stageFrame(page));
     await page.setViewportSize(viewport.mobile);
     expect(await title.evaluate((node) => parseFloat(getComputedStyle(node).fontSize))).toBeLessThanOrEqual(MAX_MOBILE_HERO_FONT_PX);
     const layout = await page.evaluate(() => ({
@@ -169,7 +175,10 @@ test('product landing pages show the real demo automatically and fit every viewp
     await qaScreenshot(page, `tiktools-docs-design-${route ? route.slice(0, 2) : 'root'}-mobile.png`, { fullPage: true });
     await page.setViewportSize(viewport.desktop);
     await qaScreenshot(page, `tiktools-docs-design-${route ? route.slice(0, 2) : 'root'}-desktop.png`, { fullPage: true });
-  }
+  });
+}
+
+test('product landing pages honor dark mode', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('');
   await expect(page.locator('html')).toHaveClass(/dark/);

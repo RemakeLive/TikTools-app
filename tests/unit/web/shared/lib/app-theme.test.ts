@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { applyAppTheme, isAppTheme, systemTheme } from '../../../../../src/web/shared/lib/app-theme.ts';
 
 it('accepts only explicit theme ids', () => {
@@ -8,6 +8,14 @@ it('accepts only explicit theme ids', () => {
   expect(isAppTheme(undefined)).toBe(false);
 });
 
+it('falls back to dark without matchMedia and honours a light preference', () => {
+  vi.stubGlobal('matchMedia', undefined);
+  expect(systemTheme()).toBe('dark');
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  expect(systemTheme()).toBe('light');
+  vi.unstubAllGlobals();
+});
+
 it('applies the theme to both the data attribute and the color scheme', () => {
   applyAppTheme('light');
   expect(document.documentElement.dataset.theme).toBe('light');
@@ -15,8 +23,4 @@ it('applies the theme to both the data attribute and the color scheme', () => {
   applyAppTheme('dark');
   expect(document.documentElement.dataset.theme).toBe('dark');
   expect(document.documentElement.style.colorScheme).toBe('dark');
-});
-
-it('falls back to dark when the OS preference is unavailable', () => {
-  expect(['dark', 'light']).toContain(systemTheme());
 });

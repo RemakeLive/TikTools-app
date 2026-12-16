@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve, join, sep } from 'node:path';
 import {
@@ -16,7 +15,7 @@ import {
   trackPageErrors,
   viewport,
 } from './support/index.ts';
-import { readArticles, metadataErrors } from '../../docs/scripts/content.ts';
+import { readArticles } from '../../docs/scripts/content.ts';
 import { docCopy, localizedDocumentPath, type DocLocale } from '../../docs/locales.ts';
 import { siteConfig } from '../../scripts/lib/site-config.ts';
 import { STORAGE_KEY, defined } from '../shared/index.ts';
@@ -53,59 +52,36 @@ async function localNetworkOnly(page: Page, baseURL: string) {
   return { external, sockets };
 }
 
-test('all six Markdown languages have reviewed equivalents, current hashes and shared heading anchors', async () => {
-  const all = await articles;
-  expect(metadataErrors(all)).toEqual([]);
-  const english = all.filter((article) => article.relativePath.startsWith('en/'));
-  expect(english.length).toBeGreaterThan(0);
-  for (const locale of docLocales.filter((locale) => locale !== 'en')) {
-    const translations = all.filter((article) => article.relativePath.startsWith(`${locale}/`));
-    expect(translations).toHaveLength(english.length);
-    for (const source of english) {
-      const translated = translations.find((article) => article.relativePath === source.relativePath.replace(/^en\//, `${locale}/`));
-      expect(translated, source.relativePath).toBeTruthy();
-      const revision = createHash('sha256').update(source.body.trim()).digest('hex');
-      for (const article of [source, defined(translated)]) {
-        expect(article.frontmatter.docId).toBe(source.frontmatter.docId);
-        expect(article.frontmatter.translationKey).toBe(source.frontmatter.translationKey);
-        expect(article.frontmatter.sourceRevision).toBe(revision);
-        expect(article.frontmatter.translationRevision).toBe(createHash('sha256').update(article.body.trim()).digest('hex'));
-        expect(article.headings.filter((heading) => heading.level === 'h1')).toHaveLength(1);
+// Article metadata contracts (translations, revisions, heading anchors,
+// ordering) are pinned by `bun docs/scripts/check.ts` and
+// `docs/scripts/content.test.ts`, not in the browser suite.
+
+for (const locale of docLocales) {
+  test(`localized built pages (${locale}) expose matching lang, canonical, hreflang and sitemap entries`, async ({ request }) => {
+    const sitemap = await request.get('sitemap.xml');
+    expect(sitemap.ok()).toBe(true);
+    const xml = await sitemap.text();
+    const locations = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => defined(match[1]).replace(/\/index\.html$/, '/')));
+    const localized = (await articles).filter((entry) =>
+      String(entry.frontmatter.locale) === locale
+      && localizedDocumentPath(entry.relativePath) !== undefined);
+    for (const article of localized) {
+      const response = await request.get(htmlPath(article.relativePath));
+      expect(response.status(), article.relativePath).toBe(200);
+      const html = await response.text();
+      const articleLocale = String(article.frontmatter.locale);
+      const tail = defined(localizedDocumentPath(canonicalPath(article.relativePath))).tail;
+      expect(html, article.relativePath).toMatch(new RegExp(`<html[^>]+lang="${articleLocale}"`));
+      expect(html).toContain(`<link rel="canonical" href="${new URL(canonicalPath(article.relativePath), site.url).href}">`);
+      for (const language of docLocales) {
+        expect(html).toContain(`<link rel="alternate" hreflang="${language}" href="${new URL(`${language}/${tail}`, site.url).href}">`);
       }
-      expect(defined(translated).body).not.toBe(source.body);
-      expect(defined(translated).headings).toEqual(source.headings);
+      expect(html).toContain(`<link rel="alternate" hreflang="x-default" href="${new URL(`en/${tail}`, site.url).href}">`);
+      expect(locations.has(new URL(canonicalPath(article.relativePath), site.url).href), article.relativePath).toBe(true);
+      expect(html).not.toContain('tests/e2e');
     }
-  }
-});
-
-test('explicit article navigation ordering is finite and numeric when provided', async () => {
-  const invalid = (await articles)
-    .filter((article) => article.frontmatter.order !== undefined && !Number.isFinite(article.frontmatter.order))
-    .map((article) => article.relativePath);
-  expect(invalid, 'Invalid explicit order metadata; omitted values use the navigation default').toEqual([]);
-});
-
-test('all localized built pages expose matching lang, canonical, hreflang and sitemap entries', async ({ request }) => {
-  const sitemap = await request.get('sitemap.xml');
-  expect(sitemap.ok()).toBe(true);
-  const xml = await sitemap.text();
-  const locations = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => defined(match[1]).replace(/\/index\.html$/, '/')));
-  for (const article of (await articles).filter((entry) => localizedDocumentPath(entry.relativePath) !== undefined)) {
-    const response = await request.get(htmlPath(article.relativePath));
-    expect(response.status(), article.relativePath).toBe(200);
-    const html = await response.text();
-    const locale = String(article.frontmatter.locale);
-    const tail = defined(localizedDocumentPath(canonicalPath(article.relativePath))).tail;
-    expect(html, article.relativePath).toMatch(new RegExp(`<html[^>]+lang="${locale}"`));
-    expect(html).toContain(`<link rel="canonical" href="${new URL(canonicalPath(article.relativePath), site.url).href}">`);
-    for (const language of docLocales) {
-      expect(html).toContain(`<link rel="alternate" hreflang="${language}" href="${new URL(`${language}/${tail}`, site.url).href}">`);
-    }
-    expect(html).toContain(`<link rel="alternate" hreflang="x-default" href="${new URL(`en/${tail}`, site.url).href}">`);
-    expect(locations.has(new URL(canonicalPath(article.relativePath), site.url).href), article.relativePath).toBe(true);
-    expect(html).not.toContain('tests/e2e');
-  }
-});
+  });
+}
 
 test('locale switching preserves the equivalent article and stable heading in all six languages', async ({ page }) => {
   await page.setViewportSize(viewport.desktop);

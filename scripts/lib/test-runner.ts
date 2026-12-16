@@ -22,8 +22,6 @@ export const FAST_BUN_ROOTS = ['tests/bun'];
 
 export const BUN_TEST_PARALLELISM = '--parallel=2';
 
-export const WIDGETS_VITEST_CONFIG = 'vitest.widgets.config.ts';
-
 /** `bun x --no-install vitest ...`: never installs, always the locked local binary. */
 function vitestCommand(
   bun: string,
@@ -44,11 +42,11 @@ function vitestCommand(
 }
 
 /**
- * The fast frontend suites, in order: Bun units over `FAST_BUN_ROOTS`, the
- * web Vitest project, and the widgets Vitest project. Shared by
- * `bun run test`, `frontend-test` and the frontend step of `ci`, so the
- * three can never drift. Pure; launches no E2E, Rust build, plugin clone or
- * browser download.
+ * The fast frontend suites, in order: Bun units over `FAST_BUN_ROOTS` and
+ * the web Vitest project (which also covers the widget runtime cases under
+ * `tests/unit/widgets`). Shared by `bun run test`, `frontend-test` and the
+ * frontend step of `ci`, so they can never drift. Pure; launches no E2E,
+ * Rust build, plugin clone or browser download.
  */
 export function fastSuiteCommands(options: { bun?: string; changed?: boolean } = {}): string[][] {
   const bun = options.bun ?? process.execPath;
@@ -57,7 +55,6 @@ export function fastSuiteCommands(options: { bun?: string; changed?: boolean } =
     // `bun test --changed` and the `./` root prefixes are covered by `bunPathArg`.
     [bun, 'test', BUN_TEST_PARALLELISM, ...(changed ? ['--changed'] : []), ...FAST_BUN_ROOTS.map(bunPathArg)],
     vitestCommand(bun, { changed }),
-    vitestCommand(bun, { config: WIDGETS_VITEST_CONFIG, changed }),
   ];
 }
 

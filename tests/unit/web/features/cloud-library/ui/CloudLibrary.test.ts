@@ -248,6 +248,9 @@ describe('CloudLibrary', () => {
       f.wrapper.unmount();
     });
 
+    // The entity suite pins stamp mechanics with hand-bumped state; this
+    // case proves the UI adapter derives identity/stamp from the real
+    // account store, so an account switch mid-import aborts here too.
     it('does not prepare a draft when the account changes while the library is being read', async () => {
       let release!: () => void;
       const held = new Promise<void>((resolve) => { release = resolve; });

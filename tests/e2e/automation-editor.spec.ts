@@ -31,9 +31,10 @@ for (const locale of ['en', 'es'] as const) {
       ],
       plugins: [], actionTypes: [], eventTypes: [], translations: {},
     };
-    const capture = await installFakeHost(page, state, { locale });
+    // Fonts stay deterministic here: the dialog overflow assert is +1px tight.
+    const capture = await installFakeHost(page, state, { locale, fonts: true });
     await test.step('open the event editor from the automations library', async () => {
-      await openApp(page, ROUTE.automations);
+      await openApp(page, ROUTE.automations, { fonts: true });
       await page.locator('.automation-library tbody tr').filter({ hasText: 'Starting event' }).click();
     });
     const name = page.locator('.event-editor input[type="text"]').first();
@@ -54,6 +55,22 @@ for (const locale of ['en', 'es'] as const) {
       await expect(name).toHaveValue('My retained draft');
       await dismissNotices(page);
     });
+    if (locale === 'es') {
+      // The Spanish boot pins the localized comparison strings and the
+      // mobile overflow only; the full conflict/recreate flow runs above.
+      const esDialog = page.getByRole('dialog').filter({ has: page.locator('.change-review') });
+      await test.step('es: comparison opens with localized labels without overflowing', async () => {
+        await page.getByRole('button', { name: t('automations.conflict.compare'), exact: true }).click();
+        await expect(esDialog.locator(SEL.changeReviewCard)).toHaveCount(2);
+        for (const key of ['jsonView.draftChanges', 'jsonView.hostChanges']) {
+          await expect(esDialog).toContainText(t(key));
+        }
+        expect(await esDialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+        await assertNoUnhandledCalls(page);
+        capture.assertClean();
+      });
+      return;
+    }
     const save = page.getByRole('button', { name: t('automations.editor.save'), exact: true });
     await test.step('the first save fails on the stale revision and opens the comparison', async () => {
       await save.click();

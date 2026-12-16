@@ -3,9 +3,10 @@ import { i18n } from '@/shared/i18n/i18n.ts';
 import type { DisplayEvent } from '@/types.ts';
 import { cleanHandle, displayName, eventText, formatEventStamp, hasRichText } from '../../../../../../src/web/entities/live-event/lib/event-text.ts';
 import { filterEvents, windowEvents } from '../../../../../../src/web/entities/live-event/lib/event-filter.ts';
+import { displayEvent } from '../../../../support/display-event.ts';
 
 function event(overrides: Partial<DisplayEvent>): DisplayEvent {
-  return { kind: 'chat', author: 'flor', text: 'hello', id: 1, receivedAt: 1_700_000_000_000, ...overrides };
+  return displayEvent({ author: 'flor', text: 'hello', ...overrides });
 }
 
 const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, params ?? {});

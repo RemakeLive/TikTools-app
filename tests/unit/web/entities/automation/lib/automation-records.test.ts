@@ -20,7 +20,7 @@ import {
 } from '../../../../../../src/web/entities/automation/lib/automation-records.ts';
 import { ACTION_TYPE, EVENT_KIND, defined } from '../../../../../shared/index.ts';
 import { propertyOf } from '../../../../support/json.ts';
-import { actionType, behaviorRun, liveEvent, pluginEventType, pluginStatus, text } from '../../../../support/automation.ts';
+import { actionType, behaviorRun, liveAction, liveEvent, pluginEventType, pluginStatus, text } from '../../../../support/automation.ts';
 
 const t = translator();
 
@@ -38,7 +38,7 @@ const types = [
 const plugins = [pluginStatus('deck'), pluginStatus('tts', { enabled: false })];
 
 function action(id: string, name: string, enabled = true, typeId: string = ACTION_TYPE.coreLog, config = {}): LiveAction {
-  return { schemaVersion: 2, id, name, enabled, typeId, config };
+  return liveAction({ id, name, enabled, typeId, config });
 }
 
 describe('automation records', () => {

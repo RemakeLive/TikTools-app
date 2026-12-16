@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { defined } from '../../shared/index.ts';
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -30,7 +31,8 @@ async function measureLanes(mode: 'success' | 'lint-fails') {
       p.exited, new Response(p.stdout).text(), new Response(p.stderr).text(),
     ]);
     return { code, stdout, stderr, browserDone: await Bun.file(join(root, 'browser-done')).exists(),
-      checks: await readFile(join(root, 'checks'), 'utf8').catch(() => '') };
+      checks: await readFile(join(root, 'checks'), 'utf8').catch(() => ''),
+      argv: await readFile(join(root, 'argv'), 'utf8').catch(() => '') };
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -40,7 +42,20 @@ test.skipIf(process.platform !== 'linux')('both hosted frontend lanes overlap an
   const r = await measureLanes('success');
   expect(r.code, r.stderr).toBe(0);
   expect(r.browserDone).toBe(true);
-  expect(r.checks).toBe('bun\nvitest\nvitest\n');
+  expect(r.checks).toBe('bun\nvitest\n');
+  // Browser-lane argv contract (formerly regex-pinned on source): the
+  // diagnostic build goes to the e2e cache dir, and Playwright runs the
+  // full suite with snapshot updates off. The stub records one argument
+  // per line, so flags match exactly (not as substrings of joined argv).
+  const argv = r.argv.split('\n');
+  expect(argv).toContain('frontend-lint-after-ci-selector');
+  expect(argv).toContain('frontend-build');
+  const outDir = argv.indexOf('--outDir');
+  expect(outDir).toBeGreaterThanOrEqual(0);
+  expect(defined(argv[outDir + 1], 'the --outDir value')).toContain('playwright/.cache/e2e-web');
+  expect(argv).toContain('--workers=3');
+  expect(argv).toContain('--update-snapshots=none');
+  expect(argv).not.toContain('--grep');
 });
 
 test.skipIf(process.platform !== 'linux')('browser diagnostics still finish when lint fails; the frontend job fails', async () => {

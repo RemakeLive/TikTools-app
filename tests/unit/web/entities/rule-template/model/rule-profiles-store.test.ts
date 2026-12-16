@@ -6,7 +6,7 @@ import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testin
 import { useRuleProfilesStore } from '../../../../../../src/web/entities/rule-template/model/rule-profiles-store.ts';
 import { libraryJournal } from '../../../../../../src/web/entities/rule-template/model/library-journal.ts';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
-import { liveEvent } from '../../../../support/automation.ts';
+import { liveAction, liveEvent } from '../../../../support/automation.ts';
 import { createAutomationHost } from '../../../../support/automation-host.ts';
 
 /** The profile sidecar of one empty profile `id`, active. */
@@ -14,13 +14,11 @@ const profileState = (id: string): Record<string, string> => ({
   [RPC.behaviorProfilesPacks]: JSON.stringify([{ id, name: id.toUpperCase(), description: '', eventIds: [], actionIds: [] }]),
   [RPC.behaviorProfilesActive]: id,
 });
-const action = (id: string, name = id): LiveAction => ({
-  schemaVersion: 2,
+const action = (id: string, name = id): LiveAction => liveAction({
   id,
   name,
   enabled: false,
   typeId: ACTION_TYPE.coreLog,
-  config: {},
 });
 
 test('a delayed owned save keeps the profile captured when the save began', async () => {

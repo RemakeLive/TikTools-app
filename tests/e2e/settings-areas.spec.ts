@@ -40,15 +40,12 @@ test('the old globals link lands on Automations > Variables and saves through th
   consoleCapture.assertClean();
 });
 
-test('the old plugin updates link opens the plugin preferences and goes back', async ({ page }) => {
+// The redirect map itself is unit-pinned (legacy-settings.test.ts); this
+// boot only proves the old link lands on the owning area.
+test('the old plugin updates link lands on the plugin preferences', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, sonicboomConnectedState());
   await openApp(page, ROUTE.settingsPlugins);
   await expect(page).toHaveURL(/#\/plugins/);
-  await expect(page.getByText(t('packages.sources.allowSideload'))).toBeVisible();
-  await page.getByRole('button', { name: t('common.back') }).click();
-  await expect(page.getByRole('tab', { name: new RegExp(t('packages.versions.current')) })).toBeVisible();
-  await page.getByRole('button', { name: t('syncChanges.more') }).click();
-  await page.getByRole('menuitem', { name: t('plugins.catalog.preferences') }).click();
   await expect(page.getByText(t('packages.sources.allowSideload'))).toBeVisible();
   consoleCapture.assertClean();
 });

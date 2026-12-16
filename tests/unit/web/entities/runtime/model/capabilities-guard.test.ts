@@ -3,12 +3,13 @@ import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testin
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import { useSyncStore } from '@/entities/cloud-sync/model/sync-store.ts';
 import { useCapabilityStore } from '../../../../../../src/web/entities/runtime/model/capabilities-store.ts';
-import { ACCOUNT_STATE, FIXTURE_ID, RPC } from '../../../../../shared/index.ts';
+import { FIXTURE_ID, RPC } from '../../../../../shared/index.ts';
+import { signedOutStatus } from '../../../../support/cloud-host.ts';
 
 function host(announced: string[]) {
   const { client, calls } = createFakeControlClient((method) => {
     if (method === RPC.rpcDiscover) return { methods: announced.map((name) => ({ name })) };
-    if (method === RPC.cloudStatus) return { origin: 'https://cloud.example', state: ACCOUNT_STATE.signedOut, accountId: null, persistence: 'keychain', error: null };
+    if (method === RPC.cloudStatus) return signedOutStatus({ origin: 'https://cloud.example' });
     if (method === RPC.syncStatus) return { enabled: false, pending: 0, conflicts: [], lastError: null };
     throw new Error(`unexpected ${method}`);
   });

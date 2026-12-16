@@ -1,40 +1,14 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import type { RpcParams } from '@/shared/api/control-client.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
-import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import type { AccountStatus } from '../../../../../../src/web/entities/cloud-account/api/account-types.ts';
-import { useAccountStore } from '../../../../../../src/web/entities/cloud-account/model/account-store.ts';
 import { ACCOUNT_STATE, FIXTURE_ID, RPC } from '../../../../../shared/index.ts';
-
-function signedOut(overrides: Partial<AccountStatus> = {}): AccountStatus {
-  return {
-    origin: 'http://127.0.0.1:8471',
-    state: ACCOUNT_STATE.signedOut,
-    accountId: null,
-    persistence: 'keychain',
-    error: null,
-    ...overrides,
-  };
-}
-
-function harness(
-  handler: (method: string, params: RpcParams | undefined) => unknown,
-  reserve: () => unknown = () => ({ operationId: '0123456789abcdef0123456789abcdef' }),
-) {
-  const { client, calls } = createFakeControlClient((method, params) => {
-    if (method === RPC.cloudLoginReserve) return reserve();
-    return handler(method, params);
-  });
-  const stores = createStoreHarness(client);
-  const store = stores.use(() => useAccountStore());
-  return { store, calls };
-}
+import { accountStoreHarness, signedOutStatus } from '../../../../support/cloud-host.ts';
 
 describe('account store', () => {
   it('refreshes nonsecret status without touching tokens', async () => {
-    const { store, calls } = harness((method) => {
-      if (method === RPC.cloudStatus) return signedOut();
+    const { store, calls } = accountStoreHarness((method) => {
+      if (method === RPC.cloudStatus) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
     await store.refresh();
@@ -44,9 +18,9 @@ describe('account store', () => {
   });
 
   it('restores a keychain session once and shares concurrent attempts', async () => {
-    const { store, calls } = harness((method) => {
-      if (method === RPC.cloudStatus) return signedOut();
-      if (method === RPC.cloudRestore) return signedOut({ state: ACCOUNT_STATE.signedIn, accountId: 'user-9' });
+    const { store, calls } = accountStoreHarness((method) => {
+      if (method === RPC.cloudStatus) return signedOutStatus();
+      if (method === RPC.cloudRestore) return signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: 'user-9' });
       throw new Error(`unexpected ${method}`);
     });
     await Promise.all([store.ensureRestored(), store.ensureRestored()]);
@@ -55,8 +29,8 @@ describe('account store', () => {
   });
 
   it('treats "no saved session" as a quiet signed-out start', async () => {
-    const { store } = harness((method) => {
-      if (method === RPC.cloudStatus) return signedOut();
+    const { store } = accountStoreHarness((method) => {
+      if (method === RPC.cloudStatus) return signedOutStatus();
       if (method === RPC.cloudRestore) {
         throw new ControlCallError('unavailable', 'no saved cloud session', { reason: 'no-saved-session' });
       }
@@ -68,8 +42,8 @@ describe('account store', () => {
   });
 
   it('surfaces an expired saved session', async () => {
-    const { store } = harness((method) => {
-      if (method === RPC.cloudStatus) return signedOut();
+    const { store } = accountStoreHarness((method) => {
+      if (method === RPC.cloudStatus) return signedOutStatus();
       if (method === RPC.cloudRestore) {
         throw new ControlCallError('internal', 'cloud session expired; sign in again', { reason: 'expired' });
       }
@@ -80,11 +54,11 @@ describe('account store', () => {
   });
 
   it('runs the browser login loop to signed-in', async () => {
-    const { store } = harness((method) => {
+    const { store } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginBegin) return { browserUrl: 'https://cloud.example/desktop/login?x=1' };
       if (method === RPC.cloudLoginOpen) return { ok: true };
       if (method === RPC.cloudLoginComplete) {
-        return signedOut({ state: ACCOUNT_STATE.signedIn, accountId: FIXTURE_ID.user1 });
+        return signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: FIXTURE_ID.user1 });
       }
       throw new Error(`unexpected ${method}`);
     });
@@ -96,13 +70,13 @@ describe('account store', () => {
   });
 
   it('keeps the login URL on screen when the browser cannot open', async () => {
-    const { store } = harness((method) => {
+    const { store } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginBegin) return { browserUrl: 'https://cloud.example/desktop/login?x=2' };
       if (method === RPC.cloudLoginOpen) {
         throw new ControlCallError('internal', 'cannot open', { reason: 'failed' });
       }
       if (method === RPC.cloudLoginComplete) {
-        return signedOut({ state: ACCOUNT_STATE.signedIn, accountId: 'user-2' });
+        return signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: 'user-2' });
       }
       throw new Error(`unexpected ${method}`);
     });
@@ -113,10 +87,10 @@ describe('account store', () => {
 
   it('surfaces login failures without leaking tokens', async () => {
     const failure = new ControlCallError('auth_failed', 'cloud is unreachable', { reason: 'failed' });
-    const { store } = harness((method) => {
+    const { store } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginBegin) throw failure;
-      if (method === RPC.cloudLoginCancel) return signedOut();
-      if (method === RPC.cloudStatus) return signedOut();
+      if (method === RPC.cloudLoginCancel) return signedOutStatus();
+      if (method === RPC.cloudStatus) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
     await store.startLogin();
@@ -126,14 +100,14 @@ describe('account store', () => {
   });
 
   it('cancels and logs out through the control plane', async () => {
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginCancel) {
-        return signedOut({ state: ACCOUNT_STATE.signedOut, error: 'login cancelled' });
+        return signedOutStatus({ state: ACCOUNT_STATE.signedOut, error: 'login cancelled' });
       }
-      if (method === RPC.cloudLogout) return signedOut();
+      if (method === RPC.cloudLogout) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
-    store.status = signedOut({ state: 'signing-in', loginOperationId: '0123456789abcdef0123456789abcdef' });
+    store.status = signedOutStatus({ state: 'signing-in', loginOperationId: '0123456789abcdef0123456789abcdef' });
     await store.cancelLogin();
     await store.logout();
     expect(calls.map((call) => call.method)).toEqual([RPC.cloudLoginCancel, RPC.cloudLogout]);
@@ -142,9 +116,9 @@ describe('account store', () => {
   });
 
   it('restores the session explicitly after restart', async () => {
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudRestore) {
-        return signedOut({ state: ACCOUNT_STATE.signedIn, accountId: 'user-3' });
+        return signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: 'user-3' });
       }
       throw new Error(`unexpected ${method}`);
     });
@@ -157,15 +131,15 @@ describe('account store', () => {
   it('never lets an earlier status response undo logout', async () => {
     let release!: (value: AccountStatus) => void;
     const delayed = new Promise<AccountStatus>((resolve) => { release = resolve; });
-    const { store } = harness((method) => {
+    const { store } = accountStoreHarness((method) => {
       if (method === RPC.cloudStatus) return delayed;
-      if (method === RPC.cloudLogout) return signedOut();
+      if (method === RPC.cloudLogout) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
-    store.status = signedOut({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' });
+    store.status = signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' });
     const old = store.refresh();
     await store.logout();
-    release(signedOut({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
+    release(signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
     await old;
     expect(store.status?.state).toBe(ACCOUNT_STATE.signedOut);
     expect(store.loading).toBe(false);
@@ -175,17 +149,17 @@ describe('account store', () => {
   it('holds the loading fence through restore and rejects a reply after logout', async () => {
     let release!: (value: AccountStatus) => void;
     const delayed = new Promise<AccountStatus>((resolve) => { release = resolve; });
-    const { store } = harness((method) => {
-      if (method === RPC.cloudStatus) return signedOut();
+    const { store } = accountStoreHarness((method) => {
+      if (method === RPC.cloudStatus) return signedOutStatus();
       if (method === RPC.cloudRestore) return delayed;
-      if (method === RPC.cloudLogout) return signedOut();
+      if (method === RPC.cloudLogout) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
     const old = store.ensureRestored();
     await flushPromises();
     expect(store.loading).toBe(true);
     await store.logout();
-    release(signedOut({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
+    release(signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
     await old;
     expect(store.status?.state).toBe(ACCOUNT_STATE.signedOut);
     expect(store.loading).toBe(false);
@@ -194,9 +168,9 @@ describe('account store', () => {
   it('does not open or complete a login cancelled before begin replies', async () => {
     let release!: (value: { browserUrl: string }) => void;
     const delayed = new Promise<{ browserUrl: string }>((resolve) => { release = resolve; });
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginBegin) return delayed;
-      if (method === RPC.cloudLoginCancel) return signedOut();
+      if (method === RPC.cloudLoginCancel) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
     const old = store.startLogin();
@@ -215,19 +189,19 @@ describe('account store', () => {
     let release!: (value: AccountStatus) => void;
     let requests = 0;
     const delayed = new Promise<AccountStatus>((resolve) => { release = resolve; });
-    const { store } = harness((method) => {
+    const { store } = accountStoreHarness((method) => {
       if (method === RPC.cloudStatus) {
         requests += 1;
-        return requests === 1 ? delayed : signedOut();
+        return requests === 1 ? delayed : signedOutStatus();
       }
-      if (method === RPC.cloudLogout) return signedOut();
+      if (method === RPC.cloudLogout) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
     const old = store.ensureRestored();
     await store.logout();
     await store.refresh();
     expect(requests).toBe(2);
-    release(signedOut({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
+    release(signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
     await old;
     expect(store.status?.state).toBe(ACCOUNT_STATE.signedOut);
   });
@@ -235,8 +209,8 @@ describe('account store', () => {
   it('waits for restore before login and keeps the restored account', async () => {
     let release!: (value: AccountStatus) => void;
     const pending = new Promise<AccountStatus>((resolve) => { release = resolve; });
-    const { store, calls } = harness((method) => {
-      if (method === RPC.cloudStatus) return signedOut();
+    const { store, calls } = accountStoreHarness((method) => {
+      if (method === RPC.cloudStatus) return signedOutStatus();
       if (method === RPC.cloudRestore) return pending;
       throw new Error(`unexpected ${method}`);
     });
@@ -244,7 +218,7 @@ describe('account store', () => {
     await flushPromises();
     const login = store.startLogin();
     expect(calls.map((entry) => entry.method)).toEqual([RPC.cloudStatus, RPC.cloudRestore]);
-    release(signedOut({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
+    release(signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
     await Promise.all([restored, login]);
     expect(store.status?.accountId).toBe('alice');
     expect(store.working).toBe(false);
@@ -254,14 +228,14 @@ describe('account store', () => {
   it('waits for an explicit restore before refreshing status', async () => {
     let release!: (value: AccountStatus) => void;
     const pending = new Promise<AccountStatus>((resolve) => { release = resolve; });
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudRestore) return pending;
       throw new Error(`unexpected ${method}`);
     });
     const restored = store.restore();
     const refreshed = store.refresh();
     expect(calls.map((entry) => entry.method)).toEqual([RPC.cloudRestore]);
-    release(signedOut({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
+    release(signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
     await Promise.all([restored, refreshed]);
     expect(store.status?.accountId).toBe('alice');
   });
@@ -269,14 +243,14 @@ describe('account store', () => {
   it('cancels a login waiting on restore without discarding its result', async () => {
     let release!: (value: AccountStatus) => void;
     const pending = new Promise<AccountStatus>((resolve) => { release = resolve; });
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudRestore) return pending;
       throw new Error(`unexpected ${method}`);
     });
     const restored = store.restore();
     const login = store.startLogin();
     const cancelled = store.cancelLogin();
-    release(signedOut({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
+    release(signedOutStatus({ state: ACCOUNT_STATE.signedIn, accountId: 'alice' }));
     await Promise.all([restored, login, cancelled]);
     expect(calls.map((entry) => entry.method)).toEqual([RPC.cloudRestore]);
     expect(store.status?.accountId).toBe('alice');
@@ -286,9 +260,9 @@ describe('account store', () => {
   it('cancels the correlated attempt even if begin subsequently fails', async () => {
     let reject!: (error: Error) => void;
     const pending = new Promise<{ browserUrl: string }>((_, fail) => { reject = fail; });
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginBegin) return pending;
-      if (method === RPC.cloudLoginCancel) return signedOut();
+      if (method === RPC.cloudLoginCancel) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
     const login = store.startLogin();
@@ -302,9 +276,9 @@ describe('account store', () => {
   });
 
   it('invalidates a begin whose response was lost before checking status', async () => {
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginBegin) throw new Error('timed out');
-      if (method === RPC.cloudLoginCancel || method === RPC.cloudStatus) return signedOut();
+      if (method === RPC.cloudLoginCancel || method === RPC.cloudStatus) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
     await store.startLogin();
@@ -317,11 +291,11 @@ describe('account store', () => {
   });
 
   it('cancels the original operation after a complete deadline without replaying it', async () => {
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginBegin) return { browserUrl: 'https://cloud.example/login' };
       if (method === RPC.cloudLoginOpen) return { ok: true };
       if (method === RPC.cloudLoginComplete) throw new ControlCallError('deadline', 'operation may still complete');
-      if (method === RPC.cloudLoginCancel || method === RPC.cloudStatus) return signedOut();
+      if (method === RPC.cloudLoginCancel || method === RPC.cloudStatus) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
     await store.startLogin();
@@ -339,11 +313,11 @@ describe('account store', () => {
     let finish!: (value: AccountStatus) => void;
     const completion = new Promise<AccountStatus>((resolve) => { finish = resolve; });
     let reservations = 0;
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginBegin) return { browserUrl: 'https://cloud.example/login' };
       if (method === RPC.cloudLoginOpen) return { ok: true };
       if (method === RPC.cloudLoginComplete) return completion;
-      if (method === RPC.cloudLoginCancel) return signedOut();
+      if (method === RPC.cloudLoginCancel) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     }, () => ++reservations === 1 ? reservation : { operationId: '0123456789abcdef0123456789abcdef' });
     const login = store.startLogin();
@@ -358,13 +332,13 @@ describe('account store', () => {
       .toEqual([{ operationId: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }]);
     expect(store.loginActive).toBe(true);
     await store.cancelLogin();
-    finish(signedOut());
+    finish(signedOutStatus());
     await newer;
   });
 
   it('does not begin when the reservation response times out', async () => {
-    const { store, calls } = harness((method) => {
-      if (method === RPC.cloudStatus) return signedOut();
+    const { store, calls } = accountStoreHarness((method) => {
+      if (method === RPC.cloudStatus) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     }, () => { throw new Error('reservation timed out'); });
     await store.startLogin();
@@ -373,8 +347,8 @@ describe('account store', () => {
   });
 
   it('does not send an unscoped begin for a malformed reservation', async () => {
-    const { store, calls } = harness((method) => {
-      if (method === RPC.cloudStatus) return signedOut();
+    const { store, calls } = accountStoreHarness((method) => {
+      if (method === RPC.cloudStatus) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     }, () => ({ operationId: null }));
     await store.startLogin();
@@ -386,13 +360,13 @@ describe('account store', () => {
     let release!: (value: { browserUrl: string }) => void;
     const pending = new Promise<{ browserUrl: string }>((resolve) => { release = resolve; });
     let cancels = 0;
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginBegin) return pending;
       if (method === RPC.cloudLoginCancel) {
         if (++cancels === 1) throw new Error('cancel unavailable');
-        return signedOut();
+        return signedOutStatus();
       }
-      if (method === RPC.cloudStatus) return signedOut();
+      if (method === RPC.cloudStatus) return signedOutStatus();
       throw new Error(`unexpected ${method}`);
     });
     const login = store.startLogin();
@@ -411,12 +385,12 @@ describe('account store', () => {
 
 
   it('reconciles native state when cancellation fails', async () => {
-    const { store, calls } = harness((method) => {
+    const { store, calls } = accountStoreHarness((method) => {
       if (method === RPC.cloudLoginCancel) throw new Error('cancel unavailable');
-      if (method === RPC.cloudStatus) return signedOut({ state: 'signing-in' });
+      if (method === RPC.cloudStatus) return signedOutStatus({ state: 'signing-in' });
       throw new Error(`unexpected ${method}`);
     });
-    store.status = signedOut({ state: 'signing-in', loginOperationId: '0123456789abcdef0123456789abcdef' });
+    store.status = signedOutStatus({ state: 'signing-in', loginOperationId: '0123456789abcdef0123456789abcdef' });
     await store.cancelLogin();
     expect(calls.map((entry) => entry.method)).toEqual([RPC.cloudLoginCancel, RPC.cloudStatus]);
     expect(store.status?.state).toBe('signing-in');

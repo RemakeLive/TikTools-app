@@ -26,6 +26,7 @@ function flatten(tree: Tree, prefix = ''): Map<string, string> {
   return leaves;
 }
 
+const reference = flatten(english);
 const placeholders = (message: string): string[] => [...message.matchAll(/\{(\w+)\}/g)].map((match) => defined(match[1])).sort();
 const compilerSyntax = /[{}@|]/;
 
@@ -34,8 +35,9 @@ afterEach(async () => {
 });
 
 describe('message catalogs', () => {
-  it.each(supportedLocales)('%s ships the English keys, placeholder occurrences and plural forms', async (locale) => {
-    const reference = flatten(english);
+  // One pass per locale: keys/placeholders/plurals, trigger labels and
+  // compiler syntax all check the same flattened catalog.
+  it.each(supportedLocales)('%s ships the English keys, labels triggers and compiles', async (locale) => {
     const catalog = flatten((await catalogs[locale]()).default);
     expect([...catalog.keys()].sort(), `${locale} catalog keys`).toEqual([...reference.keys()].sort());
     for (const [key, source] of reference) {
@@ -43,19 +45,11 @@ describe('message catalogs', () => {
       expect(placeholders(translated), `${locale}: ${key}`).toEqual(placeholders(source));
       expect(translated.split('|').length, `${locale} plural forms: ${key}`).toBe(source.split('|').length);
     }
-  });
-
-  it.each(supportedLocales)('%s labels every built-in automation trigger', async (locale) => {
-    const catalog = flatten((await catalogs[locale]()).default);
     for (const trigger of BUILTIN_EVENT_TYPES) {
       const key = triggerMessageKey(trigger);
       expect(catalog.get(key), `${locale}: ${key}`).toBeTruthy();
     }
-  });
-
-  it.each(supportedLocales)('%s compiles every message with compiler syntax', async (locale) => {
-    const catalog = flatten((await catalogs[locale]()).default);
-    const keys = [...flatten(english).keys()].filter((key) => compilerSyntax.test(defined(catalog.get(key))));
+    const keys = [...reference.keys()].filter((key) => compilerSyntax.test(defined(catalog.get(key))));
     const errors: string[] = [];
     let current = '';
     // Vue-i18n can report a compiler error and return the raw message instead of

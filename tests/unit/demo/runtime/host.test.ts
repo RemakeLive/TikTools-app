@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createControlClient } from '@/shared/api/control-client.ts';
 import { createDemoHost } from '../../../../src/web/demo/runtime/host.ts';
 import { createDemoFixture } from '../support/host.ts';
@@ -145,7 +145,9 @@ describe('public demo host', () => {
     const feed = createLiveFeedState(client, { systemAuthor: () => 'Demo', discontinuityText: () => 'Resumed' });
     host.step();
     await flushPromises();
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    await vi.waitFor(() => {
+      expect(feed.events.value.some((event) => event.text === 'Hello TikTools!')).toBe(true);
+    });
     expect(feed.events.value.some((event) => event.text === 'Hello TikTools!')).toBe(true);
     expect(feed.diagnostics()).toMatchObject({ received: 1, cursor: 1 });
     feed.dispose();
