@@ -1,21 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ViewerRecord } from '../../../../../../src/shared/messages.ts';
 import { filterViewers, rankViewers, sortViewers } from '../../../../../../src/web/entities/points/lib/leaderboard.ts';
+import { viewerRecord } from '../../../../support/viewers.ts';
 
 function viewer(uniqueId: string, points: number, level: number, nickname?: string): ViewerRecord {
-  return {
-    uniqueId,
-    nickname,
-    points,
-    level,
-    isSubscriber: false,
-    totalChats: 0,
-    totalCoins: 0,
-    totalLikes: 0,
-    totalShares: 0,
-    firstSeen: 0,
-    lastSeen: 0,
-  };
+  return viewerRecord({ uniqueId, points, level, nickname });
 }
 
 const ranked = rankViewers([viewer('luna', 300, 3, 'Luna'), viewer('mango', 200, 4), viewer('kiwi', 100, 1, 'Mango fan')]);

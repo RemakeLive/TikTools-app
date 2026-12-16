@@ -30,7 +30,8 @@ async function measureLanes(mode: 'success' | 'lint-fails') {
       p.exited, new Response(p.stdout).text(), new Response(p.stderr).text(),
     ]);
     return { code, stdout, stderr, browserDone: await Bun.file(join(root, 'browser-done')).exists(),
-      checks: await readFile(join(root, 'checks'), 'utf8').catch(() => '') };
+      checks: await readFile(join(root, 'checks'), 'utf8').catch(() => ''),
+      argv: await readFile(join(root, 'argv'), 'utf8').catch(() => '') };
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -40,7 +41,18 @@ test.skipIf(process.platform !== 'linux')('both hosted frontend lanes overlap an
   const r = await measureLanes('success');
   expect(r.code, r.stderr).toBe(0);
   expect(r.browserDone).toBe(true);
-  expect(r.checks).toBe('bun\nvitest\nvitest\n');
+  expect(r.checks).toBe('bun\nvitest\n');
+  // Browser-lane argv contract (formerly regex-pinned on source): the
+  // diagnostic build goes to the e2e cache dir, and Playwright runs the
+  // full suite serially-parameterized with snapshot updates off.
+  expect(r.argv).toContain('frontend-lint-after-ci-selector');
+  expect(r.argv).toContain('frontend-build');
+  expect(r.argv).toContain('--outDir');
+  expect(r.argv).toContain('playwright/.cache/e2e-web');
+  expect(r.argv).toContain('--workers=3');
+  expect(r.argv).toContain('--update-snapshots=none');
+  expect(r.argv).not.toContain('--grep');
+  expect(r.argv).not.toContain('continue-on-error');
 });
 
 test.skipIf(process.platform !== 'linux')('browser diagnostics still finish when lint fails; the frontend job fails', async () => {

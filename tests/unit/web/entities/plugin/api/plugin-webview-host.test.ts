@@ -474,6 +474,7 @@ test('dispose during a pending backend call prevents responses to the old frame'
 });
 
 test('iframe admission stays bounded after deadlines and disposal clears timers', async () => {
+  vi.useFakeTimers();
   const frame = newFrameWindow();
   const posted: Array<BrokerResponse | BrokerEvent> = [];
   let complete!: (value: Record<string, unknown>) => void;
@@ -486,7 +487,8 @@ test('iframe admission stays bounded after deadlines and disposal clears timers'
   await host.handleFrameMessage({ apiVersion: 1, id: 'overflow', method: RPC.settingsGet }, frame);
   expect(host.diagnostics().pending).toBe(128);
   expect(reply(posted[0]).id).toBe('overflow');
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await vi.advanceTimersByTimeAsync(20);
+  vi.useRealTimers();
   expect(host.diagnostics()).toEqual({ pending: 128, timers: 0, subscriptions: 0 });
   expect(posted).toHaveLength(129);
   host.dispose();

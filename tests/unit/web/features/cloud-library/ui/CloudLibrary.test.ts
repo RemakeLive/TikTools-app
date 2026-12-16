@@ -183,7 +183,7 @@ describe('CloudLibrary', () => {
   describe('import', () => {
     const template = { templateVersion: 1, id: 'portable-template', title: 'Safe example', description: '', icon: 'gift',
       actions: [{ name: 'act', typeId: ACTION_TYPE.coreLog, config: {} }], event: { name: 'evt', trigger: EVENT_KIND.tiktokChat } };
-    async function ownerLibrary(hold?: { snapshot?: Promise<unknown> }) {
+    async function ownerLibrary() {
       const native = nativeDefinitionHost((method, params, options) => {
         if (method === RPC.automationSnapshot) {
           options?.onMetadata?.({ resourceVersions: [] });
@@ -199,11 +199,7 @@ describe('CloudLibrary', () => {
         }
         throw new Error(`unexpected ${method}`);
       });
-      const { client, calls } = createFakeControlClient(async (method, params, options) => {
-        // The library read that follows the already-open document is held.
-        if (hold?.snapshot && method === RPC.automationLibrarySnapshot) await hold.snapshot;
-        return native.handle(method, params, options);
-      });
+      const { client, calls } = createFakeControlClient(native.handle);
       const stores = createStoreHarness(client);
       const account = stores.use(() => useAccountStore());
       account.status = { origin: 'https://cloud.example', state: ACCOUNT_STATE.signedIn, accountId: 'alice', persistence: ACCOUNT_STATE.memoryOnly };
@@ -248,20 +244,7 @@ describe('CloudLibrary', () => {
       f.wrapper.unmount();
     });
 
-    it('does not prepare a draft when the account changes while the library is being read', async () => {
-      let release!: () => void;
-      const held = new Promise<void>((resolve) => { release = resolve; });
-      const f = await ownerLibrary({ snapshot: held });
-      await button(f.wrapper, t('cloudLibrary.import')).trigger('click');
-      await flushPromises();
-      f.account.working = true;
-      f.account.status = { origin: 'https://cloud.example', state: ACCOUNT_STATE.signedIn, accountId: 'bob', persistence: ACCOUNT_STATE.memoryOnly };
-      f.account.working = false;
-      release();
-      await flushPromises();
-      expect(f.journal.draft.value).toBeNull();
-      expect(f.calls.some((call) => call.method === RPC.automationLibraryEnqueue)).toBe(false);
-      f.wrapper.unmount();
-    });
+    // Stale-context rejection during the read is owned by the entity-layer
+    // suite (library-import.test.ts); this layer pins the UI contract.
   });
 });

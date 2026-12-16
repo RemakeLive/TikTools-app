@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { usePlugins } from '@/entities/plugin/model/plugins-state.ts';
 import { useAutomation } from '../../../../../../src/web/entities/automation/model/automation-state.ts';
@@ -13,6 +13,7 @@ function harness() {
 }
 
 test('100 feature remounts return subscriptions to baseline and cancel debounced refresh', async () => {
+  vi.useFakeTimers();
   const state = harness();
   for (let cycle = 0; cycle < 100; ++cycle) {
     const automation = useAutomation(state.client);
@@ -25,7 +26,8 @@ test('100 feature remounts return subscriptions to baseline and cancel debounced
     plugins.dispose();
     expect(state.listeners()).toBe(0);
   }
-  await new Promise((resolve) => setTimeout(resolve, 250));
+  await vi.advanceTimersByTimeAsync(250);
+  vi.useRealTimers();
   expect(state.calls()).toHaveLength(0);
 });
 

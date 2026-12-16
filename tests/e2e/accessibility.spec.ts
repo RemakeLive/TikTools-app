@@ -3,12 +3,11 @@ import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 const t = (key: string, params?: Record<string, string | number>): string => testMessage('en', key, params);
 import { expect, test } from '@playwright/test';
 
-import { assertNoUnhandledCalls, installFakeHost, legacyMessagesOf, openApp } from './fixtures/tiktools-host.ts';
-import { installPluginUiOverride, routePluginFixture } from './fixtures/plugin-frame.ts';
-import { optionFailureState, ttsPageState, webviewPageState } from './fixtures/states.ts';
-import { SEL, PLUGIN_TITLE } from './support/selectors.ts';
-import { WAIT_MS } from './support/timeouts.ts';
+import { assertNoUnhandledCalls, installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
+import { ttsPageState } from './fixtures/states.ts';
 
+// The keyboard pop-out case lives in plugin-webview.spec.ts (same boot as
+// the click case) and the option-error status case in plugin-pages.spec.ts.
 test('navigation exposes named buttons and the active tab marker', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, ttsPageState());
   await openApp(page);
@@ -30,42 +29,10 @@ test('navigation exposes named buttons and the active tab marker', async ({ page
     'aria-current',
     'page',
   );
+  await expect(page.getByText(t('feed.empty'), { exact: false })).toBeVisible();
 
-  await assertNoUnhandledCalls(page);
-  consoleCapture.assertClean();
-});
-
-test('inline plugin frame exposes a keyboard-operable pop-out', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, webviewPageState());
-  await installPluginUiOverride(page);
-  await routePluginFixture(page);
-  await openApp(page);
-  await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
-
-  const frame = page.frameLocator(SEL.pluginFrame);
-  await expect(frame.locator('#server')).toHaveText('http://127.0.0.1:17842', { timeout: WAIT_MS.frame });
-
-  // Keyboard: the pop-out action is reachable and operable by keyboard.
-  const popOut = page.getByRole('button', { name: t('plugins.page.openWindow') });
-  await popOut.focus();
-  await expect(popOut).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect
-    .poll(async () => (await legacyMessagesOf(page, 'plugin-ui-open')).length)
-    .toBe(1);
-
-  await assertNoUnhandledCalls(page);
-  consoleCapture.assertClean();
-});
-
-test('option errors expose status semantics', async ({ page }) => {
-  const consoleCapture = await installFakeHost(page, optionFailureState());
-  await openApp(page);
-  await page.getByRole('link', { name: 'Voices' }).click();
-
-  const status = page.getByRole('status').filter({ hasText: 'option source exploded' });
-  await expect(status).toContainText('option source exploded');
-
+  const state = await readHostState(page);
+  expect(state.frontendReady).toBe(true);
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();
 });

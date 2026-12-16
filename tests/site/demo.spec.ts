@@ -5,7 +5,6 @@ import {
 import { DEMO_STORAGE_PREFIX, demoTiming } from '../../src/web/demo/contract.ts';
 import { scenarios } from '../../src/web/demo/scenarios.ts';
 import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
-import { componentFamilies } from '../../docs/scripts/component-families.ts';
 import { experienceCopy } from '../../docs/experience/copy.ts';
 import { defined } from '../shared/index.ts';
 
@@ -224,18 +223,23 @@ test('direct component entry owns a working runtime across catalog and workspace
   expect(errors).toEqual([]);
 });
 
-for (const family of Object.keys(componentFamilies)) {
-  test(`all executable component examples render and survive state changes: ${family}`, async ({ page }) => {
-    const errors = trackPageErrors(page);
-    await page.goto(demoUrl({ scenario: 'settings', route: `/components/${family}`, instance: instanceId('components', family) }));
-    await expect(page.locator(COMPONENT_EXAMPLE)).toBeVisible();
-    for (const state of ['Disabled', 'No items', 'Loading']) {
-      await page.getByRole('combobox', { name: 'Preview state', exact: true }).click();
-      await page.getByRole('option', { name: state, exact: true }).click();
-    }
-    expect(errors).toEqual([]);
-  });
-}
+// Render-all coverage for every family lives at unit level
+// (tests/unit/demo/component-examples.test.ts); here one family proves
+// the preview-state plumbing actually reaches the example. Collections
+// and tabs have dedicated behavior tests above.
+test('button examples reflect Disabled and Loading preview states', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  await page.goto(demoUrl({ scenario: 'settings', route: '/components/buttons', instance: instanceId('components', 'buttons') }));
+  const example = page.locator(COMPONENT_EXAMPLE);
+  await expect(example).toBeVisible();
+  await expect(page.locator(EXAMPLE_BUTTON)).toBeEnabled();
+  for (const state of ['Disabled', 'Loading']) {
+    await page.getByRole('combobox', { name: 'Preview state', exact: true }).click();
+    await page.getByRole('option', { name: state, exact: true }).click();
+    await expect(page.locator(EXAMPLE_BUTTON)).toBeDisabled();
+  }
+  expect(errors).toEqual([]);
+});
 
 test('copying a demo URL into another tab isolates preferences and reset', async ({ page, context }) => {
   await page.goto(demoUrl({ scenario: 'settings', route: '/components/buttons', instance: 'copied' }));

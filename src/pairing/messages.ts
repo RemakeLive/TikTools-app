@@ -23,6 +23,10 @@ const en = {
 } as const;
 
 export type MessageKey = keyof typeof en;
+
+/** Every English message key, so tests iterate the catalog instead of restating it. */
+const isMessageKey = (key: string): key is MessageKey => Object.hasOwn(en, key);
+export const pairingMessageKeys: MessageKey[] = Object.keys(en).filter(isMessageKey);
 type Catalog = Record<MessageKey, string>;
 
 const es: Catalog = {

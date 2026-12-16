@@ -17,17 +17,8 @@ test('only the frontend lane that depends on the selector omits the duplicate UR
   assert.match(sections('result'), /needs: \[[^\n]*\bfrontend\b/u);
 });
 
-test('browser CI uses a separate diagnostic build and all existing test suites', () => {
-  const script = read('scripts/frontend-ci.ts');
-  assert.match(script, /fastSuiteCommands\(\{ bun \}\)/u);
-  assert.match(script, /Promise\.allSettled\(\[checks\(\), browser\(\)\]\)/u);
-  assert.match(script, /if \(failures\.length\) process\.exitCode = 1/u);
-  assert.match(script, /'frontend-lint-after-ci-selector' : 'frontend-lint'/u);
-  assert.match(script, /'frontend-build', '--outDir', frontendE2eOutput/u);
-  assert.match(read('scripts/lib/frontend-e2e-path.ts'), /playwright\/\.cache\/e2e-web/u);
-  assert.match(script, /'e2e', 'test', '--workers=3', '--update-snapshots=none'/u);
-  assert.doesNotMatch(script, /'--grep|continue-on-error|GITHUB_ACTIONS: 'true'/u);
-});
+// Browser-lane argv (workers, outDir, snapshot mode) is asserted from the
+// stub's recorded argv in frontend-ci-execution.test.ts.
 
 test('app CI leaves catalog checkouts and example compilation to explicit commands', () => {
   assert.doesNotMatch(workflow, /plugins-example-tiktools|TIKTOOLS_PLUGINS_REPO|sync-plugin-fixtures|--devkit-path/u);

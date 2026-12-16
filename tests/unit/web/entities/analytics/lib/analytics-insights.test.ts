@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AnalyticsDayRow, AnalyticsHourRow, AnalyticsTopViewer, AnalyticsTotals } from '../../../../../../src/shared/messages.ts';
+import { analyticsTopViewer as viewer } from '../../../../support/viewers.ts';
+import type { AnalyticsDayRow, AnalyticsHourRow, AnalyticsTotals } from '../../../../../../src/shared/messages.ts';
 import {
   activeShare,
   engagementMix,
@@ -23,9 +24,6 @@ const zero: AnalyticsTotals = {
   peakViewers: 0,
 };
 
-function viewer(patch: Partial<AnalyticsTopViewer>): AnalyticsTopViewer {
-  return { uniqueId: 'a', chats: 0, gifts: 0, diamonds: 0, likes: 0, shares: 0, interactions: 0, lastSeen: 0, ...patch };
-}
 
 describe('analytics insights', () => {
   it('summarizes a day series with peak and average', () => {

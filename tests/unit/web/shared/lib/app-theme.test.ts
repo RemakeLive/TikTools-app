@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { applyAppTheme, isAppTheme, systemTheme } from '../../../../../src/web/shared/lib/app-theme.ts';
+import { applyAppTheme, isAppTheme } from '../../../../../src/web/shared/lib/app-theme.ts';
 
 it('accepts only explicit theme ids', () => {
   expect(isAppTheme('dark')).toBe(true);
@@ -15,8 +15,4 @@ it('applies the theme to both the data attribute and the color scheme', () => {
   applyAppTheme('dark');
   expect(document.documentElement.dataset.theme).toBe('dark');
   expect(document.documentElement.style.colorScheme).toBe('dark');
-});
-
-it('falls back to dark when the OS preference is unavailable', () => {
-  expect(['dark', 'light']).toContain(systemTheme());
 });

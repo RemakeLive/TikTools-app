@@ -116,41 +116,44 @@ describe('Cloud library import coordinator', () => {
     await again;
   });
 
-  it('does not prepare a draft when the account changes while the document is being read', async () => {
-    const read = deferred<unknown>();
-    const f = fixture(() => read.promise);
-    const outcome = importLibraryDocument(f.environment, 'template', { id, revision: 3 }).catch((failure: unknown) => failure);
-    await flushPromises();
-    f.state.identity = { origin: 'https://cloud.example', accountId: 'bob' };
-    f.state.stamp += 1;
-    read.resolve(record(template));
-    expect(await outcome).toMatchObject({ code: 'stale_context' });
-    expect(f.journal.draft.value).toBeNull();
-    expect(submits(f)).toHaveLength(0);
-  });
+  const staleMutations: Array<{
+    title: string;
+    mutate(f: ReturnType<typeof fixture>): void;
+  }> = [
+    {
+      title: 'the account changes while the document is being read',
+      mutate: (f) => {
+        f.state.identity = { origin: 'https://cloud.example', accountId: 'bob' };
+        f.state.stamp += 1;
+      },
+    },
+    {
+      title: 'a logout and login of the same account happened during the read',
+      mutate: (f) => {
+        f.state.stamp += 2;
+      },
+    },
+    {
+      title: 'the host changes while the document is being read',
+      mutate: (f) => {
+        f.native.replaceState({ ...f.native.state(), hostInstanceId: 'instance-b' });
+      },
+    },
+  ];
 
-  it('does not prepare a draft when a logout and login of the same account happened during the read', async () => {
-    const read = deferred<unknown>();
-    const f = fixture(() => read.promise);
-    const outcome = importLibraryDocument(f.environment, 'template', { id, revision: 3 }).catch((failure: unknown) => failure);
-    await flushPromises();
-    f.state.stamp += 2;
-    read.resolve(record(template));
-    expect(await outcome).toMatchObject({ code: 'stale_context' });
-    expect(f.journal.draft.value).toBeNull();
-  });
-
-  it('does not prepare a draft when the host changes while the document is being read', async () => {
-    const read = deferred<unknown>();
-    const f = fixture(() => read.promise);
-    const outcome = importLibraryDocument(f.environment, 'template', { id, revision: 3 }).catch((failure: unknown) => failure);
-    await flushPromises();
-    f.native.replaceState({ ...f.native.state(), hostInstanceId: 'instance-b' });
-    read.resolve(record(template));
-    expect(await outcome).toMatchObject({ code: 'stale_context' });
-    expect(f.journal.draft.value).toBeNull();
-    expect(submits(f)).toHaveLength(0);
-  });
+  for (const stale of staleMutations) {
+    it(`does not prepare a draft when ${stale.title}`, async () => {
+      const read = deferred<unknown>();
+      const f = fixture(() => read.promise);
+      const outcome = importLibraryDocument(f.environment, 'template', { id, revision: 3 }).catch((failure: unknown) => failure);
+      await flushPromises();
+      stale.mutate(f);
+      read.resolve(record(template));
+      expect(await outcome).toMatchObject({ code: 'stale_context' });
+      expect(f.journal.draft.value).toBeNull();
+      expect(submits(f)).toHaveLength(0);
+    });
+  }
 
   it('requires a signed-in account before reading anything', async () => {
     const f = fixture(() => record(template));

@@ -8,7 +8,7 @@ import { SONICBOOM_ID, SPEAK_ACTION } from './fixtures/plugins.ts';
 import { installPluginUiOverride, routePluginFixture } from './fixtures/plugin-frame.ts';
 import { ttsPageState, webviewPageState } from './fixtures/states.ts';
 import { SEL, PLUGIN_TITLE } from './support/selectors.ts';
-import { PAUSE_MS, WAIT_MS } from './support/timeouts.ts';
+import { WAIT_MS } from './support/timeouts.ts';
 import { TOPIC } from '../shared/index.ts';
 
 const t = translator();
@@ -63,10 +63,13 @@ test('plugin UI renders inline and round-trips through the broker', async ({ pag
   });
 
   // Subscribed plugin events reach the frame; other plugins' do not.
+  // Sentinel: a later legitimate event proves the frame already processed
+  // (and rejected) the foreign one, so no fixed pause is needed.
   await emitTopic(page, TOPIC.pluginEvent, { pluginId: SONICBOOM_ID, eventType: 'speech.state' });
   await expect(frame.locator('#events')).toContainText('speech.state', { timeout: WAIT_MS.short });
   await emitTopic(page, TOPIC.pluginEvent, { pluginId: 'someone.else', eventType: 'intruder' });
-  await page.waitForTimeout(PAUSE_MS.foreignEvent);
+  await emitTopic(page, TOPIC.pluginEvent, { pluginId: SONICBOOM_ID, eventType: 'sentinel.state' });
+  await expect(frame.locator('#events')).toContainText('sentinel.state', { timeout: WAIT_MS.short });
   await expect(frame.locator('#events')).not.toContainText('intruder');
 
   await assertNoUnhandledCalls(page);
@@ -92,6 +95,15 @@ test('inline page pops out through desktop host messages', async ({ page }) => {
     pluginId: SONICBOOM_ID,
     pageId: 'tts',
   });
+
+  // The same pop-out is keyboard-operable: focus + Enter sends a second one.
+  const popOut = page.getByRole('button', { name: t('plugins.page.openWindow') });
+  await popOut.focus();
+  await expect(popOut).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(async () => (await legacyMessagesOf(page, 'plugin-ui-open')).length)
+    .toBe(2);
 
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();

@@ -83,6 +83,12 @@ async function walkTour(page: Page, id: TourId): Promise<void> {
   }
 }
 
+/** Closes a walked tour and proves the close reports dismissal, not completion. */
+async function closeAsDismissed(page: Page): Promise<void> {
+  await page.locator(driver.close).click();
+  await expect(page.getByTestId(demoTestId.guideStatus)).toHaveAttribute('data-status', 'dismissed');
+}
+
 for (const locale of cjkLocales) test(`${locale}: playback and a selected walkthrough use the localized real interface`, async ({ page }) => {
   await page.goto(demoUrl({ scenario: 'connection', locale, instance: instanceId('cjk-tour', locale) }));
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
@@ -97,25 +103,9 @@ for (const locale of cjkLocales) test(`${locale}: playback and a selected walkth
   await expect(page.getByTestId(demoTestId.guideStatus)).toHaveAttribute('data-status', 'dismissed');
 });
 
-for (const id of demoTutorialIds) {
-  test(`tutorial selection prepares each matching scenario and reports dismissal without completion: ${id}`, async ({ page }) => {
-    await page.goto(demoUrl({ scenario: 'connection', instance: instanceId('select', id) }));
-    await expect(page.getByTestId(demoTestId.guide)).toBeEnabled();
-    await launchFromCatalog(page, catalogCard('en', id).title);
-    await expect(page.locator(driver.popover)).toBeVisible();
-    expect(new URL(page.url()).searchParams.get('scenario')).toBe(demoTourScenarios[id]);
-    await expect(page.getByTestId(demoTestId.guideStatus)).toHaveAttribute('data-status', 'active');
-    if (id === 'changes') {
-      await expect(page).toHaveURL(/#\/automations\?view=variables$/);
-      await page.locator(driver.next).click();
-      await expect(page.locator(driver.title)).toHaveText('Review Changes');
-      await expect(page.locator(guideTargetSelector('changes'))).toBeVisible();
-    }
-    await page.locator(driver.close).click();
-    await expect(page.getByTestId(demoTestId.guideStatus)).toHaveAttribute('data-status', 'dismissed');
-    await expect(page.getByTestId(demoTestId.guide)).toBeEnabled();
-  });
-}
+// Per-tour catalog launches are covered by the walkthrough loops below
+// (every demo tour is launched from the catalog and walked there); the
+// menu-catalog test underneath pins scenario preparation itself.
 
 test('the in-app demo catalog keeps unsupported tours out and delegates scenario preparation', async ({ page }) => {
   await page.goto(demoUrl({ scenario: 'connection', instance: 'menu-catalog' }));
@@ -195,7 +185,7 @@ test('automation events tour reaches the editor step through the prepare action'
   await expect(page.locator(driver.title)).toHaveText(tourCatalogs.en.automationEvents.events.title, { timeout: timeout.step });
   await expect(page.locator(guideTargetSelector('automation-events'))).toBeVisible();
   await expect(page.locator('.tiktools-guide__note')).toHaveText(tourCatalogs.en.controls.back.replace('{{section}}', tourCatalogs.en.controls.zones.list));
-  await page.locator(driver.close).click();
+  await closeAsDismissed(page);
 });
 
 test('automation actions tour opens an existing action editor without the type picker', async ({ page }) => {
@@ -205,7 +195,7 @@ test('automation actions tour opens an existing action editor without the type p
   await expect(page.locator(guideTargetSelector('automation-editor'))).toBeVisible();
   await expect(page.locator('.type-picker')).toHaveCount(0);
   await expect(page.locator('dialog[open]')).toHaveCount(0);
-  await page.locator(driver.close).click();
+  await closeAsDismissed(page);
 });
 
 for (const id of ['automationFilters', 'automationCooldowns'] as const) {
@@ -214,7 +204,7 @@ for (const id of ['automationFilters', 'automationCooldowns'] as const) {
     await launchFromCatalog(page, catalogCard('en', id).title);
     await walkTour(page, id);
     await expect(page.locator(guideTargetSelector('automation-editor'))).toBeVisible();
-    await page.locator(driver.close).click();
+    await closeAsDismissed(page);
   });
 }
 
@@ -225,7 +215,7 @@ for (const id of ['automationActionMedia', 'automationActionTts', 'automationAct
     await walkTour(page, id);
     await expect(page.locator(guideTargetSelector('action-editor-permissions'))).toBeVisible();
     await expect(page.locator('.type-picker')).toHaveCount(0);
-    await page.locator(driver.close).click();
+    await closeAsDismissed(page);
   });
 }
 
@@ -238,23 +228,19 @@ for (const id of [
     await page.goto(demoUrl({ scenario: demoTourScenarios[id], instance: instanceId('walk-full', id) }));
     await launchFromCatalog(page, catalogCard('en', id).title);
     await walkTour(page, id);
-    await page.locator(driver.close).click();
+    await closeAsDismissed(page);
   });
 }
 
-test('variables and changes tours follow live automations query state', async ({ page }) => {
-  await page.goto(demoUrl({ scenario: 'cloud', instance: 'walk-variables' }));
-  await launchFromCatalog(page, catalogCard('en', 'automationVariables').title);
-  await walkTour(page, 'automationVariables');
-  await expect(page).toHaveURL(/#\/automations\?view=variables$/);
-  await page.locator(driver.close).click();
-
-  await page.goto(demoUrl({ scenario: 'cloud', instance: 'walk-changes' }));
-  await launchFromCatalog(page, catalogCard('en', 'changes').title);
-  await walkTour(page, 'changes');
-  await expect(page).toHaveURL(/#\/automations\?view=variables$/);
-  await page.locator(driver.close).click();
-});
+for (const id of ['automationVariables', 'changes'] as const) {
+  test(`${id} tour follows live automations query state`, async ({ page }) => {
+    await page.goto(demoUrl({ scenario: 'cloud', instance: instanceId('walk', id) }));
+    await launchFromCatalog(page, catalogCard('en', id).title);
+    await walkTour(page, id);
+    await expect(page).toHaveURL(/#\/automations\?view=variables$/);
+    await closeAsDismissed(page);
+  });
+}
 
 test('feed inspector tour prepares real event and viewer selections', async ({ page }) => {
   await page.goto(demoUrl({ scenario: 'feed', instance: 'walk-feed-inspector' }));
@@ -263,7 +249,7 @@ test('feed inspector tour prepares real event and viewer selections', async ({ p
   await walkTour(page, 'feedInspector');
   await expect(page.locator(guideTargetSelector('feed-inspector-details'))).toHaveCount(0);
   await expect(page.locator(guideTargetSelector('feed-inspector-profile'))).toBeVisible();
-  await page.locator(driver.close).click();
+  await closeAsDismissed(page);
 });
 
 test('plugin setup tour opens the installed plugin details tabs', async ({ page }) => {
@@ -272,5 +258,5 @@ test('plugin setup tour opens the installed plugin details tabs', async ({ page 
   await walkTour(page, 'pluginSetup');
   await expect(page.locator(guideTargetSelector('plugin-details'))).toBeVisible();
   await expect(page.locator(guideTargetSelector('plugin-connection'))).toBeVisible();
-  await page.locator(driver.close).click();
+  await closeAsDismissed(page);
 });

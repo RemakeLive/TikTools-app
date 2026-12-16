@@ -1,28 +1,18 @@
 import { translator } from '@/shared/i18n/test-message.ts';
 import { flushPromises } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import type { ViewerRecord } from '../../../../../../src/shared/messages.ts';
 import { defaultPointsConfig } from '../../../../../../src/web/entities/points/model/default-config.ts';
 import { createPointsState } from '../../../../../../src/web/entities/points/model/points-state.ts';
 import { RPC, TOPIC } from '../../../../../shared/index.ts';
+import { viewerRecord } from '../../../../support/viewers.ts';
 
 const t = translator();
 
 function viewer(uniqueId: string, points: number): ViewerRecord {
-  return {
-    uniqueId,
-    points,
-    level: 1,
-    isSubscriber: false,
-    totalChats: 0,
-    totalCoins: 0,
-    totalLikes: 0,
-    totalShares: 0,
-    firstSeen: 0,
-    lastSeen: 0,
-  };
+  return viewerRecord({ uniqueId, points });
 }
 
 function stubControl(board: ViewerRecord[]) {
@@ -65,8 +55,10 @@ describe('createPointsState new viewers', () => {
     await points.refresh();
     const callsBefore = control.methods().length;
 
+    vi.useFakeTimers();
     control.emit(TOPIC.pointsChanged, { uniqueId: 'alice', delta: 2, totalPoints: 12, level: 1 });
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    await vi.advanceTimersByTimeAsync(120);
+    vi.useRealTimers();
 
     expect(control.methods()).toHaveLength(callsBefore);
     expect(points.leaderboard.value[0]?.points).toBe(12);
@@ -91,11 +83,13 @@ it('10k absolute awards produce one board replacement', async () => {
   const points = createPointsState(control.client);
   await points.refresh();
   const before = points.leaderboard.value;
+  vi.useFakeTimers();
   for (let i = 0; i < 10_000; i += 1) {
     control.emit(TOPIC.pointsChanged, { uniqueId: 'alice', delta: 1, totalPoints: i, level: 2 });
   }
   expect(points.leaderboard.value).toBe(before);
-  await new Promise((resolve) => setTimeout(resolve, 120));
+  await vi.advanceTimersByTimeAsync(120);
+  vi.useRealTimers();
   expect(points.leaderboard.value).not.toBe(before);
   expect(points.leaderboard.value[0]?.points).toBe(9_999);
   expect(control.methods().filter((method) => method === RPC.pointsLeaderboard)).toHaveLength(1);
@@ -107,9 +101,11 @@ it('dispose cancels pending award commits', async () => {
   const points = createPointsState(control.client);
   await points.refresh();
   const before = points.leaderboard.value;
+  vi.useFakeTimers();
   control.emit(TOPIC.pointsChanged, { uniqueId: 'alice', totalPoints: 12, level: 1 });
   points.dispose();
-  await new Promise((resolve) => setTimeout(resolve, 120));
+  await vi.advanceTimersByTimeAsync(120);
+  vi.useRealTimers();
   expect(points.leaderboard.value).toBe(before);
 });
 
@@ -122,8 +118,10 @@ it('an in-flight snapshot preserves awards committed after the request began', a
     ? new Promise((resolve) => { resolveBoard = resolve; })
     : undefined);
   const refreshing = points.refresh();
+  vi.useFakeTimers();
   control.emit(TOPIC.pointsChanged, { uniqueId: 'alice', totalPoints: 25, level: 2 });
-  await new Promise((resolve) => setTimeout(resolve, 120));
+  await vi.advanceTimersByTimeAsync(120);
+  vi.useRealTimers();
   resolveBoard({ viewers: [viewer('alice', 10)] });
   await refreshing;
   expect(points.leaderboard.value[0]?.points).toBe(25);
