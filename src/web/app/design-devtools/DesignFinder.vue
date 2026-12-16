@@ -20,10 +20,10 @@ const matches = computed(() => {
   return rows.value.filter(({ target, caption }) => {
     const text = [target.file, caption].join(' ').toLowerCase();
     return words.every(word => text.includes(word));
-  });
+  }).sort((a, b) => Number(b.screen) - Number(a.screen));
 });
 const groups = computed(() => {
-  const sorted = [...matches.value].sort((a, b) => Number(b.screen) - Number(a.screen)).slice(0, limit.value);
+  const sorted = matches.value.slice(0, limit.value);
   return ['screen', 'shell'].map((name, i) => ({ name, items: sorted.filter(row => row.screen === (i === 0)) }));
 });
 
@@ -38,7 +38,7 @@ onMounted(() => {
   }
   refresh();
   if (props.selected?.uid !== undefined) {
-    const position = rows.value.findIndex(row => row.target.uid === props.selected?.uid);
+    const position = matches.value.findIndex(row => row.target.uid === props.selected?.uid);
     limit.value = Math.max(limit.value, position + 1);
     void nextTick(() => list.value?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' }));
   }

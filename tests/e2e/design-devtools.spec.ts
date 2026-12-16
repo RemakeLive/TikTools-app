@@ -18,6 +18,16 @@ test('edits dimensions, colors and layout with the appropriate controls', async 
 
   const target = page.locator('[data-design-preview]');
 
+  await test.step('resize a flexible panel and undo the complete operation', async () => {
+    const servers = page.locator('.connections-page__servers');
+    const height = defined(await servers.boundingBox()).height;
+    await page.locator('[data-design-resize="height"]').press('Shift+ArrowUp');
+    await expect(servers).toHaveCSS('height', Math.round(height) - 10 + 'px');
+    await inspector.getByRole('button', { name: t('designDevtools.undo') }).click();
+    await expect(target).toHaveCount(0);
+    expect(defined(await servers.boundingBox()).height).toBe(height);
+  });
+
   await test.step('change dimensions with a number and a separate unit', async () => {
     await inspector.getByRole('tab', { name: t('designDevtools.groups.size') }).click();
     const number = inspector.getByRole('spinbutton', { name: t('designDevtools.properties.width') });
@@ -179,6 +189,8 @@ test('editing field appearance never exposes or changes its bound value', async 
   const props = inspector.getByRole('tabpanel', { name: t('designDevtools.props') });
   await expect(props.getByRole('textbox')).toHaveCount(1);
   await props.getByRole('textbox').fill('Sample placeholder');
+  await handle.press('Escape');
+  await expect(inspector).toBeVisible();
   await expect(handle).toHaveAttribute('placeholder', 'Sample placeholder');
   await expect(handle).toHaveValue('example_channel');
   await inspector.getByRole('button', { name: t('designDevtools.reset') }).click();
@@ -237,6 +249,8 @@ test('resizes a real panel with one undo step per drag and cancels the next drag
     await page.mouse.move(original.x + width, original.y + height, { steps: 8 });
     await expect(panel).toHaveCSS('width', width + 'px');
     await expect(panel).toHaveCSS('height', height + 'px');
+    await handle('both').press('ArrowRight');
+    await expect(panel).toHaveCSS('width', width + 'px');
     await page.mouse.up();
     await expect(inspector.getByRole('spinbutton', { name: t('designDevtools.properties.width') })).toHaveValue(width.toFixed(2));
     await inspector.getByRole('button', { name: t('designDevtools.undo') }).click();

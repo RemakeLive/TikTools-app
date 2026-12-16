@@ -69,6 +69,7 @@ function step(event: KeyboardEvent, axis: Axis) {
   const dy = axis === 'width' ? 0 : Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp');
   if (!dx && !dy) return;
   event.preventDefault();
+  if (drag.value) return;
   const action = gesture(axis);
   action.move(dx * amount, dy * amount);
   action.end(false);

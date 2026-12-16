@@ -72,17 +72,36 @@ export function useDesignHistory() {
     apply(entry, 'after');
   }
 
+  function flexAxis(element: HTMLElement) {
+    if (!element.parentElement) return;
+    const parent = getComputedStyle(element.parentElement);
+    if (!parent.display.includes('flex')) return;
+    const style = getComputedStyle(element);
+    if (style.position === 'absolute' || style.position === 'fixed') return;
+    if (style.flexGrow === '0' && style.flexShrink === '0' && style.flexBasis === 'auto') return;
+    const inlineHorizontal = parent.writingMode === 'horizontal-tb';
+    return parent.flexDirection.startsWith('row') === inlineHorizontal ? 'width' : 'height';
+  }
+
   // A drag previews each frame, but commits both axes as one undo step on release.
   function beginResize(target: DesignTarget) {
     finish();
     const start = drafts.get(target.element);
+    const mainAxis = flexAxis(target.element);
     const entry: HistoryEntry = { target, changes: [] };
     return {
       update(width?: number, height?: number) {
         const changes: Change[] = [];
-        for (const [key, size] of Object.entries({ width, height })) {
+        const sizes = { width, height };
+        const rules: Record<string, string | undefined> = {
+          width: width === undefined ? undefined : `${width}px`,
+          height: height === undefined ? undefined : `${height}px`,
+        };
+        // A flexible basis can otherwise absorb the entire drag on the main axis.
+        if (mainAxis) rules.flex = sizes[mainAxis] === undefined ? undefined : 'none';
+        for (const [key, value] of Object.entries(rules)) {
           const before = start?.get(key);
-          const after = size === undefined ? before : `${size}px`;
+          const after = value ?? before;
           if (drafts.get(target.element)?.get(key) !== after || before !== after) changes.push({ key, before, after });
         }
         if (changes.length) apply({ target, changes }, 'after');

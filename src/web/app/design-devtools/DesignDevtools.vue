@@ -127,9 +127,11 @@ function select(event: MouseEvent) {
 
 function onKey(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !open.value) return;
+  const cancelledDrag = handles.value?.cancel();
+  if (!cancelledDrag && !picking.value && !(event.target instanceof Element && event.target.closest('[data-design-devtools]'))) return;
   event.preventDefault();
   event.stopPropagation();
-  if (handles.value?.cancel()) return;
+  if (cancelledDrag) return;
   if (picking.value) togglePicker();
   else if (browsing.value && target.value) browsing.value = false;
   else close();
