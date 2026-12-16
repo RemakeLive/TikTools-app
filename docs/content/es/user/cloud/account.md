@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
-translationRevision: "cd38c67bcfa4fc834544afdb9231c34b689b6b0e4c39099315191a53d3ddd438"
+sourceRevision: "f606d3a4a490d7f7eb828397d7522403bbb3413cdaf469d2062b9f68df96422f"
+translationRevision: "2b2fa008c6498ce699dc8161923909035e5b67a1a6202efee107aa3d0cf05a53"
 order: 10
 ---
 
@@ -36,7 +36,7 @@ Con la sesión iniciada, **Settings → Account** muestra el panel **Copia de se
 1. En **En la nube**, conserva el nombre sugerido o escribe uno propio y selecciona **Guardar en la nube**. La copia aparece en la lista con su fecha, tamaño y contenido.
 2. Para guardar una copia en este PC, abre **En este PC** y selecciona **Exportar archivo**, que descarga tus datos actuales de la nube como un archivo `.json`. **Elegir archivo…** carga uno de esos archivos, muestra su contenido y te permite **Guardar en mi cuenta** con un nombre o restaurarlo directamente.
 3. Cada copia guardada se puede descargar, restaurar o eliminar. **Restaurar copia** muestra primero cuántos registros, documentos y archivos importará, y nada cambia hasta que confirmes con **Restaurar ahora**. Eliminar pide confirmación y no se puede deshacer.
-4. Revisa los medidores de **Plan y almacenamiento** (Espacio de trabajo, Recursos, Overlays y Copias). Cada uno compara un número de elementos y el espacio usado con los límites de tu plan. Cuando el número de copias alcanza su límite, no puedes guardar más hasta eliminar una.
+4. Consulta **Almacenamiento en la nube** para ver el uso y los límites del espacio de trabajo, los recursos, los overlays y las copias. Si llegas al límite de cantidad o espacio de las copias, descarga una antes de eliminarla para liberar espacio.
 
 Una copia nunca contiene secretos, cookies ni el historial local del feed. No sustituye la copia con la aplicación cerrada descrita en [Respaldar y restaurar el trabajo local](../preferences/backups.md).
 
