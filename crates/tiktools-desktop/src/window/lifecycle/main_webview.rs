@@ -116,7 +116,7 @@ impl DesktopApp {
                     }
                 }
             });
-        builder = remakelive_host::webview::bridge(builder, move |raw| bridge.handle(raw));
+        builder = remakelive_webview::bridge(builder, move |raw| bridge.handle(raw));
 
         if let Some(assets) = self.frontend.asset_server() {
             builder = builder.with_custom_protocol("tiktools".to_owned(), move |_id, request| {
@@ -158,7 +158,7 @@ impl DesktopApp {
         &mut self,
         container: &gtk::Box,
     ) -> Result<wry::WebView, String> {
-        remakelive_host::webview::gtk(self.main_webview_builder()?, container)
+        remakelive_webview::gtk(self.main_webview_builder()?, container)
             .map_err(|error| format!("could not create Wry WebView: {error}"))
     }
 
