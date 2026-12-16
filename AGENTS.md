@@ -2,10 +2,12 @@
 
 ## Code reviews
 
-- For code reviews, use multiple independent Sol subagents with low or medium
+- For code reviews, use multiple independent subagents on a fast model (Sol,
+  Terra or whichever fast model the current setup provides) with low or medium
   reasoning, never high: several fast reviewers cover more than one slow pass.
-  Pick the fastest agent that fits each job (`explore` to locate code and trace
-  call sites, `general` to reason about a subsystem). Split responsibilities by
+  Keep the rule model-agnostic so it works the same under muse, opencode or any
+  other harness. Pick the fastest agent that fits each job (`explore` to locate
+  code and trace call sites, `general` to reason about a subsystem). Split responsibilities by
   subsystem and ask for evidence and regression cases. The lead agent verifies
   the findings and coordinates fixes and tests. Keep heavy checks sequential
   across all reviewers.
