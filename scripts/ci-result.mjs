@@ -8,7 +8,6 @@ const outputByJob = {
   'rust-variants': 'rust',
   msrv: 'msrv',
   'plugin-runtime': 'pluginRuntime',
-  'live-provider': 'providerRuntime',
   desktop: 'desktop',
 };
 

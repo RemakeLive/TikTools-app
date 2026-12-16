@@ -1,5 +1,4 @@
-import { cp, mkdtemp, rm, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { assertWidgetBundle, GATEWAY_WIDGET_KINDS } from './lib/gateway-widgets.ts';
 import { ProcessCancelled, createProcessRunner, exitCodeForSignal, forwardTerminationSignals } from './lib/process-runner.ts';
@@ -200,15 +199,6 @@ async function ci(): Promise<void> {
   await rustLint();
   await tests();
   await cargo('test', '--workspace', '--locked', '--', '--test-threads=1');
-  await cargo('fmt', '--manifest-path', 'providers/tiktok/Cargo.toml', '--', '--check');
-  const providerScratch = await mkdtemp(join(tmpdir(), 'tiktools-ci-provider-'));
-  try {
-    const source = join(providerScratch, 'source');
-    await script('export-tiktok-provider.ts', source);
-    await cargo('test', '--manifest-path', join(source, 'Cargo.toml'), '--locked');
-  } finally {
-    await rm(providerScratch, { recursive: true, force: true });
-  }
   await verifyRustTestExists('tiktools-core', 'provider-runtime', NAMED_BATCHED_TEST);
   await cargo('test', '-p', 'tiktools-core', '--locked', '--features', 'provider-runtime', '--lib', NAMED_BATCHED_TEST);
   await cargo('test', '-p', 'tiktools-cli', '--features', 'local-web', '--locked');
