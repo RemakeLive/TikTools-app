@@ -30,7 +30,9 @@ jobs:
     steps:
       - name: Prepare Linux release baseline
         if: runner.os == 'Linux'
+        shell: bash
         run: |
+          set -euo pipefail
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential cmake perl git ca-certificates curl pkg-config libssl-dev
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain "$RUSTUP_TOOLCHAIN"
@@ -38,6 +40,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Use a short Cargo home on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        # See #154. Vize snapshot fixture paths exceed Windows MAX_PATH below the default
+        # C:\Users\runneradmin\.cargo directory. D:\c keeps every checkout below it.
+        run: |
+          "CARGO_HOME=D:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "D:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
       - if: runner.os == 'Windows'
         run: rustup toolchain install ${{ env.RUSTUP_TOOLCHAIN }} --profile minimal
       - run: cargo build --locked --release --bins -p tiktools-plugin-devkit -p tiktools-toolchain -p tiktools-utilitycss
