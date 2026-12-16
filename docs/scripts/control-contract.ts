@@ -15,7 +15,7 @@ export async function contractSources(): Promise<Record<string, string>> {
     workspace: { dependencies: Record<string, { git?: string; rev?: string }> };
   };
   const dependencies = ['remakelive-host', 'remakelive-webview', 'tiktools-plugin-api',
-    'tiktools-plugin-loader', 'tiktools-plugin-registry', 'tiktools-plugin-package', 'tiktools-toolchain-contract',
+    'tiktools-js-client', 'tiktools-plugin-loader', 'tiktools-plugin-registry', 'tiktools-plugin-package', 'tiktools-toolchain-contract',
     'tiktools-live', 'tiktools-provider-api', 'tiktools-provider-sdk'];
   const pins = dependencies.map(name => {
     const { git, rev } = manifest.workspace.dependencies[name] ?? {};

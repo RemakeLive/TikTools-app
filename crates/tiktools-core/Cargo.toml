@@ -90,7 +90,7 @@ thiserror.workspace = true
 tracing.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
-rquickjs.workspace = true
+tiktools-js-client.workspace = true
 rusqlite = { workspace = true, optional = true, features = ["bundled"] }
 reqwest = { workspace = true, optional = true }
 regex.workspace = true

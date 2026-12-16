@@ -1,4 +1,5 @@
 use super::*;
+use crate::services::SCOPED_SCRIPT_LIMITS;
 use serde_json::json;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -128,7 +129,6 @@ fn trusted_authority_is_rechecked_during_running_vm_interrupts() {
 
 #[test]
 fn captured_console_entries_count_toward_final_result_structure() {
-    let value = json!({"values":vec![Value::Null;SCOPED_SCRIPT_LIMITS.max_nodes-2]});
-    assert!(validate_structure(&value).is_ok());
-    assert!(finish_result(value, &["extra-log".into()]).is_err());
+    assert!(run("return {values:Array(8190).fill(null)};").is_ok());
+    assert!(run("console.log('extra-log');return {values:Array(8190).fill(null)};").is_err());
 }
