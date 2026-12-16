@@ -1,3 +1,4 @@
+import { standaloneTool } from './standalone-tools.ts';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PluginBuildTarget } from './plugin-targets.ts';
@@ -224,8 +225,9 @@ export async function prepareNativeAddons(options: {
   });
   if (plan.kind === 'unavailable') return { status: 'unavailable', reason: plan.reason, missing: plan.missing };
 
-  await options.cargo(stageNativeBuildArgs(options.profile));
-  const stageBinary = stageNativeExecutable(options.repositoryRoot, options.profile, options.host);
+  const standalone = await standaloneTool('tiktools-plugin-stage-native');
+  if (!standalone) await options.cargo(stageNativeBuildArgs(options.profile));
+  const stageBinary = standalone ?? stageNativeExecutable(options.repositoryRoot, options.profile, options.host);
   for (const args of nativeStageInvocations({
     plan,
     repositoryRoot: options.repositoryRoot,

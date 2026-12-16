@@ -1,0 +1,15 @@
+{
+  "tag": "tools-v0.1.0",
+  "sha256": {
+    "tiktools-plugin-linux-x64": "d5ceccfd565ab2d5571ea1f3cdae4404dfcc224ba1b24a0b0e981cd6609062f6",
+    "tiktools-plugin-pack-linux-x64": "90e08ea8dfe6bb3bff2d544572a62d0f8303d2fb1e7718f97d237577f117e25f",
+    "tiktools-plugin-pack-win32-x64.exe": "1cb8956a57197ec3036f58f2fa440db9412a85d904efbfb77bb87b02fa67c459",
+    "tiktools-plugin-stage-native-linux-x64": "9235a0ae9558a756fcf0b0e524e1ae31a9c152b0b7c8b68ccb50e11f9f143730",
+    "tiktools-plugin-stage-native-win32-x64.exe": "611cd4ad51cd10666fe34a481ea75444ff3787629d8448024929a9d0b8be64b4",
+    "tiktools-plugin-win32-x64.exe": "3df771a93ac01a27c15b74a33e2e3fe0fefe5144f474a3b7bdf4c3aa57f2dd94",
+    "tiktools-toolchain-linux-x64": "8122224c1f28e26ae595357951a52a1cf025fd2a2654d50bdb2228b8912eeb43",
+    "tiktools-toolchain-win32-x64.exe": "25a3d7ade6697aca6f5ac98319877aa51b3d1d9eea7099a6818788983219d550",
+    "tiktools-utilitycss-linux-x64": "3e43d126be27fcafbfc88e36776df37c8c745479f743589166ee8e252212d636",
+    "tiktools-utilitycss-win32-x64.exe": "f6ae0049899816328b85dc50ac73ef8027012d800880f0cae1b761bc91fa5ff1"
+  }
+}

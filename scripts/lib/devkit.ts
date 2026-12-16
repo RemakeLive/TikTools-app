@@ -1,3 +1,4 @@
+import { standaloneTool } from './standalone-tools.ts';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -66,6 +67,7 @@ export async function compilePluginArtifacts(
   packageDirectory: string,
   stagedDirectory: string,
 ): Promise<void> {
-  const devkit = ensureDevkitBinary(repositoryRoot);
+  const devkit = await standaloneTool('tiktools-plugin') ?? ensureDevkitBinary(repositoryRoot);
+  if (!supportsArtifactProtocol(devkit, repositoryRoot)) throw new Error('Incompatible plugin devkit artifact protocol');
   run(devkit, ['dev', 'compile-artifacts', packageDirectory, '--staged', stagedDirectory], repositoryRoot);
 }

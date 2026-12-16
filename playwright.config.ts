@@ -56,7 +56,7 @@ export default defineConfig({
       ? `bun x --no-install vite preview --host 127.0.0.1 --strictPort --port ${webPort} --outDir "${frontendE2eOutput}"`
       : 'bun scripts/task.ts serve',
     url: baseURL,
-    reuseExistingServer: !useBuiltApp,
+    reuseExistingServer: !useBuiltApp && process.env.TIKTOOLS_E2E_OWN_SERVER !== '1',
     timeout: 120_000,
   },
 
