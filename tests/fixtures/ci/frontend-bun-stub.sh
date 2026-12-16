@@ -1,6 +1,10 @@
 #!/bin/bash
 set -eu
-printf '%s\n' "$@" >> "$PROBE_ROOT/argv"
+# Keep one invocation together when both lanes append at once (#308).
+(
+  flock -x 9
+  printf '%s\n' "$@" >&9
+) 9>> "$PROBE_ROOT/argv"
 if [[ "$*" == *'frontend-lint-after-ci-selector' ]]; then
   touch "$PROBE_ROOT/lint-start"
   for ((i=0;i<100;i++)); do [ ! -e "$PROBE_ROOT/browser-start" ] || break; sleep 0.02; done
