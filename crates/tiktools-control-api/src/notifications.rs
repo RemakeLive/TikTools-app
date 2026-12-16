@@ -50,12 +50,5 @@ pub fn event_notification(event: &tiktools_core::events::DomainEvent) -> Value {
 /// longer complete: the client must refresh authoritative state instead
 /// of reconstructing the missing events.
 pub fn gap_notification(lost: u64) -> Value {
-    serde_json::json!({
-        "jsonrpc": "2.0",
-        "method": "event.gap",
-        "params": {
-            "lost": lost,
-            "resync": true,
-        },
-    })
+    remakelive_host::events::gap(lost)
 }

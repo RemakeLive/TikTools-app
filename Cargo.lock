@@ -4170,6 +4170,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "remakelive-host"
+version = "0.1.0"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=e5ad4a4c50b9ab8e3f94f4f522ba03c81c21c3a9#e5ad4a4c50b9ab8e3f94f4f522ba03c81c21c3a9"
+dependencies = [
+ "axum",
+ "futures-util",
+ "gtk",
+ "hyper",
+ "hyper-util",
+ "raw-window-handle",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "wry",
+]
+
+[[package]]
 name = "reqwest"
 version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5217,10 +5234,9 @@ version = "4.7.0"
 dependencies = [
  "axum",
  "futures-util",
- "hyper",
- "hyper-util",
  "rand",
  "rcgen",
+ "remakelive-host",
  "reqwest",
  "ring",
  "rpassword",
@@ -5356,6 +5372,7 @@ name = "tiktools-control-api"
 version = "4.7.0"
 dependencies = [
  "libc",
+ "remakelive-host",
  "reqwest",
  "rusqlite",
  "schemars",
@@ -5434,6 +5451,7 @@ dependencies = [
  "open",
  "percent-encoding",
  "rcgen",
+ "remakelive-host",
  "reqwest",
  "rfd",
  "ring",

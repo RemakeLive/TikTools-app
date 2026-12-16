@@ -17,6 +17,7 @@ http = ["tiktools-core/http"]
 app-update = ["tiktools-core/app-update"]
 
 [dependencies]
+remakelive-host = { workspace = true, features = ["stdio", "ipc"] }
 tiktools-aggregation = { path = "../tiktools-aggregation" }
 tiktools-competitions = { path = "../tiktools-competitions" }
 tiktools-core = { path = "../tiktools-core" }

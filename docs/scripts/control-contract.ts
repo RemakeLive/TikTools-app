@@ -14,7 +14,7 @@ export async function contractSources(): Promise<Record<string, string>> {
   const manifest = Bun.TOML.parse(await readFile(resolve(root, 'Cargo.toml'), 'utf8')) as {
     workspace: { dependencies: Record<string, { git?: string; rev?: string }> };
   };
-  const dependencies = ['tiktools-plugin-api', 'tiktools-live', 'tiktools-provider-api', 'tiktools-provider-sdk'];
+  const dependencies = ['remakelive-host', 'tiktools-plugin-api', 'tiktools-live', 'tiktools-provider-api', 'tiktools-provider-sdk'];
   const pins = dependencies.map(name => {
     const { git, rev } = manifest.workspace.dependencies[name] ?? {};
     if (!git || !rev) throw new Error(`${name} must name a pinned Git revision.`);

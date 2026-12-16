@@ -6,11 +6,6 @@ use super::{
 use axum::body::Body;
 use axum::extract::Request;
 use futures_util::{SinkExt, StreamExt};
-use hyper_util::rt::TokioIo;
-use tokio_tungstenite::tungstenite::handshake::server::{
-    create_response, Request as HandshakeRequest,
-};
-use tokio_tungstenite::tungstenite::protocol::{Role, WebSocketConfig};
 use tokio_tungstenite::tungstenite::Message;
 
 pub(super) async fn upgrade(State(app): State<Arc<App>>, mut request: Request<Body>) -> Response {
@@ -28,51 +23,21 @@ pub(super) async fn upgrade(State(app): State<Arc<App>>, mut request: Request<Bo
         Err(_) => return (StatusCode::SERVICE_UNAVAILABLE, "host_unavailable").into_response(),
     };
 
-    let upgrade = hyper::upgrade::on(&mut request);
-    let mut handshake = match HandshakeRequest::builder()
-        .method(request.method())
-        .uri(request.uri())
-        .version(request.version())
-        .body(())
-    {
-        Ok(handshake) => handshake,
-        Err(_) => return StatusCode::BAD_REQUEST.into_response(),
-    };
-    *handshake.headers_mut() = request.headers().clone();
-    let handshake_response = match create_response(&handshake) {
-        Ok(response) => response,
-        Err(_) => return StatusCode::BAD_REQUEST.into_response(),
-    };
-
-    let mut config = WebSocketConfig::default();
-    config.max_message_size = Some(MAX_OWNER_LIBRARY_REQUEST_BYTES);
-    config.max_frame_size = Some(MAX_OWNER_LIBRARY_REQUEST_BYTES);
-
-    tokio::spawn(async move {
-        let upgraded = match upgrade.await {
-            Ok(upgraded) => upgraded,
-            Err(_) => return,
-        };
-        let socket = tokio_tungstenite::WebSocketStream::from_raw_socket(
-            TokioIo::new(upgraded),
-            Role::Server,
-            Some(config),
-        )
-        .await;
-        let _permit = permit;
-        socket_loop(socket, client, app, session_token).await;
-    });
-
-    let mut response = Response::builder()
-        .status(handshake_response.status())
-        .body(Body::empty())
-        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
-    *response.headers_mut() = handshake_response.headers().clone();
-    response
+    match remakelive_host::websocket::upgrade(
+        &mut request,
+        MAX_OWNER_LIBRARY_REQUEST_BYTES,
+        move |socket| async move {
+            let _permit = permit;
+            socket_loop(socket, client, app, session_token).await;
+        },
+    ) {
+        Ok(response) => response.map(|_| Body::empty()),
+        Err(status) => status.into_response(),
+    }
 }
 
 async fn socket_loop(
-    mut socket: tokio_tungstenite::WebSocketStream<TokioIo<hyper::upgrade::Upgraded>>,
+    mut socket: remakelive_host::websocket::Socket,
     client: ControlClient,
     app: Arc<App>,
     session_token: String,

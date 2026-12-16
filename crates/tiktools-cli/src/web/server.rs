@@ -86,23 +86,22 @@ pub(super) async fn start(
         .layer(DefaultBodyLimit::max(4096))
         .layer(middleware::from_fn_with_state(state.clone(), boundary))
         .with_state(state);
-    let result = axum::serve(listener, router)
-        .with_graceful_shutdown(async move {
-            #[cfg(unix)]
+    let result = remakelive_host::http::serve(listener, router, async move {
+        #[cfg(unix)]
+        {
+            if let Ok(mut signal) =
+                tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
             {
-                if let Ok(mut signal) =
-                    tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-                {
-                    tokio::select! { _ = tokio::signal::ctrl_c() => {}, _ = signal.recv() => {} }
-                    let _ = shutdown_state.stopping.send(true);
-                    return;
-                }
+                tokio::select! { _ = tokio::signal::ctrl_c() => {}, _ = signal.recv() => {} }
+                let _ = shutdown_state.stopping.send(true);
+                return;
             }
-            let _ = tokio::signal::ctrl_c().await;
-            let _ = shutdown_state.stopping.send(true);
-        })
-        .await
-        .map_err(|error| error.to_string());
+        }
+        let _ = tokio::signal::ctrl_c().await;
+        let _ = shutdown_state.stopping.send(true);
+    })
+    .await
+    .map_err(|error| error.to_string());
     // Best-effort readout cleanup. A stale file is harmless: the readers still
     // check adapter liveness (and the pairing TTL).
     let _ = std::fs::remove_file(&pairing_path_for_shutdown);

@@ -1,7 +1,7 @@
 //! NDJSON line framing, request limits, and response encoding.
 
 use crate::{ApiError, ControlApi, RpcResponse};
-use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncWrite, AsyncWriteExt};
 
 /// Ordinary request-line allowance (bytes, including the newline).
 pub const MAX_REQUEST_BYTES: usize = 1024 * 1024;
@@ -46,92 +46,7 @@ pub const MAX_OWNER_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
 /// Hard cap for the serialized `params` payload of one request.
 pub const MAX_PARAMS_BYTES: usize = 256 * 1024;
 
-pub(crate) enum LineOutcome {
-    Ok,
-    TooLarge,
-}
-
-/// Bytes of an overlong line kept for request-id recovery, so the
-/// `too_large` error still correlates with the pending call instead of
-/// hanging it until timeout. Must cover the `{"jsonrpc","id",...}` prefix.
-const ID_PREFIX_RECOVERY_BYTES: usize = 256;
-
-/// Per-connection NDJSON buffer. Progress belongs to the connection, not
-/// the read future: the server also polls host events while awaiting input.
-pub(crate) struct CappedLine {
-    bytes: Vec<u8>,
-    limit: usize,
-    too_large: bool,
-    finished: bool,
-}
-
-impl CappedLine {
-    /// The dispatcher applies the ordinary limit to non-document methods.
-    pub(crate) fn request() -> Self {
-        Self::new(MAX_OWNER_LIBRARY_REQUEST_BYTES)
-    }
-
-    pub(crate) fn owner_response() -> Self {
-        Self::new(MAX_OWNER_RESPONSE_BYTES)
-    }
-
-    fn new(limit: usize) -> Self {
-        Self {
-            bytes: Vec::with_capacity(4096),
-            limit,
-            too_large: false,
-            finished: false,
-        }
-    }
-
-    pub(crate) fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-
-    /// Reads through the line terminator. Overlong lines keep only a short
-    /// request ID prefix and the remaining bytes are discarded.
-    pub(crate) async fn read<R>(&mut self, reader: &mut R) -> std::io::Result<Option<LineOutcome>>
-    where
-        R: AsyncBufRead + Unpin,
-    {
-        if self.finished {
-            self.bytes.clear();
-            self.too_large = false;
-            self.finished = false;
-        }
-
-        loop {
-            let chunk = reader.fill_buf().await?;
-            if chunk.is_empty() {
-                self.finished = true;
-                return Ok((!self.too_large && !self.bytes.is_empty()).then_some(LineOutcome::Ok));
-            }
-
-            let end = chunk.iter().position(|byte| *byte == b'\n');
-            let take = end.map_or(chunk.len(), |index| index + 1);
-            if !self.too_large {
-                if take > self.limit - self.bytes.len() {
-                    self.too_large = true;
-                    let room = ID_PREFIX_RECOVERY_BYTES.saturating_sub(self.bytes.len());
-                    self.bytes.extend_from_slice(&chunk[..take.min(room)]);
-                    self.bytes.truncate(ID_PREFIX_RECOVERY_BYTES);
-                } else {
-                    self.bytes.extend_from_slice(&chunk[..take]);
-                }
-            }
-            reader.consume(take);
-
-            if end.is_some() {
-                self.finished = true;
-                return Ok(Some(if self.too_large {
-                    LineOutcome::TooLarge
-                } else {
-                    LineOutcome::Ok
-                }));
-            }
-        }
-    }
-}
+pub(crate) use remakelive_host::framing::{CappedLine, LineOutcome};
 
 pub(crate) async fn execute_line(api: &ControlApi, line: &[u8]) -> RpcResponse {
     let text = String::from_utf8_lossy(line);

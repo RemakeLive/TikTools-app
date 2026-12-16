@@ -1,3 +1,4 @@
+import { createWebViewTransport } from '@remakelive/host';
 import type { ControlTransport } from './control-transport.ts';
 import type { HostMessage } from '../../../shared/messages.ts';
 import { ControlCallError, type ControlClient, type TopicHandler, type PushHandler, type TransportErrorHandler, type GapHandler, type Unsubscribe } from './control-contracts.ts';
@@ -16,7 +17,17 @@ declare global {
 }
 
 export function createControlClient(options?: { timeoutMs?: number; transport?: ControlTransport }): ControlClient {
-  const transport = options?.transport;
+  // The host window may be installed after the client is constructed.
+  let transport = options?.transport;
+  const getTransport = (): ControlTransport => transport ??= createWebViewTransport(window, (onMessage) => {
+    window.__tiktools_receive_batch__ = receiveBatch;
+    const queued = window.__tiktools_host_message_queue__ ?? [];
+    window.__tiktools_host_message_queue__ = [];
+    queued.forEach(onMessage);
+    return () => {
+      if (window.__tiktools_receive_batch__ === receiveBatch) window.__tiktools_receive_batch__ = undefined;
+    };
+  });
   let presentationRevision = 0;
   let presentationGeneration: number | null = null;
   let projectionBaselineSet = false;
@@ -36,7 +47,6 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
   const pushes = new Map<string, Set<PushHandler>>();
   const transportErrors = new Set<TransportErrorHandler>();
   const gaps = new Set<GapHandler>();
-  let attachedReceive: ((raw: string) => void) | undefined;
 
   /** Isolate subscriber failures from the transport loop, but never hide them. */
   const notify = <T>(label: string, handler: (value: T) => void, value: T): void => {
@@ -52,7 +62,7 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
   };
 
   const requests = createControlRequests({
-    transport,
+    getTransport,
     timeoutMs: options?.timeoutMs,
     generation: () => presentationGeneration,
     detached: () => detached,
@@ -150,7 +160,6 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
     }),
     attach(): void {
       detached = false;
-      attachedReceive = receive;
       if (longTasksSupported) {
         longTaskObserver?.disconnect();
         longTaskObserver = new PerformanceObserver((list) => {
@@ -158,34 +167,20 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
         });
         longTaskObserver.observe({ entryTypes: ['longtask'] });
       }
-      if (transport) {
-        transport.attach(receive, (reason) => {
-          requests.rejectAll(reason);
-          reportTransportError(reason);
-        }, () => {
-          for (const handler of gaps) notify('event.gap', handler, 0);
-        });
-        return;
-      }
-      window.__webview_on_message__ = receive;
-      window.__tiktools_receive_batch__ = receiveBatch;
-      const queued = window.__tiktools_host_message_queue__ ?? [];
-      window.__tiktools_host_message_queue__ = [];
-      queued.forEach(receive);
+      getTransport().attach(receive, (reason) => {
+        requests.rejectAll(reason);
+        reportTransportError(reason);
+      }, () => {
+        for (const handler of gaps) notify('event.gap', handler, 0);
+      });
     },
 
     detach(): void {
       detached = true;
       transport?.detach();
+      transport = options?.transport;
       longTaskObserver?.disconnect();
       longTaskObserver = null;
-      if (window.__webview_on_message__ === attachedReceive) {
-        window.__webview_on_message__ = undefined;
-      }
-      if (window.__tiktools_receive_batch__ === receiveBatch) {
-        window.__tiktools_receive_batch__ = undefined;
-      }
-      attachedReceive = undefined;
       topics.clear();
       pushes.clear();
       transportErrors.clear();
@@ -237,7 +232,7 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
     },
   };
   // Presentation projection is owned by the desktop window, not the IPC host.
-  if (transport) delete client.setPresentation;
+  if (options?.transport) delete client.setPresentation;
   return client;
 }
 

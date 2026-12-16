@@ -6,6 +6,7 @@
       "name": "tiktools",
       "dependencies": {
         "@bufbuild/protobuf": "2.17.0",
+        "@remakelive/host": "https://github.com/RemakeLive/host-runtime/releases/download/v0.1.0/remakelive-host-0.1.0.tgz",
         "@vueuse/motion": "^3.0.3",
         "animejs": "^5.0.1",
         "pinia": "^4.1.0",
@@ -177,6 +178,8 @@
     "@oxlint/plugins": ["@oxlint/plugins@1.78.0", "", {}, "sha512-Ypt8KeRYw+4jUtlPirfcHWMrn5ms12VrrFPD+Mds477/7tJxG1Kcz2Yrg2nVcTQEUx/GdlhS+BUg1kmxNm04Ug=="],
 
     "@playwright/test": ["@playwright/test@1.65.2", "", { "dependencies": { "playwright": "1.65.2" }, "bin": { "playwright": "cli.js" } }, "sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg=="],
+
+    "@remakelive/host": ["@remakelive/host@https://github.com/RemakeLive/host-runtime/releases/download/v0.1.0/remakelive-host-0.1.0.tgz", { "peerDependencies": { "vue": "^3.3.0" }, "optionalPeers": ["vue"] }, "sha512-UhLiT128AwDVkHndgtY1NGBH6lylw08CeGOkubIzZno7Xdc49LN7xBkfJ5rtwJb7Erj5WISIYFUX434K0QlLOQ=="],
 
     "@remakelive/tour-engine": ["@remakelive/tour-engine@https://github.com/RemakeLive/tour-engine/releases/download/v0.1.0/remakelive-tour-engine-0.1.0.tgz", {}, "sha512-pgklNcdV1+MFAEDm2D6UUoviBkYlchzBToCPBRNGnbG6dQLjrHBdkWlyUvVPEU9YBOnpWuHGIXhkXRWSPi0kzw=="],
 

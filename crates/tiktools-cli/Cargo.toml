@@ -15,7 +15,7 @@ default = ["cloud-auth", "tls-aws-lc"]
 # TLS provider for this binary; see tiktools-desktop for the selection rule.
 tls-aws-lc = ["tiktools-tls/aws-lc-rs"]
 tls-ring = ["tiktools-tls/ring"]
-local-web = ["dep:axum", "dep:futures-util", "dep:hyper", "dep:hyper-util", "dep:rand", "dep:tokio-tungstenite"]
+local-web = ["dep:axum", "dep:futures-util", "dep:remakelive-host", "dep:rand", "dep:tokio-tungstenite"]
 # `cloud-auth` enables account, sync and relay support. Remote control itself
 # is an installable plugin (`tiktools.remote-control`), not compiled here.
 cloud-auth = [
@@ -27,6 +27,7 @@ cloud-auth = [
 e2e-cloud-origin = ["tiktools-core/e2e-cloud-origin"]
 
 [dependencies]
+remakelive-host = { workspace = true, optional = true, features = ["http", "websocket"] }
 tiktools-client = { path = "../tiktools-client" }
 tiktools-tls = { path = "../tiktools-tls", default-features = false }
 tiktools-control-api = { path = "../tiktools-control-api", features = ["provider-runtime", "http"] }
@@ -38,8 +39,6 @@ tokio = { workspace = true, features = ["signal"] }
 
 axum = { version = "0.8.9", optional = true }
 futures-util = { version = "0.3", optional = true }
-hyper = { version = "1", optional = true }
-hyper-util = { version = "0.1", features = ["tokio"], optional = true }
 tokio-tungstenite = { version = "0.30", optional = true }
 rand = { version = "0.10.4", optional = true }
 rpassword = { version = "7.5.5", optional = true }

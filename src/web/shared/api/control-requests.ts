@@ -22,14 +22,13 @@ const textEncoder = new TextEncoder();
 
 /** Pending calls, deadlines and cancellation share one bounded queue per client. */
 export function createControlRequests(context: {
-  transport?: ControlTransport;
+  getTransport: () => ControlTransport;
   timeoutMs?: number;
   generation: () => number | null;
   detached: () => boolean;
   reportTransportError: (message: string) => void;
   handledResponse: () => void;
 }) {
-  const transport = context.transport;
   let nextId = 0;
   const requestPrefix = globalThis.crypto?.randomUUID?.() ??
     `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -52,10 +51,6 @@ export function createControlRequests(context: {
         const error = new ControlCallError('overloaded', 'control client pending request limit reached');
         context.reportTransportError(error.message);
         reject(error);
-        return;
-      }
-      if (!transport && !window.ipc) {
-        reject(new ControlCallError('transport', 'native host is unavailable'));
         return;
       }
       const id = `rpc-${requestPrefix}-${++nextId}`;
@@ -113,9 +108,7 @@ export function createControlRequests(context: {
       signal?.addEventListener('abort', onAbort, { once: true });
       if (signal?.aborted) { onAbort(); return; }
       try {
-        if (transport) transport.send(payload);
-        else if (window.ipc) window.ipc.postMessage(payload);
-        else throw new Error('No control transport available for the request.');
+        context.getTransport().send(payload);
       } catch (error) {
         pending.delete(id);
         clearTimeout(timer);
