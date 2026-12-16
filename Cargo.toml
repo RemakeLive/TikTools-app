@@ -61,9 +61,9 @@ remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev =
 tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
 tiktools-provider-api = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
 tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
-tiktools-plugin-loader = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "5bd7a363a254fb4a116afd91e5cd7c1c666ccc40", default-features = false }
-tiktools-plugin-registry = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "5bd7a363a254fb4a116afd91e5cd7c1c666ccc40" }
-tiktools-plugin-package = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "5bd7a363a254fb4a116afd91e5cd7c1c666ccc40" }
+tiktools-plugin-loader = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99", default-features = false }
+tiktools-plugin-registry = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99" }
+tiktools-plugin-package = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99" }
 tiktools-toolchain-contract = { git = "https://github.com/RemakeLive/tiktools-toolchain", rev = "11f82ec31f54f45f7ac3c529fedf41060e6540f9" }
 tiktools-plugin-api = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-plugin-sdk = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
@@ -99,4 +99,4 @@ flate2 = "1.1.11"
 base64 = "0.23.1"
 getrandom = "0.4.3"
 rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
-tiktools-js-client = { git = "https://github.com/RemakeLive/tiktools-js-runtime", rev = "349e9f502a7db21ff9599fc901987d168ad846f2", features = ["embedded"] }
+tiktools-js-client = { git = "https://github.com/RemakeLive/tiktools-js-runtime", rev = "7b9c2f68de3917ef2988446b9e680564fee4d0c6", features = ["embedded"] }
