@@ -126,7 +126,7 @@ async function checkContents(staging: string, resources: string, binary: string,
       if (!info.isFile() || await digest(join(stagedProviders, entry)) !== await digest(packaged)) {
         throw new Error(`installer content mismatch: providers/${entry}`);
       }
-      if (process.platform !== 'win32' && basename(entry) !== 'provider.json' && (info.mode & 0o111) === 0) {
+      if (process.platform !== 'win32' && !['provider.json', 'provider.sig'].includes(basename(entry)) && (info.mode & 0o111) === 0) {
         throw new Error(`installer provider lost executable permissions: providers/${entry}`);
       }
     }

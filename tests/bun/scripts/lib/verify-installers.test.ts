@@ -61,9 +61,18 @@ test.skipIf(process.platform !== 'linux')('DEB verifies the bundled provider and
     await copyFile(join(staging, sidecar), join(resources, sidecar));
     await writeFile(join(staging, provider, 'provider.json'), '{}');
     await copyFile(join(staging, provider, 'provider.json'), join(resources, provider, 'provider.json'));
+    const signature = join(provider, 'provider.sig');
+    await writeFile(join(staging, signature), Buffer.alloc(64), { mode: 0o644 });
+    await copyFile(join(staging, signature), join(resources, signature));
     const installer = join(root, 'fixture.deb');
     pack();
     await expect(verifyInstaller(staging, installer, 'deb', '4.2.0')).resolves.toBeUndefined();
+
+    await writeFile(join(resources, signature), 'changed signature');
+    pack();
+    await expect(verifyInstaller(staging, installer, 'deb', '4.2.0'))
+      .rejects.toThrow('installer content mismatch: providers/org.remakelive.tiktok/provider.sig');
+    await copyFile(join(staging, signature), join(resources, signature));
 
     // A changed provider cannot match the digest in its packaged manifest.
     await writeFile(join(resources, sidecar), 'changed provider');

@@ -65,6 +65,14 @@ impl Pin {
     }
 
     pub async fn download(&self, selected: &str) -> Result<Package, ApiError> {
+        // Budget the entire transfer below the 150s client deadline. Registry
+        // commits run separately and must not be cancelled midway.
+        tokio::time::timeout(Duration::from_secs(120), self.fetch(selected))
+            .await
+            .map_err(|_| download_error())?
+    }
+
+    async fn fetch(&self, selected: &str) -> Result<Package, ApiError> {
         let target = current_target();
         let release = self
             .artifacts
