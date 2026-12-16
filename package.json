@@ -22,7 +22,7 @@
   "devDependencies": {
     "@fontsource/noto-sans": "5.3.1",
     "@fontsource/noto-sans-mono": "5.3.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@tiktools/plugin-sdk": "file:vendor/tiktools-plugin-sdk/tiktools-plugin-sdk-4.0.6.tgz",
     "@tiktools/plugin-ui": "file:vendor/tiktools-plugin-sdk/tiktools-plugin-ui-4.4.7.tgz",
     "@types/bun": "1.4.5",
@@ -30,15 +30,15 @@
     "@types/qrcode": "1.5.6",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/test-utils": "^2.6.0",
-    "chokidar": "6.0.0",
+    "chokidar": "6.0.1",
     "happy-dom": "^21.0.4",
-    "oxlint": "1.97.0",
-    "oxlint-plugin-vize": "0.866.0",
+    "oxlint": "1.96.0",
+    "oxlint-plugin-vize": "0.898.0",
     "typescript": "^6.0.3",
     "typescript-vize": "npm:typescript@7.1.0-dev.20261130.1",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "vize": "0.866.0",
+    "vize": "0.898.0",
     "vue-tsc": "3.4.1"
   },
   "dependencies": {
@@ -49,8 +49,8 @@
     "pinia": "^4.1.0",
     "qrcode": "1.5.4",
     "vue": "^3.5.47",
-    "vue-i18n": "^11.4.27",
-    "vue-router": "^5.6.1"
+    "vue-i18n": "^11.5.0",
+    "vue-router": "^5.7.1"
   },
   "patchedDependencies": {
     "@vue/test-utils@2.6.0": "patches/@vue%2Ftest-utils@2.6.0.patch"

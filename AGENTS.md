@@ -139,9 +139,9 @@ only with evidence of maintenance, deprecation state, and measured time.
   oxlint cannot express (no `<details>`/`<summary>` in templates — use
   BaseDisclosure; no hardcoded locale ternaries in tests — use testMessage).
   Retire it if upstream gains equivalent rule support.
-- `src` is linted in its own invocation because the vize bridge fails on
-  HTML-bearing trees combined with other targets — reported upstream as
-  https://github.com/ubugeeei-prod/vize/issues/13652. Revisit once fixed.
+- Keep the explicit default output format so Actions and agents lint HTML.
+  Check the Vize HTML file count after updating the bridge (#288). Upstream
+  resolved multi-target and override handling in vize#13652 and vize#14747.
 - Same collaboration policy as the typecheck: every oxlint/vize divergence or
   false positive gets an upstream issue, then an evaluation of whether it
   warrants a PR. Never silence one locally without linking the issue.
