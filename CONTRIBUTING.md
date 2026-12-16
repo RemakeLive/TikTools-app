@@ -39,6 +39,10 @@ bun ci
 Use `bun install` only for an intentional dependency change. Preserve both
 lockfiles for unrelated work. The docs workspace pins the VizePress release archive in
 `docs/package.json`. Its CLI requires Node.js 22.18 or later.
+Keep the three dev-server prebundle dependencies aligned with VizePress until
+[workspace resolution](https://github.com/RemakeLive/vizepress/issues/11) is
+fixed and [the local smoke check](https://github.com/RemakeLive/TikTools-app/issues/305)
+passes without them.
 
 Choose the appropriate edit loop:
 
