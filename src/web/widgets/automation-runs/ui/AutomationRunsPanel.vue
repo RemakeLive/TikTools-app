@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { BehaviorRun } from '@source/automation/behavior/types.ts';
+import type { BehaviorRun } from '@automation/behavior/types.ts';
 import { formatClockTime } from '@/entities/analytics/lib/analytics-range.ts';
 import { useMediaQuery } from '@/shared/lib/media-query.ts';
 import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';

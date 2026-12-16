@@ -1,8 +1,8 @@
-import { contributionFieldsForTrigger } from '@source/automation/autocomplete-registry.ts';
-import { allRegistryFields, fieldsForEventType } from '@source/automation/event-registry.ts';
+import { contributionFieldsForTrigger } from '@automation/autocomplete-registry.ts';
+import { allRegistryFields, fieldsForEventType } from '@automation/event-registry.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
-import type { Localized } from '@source/shared/localized.ts';
+import type { Localized } from '@shared/localized.ts';
 
 export interface TemplateVariable {
   value: string;

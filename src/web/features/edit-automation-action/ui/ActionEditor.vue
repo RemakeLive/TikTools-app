@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { deriveActionPermissions } from '@source/automation/behavior/schema.ts';
-import type { ActionTypeDefinition, BehaviorRun, LiveAction } from '@source/automation/behavior/types.ts';
-import type { JsonObject } from '@source/automation/types.ts';
-import type { ActionOptionItem, OpenMediaPicker } from '@source/shared/messages.ts';
+import { deriveActionPermissions } from '@automation/behavior/schema.ts';
+import type { ActionTypeDefinition, BehaviorRun, LiveAction } from '@automation/behavior/types.ts';
+import type { JsonObject } from '@automation/types.ts';
+import type { ActionOptionItem, OpenMediaPicker } from '@shared/messages.ts';
 import { actionForm, variableScope } from '@/entities/automation/lib/action-form.ts';
 import { actionTypeOf, cloneRecord } from '@/entities/automation/lib/automation-records.ts';
 import { templateVariables } from '@/entities/automation/lib/template-variables.ts';

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MAX_GUIDE_WAIT_MS } from '../../../../../../src/web/features/guided-help/model/coordinator.ts';
-import { tourRegistry } from '../../../../../../src/web/features/guided-help/model/registry.ts';
-import { tourCatalogs } from '../../../../../../src/web/features/guided-help/catalogs';
+import { MAX_GUIDE_WAIT_MS } from '@/features/guided-help/model/coordinator.ts';
+import { tourRegistry } from '@/features/guided-help/model/registry.ts';
+import { tourCatalogs } from '@/features/guided-help/catalogs';
 import { mountGuideTargets } from '../support/dom.ts';
 import { defined } from '../../../../../shared/index.ts';
 import { setup, useCoordinatorHooks, type StepCopy } from '../support/coordinator-harness.ts';

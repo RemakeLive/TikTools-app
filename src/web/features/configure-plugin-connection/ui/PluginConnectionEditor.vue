@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
-import type { PluginSettingValues } from '@source/shared/messages.ts';
-import type { TokenSetupOptions } from '@source/shared/token-import.ts';
+import type { PluginSettingValues } from '@shared/messages.ts';
+import type { TokenSetupOptions } from '@shared/token-import.ts';
 import { useConnectionAutosave } from '../model/use-connection-autosave.ts';
 import { optionSources } from '@/entities/plugin/lib/plugin-options.ts';
 import type { PluginConnectionEditorProps } from '../model/connection-editor-types.ts';

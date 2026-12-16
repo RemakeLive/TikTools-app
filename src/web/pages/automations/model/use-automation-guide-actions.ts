@@ -1,5 +1,5 @@
 import type { Ref } from 'vue';
-import type { LiveAction } from '@source/automation/behavior/types.ts';
+import type { LiveAction } from '@automation/behavior/types.ts';
 import { guideAction, guideScope } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
 import type { useAutomationControls } from '@/features/manage-automations/model/use-automation-controls.ts';

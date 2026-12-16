@@ -1,7 +1,7 @@
 /** Broker backend and the host side of one plugin webview frame. */
 
 import type { ControlClient } from '@/shared/api/control-client.ts';
-import type { JsonObject } from '@source/shared/json.ts';
+import type { JsonObject } from '@shared/json.ts';
 import { optionContext } from '../../lib/plugin-options.ts';
 import {
   BROKER_API_VERSION,

@@ -1,6 +1,6 @@
-import type { PluginConnectionState } from '@source/automation/plugins/declarative.ts';
-import type { ActionOptionItem, OpenMediaPicker } from '@source/shared/messages.ts';
-import type { PluginCredentialState } from '@source/shared/token-import.ts';
+import type { PluginConnectionState } from '@automation/plugins/declarative.ts';
+import type { ActionOptionItem, OpenMediaPicker } from '@shared/messages.ts';
+import type { PluginCredentialState } from '@shared/token-import.ts';
 import type { PluginSettingsState } from '@/types.ts';
 
 export interface PluginConnectionEditorProps {

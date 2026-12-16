@@ -1,4 +1,4 @@
-import type { PointsConfig } from '@source/shared/messages.ts';
+import type { PointsConfig } from '@shared/messages.ts';
 
 export const defaultPointsConfig: PointsConfig = {
   currencyName: 'Points',

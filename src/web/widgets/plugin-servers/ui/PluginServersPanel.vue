@@ -2,7 +2,7 @@
 import { computed, type ComputedRef, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import type { PluginConnectionState } from '@source/automation/plugins/declarative.ts';
+import type { PluginConnectionState } from '@automation/plugins/declarative.ts';
 import { connectionStatusText } from '@/entities/plugin/lib/connection-status.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import CloudConnections from '@/features/cloud-integrations/ui/CloudConnections.vue';

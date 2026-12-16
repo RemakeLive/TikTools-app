@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { HostMessage } from '@source/shared/messages.ts';
+import type { HostMessage } from '@shared/messages.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
 

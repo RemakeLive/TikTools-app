@@ -40,7 +40,13 @@ export default defineConfig({
   root,
   plugins: [vue(), localBrowserDevelopment()],
   resolve: {
-    alias: { '@': root, '@source': resolve(root, '..') },
+    alias: {
+      '@': root,
+      '@automation': resolve(root, '../automation'),
+      '@shared': resolve(root, '../shared'),
+      '@plugin-ui': resolve(root, '../plugin-ui'),
+      '@widgets': resolve(root, '../widgets'),
+    },
   },
   define: {
     __VUE_I18N_FULL_INSTALL__: true,

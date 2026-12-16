@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, markRaw, ref, shallowRef, useId, watch } from 'vue';
-import type { BehaviorRun, LiveAction, LiveEvent, PluginEventType } from '@source/automation/behavior/types.ts';
-import type { HotkeyStatusData } from '@source/shared/messages.ts';
+import type { BehaviorRun, LiveAction, LiveEvent, PluginEventType } from '@automation/behavior/types.ts';
+import type { HotkeyStatusData } from '@shared/messages.ts';
 import { cloneRecord, normalizeEventDraft } from '@/entities/automation/lib/automation-records.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import TestRunList from '@/entities/automation/ui/TestRunList.vue';
-import { blankEventForType } from '@source/automation/event-registry.ts';
+import { blankEventForType } from '@automation/event-registry.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import RecordEditorActions from '@/features/edit-automation-record/ui/RecordEditorActions.vue';

@@ -1,6 +1,6 @@
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
-import type { JsonObject } from '@source/automation/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import { usePluginsStore } from '@/entities/plugin/model/plugins-store.ts';
 import { useRuleProfilesStore } from '@/entities/rule-template/model/rule-profiles-store.ts';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ActionTypeDefinition, PluginStatus } from '@source/automation/behavior/types.ts';
+import type { ActionTypeDefinition, PluginStatus } from '@automation/behavior/types.ts';
 import { matchesQuery } from '@/entities/automation/lib/automation-records.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';

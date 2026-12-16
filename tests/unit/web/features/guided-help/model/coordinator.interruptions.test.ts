@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import type { GuidePause } from '../../../../../../src/web/features/guided-help/model/types.ts';
-import { tourCatalogs } from '../../../../../../src/web/features/guided-help/catalogs';
+import type { GuidePause } from '@/features/guided-help/model/types.ts';
+import { tourCatalogs } from '@/features/guided-help/catalogs';
 import { mountGuideTargets } from '../support/dom.ts';
 import { defined } from '../../../../../shared/index.ts';
 import { driverFixture, own, setup, useCoordinatorHooks } from '../support/coordinator-harness.ts';
-import { createTourCoordinator } from '../../../../../../src/web/features/guided-help/model/coordinator.ts';
+import { createTourCoordinator } from '@/features/guided-help/model/coordinator.ts';
 
 useCoordinatorHooks();
 

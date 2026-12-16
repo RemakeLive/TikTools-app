@@ -1,6 +1,6 @@
 /** Wire contract shared by the host frontend and plugin webview frames. */
 
-import type { JsonObject } from '@source/shared/json.ts';
+import type { JsonObject } from '@shared/json.ts';
 
 export const BROKER_API_VERSION = 1;
 

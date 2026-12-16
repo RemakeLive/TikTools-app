@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import type { ViewerRecord } from '@source/shared/messages.ts';
+import type { ViewerRecord } from '@shared/messages.ts';
 import type { AutomationControls } from '@/features/manage-automations/model/use-automation-controls.ts';
 import { availableActionTypeIds } from '@/entities/automation/lib/automation-records.ts';
 import { resolvedPacks } from '@/entities/rule-template/lib/rule-profiles.ts';

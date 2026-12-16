@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { AnalyticsTotals } from '@source/shared/messages.ts';
+import type { AnalyticsTotals } from '@shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
 
 const props = defineProps<{

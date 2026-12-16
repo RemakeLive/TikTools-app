@@ -10,7 +10,7 @@ import {
 import { advanceSnapshot, readSnapshot, snapshotRevision, writeSnapshot, type SectionSnapshot } from '@/entities/cloud-sync/lib/snapshot-store.ts';
 import { jsonEqual } from '@/shared/ui/json/json-diff.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
-import type { LiveAction, LiveEvent } from '@source/automation/behavior/types.ts';
+import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import type { AutomationHost, AutomationRecordVersion, AutomationRevision, AutomationWriteBase } from '@/entities/automation/model/record-versions.ts';
 import type { ProfilePack } from '@/entities/rule-template/lib/rule-profiles.ts';
 import type {

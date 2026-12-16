@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseBackButton from '@/shared/ui/button/BaseBackButton.vue';
 import { computed } from 'vue';
-import type { BehaviorSnapshot, LiveEvent, LiveAction } from '@source/automation/behavior/types.ts';
+import type { BehaviorSnapshot, LiveEvent, LiveAction } from '@automation/behavior/types.ts';
 import type { AutomationEdit } from '@/features/edit-automation-record/model/automation-editor.ts';
 import type { AutomationControls } from '@/features/manage-automations/model/use-automation-controls.ts';
 import { eventCaptures } from '@/entities/automation/lib/conditions.ts';

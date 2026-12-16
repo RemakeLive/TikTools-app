@@ -1,6 +1,6 @@
 import type { Router } from 'vue-router';
 import type { Locale } from '@/shared/i18n/supported-locales.ts';
-import type { ActionTypeDefinition, LiveAction } from '@source/automation/behavior/types.ts';
+import type { ActionTypeDefinition, LiveAction } from '@automation/behavior/types.ts';
 
 export type { TourId } from '../tours/index.ts';
 export type TourLocale = Locale;

@@ -1,9 +1,9 @@
-import type { AutomationEvent } from '@source/automation/types.ts';
-import { emulateEventForType } from '@source/automation/event-emulation.ts';
+import type { AutomationEvent } from '@automation/types.ts';
+import { emulateEventForType } from '@automation/event-emulation.ts';
 import type {
   ProcessorStatusEntry,
   ProcessorStatusMetrics,
-} from '@source/shared/messages.ts';
+} from '@shared/messages.ts';
 
 export type ProcessorStatusTone = 'ok' | 'error' | 'off';
 

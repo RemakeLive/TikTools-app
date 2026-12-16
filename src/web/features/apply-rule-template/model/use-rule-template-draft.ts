@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { LiveAction, LiveEvent } from '@source/automation/behavior/types.ts';
-import type { JsonObject } from '@source/automation/types.ts';
+import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import { isHttpUrl } from '@/entities/plugin/lib/connection-settings.ts';
 import { applyRuleTemplate, ruleParamDefaults, type RuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';

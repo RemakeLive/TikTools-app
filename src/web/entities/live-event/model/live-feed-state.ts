@@ -2,10 +2,10 @@ import { createFeedViewport } from './feed-viewport.ts';
 import { createFeedRecovery } from './feed-recovery.ts';
 import { eventCategory, MAX_PER_CATEGORY, retainPerCategory } from '../lib/event-filter.ts';
 import type { FeedHistoryAdapter } from '../lib/feed-history.ts';
-import { liveMessageIdentity, LIVE_IDENTITY_CAPACITY, LIVE_IDENTITY_TTL_MS } from '@source/shared/live-identity.ts';
+import { liveMessageIdentity, LIVE_IDENTITY_CAPACITY, LIVE_IDENTITY_TTL_MS } from '@shared/live-identity.ts';
 import { ref, shallowRef } from 'vue';
 
-import type { GiftCatalogEntry, LikeLeaderPayload, UiEvent } from '@source/shared/messages.ts';
+import type { GiftCatalogEntry, LikeLeaderPayload, UiEvent } from '@shared/messages.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import type { DisplayEvent, TopViewerPayload } from '@/types.ts';

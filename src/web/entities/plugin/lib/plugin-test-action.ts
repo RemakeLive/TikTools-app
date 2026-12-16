@@ -1,4 +1,4 @@
-import type { ActionTypeDefinition } from '@source/automation/behavior/types.ts';
+import type { ActionTypeDefinition } from '@automation/behavior/types.ts';
 
 /** Suffix of the self-check action convention: `<anything>.test_connection`. */
 export const TEST_CONNECTION_SUFFIX = '.test_connection';

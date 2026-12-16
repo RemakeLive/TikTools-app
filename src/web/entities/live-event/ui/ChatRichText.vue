@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue';
-import { resolveChatSegments } from '@source/shared/emotes/resolve.ts';
-import type { LiveEmote } from '@source/shared/emotes/types.ts';
+import { resolveChatSegments } from '@shared/emotes/resolve.ts';
+import type { LiveEmote } from '@shared/emotes/types.ts';
 import { hasEmoteImageFailed, markEmoteImageFailed } from '../lib/emote-failures.ts';
 
 const props = withDefaults(

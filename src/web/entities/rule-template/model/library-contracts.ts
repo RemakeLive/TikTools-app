@@ -1,4 +1,4 @@
-import type { BehaviorSnapshot } from '@source/automation/behavior/types.ts';
+import type { BehaviorSnapshot } from '@automation/behavior/types.ts';
 import { ControlCallError, type CommandReceipt, type ResourceVersion } from '@/shared/api/control-client.ts';
 import { exact, object } from '@/entities/automation/model/definition-contracts.ts';
 import { assertRecord, validRevision, type AutomationKind, type AutomationRecord } from '@/entities/automation/model/record-versions.ts';

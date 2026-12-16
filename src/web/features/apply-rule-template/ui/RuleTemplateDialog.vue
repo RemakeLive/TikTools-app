@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { BehaviorSnapshot, LiveAction, LiveEvent } from '@source/automation/behavior/types.ts';
-import type { JsonObject } from '@source/automation/types.ts';
-import type { ActionOptionItem } from '@source/shared/messages.ts';
+import type { BehaviorSnapshot, LiveAction, LiveEvent } from '@automation/behavior/types.ts';
+import type { JsonObject } from '@automation/types.ts';
+import type { ActionOptionItem } from '@shared/messages.ts';
 import { exportRuleTemplate, MAX_RULE_TEMPLATE_BYTES, type RuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import type { RuleTemplateTab } from '../model/template-tab.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';

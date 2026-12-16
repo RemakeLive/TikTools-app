@@ -1,4 +1,4 @@
-import type { ActionTypeDefinition, BehaviorRun, LiveAction, LiveEvent, PluginEventType } from '@source/automation/behavior/types.ts';
+import type { ActionTypeDefinition, BehaviorRun, LiveAction, LiveEvent, PluginEventType } from '@automation/behavior/types.ts';
 import type { LibraryExtraArea } from './library-tab.ts';
 
 export interface AutomationLibraryProps {

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ActionStatusNode } from '@source/plugin-ui/index.ts';
+import type { ActionStatusNode } from '@plugin-ui/index.ts';
 import type { PluginUiContext } from '@/entities/plugin/model/plugin-ui-context.ts';
 import type { PluginActionOutcome } from '@/entities/plugin/model/plugins-state.ts';
-import { toSettingValues } from '@source/shared/settings-values.ts';
+import { toSettingValues } from '@shared/settings-values.ts';
 
 const props = defineProps<{
   node: ActionStatusNode;

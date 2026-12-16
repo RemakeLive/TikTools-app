@@ -1,6 +1,6 @@
 import { computed, markRaw, type Component, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '@source/automation/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import { connectionSummaryRows, isLoopbackUrl, secretSettingKeys } from '@/entities/plugin/lib/connection-settings.ts';
 import { fieldOptionsFor } from '@/entities/plugin/lib/plugin-options.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';

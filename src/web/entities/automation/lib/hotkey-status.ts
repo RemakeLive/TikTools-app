@@ -2,9 +2,9 @@ import type {
   HotkeyBackendCapabilities,
   HotkeyBackendStatus,
   HotkeyStatusData,
-} from '@source/shared/messages.ts';
+} from '@shared/messages.ts';
 
-export type { HotkeyBackendCapabilities, HotkeyBackendStatus, HotkeyStatusData } from '@source/shared/messages.ts';
+export type { HotkeyBackendCapabilities, HotkeyBackendStatus, HotkeyStatusData } from '@shared/messages.ts';
 
 export interface HotkeyStatusSummary {
   headline: string;

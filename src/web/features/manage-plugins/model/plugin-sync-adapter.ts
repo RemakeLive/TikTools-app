@@ -2,7 +2,7 @@ import { defineSyncAdapter, type JsonValue, type SyncAdapter, type SyncChange, t
 import { loadWorkspaceEntries, workspaceJson, type WorkspaceEntry, type WorkspaceValue } from '@/entities/cloud-sync/api/workspace-changes.ts';
 import { jsonEqual } from '@/shared/ui/json/json-diff.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
-import type { PluginStatus } from '@source/automation/behavior/types.ts';
+import type { PluginStatus } from '@automation/behavior/types.ts';
 
 const SELECTIONS = 'plugin-selections';
 const SETTINGS = 'plugin-settings';

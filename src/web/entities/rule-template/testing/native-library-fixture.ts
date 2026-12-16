@@ -1,4 +1,4 @@
-import type { BehaviorSnapshot } from '@source/automation/behavior/types.ts';
+import type { BehaviorSnapshot } from '@automation/behavior/types.ts';
 import type { AutomationKind, AutomationRecord } from '@/entities/automation/model/record-versions.ts';
 import { ControlCallError, type ControlCallOptions, type ResourceVersion, type RpcParams } from '@/shared/api/control-client.ts';
 import type { LibraryCatalog, LibraryCommandStatus, LibraryHistoryEntry, LibraryHistoryPage, LibraryHistoryQuery, LibraryIntent, LibraryMutation, LibraryProfileReview, LibraryProfileReviewState, LibrarySnapshot, LibraryState } from '../model/library-contracts.ts';

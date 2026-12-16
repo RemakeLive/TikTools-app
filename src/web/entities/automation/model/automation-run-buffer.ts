@@ -1,5 +1,5 @@
 import { shallowRef } from 'vue';
-import type { BehaviorRun } from '@source/automation/behavior/types.ts';
+import type { BehaviorRun } from '@automation/behavior/types.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 
 export interface AutomationRunsResult {

@@ -1,9 +1,9 @@
-import { fieldsForTrigger, findField, operatorsFor, operatorsForPath, type FieldValueKind } from '@source/automation/behavior/fields.ts';
-import type { EventFilter, FilterOperator, LiveEvent } from '@source/automation/behavior/types.ts';
-import { fieldsForEventType } from '@source/automation/event-registry.ts';
+import { fieldsForTrigger, findField, operatorsFor, operatorsForPath, type FieldValueKind } from '@automation/behavior/fields.ts';
+import type { EventFilter, FilterOperator, LiveEvent } from '@automation/behavior/types.ts';
+import { fieldsForEventType } from '@automation/event-registry.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
-import type { Localized } from '@source/shared/localized.ts';
+import type { Localized } from '@shared/localized.ts';
 
 export type { FieldValueKind };
 

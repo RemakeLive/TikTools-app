@@ -3,8 +3,8 @@ import { enableAutoUnmount, flushPromises, type VueWrapper } from '@vue/test-uti
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import type { ActionTypeDefinition, BehaviorSnapshot, LiveAction, PluginStatus } from '@source/automation/behavior/types.ts';
-import type { ProcessorStatusEntry } from '@source/shared/messages.ts';
+import type { ActionTypeDefinition, BehaviorSnapshot, LiveAction, PluginStatus } from '@automation/behavior/types.ts';
+import type { ProcessorStatusEntry } from '@shared/messages.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { usePluginsStore } from '@/entities/plugin/model/plugins-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
