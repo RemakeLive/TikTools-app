@@ -1,5 +1,13 @@
 # Agent notes
 
+## Code reviews
+
+- For code reviews, use multiple independent Sol subagents with low or medium
+  reasoning. Split responsibilities by subsystem and ask for evidence and
+  regression cases. The lead agent verifies the findings and coordinates
+  fixes and tests. Keep heavy checks sequential across all reviewers.
+- CodeRabbit is optional. Do not depend on its availability or approval.
+
 ## Git
 
 - Never add `Co-Authored-By` (or any co-author trailer) to commits in this repository.
