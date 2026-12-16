@@ -1,9 +1,8 @@
+import { standaloneTool, toolchainManifest } from './lib/standalone-tools.ts';
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { existsSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
-import { FORGE_OUTPUT_ROOT } from './lib/forge-compiler.mjs';
 import {
   APP_RECIPE_MODULES,
   GUIDED_HELP_RECIPE_MODULES,
@@ -15,13 +14,11 @@ import { pluginUiSource } from './lib/plugin-web-sdk.ts';
 
 const root = resolve(import.meta.dir, '..');
 const checkMode = process.argv.includes('--check');
-const useForge = process.env.TIKTOOLS_CI_FORGE === '1';
-const targetDir = useForge ? join(FORGE_OUTPUT_ROOT, 'target') : process.env.CARGO_TARGET_DIR ?? 'target';
+const targetDir = process.env.CARGO_TARGET_DIR ?? 'target';
 const executable = process.platform === 'win32' ? 'tiktools-utilitycss.exe' : 'tiktools-utilitycss';
 const cargoBinary = join(resolve(root, targetDir), 'debug', executable);
-const cachedBinary = join(root, '.cache/utilitycss', executable);
-const cacheBinary = process.env.TIKTOOLS_UTILITYCSS_CACHE_BINARY === '1';
-const binary = cacheBinary && existsSync(cachedBinary) ? cachedBinary : cargoBinary;
+const standalone = await standaloneTool('tiktools-utilitycss');
+const binary = standalone ?? cargoBinary;
 
 const pluginTypescript = join(pluginUiSource, 'utility.generated.ts');
 const hostPluginStylesheet = join(root, 'src/web/app/styles/plugin.generated.css');
@@ -169,15 +166,11 @@ async function writeChecked(path: string, content: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  if (binary !== cachedBinary) {
+  if (!standalone) {
     run(process.execPath, [
-      'scripts/cargo-with-linker.mjs', ...(useForge ? ['--forge'] : []),
-      'build', '-p', 'tiktools-utilitycss', '--locked',
+      'scripts/cargo-with-linker.mjs', 'build', '--manifest-path', toolchainManifest,
+      '--target-dir', resolve(root, targetDir), '-p', 'tiktools-utilitycss', '--locked',
     ]);
-    if (cacheBinary) {
-      await mkdir(dirname(cachedBinary), { recursive: true });
-      await copyFile(cargoBinary, cachedBinary);
-    }
   }
   // Module roots overlap across bundles (plugin surfaces live under the app
   // scan roots), so registration is checked against every bundle's manifest.

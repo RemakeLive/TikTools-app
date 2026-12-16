@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
-translationRevision: "58fdc03772c17a49778f4fefde9dc66f149a5fba6b7b39661e97c740c91369fb"
+sourceRevision: "76c5c4c5ca352e41821046209bc53c2c4dc5b89c8a7f572470d1fe5e24f0714b"
+translationRevision: "4a36263917fa2b7ea8c3b2b29811da7a70bc8fe19fe15bc962bb4b1303951fd5"
 order: 260
 ---
 
@@ -35,7 +35,7 @@ La ABI nativa v1 intercambia bytes serializados mediante una tabla C pequeña; n
 El nombre `napi-vm` permanece estable, pero las afirmaciones de un intérprete Rust separado son históricas. Los invitados reciben globales compatibles documentados, no Node completo. `napi_get_uv_event_loop` no está admitido. Los addons `.node` usan una ruta confiable explícita, permitida y verificada con SHA-256 dentro del proceso; el nombre del runtime JavaScript no los vuelve seguros.
 
 ```sh
-bun scripts/task.ts rust test -p tiktools-plugin-loader --lib --locked
+cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-loader --lib --locked
 bun scripts/task.ts test bun packages
 ```
 
@@ -47,7 +47,7 @@ El analizador rechaza protocolo/ABI incompatibles antes de cargar. Android permi
 
 ## Recuperación {#recovery}
 
-Reinicia un host privado tras reemplazar una biblioteca nativa. Si el inicio agota su plazo y queda incierto, el gestor conserva la identidad y bloquea sustituciones; no eludas ese estado declarando cierre correcto. Los buffers de eventos son acotados y pueden informar retraso; emitir durante inicio no constituye una cola duradera. La [implementación del cargador](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) define motor y ciclo de vida actuales.
+Reinicia un host privado tras reemplazar una biblioteca nativa. Si el inicio agota su plazo y queda incierto, el gestor conserva la identidad y bloquea sustituciones; no eludas ese estado declarando cierre correcto. Los buffers de eventos son acotados y pueden informar retraso; emitir durante inicio no constituye una cola duradera. La [implementación del cargador](https://github.com/RemakeLive/tiktools-plugin-runtime/tree/7347b0e4da01941cee7edad8bff621767e1932eb/crates/tiktools-plugin-loader/src) define motor y ciclo de vida actuales.
 
 ## Detalles de operación {#operational-details}
 

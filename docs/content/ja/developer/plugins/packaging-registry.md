@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e23119cc27b64172b5992a2b8a9ddc0adbf4b1e4365927bb3e7d8e2080a7de33"
-translationRevision: "b0c7ef72ba0fd3bb25bb01588cffa46dad8f55c11b662a714184e2417aa799b6"
+sourceRevision: "5b0e511f4fa03dad427affc989231e8c9c028a849cf9f48942f09a8fcddead93"
+translationRevision: "67f056a1657856cc56485eba0f18de1bcec5c3da338f00865a347bb27452a72b"
 order: 280
 ---
 
@@ -47,7 +47,7 @@ tiktools-plugin verify dist-plugin/acme.hello-0.1.0.plugin --trust /private/path
 
 インストーラーは確認済みパッケージの適用前にバイト列を検証し、ロールバック・復旧状態を保持できます。開発用の配置は管理対象外です。信頼エラーでは未署名許可フラグを通常方針にせず、委任や発行者情報を修復します。起動が不確実なら置換を止め、保持した結果を照合します。
 
-オフラインの検証には `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` とレジストリテストを使います。技術形式の正本は[パッケージ検証器](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) と[レジストリモデル](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) です。公開基盤は運用者による別の受け入れ確認が必要です。
+オフラインの検証には `cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-package --locked` とレジストリテストを使います。技術形式の正本は[パッケージ検証器](https://github.com/RemakeLive/tiktools-plugin-runtime/tree/7347b0e4da01941cee7edad8bff621767e1932eb/crates/tiktools-plugin-package/src) と[レジストリモデル](https://github.com/RemakeLive/tiktools-plugin-runtime/blob/7347b0e4da01941cee7edad8bff621767e1932eb/crates/tiktools-plugin-registry/src/model.rs) です。公開基盤は運用者による別の受け入れ確認が必要です。
 
 ## 運用の詳細 {#operational-details}
 

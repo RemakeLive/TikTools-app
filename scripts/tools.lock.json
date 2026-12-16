@@ -1,0 +1,16 @@
+{
+  "repository": "RemakeLive/tiktools-toolchain",
+  "tag": "tools-v0.1.2",
+  "sha256": {
+    "tiktools-plugin-linux-x64": "41db4c1ab5919c41a638b6941a74cf48f07b06d2e0745cdd924040f3b98f7ff7",
+    "tiktools-plugin-pack-linux-x64": "10ff31f8e3f5ab6b95559fe3fdcaa67cad104349e6a87e98eb1ec0031145ccb1",
+    "tiktools-plugin-pack-win32-x64.exe": "61cb21dbd79939d50005e8da5887582599a9d55f307a88400826a15635fc8bd6",
+    "tiktools-plugin-stage-native-linux-x64": "12df82c8d63a9c75b994fb93b4c0e2b24b85dc6da6ba7153c00e90d2229f64a3",
+    "tiktools-plugin-stage-native-win32-x64.exe": "4a6fb78b52f5713efdbf5944a451882b18802dc46758666d54f2417407f37dab",
+    "tiktools-plugin-win32-x64.exe": "e8acbadf10445c74d9efdb9581321b745938411f3bfac294988a73c39e1b90d7",
+    "tiktools-toolchain-linux-x64": "d40f21aac2d96486e6330c96d881bd4da4b7f06cad4c223036e915ee228ba667",
+    "tiktools-toolchain-win32-x64.exe": "e2de6932ba0d6465971528fc826ed47d62dab87413825ff2356c08b46f0b92b6",
+    "tiktools-utilitycss-linux-x64": "3e43d126be27fcafbfc88e36776df37c8c745479f743589166ee8e252212d636",
+    "tiktools-utilitycss-win32-x64.exe": "6d542f2074f8c970a486a59eefc1314a97ec83ce6381e58d4d4f8c0803a32bc6"
+  }
+}

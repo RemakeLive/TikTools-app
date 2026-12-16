@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "44a3765d56555ba346b71628c172b85a5e65685cc485e65f3f0c4424274119a3"
+sourceRevision: "02af04820128309942f9b074d162f4ddd402ad04d97e2968700109446f9e9af6"
+translationRevision: "f99fe27c1cf3b967f28ab3b05b400a087b2a1f70f9e8f24681d1ad3a65f99aec"
 order: 10
 ---
 
@@ -50,7 +50,7 @@ bun scripts/task.ts serve     # 仅启动 Vite；原生操作需要真实宿主/
 bun scripts/task.ts packaged  # 使用打包后的前端路径，而非开发 URL
 ```
 
-`start` 启动 Vite，等待分配的 URL，再让桌面通过 `TIKTOOLS_DEV_URL` 连接。它可从 `TIKTOOLS_PLUGINS_REPO` 或相邻目录中找到的独立 `plugins-example-tiktools` 检出准备插件，不会编译应用仓库内的插件实现。设置 `TIKTOOLS_SKIP_DEV_PLUGINS=1` 可跳过准备。不会自动替换宿主；已有桌面所有者会导致启动错误。
+`start` 启动 Vite，等待分配的 URL，再让桌面通过 `TIKTOOLS_DEV_URL` 连接。它可从 `TIKTOOLS_PLUGINS_REPO`中找到的独立 `plugins-example-tiktools` 检出准备插件，不会编译应用仓库内的插件实现。设置 `TIKTOOLS_SKIP_DEV_PLUGINS=1` 可跳过准备。不会自动替换宿主；已有桌面所有者会导致启动错误。
 
 启动前，请先安装外部插件仓库自己的依赖。在 TikTools 仓库中执行以下命令，使用锁文件安装工具链、在不启动宿主的情况下准备插件，并在 `dist/plugins/` 中生成可分发归档。准备过程会重新构建插件界面，并替换 `.dev-plugins` 中的生成内容。`TIKTOOLS_PLUGINS_REPO=off` 会清空该暂存目录，不加载外部开发插件；用户已安装的插件另行管理。
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e23119cc27b64172b5992a2b8a9ddc0adbf4b1e4365927bb3e7d8e2080a7de33"
-translationRevision: "8e504fd6bc0038d5387a1d511f54b4ac1de47aafe0dd9804a2b920e67aa00b0a"
+sourceRevision: "5b0e511f4fa03dad427affc989231e8c9c028a849cf9f48942f09a8fcddead93"
+translationRevision: "3a8f9f3900e91b6076727a7df87ed642303841ccaa60d65f747451bbe87a0cd4"
 order: 280
 ---
 
@@ -47,7 +47,7 @@ tiktools-plugin verify dist-plugin/acme.hello-0.1.0.plugin --trust /private/path
 
 安装器可在应用已审查包之前验证字节，并保留回滚/恢复状态。开发暂存不属于安装器管理。信任失败时，修复委托或发布者元数据，不要将未签名覆盖标志作为常规分发策略。运行时启动不确定时，停止替换并协调确认保留的结果。
 
-使用 `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` 和注册表测试验证离线夹具。[包验证器](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-package/src)及[注册表模型](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs)负责技术格式；发布基础设施需要单独运维验收。
+使用 `cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-package --locked` 和注册表测试验证离线夹具。[包验证器](https://github.com/RemakeLive/tiktools-plugin-runtime/tree/7347b0e4da01941cee7edad8bff621767e1932eb/crates/tiktools-plugin-package/src)及[注册表模型](https://github.com/RemakeLive/tiktools-plugin-runtime/blob/7347b0e4da01941cee7edad8bff621767e1932eb/crates/tiktools-plugin-registry/src/model.rs)负责技术格式；发布基础设施需要单独运维验收。
 
 ## 运行细节 {#operational-details}
 

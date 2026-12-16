@@ -29,10 +29,7 @@ fn gateway_manifest() -> String {
 /// temp-rooted capability broker. The caller writes settings files
 /// under `<root>/tiktools.event-gateway/settings.json`.
 fn core_with_gateway() -> (AppCore, std::path::PathBuf) {
-    let root = temp_root("core");
-    let package = root.join("packages").join("gateway");
-    std::fs::create_dir_all(&package).expect("test plugin dir");
-    std::fs::write(package.join("plugin.json"), gateway_manifest()).expect("manifest");
+    let root = gateway_root();
     let manager = PluginManager::new(vec![PluginRoot {
         path: root.join("packages"),
         source: PluginSource::Development,
@@ -43,6 +40,14 @@ fn core_with_gateway() -> (AppCore, std::path::PathBuf) {
     core.plugins = Arc::new(manager);
     core.capabilities = Arc::new(crate::services::CapabilityBroker::new(root.join("data")));
     (core, root)
+}
+
+fn gateway_root() -> std::path::PathBuf {
+    let root = temp_root("core");
+    let package = root.join("packages").join("gateway");
+    std::fs::create_dir_all(&package).expect("test plugin dir");
+    std::fs::write(package.join("plugin.json"), gateway_manifest()).expect("manifest");
+    root
 }
 
 fn write_settings(root: &std::path::Path, values: &Value) {
@@ -175,13 +180,75 @@ fn widget_credential_rejects_placeholders_and_blanks() {
     std::fs::remove_dir_all(&root).ok();
 }
 
+fn document_core() -> (AppCore, std::path::PathBuf) {
+    use crate::control::test_support::paths_with_dirs;
+    use tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID;
+
+    static COMPILER: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    let binary = COMPILER.get_or_init(|| {
+        if let Some(path) = std::env::var_os("TIKTOOLS_TOOLCHAIN_BIN") {
+            return std::path::PathBuf::from(path)
+                .canonicalize()
+                .expect("TIKTOOLS_TOOLCHAIN_BIN");
+        }
+        let output = std::process::Command::new("bun")
+            .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+            .args(["scripts/install-tools.ts", "--toolchain-path"])
+            .output()
+            .expect("resolve pinned widget compiler with Bun");
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap().trim().into()
+    });
+    let root = gateway_root();
+    let paths = paths_with_dirs(&root, "plugins", "packages");
+    let mut core = AppCore::with_paths(
+        Arc::new(NullEmitter),
+        Arc::new(crate::NoopMediaHost),
+        paths.clone(),
+    );
+    let integrated = crate::initialization::stage_toolchain_binary(&paths, binary.clone())
+        .expect("stage compiler");
+    let manager = PluginManager::new(vec![
+        PluginRoot {
+            path: paths.builtin_plugins,
+            source: PluginSource::Development,
+        },
+        PluginRoot {
+            path: integrated,
+            source: PluginSource::Builtin,
+        },
+    ]);
+    manager.scan().expect("scan plugins");
+    assert!(manager.get(TOOLCHAIN_PLUGIN_ID).is_some());
+    core.plugins = Arc::new(manager);
+    (core, root)
+}
+
+fn close_documents(core: AppCore, root: std::path::PathBuf) {
+    core.plugins
+        .stop(tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID)
+        .unwrap();
+    drop(core);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
 #[test]
 fn documents_seed_defaults_and_round_trip_locally() {
-    let (core, root) = core_with_gateway();
+    let (core, root) = document_core();
     std::fs::create_dir_all(root.join("packages/gateway/dist/widgets/cloud-overlay"))
         .expect("served dir");
     let summaries = core.widgets_documents_list().unwrap();
     assert_eq!(summaries.len(), 8);
+    for summary in &summaries {
+        assert!(root
+            .join("packages/gateway/dist/widgets/cloud-overlay/documents")
+            .join(format!("{}.js", summary.id))
+            .is_file());
+    }
     assert!(summaries
         .iter()
         .any(|doc| doc.id == "default-gift" && doc.behavior_type == "gift-combo"));
@@ -233,12 +300,12 @@ fn documents_seed_defaults_and_round_trip_locally() {
 
     core.widgets_documents_delete(&saved.id).unwrap();
     assert!(core.widgets_documents_get(&saved.id).is_err());
-    std::fs::remove_dir_all(&root).ok();
+    close_documents(core, root);
 }
 
 #[test]
 fn missing_artifacts_are_rewritten_on_list() {
-    let (core, root) = core_with_gateway();
+    let (core, root) = document_core();
     let served = root.join("packages/gateway/dist/widgets/cloud-overlay");
     std::fs::create_dir_all(&served).expect("served dir");
     let saved = core
@@ -255,12 +322,12 @@ fn missing_artifacts_are_rewritten_on_list() {
     std::fs::remove_file(&artifact).unwrap();
     let _ = core.widgets_documents_list().unwrap();
     assert!(artifact.exists(), "listing rewrites missing artifacts");
-    std::fs::remove_dir_all(&root).ok();
+    close_documents(core, root);
 }
 
 #[test]
 fn copy_document_url_needs_no_credential_but_a_served_assets_dir() {
-    let (core, root) = core_with_gateway();
+    let (core, root) = document_core();
     assert!(core.widgets_copy_document_url("missing").is_err());
     assert!(core.widgets_copy_document_url("../evil").is_err());
     let summaries = core.widgets_documents_list().unwrap();
@@ -274,7 +341,7 @@ fn copy_document_url_needs_no_credential_but_a_served_assets_dir() {
         .unwrap_err();
     assert!(error.to_string().contains("assets directory"), "{error}");
     assert!(!error.to_string().contains(SECRET_SETTING_PLACEHOLDER));
-    std::fs::remove_dir_all(&root).ok();
+    close_documents(core, root);
 }
 
 #[test]

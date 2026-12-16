@@ -173,20 +173,18 @@ async fn scoped_options_rejects_cross_plugin_sources() {
     cleanup(&root);
 }
 
-/// Stages the real Minecraft example bytes (not an inline fixture)
-/// so discovery runs against exactly what ships in `examples/`.
-fn core_with_minecraft_example() -> (Arc<AppCore>, std::path::PathBuf) {
+fn core_with_declarative_action() -> (Arc<AppCore>, std::path::PathBuf) {
     static COUNTER: AtomicU64 = AtomicU64::new(2000);
     let root = std::env::temp_dir().join(format!(
-        "tiktools-minecraft-test-{}-{}",
+        "tiktools-action-test-{}-{}",
         std::process::id(),
         COUNTER.fetch_add(1, Ordering::SeqCst)
     ));
-    let dir = root.join("minecraft.server");
+    let dir = root.join("fixture.connection");
     std::fs::create_dir_all(&dir).expect("test plugin dir");
     std::fs::write(
         dir.join("plugin.json"),
-        include_str!("../../../../../tests/fixtures/plugins/minecraft-server.plugin.json"),
+        include_str!("../../../../../tests/fixtures/host/connection.json"),
     )
     .expect("manifest");
     let manager = PluginManager::new(vec![PluginRoot {
@@ -201,31 +199,30 @@ fn core_with_minecraft_example() -> (Arc<AppCore>, std::path::PathBuf) {
 }
 
 #[test]
-fn minecraft_example_merges_into_behavior_snapshot() {
-    let (core, root) = core_with_minecraft_example();
+fn declarative_action_merges_into_behavior_snapshot() {
+    let (core, root) = core_with_declarative_action();
     let snapshot = core.load_merged_behavior_snapshot();
     let action_types = snapshot
         .get("actionTypes")
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    let minecraft: Vec<&Value> = action_types
+    let actions: Vec<&Value> = action_types
         .iter()
         .filter(|descriptor| {
             descriptor
                 .get("source")
                 .and_then(|source| source.get("pluginId"))
                 .and_then(Value::as_str)
-                == Some("minecraft.server")
+                == Some("fixture.connection")
         })
         .collect();
-    // The six structured actions surface as picker cards with their
-    // presentation metadata and plugin origin stamp intact.
-    assert_eq!(minecraft.len(), 6);
-    for descriptor in minecraft {
+    assert_eq!(actions.len(), 1);
+    assert_eq!(actions[0]["id"], "fixture.connection.submit");
+    for descriptor in actions {
         assert_eq!(
             descriptor.get("source"),
-            Some(&serde_json::json!({"kind": "plugin", "pluginId": "minecraft.server"}))
+            Some(&serde_json::json!({"kind": "plugin", "pluginId": "fixture.connection"}))
         );
         assert!(descriptor
             .get("icon")

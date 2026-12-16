@@ -9,21 +9,12 @@ members = [
     "crates/tiktools-cli",
     "crates/tiktools-desktop",
     "crates/tiktools-core",
-    "crates/tiktools-plugin-artifact-compiler",
-    "crates/tiktools-plugin-loader",
-    "crates/tiktools-plugin-package",
-    "crates/tiktools-plugin-registry",
     "crates/tiktools-plugin-installer",
-    "crates/tiktools-plugin-devkit",
     "crates/tiktools-provider-testkit",
     "providers/mock",
     "crates/tiktools-provider-host",
     "crates/tiktools-provider-registry",
     "crates/tiktools-tls",
-    "crates/tiktools-toolchain-contract",
-    "crates/tiktools-toolchain",
-    "crates/tiktools-utilitycss",
-    "crates/tiktools-widget-template",
     "crates/cloud-client",
     "crates/cloud-contracts",
     "crates/tiktools-cloud-auth",
@@ -37,11 +28,6 @@ exclude = [
     "examples/plugin-remote",
     "examples/plugin-twitch",
     "vendor/ttl-live-proto",
-    # napi-rs fixture for the napi-vm native addon tests. Built on demand by
-    # the integration test with its own lockfile, never by the workspace.
-    "crates/tiktools-plugin-loader/tests/fixtures/native-tsfn",
-    # Musl libc-detection probe, built on demand the same way.
-    "crates/tiktools-plugin-loader/tests/fixtures/musl-probe",
 ]
 resolver = "2"
 
@@ -77,6 +63,10 @@ remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev =
 tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
 tiktools-provider-api = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
 tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
+tiktools-plugin-loader = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "7347b0e4da01941cee7edad8bff621767e1932eb", default-features = false }
+tiktools-plugin-registry = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "7347b0e4da01941cee7edad8bff621767e1932eb" }
+tiktools-plugin-package = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "7347b0e4da01941cee7edad8bff621767e1932eb" }
+tiktools-toolchain-contract = { git = "https://github.com/RemakeLive/tiktools-toolchain", rev = "11f82ec31f54f45f7ac3c529fedf41060e6540f9" }
 tiktools-plugin-api = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-plugin-sdk = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-plugin-store = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
@@ -99,7 +89,6 @@ reqwest = { version = "0.13.5", default-features = false, features = ["json", "q
 regex = "1.13"
 rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12"] }
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["connect", "rustls-tls-native-roots"] }
-libloading = "0.9.1"
 sha2 = "0.11.1"
 ring = "0.17.14"
 url = "2.5.9"

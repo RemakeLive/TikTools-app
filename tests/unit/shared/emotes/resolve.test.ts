@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import {
   EMOTE_CATALOG,
-  EMOTE_CATALOG_VERSION,
   isKnownEmoteToken,
   type LiveEmote,
 } from '../../../../src/shared/emotes';
@@ -24,31 +19,6 @@ const SAFE_URL = 'https://cdn.example.com/emote/laughcry.webp';
 function emote(overrides: Partial<LiveEmote> & { id: string }): LiveEmote {
   return { source: 'protobuf', ...overrides };
 }
-
-// The SonicBoom plugin lives in the external plugins-example-tiktools
-// repository and ships its own copy of the token list. When that checkout is
-// present (TIKTOOLS_PLUGINS_REPO or a sibling clone) the two must not drift.
-const pluginsRepository = process.env.TIKTOOLS_PLUGINS_REPO
-  ? resolve(process.env.TIKTOOLS_PLUGINS_REPO)
-  : resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..', 'plugins-example-tiktools');
-const pluginCatalog = join(pluginsRepository, 'plugins', 'sonicboom', 'shared', 'tts', 'emote-catalog.ts');
-
-describe.skipIf(!existsSync(pluginCatalog))('catalog parity with the SonicBoom sanitizer', () => {
-  const pluginSource = existsSync(pluginCatalog) ? readFileSync(pluginCatalog, 'utf8') : '';
-
-  const pluginIds = [...pluginSource.matchAll(/id:\s*'([^']+)'/g)]
-    .flatMap((match) => (match[1] === undefined ? [] : [match[1]]))
-    .sort();
-
-  test('both catalogs list the same emote ids', () => {
-    expect(pluginIds).toEqual(EMOTE_CATALOG.map((entry) => entry.id).sort());
-  });
-
-  test('both catalogs share a version', () => {
-    const match = pluginSource.match(/EMOTE_CATALOG_VERSION\s*=\s*'([^']+)'/);
-    expect(match?.[1]).toBe(EMOTE_CATALOG_VERSION);
-  });
-});
 
 describe('isSafeEmoteImageUrl', () => {
   test('accepts absolute https URLs only', () => {

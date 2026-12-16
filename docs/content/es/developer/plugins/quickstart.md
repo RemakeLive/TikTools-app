@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0ea616ae86319063c5bcc99364fd2c301afe0f27414ca84d09efc04459b58f94"
-translationRevision: "0d36f753310f09bfed218e643b297e19c3b4f4e513f37f1959879fa6733f8556"
+sourceRevision: "49a887faddb4bfe22dcc7cdecaa35acfd7bb27ca55b113c10c01ac50cbeb8486"
+translationRevision: "8bd3eca445bb0442860563ebde4a062b39c4556f061a78dfa3c32f95db4722c3"
 order: 250
 ---
 
@@ -20,10 +20,12 @@ Produce un paquete validado que devuelva un resumen de acción sin efectos. Usa 
 
 ## Crear y validar {#scaffold-and-validate}
 
-Desde el checkout de TikTools, compila la CLI de autor mediante el ejecutor:
+Compila la CLI de autor desde el repositorio de herramientas.
 
 ```sh
-bun scripts/task.ts rust build -p tiktools-plugin-devkit --locked
+git clone --branch tools-v0.1.1 --depth 1 https://github.com/RemakeLive/tiktools-toolchain.git
+cd tiktools-toolchain
+cargo build -p tiktools-plugin-devkit --locked
 ```
 
 Añade su `target/debug/tiktools-plugin` a la ruta de herramientas y, en el directorio elegido:

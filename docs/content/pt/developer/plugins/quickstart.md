@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0ea616ae86319063c5bcc99364fd2c301afe0f27414ca84d09efc04459b58f94"
-translationRevision: "0813a90737701c1631be919516b3bd15d42683832029f26f362d0e6ef820a161"
+sourceRevision: "49a887faddb4bfe22dcc7cdecaa35acfd7bb27ca55b113c10c01ac50cbeb8486"
+translationRevision: "17ff6fe887d15efc4169f85ee813d1a6f73339c6938087e875ad08fc8dbe3bc4"
 order: 250
 ---
 
@@ -20,10 +20,12 @@ Produza um pacote validado que retorne um resumo de ação inofensivo. Use o dev
 
 ## Gere a estrutura e valide {#scaffold-and-validate}
 
-No checkout do TikTools, compile a CLI de autoria pelo executor de tarefas:
+Compile a CLI de autoria a partir do repositório de ferramentas.
 
 ```sh
-bun scripts/task.ts rust build -p tiktools-plugin-devkit --locked
+git clone --branch tools-v0.1.1 --depth 1 https://github.com/RemakeLive/tiktools-toolchain.git
+cd tiktools-toolchain
+cargo build -p tiktools-plugin-devkit --locked
 ```
 
 Coloque `target/debug/tiktools-plugin` dessa compilação no caminho de ferramentas e, no diretório de autoria escolhido:

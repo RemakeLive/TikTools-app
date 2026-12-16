@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
-translationRevision: "c55918f3df9a8437f152732d6915043688af284d54d1f53c00bfea213e378539"
+sourceRevision: "76c5c4c5ca352e41821046209bc53c2c4dc5b89c8a7f572470d1fe5e24f0714b"
+translationRevision: "f4ddb4822bf9a3b65bd4d115d4e12bcf6227b425aebc7a7ad035dbc45e36fd6e"
 order: 260
 ---
 
@@ -35,7 +35,7 @@ order: 260
 `napi-vm` 名は維持しますが、独立した純 Rust インタープリターという旧説明は過去のものです。ゲストにあるのは文書化された互換グローバルで、完全な Node 環境ではありません。`napi_get_uv_event_loop` は非対応です。ネイティブ `.node` は意図的に信頼し、許可リストと SHA-256 検証を使うプロセス内経路です。JavaScript ランタイムの名前で安全になるわけではありません。
 
 ```sh
-bun scripts/task.ts rust test -p tiktools-plugin-loader --lib --locked
+cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-loader --lib --locked
 bun scripts/task.ts test bun packages
 ```
 
@@ -47,7 +47,7 @@ bun scripts/task.ts test bun packages
 
 ## 問題が起きたとき {#recovery}
 
-ネイティブライブラリ置換後は非公開ホストを再起動します。起動がタイムアウトして不明になったら、管理側がワーカー ID を保持して置換を禁止する場合があります。終了成功を宣言して迂回しません。イベントバッファーは有限で遅れが報告され、起動時の送出は永続待機列ではありません。[ローダー実装](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) が現行エンジンとライフサイクルの正本です。
+ネイティブライブラリ置換後は非公開ホストを再起動します。起動がタイムアウトして不明になったら、管理側がワーカー ID を保持して置換を禁止する場合があります。終了成功を宣言して迂回しません。イベントバッファーは有限で遅れが報告され、起動時の送出は永続待機列ではありません。[ローダー実装](https://github.com/RemakeLive/tiktools-plugin-runtime/tree/7347b0e4da01941cee7edad8bff621767e1932eb/crates/tiktools-plugin-loader/src) が現行エンジンとライフサイクルの正本です。
 
 ## 運用の詳細 {#operational-details}
 

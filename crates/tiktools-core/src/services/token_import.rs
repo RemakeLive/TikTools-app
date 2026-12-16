@@ -346,9 +346,9 @@ mod tests {
         }
     }
     #[test]
-    fn only_repo_opts_in_and_requires_a_secret_destination() {
+    fn import_requires_explicit_opt_in_and_a_secret_destination() {
         let mut doc: Value = serde_json::from_str(include_str!(
-            "../../../../tests/fixtures/plugins/repo-game.plugin.json"
+            "../../../../tests/fixtures/host/connection.json"
         ))
         .unwrap();
         let manifest = PluginManifest::from_json_str(&doc.to_string()).unwrap();
@@ -357,14 +357,11 @@ mod tests {
         assert!(!supports_token_import(
             &PluginManifest::from_json_str(&doc.to_string()).unwrap()
         ));
-        for source in [
-            include_str!("../../../../tests/fixtures/plugins/sonicboom-server.plugin.json"),
-            include_str!("../../../../tests/fixtures/plugins/minecraft-server.plugin.json"),
-        ] {
-            assert!(!supports_token_import(
-                &PluginManifest::from_json_str(source).unwrap()
-            ));
-        }
+        doc["settings"]["schema"]["properties"]["apiToken"]["secret"] = json!(true);
+        doc["http"].as_object_mut().unwrap().remove("tokenImport");
+        assert!(!supports_token_import(
+            &PluginManifest::from_json_str(&doc.to_string()).unwrap()
+        ));
     }
 }
 
@@ -389,7 +386,7 @@ mod integration_tests {
         fn open_picker(&self, options: MediaPickerOptions) -> MediaHostFuture<Option<PathBuf>> {
             assert_eq!(options.kind, tiktools_plugin_api::MediaKind::Other);
             if options.mode == tiktools_plugin_api::MediaPickerMode::File {
-                assert!(options.title.unwrap().contains("org.repo.rest-api.cfg"));
+                assert!(options.title.unwrap().contains("fixture.cfg"));
             }
             self.calls.fetch_add(1, Ordering::SeqCst);
             let path = self.path.lock().unwrap().clone();
@@ -408,14 +405,14 @@ mod integration_tests {
             std::process::id(),
             fastrand::u64(..)
         ));
-        let package = root.join("packages/repo.game");
+        let package = root.join("packages/fixture.connection");
         std::fs::create_dir_all(&package).unwrap();
         std::fs::write(
             package.join("plugin.json"),
-            include_str!("../../../../tests/fixtures/plugins/repo-game.plugin.json"),
+            include_str!("../../../../tests/fixtures/host/connection.json"),
         )
         .unwrap();
-        let config = root.join("org.repo.rest-api.cfg");
+        let config = root.join("fixture.cfg");
         let token = "fixture".repeat(7) + "==";
         std::fs::write(&config, format!("[HTTP]\nAuthenticationToken = {token}\n")).unwrap();
         let picker = Arc::new(Picker {
@@ -434,22 +431,25 @@ mod integration_tests {
             root.join("data"),
         ));
         let core = Arc::new(core);
-        core.set_plugin_activation("repo.game", true, true);
+        core.set_plugin_activation("fixture.connection", true, true);
         core.plugin_settings_save(
-            "repo.game",
+            "fixture.connection",
             [("quantity".to_owned(), serde_json::json!(3))].into(),
         )
         .unwrap();
-        let result = core.plugin_token_import("repo.game").await.unwrap();
+        let result = core
+            .plugin_token_import("fixture.connection")
+            .await
+            .unwrap();
         assert!(result.ok, "{result:?}");
         assert!(!serde_json::to_string(&result).unwrap().contains(&token));
-        let display = core.plugin_settings("repo.game").unwrap();
+        let display = core.plugin_settings("fixture.connection").unwrap();
         assert_eq!(display.values["quantity"], 3);
         assert_eq!(
             display.values["apiToken"],
             crate::services::capabilities::SECRET_SETTING_PLACEHOLDER
         );
-        let manifest = &core.plugins.get("repo.game").unwrap().manifest;
+        let manifest = &core.plugins.get("fixture.connection").unwrap().manifest;
         assert_eq!(
             core.capabilities
                 .load_plugin_settings_raw(manifest)
@@ -457,7 +457,7 @@ mod integration_tests {
             token
         );
         // Autosaving a masked value after import must keep the credential.
-        core.plugin_settings_save("repo.game", display.values)
+        core.plugin_settings_save("fixture.connection", display.values)
             .unwrap();
         assert_eq!(
             core.capabilities
@@ -466,7 +466,10 @@ mod integration_tests {
             token
         );
         *picker.path.lock().unwrap() = None;
-        let cancelled = core.plugin_token_import("repo.game").await.unwrap();
+        let cancelled = core
+            .plugin_token_import("fixture.connection")
+            .await
+            .unwrap();
         assert!(!cancelled.ok && cancelled.error.is_none());
         *picker.path.lock().unwrap() = Some(config.clone());
         std::fs::write(
@@ -474,7 +477,10 @@ mod integration_tests {
             "[HTTP]\nAuthenticationToken = invalid-private-value\n",
         )
         .unwrap();
-        let invalid = core.plugin_token_import("repo.game").await.unwrap();
+        let invalid = core
+            .plugin_token_import("fixture.connection")
+            .await
+            .unwrap();
         assert!(!invalid.ok);
         assert!(!invalid.error.unwrap().contains("invalid-private-value"));
         assert_eq!(
@@ -490,21 +496,27 @@ mod integration_tests {
         .unwrap();
         *picker.path.lock().unwrap() = Some(root.clone());
         let folder = core
-            .plugin_token_setup("repo.game", "folder", None)
+            .plugin_token_setup("fixture.connection", "folder", None)
             .await
             .unwrap();
         assert!(folder.ok, "{folder:?}");
         assert_eq!(
-            core.plugin_settings("repo.game").unwrap().values["serverUrl"],
+            core.plugin_settings("fixture.connection").unwrap().values["serverUrl"],
             "http://127.0.0.1:18053"
         );
         assert!(core
-            .plugin_token_setup("repo.game", "candidate", Some("../../secret"))
+            .plugin_token_setup("fixture.connection", "candidate", Some("../../secret"))
             .await
             .is_err());
-        core.set_plugin_activation("repo.game", true, false);
+        core.set_plugin_activation("fixture.connection", true, false);
         let before = picker.calls.load(Ordering::SeqCst);
-        assert!(!core.plugin_token_import("repo.game").await.unwrap().ok);
+        assert!(
+            !core
+                .plugin_token_import("fixture.connection")
+                .await
+                .unwrap()
+                .ok
+        );
         assert_eq!(picker.calls.load(Ordering::SeqCst), before);
         // Oversized and missing files fail without echoing file contents/paths.
         std::fs::write(&config, vec![b'x'; MAX_CONFIG_BYTES as usize + 1]).unwrap();

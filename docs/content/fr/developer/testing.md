@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f6d953575e833a38f8ceee6a21c7c5f654d2a2ddff093a51a6defd71e1e484e8"
-translationRevision: "a027eb910d9a99320066668b74bff200da1b8518e147865a4439b3cd0b1be29b"
+sourceRevision: "d0fa60859ae1aae65667f1303f7dc4ad70bd2fe07fa8fd2eed16d4bad8a326b7"
+translationRevision: "a5db8217caca9b35626e7f45c6a3cddbbc247d3470e871d5561b8b8223d9046e"
 order: 210
 ---
 
@@ -57,7 +57,7 @@ Si un filtre ne correspond à rien, corrigez-le plutôt que d’annoncer une ré
 
 ## Détails de fonctionnement {#operational-details}
 
-Installer Bun n’installe pas les navigateurs Playwright. Utilisez la commande locale verrouillée ci-dessous ; Linux `--with-deps` installe aussi des paquets système et exige les privilèges OS. `playwright.config.ts` gère Vite et SPA avec faux hôte, pas Wry ; l’UI compilée exige aussi le build du dépôt facultatif. Les suites widget exigent assets/configuration propres. Le site utilise `playwright.site.config.ts` et docs/demo assemblés : construisez avant `docs test`, qui exécute scripts, demo/aide, frontend production et Chromium. Skip n’est pas une acceptation.
+Installer Bun n’installe pas les navigateurs Playwright. Utilisez la commande locale verrouillée ci-dessous ; Linux `--with-deps` installe aussi des paquets système et exige les privilèges OS. `playwright.config.ts` gère Vite et SPA avec faux hôte, pas Wry. Pour tester l’interface réelle du plugin, exécutez `bun scripts/test-plugin-frame.ts` manuellement avec le catalogue facultatif. Les suites widget exigent assets/configuration propres. Le site utilise `playwright.site.config.ts` et docs/demo assemblés : construisez avant `docs test`, qui exécute scripts, demo/aide, frontend production et Chromium. Skip n’est pas une acceptation.
 
 `bun run ci` et workflow sérialisent Rust workspace avec `-- --test-threads=1`. CI locale ne remplace pas la matrice MSRV/OS. PR sélectionne frontend/native/desktop/MSRV/plugin-runtime par chemins ; CodeQL est tag/manual et aucun dependency-review n’est versionné. Les règles externes peuvent varier. Exécutez docs/site localement car docs seuls ne lancent pas le workflow manuel. Utilisez Bun stable 1.4.4 ; le fixture unitaire VitePress est borné et `docs check` valide le corpus entier.
 

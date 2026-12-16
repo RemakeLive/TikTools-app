@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9996e5233636f2aee31b4f901da6aa277aea85222c99857898004ddd756ffc7e"
-translationRevision: "1e2252d6270f1fefb4f570df8b5325d187e18bcf127950372de5be23ecd846b2"
+sourceRevision: "0311ce93124f5d71a5da67da3b24a8a75806df855f03df19ded0787888544f90"
+translationRevision: "9ee9a9bac982a96594a13d7ee7a3212a43092f4a56f7d3fb837b88824f021e66"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Choisir la plus petite frontière de plugin répondant à votre intégration. Ti
 3. Déclarez les [permissions et l’interface](permissions-ui.md) pour que l’hôte puisse examiner les effets et afficher la configuration.
 4. Consultez l’[empaquetage et le registre](packaging-registry.md) pour l’intégrité, la confiance de l’éditeur et la politique de mise à jour.
 
-L’autorité Rust de bas niveau est [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api) : validation du manifeste, protocole et contrats d’interface. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) fournit l’interface de création Rust ; `@tiktools/plugin-sdk` contient les utilitaires TypeScript et le [schéma pour l’éditeur](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/a659dc0d1e70cba6a7cb26edf0c5b89b111cb580/packages/plugin-sdk/plugin.schema.json). Le chargement à l’exécution appartient à `crates/tiktools-plugin-loader`, pas à l’interface.
+L’autorité Rust de bas niveau est [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api) : validation du manifeste, protocole et contrats d’interface. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) fournit l’interface de création Rust ; `@tiktools/plugin-sdk` contient les utilitaires TypeScript et le [schéma pour l’éditeur](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/a659dc0d1e70cba6a7cb26edf0c5b89b111cb580/packages/plugin-sdk/plugin.schema.json). Le chargement à l’exécution appartient à [`tiktools-plugin-loader`](https://github.com/RemakeLive/tiktools-plugin-runtime), pas à l’interface.
 
 ## Comprendre les contributions {#understand-contributions}
 
@@ -35,14 +35,14 @@ Les modèles du manifeste contribuent des documents de règles prêts à l’emp
 
 ```sh
 bun scripts/task.ts test bun packages
-bun scripts/task.ts rust test -p tiktools-plugin-api --locked
+cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-api --locked
 ```
 
 Ce sont des vérifications ciblées hôte/SDK, pas la validation d’un paquet externe arbitraire.
 
 ## Résultat attendu et état {#expected-result-and-status}
 
-Les parcours natif, processus, déclaratif et `napi-vm` fondé sur QuickJS sont implémentés. WASM est un emplacement d’exécution facultatif sans moteur général actif dans les compilations normales. Les intégrations d’exemple se trouvent dans le [dépôt distinct plugins-example-tiktools](https://github.com/nglmercer/plugins-example-tiktools) ; les noms de sources dans les anciens documents n’en font pas des fonctions produit embarquées.
+Les parcours natif, processus, déclaratif et `napi-vm` fondé sur QuickJS sont implémentés. WASM est un emplacement d’exécution facultatif sans moteur général actif dans les compilations normales. Les intégrations d’exemple se trouvent dans le [dépôt distinct plugins-example-tiktools](https://github.com/RemakeLive/plugins-example-tiktools) ; les noms de sources dans les anciens documents n’en font pas des fonctions produit embarquées.
 
 ## Récupération {#recovery}
 

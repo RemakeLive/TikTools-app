@@ -1,3 +1,4 @@
+import { standaloneTool, toolchainManifest } from './standalone-tools.ts';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PluginBuildTarget } from './plugin-targets.ts';
@@ -100,9 +101,9 @@ export async function compileNapiVmGuest(options: {
 }
 
 /** Cargo arguments that build the native staging tool, which always runs on the host. */
-export function stageNativeBuildArgs(profile: CargoProfile): string[] {
+export function stageNativeBuildArgs(profile: CargoProfile, repositoryRoot: string): string[] {
   return [
-    'build',
+    'build', '--locked', '--manifest-path', toolchainManifest, '--target-dir', join(repositoryRoot, 'target'),
     ...(profile === 'release' ? ['--release'] : []),
     '-p',
     'tiktools-plugin-devkit',
@@ -195,6 +196,7 @@ export type NativeAddonPreparation =
  * binaries, leaving the skip-or-fail decision to the caller.
  */
 export async function prepareNativeAddons(options: {
+  prebuilt?: boolean;
   repositoryRoot: string;
   packageDirectory: string;
   manifestPath: string;
@@ -224,8 +226,9 @@ export async function prepareNativeAddons(options: {
   });
   if (plan.kind === 'unavailable') return { status: 'unavailable', reason: plan.reason, missing: plan.missing };
 
-  await options.cargo(stageNativeBuildArgs(options.profile));
-  const stageBinary = stageNativeExecutable(options.repositoryRoot, options.profile, options.host);
+  const standalone = await standaloneTool('tiktools-plugin-stage-native', options.prebuilt);
+  if (!standalone) await options.cargo(stageNativeBuildArgs(options.profile, options.repositoryRoot));
+  const stageBinary = standalone ?? stageNativeExecutable(options.repositoryRoot, options.profile, options.host);
   for (const args of nativeStageInvocations({
     plan,
     repositoryRoot: options.repositoryRoot,

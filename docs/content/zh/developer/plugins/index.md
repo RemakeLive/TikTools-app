@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9996e5233636f2aee31b4f901da6aa277aea85222c99857898004ddd756ffc7e"
-translationRevision: "63df7abf877b868314aeb6341a005b035ef56745f6293fda3ccebe08e68b0e9e"
+sourceRevision: "0311ce93124f5d71a5da67da3b24a8a75806df855f03df19ded0787888544f90"
+translationRevision: "2a90c33a97d6e8b7c51e1aac8b0b68450ea0763451522f7342befec7490555e8"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ order: 240
 3. 声明[权限与 UI](permissions-ui.md)，让宿主可以审查效果并渲染配置。
 4. 通过[打包与注册表](packaging-registry.md)处理完整性、发布者信任及更新策略。
 
-底层 Rust 权威实现是 [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api)，负责清单验证、协议和 UI 契约。[`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) 提供 Rust 作者接口；`@tiktools/plugin-sdk` 包含 TypeScript 辅助函数及[编辑器 schema](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/a659dc0d1e70cba6a7cb26edf0c5b89b111cb580/packages/plugin-sdk/plugin.schema.json)。运行时加载属于 `crates/tiktools-plugin-loader`，不属于前端。
+底层 Rust 权威实现是 [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api)，负责清单验证、协议和 UI 契约。[`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) 提供 Rust 作者接口；`@tiktools/plugin-sdk` 包含 TypeScript 辅助函数及[编辑器 schema](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/a659dc0d1e70cba6a7cb26edf0c5b89b111cb580/packages/plugin-sdk/plugin.schema.json)。运行时加载属于 [`tiktools-plugin-loader`](https://github.com/RemakeLive/tiktools-plugin-runtime)，不属于前端。
 
 ## 理解插件贡献类型 {#understand-contributions}
 
@@ -35,14 +35,14 @@ order: 240
 
 ```sh
 bun scripts/task.ts test bun packages
-bun scripts/task.ts rust test -p tiktools-plugin-api --locked
+cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-api --locked
 ```
 
 这些是针对宿主/SDK 的检查，不是对任意外部包的验证。
 
 ## 预期结果与状态 {#expected-result-and-status}
 
-native、process、declarative 和基于 QuickJS 的 `napi-vm` 路径均已实现。WASM 是可选运行时槽位，常规构建中没有启用通用引擎。示例集成位于独立的 [plugins-example-tiktools 仓库](https://github.com/nglmercer/plugins-example-tiktools)；旧文档中的源码名称不代表它们是随产品捆绑的功能。
+native、process、declarative 和基于 QuickJS 的 `napi-vm` 路径均已实现。WASM 是可选运行时槽位，常规构建中没有启用通用引擎。示例集成位于独立的 [plugins-example-tiktools 仓库](https://github.com/RemakeLive/plugins-example-tiktools)；旧文档中的源码名称不代表它们是随产品捆绑的功能。
 
 ## 恢复方法 {#recovery}
 

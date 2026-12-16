@@ -1,18 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { expect, test } from 'vitest';
 
-import type { JsonObject, JsonValue } from '../../../src/shared/json.ts';
+import type { JsonValue } from '../../../src/shared/json.ts';
 import { collectOptionSources, normalizeNode, normalizePage, normalizeUiDescriptor } from '../../../src/plugin-ui/normalize.ts';
 import { NODE_TYPE, PLUGIN_ID, PLUGIN_SOURCE } from '../../shared/index.ts';
 
 const text = { default: 'Hello', i18key: '' };
-
-interface PluginManifest {
-  id: string;
-  ui: JsonObject;
-}
 
 test('normalizes a nested declarative page', () => {
   const page = normalizePage({
@@ -52,9 +44,14 @@ test('normalizes a nested declarative page', () => {
 });
 
 
-test('normalizes the Twitch reference webview entry and page metadata', () => {
-  const manifest: PluginManifest = JSON.parse(readFileSync(join(process.cwd(), 'examples/plugin-twitch/plugin.json'), 'utf8'));
-  const ui = normalizeUiDescriptor({ ...manifest.ui, pluginId: manifest.id });
+test('normalizes a webview entry and page metadata', () => {
+  const ui = normalizeUiDescriptor({
+    apiVersion: 1,
+    mode: 'webview',
+    pluginId: 'example.video',
+    entry: 'ui/index.html',
+    pages: [{ id: 'main', title: text, icon: 'video' }],
+  });
   expect(ui?.mode).toBe('webview');
   expect(ui?.entry).toBe('ui/index.html');
   const page = ui?.pages[0];

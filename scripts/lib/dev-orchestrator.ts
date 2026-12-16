@@ -6,10 +6,17 @@ import {
   waitForControlHostToStop,
 } from './dev-launch.ts';
 
-/** Resolve or stage the development plugin root unless explicitly disabled. */
+export function shouldStageDevelopmentPlugins(env: Record<string, string | undefined>): boolean {
+  if (env.TIKTOOLS_SKIP_DEV_PLUGINS === '1') return false;
+  const catalog = env.TIKTOOLS_PLUGINS_REPO?.trim();
+  if (catalog !== undefined) return catalog !== '' && catalog.toLowerCase() !== 'off';
+  return Boolean(env.TIKTOOLS_DEV_PLUGINS_ONLY?.trim());
+}
+
+/** Resolve or stage the development plugin root only when requested. */
 export async function developmentPluginRoot(): Promise<string | undefined> {
   if (process.env.TIKTOOLS_DEV_PLUGINS_DIR) return process.env.TIKTOOLS_DEV_PLUGINS_DIR;
-  if (process.env.TIKTOOLS_SKIP_DEV_PLUGINS === '1') return undefined;
+  if (!shouldStageDevelopmentPlugins(process.env)) return undefined;
   return prepareDevelopmentPlugins();
 }
 

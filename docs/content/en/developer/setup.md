@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
+sourceRevision: "02af04820128309942f9b074d162f4ddd402ad04d97e2968700109446f9e9af6"
+translationRevision: "02af04820128309942f9b074d162f4ddd402ad04d97e2968700109446f9e9af6"
 order: 10
 ---
 
@@ -50,7 +50,7 @@ bun scripts/task.ts serve     # Vite only; requires a real host/adapter for nati
 bun scripts/task.ts packaged  # packaged frontend path, rather than a development URL
 ```
 
-`start` launches Vite, waits for its allocated URL and runs the desktop against `TIKTOOLS_DEV_URL`. It can prepare plugins from the separate `plugins-example-tiktools` checkout found through `TIKTOOLS_PLUGINS_REPO` or the sibling directory. It does not compile checked-in plugin implementations. Use `TIKTOOLS_SKIP_DEV_PLUGINS=1` to omit that preparation. No host is replaced automatically; an existing desktop owner causes a startup error.
+`start` launches Vite, waits for its allocated URL and runs the desktop against `TIKTOOLS_DEV_URL`. It can prepare plugins from the separate `plugins-example-tiktools` checkout found through `TIKTOOLS_PLUGINS_REPO`. It does not compile checked-in plugin implementations. Use `TIKTOOLS_SKIP_DEV_PLUGINS=1` to omit that preparation. No host is replaced automatically; an existing desktop owner causes a startup error.
 
 Install the external checkout's own dependencies before starting. From the TikTools checkout, the commands below install its locked toolchain, stage packages without launching a host, and create distributable archives in `dist/plugins/`. Preparation rebuilds source UIs and replaces the generated `.dev-plugins` contents. `TIKTOOLS_PLUGINS_REPO=off` clears that staging root and loads no external development packages; installed user plugins are managed separately.
 

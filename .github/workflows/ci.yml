@@ -65,8 +65,6 @@ jobs:
       rust: ${{ steps.scope.outputs.rust }}
       msrv: ${{ steps.scope.outputs.msrv }}
       desktop: ${{ steps.scope.outputs.desktop }}
-      pluginRuntime: ${{ steps.scope.outputs.pluginRuntime }}
-      checkPluginTimeoutFixture: ${{ steps.scope.outputs.checkPluginTimeoutFixture }}
       checkNativeDevBroker: ${{ steps.scope.outputs.checkNativeDevBroker }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -137,29 +135,10 @@ jobs:
 
       - uses: ./.github/actions/bun-ci
 
-      # Cache only the input-keyed executable. The exact key proves the binary
-      # matches Cargo.lock and the compiler crate, so there is deliberately no
-      # fallback restore key that could make a stale binary look trustworthy.
-      - name: Cache Forge-built utility CSS compiler
-        id: utility-css
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache/utilitycss
-          key: utilitycss-bin-forge-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/tiktools-utilitycss/**', '.github/actions/forge/action.yml', 'scripts/lib/forge-compiler.mjs') }}
-
-      # The standalone provider export test invokes cargo metadata even
-      # when the CSS executable was restored. Keep rustup out of that test.
-      - name: Install pinned Rust for provider metadata and CSS builds
+      - name: Install pinned Rust for provider metadata
         run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
 
-      - uses: ./.github/actions/forge
-        if: steps.utility-css.outputs.cache-hit != 'true'
-
       - name: Check generated utility CSS freshness
-        env:
-          CARGO_PROFILE_DEV_DEBUG: '0'
-          TIKTOOLS_CI_FORGE: '1'
-          TIKTOOLS_UTILITYCSS_CACHE_BINARY: '1'
         run: bun scripts/task.ts utility-css:check
 
       - name: Check the embedded tour engine matches the pinned package
@@ -205,24 +184,12 @@ jobs:
         with:
           validation-tool: lint
 
-      - name: Checkout example plugins repository for fixture drift check
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          repository: nglmercer/plugins-example-tiktools
-          path: plugins-example-tiktools
-
       - name: Check generated contracts and dependencies
         env:
           TIKTOOLS_CI_FORGE: '1'
         run: |
           bun scripts/task.ts contracts --check
           bun scripts/check-tiktok-signer-revision.ts
-
-      - name: Check plugin fixtures are in sync with the example plugins repository
-        env:
-          TIKTOOLS_PLUGINS_REPO: ${{ github.workspace }}/plugins-example-tiktools
-        run: bun scripts/sync-plugin-fixtures.ts --check
 
       - name: Check Rust formatting
         run: node scripts/cargo-with-linker.mjs fmt --all -- --check
@@ -250,8 +217,8 @@ jobs:
         with:
           validation-tool: nextest
 
-      - name: Fetch the standalone Node-API fixture dependencies
-        run: cargo fetch --locked --manifest-path crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/Cargo.toml --target x86_64-unknown-linux-gnu
+      - name: Verify the widget compiler before Nextest
+        run: bun scripts/install-tools.ts --toolchain-path
 
       # Includes providers/mock process, ingestion and shutdown contract tests.
       - name: Test Rust workspace with strict Forge and Nextest
@@ -292,12 +259,8 @@ jobs:
           fi
           test "$(command -v udevadm)" != ''
           echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
-      - name: Fetch locked test-fixture inputs
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo fetch --locked --manifest-path crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/Cargo.toml --target x86_64-unknown-linux-gnu
-          cargo fetch --locked --manifest-path crates/tiktools-plugin-loader/tests/fixtures/musl-probe/Cargo.toml --target x86_64-unknown-linux-musl
+      - name: Verify the widget compiler before testing
+        run: bun scripts/install-tools.ts --toolchain-path
       - name: Build and run with Forge, without Nextest
         shell: bash
         run: |
@@ -411,116 +374,6 @@ jobs:
         with:
           path: target
           key: ${{ steps.msrv-inputs.outputs.target-key }}
-
-  plugin-runtime:
-    timeout-minutes: 60
-    needs: changes
-    if: needs.changes.outputs.pluginRuntime == 'true'
-    # The QuickJS plugin runtime and its in-process Node-API host (native
-    # `.node` addons) ship C and platform-specific code, so run the loader's
-    # tests, including the napi-rs addon integration tests, on Linux and Windows.
-    # macOS is not a supported target yet.
-    name: plugin runtime (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-24.04
-          - windows-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Use a short Cargo home on Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        # Vize snapshot fixture paths exceed Windows MAX_PATH below the default
-        # C:\Users\runneradmin\.cargo directory. D:\c keeps every checkout below it.
-        run: |
-          "CARGO_HOME=D:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "D:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-
-      - name: Install current Rust
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
-
-      - name: Install cargo-nextest
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
-        with:
-          tool: cargo-nextest${{ runner.os == 'Linux' && '@0.9.136' || '' }}
-
-      - name: Set up MSVC developer environment
-        if: runner.os == 'Windows'
-        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4.1.1
-        with:
-          arch: x64
-
-      - name: Cache plugin runtime build output (Windows)
-        if: runner.os == 'Windows'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            D:/c/registry
-            D:/c/git
-            target
-          key: cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
-
-      - uses: ./.github/actions/forge
-        if: runner.os == 'Linux'
-
-      - name: Fetch the standalone Node-API fixture dependencies
-        if: runner.os == 'Linux'
-        run: cargo fetch --locked --manifest-path crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/Cargo.toml --target x86_64-unknown-linux-gnu
-
-      - name: Test plugin loader and Node-API host on Linux with Forge
-        if: runner.os == 'Linux'
-        run: node scripts/cargo-with-linker.mjs --forge nextest run -p tiktools-plugin-loader --locked
-
-      - name: Test plugin loader doctests on Linux
-        if: runner.os == 'Linux'
-        run: node scripts/cargo-with-linker.mjs --forge test -p tiktools-plugin-loader --locked --doc
-
-      - name: Test plugin loader and Node-API host on Windows
-        if: runner.os == 'Windows' && needs.changes.outputs.checkPluginTimeoutFixture != 'true'
-        run: |
-          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run -p tiktools-plugin-loader --locked
-          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} test -p tiktools-plugin-loader --locked --doc
-
-      - name: Test plugin loader and retain its Windows binaries for stress
-        if: runner.os == 'Windows' && needs.changes.outputs.checkPluginTimeoutFixture == 'true'
-        timeout-minutes: 7
-        shell: pwsh
-        run: |
-          $binaries = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-binaries.json'
-          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest list -p tiktools-plugin-loader --locked --list-type binaries-only --message-format json | Set-Content -LiteralPath $binaries -Encoding utf8
-          if ($LASTEXITCODE -ne 0) { throw "Plugin test build failed (nextest exit $LASTEXITCODE)" }
-          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run --binaries-metadata "$binaries"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} test -p tiktools-plugin-loader --locked --doc
-          exit $LASTEXITCODE
-
-      - name: Stress the isolated timeout fixture on native Windows
-        if: runner.os == 'Windows' && needs.changes.outputs.checkPluginTimeoutFixture == 'true'
-        timeout-minutes: 2
-        shell: pwsh
-        run: |
-          $binaries = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-binaries.json'
-          $config = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-nextest.toml'
-          try {
-            @(
-              '[profile.default]'
-              'global-timeout = "1m"'
-              'leak-timeout = { period = "200ms", result = "fail" }'
-            ) | Set-Content -LiteralPath $config -Encoding utf8
-            node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run --binaries-metadata "$binaries" --config-file "$config" --no-tests fail --retries 0 --stress-count 10 -E 'test(=process::tests::timed_out_call_fails_open_and_leaves_the_child_for_reclaim)'
-            if ($LASTEXITCODE -ne 0) { throw "Timeout fixture failed or leaked (nextest exit $LASTEXITCODE)" }
-          } finally {
-            Remove-Item -LiteralPath $binaries, $config -Force -ErrorAction SilentlyContinue
-          }
 
   desktop:
     timeout-minutes: 60
@@ -685,7 +538,7 @@ jobs:
       (github.event_name != 'workflow_dispatch' || inputs.suite != 'forge-pilot') &&
       (!github.event.label.name ||
        (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci'))
-    needs: [changes, docs, frontend, rust-lint, rust, rust-variants, msrv, plugin-runtime, desktop]
+    needs: [changes, docs, frontend, rust-lint, rust, rust-variants, msrv, desktop]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
