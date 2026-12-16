@@ -1,3 +1,4 @@
+import { standaloneTool } from './lib/standalone-tools.ts';
 import { spawnSync } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -21,7 +22,8 @@ const executable = process.platform === 'win32' ? 'tiktools-utilitycss.exe' : 't
 const cargoBinary = join(resolve(root, targetDir), 'debug', executable);
 const cachedBinary = join(root, '.cache/utilitycss', executable);
 const cacheBinary = process.env.TIKTOOLS_UTILITYCSS_CACHE_BINARY === '1';
-const binary = cacheBinary && existsSync(cachedBinary) ? cachedBinary : cargoBinary;
+const standalone = await standaloneTool('tiktools-utilitycss');
+const binary = standalone ?? (cacheBinary && existsSync(cachedBinary) ? cachedBinary : cargoBinary);
 
 const pluginTypescript = join(pluginUiSource, 'utility.generated.ts');
 const hostPluginStylesheet = join(root, 'src/web/app/styles/plugin.generated.css');
@@ -169,7 +171,7 @@ async function writeChecked(path: string, content: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  if (binary !== cachedBinary) {
+  if (!standalone && binary !== cachedBinary) {
     run(process.execPath, [
       'scripts/cargo-with-linker.mjs', ...(useForge ? ['--forge'] : []),
       'build', '-p', 'tiktools-utilitycss', '--locked',

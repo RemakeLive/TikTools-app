@@ -14,6 +14,7 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
       'scripts/package-release.ts', 'scripts/bump-version.ts', 'scripts/check-version.ts',
       'scripts/lib/provider-packaging.ts',
       'scripts/lib/provider-release.ts',
+      'scripts/lib/standalone-tools.ts', 'scripts/tools.lock.json',
     ];
     await mkdir(join(work, 'scripts/lib'), { recursive: true });
     for (const file of fixtures) {
