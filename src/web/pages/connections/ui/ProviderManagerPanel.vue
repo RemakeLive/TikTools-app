@@ -67,7 +67,11 @@ const current = computed(() => props.manager.rows.value.find(row => row.id === s
 const inactive = computed(() => props.manager.desktop
   ? props.manager.rows.value.filter(row => row.entry && !row.entry.enabled && !row.entry.error)
   : []);
-const choices = computed(() => catalog.value.filter(item => !platforms.value.includes(item.id)));
+// A live session can outlast the package that started it.
+const choices = computed(() => {
+  const installed = new Set(props.manager.rows.value.filter(row => row.entry).map(row => row.id));
+  return catalog.value.filter(item => !installed.has(item.id));
+});
 const header = computed(() => ({
   others: platforms.value
     .filter(id => id !== selected.value && !inactive.value.some(row => row.id === id && !row.sessions.length))

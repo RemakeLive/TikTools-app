@@ -84,6 +84,22 @@ describe('ProviderManagerPanel', () => {
     expect(wrapper.get('dialog').attributes('open')).toBeUndefined();
   });
 
+  it('offers a missing package again while its existing session continues', async () => {
+    vi.stubGlobal('ipc', { postMessage: vi.fn() });
+    const { wrapper, calls } = await mountPanel([], [{ ...session, platform: 'provider:org.example.new' }]);
+    await flushPromises();
+    await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
+    await flushPromises();
+    await wrapper.get('dialog .provider-manager__choice button').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain(session.channel.handle);
+    expect(wrapper.get('.base-panel__title').text()).toBe('New platform');
+    expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
+    await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('dialog .provider-manager__choice').exists()).toBe(false);
+  });
+
   it('keeps package metadata out of the channel form', async () => {
     const { wrapper, calls } = await mountPanel([installed]);
     await flushPromises();
