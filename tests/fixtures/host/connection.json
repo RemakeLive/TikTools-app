@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 3,
+  "id": "fixture.connection",
+  "name": "Test connection",
+  "version": "1.0.0",
+  "runtime": "declarative",
+  "capabilities": [
+    "http.request"
+  ],
+  "permissions": [],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "serverUrl": {
+          "type": "string",
+          "format": "uri",
+          "title": "Server URL",
+          "default": "http://127.0.0.1:17453"
+        },
+        "apiToken": {
+          "type": "string",
+          "title": "API token",
+          "secret": true
+        },
+        "quantity": {
+          "type": "integer",
+          "default": 1
+        }
+      }
+    }
+  },
+  "http": {
+    "baseUrl": "{{ settings.serverUrl }}",
+    "timeoutMs": 10000,
+    "auth": {
+      "type": "bearer",
+      "tokenSetting": "apiToken"
+    },
+    "health": {
+      "path": "/health",
+      "timeoutMs": 5000,
+      "readinessField": "gameplayReady"
+    },
+    "tokenImport": {
+      "format": "ini",
+      "fileName": "fixture.cfg",
+      "section": "HTTP",
+      "key": "AuthenticationToken",
+      "minLength": 43,
+      "discovery": {
+        "steamFolder": "Fixture",
+        "modManagerGame": "Fixture",
+        "relativePath": "config/fixture.cfg"
+      },
+      "connection": {
+        "setting": "serverUrl",
+        "section": "HTTP",
+        "hostKey": "Host",
+        "portKey": "Port"
+      }
+    }
+  },
+  "actionTypes": [
+    {
+      "id": "fixture.connection.submit",
+      "version": 1,
+      "title": {
+        "default": "Submit"
+      },
+      "description": {
+        "default": "Send a request"
+      },
+      "icon": "send",
+      "category": "fixture",
+      "tag": "fixture",
+      "requiredCapabilities": [
+        "http.request"
+      ],
+      "fields": [
+        {
+          "key": "enemyId",
+          "label": {
+            "default": "Value"
+          },
+          "kind": "text",
+          "value": ""
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "path": "/api/spawn/enemy",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyJson": {
+          "enemyId": {
+            "$value": "config.enemyId"
+          },
+          "quantity": {
+            "$number": "config.quantity",
+            "fallback": "settings.quantity",
+            "min": 1,
+            "max": 10,
+            "integer": true
+          }
+        },
+        "idempotency": {
+          "enabled": true,
+          "header": "Idempotency-Key"
+        },
+        "timeoutMs": 10000,
+        "bodyVariants": {
+          "field": "positionMode",
+          "values": {
+            "random_player": {
+              "position": {
+                "mode": "random_player"
+              }
+            }
+          }
+        }
+      },
+      "optionSources": {
+        "enemyId": {
+          "path": "/items",
+          "itemsPath": "items",
+          "valuePath": "id",
+          "labelPath": "name"
+        }
+      }
+    }
+  ]
+}

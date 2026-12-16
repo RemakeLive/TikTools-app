@@ -28,3 +28,9 @@ test('browser CI uses a separate diagnostic build and all existing test suites',
   assert.match(script, /'e2e', 'test', '--workers=3', '--update-snapshots=none'/u);
   assert.doesNotMatch(script, /'--grep|continue-on-error|GITHUB_ACTIONS: 'true'/u);
 });
+
+test('app CI leaves catalog checkouts and example compilation to explicit commands', () => {
+  assert.doesNotMatch(workflow, /plugins-example-tiktools|TIKTOOLS_PLUGINS_REPO|sync-plugin-fixtures|--devkit-path/u);
+  assert.doesNotMatch(read('scripts/task.ts'), /sync-plugin-fixtures/u);
+  assert.doesNotMatch(read('playwright.config.ts'), /catalog-frame|manual\/catalog/u);
+});

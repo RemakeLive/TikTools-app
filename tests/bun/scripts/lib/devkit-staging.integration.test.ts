@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const repo = resolve(import.meta.dir, '../../../..');
-const pluginId = 'tiktools.twitch';
+const pluginId = 'fixture.staging';
 
 // Run prepare-plugins, which calls the same staging code as development
 // startup. The fixture Cargo wrapper and POSIX devkit are separate processes.
@@ -40,16 +40,12 @@ esac
 `);
 
 const fixtureCargoWrapper = `
-import { chmodSync, copyFileSync, existsSync, appendFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, appendFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 const args = process.argv.slice(2);
 const value = (key) => args[args.indexOf(key) + 1];
 if (args[0] !== 'build') throw new Error('unexpected Cargo command');
-if (value('--bin') === 'tiktools-twitch-plugin') {
-  if (!existsSync(join(value('--target-dir'), 'debug', 'tiktools-twitch-plugin'))) {
-    throw new Error('missing Twitch fixture executable');
-  }
-} else if (value('--bin') === 'tiktools-plugin') {
+if (value('--bin') === 'tiktools-plugin') {
   if (!args.includes('--locked') || value('--target-dir') !== resolve('target')) {
     throw new Error('devkit build must use the locked workspace target');
   }
@@ -72,9 +68,15 @@ async function fixture(initialDevkit: string | undefined) {
   const staged = join(root, '.dev-plugins', pluginId);
   try {
     await cp(join(repo, 'scripts'), join(root, 'scripts'), { recursive: true });
-    await cp(join(repo, 'examples', 'plugin-twitch'), join(root, 'examples', 'plugin-twitch'), { recursive: true });
+    const reference = join(root, 'catalog', 'plugins', 'fixture');
+    await mkdir(join(reference, 'ui'), { recursive: true });
+    await writeFile(join(reference, 'ui/index.html'), '<!doctype html>');
+    await writeFile(join(reference, 'plugin.json'), JSON.stringify({
+      id: pluginId,
+      runtime: 'declarative',
+      version: '1.0.0',
+    }));
     await mkdir(debug, { recursive: true });
-    await writeFile(join(debug, 'tiktools-twitch-plugin'), shell('exit 0'), { mode: 0o755 });
     await writeFile(join(root, 'scripts', 'cargo-with-linker.mjs'), fixtureCargoWrapper);
     await writeFile(join(root, 'test-current-devkit'), currentDevkit, { mode: 0o755 });
     if (initialDevkit !== undefined) await writeFile(file, initialDevkit, { mode: 0o755 });
@@ -96,7 +98,7 @@ function prepare(root: string, log: string, env: NodeJS.ProcessEnv = {}): string
     env: {
       ...process.env,
       TIKTOOLS_PREBUILT_TOOLS: '0',
-      TIKTOOLS_PLUGINS_REPO: 'off',
+      TIKTOOLS_PLUGINS_REPO: join(root, 'catalog'),
       TIKTOOLS_DEV_PLUGINS_ONLY: pluginId,
       TIKTOOLS_DEV_PLUGINS_SKIP: '',
       DEVKIT_TEST_LOG: log,
@@ -108,7 +110,7 @@ function prepare(root: string, log: string, env: NodeJS.ProcessEnv = {}): string
   return output;
 }
 
-test.skipIf(process.platform === 'win32')('checks source freshness on each launch before staging Twitch', async () => {
+test.skipIf(process.platform === 'win32')('checks source freshness on each launch before staging the fixture', async () => {
   const { root, staged, log } = await fixture(staleDevkit);
   try {
     expect(prepare(root, log)).toContain('Prepared 1 development plugin');
@@ -120,7 +122,7 @@ test.skipIf(process.platform === 'win32')('checks source freshness on each launc
   }
 });
 
-test.skipIf(process.platform === 'win32')('builds a missing devkit before staging Twitch', async () => {
+test.skipIf(process.platform === 'win32')('builds a missing devkit before staging the fixture', async () => {
   const { root, log } = await fixture(undefined);
   try {
     expect(prepare(root, log)).toContain('Prepared 1 development plugin');
@@ -142,10 +144,10 @@ test.skipIf(process.platform === 'win32')('reports a build that still produces a
   }
 });
 
-test.skipIf(process.platform === 'win32')('skips the legacy Twitch plugin on normal launches', async () => {
+test.skipIf(process.platform === 'win32')('skips unselected development packages', async () => {
   const { root, log } = await fixture(undefined);
   try {
-    expect(prepare(root, log, { TIKTOOLS_DEV_PLUGINS_ONLY: '' })).toContain('Prepared 0 development plugins');
+    expect(prepare(root, log, { TIKTOOLS_DEV_PLUGINS_ONLY: 'fixture.other' })).toContain('Prepared 0 development plugins');
     expect(await readFile(log, 'utf8')).toBe('');
   } finally {
     await rm(root, { recursive: true, force: true });

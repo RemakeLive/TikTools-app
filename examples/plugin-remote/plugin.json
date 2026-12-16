@@ -11,7 +11,7 @@
   "engines": {
     "tiktools": ">=4.2.3, <5.0.0"
   },
-  "repository": "https://github.com/nglmercer/plugins-example-tiktools",
+  "repository": "https://github.com/RemakeLive/plugins-example-tiktools",
   "description": "Remote control gateway owned by the user, with host-mediated command execution.",
   "longDescription": "Owns a WSS relay connection to RemakeBackend using a host-minted controller ticket. Executes every received command through the capability-gated host.call API. Never receives a bearer token, ControlApi or raw settings.",
   "icon": "network",

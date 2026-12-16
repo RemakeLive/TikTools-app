@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "552cf195c0339b2fa694f3d40cf2525d11e4401f5a4812b21761393c62544239"
-translationRevision: "4054d8a61c114cf080f518952ae25e9e4f13c04c21c57fa48cdc9cc55a87a4a1"
+sourceRevision: "0311ce93124f5d71a5da67da3b24a8a75806df855f03df19ded0787888544f90"
+translationRevision: "2a90c33a97d6e8b7c51e1aac8b0b68450ea0763451522f7342befec7490555e8"
 order: 240
 ---
 
@@ -42,7 +42,7 @@ cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plu
 
 ## 预期结果与状态 {#expected-result-and-status}
 
-native、process、declarative 和基于 QuickJS 的 `napi-vm` 路径均已实现。WASM 是可选运行时槽位，常规构建中没有启用通用引擎。示例集成位于独立的 [plugins-example-tiktools 仓库](https://github.com/nglmercer/plugins-example-tiktools)；旧文档中的源码名称不代表它们是随产品捆绑的功能。
+native、process、declarative 和基于 QuickJS 的 `napi-vm` 路径均已实现。WASM 是可选运行时槽位，常规构建中没有启用通用引擎。示例集成位于独立的 [plugins-example-tiktools 仓库](https://github.com/RemakeLive/plugins-example-tiktools)；旧文档中的源码名称不代表它们是随产品捆绑的功能。
 
 ## 恢复方法 {#recovery}
 

@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 
-import manifestJson from '../../../fixtures/plugins/minecraft-server.plugin.json';
-import type { ActionField, ActionFieldKind, ActionTypeDefinition, Localized } from '../../../../src/automation/behavior/types.ts';
-import { defaultActionConfig } from '../../../../src/automation/behavior/action-config.ts';
-import { propertyOf } from '../../support/json.ts';
-import { defined } from '../../../shared/index.ts';
+import manifestJson from '@catalog/minecraft-server/plugin.json';
+import type { ActionField, ActionFieldKind, ActionTypeDefinition, Localized } from '../../src/automation/behavior/types.ts';
+import { defaultActionConfig } from '../../src/automation/behavior/action-config.ts';
+import { propertyOf } from '../../tests/unit/support/json.ts';
+import { defined } from '../../tests/shared/index.ts';
 
 const FIELD_KINDS: readonly ActionFieldKind[] = ['text', 'textarea', 'number', 'range', 'select', 'boolean', 'keyvalue', 'media', 'code'];
 

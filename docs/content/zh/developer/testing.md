@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f6d953575e833a38f8ceee6a21c7c5f654d2a2ddff093a51a6defd71e1e484e8"
-translationRevision: "3b1b6657d46e84248bcd156ee537ddc1492aed70cba7fceb5354af8b485225f3"
+sourceRevision: "d0fa60859ae1aae65667f1303f7dc4ad70bd2fe07fa8fd2eed16d4bad8a326b7"
+translationRevision: "f2ec06b906f365d371c6858ed60ca95815097c193e9f3f4b25f2261f800bb103"
 order: 210
 ---
 
@@ -57,7 +57,7 @@ Rust 缓存按角色、操作系统、工具链、锁文件及源码修订分隔
 
 ## 运行细节 {#operational-details}
 
-安装 Bun 依赖不会安装 Playwright 浏览器。使用下方锁定的本地命令；Linux 的 `--with-deps` 还安装系统包，需要相应 OS 权限。主 `playwright.config.ts` 管理 Vite 和假宿主 SPA 测试，不驱动 Wry；真实编译插件 UI 用例还需要可选仓库的 UI 构建。Widget 浏览器测试需要自己的资源/配置。站点测试使用 `playwright.site.config.ts` 和已组装 docs/demo，应先构建再运行正式 `docs test`；后者运行文档脚本、demo/帮助、生产前端构建及 Chromium。跳过用例不算验收。
+安装 Bun 依赖不会安装 Playwright 浏览器。使用下方锁定的本地命令；Linux 的 `--with-deps` 还安装系统包，需要相应 OS 权限。主 `playwright.config.ts` 管理 Vite 和假宿主 SPA 测试，不驱动 Wry。如需测试真实插件 UI，请准备可选的插件仓库并手动运行 `bun scripts/test-plugin-frame.ts`。Widget 浏览器测试需要自己的资源/配置。站点测试使用 `playwright.site.config.ts` 和已组装 docs/demo，应先构建再运行正式 `docs test`；后者运行文档脚本、demo/帮助、生产前端构建及 Chromium。跳过用例不算验收。
 
 `bun run ci` 与 workflow 都用 `-- --test-threads=1` 串行运行 Rust workspace。本地 CI 不代替 MSRV/OS 矩阵。PR 根据路径选择 frontend/native/desktop/MSRV/plugin-runtime；CodeQL 仅 tag/手动触发，本仓库未配置 dependency-review workflow，外部策略可能不同。普通纯文档路径不会启动手动站点 workflow，因此应本地执行。正式 gate 使用稳定 Bun 1.4.4；VitePress 单元测试限定 fixture，`docs check` 验证整个语料。
 

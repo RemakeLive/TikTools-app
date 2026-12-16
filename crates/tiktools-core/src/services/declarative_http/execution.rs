@@ -549,7 +549,7 @@ mod sonicboom_action_http_tests {
             }
         });
         let document: Value = serde_json::from_str(include_str!(
-            "../../../../../tests/fixtures/plugins/sonicboom.plugin.json"
+            "../../../../../tests/fixtures/host/voice.json"
         ))
         .unwrap();
         let manifest = PluginManifest::from_json_str(&document.to_string()).unwrap();

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import profile from '../../../../../fixtures/profiles/repo-giftwall.tikprofile.json';
-import manifest from '../../../../../fixtures/plugins/repo-game.plugin.json';
-import { instantiateProfile, parseRuleProfile } from '../../../../../../src/web/entities/rule-template/model/rule-profiles-state.ts';
+import profile from '../../tests/fixtures/profiles/repo-giftwall.tikprofile.json';
+import manifest from '@catalog/repo-game/plugin.json';
+import { instantiateProfile, parseRuleProfile } from '../../src/web/entities/rule-template/model/rule-profiles-state.ts';
 
 test('REPO giftwall imports safely and exposes editable live catalog actions', () => {
   const parsed = parseRuleProfile(profile);
