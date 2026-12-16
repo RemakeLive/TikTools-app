@@ -14,6 +14,7 @@ export default {
   packageError: '无法打开提供方',
   enabled: '启用平台',
   disableHint: '停用后将阻止新连接，现有直播不受影响。',
+  compatible: '{publisher} · 与此设备兼容',
   add: '添加平台',
   noMore: '暂无其他可用平台。',
   tiktokUnavailable: 'TikTok LIVE 提供方不可用',

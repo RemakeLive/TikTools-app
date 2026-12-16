@@ -14,6 +14,7 @@ export default {
   packageError: 'No se pudo abrir el proveedor',
   enabled: 'Activar plataforma',
   disableHint: 'Al desactivar se bloquean las conexiones nuevas. Las transmisiones activas continúan.',
+  compatible: '{publisher} · Compatible con este dispositivo',
   add: 'Añadir plataforma',
   noMore: 'No hay más plataformas disponibles.',
   tiktokUnavailable: 'Proveedor de TikTok LIVE no disponible',

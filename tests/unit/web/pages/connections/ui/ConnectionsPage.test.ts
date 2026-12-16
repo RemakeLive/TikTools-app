@@ -156,6 +156,18 @@ describe('ConnectionsPage', () => {
     expect(calls.find((call) => call.method === RPC.liveConnect)?.params).toMatchObject({ uniqueId: 'mango' });
   });
 
+  it('keeps package errors visible when TikTok is still connected', async () => {
+    const broken: ProviderEntry = {
+      id: 'org.remakelive.tiktok',
+      enabled: true,
+      rollbackAvailable: false,
+      error: 'Missing package',
+    };
+    const { wrapper } = await mountPage('connected', [RPC.liveProviderList], [broken]);
+    expect(wrapper.get('.connections-page__live').text()).toContain(broken.error);
+    expect(wrapper.find('#live-handle').exists()).toBe(true);
+  });
+
   it('shows bundled TikTok and keeps its existing controls available', async () => {
     const tiktok: ProviderEntry = {
       id: 'org.remakelive.tiktok',

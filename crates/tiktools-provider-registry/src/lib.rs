@@ -189,8 +189,12 @@ struct Selection {
 }
 
 impl Selection {
+    fn has_package(&self) -> bool {
+        self.linked.is_some() || self.installed.is_some() || self.can_rollback()
+    }
+
     fn is_empty(&self) -> bool {
-        !self.disabled && self.linked.is_none() && self.installed.is_none() && !self.can_rollback()
+        !self.disabled && !self.has_package()
     }
 
     fn can_rollback(&self) -> bool {
@@ -235,12 +239,14 @@ pub fn valid_key_id(id: &str) -> bool {
 
 #[derive(Serialize)]
 pub struct CatalogItem {
+    pub publisher: String,
     pub id: String,
     pub name: String,
     pub release: String,
 }
 
 struct SignedPackage {
+    publisher: String,
     root: PathBuf,
     manifest: ProviderManifest,
     bytes: Vec<u8>,
@@ -271,6 +277,7 @@ impl ProviderRegistry {
             .verify(&bytes, &signature)
             .map_err(|_| RegistryError::SignatureMismatch)?;
         Ok(SignedPackage {
+            publisher: key_id.to_owned(),
             root,
             manifest,
             bytes,
@@ -352,6 +359,7 @@ impl ProviderRegistry {
             };
             if let Ok(package) = self.catalog_package(&id) {
                 items.push(CatalogItem {
+                    publisher: package.publisher,
                     id,
                     name: package.manifest.name,
                     release: digest(&package.bytes),
@@ -397,7 +405,13 @@ impl ProviderRegistry {
     /// rows. Inspecting the inventory never creates the user registry.
     pub fn list(&self) -> Result<Vec<ProviderEntry>, RegistryError> {
         let state = self.read_state()?;
-        let mut ids: BTreeSet<String> = state.providers.keys().cloned().collect();
+        // A removed package may leave an availability preference behind.
+        let mut ids: BTreeSet<String> = state
+            .providers
+            .iter()
+            .filter(|(_, selection)| selection.has_package())
+            .map(|(id, _)| id.clone())
+            .collect();
         if let Some(root) = &self.bundled_root {
             match fs::read_dir(root) {
                 Ok(entries) => {
@@ -619,7 +633,7 @@ impl ProviderRegistry {
         let id = manifest.id.clone();
         self.edit(|state| {
             if matches!(mode, InstallMode::Add)
-                && (state.providers.contains_key(&id)
+                && (state.providers.get(&id).is_some_and(Selection::has_package)
                     || self.bundled_path(&id).is_some_and(|path| path.exists()))
             {
                 return Err(RegistryError::AlreadyInstalled);

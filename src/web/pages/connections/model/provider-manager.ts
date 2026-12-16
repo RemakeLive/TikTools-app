@@ -15,6 +15,7 @@ type ProviderSource = 'local' | 'installed' | 'bundled';
 type ProviderSessionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
 
 export interface CatalogItem {
+  publisher: string;
   id: string;
   name: string;
   release: string;
@@ -124,6 +125,7 @@ export function useProviderManager() {
   const loaded = ref(false);
   const error = ref('');
   let inventoryRequest = 0;
+  let inventoryScope = 0;
 
   async function refreshInventory(): Promise<void> {
     if (!available.value) return;
@@ -149,7 +151,9 @@ export function useProviderManager() {
   watch(available, (enabled) => {
     if (enabled) void refreshInventory();
     else {
+      inventoryScope += 1;
       inventoryRequest += 1;
+      error.value = '';
       entries.value = [];
       loaded.value = false;
       loading.value = false;
@@ -158,7 +162,10 @@ export function useProviderManager() {
   watch(supportsSessions, (enabled) => {
     if (enabled) void refreshSessions();
   }, { immediate: true });
-  onScopeDispose(() => { inventoryRequest += 1; });
+  onScopeDispose(() => {
+    inventoryScope += 1;
+    inventoryRequest += 1;
+  });
 
   const rows = computed(() => {
     const ids = new Set(entries.value.map(({ id }) => id));
@@ -196,14 +203,29 @@ export function useProviderManager() {
   }
 
   async function install(item: CatalogItem): Promise<string> {
-    const id = await client.call<string>('ui.provider.install', { providerId: item.id, release: item.release });
-    if (id) await refreshInventory();
-    return id;
+    const scope = inventoryScope;
+    try {
+      const entry = await client.call<ProviderEntry>('ui.provider.install', { providerId: item.id, release: item.release });
+      if (available.value && scope === inventoryScope) {
+        entries.value = [...entries.value.filter(row => row.id !== entry.id), entry];
+      }
+      return entry.id;
+    } finally {
+      // The registry may have committed even if directory sync failed.
+      if (scope === inventoryScope) await refreshInventory();
+    }
   }
 
   async function setEnabled(providerId: string, enabled: boolean): Promise<void> {
-    await client.call('ui.provider.enable', { providerId, enabled });
-    await refreshInventory();
+    const scope = inventoryScope;
+    try {
+      await client.call('ui.provider.enable', { providerId, enabled });
+      if (available.value && scope === inventoryScope) {
+        entries.value = entries.value.map(entry => entry.id === providerId ? { ...entry, enabled } : entry);
+      }
+    } finally {
+      if (scope === inventoryScope) await refreshInventory();
+    }
   }
 
   return {

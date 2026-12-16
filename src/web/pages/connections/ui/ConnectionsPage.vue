@@ -99,7 +99,7 @@ usePersistentViewState('connections', () => ({
       :has-controls="tiktokControlsVisible"
       :has-explorer="tiktokDiscoveryAvailable"
     >
-      <template #default="{ header }">
+      <template #default="{ header, packageError }">
         <LiveConnectPanel
           v-if="tiktokControlsVisible"
           v-model:handle="handle"
@@ -109,6 +109,7 @@ usePersistentViewState('connections', () => ({
           v-model:open-feed-after-connect="openFeedAfterConnect"
           data-guide="connection-form"
           class="connections-page__live"
+          :package-error="packageError"
           :status="connection.status"
           :monitor-enabled="connection.monitorStatus?.enabled"
           :monitor-phase="connection.monitorStatus?.phase"

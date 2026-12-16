@@ -9,31 +9,74 @@ use tiktools_control_api::ControlApi;
 use tiktools_core::ipc::IpcRouter;
 use winit::event_loop::EventLoopProxy;
 
+fn provider_error(
+    error: tiktools_provider_registry::RegistryError,
+) -> tiktools_control_api::ApiError {
+    let code = if matches!(
+        error,
+        tiktools_provider_registry::RegistryError::CommitDurabilityUnconfirmed { .. }
+    ) {
+        "commit_durability_unconfirmed"
+    } else {
+        "provider_error"
+    };
+    tiktools_control_api::ApiError::new(code, error.to_string())
+}
+
 fn manage_provider(
     state: std::path::PathBuf,
     request: &serde_json::Value,
-) -> Result<serde_json::Value, String> {
+) -> Result<serde_json::Value, tiktools_control_api::ApiError> {
+    use tiktools_control_api::ApiError;
     use tiktools_provider_registry::ProviderRegistry;
     let registry = ProviderRegistry::new(state, tiktools_core::paths::bundled_provider_root());
     let params = &request["params"];
+    let provider_id = || {
+        params["providerId"]
+            .as_str()
+            .ok_or_else(|| ApiError::invalid_params("missing provider ID"))
+    };
     if request["method"] == "ui.provider.enable" {
-        let id = params["providerId"].as_str().ok_or("missing provider ID")?;
-        let enabled = params["enabled"].as_bool().ok_or("missing enabled flag")?;
+        let enabled = params["enabled"]
+            .as_bool()
+            .ok_or_else(|| ApiError::invalid_params("missing enabled flag"))?;
         registry
-            .set_enabled(id, enabled)
-            .map_err(|e| e.to_string())?;
+            .set_enabled(provider_id()?, enabled)
+            .map_err(provider_error)?;
         return Ok(serde_json::Value::Null);
     }
-    if request["method"] == "ui.provider.catalog" {
-        return serde_json::to_value(registry.catalog().map_err(|e| e.to_string())?)
-            .map_err(|e| e.to_string());
+
+    // A provider-free build can share a profile with a bundled desktop.
+    // Only the CLI can confirm the first rollback target for reserved IDs.
+    #[derive(serde::Deserialize)]
+    struct Bundle {
+        id: String,
     }
-    let id = params["providerId"].as_str().ok_or("missing provider ID")?;
-    let release = params["release"].as_str().ok_or("missing release")?;
+    #[derive(serde::Deserialize)]
+    struct Pins {
+        providers: Vec<Bundle>,
+    }
+    let pins: Pins = serde_json::from_str(include_str!("../../../../providers.lock"))
+        .map_err(|e| ApiError::internal(e.to_string()))?;
+    let reserved = |id: &str| pins.providers.iter().any(|pin| pin.id == id);
+    if request["method"] == "ui.provider.catalog" {
+        let mut items = registry.catalog().map_err(provider_error)?;
+        items.retain(|item| !reserved(&item.id));
+        return serde_json::to_value(items).map_err(|e| ApiError::internal(e.to_string()));
+    }
+    let id = provider_id()?;
+    if reserved(id) {
+        return Err(ApiError::invalid_params(
+            "reserved provider requires explicit CLI rollback selection",
+        ));
+    }
+    let release = params["release"]
+        .as_str()
+        .ok_or_else(|| ApiError::invalid_params("missing release"))?;
     let entry = registry
         .add_from_catalog(id, release)
-        .map_err(|e| e.to_string())?;
-    Ok(serde_json::Value::String(entry.id))
+        .map_err(provider_error)?;
+    serde_json::to_value(entry).map_err(|error| ApiError::internal(error.to_string()))
 }
 
 fn control_rpc_deadline(value: &serde_json::Value) -> Duration {
@@ -236,7 +279,7 @@ pub(crate) async fn handle_webview_ipc_message(
             use tiktools_control_api::{ApiError, RpcResponse};
             let response = match result {
                 Ok(Ok(data)) => RpcResponse::success(id, data),
-                Ok(Err(error)) => RpcResponse::error(id, ApiError::invalid_params(error)),
+                Ok(Err(error)) => RpcResponse::error(id, error),
                 Err(error) => RpcResponse::error(id, ApiError::internal(error.to_string())),
             };
             emit_rpc_response_for_generation(emitter, generation, &response);

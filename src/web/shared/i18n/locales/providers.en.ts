@@ -14,6 +14,7 @@ export default {
   packageError: 'Could not open provider',
   enabled: 'Enable platform',
   disableHint: 'Disabling blocks new connections. Active streams continue.',
+  compatible: '{publisher} · Compatible with this device',
   add: 'Add platform',
   noMore: 'No other platforms available.',
   tiktokUnavailable: 'TikTok LIVE provider unavailable',

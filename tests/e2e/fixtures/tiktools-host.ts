@@ -39,6 +39,7 @@ export interface E2EHostState {
     };
   }>;
   platformCatalog?: Array<{
+    publisher: string;
     id: string;
     name: string;
     release: string;

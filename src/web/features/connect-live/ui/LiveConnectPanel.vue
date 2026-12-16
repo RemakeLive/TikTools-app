@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
 import ConnectionIndicator from '@/entities/connection/ui/ConnectionIndicator.vue';
 import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
@@ -19,6 +20,7 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import type { ConnectionStatus } from '@/types.ts';
 
 const props = defineProps<{
+  packageError?: string;
   status: ConnectionStatus;
   creator: string;
   recents: readonly string[];
@@ -96,6 +98,13 @@ function onRecent(action: MenuAction): void {
         :max-reconnect-attempts="maxReconnectAttempts"
       />
     </template>
+    <BaseAlert
+      v-if="packageError"
+      :title="t('providers.packageError')"
+      compact
+    >
+      {{ packageError }}
+    </BaseAlert>
     <form
       class="live-connect"
       @submit.prevent="submit"

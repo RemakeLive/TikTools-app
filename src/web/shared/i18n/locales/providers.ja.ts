@@ -14,6 +14,7 @@ export default {
   packageError: 'プロバイダーを開けませんでした',
   enabled: 'プラットフォームを有効にする',
   disableHint: '無効にすると新規接続をブロックします。配信中の接続は維持されます。',
+  compatible: '{publisher} · この端末に対応',
   add: 'プラットフォームを追加',
   noMore: '追加できるプラットフォームはありません。',
   tiktokUnavailable: 'TikTok LIVE プロバイダーを利用できません',

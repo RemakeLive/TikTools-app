@@ -291,8 +291,10 @@
     'ui.provider.install': ({ providerId, release }) => {
       const item = state.platformCatalog.find(platform => platform.id === providerId && platform.release === release);
       if (!item) throw new Error('Unknown catalog release');
-      state.livePlatforms.push({ id: item.id, enabled: true, manifest: { name: item.name, capabilities: ['live.ingest'] } });
-      return item.id;
+      const entry = { id: item.id, enabled: true, manifest: { name: item.name, capabilities: ['live.ingest'] } };
+      state.livePlatforms ??= [];
+      state.livePlatforms.push(entry);
+      return entry;
     },
     'rpc.discover': () => ({ methods: (state.announcedMethods ?? []).map((name) => ({ name })) }),
     // Owner library is mounted once by the app shell; answer its read calls so

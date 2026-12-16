@@ -210,6 +210,7 @@ function connect(id: string): void {
       </div>
     </BasePanel>
     <slot
+      :package-error="current?.entry?.error"
       v-if="tiktok"
       :header="header"
     />
@@ -251,7 +252,12 @@ function connect(id: string): void {
           :key="item.id"
           class="provider-manager__choice"
         >
-          <strong>{{ item.name }}</strong>
+          <div>
+            <strong>{{ item.name }}</strong>
+            <p class="provider-manager__hint">
+              {{ t('providers.compatible', { publisher: item.publisher }) }}
+            </p>
+          </div>
           <BaseButton
             variant="primary"
             size="sm"

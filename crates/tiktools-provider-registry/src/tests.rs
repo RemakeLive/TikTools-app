@@ -724,4 +724,11 @@ fn add_directory_requires_profile_trust_and_never_replaces_an_existing_provider(
         .is_err());
     assert_eq!(registry.add_from_catalog(ID, &item.release).unwrap().id, ID);
     assert!(matches!(add("demo"), Err(RegistryError::AlreadyInstalled)));
+    assert_eq!(item.publisher, "demo");
+    registry.set_enabled(ID, false).unwrap();
+    registry.remove(ID).unwrap();
+    assert!(registry.list().unwrap().is_empty());
+    let restored = registry.add_from_catalog(ID, &item.release).unwrap();
+    assert!(!restored.enabled);
+    assert!(matches!(add("demo"), Err(RegistryError::AlreadyInstalled)));
 }

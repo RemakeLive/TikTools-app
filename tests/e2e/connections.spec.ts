@@ -185,7 +185,7 @@ test('adds a platform from the connection header without moving the form or aski
     enabled: true,
     manifest: { name: t('connections.live.title'), capabilities: [RPC.liveConnect, 'live.discovery'] },
   }];
-  state.platformCatalog = [{ id: 'org.example.demo', name: 'Demo LIVE', release: 'fixture' }];
+  state.platformCatalog = [{ id: 'org.example.demo', name: 'Demo LIVE', publisher: 'Demo', release: 'fixture' }];
   const capture = await installFakeHost(page, state, { locale: 'en' });
   await openApp(page);
   await openConnections(page);
