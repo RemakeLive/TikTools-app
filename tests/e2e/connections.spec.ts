@@ -12,7 +12,7 @@ import {
   sonicboomDisconnectedState,
 } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
-import { PLUGIN_ID } from '../shared/index.ts';
+import { PLUGIN_ID, RPC } from '../shared/index.ts';
 
 async function openConnections(page: Parameters<typeof installFakeHost>[0]) {
   const tab = page.getByRole('link', { name: t('navigation.connections') });
@@ -172,6 +172,40 @@ test('REPO setup offers a folder picker when automatic discovery finds nothing',
   await expect(page.getByText(t('plugins.messages.tokenImported'))).toBeVisible();
   await expect(page.getByText(t('plugins.messages.tokenImported'))).toHaveClass(/credentials__details--ok/);
   await expect(page.getByText(t('connections.servers.connectedIn', { ms: 1 }))).toBeVisible();
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
+
+
+test('adds a platform from the connection header without moving the form or asking for identifiers', async ({ page }) => {
+  const state = emptyState();
+  state.announcedMethods = [RPC.liveProviderList, RPC.liveProviderConnect];
+  state.livePlatforms = [{
+    id: 'org.remakelive.tiktok',
+    enabled: true,
+    manifest: { name: t('connections.live.title'), capabilities: [RPC.liveConnect, 'live.discovery'] },
+  }];
+  state.platformCatalog = [{ id: 'org.example.demo', name: 'Demo LIVE', release: 'fixture' }];
+  const capture = await installFakeHost(page, state, { locale: 'en' });
+  await openApp(page);
+  await openConnections(page);
+
+  const header = page.locator('.connections-page__live .base-panel__header');
+  await expect(header.getByRole('switch')).toBeChecked();
+  await expect(page.getByText(t('connections.live.title'), { exact: true })).toHaveCount(1);
+  const before = await header.boundingBox();
+  await header.getByRole('button', { name: t('providers.add') }).click();
+  const dialog = page.getByRole('dialog', { name: t('providers.add') });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('input')).toHaveCount(0);
+  expect(await header.boundingBox()).toEqual(before);
+  await dialog.getByRole('button', { name: t('common.add'), exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(header.getByRole('heading')).toHaveText('Demo LIVE');
+  await header.getByRole('switch').click();
+  await expect(header.getByRole('switch')).not.toBeChecked();
+  await header.getByRole('button', { name: t('connections.live.title') }).click();
+  await expect(header.getByRole('heading')).toHaveText(t('connections.live.title'));
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });

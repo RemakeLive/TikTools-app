@@ -72,6 +72,12 @@ function onRecent(action: MenuAction): void {
 
 <template>
   <BasePanel :title="t('connections.live.title')">
+    <template
+      v-if="$slots.platforms"
+      #status
+    >
+      <slot name="platforms" />
+    </template>
     <template #actions>
       <GuideButton
         tour="connection"

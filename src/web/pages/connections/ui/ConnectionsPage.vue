@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import type { LiveChannel } from '@/types.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useDiscoveryStore } from '@/entities/live-room/model/discovery-store.ts';
@@ -8,12 +7,10 @@ import LiveConnectPanel from '@/features/connect-live/ui/LiveConnectPanel.vue';
 import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPanel.vue';
 import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
 import PluginServersPanel from '@/widgets/plugin-servers/ui/PluginServersPanel.vue';
-import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
-import BasePanel from '@/shared/ui/panel/BasePanel.vue';
+import PlatformHeader from './PlatformHeader.vue';
 import { useProviderManager } from '../model/provider-manager.ts';
 import ProviderManagerPanel from './ProviderManagerPanel.vue';
 
-const { t } = useI18n();
 const connection = useConnectionStore();
 const providers = useProviderManager();
 const tiktokConnectAvailable = computed(() => providers.availableForTikTok('live.connect'));
@@ -99,12 +96,10 @@ usePersistentViewState('connections', () => ({
     <ProviderManagerPanel
       :manager="providers"
       :keep-tiktok="showTikTok"
+      :has-controls="tiktokControlsVisible"
+      :has-explorer="tiktokDiscoveryAvailable"
     >
-      <div
-        v-if="showTikTok"
-        class="connections-page__top"
-        :class="{ 'connections-page__top--single': !tiktokControlsVisible || !tiktokDiscoveryAvailable }"
-      >
+      <template #default="{ header }">
         <LiveConnectPanel
           v-if="tiktokControlsVisible"
           v-model:handle="handle"
@@ -131,7 +126,14 @@ usePersistentViewState('connections', () => ({
           @reconnect="connection.handleReconnect()"
           @pick-random="connection.handlePickLive()"
           @select-recent="selectRecent"
-        />
+        >
+          <template
+            v-if="providers.available.value"
+            #platforms
+          >
+            <PlatformHeader v-bind="header" />
+          </template>
+        </LiveConnectPanel>
         <LiveExplorerPanel
           v-if="tiktokDiscoveryAvailable"
           data-guide="connection-explorer"
@@ -139,13 +141,7 @@ usePersistentViewState('connections', () => ({
           :current-creator="connection.activeCreator"
           @connect="connectRoom"
         />
-      </div>
-      <BasePanel
-        v-else
-        :title="t('connections.live.title')"
-      >
-        <BaseEmptyState :title="t('providers.tiktokUnavailable')" />
-      </BasePanel>
+      </template>
     </ProviderManagerPanel>
     <PluginServersPanel
       v-model:selected="selectedServer"

@@ -14,6 +14,12 @@ export const TIKTOK_PROVIDER_ID = 'org.remakelive.tiktok';
 type ProviderSource = 'local' | 'installed' | 'bundled';
 type ProviderSessionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
 
+export interface CatalogItem {
+  id: string;
+  name: string;
+  release: string;
+}
+
 export interface ProviderEntry {
   id: string;
   enabled: boolean;
@@ -185,8 +191,12 @@ export function useProviderManager() {
     await refreshSessions();
   }
 
-  async function install(keyId: string): Promise<string | null> {
-    const id = await client.call<string | null>('ui.provider.install', { keyId });
+  function catalog(): Promise<CatalogItem[]> {
+    return client.call('ui.provider.catalog', {});
+  }
+
+  async function install(item: CatalogItem): Promise<string> {
+    const id = await client.call<string>('ui.provider.install', { providerId: item.id, release: item.release });
     if (id) await refreshInventory();
     return id;
   }
@@ -197,7 +207,7 @@ export function useProviderManager() {
   }
 
   return {
-    desktop: Boolean(window.ipc), install, setEnabled,
+    desktop: Boolean(window.ipc), catalog, install, setEnabled,
     available, loading, loaded, error, sessionError, rows, refresh, availableForTikTok, canConnect, connect, disconnect,
     canDisconnect: computed(() => capabilities.supports(DISCONNECT) === true),
   };

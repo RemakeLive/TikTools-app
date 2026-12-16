@@ -29,7 +29,12 @@ async function mountPanel(entries: ProviderEntry[], initialSessions: unknown = [
   let sessions = initialSessions;
   const fake = createFakeControlClient((method) => {
     if (method === RPC.rpcDiscover) return { methods: methods.map((name) => ({ name })) };
-    if (method === RPC.liveProviderList) return entries;
+    if (method === RPC.liveProviderList) return [...entries];
+    if (method === RPC.providerCatalog) return [{ id: 'org.example.new', name: 'New platform', release: 'abc' }];
+    if (method === RPC.providerInstall) {
+      entries.push({ ...installed, id: 'org.example.new', manifest: { ...manifest, name: 'New platform' } });
+      return 'org.example.new';
+    }
     if (method === RPC.liveProviderSessions) return sessions;
     if (method === RPC.liveProviderDisconnect) sessions = [];
     return {};
@@ -52,10 +57,9 @@ describe('ProviderManagerPanel', () => {
     const { wrapper, calls } = await mountPanel([installed, other], [session]);
     await flushPromises();
     await wrapper.get('input').setValue('draft');
-    const buttons = wrapper.findAll('nav button');
-    await defined(buttons[1]).trigger('click');
+    await wrapper.get('nav button').trigger('click');
     expect(wrapper.text()).not.toContain(session.channel.handle);
-    await defined(buttons[0]).trigger('click');
+    await wrapper.get('nav button').trigger('click');
     expect(wrapper.get<HTMLInputElement>('input').element.value).toBe('draft');
     expect(wrapper.text()).toContain(session.channel.handle);
     expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
@@ -65,26 +69,26 @@ describe('ProviderManagerPanel', () => {
     vi.stubGlobal('ipc', { postMessage: vi.fn() });
     const { wrapper, calls } = await mountPanel([installed], [session]);
     await flushPromises();
-    await wrapper.get('button[aria-expanded]').trigger('click');
     await wrapper.get('input[role="switch"]').setValue(false);
     await flushPromises();
     expect(calls.find(call => call.method === RPC.providerEnable)?.params).toEqual({ providerId: provider, enabled: false });
     expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
-    await wrapper.get('input[maxlength="64"]').setValue('demo');
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('.base-panel__header button[aria-haspopup="dialog"]').trigger('click');
     await flushPromises();
-    expect(calls.find(call => call.method === RPC.providerInstall)?.params).toEqual({ keyId: 'demo' });
+    expect(wrapper.find('dialog input').exists()).toBe(false);
+    expect(wrapper.get('dialog').text()).toContain('New platform');
+    await wrapper.get('dialog .provider-manager__choice button').trigger('click');
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.providerInstall)?.params).toEqual({ providerId: 'org.example.new', release: 'abc' });
+    expect(wrapper.get('.base-panel__title').text()).toBe('New platform');
+    expect(wrapper.get('dialog').attributes('open')).toBeUndefined();
   });
 
-  it('lists installed provider details and connects a typed channel', async () => {
+  it('keeps package metadata out of the channel form', async () => {
     const { wrapper, calls } = await mountPanel([installed]);
     await flushPromises();
     expect(wrapper.text()).toContain(manifest.name);
     expect(wrapper.text()).not.toContain(t('providers.source.installed'));
-    await wrapper.get('button[aria-expanded]').trigger('click');
-    expect(wrapper.text()).toContain(t('providers.source.installed'));
-    expect(wrapper.text()).toContain(manifest.version);
-    expect(wrapper.text()).toContain(t('providers.protocol', { version: manifest.protocol }));
     await wrapper.get('input').setValue(' demo-channel ');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
@@ -179,6 +183,6 @@ describe('ProviderManagerPanel', () => {
     const { wrapper } = await mountPanel([]);
     await flushPromises();
     expect(wrapper.text()).toContain(t('providers.empty'));
-    expect(wrapper.text()).toContain(t('providers.installHint'));
+    expect(wrapper.find('button[aria-haspopup="dialog"]').exists()).toBe(true);
   });
 });

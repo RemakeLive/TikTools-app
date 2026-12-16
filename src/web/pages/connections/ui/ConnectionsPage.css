@@ -55,12 +55,13 @@
   min-width: 0;
 }
 
-.connections-platforms {
-  display: grid;
-  flex: none;
-  gap: var(--space-3);
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
+.provider-manager__choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--control-height-lg);
+  overflow-wrap: anywhere;
 }
 
 .connections-platforms__nav {
@@ -70,8 +71,6 @@
   align-items: center;
 }
 
-.provider-manager__heading,
-.provider-manager__meta,
 .provider-manager__connect,
 .provider-manager__session {
   display: flex;
@@ -80,8 +79,7 @@
   gap: var(--space-2);
 }
 
-.provider-manager__hint,
-.provider-manager__capabilities {
+.provider-manager__hint {
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -97,9 +95,7 @@
   align-items: end;
 }
 
-.provider-manager__meta,
-.provider-manager__hint,
-.provider-manager__capabilities {
+.provider-manager__hint {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }

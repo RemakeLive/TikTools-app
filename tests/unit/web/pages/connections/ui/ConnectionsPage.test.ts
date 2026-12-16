@@ -166,15 +166,20 @@ describe('ConnectionsPage', () => {
     };
     const { wrapper } = await mountPage('idle', [RPC.liveProviderList], [tiktok]);
     expect(wrapper.text()).not.toContain(t('providers.source.bundled'));
-    await wrapper.get('button[aria-expanded]').trigger('click');
-    expect(wrapper.text()).toContain(t('providers.source.bundled'));
+    const add = wrapper.get('.connections-page__live .base-panel__header button[aria-haspopup="dialog"]');
+    await add.trigger('click');
+    await flushPromises();
+    expect(wrapper.get('dialog').attributes('open')).toBeDefined();
+    expect(wrapper.get('dialog').find('input').exists()).toBe(false);
+    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(2);
+    expect(wrapper.text().split(t('connections.live.title'))).toHaveLength(2);
     expect(wrapper.find('#live-handle').exists()).toBe(true);
   });
 
-  it('shows the missing TikTok provider when the host registry is empty', async () => {
+  it('shows the empty platform chooser when the host registry is empty', async () => {
     const { wrapper } = await mountPage('idle', [RPC.liveProviderList]);
     expect(wrapper.find('#live-handle').exists()).toBe(false);
-    expect(wrapper.text()).toContain(t('providers.tiktokUnavailable'));
+    expect(wrapper.text()).toContain(t('providers.empty'));
   });
 
   it('points to plugins when no server connection exists', async () => {
