@@ -96,56 +96,57 @@ usePersistentViewState('connections', () => ({
     class="connections-page"
     data-guide-scope="connections"
   >
-    <div
-      v-if="showTikTok"
-      class="connections-page__top"
-      :class="{ 'connections-page__top--single': !tiktokControlsVisible || !tiktokDiscoveryAvailable }"
-    >
-      <LiveConnectPanel
-        v-if="tiktokControlsVisible"
-        v-model:handle="handle"
-        v-model:cookie="cookie"
-        v-model:use-cookie="useCookie"
-        v-model:auto-connect="autoConnect"
-        v-model:open-feed-after-connect="openFeedAfterConnect"
-        data-guide="connection-form"
-        class="connections-page__live"
-        :status="connection.status"
-        :monitor-enabled="connection.monitorStatus?.enabled"
-        :monitor-phase="connection.monitorStatus?.phase"
-        :monitor-busy="connection.monitorBusy"
-        :monitor-error="connection.monitorError || connection.monitorStatus?.lastError || ''"
-        :creator="connection.activeCreator"
-        :recents="connection.recents"
-        :error="connection.error"
-        :reconnect-attempt="connection.reconnectAttempt"
-        :reconnect-delay-ms="connection.reconnectDelayMs"
-        :max-reconnect-attempts="connection.maxReconnectAttempts"
-        @stop-monitor="autoConnect = false"
-        @connect="connect"
-        @disconnect="connection.handleDisconnect()"
-        @reconnect="connection.handleReconnect()"
-        @pick-random="connection.handlePickLive()"
-        @select-recent="selectRecent"
-      />
-      <LiveExplorerPanel
-        v-if="tiktokDiscoveryAvailable"
-        data-guide="connection-explorer"
-        class="connections-page__explorer"
-        :current-creator="connection.activeCreator"
-        @connect="connectRoom"
-      />
-    </div>
-    <BasePanel
-      v-else
-      :title="t('connections.live.title')"
-    >
-      <BaseEmptyState :title="t('providers.tiktokUnavailable')" />
-    </BasePanel>
     <ProviderManagerPanel
-      v-if="providers.available.value"
       :manager="providers"
-    />
+      :keep-tiktok="showTikTok"
+    >
+      <div
+        v-if="showTikTok"
+        class="connections-page__top"
+        :class="{ 'connections-page__top--single': !tiktokControlsVisible || !tiktokDiscoveryAvailable }"
+      >
+        <LiveConnectPanel
+          v-if="tiktokControlsVisible"
+          v-model:handle="handle"
+          v-model:cookie="cookie"
+          v-model:use-cookie="useCookie"
+          v-model:auto-connect="autoConnect"
+          v-model:open-feed-after-connect="openFeedAfterConnect"
+          data-guide="connection-form"
+          class="connections-page__live"
+          :status="connection.status"
+          :monitor-enabled="connection.monitorStatus?.enabled"
+          :monitor-phase="connection.monitorStatus?.phase"
+          :monitor-busy="connection.monitorBusy"
+          :monitor-error="connection.monitorError || connection.monitorStatus?.lastError || ''"
+          :creator="connection.activeCreator"
+          :recents="connection.recents"
+          :error="connection.error"
+          :reconnect-attempt="connection.reconnectAttempt"
+          :reconnect-delay-ms="connection.reconnectDelayMs"
+          :max-reconnect-attempts="connection.maxReconnectAttempts"
+          @stop-monitor="autoConnect = false"
+          @connect="connect"
+          @disconnect="connection.handleDisconnect()"
+          @reconnect="connection.handleReconnect()"
+          @pick-random="connection.handlePickLive()"
+          @select-recent="selectRecent"
+        />
+        <LiveExplorerPanel
+          v-if="tiktokDiscoveryAvailable"
+          data-guide="connection-explorer"
+          class="connections-page__explorer"
+          :current-creator="connection.activeCreator"
+          @connect="connectRoom"
+        />
+      </div>
+      <BasePanel
+        v-else
+        :title="t('connections.live.title')"
+      >
+        <BaseEmptyState :title="t('providers.tiktokUnavailable')" />
+      </BasePanel>
+    </ProviderManagerPanel>
     <PluginServersPanel
       v-model:selected="selectedServer"
       data-guide="connection-plugins"

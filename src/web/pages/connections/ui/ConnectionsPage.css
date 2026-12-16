@@ -55,9 +55,19 @@
   min-width: 0;
 }
 
-.provider-manager__row + .provider-manager__row {
-  padding-top: var(--space-3);
-  border-top: var(--border-width) solid var(--color-border-subtle);
+.connections-platforms {
+  display: grid;
+  flex: none;
+  gap: var(--space-3);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.connections-platforms__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .provider-manager__heading,
@@ -70,7 +80,6 @@
   gap: var(--space-2);
 }
 
-.provider-manager__heading h3,
 .provider-manager__hint,
 .provider-manager__capabilities {
   margin: 0;

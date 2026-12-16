@@ -5445,6 +5445,7 @@ dependencies = [
  "tiktools-core",
  "tiktools-plugin-api",
  "tiktools-plugin-loader",
+ "tiktools-provider-registry",
  "tiktools-tls",
  "tokio",
  "tracing",

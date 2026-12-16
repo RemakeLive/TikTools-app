@@ -42,6 +42,8 @@ export const RPC = {
   rankingsSnapshot: 'rankings.snapshot',
   competitionsList: 'competitions.list',
   liveConnect: 'live.connect',
+  providerEnable: 'ui.provider.enable',
+  providerInstall: 'ui.provider.install',
   liveProviderList: 'live.provider.list',
   liveProviderSessions: 'live.provider.sessions',
   liveProviderConnect: 'live.provider.connect',

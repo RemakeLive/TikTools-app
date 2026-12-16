@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
@@ -22,6 +22,7 @@ const session = {
 };
 
 enableAutoUnmount(afterEach);
+afterEach(() => vi.unstubAllGlobals());
 
 async function mountPanel(entries: ProviderEntry[], initialSessions: unknown = []) {
   const methods = [RPC.liveProviderList, RPC.liveProviderSessions, RPC.liveProviderConnect, RPC.liveProviderDisconnect];
@@ -46,10 +47,41 @@ async function mountPanel(entries: ProviderEntry[], initialSessions: unknown = [
 }
 
 describe('ProviderManagerPanel', () => {
+  it('preserves the channel draft and live session when navigating between platforms', async () => {
+    const other = { ...installed, id: 'org.example.second', manifest: { ...manifest, name: 'Other' } };
+    const { wrapper, calls } = await mountPanel([installed, other], [session]);
+    await flushPromises();
+    await wrapper.get('input').setValue('draft');
+    const buttons = wrapper.findAll('nav button');
+    await defined(buttons[1]).trigger('click');
+    expect(wrapper.text()).not.toContain(session.channel.handle);
+    await defined(buttons[0]).trigger('click');
+    expect(wrapper.get<HTMLInputElement>('input').element.value).toBe('draft');
+    expect(wrapper.text()).toContain(session.channel.handle);
+    expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
+  });
+
+  it('uses desktop management commands for trusted installation and availability', async () => {
+    vi.stubGlobal('ipc', { postMessage: vi.fn() });
+    const { wrapper, calls } = await mountPanel([installed], [session]);
+    await flushPromises();
+    await wrapper.get('button[aria-expanded]').trigger('click');
+    await wrapper.get('input[role="switch"]').setValue(false);
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.providerEnable)?.params).toEqual({ providerId: provider, enabled: false });
+    expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
+    await wrapper.get('input[maxlength="64"]').setValue('demo');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.providerInstall)?.params).toEqual({ keyId: 'demo' });
+  });
+
   it('lists installed provider details and connects a typed channel', async () => {
     const { wrapper, calls } = await mountPanel([installed]);
     await flushPromises();
     expect(wrapper.text()).toContain(manifest.name);
+    expect(wrapper.text()).not.toContain(t('providers.source.installed'));
+    await wrapper.get('button[aria-expanded]').trigger('click');
     expect(wrapper.text()).toContain(t('providers.source.installed'));
     expect(wrapper.text()).toContain(manifest.version);
     expect(wrapper.text()).toContain(t('providers.protocol', { version: manifest.protocol }));

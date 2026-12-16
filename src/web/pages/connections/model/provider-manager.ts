@@ -185,7 +185,19 @@ export function useProviderManager() {
     await refreshSessions();
   }
 
+  async function install(keyId: string): Promise<string | null> {
+    const id = await client.call<string | null>('ui.provider.install', { keyId });
+    if (id) await refreshInventory();
+    return id;
+  }
+
+  async function setEnabled(providerId: string, enabled: boolean): Promise<void> {
+    await client.call('ui.provider.enable', { providerId, enabled });
+    await refreshInventory();
+  }
+
   return {
+    desktop: Boolean(window.ipc), install, setEnabled,
     available, loading, loaded, error, sessionError, rows, refresh, availableForTikTok, canConnect, connect, disconnect,
     canDisconnect: computed(() => capabilities.supports(DISCONNECT) === true),
   };

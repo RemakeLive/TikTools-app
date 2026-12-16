@@ -1,14 +1,8 @@
 //! Local provider management and live session commands.
 use super::spec::{DomainSpec, VerbSpec};
 use serde_json::{json, Value};
-use std::{
-    fs::{self, File},
-    io::Read,
-    path::{Path, PathBuf},
-};
-use tiktools_provider_registry::{
-    ProviderEntry, ProviderManifest, ProviderRegistry, MAX_EXECUTABLE_BYTES,
-};
+use std::path::PathBuf;
+use tiktools_provider_registry::{valid_key_id, InstallMode, ProviderEntry, ProviderRegistry};
 
 pub(crate) const SPEC: DomainSpec = DomainSpec {
     domain: "provider",
@@ -150,44 +144,12 @@ impl Command {
     }
 }
 
-fn valid_key_id(id: &str) -> bool {
-    let lower = id.to_ascii_lowercase();
-    !id.is_empty()
-        && id.len() <= 64
-        && id
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
-        && !matches!(lower.as_str(), "con" | "prn" | "aux" | "nul")
-        && !["com", "lpt"].iter().any(|prefix| {
-            lower
-                .strip_prefix(prefix)
-                .is_some_and(|suffix| matches!(suffix.as_bytes(), [b'0'..=b'9']))
-        })
-}
-fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>, String> {
-    let metadata = fs::metadata(path).map_err(|error| format!("{}: {error}", path.display()))?;
-    if !metadata.is_file() || metadata.len() > max {
-        return Err(format!(
-            "{} is not a regular file within the size limit",
-            path.display()
-        ));
-    }
-    let file = File::open(path).map_err(|error| format!("{}: {error}", path.display()))?;
-    let mut bytes = Vec::new();
-    file.take(max + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|e| e.to_string())?;
-    if bytes.len() as u64 > max {
-        return Err(format!("{} exceeds size limit", path.display()));
-    }
-    Ok(bytes)
-}
 pub(crate) fn execute(command: Command) -> Result<Value, String> {
     let state = tiktools_core::paths::AppPaths::from_environment()
         .data
         .join("providers");
     let bundled = tiktools_core::paths::bundled_provider_root();
-    let registry = ProviderRegistry::new(state.clone(), bundled);
+    let registry = ProviderRegistry::new(state, bundled);
     let value = |result| serde_json::to_value(result).map_err(|e| e.to_string());
     match command {
         Command::List => value(registry.list().map_err(|e| e.to_string())?),
@@ -222,11 +184,21 @@ pub(crate) fn execute(command: Command) -> Result<Value, String> {
         }
         Command::Install(dir, key_id, confirmation) => {
             let registry = registry.offline_install(confirmation);
-            apply_signed_package(&registry, &state, &dir, &key_id, false)
+            serde_json::to_value(
+                registry
+                    .apply_directory(&dir, &key_id, InstallMode::Install)
+                    .map_err(|e| e.to_string())?,
+            )
+            .map_err(|e| e.to_string())
         }
         Command::Update(dir, key_id, confirmation) => {
             let registry = registry.offline_install(confirmation);
-            apply_signed_package(&registry, &state, &dir, &key_id, true)
+            serde_json::to_value(
+                registry
+                    .apply_directory(&dir, &key_id, InstallMode::Update)
+                    .map_err(|e| e.to_string())?,
+            )
+            .map_err(|e| e.to_string())
         }
         Command::Sessions | Command::Connect { .. } | Command::Disconnect { .. } => {
             Err("provider session commands require a running host".into())
@@ -242,37 +214,6 @@ fn rollback_output(mut entry: ProviderEntry) -> Result<Value, String> {
         ));
     }
     serde_json::to_value(entry).map_err(|error| error.to_string())
-}
-
-fn apply_signed_package(
-    registry: &ProviderRegistry,
-    state: &Path,
-    dir: &Path,
-    key_id: &str,
-    update: bool,
-) -> Result<Value, String> {
-    let manifest_bytes = read_bounded(&dir.join("provider.json"), 64 * 1024)?;
-    let manifest = ProviderManifest::parse(&manifest_bytes).map_err(|error| error.to_string())?;
-    let binary = read_bounded(
-        &dir.join(manifest.executable_filename()),
-        MAX_EXECUTABLE_BYTES,
-    )?;
-    let signature = read_bounded(&dir.join("provider.sig"), 64)?;
-    // Provision trust anchors through the user's provider profile.
-    let key = read_bounded(
-        &state.join("trusted-keys").join(format!("{key_id}.pub")),
-        32,
-    )?;
-    let key: [u8; 32] = key
-        .try_into()
-        .map_err(|_| "trusted public key must contain 32 raw bytes".to_string())?;
-    let result = if update {
-        registry.update(&manifest_bytes, &binary, &signature, &key)
-    } else {
-        registry.install(&manifest_bytes, &binary, &signature, &key)
-    };
-    serde_json::to_value(result.map_err(|error| error.to_string())?)
-        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

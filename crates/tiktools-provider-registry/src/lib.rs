@@ -212,12 +212,52 @@ struct BundleSnapshot {
 }
 
 #[derive(Clone, Copy)]
-enum InstallMode {
+pub enum InstallMode {
+    Add,
     Install,
     Update,
 }
 
+pub fn valid_key_id(id: &str) -> bool {
+    let lower = id.to_ascii_lowercase();
+    !id.is_empty()
+        && id.len() <= 64
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        && !matches!(lower.as_str(), "con" | "prn" | "aux" | "nul")
+        && !["com", "lpt"].iter().any(|prefix| {
+            lower
+                .strip_prefix(prefix)
+                .is_some_and(|suffix| matches!(suffix.as_bytes(), [b'0'..=b'9']))
+        })
+}
+
 impl ProviderRegistry {
+    /// Read only the chosen package and a pre-provisioned operator trust anchor.
+    pub fn apply_directory(
+        &self,
+        directory: &Path,
+        key_id: &str,
+        mode: InstallMode,
+    ) -> Result<ProviderEntry, RegistryError> {
+        if !valid_key_id(key_id) {
+            return Err(RegistryError::InvalidId(key_id.to_owned()));
+        }
+        let root = canonicalize(directory)?;
+        let read = |name: &str, limit| read_bounded(&confined_file(&root, name, limit)?, limit);
+        let manifest = read(MANIFEST_NAME, MAX_MANIFEST_BYTES)?;
+        let package = ProviderManifest::parse(&manifest)?;
+        let keys = canonicalize(&self.state_root.join("trusted-keys"))?;
+        let key_path = confined_file(&keys, &format!("{key_id}.pub"), 32)?;
+        let key: [u8; 32] = read_bounded(&key_path, 32)?
+            .try_into()
+            .map_err(|_| RegistryError::InvalidFile(key_path))?;
+        let signature = read("provider.sig", 64)?;
+        let binary = read(&package.executable_filename(), MAX_EXECUTABLE_BYTES)?;
+        self.install_package(mode, &manifest, &binary, &signature, &key)
+    }
+
     /// `bundled_root` contains one directory per provider ID, each with a
     /// `provider.json` and the executable beside it.
     pub fn new(state_root: impl Into<PathBuf>, bundled_root: Option<PathBuf>) -> Self {
@@ -462,6 +502,12 @@ impl ProviderRegistry {
         let release = digest(manifest_json);
         let id = manifest.id.clone();
         self.edit(|state| {
+            if matches!(mode, InstallMode::Add)
+                && (state.providers.contains_key(&id)
+                    || self.bundled_path(&id).is_some_and(|path| path.exists()))
+            {
+                return Err(RegistryError::AlreadyInstalled);
+            }
             let selection = state.providers.entry(id.clone()).or_default();
             let bundle = selection
                 .installed

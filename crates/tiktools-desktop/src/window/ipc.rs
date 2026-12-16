@@ -9,6 +9,34 @@ use tiktools_control_api::ControlApi;
 use tiktools_core::ipc::IpcRouter;
 use winit::event_loop::EventLoopProxy;
 
+fn manage_provider(
+    state: std::path::PathBuf,
+    request: &serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    use tiktools_provider_registry::{valid_key_id, InstallMode, ProviderRegistry};
+    let registry = ProviderRegistry::new(state, tiktools_core::paths::bundled_provider_root());
+    let params = &request["params"];
+    if request["method"] == "ui.provider.enable" {
+        let id = params["providerId"].as_str().ok_or("missing provider ID")?;
+        let enabled = params["enabled"].as_bool().ok_or("missing enabled flag")?;
+        registry
+            .set_enabled(id, enabled)
+            .map_err(|e| e.to_string())?;
+        return Ok(serde_json::Value::Null);
+    }
+    let key = params["keyId"]
+        .as_str()
+        .filter(|key| valid_key_id(key))
+        .ok_or("invalid trusted key ID")?;
+    let Some(directory) = rfd::FileDialog::new().pick_folder() else {
+        return Ok(serde_json::Value::Null);
+    };
+    let entry = registry
+        .apply_directory(&directory, key, InstallMode::Add)
+        .map_err(|e| e.to_string())?;
+    Ok(serde_json::Value::String(entry.id))
+}
+
 fn control_rpc_deadline(value: &serde_json::Value) -> Duration {
     match value.get("method").and_then(serde_json::Value::as_str) {
         // The callback itself may wait 180 seconds, followed by bounded
@@ -194,6 +222,25 @@ pub(crate) async fn handle_webview_ipc_message(
                     ),
                 ),
             );
+        }
+        // Package selection is local to the main desktop WebView. Never accept
+        // a package path or a public key supplied by a remote control client.
+        InboundRoute::Control(value)
+            if matches!(
+                value["method"].as_str(),
+                Some("ui.provider.install" | "ui.provider.enable")
+            ) =>
+        {
+            let id = tiktools_control_api::RpcId::extract(&value);
+            let state = control.core().db.paths().data.join("providers");
+            let result = tokio::task::spawn_blocking(move || manage_provider(state, &value)).await;
+            use tiktools_control_api::{ApiError, RpcResponse};
+            let response = match result {
+                Ok(Ok(data)) => RpcResponse::success(id, data),
+                Ok(Err(error)) => RpcResponse::error(id, ApiError::invalid_params(error)),
+                Err(error) => RpcResponse::error(id, ApiError::internal(error.to_string())),
+            };
+            emit_rpc_response_for_generation(emitter, generation, &response);
         }
         InboundRoute::Control(value)
             if value.get("method").and_then(serde_json::Value::as_str) == Some("ui.projection") =>

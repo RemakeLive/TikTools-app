@@ -53,3 +53,9 @@ The TikTok compatibility adapter retains guest and session authentication, disco
 Providers are native programs running with the user's OS permissions. Process separation contains crashes but provides no OS sandbox. Only link trusted local builds or install packages from a trusted publisher. The host clears unrelated environment variables and passes the selected session through the request pipe after checking the provider identity, protocol and declared authentication method. Keep credentials out of manifests, logs and command-line arguments.
 
 The registry lives under `$TIKTOOLS_HOME/data/providers` or `$TIKTOOLS_DATA_DIR/providers` when overridden. The host sets `TIKTOOLS_PROVIDER_DATA` to a per-provider runtime directory. For custom TikTok bundles, set `TIKTOOLS_TIKTOK_BUNDLE_SHA256` alongside `TIKTOOLS_TIKTOK_BUNDLE_URL` to verify the expected content. The TikTok provider shares rate-limit deadlines across its processes without saving cookies there.
+
+## Manage desktop platforms
+
+In **Connections**, select a platform to see its channel controls. Switching platforms leaves current sessions running. Choose **+** to view the selected package, refresh the inventory or change whether new connections are allowed.
+
+To add a signed platform, enter the ID of an existing trusted key and choose the package directory. The desktop reads the 32-byte Ed25519 public key from `providers/trusted-keys/<id>.pub` in the profile data directory. Provision it separately after verifying its origin. The folder must contain `provider.json`, `provider.sig` and the executable for this system. Installed executables run with your permissions. The desktop only adds new IDs. Use the CLI for replacement and rollback.

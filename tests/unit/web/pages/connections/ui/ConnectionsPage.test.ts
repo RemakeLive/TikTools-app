@@ -165,6 +165,8 @@ describe('ConnectionsPage', () => {
       rollbackAvailable: false,
     };
     const { wrapper } = await mountPage('idle', [RPC.liveProviderList], [tiktok]);
+    expect(wrapper.text()).not.toContain(t('providers.source.bundled'));
+    await wrapper.get('button[aria-expanded]').trigger('click');
     expect(wrapper.text()).toContain(t('providers.source.bundled'));
     expect(wrapper.find('#live-handle').exists()).toBe(true);
   });
