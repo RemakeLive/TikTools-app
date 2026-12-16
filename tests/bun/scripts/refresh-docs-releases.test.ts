@@ -48,6 +48,17 @@ describe('fetchPublishedReleases', () => {
     expect(published.map(entry => entry.tag_name)).toEqual(['v4.7.0']);
   });
 
+  test('skips a full page of tool releases before collecting desktop versions', async () => {
+    const date = '2026-12-09T00:00:00Z';
+    const published = await fetchPublishedReleases(async url => {
+      const page = new URL(url).searchParams.get('page');
+      const tag = page === '1' ? 'tools-v' : 'v';
+      const entries = Array.from({ length: 5 }, (_, index) => release(`${tag}1.0.${index}`, date));
+      return Response.json(entries, { headers: { link: '<unused>; rel="next"' } });
+    });
+    expect(published.map(entry => entry.tag_name)).toEqual(['v1.0.0', 'v1.0.1', 'v1.0.2', 'v1.0.3', 'v1.0.4']);
+  });
+
   test('fails instead of passing when the GitHub API is unavailable', async () => {
     await expect(fetchPublishedReleases(respondWith({ message: 'rate limited' }, 403))).rejects.toThrow('GitHub releases: 403');
   });

@@ -18,10 +18,16 @@ function headers(token = process.env.GITHUB_TOKEN): Record<string, string> {
 }
 
 export async function fetchPublishedReleases(request: Fetch = fetch): Promise<Release[]> {
-  const response = await request(source, { headers: headers() });
-  if (!response.ok) throw new Error(`GitHub releases: ${response.status}`);
-  const entries: Release[] = await response.json();
-  return entries.filter(entry => !entry.draft && entry.published_at && entry.html_url.startsWith(prefix));
+  const published: Release[] = [];
+  for (let page = 1; published.length < 5; page++) {
+    const response = await request(`${source}&page=${page}`, { headers: headers() });
+    if (!response.ok) throw new Error(`GitHub releases: ${response.status}`);
+    const entries: Release[] = await response.json();
+    published.push(...entries.filter(entry =>
+      /^v\d+\.\d+\.\d+/.test(entry.tag_name) && !entry.draft && entry.published_at && entry.html_url.startsWith(prefix)));
+    if (entries.length < 5 || !response.headers.get('link')?.includes('rel="next"')) break;
+  }
+  return published.slice(0, 5);
 }
 
 /** Newest published release absent from the snapshot, or undefined when the snapshot is current. */
