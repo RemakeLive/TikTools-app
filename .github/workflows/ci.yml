@@ -255,7 +255,17 @@ jobs:
 
       # Includes providers/mock process, ingestion and shutdown contract tests.
       - name: Test Rust workspace with strict Forge and Nextest
-        run: node scripts/cargo-with-linker.mjs --forge nextest run --workspace --locked --no-tests fail
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/workspace-tests.log"
+          node scripts/cargo-with-linker.mjs --forge nextest run --workspace --locked --no-tests fail --color never --status-level pass 2>&1 | tee "$log"
+          # Workspace feature unification enables provider-runtime through the CLI.
+          grep -E 'PASS .*tiktools-core .*::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates$' "$log"
+
+      # Reuse the workspace test profile and dependency graph.
+      - name: Test Rust workspace doctests
+        run: node scripts/cargo-with-linker.mjs --forge test --workspace --locked --doc -- --test-threads=1
 
   forge-pilot:
     name: Forge test runner (Linux pilot)
@@ -299,7 +309,7 @@ jobs:
         run: bash scripts/forge-pilot.sh warm
 
   rust-variants:
-    name: Rust doctests and feature variants
+    name: Rust feature variants and control API
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
@@ -318,19 +328,6 @@ jobs:
         with:
           validation-tool: cargo
           environment: headless
-
-      - name: Test Rust workspace doctests
-        run: node scripts/cargo-with-linker.mjs --forge test --workspace --locked --doc -- --test-threads=1
-
-      # Exercise the host provider path and verify that the test exists under
-      # the explicitly enabled runtime feature.
-      - name: Test LIVE provider batched likes end to end
-        shell: bash
-        run: |
-          set -euo pipefail
-          node scripts/cargo-with-linker.mjs --forge test -p tiktools-core --locked --features provider-runtime --lib -- --list |
-            grep -F 'e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates'
-          node scripts/cargo-with-linker.mjs --forge test -p tiktools-core --locked --features provider-runtime --lib e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates -- --nocapture
 
       - name: Test optional local browser adapter
         run: node scripts/cargo-with-linker.mjs --forge test -p tiktools-cli --features local-web --locked
