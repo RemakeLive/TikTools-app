@@ -157,6 +157,14 @@ describe('event registry', () => {
     }
   });
 
+  test('live gift rules allow native gifts without denomination fields', () => {
+    const fields = fieldsForEventType(EVENT_KIND.liveGift);
+    for (const path of ['event.data.amount', 'event.data.unit']) {
+      expect(fields.find((field) => field.path === path)?.optional).toBe(true);
+    }
+    expect(fields.find((field) => field.path === 'event.data.giftId')?.optional).toBe(false);
+  });
+
   test('neutral gifts preserve denomination without assuming a diamond value', () => {
     const sample = dataOf(sampleEventForType(EVENT_KIND.liveGift));
     expect(sample).toMatchObject({ amount: '1.00', unit: 'credits', diamondCount: 0, repeatEnd: true });

@@ -2888,8 +2888,11 @@
           ]
         },
         "amount": {
-          "description": "Decimal text preserves the original denomination and precision.",
-          "type": "string"
+          "description": "Decimal text preserves the original denomination and precision.\nV1 rules also match native gifts that omit both denomination fields.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "comboCount": {
           "format": "uint64",
@@ -2937,7 +2940,10 @@
           "type": "boolean"
         },
         "unit": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -2951,9 +2957,7 @@
         "streakable",
         "method",
         "msgId",
-        "isHistory",
-        "amount",
-        "unit"
+        "isHistory"
       ],
       "type": "object"
     },

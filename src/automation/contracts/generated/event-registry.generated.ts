@@ -4048,9 +4048,9 @@ const DATA_FIELDS_LIVE_GIFT_AUTOMATION_DATA = [
   },
   {
     "path": "event.data.amount",
-    "tsType": "string",
+    "tsType": "string | null",
     "kind": "string",
-    "optional": false,
+    "optional": true,
     "label": {
       "default": "Amount",
       "i18key": "automation.event.field.event.data.amount.label"
@@ -4243,9 +4243,9 @@ const DATA_FIELDS_LIVE_GIFT_AUTOMATION_DATA = [
   },
   {
     "path": "event.data.unit",
-    "tsType": "string",
+    "tsType": "string | null",
     "kind": "string",
-    "optional": false,
+    "optional": true,
     "label": {
       "default": "Unit",
       "i18key": "automation.event.field.event.data.unit.label"

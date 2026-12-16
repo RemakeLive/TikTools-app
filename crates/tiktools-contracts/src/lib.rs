@@ -173,8 +173,11 @@ pub struct LiveGiftAutomationData {
     #[serde(flatten)]
     pub gift: GiftAutomationData,
     /// Decimal text preserves the original denomination and precision.
-    pub amount: String,
-    pub unit: String,
+    /// V1 rules also match native gifts that omit both denomination fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

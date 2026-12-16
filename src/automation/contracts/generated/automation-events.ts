@@ -409,7 +409,7 @@ export interface LinkMicAutomationData {
 
 export interface LiveGiftAutomationData {
   "aggregation"?: { "cumulative": number; "diamonds": number; "increment": number } | null;
-  "amount": string;
+  "amount"?: string | null;
   "comboCount": number;
   "diamondCount": number;
   "giftIconUrl"?: string | null;
@@ -422,7 +422,7 @@ export interface LiveGiftAutomationData {
   "repeatCount": number;
   "repeatEnd": boolean;
   "streakable": boolean;
-  "unit": string;
+  "unit"?: string | null;
 }
 
 export interface MemberAutomationData {
