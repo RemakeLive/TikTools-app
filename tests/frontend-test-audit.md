@@ -337,12 +337,45 @@ Follow-up change implementing the proposals above. Outcomes:
   tour — a table would obscure exactly what they pin). The declarative
   descriptor repetition from the audit no longer exists (single `valid`
   fixture + spreads).
-- **P8 evaluated, not applied.** SyncPanel (the heaviest mount-per-test
-  file) gives every test its own fake adapter because the spies and the
-  checked/expanded/menu state are the assertions; reusing one wrapper
-  would leak selection and menu state between tests. Same shape in the
-  other page suites (per-test store status). Revisit only with a
-  per-file reset harness that is itself tested.
+- **P8 measured per suite; applied only where isolation allows.**
+  Baseline durations (multi-file run): AutomationsPage.editor 4,326 ms/17,
+  SyncPanel 3,747/29, AutomationsPage.library 3,479/13, PluginsPage.list
+  3,180/22, PointsPage 1,999/9, ConnectionsPage 1,872/15, FeedPage
+  1,753/17, AnalyticsPage 1,414/13, OverlaysPage 1,220/7, SettingsPage
+  876/7 (tests only).
+  - **SettingsPage: applied.** Its section state is route-derived, so one
+    shared mount plus `router.push` resets are sufficient; capability-
+    announce and locale-switch tests still mount fresh (mount-time
+    capability refresh / persisted locale). Mounts 14 → 6; alone-run
+    tests 560 ms → 440–497 ms across runs, all green.
+  - **AutomationsPage.editor: A/B tested, reverted.** A tracked-mount
+    fixture (replacing `enableAutoUnmount`, which unmounts beforeAll
+    wrappers after the first test) plus a `resetMountPage` helper
+    (discard/back, host snapshot + revisions restored, calls cleared,
+    tab/search/sort restored on both record tabs, runs unfolded, store
+    refreshed) made all 17 tests pass on a shared wrapper — at 2,649–2,722 ms
+    alone vs 2,645 ms baseline alone. Reset overhead equals mount cost;
+    no measured benefit, so the experiment was reverted. The multi-file
+    4,326 ms was worker contention, not mount cost.
+  - **SyncPanel: unsafe.** Each test's fake adapter (spies + capability
+    set) is baked in at `open()`; checked/expanded/menu state is the
+    assertion surface.
+  - **ConnectionsPage / PointsPage / PluginsPage.list / library: unsafe.**
+    Mount arguments (connection status, announce/provider lists,
+    failConnection, sync account, `?view=` queries) are baked into the
+    fake-client closure or capability store per test, and tests mutate
+    the connection/points stores and host records through real flows.
+  - **AnalyticsPage: unsafe-uneconomic.** Plain mounts share data, but
+    metric selection, range span, active tab and contributor search are
+    component refs seeded at mount; resetting them needs four UI
+    interactions per test — the editor A/B shows that eats the saving.
+  - **OverlaysPage: unsafe.** The fake's document list is a closure
+    mutated by delete/save tests, with no reset handle; editor textarea
+    state is component-local.
+  - **FeedPage: unsafe.** Per-test direct mounts seed the live-feed store
+    differently and tests drive view/filter/search/inspector state.
+  Revisit only if a suite gains a cheap, total reset (route-derived
+  state, as in SettingsPage).
 - **P9 done.** `frontend-ci-shape.test.mjs` source-regex block deleted
   (workflow-YAML asserts kept); the stub records argv and
   `frontend-ci-execution.test.ts` asserts the browser-lane contract

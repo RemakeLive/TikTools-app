@@ -1,6 +1,6 @@
 import { translator } from '@/shared/i18n/test-message.ts';
-import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises } from '@vue/test-utils';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
@@ -11,8 +11,6 @@ import SettingsPage from '../../../../../../src/web/pages/settings/ui/SettingsPa
 import { FIXTURE_ID, RPC, STORAGE_KEY } from '../../../../../shared/index.ts';
 
 const t = translator();
-
-enableAutoUnmount(afterEach);
 
 /** Every Cloud feature the host can announce; none of them may surface inside Settings. */
 const announced = [RPC.integrationsConnections, RPC.bundlesPackagesPreflight, RPC.bundlesOverlaysCreate, RPC.catalogItems];
@@ -41,9 +39,28 @@ type Wrapper = Awaited<ReturnType<typeof mountPage>>['wrapper'];
 const tabNames = (wrapper: Wrapper) => wrapper.findAll('[role="tab"]').map((tab) => tab.text());
 const selectedTab = (wrapper: Wrapper) => wrapper.get('[role="tab"][aria-selected="true"]').text();
 
+// One shared mount serves the read-only and route-query tests: the query
+// is reset to the general section after each such test. Tests that need
+// announced capabilities or a locale switch still mount fresh, because
+// those are fixed at mount time (capability refresh, persisted locale).
+let shared: Awaited<ReturnType<typeof mountPage>>;
+
+beforeAll(async () => {
+  shared = await mountPage();
+});
+
+afterAll(() => {
+  shared.wrapper.unmount();
+});
+
+async function showSection(section: string): Promise<void> {
+  await shared.router.push(`/settings${section}`);
+  await flushPromises();
+}
+
 describe('SettingsPage', () => {
   it('opens the general section with the language picker and app updates', async () => {
-    const { wrapper } = await mountPage();
+    const { wrapper } = shared;
     expect(selectedTab(wrapper)).toBe(t('settingsLayout.labels.general'));
     expect(wrapper.get('legend').text()).toBe('Language');
     expect(wrapper.get<HTMLInputElement>('#settings-language').element.value).toBe(t('menu.languages.en'));
@@ -52,17 +69,19 @@ describe('SettingsPage', () => {
   });
 
   it('lists only application-level sections as icon and label, without subtitles or a repeated heading', async () => {
-    const { wrapper } = await mountPage();
+    const { wrapper } = shared;
     expect(tabNames(wrapper)).toEqual([t('settingsLayout.labels.general'), t('settingsLayout.labels.account')]);
     expect(wrapper.findAll('[role="tab"] svg')).toHaveLength(2);
     expect(wrapper.find('h1, small, select').exists()).toBe(false);
   });
 
   it('keeps the account in Account & Cloud; technical details live in the diagnostics panel', async () => {
-    const { wrapper } = await mountPage('?section=account');
+    const { wrapper } = shared;
+    await showSection('?section=account');
     expect(selectedTab(wrapper)).toBe(t('settingsLayout.labels.account'));
     expect(wrapper.findAll('legend').length).toBeGreaterThanOrEqual(1);
     expect(wrapper.text()).not.toContain(t('settingsLayout.diagnostics'));
+    await showSection('');
   });
 
   it('no longer hosts the areas that moved to their own pages', async () => {
@@ -73,14 +92,17 @@ describe('SettingsPage', () => {
       expect(wrapper.find('.cloud-overlays, .cloud-bundles, .cloud-connections').exists()).toBe(false);
       expect(wrapper.text()).not.toContain(t('packages.sources.allowSideload'));
       expect(wrapper.text()).not.toContain(t('settingsLayout.variables'));
+      wrapper.unmount();
     }
   });
 
   it('falls back to General for sections that moved (the router redirects their links)', async () => {
+    const { wrapper } = shared;
     for (const section of ['plugins', 'advanced', 'globals', 'updates', 'nonsense']) {
-      const { wrapper } = await mountPage(`?section=${section}`);
+      await showSection(`?section=${section}`);
       expect(selectedTab(wrapper)).toBe(t('settingsLayout.labels.general'));
     }
+    await showSection('');
   });
 
   it('changes the application language', async () => {
@@ -93,11 +115,14 @@ describe('SettingsPage', () => {
     await vi.waitFor(() => expect(i18n.global.locale.value).toBe('es'));
     expect(localStorage.getItem(STORAGE_KEY.locale)).toBe('es');
     await activateLocale('en');
+    wrapper.unmount();
   });
 });
 
 it('keeps synchronization controls out of account settings', async () => {
-  const { wrapper } = await mountPage('?section=account');
+  const { wrapper } = shared;
+  await showSection('?section=account');
   expect(wrapper.text()).not.toContain(t('sync.toggle'));
   expect(wrapper.findComponent({ name: 'CloudSyncEditor' }).exists()).toBe(false);
+  await showSection('');
 });
