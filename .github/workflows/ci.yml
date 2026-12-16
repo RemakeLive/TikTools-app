@@ -60,6 +60,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     outputs:
+      proof: ${{ steps.scope.outputs.proof }}
       docs: ${{ steps.scope.outputs.docs }}
       frontend: ${{ steps.scope.outputs.frontend }}
       rust: ${{ steps.scope.outputs.rust }}
@@ -72,7 +73,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - name: Check conservative change selection
-        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs tests/bun/scripts/forge-auto.test.mjs tests/bun/scripts/forge-compiler.test.mjs
+        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-merge.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs tests/bun/scripts/forge-auto.test.mjs tests/bun/scripts/forge-compiler.test.mjs
       - name: Select validation domains
         id: scope
         env:
@@ -554,3 +555,7 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: node scripts/ci-result.mjs
+      # Only a successful required check can attest to this exact tested tree and selection.
+      - name: 'Verified PR #${{ github.event.number }} ${{ needs.changes.outputs.proof }}'
+        if: github.event_name == 'pull_request' && needs.changes.outputs.proof != ''
+        run: echo 'Selected checks passed for the PR merge tree.'

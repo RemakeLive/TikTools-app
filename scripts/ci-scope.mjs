@@ -1,3 +1,4 @@
+import { checkout, proofFor, verifiedRun } from './ci-merge.mjs';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -61,7 +62,13 @@ export function scopeForPaths(paths) {
     if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)) continue;
     if (path === '.github/workflows/site.yml') continue; // Explicit manual site gate.
     if (path === 'tests/shell/verify-live-feed.sh') continue; // Covered in the selector job.
+    if (path === 'scripts/lib/site-tasks.ts') {
+      scope.docs = true;
+      scope.frontend = true;
+      continue;
+    }
     if (frontendTestFixturePaths.has(path)
+        || /^(tests\/(unit|shared)\/.+\.ts|\.oxlintrc\.json)$/.test(path)
         || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(site|e2e)\/)/.test(path)
         || /^(vite(?:\.[\w-]+)?\.config\.ts|vitest(?:\.[\w-]+)?\.config\.ts|playwright(?:\.[\w-]+)?\.config\.ts|tsconfig(?:\.[\w-]+)?\.json|eslint\.config\.[cm]?js)$/.test(path)) {
       scope.frontend = true;
@@ -116,6 +123,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     checkLiveFeed: shouldCheckLiveFeed(selection),
     checkNativeDevBroker: shouldCheckNativeDevBroker(selection),
   };
+  if (changedPaths && !selection.forceFull && selection.suite === 'auto') {
+    const sha = process.env.GITHUB_SHA;
+    const merge = checkout(sha);
+    const proof = proofFor(merge, outputs);
+    if (eventName === 'pull_request' && merge && merge.head === event.pull_request.head.sha &&
+        merge.base === event.pull_request.base.sha) outputs.proof = proof;
+    if (eventName === 'push' && (outputs.rust || outputs.frontend || outputs.desktop || outputs.msrv)) {
+      const run = verifiedRun({ event, sha, merge, proof });
+      if (run) {
+        // Keep the docs release-snapshot check and all selector checks fresh.
+        Object.assign(outputs, { frontend: false, rust: false, msrv: false, desktop: false });
+        console.log(`Reusing validated merge from https://github.com/RemakeLive/TikTools-app/actions/runs/${run}`);
+      }
+    }
+  }
   const output = Object.entries(outputs).map(([key, value]) => `${key}=${value}`).join('\n') + '\n';
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);
   console.log(output.trim());
