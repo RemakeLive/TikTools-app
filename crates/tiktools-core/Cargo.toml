@@ -57,7 +57,7 @@ app-update = ["dep:tiktools-app-update"]
 
 [dependencies]
 tiktools-plugin-store.workspace = true
-tiktools-toolchain-contract = { path = "../tiktools-toolchain-contract" }
+tiktools-toolchain-contract.workspace = true
 tiktools-live.workspace = true
 tiktools-app-update = { path = "../tiktools-app-update", optional = true }
 tiktools-aggregation = { path = "../tiktools-aggregation" }
@@ -66,11 +66,11 @@ tiktools-collaboration = { path = "../tiktools-collaboration" }
 tiktools-contracts = { path = "../tiktools-contracts" }
 tiktools-plugin-api.workspace = true
 tiktools-plugin-sdk.workspace = true
-tiktools-plugin-loader = { path = "../tiktools-plugin-loader", default-features = false }
+tiktools-plugin-loader.workspace = true
 tiktools-provider-host = { path = "../tiktools-provider-host" }
 tiktools-plugin-installer = { path = "../tiktools-plugin-installer", optional = true }
-tiktools-plugin-package = { path = "../tiktools-plugin-package", optional = true }
-tiktools-plugin-registry = { path = "../tiktools-plugin-registry", optional = true }
+tiktools-plugin-package = { workspace = true, optional = true }
+tiktools-plugin-registry = { workspace = true, optional = true }
 tiktools-cloud-auth = { path = "../tiktools-cloud-auth", version = "4.7.0", optional = true }
 tiktools-cloud-sync = { path = "../tiktools-cloud-sync", version = "4.7.0", optional = true }
 cloud-client = { path = "../cloud-client", version = "0.1.0", optional = true }
@@ -104,7 +104,6 @@ libc = "0.2"
 arboard = { version = "3.7.0", default-features = false }
 
 [dev-dependencies]
-tiktools-widget-template = { path = "../tiktools-widget-template" }
 # Integration tests use the same fixtures as the unit tests.
 tiktools-core = { path = ".", features = ["test-support"] }
 # Tests build real clients; rustls gets its aws-lc-rs provider in test builds only.

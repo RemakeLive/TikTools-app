@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0ea616ae86319063c5bcc99364fd2c301afe0f27414ca84d09efc04459b58f94"
-translationRevision: "707ed0ca5fdbcc188377a41eeba81c4048aba54446ec81b4e1f072db8053130b"
+sourceRevision: "49a887faddb4bfe22dcc7cdecaa35acfd7bb27ca55b113c10c01ac50cbeb8486"
+translationRevision: "1612a7d114ca5284b626d66cf689669c24fb13bef0c8a968a24542254f562e09"
 order: 250
 ---
 
@@ -20,10 +20,12 @@ order: 250
 
 ## 创建脚手架并验证 {#scaffold-and-validate}
 
-在 TikTools 检出目录中，通过任务运行器构建作者 CLI：
+从独立工具仓库构建作者 CLI。
 
 ```sh
-bun scripts/task.ts rust build -p tiktools-plugin-devkit --locked
+git clone --branch tools-v0.1.1 --depth 1 https://github.com/RemakeLive/tiktools-toolchain.git
+cd tiktools-toolchain
+cargo build -p tiktools-plugin-devkit --locked
 ```
 
 将该构建的 `target/debug/tiktools-plugin` 加入工具路径，然后在选定的开发目录中运行：

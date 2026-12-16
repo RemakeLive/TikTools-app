@@ -1,4 +1,4 @@
-import { checkToolchainTarget, standaloneTool } from './lib/standalone-tools.ts';
+import { checkToolchainTarget, widgetCompiler, usePrebuilt } from './lib/standalone-tools.ts';
 import { cp, mkdir, rm, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { buildProviderPackages, stageProviderPackages } from './lib/provider-packaging.ts';
@@ -93,10 +93,10 @@ if (!(await isFile(binaryPath))) {
   fail(`compiled desktop binary is missing ${binaryPath}`);
 }
 const override = process.env.RELEASE_TOOLCHAIN_BINARY?.trim();
-if (!override && process.env.TIKTOOLS_PREBUILT_TOOLS === '1') checkToolchainTarget(platformValue);
+if (!override && usePrebuilt) checkToolchainTarget(platformValue);
 const toolchainBinaryPath = resolve(
   repositoryRoot,
-  override || await standaloneTool('tiktools-toolchain') || join('target', 'release', platform.toolchainBinaryName),
+  override || await widgetCompiler('release'),
 );
 if (!(await isFile(toolchainBinaryPath))) {
   fail(`compiled toolchain binary is missing ${toolchainBinaryPath}`);

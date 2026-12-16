@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { realpath, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { dirname, join, resolve } from 'node:path';
 import pins from '../tools.lock.json';
 
 export const tools = ['tiktools-toolchain', 'tiktools-utilitycss', 'tiktools-plugin', 'tiktools-plugin-pack', 'tiktools-plugin-stage-native'] as const;
@@ -18,8 +19,22 @@ export function checkToolchainTarget(target: string): void {
   }
 }
 
-/** Opt in explicitly. Never execute a cached binary without checking the committed digest. */
-export async function standaloneTool(name: Tool, required = process.env.TIKTOOLS_PREBUILT_TOOLS === '1'): Promise<string | undefined> {
+export const toolchainManifest = resolve(process.env.TIKTOOLS_TOOLCHAIN_REPO || join(import.meta.dir, '../../../tiktools-toolchain'), 'Cargo.toml');
+export const usePrebuilt = process.env.TIKTOOLS_PREBUILT_TOOLS === '1' ||
+  (process.env.TIKTOOLS_PREBUILT_TOOLS !== '0' && process.arch === 'x64' && ['linux', 'win32'].includes(process.platform));
+
+export async function widgetCompiler(profile: 'debug' | 'release' = 'debug'): Promise<string> {
+  if (profile === 'debug' && process.env.TIKTOOLS_TOOLCHAIN_BIN) return realpath(process.env.TIKTOOLS_TOOLCHAIN_BIN);
+  const downloaded = await standaloneTool('tiktools-toolchain');
+  if (downloaded) return downloaded;
+  const target = resolve(import.meta.dir, '../../target/tools/source');
+  execFileSync('cargo', ['build', ...(profile === 'release' ? ['--release'] : []), '--locked', '--manifest-path', toolchainManifest, '--target-dir', target, '-p', 'tiktools-toolchain'],
+    { stdio: ['ignore', 'inherit', 'inherit'] });
+  return join(target, profile, process.platform === 'win32' ? 'tiktools-toolchain.exe' : 'tiktools-toolchain');
+}
+
+/** Never execute a cached binary without checking the committed digest. */
+export async function standaloneTool(name: Tool, required = usePrebuilt): Promise<string | undefined> {
   if (!required) return undefined;
   const suffix = process.platform === 'win32' ? '.exe' : '';
   const asset = `${name}-${process.platform}-${process.arch}${suffix}`;
@@ -34,7 +49,7 @@ export async function standaloneTool(name: Tool, required = process.env.TIKTOOLS
     verifyTool(cached, digest);
     return path;
   }
-  const url = `https://github.com/RemakeLive/TikTools-app/releases/download/${pins.tag}/${asset}`;
+  const url = `https://github.com/${pins.repository}/releases/download/${pins.tag}/${asset}`;
   const result = await fetch(url, { signal: AbortSignal.timeout(120_000) });
   if (!result.ok) throw new Error(`Cannot download ${asset} (HTTP ${result.status})`);
   const data = new Uint8Array(await result.arrayBuffer());

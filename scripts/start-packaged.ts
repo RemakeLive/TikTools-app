@@ -1,3 +1,4 @@
+import { widgetCompiler } from './lib/standalone-tools.ts';
 import { repositoryRoot } from './dev-plugins';
 import { developmentPluginRoot, runInherited, spawnOwned } from './lib/dev-orchestrator.ts';
 
@@ -12,7 +13,7 @@ if (!process.env.TIKTOOLS_BUNDLED_PROVIDERS_DIR) {
 }
 const stagedPluginRoot = await developmentPluginRoot();
 
-const environment = { ...process.env };
+const environment: NodeJS.ProcessEnv = { ...process.env, TIKTOOLS_TOOLCHAIN_BIN: await widgetCompiler() };
 if (stagedPluginRoot) {
   environment.TIKTOOLS_DEV_PLUGINS_DIR = stagedPluginRoot;
 }

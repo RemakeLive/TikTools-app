@@ -1,3 +1,4 @@
+import { widgetCompiler } from './lib/standalone-tools.ts';
 import { join } from 'node:path';
 import { repositoryRoot } from './dev-plugins.ts';
 import { developmentPluginRoot, ensureNoStaleHost, runInherited, spawnOwned, terminateChildren } from './lib/dev-orchestrator.ts';
@@ -34,7 +35,7 @@ function cleanup(): void { terminateChildren(children); }
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { cleanup(); process.exitCode = signal === 'SIGINT' ? 130 : 143; });
 
 try {
-  const host = spawn([binary, 'host', '--ipc'], { ...process.env, ...(pluginRoot ? { TIKTOOLS_DEV_PLUGINS_DIR: pluginRoot } : {}) });
+  const host = spawn([binary, 'host', '--ipc'], { ...process.env, TIKTOOLS_TOOLCHAIN_BIN: await widgetCompiler(), ...(pluginRoot ? { TIKTOOLS_DEV_PLUGINS_DIR: pluginRoot } : {}) });
   for (let attempt = 0; attempt < 200 && !await isControlHostRunning(); attempt++) {
     if (host.exitCode !== null) throw new Error('Headless host exited before becoming ready');
     await Bun.sleep(100);

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
-translationRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
+sourceRevision: "76c5c4c5ca352e41821046209bc53c2c4dc5b89c8a7f572470d1fe5e24f0714b"
+translationRevision: "76c5c4c5ca352e41821046209bc53c2c4dc5b89c8a7f572470d1fe5e24f0714b"
 order: 260
 ---
 
@@ -35,7 +35,7 @@ Native ABI v1 exchanges serialized bytes through a small C table; Rust container
 The manifest name `napi-vm` remains stable, but old claims about a separate pure-Rust interpreter are historical. Guests get the documented compatibility globals, not a complete Node environment. `napi_get_uv_event_loop` is unsupported. Native `.node` addons use a deliberately trusted, allowlisted and SHA-256-verified in-process path; they are not made safe by the JavaScript runtime name.
 
 ```sh
-bun scripts/task.ts rust test -p tiktools-plugin-loader --lib --locked
+cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-loader --lib --locked
 bun scripts/task.ts test bun packages
 ```
 
@@ -47,7 +47,7 @@ Manifest parsing rejects unsupported protocol/ABI combinations before loading. A
 
 ## Recovery {#recovery}
 
-Restart a private host after replacing a native library. If startup times out and becomes uncertain, the manager can retain the worker identity and block replacement; do not bypass that state by declaring shutdown successful. Event buffers are bounded and delivery may report lag; startup emission is not a durable queue. The [loader implementation](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) owns the current engine and lifecycle behavior.
+Restart a private host after replacing a native library. If startup times out and becomes uncertain, the manager can retain the worker identity and block replacement; do not bypass that state by declaring shutdown successful. Event buffers are bounded and delivery may report lag; startup emission is not a durable queue. The [loader implementation](https://github.com/RemakeLive/tiktools-plugin-runtime/tree/7347b0e4da01941cee7edad8bff621767e1932eb/crates/tiktools-plugin-loader/src) owns the current engine and lifecycle behavior.
 
 ## Operational details {#operational-details}
 

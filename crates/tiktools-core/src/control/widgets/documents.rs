@@ -230,28 +230,7 @@ impl AppCore {
         Ok(())
     }
 
-    /// Compiles through the implementation selected for this build. Unit
-    /// tests keep the cheap in-process compiler; application builds use the
-    /// integrated process provider so vize and utilitycss stay out of the
-    /// host binary.
     fn compile_widget_template(
-        &self,
-        template: &str,
-        behavior: &Value,
-        scope: &str,
-    ) -> Result<tiktools_toolchain_contract::CompiledWidget, Vec<WidgetDiagnostic>> {
-        #[cfg(test)]
-        {
-            tiktools_widget_template::compile_template(template, behavior, scope)
-        }
-        #[cfg(not(test))]
-        {
-            self.compile_widget_template_process(template, behavior, scope)
-        }
-    }
-
-    #[cfg(not(test))]
-    fn compile_widget_template_process(
         &self,
         template: &str,
         behavior: &Value,

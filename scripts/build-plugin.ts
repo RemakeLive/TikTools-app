@@ -1,4 +1,4 @@
-import { standaloneTool } from './lib/standalone-tools.ts';
+import { standaloneTool, toolchainManifest } from './lib/standalone-tools.ts';
 import { mkdir, readFile, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { PLUGINS_REPO_ENV, PLUGINS_REPO_NAME, externalPluginDirectories, resolvePluginsRepository } from './lib/external-plugins.ts';
@@ -356,7 +356,7 @@ for (const { directory, manifestPath, manifest } of targets) {
   const runtimeFiles = await runtimeFileArguments(builtEntryPath, runtime, selectedTarget);
   const packer = await standaloneTool('tiktools-plugin-pack');
   runInherit(packer ?? 'node', [
-    ...(packer ? [] : [cargoWrapper, 'run', '-p', 'tiktools-plugin-devkit', '--bin', 'tiktools-plugin-pack', '--']),
+    ...(packer ? [] : [cargoWrapper, 'run', '--locked', '--manifest-path', toolchainManifest, '-p', 'tiktools-plugin-devkit', '--bin', 'tiktools-plugin-pack', '--']),
     '--manifest',
     manifestPath,
     ...(builtEntryPath ? ['--entry', builtEntryPath] : []),

@@ -1,3 +1,4 @@
+import { widgetCompiler } from './lib/standalone-tools.ts';
 import { repositoryRoot } from './dev-plugins.ts';
 import { developmentPluginRoot as stageDevelopmentPluginRoot, ensureNoStaleHost, runInherited, spawnOwned } from './lib/dev-orchestrator.ts';
 import { resolvePluginsRepository } from './lib/external-plugins.ts';
@@ -31,6 +32,7 @@ try {
   fail(`${error instanceof Error ? error.message : String(error)}. Close the existing desktop before starting dev.`);
 }
 refuseStaleOwners('on this machine');
+const compiler = await widgetCompiler();
 if (!process.env.TIKTOOLS_BUNDLED_PROVIDERS_DIR) {
   await runInherited([process.execPath, 'scripts/stage-bundled-providers.ts'], { cwd: repositoryRoot });
 }
@@ -106,6 +108,7 @@ try {
 console.log(`Vite is ready; launching the desktop host against ${actualDevUrl}...`);
 const environment: Record<string, string | undefined> = {
   ...process.env,
+  TIKTOOLS_TOOLCHAIN_BIN: compiler,
   TIKTOOLS_DEV_URL: actualDevUrl,
   TIKTOOLS_WEB_PORT: String(webPort),
 };

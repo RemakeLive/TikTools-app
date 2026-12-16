@@ -3,15 +3,26 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 export function checkoutProvider(root: string, destination: string): void {
-  const wrapper = join(root, 'providers/tiktok/Cargo.toml');
+  checkoutPinned(join(root, 'providers/tiktok/Cargo.toml'), destination, 'tiktools-tiktok', 'tiktools-provider-tiktok');
+}
+
+export function checkoutPluginRuntime(root: string, destination: string): void {
+  checkoutPinned(join(root, 'Cargo.toml'), destination, 'tiktools-plugin-loader', 'tiktools-plugin-runtime');
+}
+
+export function checkoutToolchain(root: string, destination: string): void {
+  checkoutPinned(join(root, 'Cargo.toml'), destination, 'tiktools-toolchain-contract', 'tiktools-toolchain');
+}
+
+function checkoutPinned(wrapper: string, destination: string, name: string, repo: string): void {
   const metadata: { packages: Array<{ dependencies: Array<{ name: string; source: string | null }> }> } = JSON.parse(
     execFileSync('cargo', ['metadata', '--format-version', '1', '--locked', '--no-deps', '--manifest-path', wrapper], { encoding: 'utf8' }),
   );
-  const pin = metadata.packages[0]?.dependencies.find(dep => dep.name === 'tiktools-tiktok')?.source;
-  const url = 'https://github.com/RemakeLive/tiktools-provider-tiktok';
+  const pin = metadata.packages.flatMap(pkg => pkg.dependencies).find(dep => dep.name === name)?.source;
+  const url = `https://github.com/RemakeLive/${repo}`;
   const prefix = `git+${url}?rev=`;
   const rev = pin?.startsWith(prefix) ? pin.slice(prefix.length) : '';
-  if (!/^[a-f0-9]{40}$/.test(rev)) throw new Error('expected a pinned TikTok provider commit');
+  if (!/^[a-f0-9]{40}$/.test(rev)) throw new Error(`expected a pinned ${repo} commit`);
 
   // Keep the app's LF checkout for byte-for-byte fixture parity on Windows.
   for (const args of [

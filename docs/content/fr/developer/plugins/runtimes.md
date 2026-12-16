@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
-translationRevision: "ab742343fd226e52bca88628af07110c32cf60ea0c4bd789ed8473a5a97af7ec"
+sourceRevision: "76c5c4c5ca352e41821046209bc53c2c4dc5b89c8a7f572470d1fe5e24f0714b"
+translationRevision: "a12e10427f34d4c8ed1862d866896b80890df99359ddff26f3863ccb1d491ea8"
 order: 260
 ---
 
@@ -35,7 +35,7 @@ L’ABI native v1 échange des octets sérialisés via une petite table C ; les 
 Le nom de manifeste `napi-vm` reste stable, mais les anciennes affirmations sur un interpréteur distinct en Rust pur sont historiques. Les programmes invités reçoivent les variables globales de compatibilité documentées, pas un environnement Node complet. `napi_get_uv_event_loop` n’est pas pris en charge. Les extensions natives `.node` utilisent un parcours dans le processus volontairement de confiance, limité par liste autorisée et vérifié par SHA-256 ; le nom du runtime JavaScript ne les rend pas sûres.
 
 ```sh
-bun scripts/task.ts rust test -p tiktools-plugin-loader --lib --locked
+cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-loader --lib --locked
 bun scripts/task.ts test bun packages
 ```
 
@@ -47,7 +47,7 @@ L’analyse du manifeste rejette les combinaisons protocole/ABI non prises en ch
 
 ## Récupération {#recovery}
 
-Redémarrez un hôte privé après remplacement d’une bibliothèque native. Si le démarrage dépasse le délai et devient incertain, le gestionnaire peut conserver l’identité du worker et bloquer le remplacement ; ne contournez pas cet état en déclarant l’arrêt réussi. Les tampons d’événements sont bornés et la livraison peut signaler du retard ; l’émission au démarrage n’est pas une file durable. L’[implémentation du chargeur](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) définit le moteur actuel et le comportement du cycle de vie.
+Redémarrez un hôte privé après remplacement d’une bibliothèque native. Si le démarrage dépasse le délai et devient incertain, le gestionnaire peut conserver l’identité du worker et bloquer le remplacement ; ne contournez pas cet état en déclarant l’arrêt réussi. Les tampons d’événements sont bornés et la livraison peut signaler du retard ; l’émission au démarrage n’est pas une file durable. L’[implémentation du chargeur](https://github.com/RemakeLive/tiktools-plugin-runtime/tree/7347b0e4da01941cee7edad8bff621767e1932eb/crates/tiktools-plugin-loader/src) définit le moteur actuel et le comportement du cycle de vie.
 
 ## Détails de fonctionnement {#operational-details}
 

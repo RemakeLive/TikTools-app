@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
-translationRevision: "a200d3b5c290260e5b29d76e01b010b5c71083f2971f585aed9bfcc993e9860a"
+sourceRevision: "76c5c4c5ca352e41821046209bc53c2c4dc5b89c8a7f572470d1fe5e24f0714b"
+translationRevision: "08c64a794e82ad47caa3384a7a290ae5f7c691d7b80dfcb4f5be82adb0dfd545"
 order: 260
 ---
 
@@ -35,7 +35,7 @@ order: 260
 清单名称 `napi-vm` 保持稳定，但旧文档关于独立纯 Rust 解释器的描述已属历史。客体获得文档说明的兼容全局对象，不是完整 Node 环境。不支持 `napi_get_uv_event_loop`。原生 `.node` 扩展使用有意受信任、允许列表控制及 SHA-256 验证的进程内路径；JavaScript 运行时名称不会使其变得安全。
 
 ```sh
-bun scripts/task.ts rust test -p tiktools-plugin-loader --lib --locked
+cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-loader --lib --locked
 bun scripts/task.ts test bun packages
 ```
 
@@ -47,7 +47,7 @@ bun scripts/task.ts test bun packages
 
 ## 恢复方法 {#recovery}
 
-替换原生库后，重启私有宿主。如果启动超时并变为不确定状态，管理器可保留工作线程身份并阻止替换；不要宣称已成功关闭来绕过该状态。事件缓冲有界，投递可能报告滞后；启动时发出的事件不是持久队列。[加载器实现](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src)负责当前引擎及生命周期行为。
+替换原生库后，重启私有宿主。如果启动超时并变为不确定状态，管理器可保留工作线程身份并阻止替换；不要宣称已成功关闭来绕过该状态。事件缓冲有界，投递可能报告滞后；启动时发出的事件不是持久队列。[加载器实现](https://github.com/RemakeLive/tiktools-plugin-runtime/tree/7347b0e4da01941cee7edad8bff621767e1932eb/crates/tiktools-plugin-loader/src)负责当前引擎及生命周期行为。
 
 ## 运行细节 {#operational-details}
 

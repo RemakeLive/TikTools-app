@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const fullScope = () => ({ docs: true, frontend: true, rust: true, msrv: true, desktop: true, pluginRuntime: true });
+export const fullScope = () => ({ docs: true, frontend: true, rust: true, msrv: true, desktop: true });
 const emptyScope = () => Object.fromEntries(Object.keys(fullScope()).map((key) => [key, false]));
 const isComparisonPath = (path) => typeof path === 'string' && path.length > 0 && !path.includes('..') && !path.includes('\\');
 
@@ -28,14 +28,6 @@ export function shouldCheckLiveFeed({ eventName, forceFull = false, suite, chang
   if (forceFull || suite === 'full') return true;
   if (eventName === 'workflow_dispatch') return !['docs', 'frontend', 'native'].includes(suite);
   return !Array.isArray(changedPaths) || changedPaths.some((path) => !isComparisonPath(path) || liveFeedCheckPaths.has(path));
-}
-
-// Stress when this fixture changes or the caller requests full validation.
-export function shouldCheckPluginTimeoutFixture({ eventName, forceFull = false, suite, changedPaths }) {
-  if (forceFull || suite === 'full') return true;
-  if (eventName === 'workflow_dispatch' && (suite === 'docs' || suite === 'frontend')) return false;
-  if (!Array.isArray(changedPaths) || changedPaths.some((path) => !isComparisonPath(path))) return true;
-  return changedPaths.includes('crates/tiktools-plugin-loader/src/process.rs');
 }
 
 // Run the native inline fixture only when its transport or pinned SDK changes.
@@ -122,7 +114,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const outputs = {
     ...selectScope(selection),
     checkLiveFeed: shouldCheckLiveFeed(selection),
-    checkPluginTimeoutFixture: shouldCheckPluginTimeoutFixture(selection),
     checkNativeDevBroker: shouldCheckNativeDevBroker(selection),
   };
   const output = Object.entries(outputs).map(([key, value]) => `${key}=${value}`).join('\n') + '\n';

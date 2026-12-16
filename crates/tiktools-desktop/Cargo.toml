@@ -54,7 +54,7 @@ rcgen = "=0.14.12"
 reqwest = { workspace = true, features = ["rustls"] }
 ring.workspace = true
 tempfile = "3"
-tiktools-plugin-loader = { path = "../tiktools-plugin-loader" }
+tiktools-plugin-loader = { workspace = true, features = ["native-plugins", "napi-vm-node-api"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Wry 0.57 / WebKitGTK 2.0 require the GTK 0.18 ABI; 0.19 conflicts on gdk-3.

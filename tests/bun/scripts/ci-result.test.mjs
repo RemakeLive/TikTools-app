@@ -6,14 +6,12 @@ import { test } from 'node:test';
 import { requireSelectedChecks } from '../../../scripts/ci-result.mjs';
 import { fullScope, scopeForPaths, selectScope } from '../../../scripts/ci-scope.mjs';
 
-const jobByOutput = { pluginRuntime: 'plugin-runtime' };
-
 function dependencyResults(scope = fullScope()) {
   const outputs = {};
   const jobs = { changes: { result: 'success', outputs } };
   for (const [name, selected] of Object.entries(scope)) {
     outputs[name] = String(selected);
-    jobs[jobByOutput[name] ?? name] = { result: selected ? 'success' : 'skipped' };
+    jobs[name] = { result: selected ? 'success' : 'skipped' };
   }
   for (const lane of ['rust-lint', 'rust-variants']) jobs[lane] = { ...jobs.rust };
   return jobs;
@@ -52,12 +50,10 @@ test('fails when any selected Rust job is skipped, failed, cancelled or absent',
 });
 
 test('fails when a selected native matrix lane is unsuccessful', () => {
-  for (const lane of ['plugin-runtime', 'desktop']) {
-    for (const result of ['failure', 'cancelled', 'skipped']) {
-      const jobs = dependencyResults();
-      jobs[lane].result = result;
-      assert.throws(() => requireSelectedChecks(jobs), new RegExp(`${lane}: expected success`));
-    }
+  for (const result of ['failure', 'cancelled', 'skipped']) {
+    const jobs = dependencyResults();
+    jobs.desktop.result = result;
+    assert.throws(() => requireSelectedChecks(jobs), /desktop: expected success/);
   }
 });
 
@@ -73,8 +69,8 @@ test('fails closed when selector results or outputs are invalid', () => {
   assert.throws(() => requireSelectedChecks(jobs), /changes: expected success/);
   jobs.changes.result = 'success';
   for (const output of [undefined, '', 'yes', true]) {
-    jobs.changes.outputs.pluginRuntime = output;
-    assert.throws(() => requireSelectedChecks(jobs), /invalid selection output pluginRuntime/);
+    jobs.changes.outputs.desktop = output;
+    assert.throws(() => requireSelectedChecks(jobs), /invalid selection output desktop/);
   }
 });
 

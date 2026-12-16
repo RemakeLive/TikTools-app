@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0ea616ae86319063c5bcc99364fd2c301afe0f27414ca84d09efc04459b58f94"
-translationRevision: "5ee85ca600c1f49c61487bd1ba098d40883b90a292d35ee7f453264387f8d928"
+sourceRevision: "49a887faddb4bfe22dcc7cdecaa35acfd7bb27ca55b113c10c01ac50cbeb8486"
+translationRevision: "2d952d8b5dd806a06667d8d046107b439159f6ec31eb5af3c0b77c13de965a8e"
 order: 250
 ---
 
@@ -20,10 +20,12 @@ order: 250
 
 ## ひな型を作り検証する {#scaffold-and-validate}
 
-TikTools のチェックアウトでタスクランナーから作成用 CLI をビルドします。
+ツール専用のリポジトリから作成用 CLI をビルドします。
 
 ```sh
-bun scripts/task.ts rust build -p tiktools-plugin-devkit --locked
+git clone --branch tools-v0.1.1 --depth 1 https://github.com/RemakeLive/tiktools-toolchain.git
+cd tiktools-toolchain
+cargo build -p tiktools-plugin-devkit --locked
 ```
 
 出力の `target/debug/tiktools-plugin` をツールパスへ追加し、選んだ作成ディレクトリで次を実行します。
