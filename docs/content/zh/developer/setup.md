@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "02af04820128309942f9b074d162f4ddd402ad04d97e2968700109446f9e9af6"
-translationRevision: "f99fe27c1cf3b967f28ab3b05b400a087b2a1f70f9e8f24681d1ad3a65f99aec"
+sourceRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
+translationRevision: "1e0b9e4965ec46e1a8cf76a0d4849e30a1bdcf760e93d4dbcd750cd824fb2054"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-使用已提交的 Bun 和 Cargo 锁文件。`bun install` 用于有意更改依赖的情况。文档是明确的独立工作区：其稳定版 VitePress 使用隔离的 Vite 依赖，应用则保留 Vite 8。不要强行将两者统一到一个 Vite 主版本。
+使用已提交的 Bun 和 Cargo 锁文件。`bun install` 用于有意更改依赖的情况。文档工作区在 `docs/package.json` 中固定 VizePress 版本。运行其命令行工具需要 Node.js 22.18 或更高版本。
 
 ## 选择开发循环 {#choose-a-loop}
 

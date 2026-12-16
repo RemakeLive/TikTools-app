@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "02af04820128309942f9b074d162f4ddd402ad04d97e2968700109446f9e9af6"
-translationRevision: "02af04820128309942f9b074d162f4ddd402ad04d97e2968700109446f9e9af6"
+sourceRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
+translationRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-Use the committed Bun and Cargo lockfiles. `bun install` is for intentional dependency changes. Documentation is an explicit workspace: its stable VitePress has an isolated Vite dependency while the application retains Vite 8. Do not force both onto one Vite major.
+Use the committed Bun and Cargo lockfiles. `bun install` is for intentional dependency changes. The docs workspace pins the VizePress release in `docs/package.json`. Use Node.js 22.18 or later for its CLI.
 
 ## Choose a loop {#choose-a-loop}
 

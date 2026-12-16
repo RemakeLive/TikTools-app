@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d0fa60859ae1aae65667f1303f7dc4ad70bd2fe07fa8fd2eed16d4bad8a326b7"
-translationRevision: "3d815ec3134a3bf0744509621e0828837db3875867fc3140b25487c03790ff2e"
+sourceRevision: "fcf6c5a6b89feb7e994a5d770e06b1bf4b0b4e512d86db758db9c10c670e90b4"
+translationRevision: "1bc2d77cb4b47178b97960d1f6d4eb85087ac3069a8675f389e51f7c33f43b44"
 order: 210
 ---
 
@@ -59,7 +59,7 @@ Si un filtro no encuentra nada, corrígelo sin declarar éxito. Si una muestra c
 
 Instalar Bun no instala navegadores Playwright. Usa el comando local bloqueado siguiente; Linux `--with-deps` instala además paquetes del sistema y exige privilegios OS. `playwright.config.ts` administra Vite y SPA con host falso, no Wry. Para probar la interfaz real del plugin, ejecuta `bun scripts/test-plugin-frame.ts` manualmente con el catálogo opcional disponible. Suites widget necesitan assets/configuración propia. Sitio usa `playwright.site.config.ts` y docs/demo ensamblados: constrúyelos antes de `docs test`, que ejecuta scripts, demo/ayuda, frontend producción y Chromium. No presentes skip como aceptación.
 
-`bun run ci` y workflow serializan Rust workspace con `-- --test-threads=1`. CI local no sustituye matriz MSRV/OS. PR selecciona frontend/native/desktop/MSRV/plugin-runtime por rutas; CodeQL solo tag/manual y no hay workflow dependency-review versionado. Políticas externas pueden variar. Ejecuta docs/sitio localmente porque rutas solo-docs no disparan sitio manual. Usa Bun estable 1.4.4; fixture unitario VitePress acotado y `docs check` recorre corpus completo.
+`bun run ci` y workflow serializan Rust workspace con `-- --test-threads=1`. CI local no sustituye matriz MSRV/OS. PR selecciona frontend/native/desktop/MSRV/plugin-runtime por rutas; CodeQL solo tag/manual y no hay workflow dependency-review versionado. Políticas externas pueden variar. Ejecuta docs/sitio localmente porque rutas solo-docs no disparan sitio manual. Usa Bun estable 1.4.4; fixture unitario VizePress acotado y `docs check` recorre corpus completo.
 
 ```sh
 bun x --no-install playwright install chromium

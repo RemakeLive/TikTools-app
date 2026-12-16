@@ -3,13 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vitepress dev .",
-    "build": "vitepress build .",
-    "preview": "vitepress preview ."
+    "dev": "vizepress dev .",
+    "build": "vizepress build .",
+    "preview": "vizepress preview ."
   },
   "devDependencies": {
     "github-slugger": "^2.0.0",
-    "vitepress": "2.0.0-alpha.21",
+    "@remakelive/vizepress": "https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz",
     "vue": "^3.5.47"
   }
 }

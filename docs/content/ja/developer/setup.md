@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "02af04820128309942f9b074d162f4ddd402ad04d97e2968700109446f9e9af6"
-translationRevision: "2c06d5d073d9e580de76bed8043b2ec73792a99d41e53ea1d362598906030019"
+sourceRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
+translationRevision: "5da0cbdc0a76a9042c690624b4e50ff8d2e95bd4633907468aa1d6debe9dc1e6"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-コミット済み Bun/Cargo ロックファイルを使います。`bun install` は意図的な依存変更用です。文書は明示的なワークスペースで、安定版 VitePress は独立した Vite を使い、アプリは Vite 8 を維持します。両方を同じメジャー版に強制しません。
+コミット済み Bun/Cargo ロックファイルを使います。`bun install` は意図的な依存変更用です。ドキュメント用の VizePress は `docs/package.json` でバージョンを固定しています。CLI には Node.js 22.18 以降を使用してください。
 
 ## 開発サイクルを選ぶ {#choose-a-loop}
 

@@ -37,8 +37,8 @@ bun ci
 ```
 
 Use `bun install` only for an intentional dependency change. Preserve both
-lockfiles for unrelated work. The docs workspace keeps stable VitePress and
-its Vite toolchain separate from the application toolchain.
+lockfiles for unrelated work. The docs workspace pins the VizePress release archive in
+`docs/package.json`. Its CLI requires Node.js 22.18 or later.
 
 Choose the appropriate edit loop:
 
@@ -215,7 +215,7 @@ bun scripts/task.ts site preview
 ```
 
 For a full development loop with working embedded demos use
-`bun scripts/task.ts site dev`, which starts docs and demo together; VitePress
+`bun scripts/task.ts site dev`, which starts docs and demo together; VizePress
 proxies `/demo/` to the demo dev server. For separate loops use
 `bun scripts/task.ts docs dev` and `bun scripts/task.ts demo dev`. The default combined preview uses
 `http://127.0.0.1:4173/TikTools-app/`; the demo is under `demo/`. The dirty-build

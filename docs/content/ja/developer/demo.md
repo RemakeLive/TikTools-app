@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f90de71b607d3606d779d9b812a1c0431d8356aa328ddd2cbd573098764f13dc"
-translationRevision: "8b03f09dc3409f15bd26429ba15b7b22fa4d8e5561ad8c7a2083ead97b222619"
+sourceRevision: "bdb3e1c2b91e4d0d6f43b7261c501d96a3600ad2bdec33c6d63b02fc1848441c"
+translationRevision: "1b198c53a1e36ba8cea2d99fedb2802d4ca0e0a1921970604ccd013f601e546d"
 order: 140
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts site build
 bun scripts/task.ts site preview
 ```
 
-未コミットのローカルプレビューには `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build` を使います。マニフェストは dirty と記録され、公開時には拒否されます。最終組み立てでは両バンドルに同じクリーンな Git SHA と base が必要なので、コミット後に再ビルドします。開発・プレビューサーバーはローカルブラウザー作業が必要なときだけ起動します。`docs` が VitePress、`demo` がブラウザーアプリのバンドルを所有し、`site build` が1つの静的サイトに組み立てます。文書側の VitePress 依存はアプリの Vite 8 から分離します。コマンドが黙って依存を導入したり Cargo を呼んだりしてはいけません。
+未コミットのローカルプレビューには `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build` を使います。マニフェストは dirty と記録され、公開時には拒否されます。最終組み立てでは両バンドルに同じクリーンな Git SHA と base が必要なので、コミット後に再ビルドします。開発・プレビューサーバーはローカルブラウザー作業が必要なときだけ起動します。`docs` が VizePress、`demo` がブラウザーアプリのバンドルを所有し、`site build` が1つの静的サイトに組み立てます。文書側の VizePress 依存はアプリの Vite 8 から分離します。コマンドが黙って依存を導入したり Cargo を呼んだりしてはいけません。
 
 ## アプリの境界を維持する {#preserve-the-application-boundary}
 

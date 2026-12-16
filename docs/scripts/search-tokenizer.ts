@@ -1,4 +1,4 @@
-/** Self-contained because VitePress serializes this callback for browser search. */
+/** Self-contained because VizePress serializes this callback for browser search. */
 export function tokenizeDocSearch(text: string): string[] {
   const normalized = text.normalize('NFKC');
   const tokens = new Set(Array.from(new Intl.Segmenter('ja', { granularity: 'word' }).segment(normalized))

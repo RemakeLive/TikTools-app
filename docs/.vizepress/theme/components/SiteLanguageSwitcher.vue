@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useData, withBase } from 'vitepress';
+import { useData, withBase } from '@remakelive/vizepress';
 import { docCopy, docLocales, documentLocale, type DocLocale } from '../../../locales.ts';
 import BaseIconSelect from '../../../../src/web/shared/ui/menu/BaseIconSelect.vue';
 

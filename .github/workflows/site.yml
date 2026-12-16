@@ -61,7 +61,7 @@ jobs:
         run: bun scripts/refresh-docs-releases.ts || echo "::warning::release snapshot refresh failed; using the checked-in snapshot"
 
       # site build runs check.ts and generate-references.ts --check before
-      # VitePress. Keep the separate docs typecheck from the docs check task.
+      # VizePress. Keep the separate docs typecheck from the docs check task.
       - name: Check documentation types
         run: bun x --no-install vue-tsc --noEmit -p docs/tsconfig.json
 
@@ -77,7 +77,7 @@ jobs:
       - name: Verify ownership and concurrent-writer recovery
         run: bun test ./tests/bun/scripts/publish-site.test.ts
 
-      # This task builds only the VitePress and demo bundles and assembles them.
+      # This task builds only the VizePress and demo bundles and assembles them.
       # It never starts the desktop, a native host or a real account connection.
       - name: Build docs and fictional-data demo
         run: bun scripts/task.ts site build

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import type { DefaultTheme } from 'vitepress';
+import type { DefaultTheme } from '@remakelive/vizepress';
 import { docCopy, type DocLocale } from '../locales.ts';
 
 function markdown(directory: string): string[] {
