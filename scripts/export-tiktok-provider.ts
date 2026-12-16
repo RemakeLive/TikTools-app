@@ -66,7 +66,12 @@ export async function exportTikTokProvider(destination: string, signer?: string)
     if (pin.git !== url || typeof pin.rev !== 'string' || !/^[a-f0-9]{40}$/.test(pin.rev)) {
       throw new Error('expected a pinned TikTok provider commit');
     }
-    for (const args of [['init', '-q'], ['fetch', '--depth=1', url, pin.rev], ['checkout', '-q', '--detach', pin.rev]]) {
+    // Match the app's LF checkout so fixture parity remains byte-for-byte on Windows.
+    for (const args of [
+      ['init', '-q'],
+      ['fetch', '--depth=1', url, pin.rev],
+      ['-c', 'core.autocrlf=false', 'checkout', '-q', '--detach', pin.rev],
+    ]) {
       const child = Bun.spawn(['git', ...args], { cwd: temporary, stdin: 'ignore', stderr: 'inherit' });
       if (await child.exited !== 0) throw new Error('could not export pinned TikTok provider');
     }
