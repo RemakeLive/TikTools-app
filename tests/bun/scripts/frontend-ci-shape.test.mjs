@@ -11,10 +11,8 @@ test('only the frontend lane that depends on the selector omits the duplicate UR
   const frontend = sections('frontend');
   assert.match(frontend, /needs: changes/u);
   assert.match(frontend, /run: bun scripts\/frontend-ci\.ts --parallel/u);
-  assert.match(frontend, /if: steps\.utility-css\.outputs\.cache-hit != 'true'/u);
-  assert.match(frontend, /key: utilitycss-bin-forge-v1-/u);
-  assert.match(frontend, /Install pinned Rust for provider metadata and CSS builds\n +run: rustup toolchain install[\s\S]*?uses: \.\/\.github\/actions\/forge\n +if: steps\.utility-css\.outputs\.cache-hit != 'true'/u);
-  assert.match(frontend, /TIKTOOLS_CI_FORGE: '1'[\s\S]*?run: bun scripts\/task\.ts utility-css:check/u);
+  assert.doesNotMatch(frontend, /utilitycss-bin-forge|TIKTOOLS_UTILITYCSS_CACHE_BINARY/u);
+  assert.match(frontend, /run: bun scripts\/task\.ts utility-css:check/u);
   assert.match(frontend, /uses: \.\/\.github\/actions\/web-assets/u);
   assert.match(sections('result'), /needs: \[[^\n]*\bfrontend\b/u);
 });

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9996e5233636f2aee31b4f901da6aa277aea85222c99857898004ddd756ffc7e"
-translationRevision: "1f3d1c3f93c33ad6a23f2bc61636322a2513c57202d123ad04df20cb3ef6dbd8"
+sourceRevision: "552cf195c0339b2fa694f3d40cf2525d11e4401f5a4812b21761393c62544239"
+translationRevision: "7867bc2cfd19a59e9616eb2ba6c35864274c5920b045936fb5664077dd049f0c"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Elige el límite más pequeño que proporcione tu integración. TikTools descubr
 3. Declara [permisos e interfaz](permissions-ui.md) para que el host revise efectos y renderice configuración.
 4. Usa [empaquetado y registro](packaging-registry.md) para integridad, confianza del editor y actualizaciones.
 
-La autoridad Rust es [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): validación de manifiestos, protocolo y contratos de interfaz. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) proporciona la API Rust; `@tiktools/plugin-sdk` contiene utilidades TypeScript y el [esquema del editor](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/a659dc0d1e70cba6a7cb26edf0c5b89b111cb580/packages/plugin-sdk/plugin.schema.json). La carga corresponde a `crates/tiktools-plugin-loader`, no al frontend.
+La autoridad Rust es [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): validación de manifiestos, protocolo y contratos de interfaz. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) proporciona la API Rust; `@tiktools/plugin-sdk` contiene utilidades TypeScript y el [esquema del editor](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/a659dc0d1e70cba6a7cb26edf0c5b89b111cb580/packages/plugin-sdk/plugin.schema.json). La carga corresponde a [`tiktools-plugin-loader`](https://github.com/RemakeLive/tiktools-plugin-runtime), no al frontend.
 
 ## Entender las contribuciones {#understand-contributions}
 
@@ -35,7 +35,7 @@ Las plantillas del manifiesto aportan documentos de reglas listos para usar, no 
 
 ```sh
 bun scripts/task.ts test bun packages
-bun scripts/task.ts rust test -p tiktools-plugin-api --locked
+cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-api --locked
 ```
 
 Son comprobaciones dirigidas del host/SDK, no validación de cualquier paquete externo.

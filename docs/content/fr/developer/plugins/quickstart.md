@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0ea616ae86319063c5bcc99364fd2c301afe0f27414ca84d09efc04459b58f94"
-translationRevision: "0504ad6e1ef4410b3f6d67d4507d81523b5c963a868a87bce4a788da32a0a5e8"
+sourceRevision: "49a887faddb4bfe22dcc7cdecaa35acfd7bb27ca55b113c10c01ac50cbeb8486"
+translationRevision: "dfe3699c4786ba8e8ed57356b3ddd81166db056728585caf9ae05ae1e11e8f7e"
 order: 250
 ---
 
@@ -20,10 +20,12 @@ Produire un paquet validé renvoyant un résumé d’action sans danger. Utilise
 
 ## Générer et valider {#scaffold-and-validate}
 
-Depuis le dépôt TikTools, compilez la CLI de création avec le lanceur de tâches :
+Compilez la CLI de création depuis le dépôt des outils.
 
 ```sh
-bun scripts/task.ts rust build -p tiktools-plugin-devkit --locked
+git clone --branch tools-v0.1.1 --depth 1 https://github.com/RemakeLive/tiktools-toolchain.git
+cd tiktools-toolchain
+cargo build -p tiktools-plugin-devkit --locked
 ```
 
 Placez le `target/debug/tiktools-plugin` de cette compilation dans votre chemin d’outils, puis, dans le répertoire de création choisi :

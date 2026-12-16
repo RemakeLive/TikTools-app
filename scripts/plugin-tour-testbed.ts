@@ -1,11 +1,12 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { devkitBinary } from './lib/devkit.ts';
+import { mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serveStaticFiles } from './lib/static-server.ts';
 import vue from '@vitejs/plugin-vue';
 import { build } from 'vite';
 
 const root = join(import.meta.dir, '..');
-const templateDir = join(root, 'crates/tiktools-plugin-devkit/templates/webview-ui');
 const outputRoot = join(root, 'dist/plugin-tour-testbed');
 const workRoot = join(outputRoot, 'work');
 const distDir = join(outputRoot, 'public');
@@ -78,8 +79,12 @@ function hostSource(): string {
 }
 
 async function writeInputs(): Promise<void> {
-  let frame = await readFile(join(templateDir, 'index.html.tmpl'), 'utf8');
-  frame = frame.replaceAll('{{name}}', 'Plugin guide testbed');
+  const scaffold = join(outputRoot, 'scaffold');
+  await rm(scaffold, { recursive: true, force: true });
+  await mkdir(outputRoot, { recursive: true });
+  execFileSync(await devkitBinary(root), ['new', 'tiktools.guide-test', '--template', 'webview-ui', '--name', 'Plugin guide testbed', '--dir', scaffold]);
+  const templateDir = join(scaffold, 'ui');
+  let frame = await readFile(join(templateDir, 'index.html'), 'utf8');
   for (const directive of ['script-src', 'style-src', 'img-src', 'font-src', 'media-src']) {
     frame = frame.replaceAll(`${directive} 'self'`, `${directive} 'self' ${origin}`);
   }
@@ -90,9 +95,9 @@ async function writeInputs(): Promise<void> {
   await mkdir(join(workRoot, 'src/helpers'), { recursive: true });
   await mkdir(distDir, { recursive: true });
   await writeFile(join(workRoot, 'src/main.ts'), "import { createApp } from 'vue';\nimport App from './App.vue';\ncreateApp(App).mount(document.getElementById('app'));\n");
-  const component = (await readFile(join(templateDir, 'App.vue.tmpl'), 'utf8')).replaceAll('{{name}}', 'Plugin guide testbed');
+  const component = await readFile(join(templateDir, 'App.vue'), 'utf8');
   await writeFile(join(workRoot, 'src/App.vue'), component);
-  await writeFile(join(workRoot, 'src/helpers/settings.ts'), await readFile(join(templateDir, 'settings.ts.tmpl'), 'utf8'));
+  await writeFile(join(workRoot, 'src/helpers/settings.ts'), await readFile(join(templateDir, 'helpers/settings.ts'), 'utf8'));
   await writeFile(join(workRoot, 'frame.html'), frame);
   await writeFile(join(workRoot, 'reporter.js'), reporterSource());
 }

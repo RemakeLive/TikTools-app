@@ -1,4 +1,4 @@
-import { standaloneTool } from './standalone-tools.ts';
+import { standaloneTool, toolchainManifest } from './standalone-tools.ts';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -49,10 +49,10 @@ function ensureDevkitBinary(repositoryRoot: string): string {
   const name = process.platform === 'win32' ? 'tiktools-plugin.exe' : 'tiktools-plugin';
   const target = join(repositoryRoot, 'target');
   const binary = join(target, 'debug', name);
-  if (!supportsArtifactProtocol(binary, repositoryRoot)) {
+  if (!compatibleBinaries.has(binary) || !supportsArtifactProtocol(binary, repositoryRoot)) {
     console.log('Building plugin devkit...');
     run('node', [
-      join(repositoryRoot, 'scripts', 'cargo-with-linker.mjs'), 'build', '--locked',
+      join(repositoryRoot, 'scripts', 'cargo-with-linker.mjs'), 'build', '--locked', '--manifest-path', toolchainManifest,
       '-p', 'tiktools-plugin-devkit', '--bin', 'tiktools-plugin', '--target-dir', target,
     ], repositoryRoot);
     if (!supportsArtifactProtocol(binary, repositoryRoot)) {
@@ -62,12 +62,16 @@ function ensureDevkitBinary(repositoryRoot: string): string {
   return binary;
 }
 
+export async function devkitBinary(repositoryRoot: string): Promise<string> {
+  return await standaloneTool('tiktools-plugin') ?? ensureDevkitBinary(repositoryRoot);
+}
+
 export async function compilePluginArtifacts(
   repositoryRoot: string,
   packageDirectory: string,
   stagedDirectory: string,
 ): Promise<void> {
-  const devkit = await standaloneTool('tiktools-plugin') ?? ensureDevkitBinary(repositoryRoot);
+  const devkit = await devkitBinary(repositoryRoot);
   if (!supportsArtifactProtocol(devkit, repositoryRoot)) throw new Error('Incompatible plugin devkit artifact protocol');
   run(devkit, ['dev', 'compile-artifacts', packageDirectory, '--staged', stagedDirectory], repositoryRoot);
 }

@@ -3,7 +3,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkoutProvider } from '../lib/checkout-provider.ts';
+import { checkoutProvider, checkoutPluginRuntime, checkoutToolchain } from '../lib/checkout-provider.ts';
 import { cargoJobs, hostTriple, repoRoot, run } from './common.ts';
 
 const scratch = mkdtempSync(join(process.env.TMPDIR || process.env.HOME || tmpdir(), 'tt-tests.'));
@@ -28,6 +28,16 @@ try {
     }
   };
 
+  if (!env.TIKTOOLS_TOOLCHAIN_BIN) {
+    const tools = join(scratch, 'toolchain');
+    mkdirSync(tools);
+    checkoutToolchain(repoRoot, tools);
+    const target = join(repoRoot, 'target/tools/termux');
+    const build = run('cargo', ['build', '--locked', '--manifest-path', join(tools, 'Cargo.toml'), '--target-dir', target, '-p', 'tiktools-toolchain'], { env, inherit: true });
+    if (build.status !== 0) throw new Error('Widget compiler build failed');
+    env.TIKTOOLS_TOOLCHAIN_BIN = join(target, 'debug/tiktools-toolchain');
+  }
+
   for (const crate of ['tiktools-cli', 'tiktools-control-api', 'tiktools-client', 'tiktools-core', 'tiktools-provider-host']) {
     const result = cargoTest(['-p', crate]);
     if (result.status === 0) {
@@ -44,12 +54,16 @@ try {
   report(cargoTest(['-p', 'tiktools-core', '--features', 'persistence,provider-runtime,http']).status === 0, 'core with CLI capabilities');
 
   if (hostTriple().includes('android')) {
+    const runtime = join(scratch, 'runtime');
+    mkdirSync(runtime);
+    checkoutPluginRuntime(repoRoot, runtime);
+    const loader = ['--manifest-path', join(runtime, 'Cargo.toml'), '-p', 'tiktools-plugin-loader', '--no-default-features'];
     report(
-      cargoTest(['-p', 'tiktools-plugin-loader', '--no-default-features', '--test', 'android_portable']).status === 0,
+      cargoTest([...loader, '--test', 'android_portable']).status === 0,
       'Android portable plugin probes',
     );
     report(
-      cargoTest(['-p', 'tiktools-plugin-loader', '--no-default-features', '--lib', 'process::tests::']).status === 0,
+      cargoTest([...loader, '--lib', 'process::tests::']).status === 0,
       'process framing, environment, timeouts and cleanup',
     );
   } else {

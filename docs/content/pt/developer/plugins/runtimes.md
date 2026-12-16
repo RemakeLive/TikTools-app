@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
-translationRevision: "1583fa1c19a13eac069c7db1d5c7574cb04a2ba42d864a75f285887d772d5817"
+sourceRevision: "76c5c4c5ca352e41821046209bc53c2c4dc5b89c8a7f572470d1fe5e24f0714b"
+translationRevision: "d4a9a46abccaf4ddb17ec1cfd5aa64135a1bcd2f904d362e910ecc11298c09a7"
 order: 260
 ---
 
@@ -35,7 +35,7 @@ A ABI nativa v1 troca bytes serializados por uma pequena tabela C; contêineres 
 O nome de manifesto `napi-vm` permanece estável, mas afirmações antigas sobre um interpretador separado puramente Rust são históricas. Plugins recebem as variáveis globais de compatibilidade documentadas, não um ambiente Node completo. `napi_get_uv_event_loop` não é compatível. Addons nativos `.node` usam um caminho no mesmo processo deliberadamente confiável, permitido por lista e verificado por SHA-256; o nome do runtime JavaScript não os torna seguros.
 
 ```sh
-bun scripts/task.ts rust test -p tiktools-plugin-loader --lib --locked
+cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plugin-loader --lib --locked
 bun scripts/task.ts test bun packages
 ```
 
@@ -47,7 +47,7 @@ A análise do manifesto rejeita combinações incompatíveis de protocolo/ABI an
 
 ## Recuperação {#recovery}
 
-Reinicie um host privado após substituir uma biblioteca nativa. Se a inicialização exceder o tempo limite e ficar incerta, o gerenciador pode manter a identidade do worker e bloquear a substituição; não contorne esse estado declarando sucesso no encerramento. Buffers de eventos são limitados e a entrega pode informar atraso; emissão na inicialização não é uma fila durável. A [implementação do carregador](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) define o mecanismo atual e o comportamento de ciclo de vida.
+Reinicie um host privado após substituir uma biblioteca nativa. Se a inicialização exceder o tempo limite e ficar incerta, o gerenciador pode manter a identidade do worker e bloquear a substituição; não contorne esse estado declarando sucesso no encerramento. Buffers de eventos são limitados e a entrega pode informar atraso; emissão na inicialização não é uma fila durável. A [implementação do carregador](https://github.com/RemakeLive/tiktools-plugin-runtime/tree/7347b0e4da01941cee7edad8bff621767e1932eb/crates/tiktools-plugin-loader/src) define o mecanismo atual e o comportamento de ciclo de vida.
 
 ## Detalhes de operação {#operational-details}
 

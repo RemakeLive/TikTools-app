@@ -34,7 +34,7 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.match(variants, /--forge test -p tiktools-cli --features local-web --locked/u);
   assert.match(variants, /--forge run .*--bin tiktools -- api verify --sandbox/u);
   assert.doesNotMatch(rust, /continue-on-error|rust-test-sharded|\.\/target\/debug\/tiktools/u);
-  assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend, rust-lint, rust, rust-variants, msrv, plugin-runtime, desktop\]/u);
+  assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend, rust-lint, rust, rust-variants, msrv, desktop\]/u);
 });
 
 test('the host exercises the mock in its workspace without compiling standalone providers', () => {
@@ -73,11 +73,8 @@ test('only the Rust variants lane opts into headless prerequisites', () => {
   }
 });
 
-test('Linux plugin and desktop jobs use Forge without changing Windows builds', () => {
-  const plugins = job(ci, 'plugin-runtime');
-  assert.match(plugins, /if: runner.os == 'Linux'\s+run: .*--forge nextest run -p tiktools-plugin-loader --locked/u);
-  assert.match(plugins, /if: runner.os == 'Windows' && .* != 'true'\s+run: \|\s+.* nextest run -p tiktools-plugin-loader --locked/u);
-  assert.match(plugins, /cargo-nextest\$\{\{ runner.os == 'Linux' && '@0\.9\.136'/u);
+test('Linux desktop jobs use Forge without changing Windows builds', () => {
+  assert.doesNotMatch(ci, /plugin-runtime:|tiktools-plugin-loader/u);
   const desktop = job(ci, 'desktop');
   assert.match(desktop, /if: runner.os == 'Linux'\s+run: .*--forge build -p tiktools-desktop --locked/u);
   assert.match(desktop, /check-windows-pe\.ts target\/release\/tiktools-desktop\.exe/u);
@@ -92,8 +89,7 @@ test('CI and manual diagnostics share the same pinned, verified Forge provisioni
   assert.doesNotMatch(action, /CARGO_NET_OFFLINE:\s*['"]?false/u);
   assert.match(action, /CARGO_NET_GIT_FETCH_WITH_CLI: 'true'\s+run: cargo \+[\d.]+ fetch --locked/u);
   assert.match(job(workflow('site'), 'forge-compiler'), /uses: \.\/\.github\/actions\/forge/u);
-  assert.match(job(ci, 'frontend'), /key: utilitycss-bin-forge-v1-/u);
-  assert.match(job(ci, 'frontend'), /name: Check generated utility CSS freshness\s+env:[\s\S]*?TIKTOOLS_CI_FORGE: '1'/u);
+  assert.doesNotMatch(job(ci, "frontend"), /utilitycss-bin-forge/u);
   assert.ok(FORGE_OUTPUT_ROOT.endsWith(FORGE_VERSION));
 });
 

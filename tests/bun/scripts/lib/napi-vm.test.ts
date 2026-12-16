@@ -136,8 +136,8 @@ describe('source selection', () => {
   test('staging tool path follows the host, not the build target', () => {
     expect(stageNativeExecutable('/r', 'debug', linux)).toBe('/r/target/debug/tiktools-plugin-stage-native');
     expect(stageNativeExecutable('/r', 'release', windows)).toBe('/r/target/release/tiktools-plugin-stage-native.exe');
-    expect(stageNativeBuildArgs('debug')).not.toContain('--release');
-    expect(stageNativeBuildArgs('release')).toContain('--release');
+    expect(stageNativeBuildArgs('debug', repositoryRoot)).not.toContain('--release');
+    expect(stageNativeBuildArgs('release', repositoryRoot)).toContain('--release');
   });
 
   test('fetch invocations carry the explicit napi target', () => {
@@ -159,6 +159,7 @@ describe('source selection', () => {
 
 describe('native addon preparation with fixtures', () => {
   const base = () => ({
+    prebuilt: false,
     repositoryRoot,
     packageDirectory,
     manifestPath: join(packageDirectory, 'plugin.json'),
@@ -179,7 +180,7 @@ describe('native addon preparation with fixtures', () => {
     const calls = recorder();
     const result = await prepareNativeAddons({ ...base(), manifest: manifestWith(), target: linux, cargo: calls.cargo, exec: calls.exec });
     expect(result).toEqual({ status: 'staged', source: 'sibling' });
-    expect(calls.cargos).toEqual([stageNativeBuildArgs('debug')]);
+    expect(calls.cargos).toEqual([stageNativeBuildArgs('debug', repositoryRoot)]);
     expect(calls.execs).toEqual([
       {
         command: join(repositoryRoot, 'target', 'debug', 'tiktools-plugin-stage-native'),

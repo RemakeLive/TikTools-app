@@ -13,7 +13,7 @@ cargo test
 From the TikTools repository root, use the plugin devkit to compile and pack the current platform in one step:
 
 ```sh
-cargo run -p tiktools-plugin-devkit --bin tiktools-plugin --locked -- \
+cargo run --manifest-path ../tiktools-toolchain/Cargo.toml -p tiktools-plugin-devkit --bin tiktools-plugin --locked -- \
   build examples/plugin-twitch --release --out-dir dist/plugins
 ```
 

@@ -374,9 +374,14 @@ fn insert_integrated_root(
 /// binaries are non-fatal: widget compilation then reports one structured
 /// diagnostic instead of preventing the rest of the host from starting.
 fn stage_integrated_toolchain(paths: &AppPaths) -> Option<std::path::PathBuf> {
-    use tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID;
+    stage_toolchain_binary(paths, integrated_toolchain_binary()?)
+}
 
-    let binary = integrated_toolchain_binary()?;
+pub(crate) fn stage_toolchain_binary(
+    paths: &AppPaths,
+    binary: std::path::PathBuf,
+) -> Option<std::path::PathBuf> {
+    use tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID;
     let root = paths.data.join("integrated-plugins");
     let package = root.join(TOOLCHAIN_PLUGIN_ID);
     if let Err(error) = std::fs::create_dir_all(&package) {

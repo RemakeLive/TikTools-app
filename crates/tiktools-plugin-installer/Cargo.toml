@@ -13,8 +13,8 @@ native-providers = ["tiktools-plugin-sdk/providers-no-provider"]
 
 [dependencies]
 tiktools-plugin-api.workspace = true
-tiktools-plugin-package = { path = "../tiktools-plugin-package", version = "4.7.0" }
-tiktools-plugin-registry = { path = "../tiktools-plugin-registry", version = "4.7.0" }
+tiktools-plugin-package.workspace = true
+tiktools-plugin-registry.workspace = true
 tiktools-plugin-sdk = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true

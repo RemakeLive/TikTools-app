@@ -7,7 +7,6 @@ const outputByJob = {
   rust: 'rust',
   'rust-variants': 'rust',
   msrv: 'msrv',
-  'plugin-runtime': 'pluginRuntime',
   desktop: 'desktop',
 };
 

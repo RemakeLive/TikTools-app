@@ -95,6 +95,7 @@ function prepare(root: string, log: string, env: NodeJS.ProcessEnv = {}): string
     timeout: 10_000,
     env: {
       ...process.env,
+      TIKTOOLS_PREBUILT_TOOLS: '0',
       TIKTOOLS_PLUGINS_REPO: 'off',
       TIKTOOLS_DEV_PLUGINS_ONLY: pluginId,
       TIKTOOLS_DEV_PLUGINS_SKIP: '',
@@ -107,13 +108,13 @@ function prepare(root: string, log: string, env: NodeJS.ProcessEnv = {}): string
   return output;
 }
 
-test.skipIf(process.platform === 'win32')('rebuilds the old devkit for Twitch only on the first start', async () => {
+test.skipIf(process.platform === 'win32')('checks source freshness on each launch before staging Twitch', async () => {
   const { root, staged, log } = await fixture(staleDevkit);
   try {
     expect(prepare(root, log)).toContain('Prepared 1 development plugin');
     expect(await readFile(join(staged, '.devcache', 'compiled.html'), 'utf8')).toContain('<!doctype html>');
     expect(prepare(root, log)).toContain('Prepared 1 development plugin');
-    expect(await readFile(log, 'utf8')).toBe('rebuild\nprobe\ncompile\nprobe\ncompile\n');
+    expect(await readFile(log, 'utf8')).toBe('rebuild\nprobe\ncompile\nrebuild\nprobe\ncompile\n');
   } finally {
     await rm(root, { recursive: true, force: true });
   }
