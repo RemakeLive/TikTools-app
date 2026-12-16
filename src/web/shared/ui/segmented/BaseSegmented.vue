@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends string | number">
+import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
 import { computed, toRef } from 'vue';
 import { useRovingSelection } from '@/shared/lib/use-roving-selection.ts';
 import type { ControlSize, SelectOption } from '../types.ts';
@@ -12,6 +13,10 @@ const props = withDefaults(
   { size: 'md' },
 );
 
+const visual = designEnabled
+  ? useDesignProps(props, { size: ['sm', 'md'] })
+  : props;
+
 const model = defineModel<T>({ required: true });
 const selectedIndex = computed(() => props.options.findIndex((option) => option.value === model.value));
 const { focusIndex, select, onKeydown, setElement } = useRovingSelection(toRef(props, 'options'), selectedIndex, (index) => {
@@ -23,7 +28,7 @@ const { focusIndex, select, onKeydown, setElement } = useRovingSelection(toRef(p
 <template>
   <div
     class="base-segmented"
-    :class="`base-segmented--${size}`"
+    :class="`base-segmented--${visual.size}`"
     role="radiogroup"
     :aria-disabled="disabled || undefined"
     @keydown="onKeydown"

@@ -8,7 +8,8 @@ import { computed, defineAsyncComponent, ref, useTemplateRef, watch } from 'vue'
 // The panel and its code load only when Diagnostics is opened; closing unmounts it but never clears the log.
 const DiagnosticsPanel = defineAsyncComponent(() => import('@/shared/diagnostics/DiagnosticsPanel.vue'));
 const diagnosticsOpen = computed(() => diagnosticView.open.value);
-const DesignDevtools = import.meta.env.DEV
+// Keep the guard inline so Vite drops the dynamic import before it emits chunks.
+const DesignDevtools = import.meta.env.DEV && import.meta.env.MODE !== 'production'
   ? defineAsyncComponent(() => import('../design-devtools/DesignDevtools.vue'))
   : null;
 import { useI18n } from 'vue-i18n';

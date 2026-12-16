@@ -238,11 +238,16 @@ only with evidence of maintenance, deprecation state, and measured time.
 
 ## UI design in the app
 
-- For UI design work, open the real screen in the Vite development app. Use
-  **Design Button** in the status bar and **Inspect component** to identify
-  the mounted Vue component, test a visual change, and reset the preview.
-  Apply the chosen design in the real Vue component and verify it in context
-  at desktop and narrow widths. Keep design iterations inside the app.
+- For UI design work, open the real screen in the Vite development app.
+  Click **Design** in the status bar, then **Inspect component** or search by
+  Vue filename and visible label. Use **Visual props** and the style groups
+  to preview edits across components. Copy the chosen props or utility classes
+  before closing the inspector or changing routes. Both clear the preview.
+  Apply the changes to the source and verify them at desktop and narrow widths.
+- To expose visual props, follow `BaseButton.vue` and call `useDesignProps`
+  behind `designEnabled`. Read the preview only in presentation bindings.
+  Keep models, credentials, event handlers and application state out of the
+  editor. Localize new field names and choices in all six design catalogs.
 - Use the existing Vue primitives and design tokens. Build layouts with utility
   classes in Vue templates or with `@apply` in registered recipes. Use the
   existing `tailwind-rs` utility compiler and supported Tailwind or DaisyUI

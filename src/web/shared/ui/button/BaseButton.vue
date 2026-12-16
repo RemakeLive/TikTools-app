@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { buttonAppearance, designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
 import type { ControlSize } from '../types.ts';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     variant?: 'default' | 'primary' | 'danger' | 'ghost';
     size?: ControlSize;
@@ -12,12 +13,16 @@ withDefaults(
   }>(),
   { variant: 'default', size: 'md', type: 'button', pressed: undefined },
 );
+
+const visual = designEnabled
+  ? useDesignProps(props, { ...buttonAppearance, block: 'switch' })
+  : props;
 </script>
 
 <template>
   <button
     class="base-button"
-    :class="[`base-button--${variant}`, `base-button--${size}`, { 'base-button--block': block }]"
+    :class="[`base-button--${visual.variant}`, `base-button--${visual.size}`, { 'base-button--block': visual.block }]"
     :type="type"
     :disabled="disabled"
     :aria-pressed="pressed"

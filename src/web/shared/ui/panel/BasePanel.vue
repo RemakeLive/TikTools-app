@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
 import { computed, useId, useSlots } from 'vue';
 import { BASE_PANEL_CLASSES } from './base-panel-classes.ts';
 
@@ -10,14 +11,23 @@ const props = defineProps<{
 }>();
 
 const slots = useSlots();
+const visual = designEnabled
+  ? useDesignProps(props, {
+    title: 'text',
+    subtitle: slots.subtitle ? undefined : 'text',
+    headerLayout: ['auto', 'inline', 'stacked'],
+    flush: 'switch',
+  })
+  : props;
+
 const titleId = useId();
 // A panel embedded under a host heading passes an empty title; with no
 // header content either, the empty header row only wastes space and
 // squeezes the body (its tabs were clipped under the host tab bar).
 const showHeader = computed(
   () =>
-    Boolean(props.title.trim())
-    || Boolean(props.subtitle)
+    Boolean(visual.title.trim())
+    || Boolean(visual.subtitle)
     || Boolean(slots.leading || slots.status || slots.subtitle || slots.actions),
 );
 </script>
@@ -25,7 +35,7 @@ const showHeader = computed(
 <template>
   <section
     class="base-panel"
-    :class="`base-panel--${headerLayout ?? 'auto'}`"
+    :class="`base-panel--${visual.headerLayout ?? 'auto'}`"
     :aria-labelledby="showHeader ? titleId : undefined"
   >
     <header
@@ -37,7 +47,7 @@ const showHeader = computed(
         :id="titleId"
         class="base-panel__title"
       >
-        {{ title }}
+        {{ visual.title }}
       </h2>
       <span
         v-if="$slots.status"
@@ -46,9 +56,9 @@ const showHeader = computed(
         <slot name="status" />
       </span>
       <span
-        v-if="subtitle || $slots.subtitle"
+        v-if="visual.subtitle || $slots.subtitle"
         class="base-panel__subtitle"
-      ><slot name="subtitle">{{ subtitle }}</slot></span>
+      ><slot name="subtitle">{{ visual.subtitle }}</slot></span>
       <span
         v-if="$slots.actions"
         class="base-panel__actions"
@@ -57,7 +67,7 @@ const showHeader = computed(
       </span>
     </header>
     <div
-      :class="[BASE_PANEL_CLASSES.body, { 'base-panel__body--flush': flush }]"
+      :class="[BASE_PANEL_CLASSES.body, { 'base-panel__body--flush': visual.flush }]"
     >
       <slot />
     </div>

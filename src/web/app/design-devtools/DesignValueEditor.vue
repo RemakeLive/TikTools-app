@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseColorField from '@/shared/ui/color-field/BaseColorField.vue';
 import BaseCompactSelect from '@/shared/ui/combo-box/BaseCompactSelect.vue';
 import IconCode from '@/shared/ui/icon/icons/IconCode.vue';
@@ -9,7 +9,7 @@ import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { colorSwatch, lengthUnits, parseLength, type Editor } from './design-properties.ts';
 
-const props = defineProps<{ editor: Editor; measured: string }>();
+const props = defineProps<{ editor: Editor; property: string; label: string; changed: boolean }>();
 const value = defineModel<string>({ required: true });
 const { t } = useI18n();
 const raw = ref(props.editor.kind === 'length' && Boolean(value.value) && !parseLength(value.value));
@@ -25,7 +25,18 @@ const unit = computed({
 });
 function toggleMode(): void {
   raw.value = !raw.value;
-  if (!raw.value && props.editor.kind === 'length' && !length.value) value.value = '0px';
+}
+
+watch(value, () => {
+  if (props.editor.kind === 'length' && value.value && !length.value) raw.value = true;
+});
+
+function commitRaw(event: Event) {
+  if (event.target instanceof HTMLInputElement) {
+    const next = event.target.value.trim();
+    if (!next || CSS.supports(props.property, next)) value.value = next;
+    else event.target.value = value.value;
+  }
 }
 
 const swatch = computed({
@@ -41,42 +52,34 @@ const choiceOptions = computed(() => {
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-[var(--space-2)]">
-    <div class="flex items-center justify-between gap-[var(--space-2)]">
-      <span>{{ t('designDevtools.value') }}</span>
-      <BaseButton
-        v-if="editor.kind !== 'css'"
-        size="sm"
-        variant="ghost"
-        :pressed="raw"
-        @click="toggleMode"
-      >
-        <template #icon><IconCode /></template>
-        {{ t('designDevtools.cssMode') }}
-      </BaseButton>
-    </div>
-
+  <div class="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-center gap-[var(--space-2)]">
+    <span :class="changed ? 'text-[color:var(--color-text-accent)]' : ''" :title="value">{{ label }}</span>
     <BaseTextField
       v-if="raw || editor.kind === 'css'"
-      v-model="value"
-      :aria-label="t('designDevtools.value')"
-      :placeholder="measured"
+      :model-value="value"
+      :aria-label="label"
+      @change="commitRaw"
+      @keydown.enter.prevent="commitRaw"
     />
-    <div v-else-if="editor.kind === 'length'" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-[var(--space-2)]">
+    <div v-else-if="editor.kind === 'length'" class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-[var(--space-2)]">
       <BaseSpinBox
         v-model="amount"
-        :aria-label="t('designDevtools.value')"
+        :aria-label="label"
+        :min="property === 'margin' ? undefined : 0"
         :step="unit === 'px' || unit === '%' ? 1 : 0.1"
         :precision="2"
-        orientation="horizontal"
       />
-      <BaseCompactSelect v-model="unit" :options="unitOptions" :aria-label="t('designDevtools.unit')" />
+      <BaseCompactSelect v-model="unit" :options="unitOptions" :aria-label="label + ' · ' + t('designDevtools.unit')" />
     </div>
-    <BaseColorField v-else-if="editor.kind === 'color'" v-model="swatch" :aria-label="t('designDevtools.colorValue')" />
-    <BaseCompactSelect v-else v-model="value" :options="choiceOptions" :aria-label="t('designDevtools.value')" />
-
-    <p class="m-0 text-[color:var(--color-text-muted)] [overflow-wrap:anywhere]">
-      {{ t('designDevtools.currentValue') }} <code>{{ measured || '—' }}</code>
-    </p>
+    <BaseColorField v-else-if="editor.kind === 'color'" v-model="swatch" :aria-label="label" />
+    <BaseCompactSelect v-else v-model="value" class="justify-between" :options="choiceOptions" :aria-label="label" />
+    <BaseIconButton
+      v-if="editor.kind !== 'css'"
+      size="sm"
+      :label="label + ' · ' + t('designDevtools.cssMode')"
+      :pressed="raw"
+      @click="toggleMode"
+    ><IconCode /></BaseIconButton>
+    <span v-else class="w-[var(--control-height-sm)]" />
   </div>
 </template>

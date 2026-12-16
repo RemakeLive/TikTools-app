@@ -1,82 +1,93 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch, type CSSProperties } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { useMediaQuery } from '@/shared/lib/media-query.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
+import BaseDisclosure from '@/shared/ui/disclosure/BaseDisclosure.vue';
 import IconArrowUpRight from '@/shared/ui/icon/icons/IconArrowUpRight.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
-import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
+import IconColumns from '@/shared/ui/icon/icons/IconColumns.vue';
 import IconGrip from '@/shared/ui/icon/icons/IconGrip.vue';
+import IconInspect from '@/shared/ui/icon/icons/IconInspect.vue';
+import IconRedo from '@/shared/ui/icon/icons/IconRedo.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
-import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
+import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
 import IconSliders from '@/shared/ui/icon/icons/IconSliders.vue';
-import DesignValueEditor from './DesignValueEditor.vue';
-import { designProperties, propertyGroups, type DesignProperty } from './design-properties.ts';
-import { createStylePreview, designTargets, type DesignTarget } from './selection.ts';
+import IconTree from '@/shared/ui/icon/icons/IconTree.vue';
+import IconUndo from '@/shared/ui/icon/icons/IconUndo.vue';
+import DesignChanges from './DesignChanges.vue';
+import DesignFinder from './DesignFinder.vue';
+import DesignPropsEditor from './DesignPropsEditor.vue';
+import DesignStyles from './DesignStyles.vue';
+import { designTargets, type DesignTarget } from './selection.ts';
+import { useDesignHistory } from './use-design-history.ts';
 
 const { t } = useI18n();
 const route = useRoute();
-const router = useRouter();
 const open = ref(false);
 const picking = ref(false);
+const browsing = ref(true);
+const query = ref('');
 const targets = shallowRef<DesignTarget[]>([]);
 const index = ref(0);
-const hovered = shallowRef<HTMLElement>();
 const target = computed(() => targets.value[index.value]);
-const outline = shallowRef<CSSProperties>();
-const property = ref<DesignProperty>('width');
-const groupedProperties = propertyGroups.map(group => ({
-  group,
-  properties: Object.entries(designProperties).filter(([, definition]) => definition.group === group),
-}));
-const COMPACT_WIDTH = 360;
-const WIDE_WIDTH = 520;
-const MIN_WIDTH = 272;
+const hovered = shallowRef<DesignTarget>();
+const highlighted = computed(() => hovered.value ?? (picking.value ? undefined : target.value));
+const outline = shallowRef<{ top: number; left: number; width: number; height: number }>();
+const { drafts, count, past, future, edit, travel, finish, reset } = useDesignHistory();
+const draft = computed(() => target.value && drafts.get(target.value.element));
+const left = ref(false);
+const narrow = useMediaQuery('(width < 700px)');
+const top = ref(false);
+const COMPACT_WIDTH = 384;
+const WIDE_WIDTH = 540;
+const MIN_WIDTH = 296;
 const MAX_WIDTH = 720;
 const panelWidth = ref(COMPACT_WIDTH);
 let resizeFrom: { pointerId: number; x: number; width: number } | undefined;
-const value = ref('');
-const measured = ref('');
-const copyStatus = ref<'copied' | 'copyFailed'>();
-const declarations = ref(new Map<string, string>());
-let preview: ReturnType<typeof createStylePreview>;
-let outlineKey = '';
-const css = computed(() => [...declarations.value].map(([name, draft]) => `${name}: ${draft};`).join('\n'));
-const validValue = computed(() => value.value.trim() !== '' && CSS.supports(property.value, value.value.trim()));
 let frame = 0;
 
-function reset(): void {
-  preview?.dispose();
-  preview = undefined;
-  declarations.value.clear();
-  value.value = '';
-  copyStatus.value = undefined;
-}
-
-function clear(): void {
-  open.value = false;
-  reset();
+function clearSelection() {
   picking.value = false;
+  browsing.value = true;
   targets.value = [];
   hovered.value = undefined;
-}
-
-function toggle(): void {
-  if (open.value) clear();
-  else open.value = true;
-}
-
-async function openConnections(): Promise<void> {
-  await router.push({ name: 'connections' });
-  clear();
-}
-
-function pick(): void {
+  query.value = '';
   reset();
-  targets.value = [];
-  picking.value = true;
+}
+
+function close() {
+  open.value = false;
+  clearSelection();
+}
+
+function togglePicker() {
+  hovered.value = undefined;
+  picking.value = !picking.value;
+}
+
+function choose(item: DesignTarget, path = designTargets(item.element)) {
+  if (!item.element.isConnected) return;
+  targets.value = path;
+  query.value = '';
+  index.value = Math.max(0, path.findIndex(entry => entry.uid === item.uid));
+  picking.value = false;
+  browsing.value = false;
+  hovered.value = undefined;
+  item.element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const rect = item.element.getBoundingClientRect();
+  // Dock away from the selected control, keeping the chosen side when both fit.
+  if (narrow.value) top.value = rect.top + Math.min(rect.height / 2, 60) > window.innerHeight / 2;
+  else if (rect.left >= panelWidth.value + 8 && rect.right > window.innerWidth - panelWidth.value - 8) left.value = true;
+  else if (rect.left < panelWidth.value + 8 && rect.right <= window.innerWidth - panelWidth.value - 8) left.value = false;
+}
+
+function history(redo: boolean) {
+  const item = travel(redo);
+  if (item && (browsing.value || item.element !== target.value?.element || item.uid !== target.value?.uid)) choose(item);
 }
 
 function inspectable(node: EventTarget | null): HTMLElement | undefined {
@@ -86,65 +97,57 @@ function inspectable(node: EventTarget | null): HTMLElement | undefined {
   if (element instanceof HTMLElement && element.closest('#app')) return element;
 }
 
-function hover(event: PointerEvent): void {
-  if (picking.value) hovered.value = inspectable(event.target);
+function hover(event: PointerEvent) {
+  if (!picking.value) return;
+  const element = inspectable(event.target);
+  const path = element ? designTargets(element) : [];
+  hovered.value = path[1] ?? path[0];
 }
 
-function select(event: MouseEvent): void {
+function guard(event: Event) {
+  if (!picking.value || !inspectable(event.target)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
+// Disabled controls receive pointer events but do not dispatch a click.
+function selectDisabled(event: PointerEvent) {
+  if (picking.value && event.target instanceof Element && event.target.closest(':disabled')) select(event);
+}
+
+function select(event: MouseEvent) {
   if (!picking.value) return;
   const element = inspectable(event.target);
   if (!element) return;
+  guard(event);
+  const path = designTargets(element);
+  const item = path[1] ?? path[0];
+  if (item) choose(item, path);
+}
+
+function onKey(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || !open.value) return;
   event.preventDefault();
-  event.stopImmediatePropagation();
-  targets.value = designTargets(element);
-  index.value = targets.value.length > 1 ? 1 : 0;
-  picking.value = false;
-  hovered.value = undefined;
+  event.stopPropagation();
+  if (picking.value) togglePicker();
+  else if (browsing.value && target.value) browsing.value = false;
+  else close();
 }
 
-function onKey(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && open.value) {
-    event.preventDefault();
-    event.stopPropagation();
-    clear();
+function draw() {
+  frame = 0;
+  if (target.value && !target.value.element.isConnected) {
+    targets.value = [];
+    browsing.value = true;
   }
-}
-
-function draw(): void {
-  const selected = target.value?.element;
-  if (selected && !selected.isConnected) clear();
-  const element = picking.value ? hovered.value : selected;
+  const element = highlighted.value?.element;
   const rect = element?.isConnected ? element.getBoundingClientRect() : undefined;
-  const key = rect ? [rect.top, rect.left, rect.width, rect.height].join(',') : '';
-  if (outlineKey !== key) {
-    outlineKey = key;
-    outline.value = rect?.width && rect.height ? {
-      top: `${rect.top}px`, left: `${rect.left}px`, width: `${rect.width}px`, height: `${rect.height}px`,
-    } : undefined;
+  const prev = outline.value;
+  if (!rect?.width || !rect.height) outline.value = undefined;
+  else if (!prev || rect.top !== prev.top || rect.left !== prev.left || rect.width !== prev.width || rect.height !== prev.height) {
+    outline.value = { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
   }
-  if (picking.value || target.value) frame = requestAnimationFrame(draw);
-  else frame = 0;
-}
-
-function measure(): void {
-  measured.value = target.value ? getComputedStyle(target.value.element).getPropertyValue(property.value) : '';
-}
-
-function apply(): void {
-  const element = target.value?.element;
-  if (!element || !validValue.value) return;
-  preview ??= createStylePreview(element);
-  if (!preview) return;
-  preview.style.setProperty(property.value, value.value.trim(), 'important');
-  declarations.value.set(property.value, value.value.trim());
-  copyStatus.value = undefined;
-  measure();
-}
-
-function restore(): void {
-  reset();
-  measure();
-  value.value = measured.value;
+  if (highlighted.value || picking.value) frame = requestAnimationFrame(draw);
 }
 
 function resize(width: number): void {
@@ -160,7 +163,7 @@ function startResize(event: PointerEvent): void {
 }
 
 function dragResize(event: PointerEvent): void {
-  if (resizeFrom?.pointerId === event.pointerId) resize(resizeFrom.width + resizeFrom.x - event.clientX);
+  if (resizeFrom?.pointerId === event.pointerId) resize(resizeFrom.width + (left.value ? 1 : -1) * (event.clientX - resizeFrom.x));
 }
 
 function stopResize(event: PointerEvent): void {
@@ -168,7 +171,7 @@ function stopResize(event: PointerEvent): void {
 }
 
 function resizeKey(event: KeyboardEvent): void {
-  const step = event.shiftKey ? 48 : 16;
+  const step = (event.shiftKey ? 48 : 16) * (left.value ? -1 : 1);
   if (event.key === 'ArrowLeft') resize(panelWidth.value + step);
   else if (event.key === 'ArrowRight') resize(panelWidth.value - step);
   else if (event.key === 'Home') resize(MIN_WIDTH);
@@ -177,32 +180,23 @@ function resizeKey(event: KeyboardEvent): void {
   event.preventDefault();
 }
 
-async function copy(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(css.value);
-    copyStatus.value = 'copied';
-  } catch {
-    copyStatus.value = 'copyFailed';
-  }
-}
-
-watch([picking, target], () => {
+watch([picking, highlighted], () => {
   if (!frame) frame = requestAnimationFrame(draw);
 });
-watch([target, property], ([next], [previous]) => {
-  if (next !== previous) reset();
-  measure();
-  value.value = declarations.value.get(property.value) ?? measured.value.trim();
-});
+watch(() => route.fullPath, clearSelection);
 
 onMounted(() => {
   document.addEventListener('pointermove', hover, true);
+  document.addEventListener('pointerdown', guard, true);
+  document.addEventListener('pointerup', selectDisabled, true);
   document.addEventListener('click', select, true);
   document.addEventListener('keydown', onKey, true);
 });
 
 onUnmounted(() => {
   document.removeEventListener('pointermove', hover, true);
+  document.removeEventListener('pointerdown', guard, true);
+  document.removeEventListener('pointerup', selectDisabled, true);
   document.removeEventListener('click', select, true);
   document.removeEventListener('keydown', onKey, true);
   cancelAnimationFrame(frame);
@@ -212,30 +206,47 @@ onUnmounted(() => {
 
 <template>
   <span data-design-devtools>
-    <BaseButton size="sm" :pressed="open" @click="toggle">
+    <BaseButton size="sm" :pressed="open" @click="open ? close() : open = true">
       <template #icon><IconSliders /></template>
       {{ t('designDevtools.title') }}
     </BaseButton>
   </span>
   <Teleport to="body">
     <div
-      v-if="outline"
+      v-if="outline && highlighted"
       class="design-outline pointer-events-none fixed z-[10010] outline-2 outline-solid [outline-color:var(--color-text-accent)] outline-offset-[-2px]"
-      :style="outline"
+      :style="{ top: outline.top + 'px', left: outline.left + 'px', width: outline.width + 'px', height: outline.height + 'px' }"
       aria-hidden="true"
-    />
-    <section
-      v-if="open"
-      class="design-pane fixed right-[var(--space-4)] bottom-[calc(var(--control-height-lg)_+_var(--space-4))] z-[10011]
-        grid max-h-[calc(100dvh_-_2*var(--control-height-lg))] max-w-[calc(100vw_-_2*var(--space-4))]
-        gap-[var(--space-3)] overflow-auto rounded-[var(--radius-md)] border border-solid border-[var(--color-border-strong)]
-        bg-[var(--color-bg-panel)] p-[var(--space-4)] text-[color:var(--color-text)] shadow-lg"
-      :style="{ width: `${panelWidth}px` }"
-      data-design-devtools
-      :aria-label="t('designDevtools.inspector')"
     >
       <span
-        class="absolute top-0 bottom-0 left-0 grid w-[8px] cursor-col-resize touch-none place-items-center hover:bg-[var(--color-bg-hover)]"
+        class="fixed truncate rounded-[var(--radius-sm)] bg-[var(--color-bg-selected)] px-[var(--space-3)] py-[var(--space-1)]
+          text-[color:var(--color-text-on-accent)] shadow-lg"
+        :style="{
+          top: Math.max(0, outline.top > 24 ? outline.top - 23 : outline.top + 2) + 'px',
+          left: 'clamp(0px, ' + outline.left + 'px, 100vw - 240px)',
+        }"
+      >{{ highlighted.label }} · {{ Math.round(outline.width) }} × {{ Math.round(outline.height) }}</span>
+    </div>
+    <section
+      v-if="open"
+      class="design-pane fixed z-[10011] flex flex-col
+        max-w-[calc(100vw_-_2*var(--space-4))]
+        rounded-[var(--radius-md)] border border-solid border-[var(--color-border-strong)]
+        bg-[var(--color-bg-panel)] text-[color:var(--color-text)] shadow-lg"
+      :class="[
+        left && !narrow ? 'left-[var(--space-4)]' : 'right-[var(--space-4)]',
+        narrow && top ? 'top-[var(--space-4)]' : 'bottom-[calc(var(--control-height-lg)_+_var(--space-4))]',
+        narrow ? 'max-h-[56dvh]' : 'max-h-[calc(100dvh_-_2*var(--control-height-lg))]',
+      ]"
+      :style="{ width: narrow ? '100%' : panelWidth + 'px' }"
+      data-design-devtools
+      :aria-label="t('designDevtools.inspector')"
+      @focusout="finish"
+    >
+      <span
+        v-if="!narrow"
+        class="absolute top-0 bottom-0 z-[1] grid w-[8px] cursor-col-resize touch-none place-items-center hover:bg-[var(--color-bg-hover)]"
+        :class="left ? 'right-0' : 'left-0'"
         role="separator"
         tabindex="0"
         aria-orientation="vertical"
@@ -248,86 +259,77 @@ onUnmounted(() => {
         @lostpointercapture="stopResize"
         @keydown="resizeKey"
       ><IconGrip :size="8" /></span>
-      <header class="flex min-w-0 items-center justify-between gap-[var(--space-2)]">
-        <strong>{{ t('designDevtools.inspector') }}</strong>
-        <div class="flex items-center gap-[var(--space-2)]">
-          <BaseIconButton
-            size="sm"
-            :label="t(panelWidth >= WIDE_WIDTH ? 'designDevtools.compact' : 'designDevtools.expand')"
-            @click="resize(panelWidth >= WIDE_WIDTH ? COMPACT_WIDTH : WIDE_WIDTH)"
-          >
-            <IconChevronRight v-if="panelWidth >= WIDE_WIDTH" />
-            <IconArrowUpRight v-else />
-          </BaseIconButton>
-          <BaseIconButton size="sm" :label="t('common.close')" @click="clear"><IconClose /></BaseIconButton>
-        </div>
+      <header class="flex shrink-0 items-center gap-[var(--space-2)] bg-[var(--color-bg-panel-header)] px-[var(--space-5)] py-[var(--space-3)]">
+        <IconSliders />
+        <strong class="mr-auto truncate">{{ t('designDevtools.inspector') }}</strong>
+        <BaseIconButton size="sm" :label="t('designDevtools.dock')" @click="narrow ? top = !top : left = !left">
+          <IconRows v-if="narrow" />
+          <IconColumns v-else />
+        </BaseIconButton>
+        <BaseIconButton
+          v-if="!narrow"
+          size="sm"
+          :label="t(panelWidth >= WIDE_WIDTH ? 'designDevtools.compact' : 'designDevtools.expand')"
+          @click="resize(panelWidth >= WIDE_WIDTH ? COMPACT_WIDTH : WIDE_WIDTH)"
+        >
+          <IconChevronRight v-if="panelWidth >= WIDE_WIDTH" />
+          <IconArrowUpRight v-else />
+        </BaseIconButton>
+        <BaseIconButton size="sm" :label="t('common.close')" @click="close"><IconClose /></BaseIconButton>
       </header>
-      <p v-if="picking" role="status">{{ t('designDevtools.picking') }}</p>
-      <template v-else-if="target">
-        <label class="grid min-w-0 gap-[var(--space-2)]">
-          {{ t('designDevtools.target') }}
-          <select
-            v-model="index"
-            class="w-full rounded-[var(--radius-sm)] border border-solid border-[var(--color-border)]
-              bg-[var(--color-bg-field)] p-[var(--space-2)] text-inherit [font:inherit]"
-          >
-            <option v-for="(item, position) in targets" :key="position" :value="position">{{ item.label }}</option>
-          </select>
-        </label>
-        <code v-if="target.file" class="design-path m-0 text-[color:var(--color-text-muted)] [overflow-wrap:anywhere]">{{ target.file }}</code>
-        <form class="grid min-w-0 gap-[var(--space-3)]" @submit.prevent="apply">
-          <label class="grid min-w-0 gap-[var(--space-2)]">
-            {{ t('designDevtools.property') }}
-            <select
-              v-model="property"
-              class="w-full rounded-[var(--radius-sm)] border border-solid border-[var(--color-border)]
-                bg-[var(--color-bg-field)] p-[var(--space-2)] text-inherit [font:inherit]"
-            >
-              <optgroup v-for="group in groupedProperties" :key="group.group" :label="t(`designDevtools.groups.${group.group}`)">
-                <option v-for="[name] in group.properties" :key="name" :value="name">{{ t(`designDevtools.properties.${name}`) }}</option>
-              </optgroup>
-            </select>
-          </label>
-          <DesignValueEditor :key="`${index}:${property}`" v-model="value" :editor="designProperties[property]" :measured="measured" />
-          <div class="flex items-center justify-between gap-[var(--space-2)]">
-            <BaseButton type="submit" size="sm" variant="primary" :disabled="!validValue">{{ t('designDevtools.apply') }}</BaseButton>
-            <BaseButton size="sm" :disabled="!css" @click="restore">
-              <template #icon><IconRefresh /></template>
-              {{ t('designDevtools.reset') }}
-            </BaseButton>
-          </div>
-        </form>
-        <template v-if="css">
-          <label class="grid min-w-0 gap-[var(--space-2)]">
-            {{ t('designDevtools.previewCss') }}
-            <textarea
-              :value="css"
-              class="w-full rounded-[var(--radius-sm)] border border-solid border-[var(--color-border)]
-                bg-[var(--color-bg-field)] p-[var(--space-2)] text-inherit [font:inherit]"
-              readonly
-              rows="3"
-            />
-          </label>
-          <div class="flex items-center justify-between gap-[var(--space-2)]">
-            <BaseButton size="sm" @click="copy">
-              <template #icon><IconCopy /></template>
-              {{ t('designDevtools.copy') }}
-            </BaseButton>
-            <span v-if="copyStatus" role="status">{{ t(`designDevtools.${copyStatus}`) }}</span>
-          </div>
-        </template>
-        <BaseButton size="sm" variant="ghost" @click="pick">
-          <template #icon><IconSearch /></template>
-          {{ t('designDevtools.pickAnother') }}
-        </BaseButton>
-      </template>
-      <div v-else class="grid gap-[var(--space-3)]">
-        <BaseButton size="sm" variant="primary" @click="pick">
-          <template #icon><IconSearch /></template>
-          {{ t('designDevtools.pick') }}
-        </BaseButton>
-        <BaseButton v-if="route.name !== 'connections'" size="sm" @click="openConnections">{{ t('designDevtools.openConnections') }}</BaseButton>
+      <div v-if="picking" class="flex items-center gap-[var(--space-4)] p-[var(--space-5)]">
+        <IconInspect class="shrink-0 text-[color:var(--color-text-accent)]" />
+        <span role="status">{{ t('designDevtools.picking') }}</span>
+        <BaseButton size="sm" @click="togglePicker">{{ t('common.cancel') }}</BaseButton>
       </div>
+      <template v-else>
+        <div class="flex shrink-0 items-center gap-[var(--space-3)] px-[var(--space-5)] pt-[var(--space-4)]">
+          <BaseButton class="min-w-0 grow" variant="primary" @click="togglePicker">
+            <template #icon><IconInspect /></template>
+            {{ t('designDevtools.pick') }}
+          </BaseButton>
+          <BaseButton v-if="target" :pressed="browsing" @click="browsing = !browsing">
+            <template #icon><IconTree /></template>
+            {{ t('designDevtools.finder') }}
+          </BaseButton>
+        </div>
+        <div class="flex min-h-0 flex-col gap-[var(--space-4)] overflow-auto px-[var(--space-5)] py-[var(--space-4)]">
+          <DesignFinder v-if="browsing" v-model="query" :selected="target" @choose="choose" @hover="hovered = $event" />
+          <template v-else-if="target">
+            <div class="grid min-w-0 gap-[var(--space-2)]">
+              <select
+                v-model="index"
+                :aria-label="t('designDevtools.target')"
+                class="w-full rounded-[var(--radius-sm)] border border-solid border-[var(--color-border)]
+                  bg-[var(--color-bg-field)] p-[var(--space-2)] text-inherit [font:inherit]"
+              >
+                <option v-for="(item, position) in targets" :key="position" :value="position">
+                  {{ item.file ? item.label : '&lt;' + item.label + '&gt;' }}
+                </option>
+              </select>
+              <code v-if="target.file" class="design-path text-[length:var(--font-size-xs)] text-[color:var(--color-text-muted)] [overflow-wrap:anywhere]">
+                {{ target.file }}
+              </code>
+            </div>
+            <div class="grid min-w-0">
+              <BaseDisclosure v-if="target.fields.length" initially-open :title="t('designDevtools.props')">
+                <DesignPropsEditor :fields="target.fields" :draft="draft" @edit="(key, value) => target && edit(target, key, value)" />
+              </BaseDisclosure>
+              <DesignStyles :key="target.uid ?? target.label" :element="target.element" :draft="draft" @edit="(key, value) => target && edit(target, key, value)" />
+            </div>
+            <DesignChanges v-if="draft" :target="target" :draft="draft" @remove="edit(target, $event)" />
+          </template>
+        </div>
+        <footer class="flex shrink-0 items-center gap-[var(--space-2)] bg-[var(--color-bg-panel-header)] px-[var(--space-5)] py-[var(--space-3)]">
+          <BaseIconButton size="sm" :label="t('designDevtools.undo')" :disabled="!past.length" @click="history(false)"><IconUndo /></BaseIconButton>
+          <BaseIconButton size="sm" :label="t('designDevtools.redo')" :disabled="!future.length" @click="history(true)"><IconRedo /></BaseIconButton>
+          <span class="mr-auto truncate text-[color:var(--color-text-muted)]">{{ t('designDevtools.temporary') }} · {{ count }}</span>
+          <BaseButton size="sm" :disabled="!count" @click="reset">
+            <template #icon><IconRefresh /></template>
+            {{ t('designDevtools.reset') }}
+          </BaseButton>
+        </footer>
+      </template>
     </section>
   </Teleport>
 </template>
