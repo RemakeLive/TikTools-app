@@ -60,14 +60,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$(target/release/tiktools-plugin$SUFFIX dev artifact-protocol)" = 1
-          mkdir assets
+          mkdir tool-assets
           for name in tiktools-toolchain tiktools-utilitycss tiktools-plugin tiktools-plugin-pack tiktools-plugin-stage-native; do
-            cp "target/release/$name$SUFFIX" "assets/$name-$PLATFORM$SUFFIX"
+            cp "target/release/$name$SUFFIX" "tool-assets/$name-$PLATFORM$SUFFIX"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tools-${{ matrix.platform }}
-          path: assets/*
+          path: tool-assets/*
           if-no-files-found: error
           retention-days: 7
 
@@ -83,8 +83,8 @@ jobs:
         with:
           pattern: tools-*
           merge-multiple: true
-          path: assets
-      - working-directory: assets
+          path: tool-assets
+      - working-directory: tool-assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
