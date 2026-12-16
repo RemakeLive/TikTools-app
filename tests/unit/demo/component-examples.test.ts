@@ -17,14 +17,25 @@ const familyOf = (path: string): string =>
 
 describe('demo component examples', () => {
   for (const [path, example] of Object.entries(examples)) {
-    it(`renders the ${familyOf(path)} example in normal, disabled and loading states`, () => {
-      for (const state of ['normal', 'disabled', 'loading']) {
+    it(`renders the ${familyOf(path)} example across preview states`, () => {
+      for (const state of ['normal', 'disabled', 'loading', 'empty', 'error']) {
         const wrapper = mountWithPlugins(example.default, {
           props: { state, locale: 'en' },
         });
         const rendered = wrapper.find('.component-example').exists()
           || wrapper.find('.change-review-example').exists();
         expect(rendered, `${path} in ${state} state`).toBe(true);
+        const root = wrapper.find('.component-example').exists()
+          ? wrapper.find('.component-example')
+          : wrapper.find('.change-review-example');
+        // Examples that expose their state must receive it (not stay normal).
+        const declared = root.attributes('data-state');
+        if (declared !== undefined) {
+          expect(declared, `${path} in ${state} state`).toBe(state);
+        }
+        if (familyOf(path) === 'buttons' && (state === 'disabled' || state === 'loading')) {
+          expect(wrapper.get('button').attributes('disabled'), `${path} ${state}`).toBeDefined();
+        }
         wrapper.unmount();
       }
     });

@@ -1,6 +1,6 @@
 import { translator } from '@/shared/i18n/test-message.ts';
 import { flushPromises } from '@vue/test-utils';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
@@ -57,6 +57,12 @@ async function showSection(section: string): Promise<void> {
   await shared.router.push(`/settings${section}`);
   await flushPromises();
 }
+
+// Reset even when an assertion fails mid-test, so one failure cannot
+// cascade through the shared mount's later tests.
+afterEach(async () => {
+  await showSection('');
+});
 
 describe('SettingsPage', () => {
   it('opens the general section with the language picker and app updates', async () => {

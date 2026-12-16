@@ -1,6 +1,11 @@
 import { translator } from '@/shared/i18n/test-message.ts';
 import { flushPromises } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// Fake-timer tests restore real timers even when an assertion fails.
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import type { ViewerRecord } from '../../../../../../src/shared/messages.ts';

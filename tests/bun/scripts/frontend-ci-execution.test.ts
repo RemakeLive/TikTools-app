@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { defined } from '../../shared/index.ts';
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -44,15 +45,17 @@ test.skipIf(process.platform !== 'linux')('both hosted frontend lanes overlap an
   expect(r.checks).toBe('bun\nvitest\n');
   // Browser-lane argv contract (formerly regex-pinned on source): the
   // diagnostic build goes to the e2e cache dir, and Playwright runs the
-  // full suite serially-parameterized with snapshot updates off.
-  expect(r.argv).toContain('frontend-lint-after-ci-selector');
-  expect(r.argv).toContain('frontend-build');
-  expect(r.argv).toContain('--outDir');
-  expect(r.argv).toContain('playwright/.cache/e2e-web');
-  expect(r.argv).toContain('--workers=3');
-  expect(r.argv).toContain('--update-snapshots=none');
-  expect(r.argv).not.toContain('--grep');
-  expect(r.argv).not.toContain('continue-on-error');
+  // full suite with snapshot updates off. The stub records one argument
+  // per line, so flags match exactly (not as substrings of joined argv).
+  const argv = r.argv.split('\n');
+  expect(argv).toContain('frontend-lint-after-ci-selector');
+  expect(argv).toContain('frontend-build');
+  const outDir = argv.indexOf('--outDir');
+  expect(outDir).toBeGreaterThanOrEqual(0);
+  expect(defined(argv[outDir + 1], 'the --outDir value')).toContain('playwright/.cache/e2e-web');
+  expect(argv).toContain('--workers=3');
+  expect(argv).toContain('--update-snapshots=none');
+  expect(argv).not.toContain('--grep');
 });
 
 test.skipIf(process.platform !== 'linux')('browser diagnostics still finish when lint fails; the frontend job fails', async () => {

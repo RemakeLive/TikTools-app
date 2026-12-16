@@ -1,5 +1,10 @@
 import { createControlClient } from '@/shared/api/control-client.ts';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+
+// Fake-timer tests restore real timers even when an assertion fails.
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 import {
   BROKER_API_VERSION,

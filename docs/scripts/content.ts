@@ -80,6 +80,9 @@ export function metadataErrors(articles: readonly Article[]): string[] {
       if (typeof data[key] !== 'string' || !data[key]) errors.push(`${path}: missing ${key}`);
     }
     if (!(docLocales as readonly string[]).includes(String(data.locale))) errors.push(`${path}: invalid document locale`);
+    // Order is optional (the navigation builder defaults it), but when
+    // present it must be a finite number rather than a stray string.
+    if (data.order !== undefined && (typeof data.order !== 'number' || !Number.isFinite(data.order))) errors.push(`${path}: invalid navigation order`);
     if (!['user', 'developer', 'all'].includes(String(data.audience))) errors.push(`${path}: invalid audience`);
     if (!['available', 'experimental', 'planned', 'historical'].includes(String(data.featureStatus))) errors.push(`${path}: invalid feature status`);
     if (data.contentStatus !== 'reviewed') errors.push(`${path}: unreviewed public content`);
@@ -95,6 +98,7 @@ export function metadataErrors(articles: readonly Article[]): string[] {
     if (!path.startsWith(`${String(data.locale)}/`)) errors.push(`${path}: locale/path mismatch`);
     const source = english.get(String(data.translationKey));
     if (!source) { errors.push(`${path}: missing English source`); continue; }
+    if (data.docId !== source.frontmatter.docId) errors.push(`${path}: docId differs from the English source`);
     const revision = contentHash(source.body);
     if (data.sourceRevision !== revision || data.translationRevision !== contentHash(article.body)) errors.push(`${path}: source or translation revision is stale`);
     for (const locale of docLocales) {

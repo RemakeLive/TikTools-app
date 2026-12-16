@@ -22,9 +22,11 @@ export default defineConfig({
   testDir: './tests/e2e',
 
   // Tests are parallel by default (each installs its own fake host on its
-  // own page); the lifecycle spec runs serial via test.describe.serial
-  // because its CDP heap measurements distort under load. Default 2
-  // workers fits the 12 CPU / 14 GiB machine; CI passes --workers=3.
+  // own page); the lifecycle spec's two tests serialize with each other via
+  // test.describe.serial, but the other worker still runs concurrently —
+  // its heap readings are recorded, never asserted, so load only costs
+  // noise. Default 2 workers fits the 12 CPU / 14 GiB machine; CI passes
+  // --workers=3.
   fullyParallel: true,
   workers: e2eWorkers,
   ...(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? { reporter: [['dot'], ['json']] } : {}),

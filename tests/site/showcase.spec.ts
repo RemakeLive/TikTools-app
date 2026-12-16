@@ -33,9 +33,18 @@ test('the showcase walks the real views on its own, with a spotlight and a toolt
   expect(errors).toEqual([]);
 });
 
-// The every-step recording replay is pinned at unit level
-// (tests/unit/demo/showcase.test.ts: advance-all, loop-back, done); the
-// autoplay test above proves the same wiring in a real DOM.
+// Director progression (advance-all, loop-back) is pinned at unit level
+// (tests/unit/demo/showcase.test.ts); this replay only proves the record
+// mode reaches the end in a real DOM and flags it on <html> — the one
+// assert with no unit equivalent. Pace 8 (the accepted maximum) keeps it
+// to a single fast run without collecting every visited tip.
+test('a recording run flags the end on the document element', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = trackPageErrors(page);
+  await page.goto(demoUrl({ showcase: true, record: true, pace: 8, instance: instanceId('showcase', 'record') }));
+  await expect(page.locator('html')).toHaveAttribute('data-showcase-done', 'true', { timeout: timeout.showcaseRun });
+  expect(errors).toEqual([]);
+});
 
 test('reduced motion shows the first step still and waits for the viewer', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

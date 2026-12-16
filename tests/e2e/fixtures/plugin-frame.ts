@@ -26,7 +26,9 @@ export const PLUGIN_FRAME_FIXTURE_HTML = `<!doctype html>
     var envelope = event.data;
     if (!envelope || envelope.apiVersion !== 1) return;
     if (typeof envelope.event === 'string') {
-      document.getElementById('events').textContent = JSON.stringify(envelope.data);
+      // Accumulate so negative asserts (event never arrived) stay meaningful:
+      // overwriting would let a later sentinel hide a leaked foreign event.
+      document.getElementById('events').textContent += JSON.stringify(envelope.data) + '\\n';
       return;
     }
     var entry = pending.get(envelope.id);

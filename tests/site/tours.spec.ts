@@ -87,6 +87,7 @@ async function walkTour(page: Page, id: TourId): Promise<void> {
 async function closeAsDismissed(page: Page): Promise<void> {
   await page.locator(driver.close).click();
   await expect(page.getByTestId(demoTestId.guideStatus)).toHaveAttribute('data-status', 'dismissed');
+  await expect(page.getByTestId(demoTestId.guide)).toBeEnabled();
 }
 
 for (const locale of cjkLocales) test(`${locale}: playback and a selected walkthrough use the localized real interface`, async ({ page }) => {

@@ -31,9 +31,10 @@ for (const locale of ['en', 'es'] as const) {
       ],
       plugins: [], actionTypes: [], eventTypes: [], translations: {},
     };
-    const capture = await installFakeHost(page, state, { locale });
+    // Fonts stay deterministic here: the dialog overflow assert is +1px tight.
+    const capture = await installFakeHost(page, state, { locale, fonts: true });
     await test.step('open the event editor from the automations library', async () => {
-      await openApp(page, ROUTE.automations);
+      await openApp(page, ROUTE.automations, { fonts: true });
       await page.locator('.automation-library tbody tr').filter({ hasText: 'Starting event' }).click();
     });
     const name = page.locator('.event-editor input[type="text"]').first();

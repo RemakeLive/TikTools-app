@@ -178,8 +178,8 @@ for (const locale of docLocales) {
     await expect(page.locator('.demo-toolbar__recovery')).toHaveCount(0);
   });
 
-  // Tab semantics/anchors are locale-invariant; copy is pinned by the
-  // per-locale tests above, so structure runs in en only.
+  // Tab semantics/anchors are locale-invariant built markup, so structure
+  // runs in en only; these pages are not visited per-locale.
   if (locale === 'en') test(`${locale}: installation tabs support keyboard navigation and retain direct platform anchors`, async ({ page }) => {
     await page.goto(`${locale}/user/installation.html`);
     expect(await page.locator('.doc-requirements li').count()).toBeGreaterThanOrEqual(3);

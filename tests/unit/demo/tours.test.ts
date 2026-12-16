@@ -3,7 +3,9 @@ import { demoTutorialIds, scenarioTour, tourForRoute } from '../../../src/web/de
 
 describe('demo tour recommendations', () => {
   it('excludes non-demo tours from the catalog', () => {
-    expect(demoTutorialIds).not.toContain('backup');
+    for (const excluded of ['backup', 'backupRestore', 'cloudOverlays', 'rankings']) {
+      expect(demoTutorialIds, excluded).not.toContain(excluded);
+    }
   });
 
   it('recommends the tour for the section currently open', () => {

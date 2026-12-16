@@ -387,6 +387,37 @@ Final verification (all sequential): Vitest 288 files / 1,868 tests in
 passed in 83 s; site E2E 163 passed in 2.0 min; `docs/scripts/check.ts`
 green. Total diff: 74 files, +1,480/−1,306 (including this report).
 
+### Review follow-up (five-reviewer pass over this PR)
+
+Independent reviewers found no blocking defects in the consolidations
+themselves, but caught real weaknesses in the new tests, fixed here:
+
+- The E2E sentinel negative assert was vacuous: the plugin fixture frame
+  overwrote `#events` per event, so a leaked foreign event would be
+  hidden by the later sentinel. The fixture now accumulates events (with
+  an escaped `\\n` for the served script), making the assert meaningful.
+- The deleted CloudLibrary stale-import test was the only coverage of the
+  UI adapter deriving stamp/identity from the real account store (the
+  entity suite bumps state by hand); restored with its hold plumbing.
+- Fake-timer conversions gained `afterEach` real-timer restores so a
+  failure cannot poison later tests in the same file; SettingsPage's
+  shared mount gained an `afterEach` section reset for the same reason.
+- `metadataErrors` now rejects present-but-invalid navigation `order`
+  (absent stays valid — 108 real articles omit it) and a `docId` that
+  diverges from the English source, with `content.test.ts` cases.
+- The frontend-CI stub records argv one argument per line; execution
+  asserts exact flag lines and `--outDir` adjacency. The shape test
+  regained pins for what execution cannot exercise (serial selector
+  branch, shared-builder call site, no fabricated `GITHUB_ACTIONS`).
+- Tours exclusion test covers all four non-demo ids; the app-theme
+  fallback is now tested for real (no `matchMedia` → dark, light
+  preference → light); component-example mounts assert declared
+  `data-state` and the empty/error states; design's root landing keeps
+  its retired/iframe/first-chat asserts; `closeAsDismissed` also asserts
+  the guide button re-enables; the showcase record-mode done flag gained
+  a shortened pace-8 browser replay; the automation-editor spec keeps
+  deterministic fonts for its tight overflow assert.
+
 ## Verification evidence (first change)
 
 - `bun x --no-install vitest run` — 294 files / 1,861 tests passed, 28.20 s.

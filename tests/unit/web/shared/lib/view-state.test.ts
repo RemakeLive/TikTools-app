@@ -1,4 +1,9 @@
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+
+// Fake-timer tests restore real timers even when an assertion fails.
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 // Bun's test runtime has no DOM: back localStorage with an
 // in-memory map so the module's storage access works. The

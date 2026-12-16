@@ -1,4 +1,9 @@
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+
+// Fake-timer tests restore real timers even when an assertion fails.
+afterEach(() => {
+  vi.useRealTimers();
+});
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { usePlugins } from '@/entities/plugin/model/plugins-state.ts';
 import { useAutomation } from '../../../../../../src/web/entities/automation/model/automation-state.ts';

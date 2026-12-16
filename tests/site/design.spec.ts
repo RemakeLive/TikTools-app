@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   demoTestId, demoUrl, docLocales, expectFirstChatMessage, frameTestId, guideLink, qaArtifacts, qaScreenshot,
-  selector, stageFrame, stageTestId, trackPageErrors, viewport,
+  retiredLandingSelectors, selector, stageFrame, stageTestId, trackPageErrors, viewport,
 } from './support/index.ts';
 import { defined } from '../shared/index.ts';
 import { docCopy } from '../../docs/locales.ts';
@@ -142,7 +142,8 @@ test('the embedded demo hands vertical scroll back to the landing page', async (
 
 // One generated test per route so locales parallelize and name failures.
 // Retired-selector / iframe-count / first-chat asserts live in
-// interactive-guides.spec.ts, which owns the localized landing checks.
+// interactive-guides.spec.ts for the localized landings; the root page
+// keeps its own copies below.
 for (const route of ['', ...docLocales.map((locale) => `${locale}/`)]) {
   test(`product landing page shows the real demo and fits every viewport: ${route || 'root'}`, async ({ page }) => {
     await page.goto(route);
@@ -153,6 +154,13 @@ for (const route of ['', ...docLocales.map((locale) => `${locale}/`)]) {
     await expect(page.locator('.docs-home__eyebrow')).toHaveCSS('white-space', 'nowrap');
     await expect(page.locator('main a[href*="/user/"]').first()).toBeVisible();
     await expect(page.locator('main a[href*="/developer/"]').first()).toBeVisible();
+    if (route === '') {
+      for (const retired of retiredLandingSelectors) {
+        await expect(page.locator(retired)).toHaveCount(0);
+      }
+      await expect(page.locator('iframe')).toHaveCount(1);
+      await expectFirstChatMessage(stageFrame(page));
+    }
     await page.setViewportSize(viewport.mobile);
     expect(await title.evaluate((node) => parseFloat(getComputedStyle(node).fontSize))).toBeLessThanOrEqual(MAX_MOBILE_HERO_FONT_PX);
     const layout = await page.evaluate(() => ({
