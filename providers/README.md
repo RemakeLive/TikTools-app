@@ -1,6 +1,6 @@
 # LIVE providers
 
-The desktop and headless CLI ship with TikTok LIVE by default. Each stream or discovery query runs in its own executable. TikTools can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page switches between installed platforms. Choose **+** to manage them and view package details. The existing TikTok controls continue to use the selected TikTok package.
+The desktop and headless CLI ship with TikTok LIVE by default. Each stream or discovery query runs in its own executable. TikTools can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page switches between installed platforms. Choose **+** to add another platform. The existing TikTok controls continue to use the selected TikTok package.
 
 ## Select a build
 
@@ -58,4 +58,8 @@ The registry lives under `$TIKTOOLS_HOME/data/providers` or `$TIKTOOLS_DATA_DIR/
 
 In **Connections**, select a platform to see its channel controls. Switching platforms leaves current sessions running. Choose **+** to view the selected package, refresh the inventory or change whether new connections are allowed.
 
-To add a signed platform, enter the ID of an existing trusted key and choose the package directory. The desktop reads the 32-byte Ed25519 public key from `providers/trusted-keys/<id>.pub` in the profile data directory. Provision it separately after verifying its origin. The folder must contain `provider.json`, `provider.sig` and the executable for this system. Installed executables run with your permissions. The desktop only adds new IDs. Use the CLI for replacement and rollback.
+The switch in the connection header controls whether a platform accepts new connections. **+** opens the catalog. Choose **Add** to install a verified package or enable an inactive platform. The dialog does not ask for keys, paths or IDs.
+
+### Publish a local catalog entry
+
+Provision the publisher’s 32-byte Ed25519 key separately in `providers/trusted-keys/<publisher>.pub` under the profile data directory. Place the signed package under `providers/catalog/<provider-id>/` with `provider.json`, `provider.sig`, the executable for this platform and a `publisher.txt` containing the publisher name. The desktop validates the manifest against the provisioned key before listing it and checks the selected release and binary digest on installation. The package cannot supply its own trust anchor. Use the CLI for updates and rollback.

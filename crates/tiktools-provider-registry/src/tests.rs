@@ -697,16 +697,18 @@ fn add_directory_requires_profile_trust_and_never_replaces_an_existing_provider(
     let temp = tempfile::tempdir().unwrap();
     let state = temp.path().join("state");
     let registry = ProviderRegistry::new(&state, None);
-    let package = temp.path().join("package");
+    let package = state.join("catalog").join(ID);
     let key = key_pair();
     let manifest = manifest("1.0.0", Some(BINARY));
     let bytes = serde_json::to_vec(&manifest).unwrap();
-    fs::create_dir(&package).unwrap();
+    fs::create_dir_all(&package).unwrap();
+    fs::write(package.join("publisher.txt"), "demo").unwrap();
     fs::write(package.join(MANIFEST_NAME), &bytes).unwrap();
     fs::write(package.join(manifest.executable_filename()), BINARY).unwrap();
     fs::write(package.join("provider.sig"), key.sign(&bytes).as_ref()).unwrap();
     let add = |id| registry.apply_directory(&package, id, InstallMode::Add);
     assert!(add("demo").is_err());
+    assert!(registry.catalog().unwrap().is_empty());
     fs::create_dir_all(state.join("trusted-keys")).unwrap();
     fs::write(
         state.join("trusted-keys/demo.pub"),
@@ -714,6 +716,12 @@ fn add_directory_requires_profile_trust_and_never_replaces_an_existing_provider(
     )
     .unwrap();
     assert!(add("../demo").is_err());
-    assert_eq!(add("demo").unwrap().id, ID);
+    let item = registry.catalog().unwrap().pop().unwrap();
+    assert_eq!(item.id, ID);
+    assert!(registry.add_from_catalog(ID, "stale").is_err());
+    assert!(registry
+        .add_from_catalog("../package", &item.release)
+        .is_err());
+    assert_eq!(registry.add_from_catalog(ID, &item.release).unwrap().id, ID);
     assert!(matches!(add("demo"), Err(RegistryError::AlreadyInstalled)));
 }

@@ -1721,7 +1721,7 @@ dependencies = [
 [[package]]
 name = "tiktools-live"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=425b0a2fc30e1d43a607e3dc33a53f117b115c07#425b0a2fc30e1d43a607e3dc33a53f117b115c07"
+source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=2d25dbbd20c2fd63c8186877f28d151bc0c6ae43#2d25dbbd20c2fd63c8186877f28d151bc0c6ae43"
 dependencies = [
  "schemars",
  "serde",
@@ -1775,7 +1775,7 @@ dependencies = [
 [[package]]
 name = "tiktools-provider-api"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=425b0a2fc30e1d43a607e3dc33a53f117b115c07#425b0a2fc30e1d43a607e3dc33a53f117b115c07"
+source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=2d25dbbd20c2fd63c8186877f28d151bc0c6ae43#2d25dbbd20c2fd63c8186877f28d151bc0c6ae43"
 dependencies = [
  "serde",
  "serde_json",
@@ -1788,7 +1788,7 @@ dependencies = [
 [[package]]
 name = "tiktools-provider-sdk"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=425b0a2fc30e1d43a607e3dc33a53f117b115c07#425b0a2fc30e1d43a607e3dc33a53f117b115c07"
+source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=2d25dbbd20c2fd63c8186877f28d151bc0c6ae43#2d25dbbd20c2fd63c8186877f28d151bc0c6ae43"
 dependencies = [
  "tiktools-provider-api",
  "tokio",
@@ -1797,7 +1797,7 @@ dependencies = [
 [[package]]
 name = "tiktools-tiktok"
 version = "1.0.1"
-source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=425b0a2fc30e1d43a607e3dc33a53f117b115c07#425b0a2fc30e1d43a607e3dc33a53f117b115c07"
+source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=2d25dbbd20c2fd63c8186877f28d151bc0c6ae43#2d25dbbd20c2fd63c8186877f28d151bc0c6ae43"
 dependencies = [
  "base64",
  "fastrand",
@@ -1829,7 +1829,7 @@ dependencies = [
 [[package]]
 name = "tiktools-tls"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=425b0a2fc30e1d43a607e3dc33a53f117b115c07#425b0a2fc30e1d43a607e3dc33a53f117b115c07"
+source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=2d25dbbd20c2fd63c8186877f28d151bc0c6ae43#2d25dbbd20c2fd63c8186877f28d151bc0c6ae43"
 dependencies = [
  "rustls",
 ]

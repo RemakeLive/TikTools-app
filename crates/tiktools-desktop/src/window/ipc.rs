@@ -13,7 +13,7 @@ fn manage_provider(
     state: std::path::PathBuf,
     request: &serde_json::Value,
 ) -> Result<serde_json::Value, String> {
-    use tiktools_provider_registry::{valid_key_id, InstallMode, ProviderRegistry};
+    use tiktools_provider_registry::ProviderRegistry;
     let registry = ProviderRegistry::new(state, tiktools_core::paths::bundled_provider_root());
     let params = &request["params"];
     if request["method"] == "ui.provider.enable" {
@@ -24,15 +24,14 @@ fn manage_provider(
             .map_err(|e| e.to_string())?;
         return Ok(serde_json::Value::Null);
     }
-    let key = params["keyId"]
-        .as_str()
-        .filter(|key| valid_key_id(key))
-        .ok_or("invalid trusted key ID")?;
-    let Some(directory) = rfd::FileDialog::new().pick_folder() else {
-        return Ok(serde_json::Value::Null);
-    };
+    if request["method"] == "ui.provider.catalog" {
+        return serde_json::to_value(registry.catalog().map_err(|e| e.to_string())?)
+            .map_err(|e| e.to_string());
+    }
+    let id = params["providerId"].as_str().ok_or("missing provider ID")?;
+    let release = params["release"].as_str().ok_or("missing release")?;
     let entry = registry
-        .apply_directory(&directory, key, InstallMode::Add)
+        .add_from_catalog(id, release)
         .map_err(|e| e.to_string())?;
     Ok(serde_json::Value::String(entry.id))
 }
@@ -228,7 +227,7 @@ pub(crate) async fn handle_webview_ipc_message(
         InboundRoute::Control(value)
             if matches!(
                 value["method"].as_str(),
-                Some("ui.provider.install" | "ui.provider.enable")
+                Some("ui.provider.install" | "ui.provider.enable" | "ui.provider.catalog")
             ) =>
         {
             let id = tiktools_control_api::RpcId::extract(&value);

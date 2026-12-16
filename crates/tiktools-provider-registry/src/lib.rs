@@ -233,29 +233,145 @@ pub fn valid_key_id(id: &str) -> bool {
         })
 }
 
+#[derive(Serialize)]
+pub struct CatalogItem {
+    pub id: String,
+    pub name: String,
+    pub release: String,
+}
+
+struct SignedPackage {
+    root: PathBuf,
+    manifest: ProviderManifest,
+    bytes: Vec<u8>,
+    signature: Vec<u8>,
+    key: [u8; 32],
+}
+
 impl ProviderRegistry {
-    /// Read only the chosen package and a pre-provisioned operator trust anchor.
-    pub fn apply_directory(
+    fn signed_package(
         &self,
         directory: &Path,
         key_id: &str,
-        mode: InstallMode,
-    ) -> Result<ProviderEntry, RegistryError> {
+    ) -> Result<SignedPackage, RegistryError> {
         if !valid_key_id(key_id) {
             return Err(RegistryError::InvalidId(key_id.to_owned()));
         }
         let root = canonicalize(directory)?;
         let read = |name: &str, limit| read_bounded(&confined_file(&root, name, limit)?, limit);
-        let manifest = read(MANIFEST_NAME, MAX_MANIFEST_BYTES)?;
-        let package = ProviderManifest::parse(&manifest)?;
+        let bytes = read(MANIFEST_NAME, MAX_MANIFEST_BYTES)?;
+        let manifest = ProviderManifest::parse(&bytes)?;
         let keys = canonicalize(&self.state_root.join("trusted-keys"))?;
         let key_path = confined_file(&keys, &format!("{key_id}.pub"), 32)?;
         let key: [u8; 32] = read_bounded(&key_path, 32)?
             .try_into()
             .map_err(|_| RegistryError::InvalidFile(key_path))?;
         let signature = read("provider.sig", 64)?;
-        let binary = read(&package.executable_filename(), MAX_EXECUTABLE_BYTES)?;
-        self.install_package(mode, &manifest, &binary, &signature, &key)
+        signature::UnparsedPublicKey::new(&signature::ED25519, key)
+            .verify(&bytes, &signature)
+            .map_err(|_| RegistryError::SignatureMismatch)?;
+        Ok(SignedPackage {
+            root,
+            manifest,
+            bytes,
+            signature,
+            key,
+        })
+    }
+
+    fn apply_package(
+        &self,
+        package: SignedPackage,
+        mode: InstallMode,
+    ) -> Result<ProviderEntry, RegistryError> {
+        let executable = confined_file(
+            &package.root,
+            &package.manifest.executable_filename(),
+            MAX_EXECUTABLE_BYTES,
+        )?;
+        let binary = read_bounded(&executable, MAX_EXECUTABLE_BYTES)?;
+        self.install_package(
+            mode,
+            &package.bytes,
+            &binary,
+            &package.signature,
+            &package.key,
+        )
+    }
+
+    pub fn apply_directory(
+        &self,
+        directory: &Path,
+        key_id: &str,
+        mode: InstallMode,
+    ) -> Result<ProviderEntry, RegistryError> {
+        self.apply_package(self.signed_package(directory, key_id)?, mode)
+    }
+
+    fn catalog_package(&self, id: &str) -> Result<SignedPackage, RegistryError> {
+        validate_id(id)?;
+        let catalog = canonicalize(&self.state_root.join("catalog"))?;
+        let root = canonicalize(&catalog.join(id))?;
+        if root.parent() != Some(catalog.as_path()) {
+            return Err(RegistryError::InvalidFile(root));
+        }
+        // The publisher tag selects an already trusted key, never a package-supplied key.
+        let tag = read_bounded(&confined_file(&root, "publisher.txt", 66)?, 66)?;
+        let key_id = std::str::from_utf8(&tag)
+            .map_err(|_| RegistryError::InvalidManifest("bad publisher"))?;
+        let package = self.signed_package(&root, key_id.trim())?;
+        if package.manifest.id != id
+            || package.manifest.target.is_none()
+            || package.manifest.sha256.is_none()
+        {
+            return Err(RegistryError::InvalidManifest(
+                "incompatible catalog package",
+            ));
+        }
+        confined_file(
+            &root,
+            &package.manifest.executable_filename(),
+            MAX_EXECUTABLE_BYTES,
+        )?;
+        Ok(package)
+    }
+
+    /// Only verified packages for this platform can appear in the desktop chooser.
+    pub fn catalog(&self) -> Result<Vec<CatalogItem>, RegistryError> {
+        let path = self.state_root.join("catalog");
+        let entries = match fs::read_dir(&path) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(io_error(&path, e)),
+        };
+        let mut items = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(|e| io_error(&path, e))?;
+            let Ok(id) = entry.file_name().into_string() else {
+                continue;
+            };
+            if let Ok(package) = self.catalog_package(&id) {
+                items.push(CatalogItem {
+                    id,
+                    name: package.manifest.name,
+                    release: digest(&package.bytes),
+                });
+            }
+        }
+        items.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
+        Ok(items)
+    }
+
+    pub fn add_from_catalog(
+        &self,
+        id: &str,
+        release: &str,
+    ) -> Result<ProviderEntry, RegistryError> {
+        let package = self.catalog_package(id)?;
+        if digest(&package.bytes) != release {
+            return Err(RegistryError::ChecksumMismatch);
+        }
+        self.apply_package(package, InstallMode::Add)
     }
 
     /// `bundled_root` contains one directory per provider ID, each with a
