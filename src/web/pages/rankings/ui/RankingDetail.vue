@@ -9,7 +9,7 @@ import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
-import type { RankingSnapshot } from '../../../../widgets/shared/ranking-controller.ts';
+import type { RankingSnapshot } from '@source/widgets/shared/ranking-controller.ts';
 import { rankingSummary } from '../lib/metric-labels.ts';
 import StatusBadge from './StatusBadge.vue';
 

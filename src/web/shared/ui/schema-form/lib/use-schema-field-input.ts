@@ -1,6 +1,6 @@
 import { computed, markRaw, ref } from 'vue';
-import type { JsonValue } from '../../../../../automation/types.ts';
-import type { MediaSelection } from '../../../../../shared/messages.ts';
+import type { JsonValue } from '@source/automation/types.ts';
+import type { MediaSelection } from '@source/shared/messages.ts';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import { textValue } from './schema-fields.ts';

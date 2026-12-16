@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { PluginConnectionState } from '../../../../automation/plugins/declarative.ts';
+import type { PluginConnectionState } from '@source/automation/plugins/declarative.ts';
 const props = defineProps<{ connection?: PluginConnectionState; guided: boolean; dirty: boolean }>();
 const { t } = useI18n();
 const serverInfo = computed(() => props.connection?.serverInfo);

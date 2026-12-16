@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { LiveEvent, LiveAction } from '../../../../automation/behavior/types.ts';
+import type { LiveEvent, LiveAction } from '@source/automation/behavior/types.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseSection from '@/shared/ui/section/BaseSection.vue';

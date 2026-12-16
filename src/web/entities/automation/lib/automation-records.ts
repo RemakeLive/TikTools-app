@@ -1,5 +1,5 @@
-import { defaultActionConfig } from '../../../../automation/behavior/action-config.ts';
-import { BEHAVIOR_TRIGGERS, createActionId, createEventId, readString } from '../../../../automation/behavior/schema.ts';
+import { defaultActionConfig } from '@source/automation/behavior/action-config.ts';
+import { BEHAVIOR_TRIGGERS, createActionId, createEventId, readString } from '@source/automation/behavior/schema.ts';
 import type {
   ActionTypeDefinition,
   BehaviorRun,
@@ -7,7 +7,7 @@ import type {
   LiveEvent,
   PluginEventType,
   PluginStatus,
-} from '../../../../automation/behavior/types.ts';
+} from '@source/automation/behavior/types.ts';
 
 export type Localize = (value: unknown) => string;
 export type RecordSort = 'name' | 'name-desc' | 'enabled' | 'disabled';

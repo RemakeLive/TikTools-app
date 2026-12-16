@@ -1,4 +1,4 @@
-import type { JsonObject, JsonValue } from '../../../../../automation/types.ts';
+import type { JsonObject, JsonValue } from '@source/automation/types.ts';
 
 export type SchemaControlKind =
   | 'gift'

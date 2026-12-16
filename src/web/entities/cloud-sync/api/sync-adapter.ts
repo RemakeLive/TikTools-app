@@ -1,5 +1,5 @@
 import type { Component } from 'vue';
-import type { JsonValue } from '../../../../shared/json.ts';
+import type { JsonValue } from '@source/shared/json.ts';
 
 export type { JsonValue };
 

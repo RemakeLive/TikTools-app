@@ -1,4 +1,4 @@
-import type { PointsConfig } from '../../../../shared/messages.ts';
+import type { PointsConfig } from '@source/shared/messages.ts';
 
 type NumericKey = {
   [K in keyof PointsConfig]: PointsConfig[K] extends number ? K : never;

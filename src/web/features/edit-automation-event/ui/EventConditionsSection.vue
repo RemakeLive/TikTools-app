@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, markRaw, ref, shallowRef } from 'vue';
-import { applyConditionTemplate, conditionTemplatesFor, type ConditionTemplate } from '../../../../automation/behavior/condition-templates.ts';
-import { registerLiveGoalTemplates } from '../../../../automation/behavior/live-goal-templates.ts';
-import { registerModerationTemplates } from '../../../../automation/behavior/moderation-templates.ts';
-import type { ConditionMatchMode, LiveEvent } from '../../../../automation/behavior/types.ts';
-import type { HotkeyStatusData } from '../../../../shared/messages.ts';
+import { applyConditionTemplate, conditionTemplatesFor, type ConditionTemplate } from '@source/automation/behavior/condition-templates.ts';
+import { registerLiveGoalTemplates } from '@source/automation/behavior/live-goal-templates.ts';
+import { registerModerationTemplates } from '@source/automation/behavior/moderation-templates.ts';
+import type { ConditionMatchMode, LiveEvent } from '@source/automation/behavior/types.ts';
+import type { HotkeyStatusData } from '@source/shared/messages.ts';
 import { rawHotkeyInputHint, requiresRawHotkeyInput } from '@/entities/automation/lib/hotkey-status.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';

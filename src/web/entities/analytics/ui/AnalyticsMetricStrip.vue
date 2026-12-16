@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { AnalyticsDayRow, AnalyticsTotals } from '../../../../shared/messages.ts';
+import type { AnalyticsDayRow, AnalyticsTotals } from '@source/shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
 import { fillDaySeries, metricColor, analyticsMetrics, type AnalyticsMetric } from '../lib/analytics-metrics.ts';
 import { analyticsDelta, type Delta } from '../lib/analytics-delta.ts';

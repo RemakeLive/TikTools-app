@@ -1,6 +1,6 @@
-import type { JsonObject } from '../../../../automation/types.ts';
-import { optionFields } from '../../../../automation/plugins/declarative.ts';
-import type { ActionOptionItem } from '../../../../shared/messages.ts';
+import type { JsonObject } from '@source/automation/types.ts';
+import { optionFields } from '@source/automation/plugins/declarative.ts';
+import type { ActionOptionItem } from '@source/shared/messages.ts';
 import type { SchemaOption } from '@/shared/ui/schema-form/lib/schema-fields.ts';
 
 export function optionSources(uiHints: JsonObject | undefined): string[] {

@@ -244,7 +244,7 @@ function createLibrary(control: ControlClient) {
   function renameRecord(kind: 'action' | 'event', id: string, name: string): void {
     const current = draft.value;
     if (!current || !['apply-template', 'import-profile'].includes(current.mutation.operation)) return;
-    const rename = (entry: { actions: import('../../../../automation/behavior/types.ts').LiveAction[]; event: import('../../../../automation/behavior/types.ts').LiveEvent }) => ({
+    const rename = (entry: { actions: import('@source/automation/behavior/types.ts').LiveAction[]; event: import('@source/automation/behavior/types.ts').LiveEvent }) => ({
       actions: kind === 'action' ? entry.actions.map((record) => record.id === id ? { ...record, name } : record) : entry.actions,
       event: kind === 'event' && entry.event.id === id ? { ...entry.event, name } : entry.event,
     });

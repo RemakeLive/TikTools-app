@@ -1,5 +1,5 @@
 import { instantiateBoundedTemplates } from './bounded-expansion.ts';
-import type { JsonObject } from '../../../../automation/types.ts';
+import type { JsonObject } from '@source/automation/types.ts';
 import { parseRuleTemplate, ruleParamDefaults, RULE_TEMPLATE_ID_PATTERN,
   type AppliedRuleTemplate, type RuleTemplate,
 } from './rule-templates.ts';

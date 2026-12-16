@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
-import type { AnalyticsSummaryData } from '../../../../shared/messages.ts';
+import type { AnalyticsSummaryData } from '@source/shared/messages.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { fetchAnalyticsSummary } from '../api/analytics-api.ts';

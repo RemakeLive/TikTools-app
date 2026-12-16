@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonValue } from '../../../../automation/types.ts';
+import type { JsonValue } from '@source/automation/types.ts';
 import BaseSearchSelect from '@/shared/ui/search-select/BaseSearchSelect.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import { textValue } from './lib/schema-fields.ts';

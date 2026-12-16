@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
-import type { AutomationEvent, JsonObject } from '../../../../automation/types.ts';
-import type { ProcessorStatusEntry } from '../../../../shared/messages.ts';
+import type { AutomationEvent, JsonObject } from '@source/automation/types.ts';
+import type { ProcessorStatusEntry } from '@source/shared/messages.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 

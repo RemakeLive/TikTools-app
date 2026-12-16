@@ -1,4 +1,4 @@
-import type { ActionTypeDefinition, LiveAction, PluginDescriptor, PluginStatus } from '../../../../automation/behavior/types.ts';
+import type { ActionTypeDefinition, LiveAction, PluginDescriptor, PluginStatus } from '@source/automation/behavior/types.ts';
 
 export const MAX_PLUGIN_TAGS = 4;
 

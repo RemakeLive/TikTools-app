@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { PluginStatus } from '../../../../automation/behavior/types.ts';
-import type { HotkeyStatusData } from '../../../../shared/messages.ts';
+import type { PluginStatus } from '@source/automation/behavior/types.ts';
+import type { HotkeyStatusData } from '@source/shared/messages.ts';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconKeyboard from '@/shared/ui/icon/icons/IconKeyboard.vue';

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { TopViewerPayload, ViewerRecord } from '@/types.ts';
-import type { RankingSnapshot } from '../../../../widgets/shared/ranking-controller.ts';
+import type { RankingSnapshot } from '@source/widgets/shared/ranking-controller.ts';
 import { rankedViewers } from '../lib/top-viewers.ts';
 import type { ViewerIdentity } from '../lib/viewer-profile.ts';
 import ViewerRankList from './ViewerRankList.vue';

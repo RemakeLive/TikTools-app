@@ -1,4 +1,4 @@
-import type { UiEvent } from '../../../../shared/messages.ts';
+import type { UiEvent } from '@source/shared/messages.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 
 export interface FeedBackfillResult {

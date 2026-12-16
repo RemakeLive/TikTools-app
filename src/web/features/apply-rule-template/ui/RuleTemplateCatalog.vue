@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { BEHAVIOR_TRIGGERS } from '../../../../automation/behavior/schema.ts';
-import type { BehaviorSnapshot } from '../../../../automation/behavior/types.ts';
+import { BEHAVIOR_TRIGGERS } from '@source/automation/behavior/schema.ts';
+import type { BehaviorSnapshot } from '@source/automation/behavior/types.ts';
 import { availableActionTypeIds, matchesQuery } from '@/entities/automation/lib/automation-records.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import { missingRuleTemplateRequirements, snapshotRuleTemplates, type RuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';

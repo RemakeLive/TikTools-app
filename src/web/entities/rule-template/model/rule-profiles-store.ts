@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed } from 'vue';
-import type { LiveAction, LiveEvent } from '../../../../automation/behavior/types.ts';
+import type { LiveAction, LiveEvent } from '@source/automation/behavior/types.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import type { AutomationHost, AutomationKind, AutomationRecordVersion, AutomationRevision, AutomationWriteBase } from '@/entities/automation/model/record-versions.ts';
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';

@@ -1,5 +1,5 @@
 
-import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
+import type { JsonObject, JsonValue } from '@source/automation/types.ts';
 import { boundedSubstitute, instantiateBoundedTemplates } from './bounded-expansion.ts';
 import { SOLE_PARAMS_PATTERN } from './template-spans.ts';
 import type {
@@ -9,7 +9,7 @@ import type {
   FilterOperator,
   LiveAction,
   LiveEvent,
-} from '../../../../automation/behavior/types.ts';
+} from '@source/automation/behavior/types.ts';
 import { isPlainRecord as isRecord } from '@/shared/api/control-wire.ts';
 
 export interface TemplateText {

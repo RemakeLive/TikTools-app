@@ -1,4 +1,4 @@
-import type { ProcessorStatusEntry } from '../../../../shared/messages.ts';
+import type { ProcessorStatusEntry } from '@source/shared/messages.ts';
 
 export function processorKey(entry: ProcessorStatusEntry): string {
   return `${entry.pluginId}/${entry.processorId}`;

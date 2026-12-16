@@ -1,5 +1,5 @@
-import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
-import { createActionId, createEventId } from '../../../../automation/behavior/schema.ts';
+import type { JsonObject, JsonValue } from '@source/automation/types.ts';
+import { createActionId, createEventId } from '@source/automation/behavior/schema.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import type { AppliedRuleTemplate, RuleTemplate } from './rule-templates.ts';
 import { SOLE_PARAMS_PATTERN } from './template-spans.ts';

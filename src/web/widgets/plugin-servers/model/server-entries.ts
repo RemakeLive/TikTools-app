@@ -1,5 +1,5 @@
-import type { PluginStatus } from '../../../../automation/behavior/types.ts';
-import type { PluginConnectionState } from '../../../../automation/plugins/declarative.ts';
+import type { PluginStatus } from '@source/automation/behavior/types.ts';
+import type { PluginConnectionState } from '@source/automation/plugins/declarative.ts';
 
 export interface ServerEntry {
   plugin: PluginStatus;

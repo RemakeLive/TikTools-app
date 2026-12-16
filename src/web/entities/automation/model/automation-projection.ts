@@ -1,8 +1,8 @@
 import { computed, shallowRef, type ComputedRef } from 'vue';
-import type { BehaviorSnapshot, PluginPageDescriptor } from '../../../../automation/behavior/types.ts';
-import { applySnapshotContributions, syncAutocompletePluginStates } from '../../../../automation/autocomplete-registry.ts';
-import { setPluginEventTypes } from '../../../../automation/event-registry.ts';
-import { mergePluginAutocomplete, mergePluginPages, mergePluginUis } from '../../../../automation/plugins/declarative.ts';
+import type { BehaviorSnapshot, PluginPageDescriptor } from '@source/automation/behavior/types.ts';
+import { applySnapshotContributions, syncAutocompletePluginStates } from '@source/automation/autocomplete-registry.ts';
+import { setPluginEventTypes } from '@source/automation/event-registry.ts';
+import { mergePluginAutocomplete, mergePluginPages, mergePluginUis } from '@source/automation/plugins/declarative.ts';
 import { mergePluginMessages } from '@/shared/i18n/i18n.ts';
 import type { LibraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import { recordKey, type AutomationHost, type AutomationKind, type AutomationRevision } from './record-versions.ts';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { AnalyticsSummaryData } from '../../../../shared/messages.ts';
+import type { AnalyticsSummaryData } from '@source/shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
 import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
 import { formatHourLabel } from '../lib/analytics-metrics.ts';

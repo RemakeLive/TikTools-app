@@ -4,8 +4,8 @@ import type {
   PluginGuideContribution,
   PluginGuideStepContribution,
   PluginGuideTarget,
-} from '../../../../automation/behavior/types.ts';
-import type { Localized } from '../../../../shared/localized.ts';
+} from '@source/automation/behavior/types.ts';
+import type { Localized } from '@source/shared/localized.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import type { TourDefinition, TourRequirementSnapshot, TourStepDefinition } from './types.ts';
 import { automationActionTypeAvailable } from './tour-requirements.ts';

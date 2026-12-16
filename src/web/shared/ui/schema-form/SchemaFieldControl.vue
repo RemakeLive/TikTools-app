@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { JsonValue } from '../../../../automation/types.ts';
+import type { JsonValue } from '@source/automation/types.ts';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 import BaseColorField from '@/shared/ui/color-field/BaseColorField.vue';

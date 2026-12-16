@@ -6,7 +6,7 @@ import EventDetails from '@/entities/live-event/ui/EventDetails.vue';
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import TopViewersList from '@/entities/viewer/ui/TopViewersList.vue';
 import { rankingLeaders } from '@/entities/viewer/lib/top-viewers.ts';
-import type { RankingSnapshot } from '../../../../widgets/shared/ranking-controller.ts';
+import type { RankingSnapshot } from '@source/widgets/shared/ranking-controller.ts';
 import TopLikesList from '@/entities/viewer/ui/TopLikesList.vue';
 import ViewerProfile from '@/entities/viewer/ui/ViewerProfile.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';

@@ -1,4 +1,4 @@
-import type { AnalyticsTopViewer } from '../../../../shared/messages.ts';
+import type { AnalyticsTopViewer } from '@source/shared/messages.ts';
 
 export type ContributorSortKey = 'rank' | 'uniqueId' | 'chats' | 'gifts' | 'diamonds' | 'interactions' | 'lastSeen';
 

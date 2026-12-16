@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue';
-import type { PointsConfig, ViewerRecord } from '../../../../shared/messages.ts';
+import type { PointsConfig, ViewerRecord } from '@source/shared/messages.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { defaultPointsConfig } from './default-config.ts';

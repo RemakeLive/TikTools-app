@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { AnalyticsTopViewer } from '../../../../shared/messages.ts';
+import type { AnalyticsTopViewer } from '@source/shared/messages.ts';
 import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
 import BaseTable from '@/shared/ui/table/BaseTable.vue';
 import type { TableSort } from '@/shared/ui/table/table-types.ts';

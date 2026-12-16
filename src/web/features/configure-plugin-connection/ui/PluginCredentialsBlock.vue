@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { PluginCredentialState, TokenSetupOptions } from '../../../../shared/token-import.ts';
+import type { PluginCredentialState, TokenSetupOptions } from '@source/shared/token-import.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconFile from '@/shared/ui/icon/icons/IconFile.vue';

@@ -1,4 +1,4 @@
-import type { AnalyticsDayRow, AnalyticsHourRow, AnalyticsTopViewer, AnalyticsTotals } from '../../../../shared/messages.ts';
+import type { AnalyticsDayRow, AnalyticsHourRow, AnalyticsTopViewer, AnalyticsTotals } from '@source/shared/messages.ts';
 import type { AnalyticsMetric } from './analytics-metrics.ts';
 
 export interface DaySummary {

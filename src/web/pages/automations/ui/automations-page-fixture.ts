@@ -6,7 +6,7 @@ import { enableAutoUnmount, flushPromises, type VueWrapper } from '@vue/test-uti
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import type { ActionTypeDefinition, BehaviorSnapshot, LiveAction, LiveEvent } from '../../../../automation/behavior/types.ts';
+import type { ActionTypeDefinition, BehaviorSnapshot, LiveAction, LiveEvent } from '@source/automation/behavior/types.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';

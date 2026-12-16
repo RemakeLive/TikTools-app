@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { PluginStatus } from '../../../../automation/behavior/types.ts';
-import type { PluginConnectionState } from '../../../../automation/plugins/declarative.ts';
+import type { PluginStatus } from '@source/automation/behavior/types.ts';
+import type { PluginConnectionState } from '@source/automation/plugins/declarative.ts';
 import type { PluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
 import { connectionStatusText } from '@/entities/plugin/lib/connection-status.ts';
 import PluginConnectionEditor from '@/features/configure-plugin-connection/ui/PluginConnectionEditor.vue';
