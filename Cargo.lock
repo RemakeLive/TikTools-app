@@ -3578,8 +3578,17 @@ version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a0a22bf72f515cc4189dd7c63d016f6de92a11eee98ddf7dd64794198f6eb34e"
 dependencies = [
- "rquickjs-core",
+ "rquickjs-core 0.14.0",
  "rquickjs-macro",
+]
+
+[[package]]
+name = "rquickjs"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a4dcc7db1e888829a16605ecec1c3a9a77aced8f768f2edd8206aabfeeef5eb"
+dependencies = [
+ "rquickjs-core 0.15.0",
 ]
 
 [[package]]
@@ -3591,7 +3600,19 @@ dependencies = [
  "async-lock",
  "hashbrown",
  "relative-path",
- "rquickjs-sys",
+ "rquickjs-sys 0.14.0",
+]
+
+[[package]]
+name = "rquickjs-core"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4e1d41096cc0f517c0549e590c4aeca7ddde905b5e8db4a30b184210378f5bc5"
+dependencies = [
+ "async-lock",
+ "hashbrown",
+ "relative-path",
+ "rquickjs-sys 0.15.0",
 ]
 
 [[package]]
@@ -3605,7 +3626,7 @@ dependencies = [
  "proc-macro-crate 3.5.0",
  "proc-macro2",
  "quote",
- "rquickjs-core",
+ "rquickjs-core 0.14.0",
  "syn 3.0.10",
 ]
 
@@ -3616,6 +3637,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cee271d0eeba64f0915b846cb7ae02e16faf3dfdffdca91731101d9d30fe3423"
 dependencies = [
  "bindgen",
+ "cc",
+]
+
+[[package]]
+name = "rquickjs-sys"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a0204d8d85764c3e52c58764a91cfcd962d4f3eeb7cba6f37f570e86d4c3a940"
+dependencies = [
  "cc",
 ]
 
@@ -4618,7 +4648,7 @@ dependencies = [
  "regex",
  "reqwest",
  "ring",
- "rquickjs",
+ "rquickjs 0.15.0",
  "rusqlite",
  "ryu-js",
  "schemars",
@@ -4748,7 +4778,7 @@ source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=7347b0e4
 dependencies = [
  "getrandom 0.4.4",
  "libloading 0.9.1",
- "rquickjs",
+ "rquickjs 0.14.0",
  "semver",
  "serde",
  "serde_json",
@@ -4997,9 +5027,9 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tokio"
-version = "1.54.1"
+version = "1.54.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
+checksum = "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
 dependencies = [
  "bytes",
  "libc",
