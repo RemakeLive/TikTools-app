@@ -112,7 +112,7 @@ export function setCargoLockVersions(
   const missing: string[] = [];
   for (const name of packageNames) {
     const pattern = new RegExp(
-      `(?<=name = "${escapeRegExp(name)}"\\nversion = ")${escapeRegExp(oldVersion)}(?=")`,
+      `(?<=name = "${escapeRegExp(name)}"\\nversion = ")${escapeRegExp(oldVersion)}(?=")(?!"\\r?\\nsource = )`,
       'g',
     );
     const next = text.replace(pattern, newVersion);
