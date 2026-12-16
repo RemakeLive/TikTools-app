@@ -195,9 +195,7 @@ mod tests {
 
     #[test]
     fn accepts_encoded_github_registry_names() {
-        let repo =
-            tiktools_plugin_registry::github::parse_query("nglmercer/plugins-example-tiktools")
-                .unwrap();
+        let repo = tiktools_plugin_registry::github::parse_query("example/catalog").unwrap();
         let registry = tiktools_plugin_registry::github::encode_registry(&repo);
         let spec = registry_spec(Some(registry), "tts", Some("0.2.0")).unwrap();
         assert!(matches!(spec, PackageSpec::Registry { .. }));

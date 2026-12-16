@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "d177c36823b21d8077f41389f59baced97a622a4caf1399ad24424e5a1e51f52"
+sourceRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
+translationRevision: "5da0cbdc0a76a9042c690624b4e50ff8d2e95bd4633907468aa1d6debe9dc1e6"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-コミット済み Bun/Cargo ロックファイルを使います。`bun install` は意図的な依存変更用です。文書は明示的なワークスペースで、安定版 VitePress は独立した Vite を使い、アプリは Vite 8 を維持します。両方を同じメジャー版に強制しません。
+コミット済み Bun/Cargo ロックファイルを使います。`bun install` は意図的な依存変更用です。ドキュメント用の VizePress は `docs/package.json` でバージョンを固定しています。CLI には Node.js 22.18 以降を使用してください。
 
 ## 開発サイクルを選ぶ {#choose-a-loop}
 
@@ -50,7 +50,7 @@ bun scripts/task.ts serve     # Vite のみ。ネイティブ操作には実ホ�
 bun scripts/task.ts packaged  # 開発 URL ではなく同梱フロントエンドのパスを使用
 ```
 
-`start` は Vite を起動して割り当て URL を待ち、`TIKTOOLS_DEV_URL` でデスクトップを起動します。`TIKTOOLS_PLUGINS_REPO` または隣接する別の `plugins-example-tiktools` からプラグインを準備できます。このリポジトリ内のプラグイン実装はコンパイルしません。準備を省くには `TIKTOOLS_SKIP_DEV_PLUGINS=1` を使います。既存ホストは自動置換せず、デスクトップ所有者がいれば起動エラーになります。
+`start` は Vite を起動して割り当て URL を待ち、`TIKTOOLS_DEV_URL` でデスクトップを起動します。`TIKTOOLS_PLUGINS_REPO` で指定した `plugins-example-tiktools` からプラグインを準備できます。このリポジトリ内のプラグイン実装はコンパイルしません。準備を省くには `TIKTOOLS_SKIP_DEV_PLUGINS=1` を使います。既存ホストは自動置換せず、デスクトップ所有者がいれば起動エラーになります。
 
 起動前に外部プラグインリポジトリ自身の依存関係をインストールします。TikTools リポジトリで以下を実行すると、ロック済みのツールをインストールし、ホストを起動せずにパッケージを準備し、`dist/plugins/` に配布用アーカイブを作成できます。準備時は UI をソースから再ビルドし、`.dev-plugins` の生成内容を置き換えます。`TIKTOOLS_PLUGINS_REPO=off` はこのステージングディレクトリを空にし、外部の開発パッケージを読み込みません。ユーザーがインストールしたプラグインは別に管理されます。
 

@@ -60,6 +60,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     outputs:
+      proof: ${{ steps.scope.outputs.proof }}
       docs: ${{ steps.scope.outputs.docs }}
       frontend: ${{ steps.scope.outputs.frontend }}
       rust: ${{ steps.scope.outputs.rust }}
@@ -72,7 +73,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - name: Check conservative change selection
-        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs tests/bun/scripts/forge-auto.test.mjs tests/bun/scripts/forge-compiler.test.mjs
+        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-merge.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs tests/bun/scripts/forge-auto.test.mjs tests/bun/scripts/forge-compiler.test.mjs
       - name: Select validation domains
         id: scope
         env:
@@ -144,9 +145,6 @@ jobs:
       - name: Check the embedded tour engine matches the pinned package
         run: bun scripts/build-plugin-ui-host-resources.ts --check-tour
 
-      - name: Verify the plugin CLI before scaffold tests
-        run: bun scripts/install-tools.ts --devkit-path
-
       - name: Check frontend and run browser specs
         # Browser setup/build overlaps lint and unit tests on the same runner.
         # The task waits for both lanes and fails on either failure.
@@ -187,24 +185,12 @@ jobs:
         with:
           validation-tool: lint
 
-      - name: Checkout example plugins repository for fixture drift check
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          repository: nglmercer/plugins-example-tiktools
-          path: plugins-example-tiktools
-
       - name: Check generated contracts and dependencies
         env:
           TIKTOOLS_CI_FORGE: '1'
         run: |
           bun scripts/task.ts contracts --check
           bun scripts/check-tiktok-signer-revision.ts
-
-      - name: Check plugin fixtures are in sync with the example plugins repository
-        env:
-          TIKTOOLS_PLUGINS_REPO: ${{ github.workspace }}/plugins-example-tiktools
-        run: bun scripts/sync-plugin-fixtures.ts --check
 
       - name: Check Rust formatting
         run: node scripts/cargo-with-linker.mjs fmt --all -- --check
@@ -569,3 +555,7 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: node scripts/ci-result.mjs
+      # Only a successful required check can attest to this exact tested tree and selection.
+      - name: 'Verified PR #${{ github.event.number }} ${{ needs.changes.outputs.proof }}'
+        if: github.event_name == 'pull_request' && needs.changes.outputs.proof != ''
+        run: echo 'Selected checks passed for the PR merge tree.'

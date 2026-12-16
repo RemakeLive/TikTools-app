@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "552cf195c0339b2fa694f3d40cf2525d11e4401f5a4812b21761393c62544239"
-translationRevision: "bd919767a1a8ff60347f5236977639dc4bbc00c2b337d2302329cc9f20cfa8ae"
+sourceRevision: "0311ce93124f5d71a5da67da3b24a8a75806df855f03df19ded0787888544f90"
+translationRevision: "9ee9a9bac982a96594a13d7ee7a3212a43092f4a56f7d3fb837b88824f021e66"
 order: 240
 ---
 
@@ -42,7 +42,7 @@ Ce sont des vérifications ciblées hôte/SDK, pas la validation d’un paquet e
 
 ## Résultat attendu et état {#expected-result-and-status}
 
-Les parcours natif, processus, déclaratif et `napi-vm` fondé sur QuickJS sont implémentés. WASM est un emplacement d’exécution facultatif sans moteur général actif dans les compilations normales. Les intégrations d’exemple se trouvent dans le [dépôt distinct plugins-example-tiktools](https://github.com/nglmercer/plugins-example-tiktools) ; les noms de sources dans les anciens documents n’en font pas des fonctions produit embarquées.
+Les parcours natif, processus, déclaratif et `napi-vm` fondé sur QuickJS sont implémentés. WASM est un emplacement d’exécution facultatif sans moteur général actif dans les compilations normales. Les intégrations d’exemple se trouvent dans le [dépôt distinct plugins-example-tiktools](https://github.com/RemakeLive/plugins-example-tiktools) ; les noms de sources dans les anciens documents n’en font pas des fonctions produit embarquées.
 
 ## Récupération {#recovery}
 

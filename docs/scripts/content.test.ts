@@ -14,7 +14,7 @@ function article(locale: DocLocale, body: string): Article {
 const translations = () => [article('en', en), article('es', es), article('pt', '# Instalar TikTools\n\n' + 'Leia as notas da versão e escolha o pacote correto para o seu sistema operacional. '.repeat(4)), article('fr', '# Installer TikTools\n\n' + 'Lisez les notes de version et choisissez le paquet adapté à votre système d’exploitation. '.repeat(4)), article('zh', '# 安装 TikTools\n\n' + '请阅读版本说明，并为您的操作系统选择正确的软件包。'.repeat(8)), article('ja', '# TikTools をインストールする\n\n' + 'リリースノートを読み、使用するオペレーティングシステムに合ったパッケージを選択してください。'.repeat(8))];
 
 describe('public documentation metadata', () => {
-  test('reads metadata through the installed VitePress frontmatter renderer', async () => {
+  test('reads metadata through the installed VizePress frontmatter renderer', async () => {
     const articles = await readArticles([resolve(contentRoot, 'en/user/installation.md')]);
     expect(articles.find((entry) => entry.relativePath === 'en/user/installation.md')?.frontmatter.docId).toBe('user.start.installation');
   }, 30_000);

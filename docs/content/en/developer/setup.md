@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
+sourceRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
+translationRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-Use the committed Bun and Cargo lockfiles. `bun install` is for intentional dependency changes. Documentation is an explicit workspace: its stable VitePress has an isolated Vite dependency while the application retains Vite 8. Do not force both onto one Vite major.
+Use the committed Bun and Cargo lockfiles. `bun install` is for intentional dependency changes. The docs workspace pins the VizePress release in `docs/package.json`. Use Node.js 22.18 or later for its CLI.
 
 ## Choose a loop {#choose-a-loop}
 
@@ -50,7 +50,7 @@ bun scripts/task.ts serve     # Vite only; requires a real host/adapter for nati
 bun scripts/task.ts packaged  # packaged frontend path, rather than a development URL
 ```
 
-`start` launches Vite, waits for its allocated URL and runs the desktop against `TIKTOOLS_DEV_URL`. It can prepare plugins from the separate `plugins-example-tiktools` checkout found through `TIKTOOLS_PLUGINS_REPO` or the sibling directory. It does not compile checked-in plugin implementations. Use `TIKTOOLS_SKIP_DEV_PLUGINS=1` to omit that preparation. No host is replaced automatically; an existing desktop owner causes a startup error.
+`start` launches Vite, waits for its allocated URL and runs the desktop against `TIKTOOLS_DEV_URL`. It can prepare plugins from the separate `plugins-example-tiktools` checkout found through `TIKTOOLS_PLUGINS_REPO`. It does not compile checked-in plugin implementations. Use `TIKTOOLS_SKIP_DEV_PLUGINS=1` to omit that preparation. No host is replaced automatically; an existing desktop owner causes a startup error.
 
 Install the external checkout's own dependencies before starting. From the TikTools checkout, the commands below install its locked toolchain, stage packages without launching a host, and create distributable archives in `dist/plugins/`. Preparation rebuilds source UIs and replaces the generated `.dev-plugins` contents. `TIKTOOLS_PLUGINS_REPO=off` clears that staging root and loads no external development packages; installed user plugins are managed separately.
 

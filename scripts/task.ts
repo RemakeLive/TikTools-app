@@ -87,19 +87,8 @@ async function frontendLint(checkUpstreamUrls = true): Promise<void> {
   // scripts/lint-custom.ts carries the two project-specific enforcements
   // oxlint cannot express. Both must stay zero-diagnostic, same as the
   // retired eslint pipeline did.
-  // `src` runs in its own invocation: the vize bridge mishandles HTML-bearing
-  // trees combined with other targets (upstream-reported). Standalone HTML was
-  // never linted by the retired eslint pipeline either.
-  // `src` also uses the overrides-free config: with any `overrides` block the
-  // bridge exits 1 with "ConfigOverrides: configuration overrides are
-  // unqualified" after reporting zero diagnostics (upstream
-  // https://github.com/ubugeeei-prod/vize/issues/14747, tracked locally in
-  // https://github.com/RemakeLive/TikTools-app/issues/159). The other targets
-  // keep the full config, so the test overrides still apply there.
-  await tool('oxlint-vize', '-c', '.oxlintrc.src.json', '--deny-warnings', 'src');
-  // Include source fixtures in the full pass so the assertion rules still apply.
-  const fixtures = new Bun.Glob('src/**/testing/**/*.ts').scanSync({ cwd: root, onlyFiles: true });
-  await tool('oxlint-vize', '-c', '.oxlintrc.json', '--deny-warnings', ...fixtures, 'scripts', 'tests/unit', 'tests/e2e', 'tests/site', 'tests/shared', 'tests/bun', 'vite.config.ts', 'vitest.config.ts', 'vitest.widgets.config.ts');
+  // An explicit format enables standalone HTML checks in Actions and agents (#288).
+  await tool('oxlint-vize', '-c', '.oxlintrc.json', '-f', 'default', '--deny-warnings', 'src', 'scripts', 'tests/unit', 'tests/e2e', 'tests/site', 'tests/shared', 'tests/bun', 'vite.config.ts', 'vitest.config.ts', 'vitest.widgets.config.ts');
   await script('lint-custom.ts');
   // The gate typecheck is the native TypeScript 7.1 beta through Vize's
   // content mapper: measured zero divergences against vue-tsc on this
@@ -230,9 +219,6 @@ try {
       needNoArgs('lint', args);
       await frontendLint();
       await rustLint();
-      // Fixtures are byte-exact copies of the example-plugins checkout; a
-      // no-op success when the sibling repository is not present.
-      await script('sync-plugin-fixtures.ts', '--check');
       break;
     case 'ci':
       needNoArgs('ci', args);

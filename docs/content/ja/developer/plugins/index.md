@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "552cf195c0339b2fa694f3d40cf2525d11e4401f5a4812b21761393c62544239"
-translationRevision: "a96c7018f296e0d61c0e2eeb01da651390c2428688cac15334818a18a4a937b4"
+sourceRevision: "0311ce93124f5d71a5da67da3b24a8a75806df855f03df19ded0787888544f90"
+translationRevision: "71585312660da9a09227f2be61906750efb64faaeb9e227410bf7d2400d9c73d"
 order: 240
 ---
 
@@ -42,7 +42,7 @@ cargo test --manifest-path ../tiktools-plugin-runtime/Cargo.toml -p tiktools-plu
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 
-native、process、declarative、QuickJS ベースの `napi-vm` は実装済みです。WASM は任意の枠で、通常ビルドに汎用エンジンはありません。連携例は別の [plugins-example-tiktools リポジトリ](https://github.com/nglmercer/plugins-example-tiktools) にあります。旧文書のソース名だけで同梱製品機能とは判断できません。
+native、process、declarative、QuickJS ベースの `napi-vm` は実装済みです。WASM は任意の枠で、通常ビルドに汎用エンジンはありません。連携例は別の [plugins-example-tiktools リポジトリ](https://github.com/RemakeLive/plugins-example-tiktools) にあります。旧文書のソース名だけで同梱製品機能とは判断できません。
 
 ## 問題が起きたとき {#recovery}
 

@@ -71,7 +71,6 @@
     ".dev-plugins/**",
     ".plugin-staging/**",
     "docs/.generated/**",
-    "src/universal/**",
-    "**/*.html"
+    "src/universal/**"
   ]
 }

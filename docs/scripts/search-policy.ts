@@ -1,4 +1,4 @@
-import type { DefaultTheme } from 'vitepress';
+import type { DefaultTheme } from '@remakelive/vizepress';
 export function indexableDocument(frontmatter: Record<string, unknown>): boolean {
   return frontmatter.search !== false && frontmatter.contentStatus === 'reviewed' && frontmatter.featureStatus !== 'historical' && frontmatter.audience !== 'internal';
 }

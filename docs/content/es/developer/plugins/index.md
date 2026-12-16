@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "552cf195c0339b2fa694f3d40cf2525d11e4401f5a4812b21761393c62544239"
-translationRevision: "7867bc2cfd19a59e9616eb2ba6c35864274c5920b045936fb5664077dd049f0c"
+sourceRevision: "0311ce93124f5d71a5da67da3b24a8a75806df855f03df19ded0787888544f90"
+translationRevision: "de5bec861a8d557b55f2d1a68a884f2816f96113517c484ea54d38406f33cac5"
 order: 240
 ---
 
@@ -42,7 +42,7 @@ Son comprobaciones dirigidas del host/SDK, no validación de cualquier paquete e
 
 ## Resultado esperado y estado {#expected-result-and-status}
 
-Existen rutas nativa, proceso, declarativa y `napi-vm` sobre QuickJS. WASM es una ranura opcional sin motor general activo en compilaciones normales. Las integraciones de ejemplo viven en [plugins-example-tiktools](https://github.com/nglmercer/plugins-example-tiktools); aparecer en documentos antiguos no las convierte en funciones integradas.
+Existen rutas nativa, proceso, declarativa y `napi-vm` sobre QuickJS. WASM es una ranura opcional sin motor general activo en compilaciones normales. Las integraciones de ejemplo viven en [plugins-example-tiktools](https://github.com/RemakeLive/plugins-example-tiktools); aparecer en documentos antiguos no las convierte en funciones integradas.
 
 ## Recuperación {#recovery}
 

@@ -20,8 +20,11 @@ data/*.db-wal
 test-results/
 playwright-report/
 playwright/.cache/
+# Previous renderer caches can remain in existing worktrees.
 /docs/.vitepress/cache/
 /docs/.vitepress/.temp/
+/docs/.vizepress/cache/
+/docs/.vizepress/.temp/
 
 # Python profiler/test bytecode.
 __pycache__/

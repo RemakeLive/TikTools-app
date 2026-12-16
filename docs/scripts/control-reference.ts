@@ -31,7 +31,7 @@ export function renderControlReference(methods: readonly ReferenceMethod[], loca
     text += `\`${JSON.stringify({ sideEffect: m.sideEffect, destructive: m.destructive, requiresDesktop: m.requiresDesktop, concurrency: m.concurrency ?? null, durableCommands: m.durableCommands })}\`\n`;
     for (const [label, schema] of [[t[5], m.paramsSchema], [t[6], m.resultSchema]] as const) {
       // `contract-schema` tells the docs theme to skip Shiki for these blocks.
-      // They are identical across locales and dominate VitePress build time.
+      // They are identical across locales and dominate VizePress build time.
       text += `\n::: details ${label}\n\n\`\`\`json contract-schema\n${JSON.stringify(schema, null, 2)}\n\`\`\`\n\n:::\n`;
     }
   }

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "8793df8a6d18b6f6d29514969a835b441f9553f10ab76036a84e3158be1a9dee"
+sourceRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
+translationRevision: "2775a128e3252532c7576e223d033c06ba36acccd4b822f217faf7870b6d0a6b"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-Utilisez les fichiers de verrouillage Bun et Cargo du dépôt. `bun install` est réservé aux changements intentionnels de dépendances. La documentation est un espace de travail explicite : son VitePress stable a une dépendance Vite isolée tandis que l’application conserve Vite 8. N’imposez pas à tous deux la même version majeure de Vite.
+Utilisez les fichiers de verrouillage Bun et Cargo du dépôt. `bun install` est réservé aux changements intentionnels de dépendances. La version de VizePress est fixée dans `docs/package.json`. Utilisez Node.js 22.18 ou une version ultérieure pour la CLI.
 
 ## Choisir une boucle {#choose-a-loop}
 
@@ -50,7 +50,7 @@ bun scripts/task.ts serve     # Vite seul ; nécessite un vrai hôte/adaptateur 
 bun scripts/task.ts packaged  # chemin des ressources empaquetées, plutôt qu’une URL de développement
 ```
 
-`start` lance Vite, attend l’URL qui lui est attribuée et exécute le bureau avec `TIKTOOLS_DEV_URL`. Il peut préparer les plugins depuis le dépôt distinct `plugins-example-tiktools`, trouvé via `TIKTOOLS_PLUGINS_REPO` ou le répertoire voisin. Il ne compile pas d’implémentations de plugins présentes dans ce dépôt. Utilisez `TIKTOOLS_SKIP_DEV_PLUGINS=1` pour omettre cette préparation. Aucun hôte n’est remplacé automatiquement ; un propriétaire de bureau existant provoque une erreur de démarrage.
+`start` lance Vite, attend l’URL qui lui est attribuée et exécute le bureau avec `TIKTOOLS_DEV_URL`. Il peut préparer les plugins depuis le dépôt distinct `plugins-example-tiktools`, trouvé via `TIKTOOLS_PLUGINS_REPO`. Il ne compile pas d’implémentations de plugins présentes dans ce dépôt. Utilisez `TIKTOOLS_SKIP_DEV_PLUGINS=1` pour omettre cette préparation. Aucun hôte n’est remplacé automatiquement ; un propriétaire de bureau existant provoque une erreur de démarrage.
 
 Installez les dépendances du dépôt externe avant le démarrage. Depuis le dépôt TikTools, les commandes suivantes installent les outils aux versions verrouillées, préparent les paquets sans lancer d’hôte et créent les archives distribuables dans `dist/plugins/`. La préparation recompile les interfaces depuis leurs sources et remplace le contenu généré de `.dev-plugins`. `TIKTOOLS_PLUGINS_REPO=off` vide ce répertoire et ne charge aucun paquet externe de développement ; les plugins installés par l’utilisateur sont gérés séparément.
 

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, relative, dirname } from 'node:path';
-import { createMarkdownRenderer } from 'vitepress';
+import { createMarkdownRenderer } from '@remakelive/vizepress';
 import GithubSlugger from 'github-slugger';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -11,7 +11,7 @@ const hash = (data: Uint8Array) => createHash('sha256').update(data).digest('hex
 
 async function files(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
-  const groups = await Promise.all(entries.filter((entry) => !['node_modules', '.vitepress', 'content', 'internal'].includes(entry.name)).map((entry) => entry.isDirectory() ? files(resolve(directory, entry.name)) : [resolve(directory, entry.name)]));
+  const groups = await Promise.all(entries.filter((entry) => !['node_modules', '.vizepress', '.vitepress', 'content', 'internal'].includes(entry.name)).map((entry) => entry.isDirectory() ? files(resolve(directory, entry.name)) : [resolve(directory, entry.name)]));
   return groups.flat();
 }
 

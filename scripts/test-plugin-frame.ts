@@ -28,11 +28,11 @@ try {
   await cp(join(vendor, 'vue.esm-browser.prod.js'), join(resources, 'vue.js'));
   await access(join(dist, 'index.html'));
   await access(join(resources, 'sfc/ui/src/App.vue.js'));
-  const proc = Bun.spawn([process.execPath, 'x', '--no-install', 'playwright', 'test', 'tests/e2e/plugin-iframe-assets.spec.ts'], {
+  const proc = Bun.spawn([process.execPath, 'x', '--no-install', 'playwright', 'test', '--config', 'playwright.catalog.config.ts'], {
     cwd: root,
     env: {
       ...process.env,
-      TIKTOOLS_PLUGINS_REPO: fixture,
+      TIKTOOLS_STAGED_UI: dist,
       TIKTOOLS_WEB_PORT: String(await allocateFreePort()),
       TIKTOOLS_E2E_BUILT_APP: '0',
       TIKTOOLS_E2E_OWN_SERVER: '1',

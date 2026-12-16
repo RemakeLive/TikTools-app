@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import profile from '../../../fixtures/profiles/peak-giftwall.tikprofile.json';
-import manifest from '../../../fixtures/plugins/peak-game.plugin.json';
+import profile from '../../tests/fixtures/profiles/peak-giftwall.tikprofile.json';
+import manifest from '@catalog/peak-game/plugin.json';
 import { instantiateProfile, parseRuleProfile } from '@/entities/rule-template/model/rule-profiles-state.ts';
 
 test('PEAK giftwall imports safely and exposes editable live catalog actions', () => {

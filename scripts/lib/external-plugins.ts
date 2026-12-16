@@ -2,11 +2,11 @@ import { readdir, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 /**
- * Optional external plugin checkout (`nglmercer/plugins-example-tiktools`).
+ * Optional external plugin checkout (`RemakeLive/plugins-example-tiktools`).
  *
  * TikTools never requires it: builds, tests and startup work without it.
- * When present, development staging and `task.ts plugins` pick up its
- * packages. Resolution order:
+ * Explicit staging and manual catalog commands can discover a sibling.
+ * Normal startup requires an opt-in before staging examples. Resolution order:
  *
  * 1. `TIKTOOLS_PLUGINS_REPO` (an explicit path; empty or `off` disables).
  * 2. A sibling checkout `../plugins-example-tiktools`.

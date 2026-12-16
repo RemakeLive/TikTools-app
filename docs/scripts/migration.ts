@@ -1,7 +1,7 @@
 import { readFile, access, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve, relative } from 'node:path';
-import { createMarkdownRenderer } from 'vitepress';
+import { createMarkdownRenderer } from '@remakelive/vizepress';
 interface Original { source: string; sha256: string; anchors?: string[] }
 interface Entry { source: string; destinations: string[]; archive: string; archiveRetention?: { kind: 'git-only'; reason: string }; sourceSha256: string; audience: string; status: string; migrationStatus: string; linkTreatment: { kind: string; legacyPathPreserved?: boolean; anchors?: string[]; anchorDestinations?: Record<string, string[]> } }
 interface Migration { sourceCommit: string; entries: Entry[]; assets: Array<{ source: string; archive: string; sourceSha256: string; linkTreatment: { kind: string; legacySourceRemoved?: boolean } }> }
@@ -16,7 +16,7 @@ export async function migrationErrors(root: string): Promise<string[]> {
   if (entries.size !== migration.entries.length) errors.push('Duplicate migration sources.');
   async function legacyDocuments(directory: string): Promise<void> {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
-      if (['content', 'internal', 'node_modules', '.vitepress', '.generated', 'examples', 'contracts', 'scripts'].includes(entry.name)) continue;
+      if (['content', 'internal', 'node_modules', '.vizepress', '.vitepress', '.generated', 'examples', 'contracts', 'scripts'].includes(entry.name)) continue;
       const path = resolve(directory, entry.name);
       if (entry.isDirectory()) await legacyDocuments(path);
       else if (entry.name.endsWith('.md') && !entries.has(relative(root, path).replaceAll('\\', '/'))) errors.push(`Unmapped legacy document: ${relative(root, path)}`);

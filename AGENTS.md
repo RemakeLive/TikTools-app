@@ -2,10 +2,12 @@
 
 ## Code reviews
 
-- For code reviews, use multiple independent Sol subagents with low or medium
+- For code reviews, use multiple independent subagents on a fast model (Sol,
+  Terra or whichever fast model the current setup provides) with low or medium
   reasoning, never high: several fast reviewers cover more than one slow pass.
-  Pick the fastest agent that fits each job (`explore` to locate code and trace
-  call sites, `general` to reason about a subsystem). Split responsibilities by
+  Keep the rule model-agnostic so it works the same under muse, opencode or any
+  other harness. Pick the fastest agent that fits each job (`explore` to locate
+  code and trace call sites, `general` to reason about a subsystem). Split responsibilities by
   subsystem and ask for evidence and regression cases. The lead agent verifies
   the findings and coordinates fixes and tests. Keep heavy checks sequential
   across all reviewers.
@@ -137,9 +139,9 @@ only with evidence of maintenance, deprecation state, and measured time.
   oxlint cannot express (no `<details>`/`<summary>` in templates — use
   BaseDisclosure; no hardcoded locale ternaries in tests — use testMessage).
   Retire it if upstream gains equivalent rule support.
-- `src` is linted in its own invocation because the vize bridge fails on
-  HTML-bearing trees combined with other targets — reported upstream as
-  https://github.com/ubugeeei-prod/vize/issues/13652. Revisit once fixed.
+- Keep the explicit default output format so Actions and agents lint HTML.
+  Check the Vize HTML file count after updating the bridge (#288). Upstream
+  resolved multi-target and override handling in vize#13652 and vize#14747.
 - Same collaboration policy as the typecheck: every oxlint/vize divergence or
   false positive gets an upstream issue, then an evaluation of whether it
   warrants a PR. Never silence one locally without linking the issue.

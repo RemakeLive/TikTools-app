@@ -374,3 +374,23 @@ test('public JavaScript bundles contain no E2E fixture host or mutable test-stat
     expect(source, file).not.toMatch(/tests[/\\]e2e[/\\]fixtures/);
   }
 });
+
+for (const javaScriptEnabled of [false, true]) {
+  test.describe(`missing documents with JavaScript ${javaScriptEnabled ? 'enabled' : 'disabled'}`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('a nested 404 offers a route back into the published site', async ({ page }) => {
+      // Static hosting serves the root fallback while retaining the missing document URL.
+      await page.route('**/en/user/missing-article.html', (route) => route.fulfill({
+        status: 404,
+        contentType: 'text/html',
+        path: resolve(root, 'dist/site/404.html'),
+      }));
+      const response = await page.goto('en/user/missing-article.html');
+      expect(response?.status()).toBe(404);
+      const home = page.locator(javaScriptEnabled ? '.NotFound a' : 'noscript a');
+      await expect(home).toBeVisible();
+      expect([site.base, `${site.base}en/`]).toContain(await home.getAttribute('href'));
+    });
+  });
+}

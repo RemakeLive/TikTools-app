@@ -1,16 +1,16 @@
 {
   "repository": "RemakeLive/tiktools-toolchain",
-  "tag": "tools-v0.1.1",
+  "tag": "tools-v0.1.2",
   "sha256": {
-    "tiktools-plugin-linux-x64": "bf7f8a893f46a155148b7f140c1d21e3e60bb0ef2eba3eccec9e9b6f63346243",
-    "tiktools-plugin-pack-linux-x64": "793fbdcd913e2b5316c450f26a022be8c53fa4bed58815a0d29e87c03284ce06",
-    "tiktools-plugin-pack-win32-x64.exe": "ef33b48657af0d30673c40a557dbd5c695742aaebf6403dc2f668a235dcf7001",
-    "tiktools-plugin-stage-native-linux-x64": "ad0870f86f4c45e3a1f89f6755b0c5c8cd5fedf1a24ce2ccb0c634c78c5ccc8e",
-    "tiktools-plugin-stage-native-win32-x64.exe": "e6122d861f125432536ea4ee531041bfd372cc665c632469130f7bb322053e87",
-    "tiktools-plugin-win32-x64.exe": "8e68fc90102d943c661879e37eac766715b7ba188f0ad1b340933cc84b9a1031",
-    "tiktools-toolchain-linux-x64": "01e1f31d7601de28d8971df8d03b13e01bf447d4598c01c440c05f319044603a",
-    "tiktools-toolchain-win32-x64.exe": "9e09b26d69f4d5cf28d6d5b3b376e291ef6cb6ce994ec752f9a10e6ec9997904",
+    "tiktools-plugin-linux-x64": "41db4c1ab5919c41a638b6941a74cf48f07b06d2e0745cdd924040f3b98f7ff7",
+    "tiktools-plugin-pack-linux-x64": "10ff31f8e3f5ab6b95559fe3fdcaa67cad104349e6a87e98eb1ec0031145ccb1",
+    "tiktools-plugin-pack-win32-x64.exe": "61cb21dbd79939d50005e8da5887582599a9d55f307a88400826a15635fc8bd6",
+    "tiktools-plugin-stage-native-linux-x64": "12df82c8d63a9c75b994fb93b4c0e2b24b85dc6da6ba7153c00e90d2229f64a3",
+    "tiktools-plugin-stage-native-win32-x64.exe": "4a6fb78b52f5713efdbf5944a451882b18802dc46758666d54f2417407f37dab",
+    "tiktools-plugin-win32-x64.exe": "e8acbadf10445c74d9efdb9581321b745938411f3bfac294988a73c39e1b90d7",
+    "tiktools-toolchain-linux-x64": "d40f21aac2d96486e6330c96d881bd4da4b7f06cad4c223036e915ee228ba667",
+    "tiktools-toolchain-win32-x64.exe": "e2de6932ba0d6465971528fc826ed47d62dab87413825ff2356c08b46f0b92b6",
     "tiktools-utilitycss-linux-x64": "3e43d126be27fcafbfc88e36776df37c8c745479f743589166ee8e252212d636",
-    "tiktools-utilitycss-win32-x64.exe": "d805860f3b765d2cf15ef6ccc6f3723cfb07972d8df1cff4ab8271dfb2d45c31"
+    "tiktools-utilitycss-win32-x64.exe": "6d542f2074f8c970a486a59eefc1314a97ec83ce6381e58d4d4f8c0803a32bc6"
   }
 }

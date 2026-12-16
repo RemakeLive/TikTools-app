@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "44a3765d56555ba346b71628c172b85a5e65685cc485e65f3f0c4424274119a3"
+sourceRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
+translationRevision: "1e0b9e4965ec46e1a8cf76a0d4849e30a1bdcf760e93d4dbcd750cd824fb2054"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-使用已提交的 Bun 和 Cargo 锁文件。`bun install` 用于有意更改依赖的情况。文档是明确的独立工作区：其稳定版 VitePress 使用隔离的 Vite 依赖，应用则保留 Vite 8。不要强行将两者统一到一个 Vite 主版本。
+使用已提交的 Bun 和 Cargo 锁文件。`bun install` 用于有意更改依赖的情况。文档工作区在 `docs/package.json` 中固定 VizePress 版本。运行其命令行工具需要 Node.js 22.18 或更高版本。
 
 ## 选择开发循环 {#choose-a-loop}
 
@@ -50,7 +50,7 @@ bun scripts/task.ts serve     # 仅启动 Vite；原生操作需要真实宿主/
 bun scripts/task.ts packaged  # 使用打包后的前端路径，而非开发 URL
 ```
 
-`start` 启动 Vite，等待分配的 URL，再让桌面通过 `TIKTOOLS_DEV_URL` 连接。它可从 `TIKTOOLS_PLUGINS_REPO` 或相邻目录中找到的独立 `plugins-example-tiktools` 检出准备插件，不会编译应用仓库内的插件实现。设置 `TIKTOOLS_SKIP_DEV_PLUGINS=1` 可跳过准备。不会自动替换宿主；已有桌面所有者会导致启动错误。
+`start` 启动 Vite，等待分配的 URL，再让桌面通过 `TIKTOOLS_DEV_URL` 连接。它可从 `TIKTOOLS_PLUGINS_REPO`中找到的独立 `plugins-example-tiktools` 检出准备插件，不会编译应用仓库内的插件实现。设置 `TIKTOOLS_SKIP_DEV_PLUGINS=1` 可跳过准备。不会自动替换宿主；已有桌面所有者会导致启动错误。
 
 启动前，请先安装外部插件仓库自己的依赖。在 TikTools 仓库中执行以下命令，使用锁文件安装工具链、在不启动宿主的情况下准备插件，并在 `dist/plugins/` 中生成可分发归档。准备过程会重新构建插件界面，并替换 `.dev-plugins` 中的生成内容。`TIKTOOLS_PLUGINS_REPO=off` 会清空该暂存目录，不加载外部开发插件；用户已安装的插件另行管理。
 

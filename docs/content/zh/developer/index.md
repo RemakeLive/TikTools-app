@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "cfa06c11d3c238ac914b0a3a6c2a65881a85b3ad8e6f5a14b7074c4973d4d8c8"
-translationRevision: "ef4222d10be52ac178ecc1ec052aad03497d14508280762e01fe3afe1267d951"
+sourceRevision: "3a1252e21d32cb499eca1aa12fff87a77da2517b951699f29f4e540caeaa9df2"
+translationRevision: "79560143275f0fed45676a7c335794751d949d875a9fd7c4ea30b2b0768f725c"
 order: 0
 ---
 
@@ -24,7 +24,7 @@ TikTools 在类型化控制操作背后维护单个原生 AppCore。Vue 渲染�
 | 桌面集成 | `bun run start` | 开发 WebView 与 IPC 集成。 |
 | 原生服务 | 针对性 Cargo 测试 | 核心契约、持久化及服务行为。 |
 | 无界面浏览器访问 | `bun run dev` | 原生宿主、本地适配器及带配对的 Vite。 |
-| 文档 | `bun scripts/task.ts docs dev` | Markdown、VitePress 以及用于内嵌示例的 demo 开发服务器。 |
+| 文档 | `bun scripts/task.ts docs dev` | Markdown、VizePress 以及用于内嵌示例的 demo 开发服务器。 |
 | 公开演示 | 独立演示入口及模拟传输 | 虚构且确定的场景，不验证上游服务。 |
 
 ## 源码职责 {#source-ownership}

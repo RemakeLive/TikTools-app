@@ -1,7 +1,7 @@
 import { widgetCompiler } from './lib/standalone-tools.ts';
 import { join } from 'node:path';
 import { repositoryRoot } from './dev-plugins.ts';
-import { developmentPluginRoot, ensureNoStaleHost, runInherited, spawnOwned, terminateChildren } from './lib/dev-orchestrator.ts';
+import { developmentPluginRoot, ensureNoStaleHost, runInherited, shouldStageDevelopmentPlugins, spawnOwned, terminateChildren } from './lib/dev-orchestrator.ts';
 import {
   allocateFreePort,
   devUrl,
@@ -15,7 +15,7 @@ try {
   throw new Error(`${error instanceof Error ? error.message : String(error)}. Stop it before starting headless development.`);
 }
 
-process.env.TIKTOOLS_DEV_PLUGINS_ONLY ??= 'tiktools.event-gateway';
+if (shouldStageDevelopmentPlugins(process.env)) process.env.TIKTOOLS_DEV_PLUGINS_ONLY ??= 'tiktools.event-gateway';
 const pluginRoot = await developmentPluginRoot();
 await runInherited(['node', 'scripts/cargo-with-linker.mjs', 'build', '-p', 'tiktools-cli', '--no-default-features', '--features', 'local-web,cloud-auth,tls-aws-lc', '--locked'], { cwd: repositoryRoot });
 if (await isControlHostRunning()) throw new Error('A TikTools control host started during the build. Stop it and retry.');

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "c0a7717aec3a3a3038b1d75a9f08bf0c49442746193ccb2052384f0bd8d77104"
+sourceRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
+translationRevision: "8863feb1e4ced39aa0e2d53273da7ca6227c28b6ff673cfc0960a12c7ca3f370"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-Use os lockfiles Bun e Cargo versionados. `bun install` é para alterações intencionais de dependências. A documentação é um workspace explícito: seu VitePress estável tem uma dependência Vite isolada, enquanto o aplicativo mantém Vite 8. Não force ambos a usar a mesma versão principal do Vite.
+Use os lockfiles Bun e Cargo versionados. `bun install` é para alterações intencionais de dependências. O projeto de documentação fixa a versão do VizePress em `docs/package.json`. Use Node.js 22.18 ou posterior para a CLI.
 
 ## Escolha um ciclo {#choose-a-loop}
 
@@ -50,7 +50,7 @@ bun scripts/task.ts serve     # apenas Vite; exige host/adaptador real para oper
 bun scripts/task.ts packaged  # caminho do frontend empacotado, em vez de uma URL de desenvolvimento
 ```
 
-`start` inicia o Vite, aguarda sua URL alocada e executa o desktop com `TIKTOOLS_DEV_URL`. Ele pode preparar plugins do checkout separado `plugins-example-tiktools`, encontrado por `TIKTOOLS_PLUGINS_REPO` ou pelo diretório irmão. Ele não compila implementações de plugins versionadas neste repositório. Use `TIKTOOLS_SKIP_DEV_PLUGINS=1` para omitir essa preparação. Nenhum host é substituído automaticamente; um proprietário de desktop existente causa erro de inicialização.
+`start` inicia o Vite, aguarda sua URL alocada e executa o desktop com `TIKTOOLS_DEV_URL`. Ele pode preparar plugins do checkout separado `plugins-example-tiktools`, encontrado por `TIKTOOLS_PLUGINS_REPO`. Ele não compila implementações de plugins versionadas neste repositório. Use `TIKTOOLS_SKIP_DEV_PLUGINS=1` para omitir essa preparação. Nenhum host é substituído automaticamente; um proprietário de desktop existente causa erro de inicialização.
 
 Instale as dependências do checkout externo antes de iniciar. No checkout do TikTools, os comandos abaixo instalam as ferramentas com versões bloqueadas, preparam pacotes sem iniciar um host e criam arquivos distribuíveis em `dist/plugins/`. A preparação recompila as interfaces a partir do código-fonte e substitui o conteúdo gerado de `.dev-plugins`. `TIKTOOLS_PLUGINS_REPO=off` esvazia esse diretório e não carrega pacotes externos de desenvolvimento; os plugins instalados pelo usuário são gerenciados separadamente.
 
