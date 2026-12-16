@@ -1,9 +1,9 @@
 use std::env::consts::{ARCH, OS};
 use std::fmt::Write as _;
 
+use ring::digest::SHA256;
 use semver::Version;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 use crate::RegistryError;
 
@@ -152,7 +152,7 @@ pub(crate) fn valid_digest(value: &str) -> bool {
 }
 
 pub(crate) fn digest(bytes: &[u8]) -> String {
-    digest_hex(&Sha256::digest(bytes))
+    digest_hex(ring::digest::digest(&SHA256, bytes).as_ref())
 }
 
 pub(crate) fn digest_hex(bytes: &[u8]) -> String {

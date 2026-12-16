@@ -19,10 +19,8 @@ const selected = ref('');
 const managing = ref(false);
 const platforms = computed(() => {
   const ids = props.manager.rows.value.map(row => row.id);
-  if (props.keepTiktok || ids.includes(TIKTOK_PROVIDER_ID)) {
-    return [TIKTOK_PROVIDER_ID, ...ids.filter(id => id !== TIKTOK_PROVIDER_ID)];
-  }
-  return ids;
+  // Keep controls for an active session even if its package was removed.
+  return props.keepTiktok && !ids.includes(TIKTOK_PROVIDER_ID) ? [...ids, TIKTOK_PROVIDER_ID] : ids;
 });
 watch(platforms, (ids) => {
   if (!ids.includes(selected.value)) selected.value = ids[0] ?? '';

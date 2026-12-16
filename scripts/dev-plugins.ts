@@ -245,7 +245,7 @@ export async function prepareDevelopmentPlugins(): Promise<string> {
   const pluginsRepository = await resolvePluginsRepository(repositoryRoot);
   if (!pluginsRepository) {
     console.log(
-      `No external plugin checkout found; staging only first-party development plugins. ` +
+      `No external plugin checkout found. ` +
         `Clone ${PLUGINS_REPO_NAME} beside TikTools or set ${PLUGINS_REPO_ENV} to stage the external examples.`,
     );
   }

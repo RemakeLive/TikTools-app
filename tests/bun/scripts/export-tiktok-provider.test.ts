@@ -40,9 +40,13 @@ test('exports a provider workspace that resolves independently with its original
     expect(metadata.exitCode).toBe(0);
     const root = JSON.parse(metadata.stdout.toString());
     expect(root.packages.map((pkg: { name: string }) => pkg.name)).toEqual(['tiktools-tiktok']);
-    expect(await Bun.file(join(checkout, 'vendor/tiktools-provider-sdk/src/lib.rs')).exists()).toBe(true);
-    expect(await Bun.file(join(checkout, 'vendor/tiktools-provider-api/src/lib.rs')).exists()).toBe(true);
-    expect(await Bun.file(join(checkout, 'vendor/tiktools-live/src/lib.rs')).exists()).toBe(true);
+    const sdk = packages.filter(pkg => ['tiktools-provider-sdk', 'tiktools-provider-api', 'tiktools-live'].includes(pkg.name));
+    expect(sdk).toHaveLength(3);
+    const host = Bun.TOML.parse(await readFile(join(app, 'Cargo.lock'), 'utf8'));
+    if (!('package' in host) || !Array.isArray(host.package)) throw new Error('Missing host package list');
+    const source = host.package.find(pkg => pkg.name === 'tiktools-provider-sdk')?.source;
+    expect(source).toMatch(/^git\+https:\/\/github\.com\/RemakeLive\/tiktools-provider-sdk\?rev=([a-f0-9]{40})#\1$/);
+    for (const pkg of sdk) expect(pkg.source).toBe(source);
     expect(await Bun.file(join(checkout, 'vendor/tiktools-tls/src/lib.rs')).exists()).toBe(true);
   } finally {
     await rm(work, { recursive: true, force: true });

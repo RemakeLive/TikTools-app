@@ -6,7 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-tiktools-provider-api = { path = "../tiktools-provider-api" }
+tiktools-provider-api.workspace = true
 tiktools-provider-registry = { path = "../tiktools-provider-registry" }
 tiktools-plugin-api.workspace = true
 tokio = { workspace = true, features = ["process"] }

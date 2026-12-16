@@ -6,6 +6,7 @@ import { buildProviderPackages, providerArtifactRoot, stageProviderPackages } fr
 
 const fixtureEnv = { ...process.env };
 delete fixtureEnv.TIKTOOLS_NO_BUNDLED_PROVIDERS;
+delete fixtureEnv.TIKTOOLS_BUNDLED_PROVIDERS;
 delete fixtureEnv.TIKTOOLS_TIKTOK_PROVIDER_SOURCE;
 
 test('matches the Cargo artifact path for targeted and default builds', () => {
@@ -138,8 +139,18 @@ test('bundles a second provider without a signer pin and still requires the TikT
       schemaVersion: 1, id: mockId, name: 'Mock LIVE', version, protocol: 1, executable: mockExecutable,
     }));
     const lock = join(work, 'providers.lock');
-    await writeFile(lock, JSON.stringify({ schemaVersion: 1, providers: [pin] }));
-    const built = await buildProviderPackages(work, releaseTarget, 'debug', { ...fixtureEnv });
+    // An excluded provider should not need a checkout, signer or compiler.
+    const inventory = await Bun.file(lock).json();
+    await writeFile(lock, JSON.stringify({ schemaVersion: 1, providers: [...inventory.providers, pin] }));
+    await rm(join(work, 'providers/tiktok'), { recursive: true });
+    for (const selection of ['', 'missing', mockId + ',' + mockId]) {
+      await expect(buildProviderPackages(work, releaseTarget, 'debug', {
+        ...fixtureEnv, TIKTOOLS_BUNDLED_PROVIDERS: selection,
+      })).rejects.toThrow('bundled provider');
+    }
+    const built = await buildProviderPackages(work, releaseTarget, 'debug', {
+      ...fixtureEnv, TIKTOOLS_BUNDLED_PROVIDERS: mockId,
+    });
     expect(await stageProviderPackages(join(work, 'stage'), built)).toEqual([
       `providers/${mockId}/provider.json`, `providers/${mockId}/${mockExecutable}`,
     ]);

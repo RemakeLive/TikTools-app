@@ -58,7 +58,7 @@ app-update = ["dep:tiktools-app-update"]
 [dependencies]
 tiktools-plugin-store.workspace = true
 tiktools-toolchain-contract = { path = "../tiktools-toolchain-contract" }
-tiktools-live = { path = "../tiktools-live" }
+tiktools-live.workspace = true
 tiktools-app-update = { path = "../tiktools-app-update", optional = true }
 tiktools-aggregation = { path = "../tiktools-aggregation" }
 tiktools-competitions = { path = "../tiktools-competitions" }

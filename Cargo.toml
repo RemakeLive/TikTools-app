@@ -15,9 +15,6 @@ members = [
     "crates/tiktools-plugin-registry",
     "crates/tiktools-plugin-installer",
     "crates/tiktools-plugin-devkit",
-    "crates/tiktools-live",
-    "crates/tiktools-provider-api",
-    "crates/tiktools-provider-sdk",
     "crates/tiktools-provider-testkit",
     "providers/mock",
     "crates/tiktools-provider-host",
@@ -35,6 +32,7 @@ members = [
 ]
 exclude = [
     "providers/tiktok",
+    "providers/twitch",
     # Installable-plugin examples: built on their own, not part of the app workspace.
     "examples/plugin-remote",
     "examples/plugin-twitch",
@@ -74,6 +72,9 @@ license = "MIT"
 rust-version = "1.100"
 
 [workspace.dependencies]
+tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
+tiktools-provider-api = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
+tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
 tiktools-plugin-api = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-plugin-sdk = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-plugin-store = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }

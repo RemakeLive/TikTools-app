@@ -732,3 +732,22 @@ fn add_directory_requires_profile_trust_and_never_replaces_an_existing_provider(
     assert!(!restored.enabled);
     assert!(matches!(add("demo"), Err(RegistryError::AlreadyInstalled)));
 }
+
+#[test]
+fn streamed_and_in_memory_checksums_match_the_million_a_sha256_vector() {
+    let expected = "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0";
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("provider");
+    let mut bytes = vec![b'a'; 1_000_000];
+    fs::write(&path, &bytes).unwrap();
+    assert_eq!(digest(&bytes), expected);
+    verify_file_hash(&path, expected).unwrap();
+
+    // A change in the final partial buffer must invalidate the entire executable.
+    bytes[999_999] = b'b';
+    fs::write(&path, bytes).unwrap();
+    assert!(matches!(
+        verify_file_hash(&path, expected),
+        Err(RegistryError::ChecksumMismatch)
+    ));
+}

@@ -3,7 +3,7 @@ resolver = "2"
 
 [package]
 name = "tiktools-bundled-tiktok"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2021"
 publish = false
 
@@ -12,4 +12,4 @@ name = "tiktools-provider-tiktok"
 path = "src/main.rs"
 
 [dependencies]
-tiktools-tiktok = { git = "https://github.com/RemakeLive/tiktools-provider-tiktok", rev = "8884134cc4042bd2f9c62c4cd9a6dc050651a31b" }
+tiktools-tiktok = { git = "https://github.com/RemakeLive/tiktools-provider-tiktok", rev = "7ffedc768e9b8928cbf81662d60f3dba48c55f76" }

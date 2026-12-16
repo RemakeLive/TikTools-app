@@ -122,15 +122,15 @@ Run with Node from the checkout root.
 
 ## Bundle LIVE providers
 
-Portable release packaging builds the TikTok provider by default. The launcher in
+Portable packaging builds all locked providers by default. Set `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.twitch` for a Twitch-only bundle or supply a comma-separated list of IDs. The launcher in
 `providers/tiktok` pins a commit of [the standalone provider](https://github.com/RemakeLive/tiktools-provider-tiktok). The release pin in
 `providers.lock` fixes the manifest version, protocol and signer revision.
 Packaging writes a per-platform manifest containing the provider executable's SHA-256.
 
-Desktop development stages the same package automatically. For a direct CLI
+Desktop development stages the same selection automatically. For a direct CLI
 or desktop launch, run `bun scripts/stage-bundled-providers.ts` first. Pass
-`--release` when launching a locally built release binary. The provider is
-staged in `providers/org.remakelive.tiktok` next to the chosen build profile.
+`--release` when launching a locally built release binary. Each provider is
+staged in `providers/<id>` next to the chosen build profile.
 
 Set `TIKTOOLS_TIKTOK_PROVIDER_SOURCE` to a local provider checkout containing
 a compatible `provider.json`, `Cargo.toml` and `Cargo.lock` to build that
@@ -139,7 +139,7 @@ directory for the portable release or development build.
 
 ### Build the provider outside TikTools
 
-The export fetches the pinned Git commit, including fixtures, lockfile and vendored SDK dependencies. It requires network access.
+The export fetches the pinned Git commit, including fixtures, lockfile and the shared SDK pin. It requires network access.
 Cargo can then resolve the provider without the TikTools checkout.
 
 ```sh

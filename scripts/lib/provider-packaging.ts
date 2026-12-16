@@ -111,9 +111,20 @@ export async function buildProviderPackages(
   const disabled = env.TIKTOOLS_NO_BUNDLED_PROVIDERS === '1';
   const override = env.TIKTOOLS_TIKTOK_PROVIDER_SOURCE?.trim();
   if (disabled && override) throw new Error('a provider source override requires bundled providers');
+  const requested = env.TIKTOOLS_BUNDLED_PROVIDERS;
+  if (disabled && requested !== undefined) throw new Error('conflicting bundled provider settings');
   if (disabled) return [];
 
-  const pins = await readPins(repository);
+  const inventory = await readPins(repository);
+  const candidates = new Map(inventory.map(pin => [pin.id, pin]));
+  const ids = requested === undefined ? [...candidates.keys()] : requested.split(',').map(id => id.trim());
+  if (new Set(ids).size !== ids.length) throw new Error('duplicate bundled provider');
+  const pins = ids.map(id => {
+    const pin = candidates.get(id);
+    if (!pin) throw new Error(`unknown bundled provider: ${id}`);
+    return pin;
+  });
+  if (override && !ids.includes(TIKTOK_PROVIDER)) throw new Error('TikTok source supplied for an excluded provider');
   const packages: ProviderPackage[] = [];
   for (const pin of pins) {
     const fromLocalSource = override && pin.id === TIKTOK_PROVIDER;

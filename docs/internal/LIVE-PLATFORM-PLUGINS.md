@@ -1,6 +1,8 @@
 # Live platform plugins
 
-TikTools treats live platforms as plugin-owned transports, not as built-in providers. A provider plugin owns only:
+New LIVE platforms use the [shared provider SDK](https://github.com/RemakeLive/tiktools-provider-sdk). See the [packaging guide](../../providers/README.md) for standalone providers. Twitch and TikTok run as independent processes managed through Connections.
+
+This document covers the older plugin ingestion path, retained for compatibility. A provider plugin owns the following responsibilities.
 
 - transport, authentication, reconnect and rate-limit behavior;
 - provider parsing and validation of provider-specific wire data;
@@ -19,7 +21,7 @@ A plugin must never write points, feed rows, analytics or `live.*` automation ev
 
 ## Ingestion contract
 
-The shared crate `crates/tiktools-live` is the contract and template for new providers. Batches use `schemaVersion: 1` and up to 96 messages, but plugins should also account for the host plugin-event byte limit; the Twitch reference uses batches of 32 IRC-derived messages.
+The shared crate [tiktools-live](https://github.com/RemakeLive/tiktools-provider-sdk/tree/main/tiktools-live) is the contract and template for new providers. Batches use `schemaVersion: 1` and up to 96 messages, but plugins should also account for the host plugin-event byte limit; the Twitch reference uses batches of 32 IRC-derived messages.
 
 Message kinds:
 
@@ -86,7 +88,7 @@ CLI action calls remain dry-run unless `--live` is passed. Use `target/debug/tik
 
 ## Twitch reference implementation
 
-`examples/plugin-twitch` is the reference provider. It demonstrates:
+`examples/plugin-twitch` is an opt-in plugin-devkit fixture. It demonstrates the following features.
 
 - anonymous read-only Twitch IRC over TLS WebSocket;
 - reconnect handling;

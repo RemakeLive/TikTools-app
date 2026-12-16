@@ -7,5 +7,5 @@ rust-version.workspace = true
 description = "Process protocol test helpers for TikTools LIVE providers"
 
 [dependencies]
-tiktools-provider-api = { path = "../tiktools-provider-api" }
+tiktools-provider-api.workspace = true
 tokio = { workspace = true, features = ["process"] }

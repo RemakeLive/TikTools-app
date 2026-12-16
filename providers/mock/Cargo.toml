@@ -7,7 +7,7 @@ rust-version.workspace = true
 description = "Offline demonstration provider for TikTools LIVE"
 
 [dependencies]
-tiktools-provider-sdk = { path = "../../crates/tiktools-provider-sdk" }
+tiktools-provider-sdk.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]

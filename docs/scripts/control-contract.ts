@@ -14,8 +14,12 @@ export async function contractSources(): Promise<Record<string, string>> {
   const manifest = Bun.TOML.parse(await readFile(resolve(root, 'Cargo.toml'), 'utf8')) as {
     workspace: { dependencies: Record<string, { git?: string; rev?: string }> };
   };
-  const { git, rev } = manifest.workspace.dependencies['tiktools-plugin-api'] ?? {};
-  if (!git || !rev) throw new Error('The plugin API dependency must name a pinned Git revision.');
+  const dependencies = ['tiktools-plugin-api', 'tiktools-live', 'tiktools-provider-api', 'tiktools-provider-sdk'];
+  const pins = dependencies.map(name => {
+    const { git, rev } = manifest.workspace.dependencies[name] ?? {};
+    if (!git || !rev) throw new Error(`${name} must name a pinned Git revision.`);
+    return [`git:${name}`, digest(Buffer.from(`${git}#${rev}`))];
+  });
   const sources = await Promise.all(paths.sort().map(async (path) => {
     const bytes = await readFile(resolve(root, path));
     // Hash the checked-in text representation, not the platform checkout's EOLs.
@@ -23,7 +27,7 @@ export async function contractSources(): Promise<Record<string, string>> {
     return [path, digest(normalized)];
   }));
   // The SDK supplies types to the generated registry from outside the workspace.
-  return Object.fromEntries([...sources, ['git:tiktools-plugin-api', digest(Buffer.from(`${git}#${rev}`))]]);
+  return Object.fromEntries([...sources, ...pins]);
 }
 export async function checkControlContract(): Promise<void> {
   const provenance = JSON.parse(await readFile(resolve(root, 'docs/contracts/provenance.json'), 'utf8')) as { schemaSha256: string; cliHelpSha256?: string; sources: Record<string, string> };

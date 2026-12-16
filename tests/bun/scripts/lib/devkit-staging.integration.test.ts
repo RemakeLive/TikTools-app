@@ -140,3 +140,13 @@ test.skipIf(process.platform === 'win32')('reports a build that still produces a
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test.skipIf(process.platform === 'win32')('skips the legacy Twitch plugin on normal launches', async () => {
+  const { root, log } = await fixture(undefined);
+  try {
+    expect(prepare(root, log, { TIKTOOLS_DEV_PLUGINS_ONLY: '' })).toContain('Prepared 0 development plugins');
+    expect(await readFile(log, 'utf8')).toBe('');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
