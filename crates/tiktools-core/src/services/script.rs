@@ -84,8 +84,11 @@ impl ScriptService {
                 install_console(&ctx)?;
                 let result: JsValue = ctx.eval(program.as_str())?;
                 // Settle microtasks scheduled by the script before reading
-                // the result, like a host event loop would.
-                while ctx.execute_pending_job() {}
+                // the result, like a host event loop would. rquickjs 0.15
+                // retains the first job exception instead of clearing it
+                // per job; the budget outcome below still decides, so the
+                // drain result is intentionally ignored here.
+                let _ = ctx.drain_jobs();
                 if result.is_undefined() {
                     Ok(None)
                 } else {

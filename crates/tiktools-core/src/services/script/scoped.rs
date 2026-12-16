@@ -169,20 +169,22 @@ impl ScriptService {
                         "scoped scripts must return synchronous JSON",
                     ));
                 }
-                let mut jobs = 0_usize;
-                loop {
+                // rquickjs 0.15 drains all jobs at once (the per-job step
+                // is crate-private), so the pending-job count is now
+                // bounded by the interrupt budget instead: the runtime
+                // interrupt handler still fires during drained jobs and
+                // exhausts the budget (ticks/wall clock), which the check
+                // below turns into the budget outcome. The serialized
+                // max_pending_jobs limit keeps its value for approval
+                // binding stability. An ordinary job exception retains the
+                // pre-0.15 swallow semantics unless the budget tripped.
+                budget
+                    .check(false)
+                    .map_err(|_| rquickjs::Exception::throw_message(&ctx, SCOPED_CANCELLED))?;
+                if ctx.drain_jobs().is_err() {
                     budget
                         .check(false)
                         .map_err(|_| rquickjs::Exception::throw_message(&ctx, SCOPED_CANCELLED))?;
-                    if !ctx.execute_pending_job() {
-                        break;
-                    }
-                    jobs += 1;
-                    if jobs > SCOPED_SCRIPT_LIMITS.max_pending_jobs || budget.check(false).is_err()
-                    {
-                        budget.exhausted.set(!budget.revoked.get());
-                        return Err(rquickjs::Exception::throw_message(&ctx, SCOPED_BUDGET));
-                    }
                 }
                 budget
                     .check(true)
@@ -238,12 +240,15 @@ fn install_scoped_console<'js>(
                     // user toString/toJSON, and no guest-controlled value reaches tracing.
                     let text = match message.0 {
                         Some(value) if value.is_string() => {
+                            // rquickjs 0.15: CString::as_str needs the Utf8
+                            // specialization; to_string does the same
+                            // validation without the intermediate CString.
                             let text = value
                                 .as_string()
                                 .expect("string kind checked")
                                 .clone()
-                                .to_cstring()?;
-                            bounded_prefix(text.as_str(), SCOPED_SCRIPT_LIMITS.max_log_entry_bytes)
+                                .to_string()?;
+                            bounded_prefix(&text, SCOPED_SCRIPT_LIMITS.max_log_entry_bytes)
                                 .to_owned()
                         }
                         Some(value) if value.is_null() => "null".into(),
