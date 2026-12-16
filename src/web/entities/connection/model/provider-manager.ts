@@ -57,7 +57,7 @@ interface ProviderSession {
   stream: string;
   state: ProviderSessionState;
   ended?: boolean;
-  channel?: { handle: string };
+  channel?: { handle: string; roomId?: string };
   error?: { message: string };
 }
 

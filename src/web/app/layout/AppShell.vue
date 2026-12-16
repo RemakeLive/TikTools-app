@@ -53,7 +53,7 @@ const connection = useConnectionStore();
 const { status, activeCreator, uniqueId, reconnectAttempt, reconnectDelayMs } = storeToRefs(connection);
 const providers = provideProviderManager();
 const nativeAvailable = computed(() => !providers.loaded.value || providers.rows.value.some(row => row.id === TIKTOK_PROVIDER_ID));
-const providerConnections = computed<LiveConnection[]>(() => providers.rows.value.flatMap(row => {
+const providerConnections = computed(() => providers.rows.value.flatMap<LiveConnection>(row => {
   if (row.id === TIKTOK_PROVIDER_ID) return [];
   const platform = row.entry?.manifest?.name ?? providerDisplayName(row.id);
   const sessions = row.sessions.filter(session => !session.ended);
@@ -61,6 +61,7 @@ const providerConnections = computed<LiveConnection[]>(() => providers.rows.valu
   return sessions.map(session => ({
     id: `${row.id}:${session.sessionId}`,
     providerId: row.id,
+    roomId: session.channel?.roomId,
     platform,
     channel: session.channel?.handle ?? '',
     status: providerSessionStatus[session.state],
@@ -103,7 +104,7 @@ function openFeed(session: LiveConnection): void {
   }
   void router.push({
     name: 'feed',
-    query: session.providerId ? { provider: session.providerId, name: session.platform } : {},
+    query: session.providerId ? { provider: session.providerId, name: session.platform, room: session.roomId } : {},
   });
 }
 

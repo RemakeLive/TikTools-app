@@ -237,8 +237,9 @@ for (const provider of [{ id: 'org.remakelive.kick', name: 'Kick' }, { id: 'org.
       platform,
       stream: 'stream-1',
       state: 'connected',
-      channel: { handle: 'live-channel' },
+      channel: { handle: 'live-channel', roomId: 'first-room' },
     }];
+    state.leaderboard = [{ uniqueId: 'outside', nickname: 'Outside viewer', points: 120, level: 2 }];
     const capture = await installFakeHost(page, state, { locale: 'en' });
 
     await openApp(page);
@@ -252,16 +253,38 @@ for (const provider of [{ id: 'org.remakelive.kick', name: 'Kick' }, { id: 'org.
     await expect(feed).toBeVisible();
 
     await emitTopic(page, TOPIC.liveUiEvent, {
-      event: { kind: 'chat', author: 'viewer', text: 'From the selected provider', platform },
+      event: { kind: 'chat', author: 'viewer', text: 'From the selected provider', platform, roomId: 'first-room' },
     });
     await emitTopic(page, TOPIC.liveUiEvent, {
       event: { kind: 'chat', author: 'viewer', text: 'From another source' },
     });
     await expect(feed.getByText('From the selected provider')).toBeVisible();
     await expect(feed.getByText('From another source')).toHaveCount(0);
+    await expect(page.getByText('Outside viewer')).toHaveCount(0);
+
+    await test.step('switch between channels from the same provider', async () => {
+      await emitTopic(page, TOPIC.livePlatformSession, {
+        session: {
+          sessionId: 'session-2',
+          platform,
+          stream: 'stream-2',
+          state: 'connected',
+          channel: { handle: 'second-channel', roomId: 'second-room' },
+        },
+      });
+      await emitTopic(page, TOPIC.liveUiEvent, {
+        event: { kind: 'chat', author: 'viewer', text: 'Second channel', platform, roomId: 'second-room' },
+      });
+      await expect(feed.getByText('Second channel')).toHaveCount(0);
+      await footer.getByRole('button', { name: new RegExp(`^${provider.name} ·`) }).click();
+      await page.getByRole('menuitem', { name: /second-channel/ }).click();
+      await expect(feed.getByText('Second channel')).toBeVisible();
+      await expect(feed.getByText('From the selected provider')).toHaveCount(0);
+    });
 
     await page.getByRole('button', { name: t('providers.allFeeds') }).click();
     await expect(page.getByRole('log').getByText('From another source')).toBeVisible();
+    await expect(page.getByText('Outside viewer')).toBeVisible();
     await assertNoUnhandledCalls(page);
     capture.assertClean();
   });

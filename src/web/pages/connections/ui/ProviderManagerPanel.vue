@@ -58,10 +58,12 @@ function select(id: string): void {
 const channels = reactive(new Map<string, string>());
 const pending = reactive(new Set<string>());
 const failures = reactive(new Map<string, string>());
-const requested = reactive(new Set<string>());
+// Retained failures predate a retry. Only a new session can acknowledge it.
+const requested = reactive(new Map<string, Set<string>>());
 
 function channelFor(id: string): string {
-  return (channels.get(id) ?? singleSession.value?.channel?.handle ?? '').trim();
+  const draft = props.manager.canConnect(id) ? channels.get(id) : undefined;
+  return draft ?? singleSession.value?.channel?.handle ?? '';
 }
 
 async function run(id: string, action: () => Promise<void>, connect = false): Promise<void> {
@@ -69,10 +71,14 @@ async function run(id: string, action: () => Promise<void>, connect = false): Pr
   pending.add(id);
   failures.delete(id);
   requested.delete(id);
+  if (connect) {
+    const sessions = props.manager.rows.value.find(row => row.id === id)?.sessions ?? [];
+    requested.set(id, new Set(sessions.map(session => session.sessionId)));
+  }
   try {
     await action();
-    if (connect && !props.manager.rows.value.some(row => row.id === id && row.sessions.length)) requested.add(id);
   } catch (error) {
+    requested.delete(id);
     failures.set(id, errorMessage(error));
   } finally {
     pending.delete(id);
@@ -82,24 +88,33 @@ async function run(id: string, action: () => Promise<void>, connect = false): Pr
 const tiktok = computed(() => selected.value === TIKTOK_PROVIDER_ID);
 const current = computed(() => props.manager.rows.value.find(row => row.id === selected.value));
 const singleSession = computed(() => current.value?.sessions.length === 1 ? current.value.sessions[0] : undefined);
+function normalizedHandle(handle: string): string {
+  return handle.trim().replace(/^@/, '').toLowerCase();
+}
+
+const channelAlreadyActive = computed(() => {
+  const handle = normalizedHandle(channelFor(selected.value));
+  return current.value?.sessions.some(session =>
+    !session.ended && session.channel?.handle && normalizedHandle(session.channel.handle) === handle);
+});
 const showSessionInField = computed(() => {
   const session = singleSession.value;
   if (!session?.channel?.handle) return false;
   const draft = channels.get(selected.value)?.trim();
-  return !props.manager.canConnect(selected.value) || draft === undefined || draft.replace(/^@/, '').toLowerCase() === session.channel.handle.replace(/^@/, '').toLowerCase();
+  return !props.manager.canConnect(selected.value) || draft === undefined || normalizedHandle(draft) === normalizedHandle(session.channel.handle);
 });
 const activeInField = computed(() => showSessionInField.value && !singleSession.value?.ended);
 const canDisconnectSingle = computed(() => activeInField.value && props.manager.canDisconnect.value);
 const sessionStatus = computed(() => {
   const session = singleSession.value;
-  if (session) return providerSessionStatus[session.state];
+  if (session && !session.ended) return providerSessionStatus[session.state];
   if (failures.has(selected.value)) return 'error';
   if (pending.has(selected.value) || requested.has(selected.value)) return 'connecting';
-  return 'disconnected';
+  return session ? providerSessionStatus[session.state] : 'disconnected';
 });
 const sessionLabel = computed(() => {
   if (sessionStatus.value === 'connected') return t('providers.chatConnected');
-  if (requested.has(selected.value)) return t('providers.requested');
+  if (requested.has(selected.value) && !pending.has(selected.value)) return t('providers.requested');
   return undefined;
 });
 
@@ -111,7 +126,10 @@ function disconnectSingle(): void {
 
 const installed = computed(() => props.manager.desktop ? props.manager.rows.value.flatMap(({ entry }) => entry ? [entry] : []) : []);
 watch(() => props.manager.rows.value, (rows) => {
-  for (const row of rows) if (row.sessions.length) requested.delete(row.id);
+  for (const [id, previous] of requested) {
+    const row = rows.find(item => item.id === id);
+    if (!row || row.sessions.some(session => !previous.has(session.sessionId))) requested.delete(id);
+  }
 });
 // A live session can outlast the package that started it.
 const choices = computed(() => {
@@ -154,13 +172,13 @@ function remove(): void {
 function add(item: CatalogItem): void {
   void run('', async () => {
     const id = await props.manager.install(item);
-    if (platforms.value.includes(id)) select(id);
+    if (platforms.value.includes(id)) choosePlatform(id);
   });
 }
 
 function connect(id: string): void {
-  const channel = channelFor(id);
-  if (!channel || !props.manager.canConnect(id) || activeInField.value) return;
+  const channel = channelFor(id).trim();
+  if (!channel || !props.manager.canConnect(id) || channelAlreadyActive.value) return;
   void run(id, () => props.manager.connect(id, channel), true);
 }
 </script>
@@ -177,7 +195,7 @@ function connect(id: string): void {
     <LiveConnectionFrame
       v-if="!tiktok || !hasControls"
       class="connections-page__live min-w-0"
-      :status="current && current.sessions.length < 2 && (manager.canConnect(current.id) || singleSession) ? sessionStatus : undefined"
+      :status="current && (showSessionInField || (!current.sessions.length && manager.canConnect(current.id))) ? sessionStatus : undefined"
       :label="sessionLabel"
     >
       <BaseEmptyState
@@ -206,7 +224,7 @@ function connect(id: string): void {
           @submit.prevent="connect(id)"
         >
           <BaseTextField
-            :model-value="channels.get(id) ?? singleSession?.channel?.handle ?? ''"
+            :model-value="channelFor(id)"
             :aria-label="t('providers.channel')"
             :placeholder="t('connections.live.handlePlaceholder')"
             maxlength="256"
@@ -218,7 +236,7 @@ function connect(id: string): void {
             <template #prefix>@</template>
           </BaseTextField>
           <p
-            v-if="showSessionInField && singleSession?.error"
+            v-if="showSessionInField && singleSession?.error && !requested.has(id)"
             class="m-0 text-[color:var(--color-text-muted)] [overflow-wrap:anywhere]"
           >
             {{ singleSession.error.message }}
@@ -269,7 +287,7 @@ function connect(id: string): void {
           variant="primary"
           type="submit"
           :form="formId"
-          :disabled="!channelFor(current.id) || pending.has(current.id)"
+          :disabled="!channelFor(current.id).trim() || channelAlreadyActive || pending.has(current.id)"
         >
           {{ t('connection.connect') }}
         </BaseButton>

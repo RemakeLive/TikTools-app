@@ -25,6 +25,15 @@ describe('AppStatusBar', () => {
     expect(wrapper.emitted('disconnect')).toHaveLength(1);
   });
 
+  it('keeps disconnect available when the native package disappears mid-session', async () => {
+    const wrapper = mountStatusBar({ status: 'connected', creator: '@luna', nativeAvailable: false });
+    const disconnect = wrapper.findAll('button').find(button => button.text() === t('connection.disconnect'));
+    await defined(disconnect).trigger('click');
+    expect(wrapper.emitted('disconnect')).toHaveLength(1);
+    await wrapper.setProps({ status: 'disconnected' });
+    expect(wrapper.findAll('button')).toHaveLength(0);
+  });
+
   it('offers connect while offline and shows the platform name', async () => {
     const wrapper = mountStatusBar({ status: 'disconnected', creator: '@luna' });
     expect(wrapper.text()).not.toContain('@luna');

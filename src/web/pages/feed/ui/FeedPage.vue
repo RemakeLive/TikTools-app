@@ -13,15 +13,16 @@ import type { InspectorTab } from '@/widgets/feed-inspector/model/inspector-tab.
 import FeedInspector from '@/widgets/feed-inspector/ui/FeedInspector.vue';
 import LiveFeedPanel from '@/widgets/live-feed/ui/LiveFeedPanel.vue';
 
-const props = defineProps<{ providerId?: string; providerName?: string }>();
+const props = defineProps<{ providerId?: string; providerName?: string; roomId?: string }>();
 const MESSAGE_HISTORY_LIMIT = 20;
 
 const connection = useConnectionStore();
 const liveStore = useLiveFeedStore();
 const { events, topViewers, likeLeaders, topRanking, likesRanking, imagesEnabled } = storeToRefs(liveStore);
 const { leaderboard } = storeToRefs(usePointsStore());
+const feedLeaderboard = computed(() => props.providerId ? [] : leaderboard.value);
 const feedEvents = computed(() => props.providerId
-  ? events.value.filter(event => event.platform === `provider:${props.providerId}`)
+  ? events.value.filter(event => event.platform === `provider:${props.providerId}` && (!props.roomId || event.roomId === props.roomId))
   : events.value);
 
 const inspectorOpen = ref(loadViewState().aside?.open !== false);
@@ -36,7 +37,7 @@ const selectedEvent = computed(() => {
   // visible buffer, instead of flashing "ya no está en el búfer".
   return feedEvents.value.find((event) => event.id === selectedEventId.value) ?? selectedEventSnapshot.value;
 });
-const viewer = computed(() => (selectedViewer.value ? enrichViewer(selectedViewer.value, leaderboard.value) : null));
+const viewer = computed(() => (selectedViewer.value ? enrichViewer(selectedViewer.value, feedLeaderboard.value) : null));
 const viewerMessages = computed<DisplayEvent[]>(() => {
   const current = selectedViewer.value;
   if (!current) return [];
@@ -68,7 +69,7 @@ watch(feedEvents, (list) => {
 });
 
 watch(
-  [() => props.providerId, () => props.providerId ? undefined : connection.activeCreator],
+  [() => props.providerId, () => props.roomId, () => props.providerId ? undefined : connection.activeCreator],
   () => {
     selectedEventId.value = null;
     selectedEventSnapshot.value = null;
@@ -154,7 +155,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       :like-leaders="providerId ? [] : likeLeaders"
       :top-ranking="providerId ? null : topRanking"
       :likes-ranking="providerId ? null : likesRanking"
-      :leaderboard="leaderboard"
+      :leaderboard="feedLeaderboard"
       :images="imagesEnabled"
       @close="inspectorOpen = false"
       @open-viewer="openViewer"

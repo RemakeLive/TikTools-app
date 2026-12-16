@@ -43,7 +43,10 @@ export interface E2EHostState {
     platform: string;
     stream: string;
     state: 'connected';
-    channel: { handle: string };
+    channel: {
+      handle: string;
+      roomId?: string;
+    };
   }>;
   platformCatalog?: Array<{
     publisher: string;

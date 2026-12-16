@@ -29,6 +29,7 @@ export const routes: RouteRecordRaw[] = [
         props: ({ query }) => ({
           providerId: typeof query.provider === 'string' ? query.provider : undefined,
           providerName: typeof query.name === 'string' ? query.name : undefined,
+          roomId: typeof query.room === 'string' ? query.room : undefined,
         }),
       },
       { path: 'points', name: 'points', meta: { tab: 'points' }, component: () => import('@/pages/points/ui/PointsPage.vue') },

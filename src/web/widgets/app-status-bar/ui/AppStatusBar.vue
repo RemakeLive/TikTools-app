@@ -50,7 +50,7 @@ const sessions = computed<readonly LiveConnection[]>(() => {
     <span class="app-status-bar__spacer" />
     <slot />
     <ConnectionControls
-      v-if="!hideControls && nativeAvailable && (nativeActive || !providers.some(session => session.status === 'connected' || isConnectionBusy(session.status)))"
+      v-if="!hideControls && (nativeActive || (nativeAvailable && !providers.some(session => session.status === 'connected' || isConnectionBusy(session.status))))"
       :status="status"
       @connect="emit('connect')"
       @disconnect="emit('disconnect')"

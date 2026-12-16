@@ -87,11 +87,13 @@ describe('ProviderManagerPanel', () => {
     vi.stubGlobal('ipc', { postMessage: vi.fn() });
     const { wrapper, calls } = await mountPanel([installed], [session]);
     await flushPromises();
+    await wrapper.get('.provider-manager__connect input').setValue('new-draft');
     expect(wrapper.find('nav input[role="switch"]').exists()).toBe(false);
     await wrapper.get('.connections-platforms__manage').trigger('click');
     await flushPromises();
     await wrapper.get('dialog input[role="switch"]').setValue(false);
     await flushPromises();
+    expect(wrapper.get<HTMLInputElement>('.provider-manager__connect input').element.value).toBe(session.channel.handle);
     expect(calls.find(call => call.method === RPC.providerEnable)?.params).toEqual({ providerId: provider, enabled: false });
     expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
     expect(wrapper.find('dialog input[role="switch"]').exists()).toBe(true);
@@ -182,6 +184,18 @@ describe('ProviderManagerPanel', () => {
     expect(wrapper.text()).toContain(t('providers.requested'));
   });
 
+  it('rejects a duplicate channel even when another channel is active', async () => {
+    const other = { ...session, sessionId: 'another', stream: 'second', channel: { handle: 'another' } };
+    const { wrapper, calls } = await mountPanel([installed], [session, other]);
+    await flushPromises();
+    await wrapper.get('input').setValue(' @DEMO-channel ');
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined();
+    await wrapper.get('form').trigger('submit');
+    expect(calls.some(call => call.method === RPC.liveProviderConnect)).toBe(false);
+    await wrapper.get('input').setValue('third');
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined();
+  });
+
   it('loads an existing session and disconnects the selected stream', async () => {
     const { wrapper, calls } = await mountPanel([installed], [session]);
     await flushPromises();
@@ -219,6 +233,21 @@ describe('ProviderManagerPanel', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('Provider stopped');
     expect(wrapper.findAll('button').some(button => button.text() === t('connection.disconnect'))).toBe(false);
+  });
+
+  it('replaces an old terminal failure with the retry status until the new session arrives', async () => {
+    const ended = { ...session, state: 'error', ended: true, error: { message: 'Provider stopped' } };
+    const { wrapper, emitTopic } = await mountPanel([installed], [ended]);
+    await flushPromises();
+    expect(wrapper.text()).toContain('Provider stopped');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('Provider stopped');
+    expect(wrapper.text()).toContain(t('providers.requested'));
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, sessionId: 'replacement' } });
+    await flushPromises();
+    expect(wrapper.text()).not.toContain(t('providers.requested'));
+    expect(wrapper.text()).toContain(t('providers.chatConnected'));
   });
 
   it('keeps a new session when a stale end races the initial snapshot', async () => {
