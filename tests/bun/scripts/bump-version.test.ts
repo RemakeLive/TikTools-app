@@ -125,6 +125,11 @@ name = "tiktools-core"
 version = "0.2.0"
 `;
 
+  test('keeps the standalone provider SDK pinned when the app version changes', () => {
+    const gitPackage = '[[package]]\nname = "tiktools-live"\nversion = "0.2.0"\nsource = "git+https://example.org/provider"\n';
+    expect(setCargoLockVersions(gitPackage, ['tiktools-live'], '0.2.0', '0.3.1').text).toBe(gitPackage);
+  });
+
   test('bumps only the listed workspace packages', () => {
     const result = setCargoLockVersions(lock, ['tiktools-desktop', 'tiktools-core'], '0.2.0', '0.3.1');
     expect(result.updated).toEqual(['tiktools-desktop', 'tiktools-core']);

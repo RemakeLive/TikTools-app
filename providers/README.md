@@ -1,6 +1,6 @@
 # LIVE providers
 
-The desktop and headless CLI ship with TikTok LIVE by default. Each stream or discovery query runs in its own executable. TikTools can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page lists available providers, their origin and capabilities. The existing TikTok controls continue to use the selected TikTok package.
+The desktop and headless CLI ship with TikTok LIVE by default. Each stream or discovery query runs in its own executable. TikTools can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page switches between installed platforms. Choose **+** to add another platform. The existing TikTok controls continue to use the selected TikTok package.
 
 ## Select a build
 
@@ -14,9 +14,9 @@ The desktop and headless CLI ship with TikTok LIVE by default. Each stream or di
 
 Staging replaces the entire generated `providers` directory in the selected profile. Run it with `--release` for release builds. An explicit `CARGO_BUILD_TARGET` puts the profile directory under the target triple. A provider-free bundle still honors installed and linked packages in the user profile. Set `TIKTOOLS_HOME` to a new temporary directory for an isolated profile.
 
-## Move the TikTok source to a separate repository
+## Export the pinned standalone provider
 
-The host Cargo graph has no signer dependency. [The provider workspace](tiktok/Cargo.toml) pins the signer and has its own lockfile. The source export includes the SDK dependencies it needs to build outside this repository. Start with an empty output directory.
+The [packaging workspace](tiktok/Cargo.toml) pins the [standalone provider](https://github.com/RemakeLive/tiktools-provider-tiktok) by commit. The provider owns its Signer dependencies. The export requires Git and network access. The source export includes the SDK dependencies it needs to build outside this repository. Start with an empty output directory.
 
 ```sh
 bun scripts/export-tiktok-provider.ts ../my-provider
@@ -52,4 +52,14 @@ The TikTok compatibility adapter retains guest and session authentication, disco
 
 Providers are native programs running with the user's OS permissions. Process separation contains crashes but provides no OS sandbox. Only link trusted local builds or install packages from a trusted publisher. The host clears unrelated environment variables and passes the selected session through the request pipe after checking the provider identity, protocol and declared authentication method. Keep credentials out of manifests, logs and command-line arguments.
 
-The registry lives under `$TIKTOOLS_HOME/data/providers` or `$TIKTOOLS_DATA_DIR/providers` when overridden. The host sets `TIKTOOLS_PROVIDER_DATA` to a per-provider runtime directory. For custom TikTok bundles, set `TIKTOOLS_TIKTOK_BUNDLE_SHA256` alongside `TIKTOOLS_TIKTOK_BUNDLE_URL` to verify the expected content. The TikTok provider shares rate-limit deadlines across its processes without saving cookies there.
+The registry lives under `$TIKTOOLS_HOME/data/providers` or `$TIKTOOLS_DATA_DIR/providers` when overridden. The host sets `TIKTOOLS_PROVIDER_DATA` to a per-provider runtime directory. A mirror configured through `TIKTOOLS_TIKTOK_BUNDLE_URL` must serve the exact bundle pinned by the embedded Signer. `TIKTOOLS_TIKTOK_BUNDLE_SHA256` can add a check. Rotation requires a provider rebuild. The TikTok provider shares rate-limit deadlines across its processes without saving cookies there.
+
+## Manage desktop platforms
+
+In **Connections**, select a platform to see its channel controls. Switching platforms leaves current sessions running. Choose **+** to refresh the catalog or add another platform.
+
+The switch in the connection header controls whether a platform accepts new connections. **+** opens the catalog. Choose **Add** to install a verified package or enable an inactive platform. The dialog does not ask for keys, paths or IDs.
+
+### Publish a local catalog entry
+
+Provision the publisher’s 32-byte Ed25519 key separately in `providers/trusted-keys/<publisher>.pub` under the profile data directory. Place the signed package under `providers/catalog/<provider-id>/` with `provider.json`, `provider.sig`, the executable for this platform and a `publisher.txt` containing the publisher name. The desktop validates the manifest against the provisioned key before listing it and checks the selected release and binary digest on installation. The package cannot supply its own trust anchor. Use the CLI for updates, rollback and all installation of IDs reserved by `providers.lock`, including when the local build omits its bundle.

@@ -37,7 +37,7 @@ async function makeRepository(work: string): Promise<string> {
     '[[package]]',
     'name = "ttl-live-proto"',
     'version = "0.4.0"',
-    `source = "git+https://github.com/nglmercer/tiktok-signer?rev=${revision}#${revision}"`,
+    `source = "git+https://github.com/RemakeLive/tiktok-signer?rev=${revision}#${revision}"`,
   ].join('\n'));
   await writeFile(join(directory, 'Cargo.toml'), '[workspace]\n');
   await writeFile(join(directory, 'provider.json'), JSON.stringify({

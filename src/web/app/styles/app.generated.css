@@ -8239,13 +8239,22 @@ button.explore-list__open:focus-visible {
   min-width: 0;
 }
 
-.provider-manager__row + .provider-manager__row {
-  padding-top: var(--space-3);
-  border-top: var(--border-width) solid var(--color-border-subtle);
+.provider-manager__choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--control-height-lg);
+  overflow-wrap: anywhere;
 }
 
-.provider-manager__heading,
-.provider-manager__meta,
+.connections-platforms__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
 .provider-manager__connect,
 .provider-manager__session {
   display: flex;
@@ -8254,9 +8263,7 @@ button.explore-list__open:focus-visible {
   gap: var(--space-2);
 }
 
-.provider-manager__heading h3,
-.provider-manager__hint,
-.provider-manager__capabilities {
+.provider-manager__hint {
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -8272,9 +8279,7 @@ button.explore-list__open:focus-visible {
   align-items: end;
 }
 
-.provider-manager__meta,
-.provider-manager__hint,
-.provider-manager__capabilities {
+.provider-manager__hint {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }

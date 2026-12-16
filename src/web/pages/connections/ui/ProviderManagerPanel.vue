@@ -1,17 +1,43 @@
 <script setup lang="ts">
-import { reactive } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { errorMessage } from '@/shared/api/control-contracts.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
+import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
+import PlatformHeader from './PlatformHeader.vue';
 import BaseStatus from '@/shared/ui/status/BaseStatus.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
-import { TIKTOK_PROVIDER_ID, type ProviderManager } from '../model/provider-manager.ts';
+import { TIKTOK_PROVIDER_ID, type ProviderManager, type CatalogItem } from '../model/provider-manager.ts';
 
-const props = defineProps<{ manager: ProviderManager }>();
+const props = defineProps<{ manager: ProviderManager; keepTiktok?: boolean; hasControls?: boolean; hasExplorer?: boolean }>();
 const { t } = useI18n();
+const catalog = ref<CatalogItem[]>([]);
+const selected = ref('');
+const managing = ref(false);
+const platforms = computed(() => {
+  const ids = props.manager.rows.value.map(row => row.id);
+  if (props.keepTiktok || ids.includes(TIKTOK_PROVIDER_ID)) {
+    return [TIKTOK_PROVIDER_ID, ...ids.filter(id => id !== TIKTOK_PROVIDER_ID)];
+  }
+  return ids;
+});
+watch(platforms, (ids) => {
+  if (!ids.includes(selected.value)) selected.value = ids[0] ?? '';
+}, { immediate: true });
+
+function platformName(id: string): string {
+  if (id === TIKTOK_PROVIDER_ID) return t('connections.live.title');
+  return props.manager.rows.value.find(row => row.id === id)?.entry?.manifest?.name ?? id;
+}
+
+function select(id: string): void {
+  selected.value = id;
+  managing.value = false;
+}
+
 const channels = reactive(new Map<string, string>());
 const pending = reactive(new Set<string>());
 const failures = reactive(new Map<string, string>());
@@ -36,6 +62,54 @@ async function run(id: string, action: () => Promise<void>, connect = false): Pr
   }
 }
 
+const tiktok = computed(() => selected.value === TIKTOK_PROVIDER_ID);
+const current = computed(() => props.manager.rows.value.find(row => row.id === selected.value));
+const inactive = computed(() => props.manager.desktop
+  ? props.manager.rows.value.filter(row => row.entry && !row.entry.enabled && !row.entry.error)
+  : []);
+// A live session can outlast the package that started it.
+const choices = computed(() => {
+  const installed = new Set(props.manager.rows.value.filter(row => row.entry).map(row => row.id));
+  return catalog.value.filter(item => !installed.has(item.id));
+});
+const header = computed(() => ({
+  others: platforms.value
+    .filter(id => id !== selected.value && !inactive.value.some(row => row.id === id && !row.sessions.length))
+    .map(id => ({ id, name: platformName(id) })),
+  enabled: props.manager.desktop ? current.value?.entry?.enabled ?? null : null,
+  pending: pending.has(selected.value),
+  select,
+  open: () => {
+    managing.value = true;
+    refresh();
+  },
+  toggle: (enabled: boolean) => {
+    const id = selected.value;
+    void run(id, () => props.manager.setEnabled(id, enabled));
+  },
+}));
+
+function refresh(): void {
+  void run('', async () => {
+    await props.manager.refresh();
+    catalog.value = props.manager.desktop ? await props.manager.catalog() : [];
+  });
+}
+
+function enable(id: string): void {
+  void run('', async () => {
+    await props.manager.setEnabled(id, true);
+    if (platforms.value.includes(id)) select(id);
+  });
+}
+
+function add(item: CatalogItem): void {
+  void run('', async () => {
+    const id = await props.manager.install(item);
+    if (platforms.value.includes(id)) select(id);
+  });
+}
+
 function connect(id: string): void {
   const channel = channelFor(id);
   if (!channel || !props.manager.canConnect(id)) return;
@@ -44,76 +118,37 @@ function connect(id: string): void {
 </script>
 
 <template>
-  <BasePanel :title="t('providers.title')">
-    <template #actions>
-      <BaseButton
-        size="sm"
-        :disabled="manager.loading.value"
-        @click="manager.refresh()"
-      >
-        {{ t('providers.refresh') }}
-      </BaseButton>
-    </template>
-    <BaseAlert
-      v-if="manager.error.value"
-      :title="t('providers.inventoryError')"
+  <div
+    class="connections-page__top"
+    :class="{ 'connections-page__top--single': !tiktok || !hasExplorer }"
+  >
+    <BasePanel
+      v-if="!tiktok || !hasControls"
+      :title="selected ? platformName(selected) : t('providers.title')"
+      class="connections-page__live"
     >
-      {{ manager.error.value }}
-    </BaseAlert>
-    <BaseAlert
-      v-if="manager.sessionError.value"
-      :title="t('providers.sessionsError')"
-    >
-      {{ manager.sessionError.value }}
-    </BaseAlert>
-    <BaseEmptyState
-      v-if="!manager.rows.value.length && !manager.error.value"
-      :title="manager.loading.value ? t('providers.loading') : t('providers.empty')"
-      :description="manager.loaded.value && !manager.loading.value ? t('providers.installHint') : undefined"
-    />
-    <ul
-      v-if="manager.rows.value.length"
-      class="provider-manager__list"
-    >
-      <li
-        v-for="{ id, entry, sessions } in manager.rows.value"
+      <template #status>
+        <PlatformHeader v-bind="header" />
+      </template>
+      <BaseEmptyState
+        v-if="!selected"
+        :title="manager.loading.value ? t('providers.loading') : t('providers.empty')"
+      />
+      <div
+        v-for="{ id, entry, sessions } in current ? [current] : []"
         :key="id"
         class="provider-manager__row"
       >
-        <div class="provider-manager__heading">
-          <h3>{{ entry?.manifest?.name ?? id }}</h3>
-          <BaseStatus
-            :label="entry?.error || !entry ? t('providers.unavailable') : entry.enabled ? t('providers.ready') : t('providers.disabled')"
-            :tone="entry?.error || !entry ? 'warning' : entry.enabled ? 'success' : 'neutral'"
-          />
-        </div>
-        <div
-          v-if="entry?.manifest"
-          class="provider-manager__meta"
-        >
-          <span v-if="entry.source">{{ t(`providers.source.${entry.source}`) }}</span>
-          <span>{{ t('providers.version', { version: entry.manifest.version }) }}</span>
-          <span>{{ t('providers.protocol', { version: entry.manifest.protocol }) }}</span>
-        </div>
-        <p
-          v-if="entry?.manifest?.capabilities?.length"
-          class="provider-manager__capabilities"
-        >
-          {{ t('providers.capabilities', { capabilities: entry.manifest.capabilities.join(', ') }) }}
-        </p>
         <BaseAlert
           v-if="entry?.error"
           :title="t('providers.packageError')"
-          compact
         >
           {{ entry.error }}
         </BaseAlert>
-        <p
-          v-if="id === TIKTOK_PROVIDER_ID && entry?.enabled && !entry.error"
-          class="provider-manager__hint"
-        >
-          {{ t('providers.tiktokHint') }}
-        </p>
+        <BaseEmptyState
+          v-else-if="!entry?.enabled || tiktok"
+          :title="entry && !entry.enabled ? t('providers.disabled') : t('providers.unavailable')"
+        />
         <form
           v-if="manager.canConnect(id)"
           class="provider-manager__connect"
@@ -172,14 +207,87 @@ function connect(id: string): void {
             </p>
           </li>
         </ul>
-        <BaseAlert
-          v-if="failures.has(id)"
-          :title="t('providers.actionError')"
-          compact
+      </div>
+    </BasePanel>
+    <slot
+      :package-error="current?.entry?.error"
+      v-if="tiktok"
+      :header="header"
+    />
+    <BaseAlert
+      v-if="failures.has(selected) && selected"
+      :title="t('providers.actionError')"
+    >
+      {{ failures.get(selected) }}
+    </BaseAlert>
+    <BaseAlert
+      v-if="manager.error.value || manager.sessionError.value"
+      :title="t('providers.inventoryError')"
+    >
+      {{ manager.error.value || manager.sessionError.value }}
+    </BaseAlert>
+    <BaseDialog
+      v-model:open="managing"
+      :title="t('providers.add')"
+      :width="460"
+    >
+      <template #header-actions>
+        <BaseButton
+          size="sm"
+          :disabled="pending.has('')"
+          @click="refresh"
         >
-          {{ failures.get(id) }}
-        </BaseAlert>
-      </li>
-    </ul>
-  </BasePanel>
+          {{ t('providers.refresh') }}
+        </BaseButton>
+      </template>
+      <BaseAlert
+        v-if="failures.has('') || manager.error.value"
+        :title="t('providers.actionError')"
+      >
+        {{ failures.get('') || manager.error.value }}
+      </BaseAlert>
+      <ul class="provider-manager__list">
+        <li
+          v-for="item in choices"
+          :key="item.id"
+          class="provider-manager__choice"
+        >
+          <div>
+            <strong>{{ item.name }}</strong>
+            <p class="provider-manager__hint">
+              {{ t('providers.compatible', { publisher: item.publisher }) }}
+            </p>
+          </div>
+          <BaseButton
+            variant="primary"
+            size="sm"
+            :disabled="pending.has('')"
+            @click="add(item)"
+          >
+            {{ t('common.add') }}
+          </BaseButton>
+        </li>
+        <li
+          v-for="row in inactive"
+          :key="row.id"
+          class="provider-manager__choice"
+        >
+          <strong>{{ platformName(row.id) }}</strong>
+          <BaseButton
+            size="sm"
+            :disabled="pending.has('')"
+            @click="enable(row.id)"
+          >
+            {{ t('common.add') }}
+          </BaseButton>
+        </li>
+      </ul>
+      <p
+        v-if="!choices.length && !inactive.length && !failures.has('') && !manager.error.value"
+        class="provider-manager__hint"
+      >
+        {{ pending.has('') ? t('providers.loading') : t('providers.noMore') }}
+      </p>
+    </BaseDialog>
+  </div>
 </template>

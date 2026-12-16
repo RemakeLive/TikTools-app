@@ -156,6 +156,18 @@ describe('ConnectionsPage', () => {
     expect(calls.find((call) => call.method === RPC.liveConnect)?.params).toMatchObject({ uniqueId: 'mango' });
   });
 
+  it('keeps package errors visible when TikTok is still connected', async () => {
+    const broken: ProviderEntry = {
+      id: 'org.remakelive.tiktok',
+      enabled: true,
+      rollbackAvailable: false,
+      error: 'Missing package',
+    };
+    const { wrapper } = await mountPage('connected', [RPC.liveProviderList], [broken]);
+    expect(wrapper.get('.connections-page__live').text()).toContain(broken.error);
+    expect(wrapper.find('#live-handle').exists()).toBe(true);
+  });
+
   it('shows bundled TikTok and keeps its existing controls available', async () => {
     const tiktok: ProviderEntry = {
       id: 'org.remakelive.tiktok',
@@ -165,14 +177,21 @@ describe('ConnectionsPage', () => {
       rollbackAvailable: false,
     };
     const { wrapper } = await mountPage('idle', [RPC.liveProviderList], [tiktok]);
-    expect(wrapper.text()).toContain(t('providers.source.bundled'));
+    expect(wrapper.text()).not.toContain(t('providers.source.bundled'));
+    const add = wrapper.get('.connections-page__live .base-panel__header button[aria-haspopup="dialog"]');
+    await add.trigger('click');
+    await flushPromises();
+    expect(wrapper.get('dialog').attributes('open')).toBeDefined();
+    expect(wrapper.get('dialog').find('input').exists()).toBe(false);
+    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(2);
+    expect(wrapper.text().split(t('connections.live.title'))).toHaveLength(2);
     expect(wrapper.find('#live-handle').exists()).toBe(true);
   });
 
-  it('shows the missing TikTok provider when the host registry is empty', async () => {
+  it('shows the empty platform chooser when the host registry is empty', async () => {
     const { wrapper } = await mountPage('idle', [RPC.liveProviderList]);
     expect(wrapper.find('#live-handle').exists()).toBe(false);
-    expect(wrapper.text()).toContain(t('providers.tiktokUnavailable'));
+    expect(wrapper.text()).toContain(t('providers.empty'));
   });
 
   it('points to plugins when no server connection exists', async () => {

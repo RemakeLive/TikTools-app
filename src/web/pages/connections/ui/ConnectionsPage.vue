@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import type { LiveChannel } from '@/types.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useDiscoveryStore } from '@/entities/live-room/model/discovery-store.ts';
@@ -8,12 +7,10 @@ import LiveConnectPanel from '@/features/connect-live/ui/LiveConnectPanel.vue';
 import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPanel.vue';
 import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
 import PluginServersPanel from '@/widgets/plugin-servers/ui/PluginServersPanel.vue';
-import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
-import BasePanel from '@/shared/ui/panel/BasePanel.vue';
+import PlatformHeader from './PlatformHeader.vue';
 import { useProviderManager } from '../model/provider-manager.ts';
 import ProviderManagerPanel from './ProviderManagerPanel.vue';
 
-const { t } = useI18n();
 const connection = useConnectionStore();
 const providers = useProviderManager();
 const tiktokConnectAvailable = computed(() => providers.availableForTikTok('live.connect'));
@@ -96,56 +93,57 @@ usePersistentViewState('connections', () => ({
     class="connections-page"
     data-guide-scope="connections"
   >
-    <div
-      v-if="showTikTok"
-      class="connections-page__top"
-      :class="{ 'connections-page__top--single': !tiktokControlsVisible || !tiktokDiscoveryAvailable }"
-    >
-      <LiveConnectPanel
-        v-if="tiktokControlsVisible"
-        v-model:handle="handle"
-        v-model:cookie="cookie"
-        v-model:use-cookie="useCookie"
-        v-model:auto-connect="autoConnect"
-        v-model:open-feed-after-connect="openFeedAfterConnect"
-        data-guide="connection-form"
-        class="connections-page__live"
-        :status="connection.status"
-        :monitor-enabled="connection.monitorStatus?.enabled"
-        :monitor-phase="connection.monitorStatus?.phase"
-        :monitor-busy="connection.monitorBusy"
-        :monitor-error="connection.monitorError || connection.monitorStatus?.lastError || ''"
-        :creator="connection.activeCreator"
-        :recents="connection.recents"
-        :error="connection.error"
-        :reconnect-attempt="connection.reconnectAttempt"
-        :reconnect-delay-ms="connection.reconnectDelayMs"
-        :max-reconnect-attempts="connection.maxReconnectAttempts"
-        @stop-monitor="autoConnect = false"
-        @connect="connect"
-        @disconnect="connection.handleDisconnect()"
-        @reconnect="connection.handleReconnect()"
-        @pick-random="connection.handlePickLive()"
-        @select-recent="selectRecent"
-      />
-      <LiveExplorerPanel
-        v-if="tiktokDiscoveryAvailable"
-        data-guide="connection-explorer"
-        class="connections-page__explorer"
-        :current-creator="connection.activeCreator"
-        @connect="connectRoom"
-      />
-    </div>
-    <BasePanel
-      v-else
-      :title="t('connections.live.title')"
-    >
-      <BaseEmptyState :title="t('providers.tiktokUnavailable')" />
-    </BasePanel>
     <ProviderManagerPanel
-      v-if="providers.available.value"
       :manager="providers"
-    />
+      :keep-tiktok="showTikTok"
+      :has-controls="tiktokControlsVisible"
+      :has-explorer="tiktokDiscoveryAvailable"
+    >
+      <template #default="{ header, packageError }">
+        <LiveConnectPanel
+          v-if="tiktokControlsVisible"
+          v-model:handle="handle"
+          v-model:cookie="cookie"
+          v-model:use-cookie="useCookie"
+          v-model:auto-connect="autoConnect"
+          v-model:open-feed-after-connect="openFeedAfterConnect"
+          data-guide="connection-form"
+          class="connections-page__live"
+          :package-error="packageError"
+          :status="connection.status"
+          :monitor-enabled="connection.monitorStatus?.enabled"
+          :monitor-phase="connection.monitorStatus?.phase"
+          :monitor-busy="connection.monitorBusy"
+          :monitor-error="connection.monitorError || connection.monitorStatus?.lastError || ''"
+          :creator="connection.activeCreator"
+          :recents="connection.recents"
+          :error="connection.error"
+          :reconnect-attempt="connection.reconnectAttempt"
+          :reconnect-delay-ms="connection.reconnectDelayMs"
+          :max-reconnect-attempts="connection.maxReconnectAttempts"
+          @stop-monitor="autoConnect = false"
+          @connect="connect"
+          @disconnect="connection.handleDisconnect()"
+          @reconnect="connection.handleReconnect()"
+          @pick-random="connection.handlePickLive()"
+          @select-recent="selectRecent"
+        >
+          <template
+            v-if="providers.available.value"
+            #platforms
+          >
+            <PlatformHeader v-bind="header" />
+          </template>
+        </LiveConnectPanel>
+        <LiveExplorerPanel
+          v-if="tiktokDiscoveryAvailable"
+          data-guide="connection-explorer"
+          class="connections-page__explorer"
+          :current-creator="connection.activeCreator"
+          @connect="connectRoom"
+        />
+      </template>
+    </ProviderManagerPanel>
     <PluginServersPanel
       v-model:selected="selectedServer"
       data-guide="connection-plugins"

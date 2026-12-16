@@ -30,6 +30,20 @@ export interface E2EHostState {
   /** Methods announced through `rpc.discover`;
    * none by default, so optional Cloud areas stay hidden. */
   announcedMethods?: string[];
+  livePlatforms?: Array<{
+    id: string;
+    enabled: boolean;
+    manifest: {
+      name: string;
+      capabilities: string[];
+    };
+  }>;
+  platformCatalog?: Array<{
+    publisher: string;
+    id: string;
+    name: string;
+    release: string;
+  }>;
   /** Cloud account and v2 workspace served to the sync panel (`cloud.status`, `sync.status`, `sync.v2.*`). */
   sync?: {
     signedIn: boolean;

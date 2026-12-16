@@ -281,6 +281,21 @@
       state.sync?.resolved.push(String(params.choice));
       return 'resolved';
     },
+    'live.provider.list': () => state.livePlatforms || [],
+    'ui.provider.catalog': () => state.platformCatalog || [],
+    'ui.provider.enable': ({ providerId, enabled }) => {
+      const item = state.livePlatforms.find(platform => platform.id === providerId);
+      item.enabled = enabled;
+      return null;
+    },
+    'ui.provider.install': ({ providerId, release }) => {
+      const item = state.platformCatalog.find(platform => platform.id === providerId && platform.release === release);
+      if (!item) throw new Error('Unknown catalog release');
+      const entry = { id: item.id, enabled: true, manifest: { name: item.name, capabilities: ['live.ingest'] } };
+      state.livePlatforms ??= [];
+      state.livePlatforms.push(entry);
+      return entry;
+    },
     'rpc.discover': () => ({ methods: (state.announcedMethods ?? []).map((name) => ({ name })) }),
     // Owner library is mounted once by the app shell; answer its read calls so
     // unrelated specs do not report unhandled RPCs.

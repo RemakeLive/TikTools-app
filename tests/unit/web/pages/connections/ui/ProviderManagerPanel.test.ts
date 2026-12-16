@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
@@ -22,19 +22,39 @@ const session = {
 };
 
 enableAutoUnmount(afterEach);
+afterEach(() => vi.unstubAllGlobals());
 
-async function mountPanel(entries: ProviderEntry[], initialSessions: unknown = []) {
+async function mountPanel(
+  entries: ProviderEntry[],
+  initialSessions: unknown = [],
+  failure?: 'sync' | 'list',
+  installation?: Promise<ProviderEntry>,
+) {
+  let mutated = false;
   const methods = [RPC.liveProviderList, RPC.liveProviderSessions, RPC.liveProviderConnect, RPC.liveProviderDisconnect];
   let sessions = initialSessions;
   const fake = createFakeControlClient((method) => {
     if (method === RPC.rpcDiscover) return { methods: methods.map((name) => ({ name })) };
-    if (method === RPC.liveProviderList) return entries;
+    if (method === RPC.liveProviderList && mutated && failure === 'list') throw new Error('Inventory unavailable');
+    if (method === RPC.liveProviderList) return [...entries];
+    if (method === RPC.providerEnable && failure) {
+      mutated = true;
+      entries[0] = { ...installed, enabled: false };
+      if (failure === 'sync') throw new Error('Directory sync failed');
+    }
+    if (method === RPC.providerCatalog) return [{ id: 'org.example.new', name: 'New platform', publisher: 'Studio', release: 'abc' }];
+    if (method === RPC.providerInstall) {
+      if (installation) return installation;
+      entries.push({ ...installed, id: 'org.example.new', manifest: { ...manifest, name: 'New platform' } });
+      return entries.at(-1);
+    }
     if (method === RPC.liveProviderSessions) return sessions;
     if (method === RPC.liveProviderDisconnect) sessions = [];
     return {};
   });
   const stores = createStoreHarness(fake.client);
-  await stores.use(() => useCapabilityStore()).refresh(FIXTURE_ID.testHost);
+  const capabilities = stores.use(() => useCapabilityStore());
+  await capabilities.refresh(FIXTURE_ID.testHost);
   const host = defineComponent({
     setup() {
       const manager = useProviderManager();
@@ -42,17 +62,93 @@ async function mountPanel(entries: ProviderEntry[], initialSessions: unknown = [
     },
   });
   const wrapper = mountWithPlugins(host, { global: { plugins: stores.plugins } });
-  return { wrapper, ...fake };
+  return { wrapper, capabilities, ...fake };
 }
 
 describe('ProviderManagerPanel', () => {
-  it('lists installed provider details and connects a typed channel', async () => {
+  it('preserves the channel draft and live session when navigating between platforms', async () => {
+    const other = { ...installed, id: 'org.example.second', manifest: { ...manifest, name: 'Other' } };
+    const { wrapper, calls } = await mountPanel([installed, other], [session]);
+    await flushPromises();
+    await wrapper.get('input').setValue('draft');
+    await wrapper.get('nav button').trigger('click');
+    expect(wrapper.text()).not.toContain(session.channel.handle);
+    await wrapper.get('nav button').trigger('click');
+    expect(wrapper.get<HTMLInputElement>('input').element.value).toBe('draft');
+    expect(wrapper.text()).toContain(session.channel.handle);
+    expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
+  });
+
+  it('uses desktop management commands for trusted installation and availability', async () => {
+    vi.stubGlobal('ipc', { postMessage: vi.fn() });
+    const { wrapper, calls } = await mountPanel([installed], [session]);
+    await flushPromises();
+    await wrapper.get('input[role="switch"]').setValue(false);
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.providerEnable)?.params).toEqual({ providerId: provider, enabled: false });
+    expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
+    await wrapper.get('.base-panel__header button[aria-haspopup="dialog"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('dialog input').exists()).toBe(false);
+    expect(wrapper.get('dialog').text()).toContain('New platform');
+    expect(wrapper.get('dialog').text()).toContain(t('providers.compatible', { publisher: 'Studio' }));
+    await wrapper.get('dialog .provider-manager__choice button').trigger('click');
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.providerInstall)?.params).toEqual({ providerId: 'org.example.new', release: 'abc' });
+    expect(wrapper.get('.base-panel__title').text()).toBe('New platform');
+    expect(wrapper.get('dialog').attributes('open')).toBeUndefined();
+  });
+
+  for (const failure of ['sync', 'list'] as const) {
+    it(`keeps the disabled state after a committed switch with a ${failure} failure`, async () => {
+      vi.stubGlobal('ipc', { postMessage: vi.fn() });
+      const { wrapper } = await mountPanel([installed], [], failure);
+      await flushPromises();
+      await wrapper.get('input[role="switch"]').setValue(false);
+      await flushPromises();
+      expect(wrapper.get<HTMLInputElement>('input[role="switch"]').element.checked).toBe(false);
+      expect(wrapper.find('form').exists()).toBe(false);
+      expect(wrapper.text()).toContain(failure === 'sync' ? 'Directory sync failed' : 'Inventory unavailable');
+    });
+  }
+
+  it('ignores a late install result after the host loses provider support', async () => {
+    vi.stubGlobal('ipc', { postMessage: vi.fn() });
+    const installation = Promise.withResolvers<ProviderEntry>();
+    const { wrapper, capabilities } = await mountPanel([], [], undefined, installation.promise);
+    await flushPromises();
+    await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
+    await flushPromises();
+    await wrapper.get('dialog .provider-manager__choice button').trigger('click');
+    capabilities.invalidate();
+    await flushPromises();
+    installation.resolve({ ...installed, id: 'org.example.new' });
+    await flushPromises();
+    expect(wrapper.find('form').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain(manifest.name);
+  });
+
+  it('offers a missing package again while its existing session continues', async () => {
+    vi.stubGlobal('ipc', { postMessage: vi.fn() });
+    const { wrapper, calls } = await mountPanel([], [{ ...session, platform: 'provider:org.example.new' }]);
+    await flushPromises();
+    await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
+    await flushPromises();
+    await wrapper.get('dialog .provider-manager__choice button').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain(session.channel.handle);
+    expect(wrapper.get('.base-panel__title').text()).toBe('New platform');
+    expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
+    await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('dialog .provider-manager__choice').exists()).toBe(false);
+  });
+
+  it('keeps package metadata out of the channel form', async () => {
     const { wrapper, calls } = await mountPanel([installed]);
     await flushPromises();
     expect(wrapper.text()).toContain(manifest.name);
-    expect(wrapper.text()).toContain(t('providers.source.installed'));
-    expect(wrapper.text()).toContain(manifest.version);
-    expect(wrapper.text()).toContain(t('providers.protocol', { version: manifest.protocol }));
+    expect(wrapper.text()).not.toContain(t('providers.source.installed'));
     await wrapper.get('input').setValue(' demo-channel ');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
@@ -147,6 +243,6 @@ describe('ProviderManagerPanel', () => {
     const { wrapper } = await mountPanel([]);
     await flushPromises();
     expect(wrapper.text()).toContain(t('providers.empty'));
-    expect(wrapper.text()).toContain(t('providers.installHint'));
+    expect(wrapper.find('button[aria-haspopup="dialog"]').exists()).toBe(true);
   });
 });
