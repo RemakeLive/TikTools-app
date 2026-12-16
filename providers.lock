@@ -3,10 +3,10 @@
   "providers": [
     {
       "id": "org.remakelive.tiktok",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "protocol": 1,
       "source": "providers/tiktok",
-      "signerRevision": "fb16fee9840b218d72609cf7563548fbdbb01c2c"
+      "signerRevision": "e8e8d9dd4643a09b3b8760d63954f4a85c13105d"
     }
   ]
 }

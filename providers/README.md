@@ -1,6 +1,6 @@
 # LIVE providers
 
-The desktop and headless CLI ship with TikTok LIVE by default. Each stream or discovery query runs in its own executable. TikTools can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page lists available providers, their origin and capabilities. The existing TikTok controls continue to use the selected TikTok package.
+The desktop and headless CLI ship with TikTok LIVE by default. Each stream or discovery query runs in its own executable. TikTools can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page switches between installed platforms. Choose **+** to manage them and view package details. The existing TikTok controls continue to use the selected TikTok package.
 
 ## Select a build
 
@@ -14,9 +14,9 @@ The desktop and headless CLI ship with TikTok LIVE by default. Each stream or di
 
 Staging replaces the entire generated `providers` directory in the selected profile. Run it with `--release` for release builds. An explicit `CARGO_BUILD_TARGET` puts the profile directory under the target triple. A provider-free bundle still honors installed and linked packages in the user profile. Set `TIKTOOLS_HOME` to a new temporary directory for an isolated profile.
 
-## Move the TikTok source to a separate repository
+## Export the pinned standalone provider
 
-The host Cargo graph has no signer dependency. [The provider workspace](tiktok/Cargo.toml) pins the signer and has its own lockfile. The source export includes the SDK dependencies it needs to build outside this repository. Start with an empty output directory.
+The [packaging workspace](tiktok/Cargo.toml) pins the [standalone provider](https://github.com/RemakeLive/tiktools-provider-tiktok) by commit. The provider owns its Signer dependencies. The export requires Git and network access. The source export includes the SDK dependencies it needs to build outside this repository. Start with an empty output directory.
 
 ```sh
 bun scripts/export-tiktok-provider.ts ../my-provider

@@ -13,7 +13,8 @@ test('exports a provider workspace that resolves independently with its original
     await mkdir(checkout);
     await exportTikTokProvider(checkout);
     const lock = await readFile(join(checkout, 'Cargo.lock'), 'utf8');
-    expect(lock).toBe(await readFile(join(app, 'providers/tiktok/Cargo.lock'), 'utf8'));
+    const pins = await Bun.file(join(app, 'providers.lock')).json();
+    expect(lock).toContain(`tiktok-signer?rev=${pins.providers[0].signerRevision}#${pins.providers[0].signerRevision}`);
     const metadata = Bun.spawnSync(
       ['cargo', 'metadata', '--format-version', '1', '--offline', '--locked', '--no-deps'],
       { cwd: checkout },

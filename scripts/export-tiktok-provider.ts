@@ -1,10 +1,8 @@
-import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises';
+import { lstat, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 const app = resolve(import.meta.dir, '..');
 const providerDirectory = join(app, 'providers/tiktok');
-const pathCrates = ['tiktools-live', 'tiktools-provider-api', 'tiktools-provider-sdk', 'tiktools-tls'];
-const dependencyTables = ['dependencies', 'dev-dependencies', 'build-dependencies'];
 const signerUrl = 'https://github.com/RemakeLive/tiktok-signer';
 
 function table(value: unknown): Record<string, unknown> {
@@ -16,76 +14,6 @@ function table(value: unknown): Record<string, unknown> {
 
 async function manifest(path: string): Promise<Record<string, unknown>> {
   return table(Bun.TOML.parse(await readFile(path, 'utf8')));
-}
-
-function materializeDependencies(
-  sections: Record<string, unknown>,
-  inherited: Record<string, unknown>,
-): void {
-  for (const key of dependencyTables) {
-    if (sections[key] === undefined) continue;
-    const dependencies = table(sections[key]);
-    for (const [name, value] of Object.entries(dependencies)) {
-      if (typeof value === 'string') continue;
-      const entry = table(value);
-      if (entry.workspace !== true) continue;
-      const base = inherited[name];
-      if (base === undefined) throw new Error(`missing inherited Cargo dependency ${name}`);
-      const definition = typeof base === 'string' ? { version: base } : table(base);
-      delete entry.workspace;
-      if (Array.isArray(definition.features) && Array.isArray(entry.features)) {
-        entry.features = [...new Set([...definition.features, ...entry.features])];
-      }
-      dependencies[name] = { ...definition, ...entry };
-    }
-    sections[key] = dependencies;
-  }
-}
-
-function independentManifest(
-  original: Record<string, unknown>,
-  defaults: Record<string, unknown>,
-  inherited: Record<string, unknown>,
-): Record<string, unknown> {
-  const pkg = table(original.package);
-  for (const [field, value] of Object.entries(pkg)) {
-    if (typeof value === 'object' && value !== null && table(value).workspace === true) {
-      if (!(field in defaults)) throw new Error(`missing inherited Cargo package field ${field}`);
-      pkg[field] = defaults[field];
-    }
-  }
-  original.package = pkg;
-  materializeDependencies(original, inherited);
-  if (original.target !== undefined) {
-    const targets = table(original.target);
-    for (const [target, sections] of Object.entries(targets)) {
-      const scope = table(sections);
-      materializeDependencies(scope, inherited);
-      targets[target] = scope;
-    }
-    original.target = targets;
-  }
-  return original;
-}
-
-async function writeManifest(path: string, value: Record<string, unknown>): Promise<void> {
-  await writeFile(path, Bun.TOML.stringify(value));
-}
-
-async function vendorPathCrates(out: string): Promise<void> {
-  const defaults = table((await manifest(join(app, 'Cargo.toml'))).workspace);
-  const pkg = table(defaults.package);
-  const dependencies = table(defaults.dependencies);
-  for (const crate of pathCrates) {
-    const source = join(app, 'crates', crate);
-    const vendor = join(out, 'vendor', crate);
-    await mkdir(vendor, { recursive: true });
-    await cp(join(source, 'src'), join(vendor, 'src'), { recursive: true });
-    const concrete = independentManifest(await manifest(join(source, 'Cargo.toml')), pkg, dependencies);
-    await writeManifest(join(vendor, 'Cargo.toml'), concrete);
-  }
-  const tlsTests = 'tests/rust/tiktools-tls';
-  await cp(join(app, tlsTests), join(out, tlsTests), { recursive: true });
 }
 
 async function patchLocalSigner(
@@ -132,43 +60,29 @@ export async function exportTikTokProvider(destination: string, signer?: string)
   await verifyDestination(path);
   const temporary = await mkdtemp(join(dirname(path), '.tiktools-provider-export-'));
   try {
-    for (const file of ['Cargo.lock', 'provider.json']) {
-      await cp(join(providerDirectory, file), join(temporary, file));
+    const wrapper = await manifest(join(providerDirectory, 'Cargo.toml'));
+    const pin = table(table(wrapper.dependencies)['tiktools-tiktok']);
+    const url = 'https://github.com/RemakeLive/tiktools-provider-tiktok';
+    if (pin.git !== url || typeof pin.rev !== 'string' || !/^[a-f0-9]{40}$/.test(pin.rev)) {
+      throw new Error('expected a pinned TikTok provider commit');
     }
-    for (const directory of ['examples', 'src', 'tests']) {
-      await cp(join(providerDirectory, directory), join(temporary, directory), { recursive: true });
+    for (const args of [['init', '-q'], ['fetch', '--depth=1', url, pin.rev], ['checkout', '-q', '--detach', pin.rev]]) {
+      const child = Bun.spawn(['git', ...args], { cwd: temporary, stdin: 'ignore', stderr: 'inherit' });
+      if (await child.exited !== 0) throw new Error('could not export pinned TikTok provider');
     }
-    await cp(join(app, 'LICENSE'), join(temporary, 'LICENSE'));
-    await vendorPathCrates(temporary);
-
-    const exported = await manifest(join(providerDirectory, 'Cargo.toml'));
-    const dependencies = table(exported.dependencies);
-    for (const crate of pathCrates) {
-      if (dependencies[crate] !== undefined) {
-        dependencies[crate] = { ...table(dependencies[crate]), path: `vendor/${crate}` };
-      }
+    await rm(join(temporary, '.git'), { recursive: true });
+    for (const fixture of ['gift', 'chat-inline-emote', 'emote-chat', 'deep-gift']) {
+      const host = await readFile(join(app, 'crates/tiktools-core/tests/fixtures/live', fixture + '.json'));
+      const provider = await readFile(join(temporary, 'tests/fixtures/live', fixture + '.json'));
+      if (!host.equals(provider)) throw new Error('Host fixture differs from provider projection: ' + fixture);
     }
-    exported.dependencies = dependencies;
-    const workspace = table(exported.workspace);
-    exported.workspace = { ...workspace, exclude: pathCrates.map((crate) => `vendor/${crate}`) };
+    const bundled = await Bun.file(join(providerDirectory, 'provider.json')).json();
+    const upstream = await Bun.file(join(temporary, 'provider.json')).json();
+    if (JSON.stringify(bundled) !== JSON.stringify(upstream)) throw new Error('Bundled provider manifest differs from upstream');
+    const exported = await manifest(join(temporary, 'Cargo.toml'));
     const localSigner = signer ? await patchLocalSigner(signer, temporary, exported) : [];
-    await writeManifest(join(temporary, 'Cargo.toml'), exported);
-    await writeFile(join(temporary, '.gitignore'), '/target/\n');
-    await writeFile(join(temporary, 'README.md'), [
-      '# TikTok LIVE provider',
-      '',
-      'Build the executable from this source checkout.',
-      '',
-      '```sh',
-      'cargo build --release --locked --bin tiktools-provider-tiktok',
-      '```',
-      '',
-      'The generated executable and the provider manifest form a TikTools LIVE provider package.',
-      'This source export carries the provider SDK and TLS helper as local Cargo dependencies.',
-      '',
-    ].join('\n'));
-
     if (localSigner.length > 0) {
+      await writeFile(join(temporary, 'Cargo.toml'), Bun.TOML.stringify(exported));
       const child = Bun.spawn(['cargo', 'update', '--workspace'], {
         cwd: temporary, stdin: 'ignore', stdout: 'inherit', stderr: 'inherit',
       });
