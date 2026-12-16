@@ -28,8 +28,9 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.match(lint, /--forge clippy --workspace --all-targets --all-features/u);
   assert.doesNotMatch(rust, /clippy|--exclude/u);
   assert.match(rust, /--forge nextest run --workspace --locked --no-tests fail/u);
-  assert.match(variants, /--forge test --workspace --locked --doc/u);
-  assert.match(variants, /--forge test -p tiktools-core .*--features provider-runtime/u);
+  assert.match(rust, /--forge test --workspace --locked --doc/u);
+  assert.match(rust, /PASS .*tiktools-core .*::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
+  assert.doesNotMatch(variants, /--doc|--forge test -p tiktools-core/u);
   assert.match(variants, /--forge test -p tiktools-cli --features local-web --locked/u);
   assert.match(variants, /--forge run .*--bin tiktools -- api verify --sandbox/u);
   assert.doesNotMatch(rust, /continue-on-error|rust-test-sharded|\.\/target\/debug\/tiktools/u);

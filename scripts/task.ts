@@ -2,16 +2,13 @@ import { cp, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { assertWidgetBundle, GATEWAY_WIDGET_KINDS } from './lib/gateway-widgets.ts';
 import { ProcessCancelled, createProcessRunner, exitCodeForSignal, forwardTerminationSignals } from './lib/process-runner.ts';
-import { fastSuiteCommands, runTargetedTests, verifyRustFilter } from './lib/test-runner.ts';
+import { fastSuiteCommands, runTargetedTests } from './lib/test-runner.ts';
 import { runSiteTask } from './lib/site-tasks.ts';
 import { getTask, listTasks, registerPluginTasks } from './lib/task-registry.ts';
 
 const root = join(import.meta.dir, '..');
 const bun = process.execPath;
 const isWindows = process.platform === 'win32';
-
-const NAMED_BATCHED_TEST =
-  'e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates';
 
 const USAGE =
   'Usage: bun scripts/task.ts <start|dev|build|lint|ci|test> [options]\n' +
@@ -140,14 +137,6 @@ async function tests(): Promise<void> {
   for (const cmd of fastSuiteCommands({ bun })) await run(...cmd);
 }
 
-/** Fail when a required Rust regression test no longer exists: a bare
- * filtered `cargo test <name>` would otherwise pass with 0 tests run. */
-async function verifyRustTestExists(pkg: string, features: string, name: string): Promise<void> {
-  console.log(`\n> cargo test -p ${pkg} --features ${features} -- --list (verifying ${name})`);
-  await verifyRustFilter(runner, { crate: pkg, features, filter: name, lib: true });
-  console.log(`Found required Rust test: ${name}`);
-}
-
 /** Sandbox control API verification (mirrors the CI rust job): builds the
  * CLI and runs `api verify --sandbox` against an isolated runtime. */
 async function controlApiVerify(): Promise<void> {
@@ -199,8 +188,6 @@ async function ci(): Promise<void> {
   await rustLint();
   await tests();
   await cargo('test', '--workspace', '--locked', '--', '--test-threads=1');
-  await verifyRustTestExists('tiktools-core', 'provider-runtime', NAMED_BATCHED_TEST);
-  await cargo('test', '-p', 'tiktools-core', '--locked', '--features', 'provider-runtime', '--lib', NAMED_BATCHED_TEST);
   await cargo('test', '-p', 'tiktools-cli', '--features', 'local-web', '--locked');
   await controlApiVerify();
   // MSRV and the Windows GUI-subsystem checks stay platform/toolchain
