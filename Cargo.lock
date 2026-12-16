@@ -4509,7 +4509,7 @@ dependencies = [
 [[package]]
 name = "tiktools-js-abi"
 version = "0.1.0"
-source = "git+https://github.com/RemakeLive/tiktools-js-runtime?rev=b67ef541568e0104ddf1f74f51f658c9e6cef793#b67ef541568e0104ddf1f74f51f658c9e6cef793"
+source = "git+https://github.com/RemakeLive/tiktools-js-runtime?rev=349e9f502a7db21ff9599fc901987d168ad846f2#349e9f502a7db21ff9599fc901987d168ad846f2"
 dependencies = [
  "serde",
  "serde_json",
@@ -4519,7 +4519,7 @@ dependencies = [
 [[package]]
 name = "tiktools-js-client"
 version = "0.1.0"
-source = "git+https://github.com/RemakeLive/tiktools-js-runtime?rev=b67ef541568e0104ddf1f74f51f658c9e6cef793#b67ef541568e0104ddf1f74f51f658c9e6cef793"
+source = "git+https://github.com/RemakeLive/tiktools-js-runtime?rev=349e9f502a7db21ff9599fc901987d168ad846f2#349e9f502a7db21ff9599fc901987d168ad846f2"
 dependencies = [
  "libloading 0.9.1",
  "minisign-verify",
@@ -4533,7 +4533,7 @@ dependencies = [
 [[package]]
 name = "tiktools-js-protocol"
 version = "0.1.0"
-source = "git+https://github.com/RemakeLive/tiktools-js-runtime?rev=b67ef541568e0104ddf1f74f51f658c9e6cef793#b67ef541568e0104ddf1f74f51f658c9e6cef793"
+source = "git+https://github.com/RemakeLive/tiktools-js-runtime?rev=349e9f502a7db21ff9599fc901987d168ad846f2#349e9f502a7db21ff9599fc901987d168ad846f2"
 dependencies = [
  "serde",
  "serde_json",
@@ -4594,7 +4594,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-loader"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=da5b8d404b88a7f1f4d807db97e929756d02a556#da5b8d404b88a7f1f4d807db97e929756d02a556"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=5bd7a363a254fb4a116afd91e5cd7c1c666ccc40#5bd7a363a254fb4a116afd91e5cd7c1c666ccc40"
 dependencies = [
  "getrandom 0.4.4",
  "libloading 0.9.1",
@@ -4617,7 +4617,7 @@ source = "git+https://github.com/RemakeLive/tiktools-plugin-sdk.git?rev=88363b3e
 [[package]]
 name = "tiktools-plugin-package"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=da5b8d404b88a7f1f4d807db97e929756d02a556#da5b8d404b88a7f1f4d807db97e929756d02a556"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=5bd7a363a254fb4a116afd91e5cd7c1c666ccc40#5bd7a363a254fb4a116afd91e5cd7c1c666ccc40"
 dependencies = [
  "base64",
  "ring",
@@ -4632,7 +4632,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-registry"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=da5b8d404b88a7f1f4d807db97e929756d02a556#da5b8d404b88a7f1f4d807db97e929756d02a556"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=5bd7a363a254fb4a116afd91e5cd7c1c666ccc40#5bd7a363a254fb4a116afd91e5cd7c1c666ccc40"
 dependencies = [
  "reqwest",
  "schemars",
