@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "552cf195c0339b2fa694f3d40cf2525d11e4401f5a4812b21761393c62544239"
-translationRevision: "552cf195c0339b2fa694f3d40cf2525d11e4401f5a4812b21761393c62544239"
+sourceRevision: "0311ce93124f5d71a5da67da3b24a8a75806df855f03df19ded0787888544f90"
+translationRevision: "0311ce93124f5d71a5da67da3b24a8a75806df855f03df19ded0787888544f90"
 order: 240
 ---
 
@@ -42,7 +42,7 @@ These are focused host/SDK checks, not validation of an arbitrary external packa
 
 ## Expected result and status {#expected-result-and-status}
 
-Native, process, declarative and QuickJS-backed `napi-vm` paths are implemented. WASM is an optional runtime slot without an active general-purpose engine in normal builds. Example integrations live in the separate [plugins-example-tiktools repository](https://github.com/nglmercer/plugins-example-tiktools); source names in old documents do not make them bundled product features.
+Native, process, declarative and QuickJS-backed `napi-vm` paths are implemented. WASM is an optional runtime slot without an active general-purpose engine in normal builds. Example integrations live in the separate [plugins-example-tiktools repository](https://github.com/RemakeLive/plugins-example-tiktools); source names in old documents do not make them bundled product features.
 
 ## Recovery {#recovery}
 

@@ -52,7 +52,6 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 | `record-intro.ts` | Bun | Records the demo showcase into the intro video, animation and poster |
 | `build-plugin.ts` | Bun | Builds and packs a plugin for a target (`.plugin` archive) |
 | `dev-plugins.ts` | Bun | Stages development plugins into `.dev-plugins` |
-| `sync-plugin-fixtures.ts` | Bun | Syncs `tests/fixtures/plugins` from the external plugins checkout |
 | `collaboration-lab.ts` | Bun | Prepares an isolated host for manual two-PC HTTPS/WSS acceptance |
 | `profile-live-memory.ts` | Bun | Opt-in process-tree RSS sampler for LIVE memory profiling |
 | `run-live-webview-benchmark.ts` | Bun | Runs one isolated Wry/Vue synthetic case and records memory |

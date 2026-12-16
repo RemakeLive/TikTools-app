@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "b47875b5fe9ded4e0c68cd081363c3e5ac3c50bff1d18260f3ab9a59a9baa247"
+sourceRevision: "02af04820128309942f9b074d162f4ddd402ad04d97e2968700109446f9e9af6"
+translationRevision: "c8c7282523bfdbb2812f85201cf06d8d69df0dc49a0034c318311a781c4f2315"
 order: 10
 ---
 
@@ -50,7 +50,7 @@ bun scripts/task.ts serve     # sólo Vite; las operaciones nativas necesitan ho
 bun scripts/task.ts packaged  # frontend empaquetado, sin URL de desarrollo
 ```
 
-`start` inicia Vite, espera su URL asignada y ejecuta el escritorio con `TIKTOOLS_DEV_URL`. Puede preparar plugins desde el checkout externo `plugins-example-tiktools`, encontrado mediante `TIKTOOLS_PLUGINS_REPO` o un directorio hermano. No compila implementaciones de plugins incluidas en este repositorio. Usa `TIKTOOLS_SKIP_DEV_PLUGINS=1` para omitir esa preparación. Un host existente no se sustituye: el arranque informa de un propietario abierto.
+`start` inicia Vite, espera su URL asignada y ejecuta el escritorio con `TIKTOOLS_DEV_URL`. Puede preparar plugins desde el checkout externo `plugins-example-tiktools`, encontrado mediante `TIKTOOLS_PLUGINS_REPO`. No compila implementaciones de plugins incluidas en este repositorio. Usa `TIKTOOLS_SKIP_DEV_PLUGINS=1` para omitir esa preparación. Un host existente no se sustituye: el arranque informa de un propietario abierto.
 
 Instala las dependencias del checkout externo antes de iniciar. Desde el checkout de TikTools, los comandos siguientes instalan su toolchain bloqueado, preparan paquetes sin abrir un host y crean archivos distribuibles en `dist/plugins/`. La preparación recompila las interfaces desde sus fuentes y reemplaza el contenido generado de `.dev-plugins`. `TIKTOOLS_PLUGINS_REPO=off` vacía ese directorio y no carga paquetes externos de desarrollo; los plugins instalados del usuario se gestionan por separado.
 

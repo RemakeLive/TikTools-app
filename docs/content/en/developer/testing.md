@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f6d953575e833a38f8ceee6a21c7c5f654d2a2ddff093a51a6defd71e1e484e8"
-translationRevision: "f6d953575e833a38f8ceee6a21c7c5f654d2a2ddff093a51a6defd71e1e484e8"
+sourceRevision: "d0fa60859ae1aae65667f1303f7dc4ad70bd2fe07fa8fd2eed16d4bad8a326b7"
+translationRevision: "d0fa60859ae1aae65667f1303f7dc4ad70bd2fe07fa8fd2eed16d4bad8a326b7"
 order: 210
 ---
 
@@ -57,7 +57,7 @@ If a filter matches nothing, fix the filter instead of reporting success. If a f
 
 ## Operational details {#operational-details}
 
-A fresh Bun install does not install Playwright browsers. Use the locked local Playwright command below; Linux `--with-deps` also installs system packages and needs the corresponding OS privileges. Main `playwright.config.ts` owns a Vite dev server and fake-host SPA tests, not Wry; real compiled plugin-UI cases additionally need the optional plugin checkout’s UI build. Widget browser suites need built widgets and their own configuration. Site tests use `playwright.site.config.ts` and an assembled docs/demo site; build it before the official `docs test`, which runs docs-script tests, demo/help tests, a production frontend build and Chromium. Never report a skipped fixture as acceptance.
+A fresh Bun install does not install Playwright browsers. Use the locked local Playwright command below; Linux `--with-deps` also installs system packages and needs the corresponding OS privileges. Main `playwright.config.ts` owns a Vite dev server and fake-host SPA tests, not Wry. Run the real plugin UI manually with `bun scripts/test-plugin-frame.ts` from the app checkout with the optional catalog available. Widget browser suites need built widgets and their own configuration. Site tests use `playwright.site.config.ts` and an assembled docs/demo site; build it before the official `docs test`, which runs docs-script tests, demo/help tests, a production frontend build and Chromium. Never report a skipped fixture as acceptance.
 
 `bun run ci` and the workflow both serialize workspace Rust tests using `-- --test-threads=1`. Local CI still omits separate MSRV/OS matrix evidence. PR CI selects frontend/native/desktop/MSRV/plugin-runtime jobs by changed paths; CodeQL is tag/manual only and no dependency-review workflow is versioned here. External branch-policy checks may differ. Docs/site checks must be run locally because ordinary docs-only paths do not launch the manual site workflow. Use stable Bun 1.4.4 for the official gate; the VitePress parser unit fixture is bounded while `docs check` validates the entire corpus.
 

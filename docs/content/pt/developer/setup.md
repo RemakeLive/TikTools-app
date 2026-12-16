@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "48eae354bdafe3a0b3e4eecd43bf814dea3282f8fc4e311f12f9661d9af70d05"
-translationRevision: "c0a7717aec3a3a3038b1d75a9f08bf0c49442746193ccb2052384f0bd8d77104"
+sourceRevision: "02af04820128309942f9b074d162f4ddd402ad04d97e2968700109446f9e9af6"
+translationRevision: "ea34ffbc06189454349635d3c9689d35fe220633a0b5519b8925461fff96a6bc"
 order: 10
 ---
 
@@ -50,7 +50,7 @@ bun scripts/task.ts serve     # apenas Vite; exige host/adaptador real para oper
 bun scripts/task.ts packaged  # caminho do frontend empacotado, em vez de uma URL de desenvolvimento
 ```
 
-`start` inicia o Vite, aguarda sua URL alocada e executa o desktop com `TIKTOOLS_DEV_URL`. Ele pode preparar plugins do checkout separado `plugins-example-tiktools`, encontrado por `TIKTOOLS_PLUGINS_REPO` ou pelo diretório irmão. Ele não compila implementações de plugins versionadas neste repositório. Use `TIKTOOLS_SKIP_DEV_PLUGINS=1` para omitir essa preparação. Nenhum host é substituído automaticamente; um proprietário de desktop existente causa erro de inicialização.
+`start` inicia o Vite, aguarda sua URL alocada e executa o desktop com `TIKTOOLS_DEV_URL`. Ele pode preparar plugins do checkout separado `plugins-example-tiktools`, encontrado por `TIKTOOLS_PLUGINS_REPO`. Ele não compila implementações de plugins versionadas neste repositório. Use `TIKTOOLS_SKIP_DEV_PLUGINS=1` para omitir essa preparação. Nenhum host é substituído automaticamente; um proprietário de desktop existente causa erro de inicialização.
 
 Instale as dependências do checkout externo antes de iniciar. No checkout do TikTools, os comandos abaixo instalam as ferramentas com versões bloqueadas, preparam pacotes sem iniciar um host e criam arquivos distribuíveis em `dist/plugins/`. A preparação recompila as interfaces a partir do código-fonte e substitui o conteúdo gerado de `.dev-plugins`. `TIKTOOLS_PLUGINS_REPO=off` esvazia esse diretório e não carrega pacotes externos de desenvolvimento; os plugins instalados pelo usuário são gerenciados separadamente.
 

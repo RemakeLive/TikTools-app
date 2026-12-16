@@ -8,10 +8,6 @@
  * `PluginFrame` + the real `PluginWebviewHost` + the real control client
  * — is production code throughout.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import type { Page, Route } from '@playwright/test';
 
 export const PLUGIN_FIXTURE_BASE = '/__plugin-fixture/';
@@ -183,81 +179,6 @@ export async function routeExternalAssetFixture(
         return;
       }
       await route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' });
-    },
-  );
-}
-
-// The SonicBoom UI lives in the external plugins-example-tiktools checkout
-// (TIKTOOLS_PLUGINS_REPO, or a sibling clone). The fixture staged by scripts/test-plugin-frame.ts is
-// served as-is; without a checkout the dependent tests are skipped.
-const PLUGINS_REPOSITORY = process.env.TIKTOOLS_PLUGINS_REPO
-  ? resolve(process.env.TIKTOOLS_PLUGINS_REPO)
-  : resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'plugins-example-tiktools');
-const COMPILED_UI_DIST = join(PLUGINS_REPOSITORY, 'plugins', 'sonicboom', 'ui', 'dist');
-
-/** True when the compiled SonicBoom UI is available to serve. */
-export const compiledPluginUiAvailable = existsSync(join(COMPILED_UI_DIST, 'index.html'));
-
-const COMPILED_UI_MIME: Record<string, string> = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-};
-
-/**
- * Serves the REAL compiled SonicBoom bundle (`plugins/sonicboom/ui/dist/`,
- * `bun scripts/test-plugin-frame.ts` first) at the `__TIKTOOLS_PLUGIN_UI_BASE__`
- * override, so the inline tab renders production assets end to end. Every
- * response carries `Access-Control-Allow-Origin: *`, as the production
- * asset server must (pinned by the Rust header tests). The production CSP
- * header is deliberately NOT reproduced here: its `tiktools-plugin:`
- * sources can never match this suite's `http://127.0.0.1` origin, so
- * sending it would block loads that production allows.
- */
-export async function routeCompiledPluginUi(
-  page: Page,
-  pluginId = 'sonicboom.server',
-): Promise<void> {
-  const index = join(COMPILED_UI_DIST, 'index.html');
-  if (!existsSync(index)) {
-    throw new Error(
-      `Compiled plugin UI missing at ${COMPILED_UI_DIST} — clone plugins-example-tiktools beside TikTools ` +
-      `(or set TIKTOOLS_PLUGINS_REPO) and run \`bun scripts/test-plugin-frame.ts\` from TikTools.`,
-    );
-  }
-  const prefix = `${PLUGIN_FIXTURE_BASE}${pluginId}/`;
-  await page.route(
-    (url) => url.pathname.startsWith(prefix),
-    async (route: Route) => {
-      const pathname = new URL(route.request().url()).pathname;
-      const relative = decodeURIComponent(pathname.slice(prefix.length));
-      const file = resolve(COMPILED_UI_DIST, ...relative.split('/'));
-      if (!file.startsWith(COMPILED_UI_DIST + sep) || !existsSync(file)) {
-        await route.fulfill({
-          status: 404,
-          contentType: 'text/plain',
-          headers: { 'access-control-allow-origin': '*' },
-          body: 'compiled plugin asset not found',
-        });
-        return;
-      }
-      const dot = file.lastIndexOf('.');
-      const contentType =
-        dot >= 0
-          ? (COMPILED_UI_MIME[file.slice(dot)] ?? 'application/octet-stream')
-          : 'application/octet-stream';
-      await route.fulfill({
-        status: 200,
-        contentType,
-        headers: { 'access-control-allow-origin': '*' },
-        body: readFileSync(file),
-      });
     },
   );
 }

@@ -645,7 +645,7 @@ fn resolved_timeout_stays_bounded_and_defaults_without_a_table() {
 
 #[cfg(feature = "http")]
 #[tokio::test]
-async fn repo_posts_send_nested_json_and_unique_execution_keys() {
+async fn declarative_posts_send_nested_json_and_unique_execution_keys() {
     let _guard = REPO_EXECUTION_TEST_LOCK.lock().await;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     struct Emitter;
@@ -702,7 +702,7 @@ async fn repo_posts_send_nested_json_and_unique_execution_keys() {
     });
     let core = Arc::new(crate::AppCore::new(Arc::new(Emitter)));
     let mut document: Value = serde_json::from_str(include_str!(
-        "../../../../../tests/fixtures/plugins/repo-game.plugin.json"
+        "../../../../../tests/fixtures/host/connection.json"
     ))
     .unwrap();
     document["http"]["baseUrl"] = json!(format!("http://{address}"));
@@ -736,11 +736,14 @@ async fn repo_posts_send_nested_json_and_unique_execution_keys() {
 }
 
 #[test]
-fn repo_dynamic_catalogs_use_runtime_ids_and_names() {
+fn declarative_dynamic_catalogs_use_runtime_ids_and_names() {
     let document: Value = serde_json::from_str(include_str!(
-        "../../../../../tests/fixtures/plugins/repo-game.plugin.json"
+        "../../../../../tests/fixtures/host/connection.json"
     ))
     .unwrap();
+    assert!(document["actionTypes"][0]["optionSources"]
+        .as_object()
+        .is_some_and(|sources| !sources.is_empty()));
     for action in document["actionTypes"].as_array().unwrap() {
         if let Some(sources) = action["optionSources"].as_object() {
             for (_, spec) in sources {
@@ -772,7 +775,7 @@ fn repo_dynamic_catalogs_use_runtime_ids_and_names() {
 
 #[cfg(feature = "http")]
 #[tokio::test]
-async fn repo_bursts_reject_excess_work_without_queueing() {
+async fn declarative_bursts_reject_excess_work_without_queueing() {
     let _guard = REPO_EXECUTION_TEST_LOCK.lock().await;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     struct Emitter;
@@ -798,7 +801,7 @@ async fn repo_bursts_reject_excess_work_without_queueing() {
     });
     let core = Arc::new(crate::AppCore::new(Arc::new(Emitter)));
     let mut document: Value = serde_json::from_str(include_str!(
-        "../../../../../tests/fixtures/plugins/repo-game.plugin.json"
+        "../../../../../tests/fixtures/host/connection.json"
     ))
     .unwrap();
     document["http"]["baseUrl"] = json!(format!("http://{address}"));
@@ -852,10 +855,13 @@ async fn health_reports_api_reachability_separately_from_gameplay_readiness() {
         ("/ready".to_owned(),(200,json!({"status":"ready","gameRunning":true,"inLevel":true,"isHost":true,"gameplayReady":true,"apiVersion":"1.0.0"}).to_string())),
     ].into()).await;
     let root = std::env::temp_dir().join(format!("health-readiness-{}", fastrand::u64(..)));
-    for (id, path) in [("repo.not-ready", "/not-ready"), ("repo.ready", "/ready")] {
+    for (id, path) in [
+        ("fixture.not-ready", "/not-ready"),
+        ("fixture.ready", "/ready"),
+    ] {
         std::fs::create_dir_all(root.join(id)).unwrap();
         let mut document: Value = serde_json::from_str(include_str!(
-            "../../../../../tests/fixtures/plugins/repo-game.plugin.json"
+            "../../../../../tests/fixtures/host/connection.json"
         ))
         .unwrap();
         document["id"] = json!(id);
@@ -863,10 +869,6 @@ async fn health_reports_api_reachability_separately_from_gameplay_readiness() {
         document["pages"] = json!([]);
         document["http"]["baseUrl"] = json!(format!("http://{address}"));
         document["http"]["health"]["path"] = json!(path);
-        // The renamed id invalidates the fixture's translation keys and
-        // settings hints, which reference the original action types.
-        document["translations"] = json!({});
-        document["settings"]["uiHints"] = json!({});
         std::fs::write(root.join(id).join("plugin.json"), document.to_string()).unwrap();
     }
     let manager =
@@ -879,13 +881,13 @@ async fn health_reports_api_reachability_separately_from_gameplay_readiness() {
     core.plugins = Arc::new(manager);
     let core = Arc::new(core);
     let unavailable = core
-        .plugin_connection_check("repo.not-ready")
+        .plugin_connection_check("fixture.not-ready")
         .await
         .unwrap();
     assert!(unavailable.reachable, "{unavailable:?}");
     assert!(!unavailable.ok);
     assert_eq!(unavailable.gameplay_ready, Some(false));
-    let ready = core.plugin_connection_check("repo.ready").await.unwrap();
+    let ready = core.plugin_connection_check("fixture.ready").await.unwrap();
     assert!(ready.reachable && ready.ok);
     assert_eq!(ready.gameplay_ready, Some(true));
     server.abort();

@@ -95,11 +95,21 @@ bun run start   # desktop host + Vite dev server
 | [Contributing](docs/content/en/developer/contributing.md) | Checks, CI requirements and release policy |
 
 Example plugins live in the separate
-[`plugins-example-tiktools`](https://github.com/nglmercer/plugins-example-tiktools)
+[`plugins-example-tiktools`](https://github.com/RemakeLive/plugins-example-tiktools)
 repository; the app and its CI work without it. Two reference plugins also live
 here: [`examples/plugin-remote`](examples/plugin-remote) (the remote-control
 gateway, not packaged) and [`examples/plugin-twitch`](examples/plugin-twitch)
 (an opt-in devkit fixture).
+
+Development startup stages examples only on request. Set
+`TIKTOOLS_PLUGINS_REPO=../plugins-example-tiktools` for a catalog checkout
+and optionally `TIKTOOLS_DEV_PLUGINS_ONLY=<id>` for a single package.
+Run the following checks manually with that checkout available.
+
+```sh
+bun x --no-install vitest run --config vitest.catalog.config.ts
+bun scripts/test-plugin-frame.ts
+```
 
 [Twitch](https://github.com/RemakeLive/tiktools-provider-twitch) and
 [TikTok](https://github.com/RemakeLive/tiktools-provider-tiktok) use the same

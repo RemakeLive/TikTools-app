@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 3,
+  "id": "fixture.voice",
+  "name": "Test voice",
+  "version": "1.0.0",
+  "runtime": "declarative",
+  "capabilities": [
+    "http.request"
+  ],
+  "permissions": [],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "serverUrl": {
+          "type": "string",
+          "format": "uri",
+          "title": "Server URL",
+          "default": "http://127.0.0.1:17453"
+        },
+        "apiToken": {
+          "type": "string",
+          "title": "API token",
+          "secret": true
+        }
+      }
+    }
+  },
+  "http": {
+    "baseUrl": "{{ settings.serverUrl }}",
+    "timeoutMs": 10000,
+    "auth": {
+      "type": "bearer",
+      "tokenSetting": "apiToken"
+    },
+    "health": {
+      "path": "/api/info",
+      "strategy": "sonicboom",
+      "authProbePath": "/api/tts/plugin/providers",
+      "timeoutMs": 5000
+    }
+  },
+  "actionTypes": [
+    {
+      "id": "fixture.voice.submit",
+      "version": 1,
+      "title": {
+        "default": "Submit"
+      },
+      "description": {
+        "default": "Send a request"
+      },
+      "icon": "send",
+      "category": "fixture",
+      "tag": "fixture",
+      "requiredCapabilities": [
+        "http.request"
+      ],
+      "fields": [
+        {
+          "key": "text",
+          "label": {
+            "default": "Value"
+          },
+          "kind": "text",
+          "value": ""
+        }
+      ],
+      "http": {
+        "method": "POST",
+        "path": "/api/tts/play?provider={{ config.provider }}&voice={{ config.voice }}&lang={{ config.language }}",
+        "headers": {
+          "Content-Type": "text/plain"
+        },
+        "body": "{{ config.text }}",
+        "defaultsFromSettings": {
+          "provider": [
+            "/tts/providerId"
+          ],
+          "voice": [
+            "/tts/defaultVoice",
+            "/defaultVoice"
+          ],
+          "language": [
+            "/tts/language",
+            "/defaultLanguage"
+          ]
+        },
+        "timeoutMs": 15000,
+        "timeoutByField": {
+          "field": "provider",
+          "defaultMs": 15000,
+          "values": {
+            "supertonic": 15000,
+            "pocket-tts": 60000,
+            "qwen3-gguf": 180000
+          }
+        }
+      }
+    }
+  ]
+}

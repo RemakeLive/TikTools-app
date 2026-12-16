@@ -2,7 +2,7 @@ import { HOST_MESSAGES } from '../../src/web/shared/testing/host-messages.ts';
 import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 
 const t = (key: string, params?: Record<string, string | number>): string => testMessage('en', key, params);
-import { readFileSync } from 'node:fs';
+import manifest from '../fixtures/host/connection.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
 
 import { assertNoUnhandledCalls, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
@@ -12,7 +12,7 @@ import {
   sonicboomDisconnectedState,
 } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
-import { PLUGIN_ID, RPC } from '../shared/index.ts';
+import { RPC } from '../shared/index.ts';
 
 async function openConnections(page: Parameters<typeof installFakeHost>[0]) {
   const tab = page.getByRole('link', { name: t('navigation.connections') });
@@ -82,10 +82,9 @@ test('server connection failure shows the error without an app-wide crash', asyn
   consoleCapture.assertClean();
 });
 
-test('REPO imports a token through the shared card without showing the secret', async ({ page }) => {
+test('a server imports a token through the shared card without showing the secret', async ({ page }) => {
   const { baseHostState } = await import('./fixtures/tiktools-host.ts');
   const { sonicboomStatus, sonicboomDescriptor } = await import('./fixtures/plugins.ts');
-  const manifest = JSON.parse(readFileSync(new URL('../../tests/fixtures/plugins/repo-game.plugin.json', import.meta.url), 'utf8'));
   const id = manifest.id;
   const state = baseHostState();
   state.automationSnapshot.plugins = [sonicboomStatus({
@@ -100,7 +99,7 @@ test('REPO imports a token through the shared card without showing the secret', 
   const capture = await installFakeHost(page, state);
   await openApp(page);
   await openConnections(page);
-  await page.getByRole('button', { name: /R.E.P.O. Game/ }).click();
+  await page.getByRole('button', { name: /Test connection/ }).click();
   const importButton = page.getByRole('button', { name: t('plugins.connection.actions.import'), exact: true });
   await expect(importButton).toBeVisible();
   await expect(page.getByRole('button', { name: t('plugins.connection.getToken') })).toHaveCount(0);
@@ -113,10 +112,9 @@ test('REPO imports a token through the shared card without showing the secret', 
   capture.assertClean();
 });
 
-async function repoAutomaticState() {
+async function automaticServerState() {
   const { baseHostState } = await import('./fixtures/tiktools-host.ts');
   const { sonicboomStatus, sonicboomDescriptor } = await import('./fixtures/plugins.ts');
-  const manifest = JSON.parse(readFileSync(new URL('../../tests/fixtures/plugins/repo-game.plugin.json', import.meta.url), 'utf8'));
   const state = baseHostState();
   state.automationSnapshot.plugins = [sonicboomStatus({ descriptor: sonicboomDescriptor({
     id: manifest.id, name: { default: manifest.name }, supportsTokenProvisioning: false,
@@ -129,20 +127,20 @@ async function repoAutomaticState() {
   return state;
 }
 
-test('automatic REPO setup chooses a profile and distinguishes API availability from gameplay readiness', async ({ page }) => {
-  const state = await repoAutomaticState();
-  state.pluginTokenCandidates = { [PLUGIN_ID.repoGame]: [
+test('automatic setup chooses a profile and distinguishes API availability from gameplay readiness', async ({ page }) => {
+  const state = await automaticServerState();
+  state.pluginTokenCandidates = { [manifest.id]: [
     { id: 'aabbccddeeff0011', label: 'Steam — Local installation' },
     { id: '1122334455667788', label: 'Mod profile: Stream' },
   ] };
-  state.pluginSetupEndpoints = { [PLUGIN_ID.repoGame]: 'http://127.0.0.1:18053' };
+  state.pluginSetupEndpoints = { [manifest.id]: 'http://127.0.0.1:18053' };
   state.pluginSetupHealth = {
-    [PLUGIN_ID.repoGame]: { ok: false, reachable: true, gameplayReady: false, latencyMs: 1, error: HOST_MESSAGES.apiReachableGameplayUnavailable },
+    [manifest.id]: { ok: false, reachable: true, gameplayReady: false, latencyMs: 1, error: HOST_MESSAGES.apiReachableGameplayUnavailable },
   };
   const capture = await installFakeHost(page, state);
   await openApp(page);
   await openConnections(page);
-  await page.getByRole('button', { name: /R.E.P.O. Game/ }).click();
+  await page.getByRole('button', { name: /Test connection/ }).click();
   await page.getByRole('button', { name: t('plugins.connection.actions.auto'), exact: true }).click();
   await expect(page.getByText('Steam — Local installation')).toBeVisible();
   await expect(page.getByText('Mod profile: Stream')).toBeVisible();
@@ -160,12 +158,12 @@ test('automatic REPO setup chooses a profile and distinguishes API availability 
   capture.assertClean();
 });
 
-test('REPO setup offers a folder picker when automatic discovery finds nothing', async ({ page }) => {
-  const state = await repoAutomaticState();
+test('server setup offers a folder picker when automatic discovery finds nothing', async ({ page }) => {
+  const state = await automaticServerState();
   const capture = await installFakeHost(page, state);
   await openApp(page);
   await openConnections(page);
-  await page.getByRole('button', { name: /R.E.P.O. Game/ }).click();
+  await page.getByRole('button', { name: /Test connection/ }).click();
   await page.getByRole('button', { name: t('plugins.connection.actions.auto'), exact: true }).click();
   await expect(page.getByRole('button', { name: t('plugins.connection.actions.folder'), exact: true })).toBeVisible();
   await page.getByRole('button', { name: t('plugins.connection.actions.folder'), exact: true }).click();
