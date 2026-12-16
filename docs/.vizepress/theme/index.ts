@@ -1,5 +1,5 @@
 import { h } from 'vue';
-import DefaultTheme from 'vitepress/theme';
+import DefaultTheme from '@remakelive/vizepress/theme';
 import './style.css';
 import './common.css';
 import './experience.css';

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createMarkdownRenderer } from 'vitepress';
+import { createMarkdownRenderer } from '@remakelive/vizepress';
 import { docLocales } from '../locales.ts';
 import { renderCliDomainFragment, renderCliReference, type CliHelp } from './cli-reference.ts';
 import { contentRoot } from './content.ts';

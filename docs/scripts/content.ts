@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
-import { createMarkdownRenderer } from 'vitepress';
+import { createMarkdownRenderer } from '@remakelive/vizepress';
 import { docLocales, localizedDocumentPath } from '../locales.ts';
 
 export const contentRoot = resolve(import.meta.dirname, '../content');
@@ -45,7 +45,7 @@ export async function readArticles(paths?: readonly string[]): Promise<Article[]
     const source = await readFile(path, 'utf8');
     const relativePath = relative(contentRoot, path).replaceAll('\\', '/');
     const env: { path: string; relativePath: string; content?: string; frontmatter?: Record<string, unknown> } = { path, relativePath };
-    // VitePress 1.x extracts YAML in render(), not in MarkdownIt's parse().
+    // Read frontmatter from the render environment.
     md.render(source, env);
     const tokens = md.parse(env.content ?? articleBody(source), env);
     const headings: Article['headings'] = [];
@@ -69,7 +69,7 @@ export async function readArticles(paths?: readonly string[]): Promise<Article[]
   return result;
 }
 
-/** Project metadata is validated here; VitePress does not enforce these conventions. */
+/** Project metadata is validated here; VizePress does not enforce these conventions. */
 export function metadataErrors(articles: readonly Article[]): string[] {
   const errors: string[] = [];
   const seen = new Set<string>();

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f90de71b607d3606d779d9b812a1c0431d8356aa328ddd2cbd573098764f13dc"
-translationRevision: "8c8996077bece7496470fb7ea2fa47dabc99b19f76d098fe7ee2b41c943fe7bf"
+sourceRevision: "bdb3e1c2b91e4d0d6f43b7261c501d96a3600ad2bdec33c6d63b02fc1848441c"
+translationRevision: "37ee8cdb81303562758cfe918edc499c0b0cab6a5bd1c24522fc4be731d374a2"
 order: 140
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts site build
 bun scripts/task.ts site preview
 ```
 
-Para uma prévia local sem commit, use `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Seu manifesto é marcado como dirty e a publicação o rejeita. A montagem final exige que os dois pacotes informem o mesmo SHA Git limpo e a mesma base; compile novamente depois do commit. Execute um servidor de desenvolvimento ou de prévia somente quando quiser trabalhar no navegador local. `docs` é dono do VitePress e `demo` do pacote web do aplicativo; `site build` os monta em um único site estático. O workspace de documentação mantém sua dependência do VitePress separada da cadeia de ferramentas Vite 8 do aplicativo. Os comandos não devem instalar dependências silenciosamente nem invocar Cargo.
+Para uma prévia local sem commit, use `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Seu manifesto é marcado como dirty e a publicação o rejeita. A montagem final exige que os dois pacotes informem o mesmo SHA Git limpo e a mesma base; compile novamente depois do commit. Execute um servidor de desenvolvimento ou de prévia somente quando quiser trabalhar no navegador local. `docs` é dono do VizePress e `demo` do pacote web do aplicativo; `site build` os monta em um único site estático. O workspace de documentação mantém sua dependência do VizePress separada da cadeia de ferramentas Vite 8 do aplicativo. Os comandos não devem instalar dependências silenciosamente nem invocar Cargo.
 
 ## Preserve o limite do aplicativo {#preserve-the-application-boundary}
 

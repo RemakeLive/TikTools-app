@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "02af04820128309942f9b074d162f4ddd402ad04d97e2968700109446f9e9af6"
-translationRevision: "0ddbe6cec34e0523e5912192e60e69b7ad01d70eed760357ad66426eb712f89f"
+sourceRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
+translationRevision: "2775a128e3252532c7576e223d033c06ba36acccd4b822f217faf7870b6d0a6b"
 order: 10
 ---
 
@@ -39,7 +39,7 @@ git switch remake
 bun ci
 ```
 
-Utilisez les fichiers de verrouillage Bun et Cargo du dépôt. `bun install` est réservé aux changements intentionnels de dépendances. La documentation est un espace de travail explicite : son VitePress stable a une dépendance Vite isolée tandis que l’application conserve Vite 8. N’imposez pas à tous deux la même version majeure de Vite.
+Utilisez les fichiers de verrouillage Bun et Cargo du dépôt. `bun install` est réservé aux changements intentionnels de dépendances. La version de VizePress est fixée dans `docs/package.json`. Utilisez Node.js 22.18 ou une version ultérieure pour la CLI.
 
 ## Choisir une boucle {#choose-a-loop}
 

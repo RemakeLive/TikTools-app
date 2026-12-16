@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "cfa06c11d3c238ac914b0a3a6c2a65881a85b3ad8e6f5a14b7074c4973d4d8c8"
-translationRevision: "e19333ba9fda0ca5da4a74dc0e2f0a5b0be70eea0bb7db0f2c75e79e9f5c2e13"
+sourceRevision: "3a1252e21d32cb499eca1aa12fff87a77da2517b951699f29f4e540caeaa9df2"
+translationRevision: "45ee7b9352d75dca8aec7dc31e689383ba99ca02dba9ba1644d63efc88ecd00d"
 order: 0
 ---
 
@@ -24,7 +24,7 @@ TikTools mantiene un único AppCore nativo detrás de operaciones de control tip
 | Integración de escritorio | `bun run start` | WebView de desarrollo e integración IPC. |
 | Servicios nativos | Tests Cargo enfocados | Contratos del núcleo, persistencia y servicios. |
 | Acceso en navegador local | `bun run dev` | Host nativo, adaptador local y Vite con emparejamiento. |
-| Documentación | `bun scripts/task.ts docs dev` | Markdown, VitePress y el servidor demo para los ejemplos embebidos. |
+| Documentación | `bun scripts/task.ts docs dev` | Markdown, VizePress y el servidor demo para los ejemplos embebidos. |
 | Demo pública | Entrada propia y transporte simulado | Escenarios ficticios deterministas, no servicios externos. |
 
 ## Responsabilidad del código {#source-ownership}

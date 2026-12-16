@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f90de71b607d3606d779d9b812a1c0431d8356aa328ddd2cbd573098764f13dc"
-translationRevision: "bf4a55050cc7349c56e7c1d37340aab2e6b2b13606d0739f357f42a08702bba4"
+sourceRevision: "bdb3e1c2b91e4d0d6f43b7261c501d96a3600ad2bdec33c6d63b02fc1848441c"
+translationRevision: "32e258a1faa4fd31e4abb9c3aa4d555f75b75bfae41870d7023810e71ca9ff50"
 order: 140
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts site build
 bun scripts/task.ts site preview
 ```
 
-Para previsualizar cambios sin commit usa `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Su manifiesto se marca como dirty y la publicación lo rechaza. El ensamblado final exige que ambos paquetes informen el mismo SHA Git limpio y la misma base; vuelve a compilar después del commit. Inicia un servidor de desarrollo o de previsualización únicamente cuando quieras trabajar en el navegador local. `docs` posee VitePress y `demo` el paquete web de la aplicación; `site build` los reúne en un único sitio estático. El workspace documental conserva su dependencia VitePress separada de la cadena de herramientas Vite 8 de la aplicación. Las órdenes no deben instalar dependencias silenciosamente ni invocar Cargo.
+Para previsualizar cambios sin commit usa `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Su manifiesto se marca como dirty y la publicación lo rechaza. El ensamblado final exige que ambos paquetes informen el mismo SHA Git limpio y la misma base; vuelve a compilar después del commit. Inicia un servidor de desarrollo o de previsualización únicamente cuando quieras trabajar en el navegador local. `docs` posee VizePress y `demo` el paquete web de la aplicación; `site build` los reúne en un único sitio estático. El workspace documental conserva su dependencia VizePress separada de la cadena de herramientas Vite 8 de la aplicación. Las órdenes no deben instalar dependencias silenciosamente ni invocar Cargo.
 
 ## Conservar el límite de aplicación {#preserve-the-application-boundary}
 

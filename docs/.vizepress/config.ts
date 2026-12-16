@@ -1,5 +1,5 @@
-import { resolve } from 'node:path';
-import { defineConfig } from 'vitepress';
+import { basename, resolve } from 'node:path';
+import { defineConfig } from '@remakelive/vizepress';
 import { siteConfig } from '../../scripts/lib/site-config.ts';
 import { audienceSidebar } from './navigation.ts';
 import { writeFile } from 'node:fs/promises';
@@ -13,7 +13,7 @@ const site = siteConfig();
 const content = resolve(import.meta.dirname, '../content');
 // The demo is a separate Vite app. In development, forward its base path to
 // `demo dev` so DemoFrame iframes show the real workspace instead of the
-// VitePress 404 page; production builds assemble both under the same base.
+// VizePress 404 page; production builds assemble both under the same base.
 const demoDevProxy = {
   [`${site.base}demo`]: {
     target: `http://127.0.0.1:${Number(process.env.TIKTOOLS_DEMO_DEV_PORT ?? 4174)}`,
@@ -46,7 +46,7 @@ const searchLocales = Object.fromEntries(docLocales.map((locale) => {
 
 export default defineConfig({
   title: 'TikTools', description: 'TikTools user guides, developer documentation and an interactive Vue demo.',
-  srcDir: './content', outDir: '../dist/docs', cacheDir: '.vitepress/cache', base: site.base, cleanUrls: false,
+  srcDir: './content', outDir: '../dist/docs', cacheDir: '.vizepress/cache', base: site.base, cleanUrls: false,
   lastUpdated: true, ignoreDeadLinks: false,
   locales: Object.fromEntries(docLocales.map((locale) => [locale, { label: docCopy[locale].label, lang: locale, link: `/${locale}/`, description: docCopy[locale].description, themeConfig: theme(locale) }])),
   themeConfig: {
@@ -56,6 +56,11 @@ export default defineConfig({
   },
   sitemap: { hostname: site.url },
   async buildEnd(config) { await writeFile(resolve(config.outDir, '.build-info.json'), JSON.stringify(buildProvenance('docs')) + '\n'); },
+  // The alpha mounts the 404 entirely on the client (RemakeLive/vizepress#10).
+  transformHtml(html, file) {
+    if (basename(file) !== '404.html') return html;
+    return html.replace('</body>', `<noscript><main><h1>404</h1><a href="${site.base}">TikTools</a></main></noscript></body>`);
+  },
   transformHead({ pageData }) {
     const path = pageData.relativePath.replace(/index\.md$/, '').replace(/\.md$/, '.html');
     const url = new URL(path, site.url).href;

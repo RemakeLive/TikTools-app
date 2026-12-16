@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f90de71b607d3606d779d9b812a1c0431d8356aa328ddd2cbd573098764f13dc"
-translationRevision: "112a0fd3f7d2ae8b936748559fe923e20fa560b780230e84ed37b82ec08cd85d"
+sourceRevision: "bdb3e1c2b91e4d0d6f43b7261c501d96a3600ad2bdec33c6d63b02fc1848441c"
+translationRevision: "f5a1f245560f97cc9e45b840fda5f63bd1c71c3b219a62bbe654f9cf3212f542"
 order: 140
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts site build
 bun scripts/task.ts site preview
 ```
 
-Pour un aperçu local non commité, utilisez `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Son manifeste est marqué comme modifié et la publication le rejette. L’assemblage final exige que les deux bundles indiquent le même SHA Git propre et la même base ; recompilez après le commit. Lancez un serveur de développement ou d’aperçu uniquement lorsque le travail navigateur local est souhaité. `docs` possède VitePress et `demo` le bundle applicatif navigateur ; `site build` les assemble en un site statique. L’espace documentaire conserve sa dépendance VitePress séparément de la chaîne Vite 8 de l’application. Les commandes ne doivent ni installer silencieusement des dépendances ni invoquer Cargo.
+Pour un aperçu local non commité, utilisez `TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build`. Son manifeste est marqué comme modifié et la publication le rejette. L’assemblage final exige que les deux bundles indiquent le même SHA Git propre et la même base ; recompilez après le commit. Lancez un serveur de développement ou d’aperçu uniquement lorsque le travail navigateur local est souhaité. `docs` possède VizePress et `demo` le bundle applicatif navigateur ; `site build` les assemble en un site statique. L’espace documentaire conserve sa dépendance VizePress séparément de la chaîne Vite 8 de l’application. Les commandes ne doivent ni installer silencieusement des dépendances ni invoquer Cargo.
 
 ## Préserver la frontière applicative {#preserve-the-application-boundary}
 
