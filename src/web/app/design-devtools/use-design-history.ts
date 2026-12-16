@@ -3,17 +3,21 @@ import type { DesignField, DesignValue } from '@/shared/lib/design-props.ts';
 import { createStylePreview, type DesignTarget } from './selection.ts';
 
 interface Change {
-  target: DesignTarget;
   key: DesignField | string;
   before?: DesignValue;
   after?: DesignValue;
 }
 
+interface HistoryEntry {
+  target: DesignTarget;
+  changes: Change[];
+}
+
 export function useDesignHistory() {
   const styles = new Map<HTMLElement, NonNullable<ReturnType<typeof createStylePreview>>>();
   const drafts = shallowReactive(new Map<HTMLElement, Map<DesignField | string, DesignValue>>());
-  const past = shallowRef<Change[]>([]);
-  const future = shallowRef<Change[]>([]);
+  const past = shallowRef<HistoryEntry[]>([]);
+  const future = shallowRef<HistoryEntry[]>([]);
   const count = computed(() => [...drafts.values()].reduce((total, draft) => total + draft.size, 0));
   let typing = false;
 
@@ -21,21 +25,25 @@ export function useDesignHistory() {
     typing = false;
   }
 
-  function apply({ target: { element }, key }: Change, value?: DesignValue) {
+  function apply({ target: { element }, changes }: HistoryEntry, side: 'before' | 'after') {
     const next = new Map(drafts.get(element));
-    if (value === undefined) next.delete(key);
-    else next.set(key, value);
-    if (typeof key !== 'string') key.preview(value);
-    else {
+    for (const change of changes) {
+      const { key } = change;
+      const value = change[side];
+      if (value === undefined) next.delete(key);
+      else next.set(key, value);
+      if (typeof key !== 'string') key.preview(value);
+    }
+    if (changes.some(change => typeof change.key === 'string')) {
       const rules = [...next].filter(([name]) => typeof name === 'string');
-      const preview = styles.get(element) ?? createStylePreview(element);
-      if (!preview) return;
       if (rules.length) {
+        const preview = styles.get(element) ?? createStylePreview(element);
+        if (!preview) return;
         styles.set(element, preview);
         preview.style.cssText = '';
         for (const [name, draft] of rules) preview.style.setProperty(String(name), String(draft), 'important');
       } else {
-        preview.dispose();
+        styles.get(element)?.dispose();
         styles.delete(element);
       }
     }
@@ -43,33 +51,61 @@ export function useDesignHistory() {
     else drafts.delete(element);
   }
 
+  function record(entry: HistoryEntry) {
+    past.value = [...past.value.slice(-99), entry];
+    future.value = [];
+  }
+
   function edit(target: DesignTarget, key: Change['key'], value?: DesignValue) {
     const before = drafts.get(target.element)?.get(key);
     const after = typeof key !== 'string' && key.original() === value ? undefined : value;
     if (before === after) return;
-    const change = { target, key, before, after };
+    const change = { key, before, after };
     const last = past.value.at(-1);
-    const continuous = typeof key !== 'string' && key.kind === 'text';
-    if (typing && last?.key === key && last.target.element === target.element) {
-      change.before = last.before;
+    if (typing && last?.changes[0]?.key === key && last.target.element === target.element) {
+      change.before = last.changes[0].before;
       past.value = past.value.slice(0, -1);
     }
-    if (change.before !== after) past.value = [...past.value.slice(-99), change];
-    typing = continuous && change.before !== after;
-    future.value = [];
-    apply(change, after);
+    const entry = { target, changes: [change] };
+    if (change.before !== after) record(entry);
+    typing = typeof key !== 'string' && key.kind === 'text' && change.before !== after;
+    apply(entry, 'after');
+  }
+
+  // A drag previews each frame, but commits both axes as one undo step on release.
+  function beginResize(target: DesignTarget) {
+    finish();
+    const start = drafts.get(target.element);
+    const entry: HistoryEntry = { target, changes: [] };
+    return {
+      update(width?: number, height?: number) {
+        const changes: Change[] = [];
+        for (const [key, size] of Object.entries({ width, height })) {
+          const before = start?.get(key);
+          const after = size === undefined ? before : `${size}px`;
+          if (drafts.get(target.element)?.get(key) !== after || before !== after) changes.push({ key, before, after });
+        }
+        if (changes.length) apply({ target, changes }, 'after');
+        entry.changes = changes.filter(change => change.before !== change.after);
+      },
+      end(cancel: boolean) {
+        if (!entry.changes.length) return;
+        if (cancel) apply(entry, 'before');
+        else record(entry);
+      },
+    };
   }
 
   function travel(redo: boolean) {
     finish();
     const from = redo ? future : past;
     const to = redo ? past : future;
-    const change = from.value.at(-1);
-    if (!change) return;
+    const entry = from.value.at(-1);
+    if (!entry) return;
     from.value = from.value.slice(0, -1);
-    to.value = [...to.value, change];
-    apply(change, redo ? change.after : change.before);
-    return change.target;
+    to.value = [...to.value, entry];
+    apply(entry, redo ? 'after' : 'before');
+    return entry.target;
   }
 
   function reset() {
@@ -84,5 +120,5 @@ export function useDesignHistory() {
     future.value = [];
   }
 
-  return { drafts, count, past, future, finish, edit, travel, reset };
+  return { drafts, count, past, future, finish, edit, beginResize, travel, reset };
 }

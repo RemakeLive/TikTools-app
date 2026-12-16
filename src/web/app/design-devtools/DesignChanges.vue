@@ -8,11 +8,11 @@ import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
 import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
 import type { DesignTarget } from './selection.ts';
 
-const props = defineProps<{ target: DesignTarget; draft: Map<DesignField | string, DesignValue> }>();
+const props = defineProps<{ target: DesignTarget; draft?: Map<DesignField | string, DesignValue> }>();
 defineEmits<{ remove: [key: DesignField | string] }>();
 const { t } = useI18n();
 const status = ref<'copied' | 'copyFailed'>();
-const changes = computed(() => [...props.draft].flatMap<{ key: DesignField | string; text: string }>(([key, value]) => {
+const changes = computed(() => [...(props.draft ?? [])].flatMap<{ key: DesignField | string; text: string }>(([key, value]) => {
   if (typeof key === 'string') return [{ key, text: `${key}: ${value};` }];
   if (!props.target.fields.includes(key)) return [];
   const name = key.name.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
@@ -22,7 +22,7 @@ const changes = computed(() => [...props.draft].flatMap<{ key: DesignField | str
 const css = computed(() => changes.value.filter(change => typeof change.key === 'string').map(change => change.text).join('\n'));
 const utilities = computed(() => {
   const classes = [];
-  for (const [key, value] of props.draft) {
+  for (const [key, value] of props.draft ?? []) {
     if (typeof key !== 'string') continue;
     // Only export values that round-trip through the utility compiler's arbitrary property syntax.
     if (typeof value !== 'string' || !/^[a-z0-9#%.,() -]+$/i.test(value)) return '';
@@ -44,10 +44,7 @@ async function copy(text: string) {
 
 <template>
   <div v-if="changes.length" class="grid min-w-0 gap-[var(--space-2)] rounded-[var(--radius-md)] bg-[var(--color-bg-app)] p-[var(--space-3)]">
-    <div class="flex items-center justify-between">
-      <strong>{{ t('designDevtools.changes') }}</strong>
-      <span v-if="status" role="status">{{ t(`designDevtools.${status}`) }}</span>
-    </div>
+    <span v-if="status" role="status">{{ t(`designDevtools.${status}`) }}</span>
     <div v-for="{ key, text } in changes" :key="typeof key === 'string' ? key : key.name" class="flex min-w-0 items-center gap-[var(--space-2)]">
       <code class="min-w-0 grow [overflow-wrap:anywhere]">{{ text }}</code>
       <BaseIconButton size="sm" :label="t('designDevtools.copy') + ' ' + text" @click="copy(text)"><IconCopy /></BaseIconButton>
@@ -58,4 +55,5 @@ async function copy(text: string) {
       <BaseButton v-if="utilities" size="sm" :title="utilities" @click="copy(utilities)">{{ t('designDevtools.copyClasses') }}</BaseButton>
     </div>
   </div>
+  <p v-else class="m-0 text-center text-[color:var(--color-text-muted)]">{{ t('designDevtools.noChanges') }}</p>
 </template>

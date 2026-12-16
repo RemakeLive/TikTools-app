@@ -44,8 +44,8 @@ export default {
   "shell": "应用界面",
   "empty": "无匹配项",
   "more": "显示更多",
-  "props": "外观属性",
-  "changes": "所选项的更改",
+  "props": "属性",
+  "changes": "更改",
   "remove": "放弃更改",
   "dock": "移到另一侧",
   "undo": "撤销",
@@ -78,5 +78,11 @@ export default {
     "success": "成功",
     "warning": "警告",
     "error": "错误"
+  },
+  "noChanges": "所选项尚无更改。",
+  "handles": {
+    "width": "调整宽度",
+    "height": "调整高度",
+    "both": "调整宽度和高度"
   }
 };

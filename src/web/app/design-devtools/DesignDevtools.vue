@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useMediaQuery } from '@/shared/lib/media-query.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
-import BaseDisclosure from '@/shared/ui/disclosure/BaseDisclosure.vue';
 import IconArrowUpRight from '@/shared/ui/icon/icons/IconArrowUpRight.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
@@ -18,10 +17,9 @@ import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
 import IconSliders from '@/shared/ui/icon/icons/IconSliders.vue';
 import IconTree from '@/shared/ui/icon/icons/IconTree.vue';
 import IconUndo from '@/shared/ui/icon/icons/IconUndo.vue';
-import DesignChanges from './DesignChanges.vue';
+import DesignEditor from './DesignEditor.vue';
 import DesignFinder from './DesignFinder.vue';
-import DesignPropsEditor from './DesignPropsEditor.vue';
-import DesignStyles from './DesignStyles.vue';
+import DesignResizeHandles from './DesignResizeHandles.vue';
 import { designTargets, type DesignTarget } from './selection.ts';
 import { useDesignHistory } from './use-design-history.ts';
 
@@ -37,7 +35,8 @@ const target = computed(() => targets.value[index.value]);
 const hovered = shallowRef<DesignTarget>();
 const highlighted = computed(() => hovered.value ?? (picking.value ? undefined : target.value));
 const outline = shallowRef<{ top: number; left: number; width: number; height: number }>();
-const { drafts, count, past, future, edit, travel, finish, reset } = useDesignHistory();
+const handles = useTemplateRef('handles');
+const { drafts, count, past, future, edit, beginResize, travel, finish, reset } = useDesignHistory();
 const draft = computed(() => target.value && drafts.get(target.value.element));
 const left = ref(false);
 const narrow = useMediaQuery('(width < 700px)');
@@ -47,10 +46,11 @@ const WIDE_WIDTH = 540;
 const MIN_WIDTH = 296;
 const MAX_WIDTH = 720;
 const panelWidth = ref(COMPACT_WIDTH);
-let resizeFrom: { pointerId: number; x: number; width: number } | undefined;
+const resizeFrom = shallowRef<{ pointerId: number; x: number; width: number }>();
 let frame = 0;
 
 function clearSelection() {
+  handles.value?.cancel();
   picking.value = false;
   browsing.value = true;
   targets.value = [];
@@ -129,6 +129,7 @@ function onKey(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !open.value) return;
   event.preventDefault();
   event.stopPropagation();
+  if (handles.value?.cancel()) return;
   if (picking.value) togglePicker();
   else if (browsing.value && target.value) browsing.value = false;
   else close();
@@ -159,15 +160,15 @@ function startResize(event: PointerEvent): void {
   const pane = event.currentTarget.parentElement;
   if (!pane) return;
   event.currentTarget.setPointerCapture(event.pointerId);
-  resizeFrom = { pointerId: event.pointerId, x: event.clientX, width: pane.getBoundingClientRect().width };
+  resizeFrom.value = { pointerId: event.pointerId, x: event.clientX, width: pane.getBoundingClientRect().width };
 }
 
 function dragResize(event: PointerEvent): void {
-  if (resizeFrom?.pointerId === event.pointerId) resize(resizeFrom.width + (left.value ? 1 : -1) * (event.clientX - resizeFrom.x));
+  if (resizeFrom.value?.pointerId === event.pointerId) resize(resizeFrom.value.width + (left.value ? 1 : -1) * (event.clientX - resizeFrom.value.x));
 }
 
 function stopResize(event: PointerEvent): void {
-  if (resizeFrom?.pointerId === event.pointerId) resizeFrom = undefined;
+  if (resizeFrom.value?.pointerId === event.pointerId) resizeFrom.value = undefined;
 }
 
 function resizeKey(event: KeyboardEvent): void {
@@ -216,9 +217,10 @@ onUnmounted(() => {
       v-if="outline && highlighted"
       class="design-outline pointer-events-none fixed z-[10010] outline-2 outline-solid [outline-color:var(--color-text-accent)] outline-offset-[-2px]"
       :style="{ top: outline.top + 'px', left: outline.left + 'px', width: outline.width + 'px', height: outline.height + 'px' }"
-      aria-hidden="true"
+      data-design-devtools
     >
       <span
+        aria-hidden="true"
         class="fixed truncate rounded-[var(--radius-sm)] bg-[var(--color-bg-selected)] px-[var(--space-3)] py-[var(--space-1)]
           text-[color:var(--color-text-on-accent)] shadow-lg"
         :style="{
@@ -226,10 +228,16 @@ onUnmounted(() => {
           left: 'clamp(0px, ' + outline.left + 'px, 100vw - 240px)',
         }"
       >{{ highlighted.label }} · {{ Math.round(outline.width) }} × {{ Math.round(outline.height) }}</span>
+      <DesignResizeHandles
+        v-if="target && !browsing && !picking"
+        ref="handles"
+        :target="target"
+        :begin-resize="beginResize"
+      />
     </div>
     <section
       v-if="open"
-      class="design-pane fixed z-[10011] flex flex-col
+      class="design-pane fixed z-[10011] flex flex-col overflow-hidden [transition-timing-function:var(--ease-out)] [transition-duration:var(--duration-normal)]
         max-w-[calc(100vw_-_2*var(--space-4))]
         rounded-[var(--radius-md)] border border-solid border-[var(--color-border-strong)]
         bg-[var(--color-bg-panel)] text-[color:var(--color-text)] shadow-lg"
@@ -237,6 +245,8 @@ onUnmounted(() => {
         left && !narrow ? 'left-[var(--space-4)]' : 'right-[var(--space-4)]',
         narrow && top ? 'top-[var(--space-4)]' : 'bottom-[calc(var(--control-height-lg)_+_var(--space-4))]',
         narrow ? 'max-h-[56dvh]' : 'max-h-[calc(100dvh_-_2*var(--control-height-lg))]',
+        picking ? 'h-[132px]' : 'h-[464px]',
+        resizeFrom ? 'transition-none' : '[transition-property:height,width]',
       ]"
       :style="{ width: narrow ? '100%' : panelWidth + 'px' }"
       data-design-devtools
@@ -293,7 +303,7 @@ onUnmounted(() => {
             {{ t('designDevtools.finder') }}
           </BaseButton>
         </div>
-        <div class="flex min-h-0 flex-col gap-[var(--space-4)] overflow-auto px-[var(--space-5)] py-[var(--space-4)]">
+        <div class="flex min-h-0 flex-1 flex-col gap-[var(--space-4)] overflow-auto px-[var(--space-5)] py-[var(--space-4)]">
           <DesignFinder v-if="browsing" v-model="query" :selected="target" @choose="choose" @hover="hovered = $event" />
           <template v-else-if="target">
             <div class="grid min-w-0 gap-[var(--space-2)]">
@@ -307,17 +317,11 @@ onUnmounted(() => {
                   {{ item.file ? item.label : '&lt;' + item.label + '&gt;' }}
                 </option>
               </select>
-              <code v-if="target.file" class="design-path text-[length:var(--font-size-xs)] text-[color:var(--color-text-muted)] [overflow-wrap:anywhere]">
+              <code v-if="target.file" class="design-path truncate text-[length:var(--font-size-xs)] text-[color:var(--color-text-muted)]" :title="target.file">
                 {{ target.file }}
               </code>
             </div>
-            <div class="grid min-w-0">
-              <BaseDisclosure v-if="target.fields.length" initially-open :title="t('designDevtools.props')">
-                <DesignPropsEditor :fields="target.fields" :draft="draft" @edit="(key, value) => target && edit(target, key, value)" />
-              </BaseDisclosure>
-              <DesignStyles :key="target.uid ?? target.label" :element="target.element" :draft="draft" @edit="(key, value) => target && edit(target, key, value)" />
-            </div>
-            <DesignChanges v-if="draft" :target="target" :draft="draft" @remove="edit(target, $event)" />
+            <DesignEditor :target="target" :draft="draft" @edit="(key, value) => target && edit(target, key, value)" />
           </template>
         </div>
         <footer class="flex shrink-0 items-center gap-[var(--space-2)] bg-[var(--color-bg-panel-header)] px-[var(--space-5)] py-[var(--space-3)]">

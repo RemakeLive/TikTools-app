@@ -240,9 +240,10 @@ only with evidence of maintenance, deprecation state, and measured time.
 
 - For UI design work, open the real screen in the Vite development app.
   Click **Design** in the status bar, then **Inspect component** or search by
-  Vue filename and visible label. Use **Visual props** and the style groups
-  to preview edits across components. Copy the chosen props or utility classes
-  before closing the inspector or changing routes. Both clear the preview.
+  Vue filename and visible label. Use the **Properties** and style tabs or
+  drag the right, bottom or corner handle on the selected component. Escape
+  cancels a drag. Open **Changes** to copy props and utility classes before
+  closing the inspector or changing routes. Both clear the preview.
   Apply the changes to the source and verify them at desktop and narrow widths.
 - To expose visual props, follow `BaseButton.vue` and call `useDesignProps`
   behind `designEnabled`. Read the preview only in presentation bindings.

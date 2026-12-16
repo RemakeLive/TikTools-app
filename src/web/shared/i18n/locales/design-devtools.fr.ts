@@ -44,8 +44,8 @@ export default {
   "shell": "Interface générale",
   "empty": "Aucun résultat",
   "more": "Afficher plus",
-  "props": "Propriétés visuelles",
-  "changes": "Modifications de la sélection",
+  "props": "Propriétés",
+  "changes": "Modifications",
   "remove": "Annuler la modification",
   "dock": "Déplacer de l’autre côté",
   "undo": "Annuler",
@@ -78,5 +78,11 @@ export default {
     "success": "Succès",
     "warning": "Alerte",
     "error": "Erreur"
+  },
+  "noChanges": "Aucune modification pour cette sélection.",
+  "handles": {
+    "width": "Ajuster la largeur",
+    "height": "Ajuster la hauteur",
+    "both": "Ajuster la largeur et la hauteur"
   }
 };

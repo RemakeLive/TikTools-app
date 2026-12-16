@@ -44,8 +44,8 @@ export default {
   "shell": "Interfaz general",
   "empty": "No hay coincidencias",
   "more": "Mostrar más",
-  "props": "Propiedades visuales",
-  "changes": "Cambios en la selección",
+  "props": "Propiedades",
+  "changes": "Cambios",
   "remove": "Descartar",
   "dock": "Mover el inspector al otro lado",
   "undo": "Deshacer",
@@ -78,5 +78,11 @@ export default {
     "success": "Éxito",
     "warning": "Aviso",
     "error": "Error"
+  },
+  "noChanges": "Aún no hay cambios en esta selección.",
+  "handles": {
+    "width": "Ajustar el ancho",
+    "height": "Ajustar el alto",
+    "both": "Ajustar el ancho y el alto"
   }
 };

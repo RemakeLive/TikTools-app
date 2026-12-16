@@ -44,8 +44,8 @@ export default {
   "shell": "App shell",
   "empty": "No matching components",
   "more": "Show more",
-  "props": "Visual props",
-  "changes": "Changes to selection",
+  "props": "Properties",
+  "changes": "Changes",
   "remove": "Discard",
   "dock": "Move inspector to the other side",
   "undo": "Undo",
@@ -78,5 +78,11 @@ export default {
     "success": "Success",
     "warning": "Warning",
     "error": "Error"
+  },
+  "noChanges": "No changes to this selection yet.",
+  "handles": {
+    "width": "Resize width",
+    "height": "Resize height",
+    "both": "Resize width and height"
   }
 };

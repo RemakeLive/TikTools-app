@@ -44,8 +44,8 @@ export default {
   "shell": "アプリ全体",
   "empty": "一致する項目はありません",
   "more": "さらに表示",
-  "props": "表示プロパティ",
-  "changes": "選択項目の変更",
+  "props": "プロパティ",
+  "changes": "変更",
   "remove": "変更を破棄",
   "dock": "反対側に移動",
   "undo": "元に戻す",
@@ -78,5 +78,11 @@ export default {
     "success": "成功",
     "warning": "警告",
     "error": "エラー"
+  },
+  "noChanges": "この選択項目に変更はありません。",
+  "handles": {
+    "width": "幅を調整",
+    "height": "高さを調整",
+    "both": "幅と高さを調整"
   }
 };

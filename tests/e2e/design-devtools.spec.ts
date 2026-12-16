@@ -19,23 +19,26 @@ test('edits dimensions, colors and layout with the appropriate controls', async 
   const target = page.locator('[data-design-preview]');
 
   await test.step('change dimensions with a number and a separate unit', async () => {
+    await inspector.getByRole('tab', { name: t('designDevtools.groups.size') }).click();
     const number = inspector.getByRole('spinbutton', { name: t('designDevtools.properties.width') });
     await number.fill('24');
     await number.press('Tab');
     const widthUnit = t('designDevtools.properties.width') + ' · ' + t('designDevtools.unit');
     await inspector.getByRole('combobox', { name: widthUnit, exact: true }).selectOption('rem');
+    await expect(inspector.getByText('width: 24rem;', { exact: true })).toHaveCount(0);
+    await inspector.getByRole('tab', { name: t('designDevtools.changes') }).click();
     await expect(inspector.getByText('width: 24rem;', { exact: true })).toBeVisible();
     const classes = inspector.getByRole('button', { name: t('designDevtools.copyClasses') });
     await expect(classes).toHaveAttribute('title', '[width:24rem]');
   });
 
   await test.step('use the color picker field and the display choices', async () => {
-    await inspector.getByRole('button', { name: t('designDevtools.groups.appearance') }).click();
+    await inspector.getByRole('tab', { name: t('designDevtools.groups.appearance') }).click();
     const color = inspector.getByRole('textbox', { name: t('designDevtools.properties.background-color') });
     await color.fill('#123abc');
     await color.press('Tab');
     await expect(target).toHaveCSS('background-color', 'rgb(18, 58, 188)');
-    await inspector.getByRole('button', { name: t('designDevtools.groups.layout') }).click();
+    await inspector.getByRole('tab', { name: t('designDevtools.groups.layout') }).click();
     await inspector.getByRole('combobox', { name: t('designDevtools.properties.display'), exact: true }).selectOption('none');
     await expect(target).toHaveCSS('display', 'none');
     await expect(inspector).toBeVisible();
@@ -173,7 +176,7 @@ test('editing field appearance never exposes or changes its bound value', async 
   await search.fill('BaseTextField');
   await search.press('ArrowDown');
   await page.keyboard.press('Enter');
-  const props = inspector.getByRole('region', { name: t('designDevtools.props') });
+  const props = inspector.getByRole('tabpanel', { name: t('designDevtools.props') });
   await expect(props.getByRole('textbox')).toHaveCount(1);
   await props.getByRole('textbox').fill('Sample placeholder');
   await expect(handle).toHaveAttribute('placeholder', 'Sample placeholder');
@@ -181,6 +184,101 @@ test('editing field appearance never exposes or changes its bound value', async 
   await inspector.getByRole('button', { name: t('designDevtools.reset') }).click();
   await expect(handle).toHaveAttribute('placeholder', t('connections.live.handlePlaceholder'));
   await expect(handle).toHaveValue('example_channel');
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
+
+test('keeps the editor in place and shows code only in the Changes tab', async ({ page }) => {
+  const capture = await installFakeHost(page, emptyState(), { locale: 'en' });
+  await openApp(page, ROUTE.connections);
+  await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
+  const inspector = page.locator('.design-pane');
+  await inspector.getByRole('searchbox').fill('BasePanel ' + t('providers.connection'));
+  await inspector.getByRole('searchbox').press('Enter');
+  const changes = inspector.getByRole('tab', { name: t('designDevtools.changes') });
+  const title = inspector.getByRole('textbox', { name: t('designDevtools.fields.title'), exact: true });
+  const tabPosition = defined(await changes.boundingBox());
+  const fieldPosition = defined(await title.boundingBox());
+  const bounds = defined(await inspector.boundingBox());
+  await title.fill('Sample');
+  await expect(inspector.getByText('title="Sample"')).toHaveCount(0);
+  expect(await title.boundingBox()).toEqual(fieldPosition);
+  expect(await changes.boundingBox()).toEqual(tabPosition);
+
+  await changes.click();
+  await expect(inspector.getByText('title="Sample"')).toBeVisible();
+  await inspector.getByRole('button', { name: t('designDevtools.undo') }).click();
+  await expect(inspector.getByText(t('designDevtools.noChanges'))).toBeVisible();
+  await changes.press('Home');
+  await expect(inspector.getByRole('tab', { name: t('designDevtools.props') })).toHaveAttribute('aria-selected', 'true');
+  expect(await inspector.boundingBox()).toEqual(bounds);
+  expect(await title.boundingBox()).toEqual(fieldPosition);
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
+
+test('resizes a real panel with one undo step per drag and cancels the next drag with Escape', async ({ page }) => {
+  const capture = await installFakeHost(page, emptyState(), { locale: 'en' });
+  await openApp(page, ROUTE.connections);
+  await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
+  const inspector = page.locator('.design-pane');
+  await inspector.getByRole('searchbox').fill('BasePanel ' + t('providers.connection'));
+  await inspector.getByRole('searchbox').press('Enter');
+  await inspector.getByRole('tab', { name: t('designDevtools.groups.size') }).click();
+  const panel = page.locator('.connections-page__live');
+  const original = defined(await panel.boundingBox());
+  const width = Math.round(original.width) - 64;
+  const height = Math.round(original.height) - 40;
+  const handle = (key: string) => page.getByRole('button', { name: t('designDevtools.handles.' + key), exact: true });
+
+  await test.step('drag the corner, updating both dimensions and the size editor', async () => {
+    await handle('both').hover();
+    await page.mouse.down();
+    await page.mouse.move(original.x + width, original.y + height, { steps: 8 });
+    await expect(panel).toHaveCSS('width', width + 'px');
+    await expect(panel).toHaveCSS('height', height + 'px');
+    await page.mouse.up();
+    await expect(inspector.getByRole('spinbutton', { name: t('designDevtools.properties.width') })).toHaveValue(width.toFixed(2));
+    await inspector.getByRole('button', { name: t('designDevtools.undo') }).click();
+    await expect(panel).not.toHaveAttribute('data-design-preview');
+    await inspector.getByRole('button', { name: t('designDevtools.redo') }).click();
+    await expect(panel).toHaveCSS('width', width + 'px');
+    await expect(panel).toHaveCSS('height', height + 'px');
+  });
+
+  await test.step('cancel an edge drag while preserving the last committed dimensions', async () => {
+    await handle('width').hover();
+    await page.mouse.down();
+    await page.mouse.move(original.x + width + 20, original.y + height / 2);
+    await expect(panel).toHaveCSS('width', width + 20 + 'px');
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(panel).toHaveCSS('width', width + 'px');
+    await expect(inspector).toBeVisible();
+    await handle('height').press('ArrowUp');
+    await expect(panel).toHaveCSS('height', height - 1 + 'px');
+    await expect(panel).toHaveCSS('width', width + 'px');
+    await inspector.getByRole('button', { name: t('designDevtools.reset') }).click();
+    await expect(panel).not.toHaveAttribute('data-design-preview');
+  });
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
+
+test('uses size transitions for inspector controls and follows the reduced motion preference', async ({ page }) => {
+  const capture = await installFakeHost(page, emptyState(), { locale: 'en' });
+  await openApp(page, ROUTE.connections);
+  await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
+  const inspector = page.locator('.design-pane');
+  await expect(inspector).toHaveCSS('transition-duration', '0s');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(inspector).not.toHaveCSS('transition-duration', '0s');
+  await expect(inspector).toHaveCSS('transition-property', /height, width/);
+  const bounds = defined(await inspector.boundingBox());
+  await inspector.getByRole('button', { name: t('designDevtools.expand') }).click();
+  await expect.poll(async () => defined(await inspector.boundingBox()).width).toBeGreaterThan(bounds.width);
+  await inspector.getByRole('button', { name: t('designDevtools.pick') }).click();
+  await expect.poll(async () => defined(await inspector.boundingBox()).height).toBeLessThan(bounds.height);
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });
