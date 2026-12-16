@@ -5,7 +5,7 @@ import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.
 import { translator } from '@/shared/i18n/test-message.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { useProviderManager, type ProviderEntry } from '@/pages/connections/model/provider-manager.ts';
+import { useProviderManager, type ProviderEntry } from '@/entities/connection/model/provider-manager.ts';
 import ProviderManagerPanel from '@/pages/connections/ui/ProviderManagerPanel.vue';
 import { FIXTURE_ID, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
 
@@ -33,14 +33,18 @@ async function mountPanel(
   let mutated = false;
   const methods = [RPC.liveProviderList, RPC.liveProviderSessions, RPC.liveProviderConnect, RPC.liveProviderDisconnect];
   let sessions = initialSessions;
-  const fake = createFakeControlClient((method) => {
+  const fake = createFakeControlClient((method, params) => {
     if (method === RPC.rpcDiscover) return { methods: methods.map((name) => ({ name })) };
     if (method === RPC.liveProviderList && mutated && failure === 'list') throw new Error('Inventory unavailable');
     if (method === RPC.liveProviderList) return [...entries];
-    if (method === RPC.providerEnable && failure) {
+    if (method === RPC.providerEnable) {
       mutated = true;
       entries[0] = { ...installed, enabled: false };
       if (failure === 'sync') throw new Error('Directory sync failed');
+    }
+    if (method === RPC.providerRemove && params?.providerId === provider) {
+      entries.splice(0, 1);
+      return null;
     }
     if (method === RPC.providerCatalog) return [{ id: 'org.example.new', name: 'New platform', publisher: 'Studio', release: 'abc' }];
     if (method === RPC.providerInstall) {
@@ -71,9 +75,9 @@ describe('ProviderManagerPanel', () => {
     const { wrapper, calls } = await mountPanel([installed, other], [session]);
     await flushPromises();
     await wrapper.get('input').setValue('draft');
-    await wrapper.get('nav button').trigger('click');
+    await wrapper.get('nav button[aria-pressed="false"]').trigger('click');
     expect(wrapper.text()).not.toContain(session.channel.handle);
-    await wrapper.get('nav button').trigger('click');
+    await wrapper.get('nav button[aria-pressed="false"]').trigger('click');
     expect(wrapper.get<HTMLInputElement>('input').element.value).toBe('draft');
     expect(wrapper.text()).toContain(session.channel.handle);
     expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
@@ -83,20 +87,36 @@ describe('ProviderManagerPanel', () => {
     vi.stubGlobal('ipc', { postMessage: vi.fn() });
     const { wrapper, calls } = await mountPanel([installed], [session]);
     await flushPromises();
-    await wrapper.get('input[role="switch"]').setValue(false);
+    expect(wrapper.find('nav input[role="switch"]').exists()).toBe(false);
+    await wrapper.get('.connections-platforms__manage').trigger('click');
+    await flushPromises();
+    await wrapper.get('dialog input[role="switch"]').setValue(false);
     await flushPromises();
     expect(calls.find(call => call.method === RPC.providerEnable)?.params).toEqual({ providerId: provider, enabled: false });
     expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
-    await wrapper.get('.base-panel__header button[aria-haspopup="dialog"]').trigger('click');
-    await flushPromises();
-    expect(wrapper.find('dialog input').exists()).toBe(false);
+    expect(wrapper.find('dialog input[role="switch"]').exists()).toBe(true);
     expect(wrapper.get('dialog').text()).toContain('New platform');
     expect(wrapper.get('dialog').text()).toContain(t('providers.compatible', { publisher: 'Studio' }));
-    await wrapper.get('dialog .provider-manager__choice button').trigger('click');
+    await wrapper.get('dialog .provider-manager__catalog button').trigger('click');
     await flushPromises();
     expect(calls.find(call => call.method === RPC.providerInstall)?.params).toEqual({ providerId: 'org.example.new', release: 'abc' });
-    expect(wrapper.get('.base-panel__title').text()).toBe('New platform');
+    expect(wrapper.get('nav button[aria-pressed="true"]').text()).toBe('New platform');
     expect(wrapper.get('dialog').attributes('open')).toBeUndefined();
+  });
+
+  it('removes an installed package only after confirmation', async () => {
+    vi.stubGlobal('ipc', { postMessage: vi.fn() });
+    const { wrapper, calls } = await mountPanel([installed]);
+    await flushPromises();
+    await wrapper.get('.connections-platforms__manage').trigger('click');
+    await flushPromises();
+    await wrapper.get('.provider-manager__installed button[aria-label]').trigger('click');
+    expect(calls.some(call => call.method === RPC.providerRemove)).toBe(false);
+    expect(wrapper.get('.base-confirm-dialog__message').text()).toBe(t('providers.removeMessage'));
+    await wrapper.get('dialog .base-dialog__footer button.base-button--danger').trigger('click');
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.providerRemove)?.params).toEqual({ providerId: provider });
+    expect(wrapper.find('nav button[aria-pressed]').exists()).toBe(false);
   });
 
   for (const failure of ['sync', 'list'] as const) {
@@ -104,10 +124,12 @@ describe('ProviderManagerPanel', () => {
       vi.stubGlobal('ipc', { postMessage: vi.fn() });
       const { wrapper } = await mountPanel([installed], [], failure);
       await flushPromises();
-      await wrapper.get('input[role="switch"]').setValue(false);
+      await wrapper.get('.connections-platforms__manage').trigger('click');
+      await flushPromises();
+      await wrapper.get('dialog input[role="switch"]').setValue(false);
       await flushPromises();
       expect(wrapper.get<HTMLInputElement>('input[role="switch"]').element.checked).toBe(false);
-      expect(wrapper.find('form').exists()).toBe(false);
+      expect(wrapper.find('.provider-manager__connect').exists()).toBe(false);
       expect(wrapper.text()).toContain(failure === 'sync' ? 'Directory sync failed' : 'Inventory unavailable');
     });
   }
@@ -119,7 +141,7 @@ describe('ProviderManagerPanel', () => {
     await flushPromises();
     await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
     await flushPromises();
-    await wrapper.get('dialog .provider-manager__choice button').trigger('click');
+    await wrapper.get('dialog .provider-manager__catalog button').trigger('click');
     capabilities.invalidate();
     await flushPromises();
     installation.resolve({ ...installed, id: 'org.example.new' });
@@ -134,14 +156,14 @@ describe('ProviderManagerPanel', () => {
     await flushPromises();
     await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
     await flushPromises();
-    await wrapper.get('dialog .provider-manager__choice button').trigger('click');
+    await wrapper.get('dialog .provider-manager__catalog button').trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain(session.channel.handle);
-    expect(wrapper.get('.base-panel__title').text()).toBe('New platform');
+    expect(wrapper.get<HTMLInputElement>('.provider-manager__connect input').element.value).toBe(session.channel.handle);
+    expect(wrapper.get('nav button[aria-pressed="true"]').text()).toBe('New platform');
     expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
     await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
     await flushPromises();
-    expect(wrapper.find('dialog .provider-manager__choice').exists()).toBe(false);
+    expect(wrapper.find('dialog .provider-manager__catalog').exists()).toBe(false);
   });
 
   it('keeps package metadata out of the channel form', async () => {
@@ -163,8 +185,8 @@ describe('ProviderManagerPanel', () => {
   it('loads an existing session and disconnects the selected stream', async () => {
     const { wrapper, calls } = await mountPanel([installed], [session]);
     await flushPromises();
-    expect(wrapper.text()).toContain(session.channel.handle);
-    const button = defined(wrapper.findAll('button').find((candidate) => candidate.text() === t('providers.disconnect')));
+    expect(wrapper.get<HTMLInputElement>('.provider-manager__connect input').element.value).toBe(session.channel.handle);
+    const button = defined(wrapper.findAll('button').find((candidate) => candidate.text() === t('connection.disconnect')));
     await button.trigger('click');
     await flushPromises();
     expect(calls.find((call) => call.method === RPC.liveProviderDisconnect)?.params).toEqual({
@@ -180,7 +202,7 @@ describe('ProviderManagerPanel', () => {
     await flushPromises();
     emitTopic(TOPIC.livePlatformSession, { session });
     await flushPromises();
-    expect(wrapper.text()).toContain(session.channel.handle);
+    expect(wrapper.get<HTMLInputElement>('.provider-manager__connect input').element.value).toBe(session.channel.handle);
     emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'disconnected' } });
     await flushPromises();
     expect(wrapper.text()).not.toContain(session.channel.handle);
@@ -192,11 +214,11 @@ describe('ProviderManagerPanel', () => {
     emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'error', ended: false, error: { message: 'Reconnecting failed' } } });
     await flushPromises();
     expect(wrapper.text()).toContain('Reconnecting failed');
-    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(true);
+    expect(wrapper.findAll('button').some(button => button.text() === t('connection.disconnect'))).toBe(true);
     emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'error', ended: true, error: { message: 'Provider stopped' } } });
     await flushPromises();
     expect(wrapper.text()).toContain('Provider stopped');
-    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(false);
+    expect(wrapper.findAll('button').some(button => button.text() === t('connection.disconnect'))).toBe(false);
   });
 
   it('keeps a new session when a stale end races the initial snapshot', async () => {
@@ -206,9 +228,9 @@ describe('ProviderManagerPanel', () => {
     emitTopic(TOPIC.livePlatformSession, { session: { ...session, state: 'error', ended: true } });
     baseline.resolve([]);
     await flushPromises();
-    expect(wrapper.text()).toContain(session.channel.handle);
-    expect(wrapper.text()).toContain(t('providers.session.connected'));
-    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(true);
+    expect(wrapper.get<HTMLInputElement>('.provider-manager__connect input').element.value).toBe(session.channel.handle);
+    expect(wrapper.text()).toContain(t('providers.chatConnected'));
+    expect(wrapper.findAll('button').some(button => button.text() === t('connection.disconnect'))).toBe(true);
   });
 
   it('applies an accepted replacement disconnect over an older in-flight snapshot', async () => {
@@ -220,7 +242,7 @@ describe('ProviderManagerPanel', () => {
     baseline.resolve([session]);
     await flushPromises();
     expect(wrapper.text()).not.toContain(session.channel.handle);
-    expect(wrapper.findAll('button').some(button => button.text() === t('providers.disconnect'))).toBe(false);
+    expect(wrapper.findAll('button').some(button => button.text() === t('connection.disconnect'))).toBe(false);
   });
 
   it('does not restore a disconnected stream from an in-flight snapshot', async () => {

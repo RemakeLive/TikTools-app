@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { NativeLikesController } from '../../../../src/widgets/shared/native-likes-controller.ts';
 import type { LikeBoardEntry } from '../../../../src/widgets/shared/native-likes-controller.ts';
+import { TOPIC } from '../../../shared/index.ts';
 
 describe('native likes snapshot', () => {
   test('reports degraded snapshots and clears on disconnect', () => {
     const statuses: boolean[] = [];
     const controller = new NativeLikesController({ onBoard: () => {} }, 10, (degraded) => statuses.push(degraded));
     controller.handleEnvelope({ topic: 'live.likes-ranking-full', data: { creatorId: 'c', roomId: 'r', leaders: [], integrityStatus: 'degraded' } });
-    controller.handleEnvelope({ topic: 'live.disconnected' });
+    controller.handleEnvelope({ topic: TOPIC.liveDisconnected });
     expect(statuses).toEqual([true, false]);
   });
   test('uses authoritative ordering and replaces state without accumulating', () => {
@@ -38,7 +39,7 @@ describe('native likes snapshot', () => {
     expect(controller.handleEnvelope({ topic: 'live.likes-ranking-full', data: { creatorId: 'c', roomId: 'r', leaders } })).toBe('updated');
     expect(board).toHaveLength(20);
     expect(board[19]?.total).toBe(6);
-    controller.handleEnvelope({ topic: 'live.disconnected', data: null });
+    controller.handleEnvelope({ topic: TOPIC.liveDisconnected, data: null });
     expect(board).toEqual([]);
   });
   test('rejects malformed snapshots without replacing the board', () => {

@@ -48,6 +48,7 @@ const PLUGIN_SCAN_ROOTS = [
 
 /** Scan roots whose candidates feed the main app bundle. */
 const APP_SCAN_ROOTS = [
+  'src/web/app/design-devtools',
   'src/web/shared/ui',
   'src/web/entities',
   'src/web/widgets',

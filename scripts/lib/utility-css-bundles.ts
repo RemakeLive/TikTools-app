@@ -160,7 +160,6 @@ export const APP_RECIPE_MODULES = [
   'src/web/features/sync-changes/ui/SyncReview.css',
   'src/web/pages/analytics/ui/AnalyticsPage.css',
   'src/web/pages/automations/ui/AutomationsPage.css',
-  'src/web/pages/connections/ui/ConnectionsPage.css',
   'src/web/pages/debug/ui/DebugPage.css',
   'src/web/pages/feed/ui/FeedPage.css',
   'src/web/pages/points/ui/PointsPage.css',

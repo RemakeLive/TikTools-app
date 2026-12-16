@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { computed, markRaw, onActivated, ref, shallowRef } from 'vue';
+import { computed, markRaw, onActivated, ref, shallowRef, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { RouterLink } from 'vue-router';
 import GuideCatalogButton from '@/features/guided-help/ui/GuideCatalogButton.vue';
 import { eventFilters, filterEvents, windowEvents } from '@/entities/live-event/lib/event-filter.ts';
 import { useFeedMotion } from '@/entities/live-event/lib/feed-motion.ts';
@@ -35,6 +36,8 @@ import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 import type { DisplayEvent, EventFilter } from '@/types.ts';
 
 const props = defineProps<{
+  events: readonly DisplayEvent[];
+  providerName?: string;
   selectedEventId: number | null;
   inspectorOpen: boolean;
 }>();
@@ -49,12 +52,14 @@ const { t } = useI18n();
 const store = useLiveFeedStore();
 onActivated(() => store.restoreScrollPosition());
 const connection = useConnectionStore();
-const { events, filter, searchQuery, autoScroll, unreadCount, renderLimit, imagesEnabled, liveViewers } = storeToRefs(store);
+const { filter, searchQuery, autoScroll, unreadCount, renderLimit, imagesEnabled, liveViewers } = storeToRefs(store);
 const { status } = storeToRefs(connection);
-const { row: rowMotion } = useFeedMotion(events);
-const panelTitle = computed(() => status.value === 'connected'
-  ? t('feed.liveTitle', { count: liveViewers.value })
-  : t('feed.title'));
+const { row: rowMotion } = useFeedMotion(toRef(() => props.events));
+const panelTitle = computed(() => {
+  if (props.providerName) return `${t('feed.title')} · ${props.providerName}`;
+  return status.value === 'connected' ? t('feed.liveTitle', { count: liveViewers.value }) : t('feed.title');
+});
+watch(() => props.providerName, () => { if (autoScroll.value) store.scrollToBottom(); }, { flush: 'post' });
 
 type ViewMode = 'stage' | 'list';
 const view = ref<ViewMode>('stage');
@@ -70,7 +75,7 @@ const filterOptions = computed(() => eventFilters.map((value) => ({ value, label
 const activeFilter = computed<EventFilter>({ get: () => filter.value, set: (value) => store.setFilter(value) });
 const query = computed({ get: () => searchQuery.value, set: (value: string) => store.setSearchQuery(value) });
 
-const filtered = computed(() => filterEvents(events.value, filter.value, searchQuery.value));
+const filtered = computed(() => filterEvents(props.events, filter.value, searchQuery.value));
 const rendered = computed(() =>
   windowEvents(filtered.value, {
     autoScroll: autoScroll.value,
@@ -87,7 +92,7 @@ const menuOpen = ref(false);
 const menuAnchor = shallowRef<HTMLElement | null>(null);
 const feedMenu = computed<MenuEntry[]>(() => [
   { id: 'guide', label: t('guides.catalog.button'), icon: IconInfo },
-  { id: 'clear', label: t('feed.clear'), icon: IconTrash, disabled: events.value.length === 0 },
+  ...(!props.providerName ? [{ id: 'clear', label: t('feed.clear'), icon: IconTrash, disabled: props.events.length === 0 }] : []),
   { id: 'inspector', label: props.inspectorOpen ? t('feed.inspector.hide') : t('feed.inspector.show'), icon: IconPopout },
 ]);
 function openMenu(event: MouseEvent): void {
@@ -108,6 +113,9 @@ function onMenu(action: MenuAction): void {
     flush
   >
     <template #actions>
+      <RouterLink v-if="providerName" v-slot="{ navigate }" :to="{ name: 'feed' }" custom>
+        <BaseButton size="sm" @click="navigate">{{ t('providers.allFeeds') }}</BaseButton>
+      </RouterLink>
       <BaseButton
         data-test="feed-view-toggle"
         data-guide="feed-view"
@@ -160,7 +168,7 @@ function onMenu(action: MenuAction): void {
           <IconPlay v-else />
         </BaseIconButton>
         <BaseIconButton
-          v-if="!isNarrow"
+          v-if="!isNarrow && !providerName"
           :label="t('feed.clear')"
           size="sm"
           @click="store.resetEvents()"
@@ -239,7 +247,7 @@ function onMenu(action: MenuAction): void {
     </div>
 
     <div
-      v-if="!autoScroll && unreadCount > 0"
+      v-if="!autoScroll && (providerName || unreadCount > 0)"
       class="live-feed__jump"
     >
       <BaseButton
@@ -250,7 +258,7 @@ function onMenu(action: MenuAction): void {
         <template #icon>
           <IconChevronDown />
         </template>
-        {{ t('feed.jump', { count: unreadCount }) }}
+        {{ providerName ? t('feed.resume') : t('feed.jump', { count: unreadCount }) }}
       </BaseButton>
     </div>
 

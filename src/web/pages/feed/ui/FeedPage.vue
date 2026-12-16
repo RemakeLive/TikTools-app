@@ -13,12 +13,16 @@ import type { InspectorTab } from '@/widgets/feed-inspector/model/inspector-tab.
 import FeedInspector from '@/widgets/feed-inspector/ui/FeedInspector.vue';
 import LiveFeedPanel from '@/widgets/live-feed/ui/LiveFeedPanel.vue';
 
+const props = defineProps<{ providerId?: string; providerName?: string }>();
 const MESSAGE_HISTORY_LIMIT = 20;
 
 const connection = useConnectionStore();
 const liveStore = useLiveFeedStore();
 const { events, topViewers, likeLeaders, topRanking, likesRanking, imagesEnabled } = storeToRefs(liveStore);
 const { leaderboard } = storeToRefs(usePointsStore());
+const feedEvents = computed(() => props.providerId
+  ? events.value.filter(event => event.platform === `provider:${props.providerId}`)
+  : events.value);
 
 const inspectorOpen = ref(loadViewState().aside?.open !== false);
 const tab = ref<InspectorTab>('viewers');
@@ -30,13 +34,13 @@ const selectedEvent = computed(() => {
   if (selectedEventId.value === null) return null;
   // Keep showing the selected row even after retention evicts it from the
   // visible buffer, instead of flashing "ya no está en el búfer".
-  return events.value.find((event) => event.id === selectedEventId.value) ?? selectedEventSnapshot.value;
+  return feedEvents.value.find((event) => event.id === selectedEventId.value) ?? selectedEventSnapshot.value;
 });
 const viewer = computed(() => (selectedViewer.value ? enrichViewer(selectedViewer.value, leaderboard.value) : null));
 const viewerMessages = computed<DisplayEvent[]>(() => {
   const current = selectedViewer.value;
   if (!current) return [];
-  return events.value
+  return feedEvents.value
     .filter((event) => event.kind === 'chat' && sameHandle(event.author, current.uniqueId))
     .slice(-MESSAGE_HISTORY_LIMIT)
     .reverse();
@@ -57,14 +61,14 @@ function openViewer(identity: ViewerIdentity): void {
 
 watch(inspectorOpen, (open) => saveViewState('aside', { open }));
 
-watch(events, (list) => {
+watch(feedEvents, (list) => {
   if (selectedEventId.value === null) return;
   const live = list.find((event) => event.id === selectedEventId.value);
   if (live) selectedEventSnapshot.value = { ...live };
 });
 
 watch(
-  () => connection.activeCreator,
+  [() => props.providerId, () => props.providerId ? undefined : connection.activeCreator],
   () => {
     selectedEventId.value = null;
     selectedEventSnapshot.value = null;
@@ -93,7 +97,7 @@ useGuideActions(guideScopeNames.feed, {
     [guideAction.feed.showEvent]: () => {
       if (!inspectorOpen.value) { inspectorOpen.value = true; return true; }
       if (!selectedEvent.value) {
-        const first = events.value[0];
+        const first = feedEvents.value[0];
         if (!first) return false;
         selectEvent(first);
         return true;
@@ -105,8 +109,8 @@ useGuideActions(guideScopeNames.feed, {
     [guideAction.feed.showViewer]: () => {
       if (!inspectorOpen.value) { inspectorOpen.value = true; return true; }
       if (!viewer.value) {
-        const top = topViewers.value[0] ?? likeLeaders.value[0];
-        const first = events.value[0];
+        const top = props.providerId ? undefined : topViewers.value[0] ?? likeLeaders.value[0];
+        const first = feedEvents.value[0];
         const identity = top
           ? { uniqueId: top.uniqueId, nickname: top.nickname, ...(top.avatarUrl ? { avatarUrl: top.avatarUrl } : {}) }
           : first ? { uniqueId: first.author, ...(first.nickname ? { nickname: first.nickname } : {}), ...(first.avatarUrl ? { avatarUrl: first.avatarUrl } : {}) } : null;
@@ -131,6 +135,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
   >
     <LiveFeedPanel
       class="feed-page__stream"
+      :events="feedEvents"
+      :provider-name="providerId ? providerName || providerId : undefined"
       :selected-event-id="selectedEventId"
       :inspector-open="inspectorOpen"
       @select="selectEvent"
@@ -144,10 +150,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       :event="selectedEvent"
       :viewer="viewer"
       :messages="viewerMessages"
-      :top-viewers="topViewers"
-      :like-leaders="likeLeaders"
-      :top-ranking="topRanking"
-      :likes-ranking="likesRanking"
+      :top-viewers="providerId ? [] : topViewers"
+      :like-leaders="providerId ? [] : likeLeaders"
+      :top-ranking="providerId ? null : topRanking"
+      :likes-ranking="providerId ? null : likesRanking"
       :leaderboard="leaderboard"
       :images="imagesEnabled"
       @close="inspectorOpen = false"

@@ -101,19 +101,6 @@ body {
     padding: 0 var(--space-3);
   }
 
-  .app-status-bar__segment {
-    min-width: 0;
-    max-width: 100px;
-    padding-left: 0;
-    overflow: hidden;
-    border-left: 0;
-    text-overflow: ellipsis;
-  }
-
-  .app-status-bar__segment + .app-status-bar__segment {
-    display: none;
-  }
-
   .plugins-page {
     padding: var(--space-3);
   }
@@ -124,12 +111,6 @@ body {
   }
 
 
-}
-
-@media (width < 420px) {
-  .app-status-bar__segment {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

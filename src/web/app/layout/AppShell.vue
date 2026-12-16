@@ -8,14 +8,18 @@ import { computed, defineAsyncComponent, ref, useTemplateRef, watch } from 'vue'
 // The panel and its code load only when Diagnostics is opened; closing unmounts it but never clears the log.
 const DiagnosticsPanel = defineAsyncComponent(() => import('@/shared/diagnostics/DiagnosticsPanel.vue'));
 const diagnosticsOpen = computed(() => diagnosticView.open.value);
+const DesignDevtools = import.meta.env.DEV
+  ? defineAsyncComponent(() => import('../design-devtools/DesignDevtools.vue'))
+  : null;
 import { useI18n } from 'vue-i18n';
 import type { Locale } from '@/shared/i18n/i18n.ts';
 import { applyAppTheme } from '@/shared/lib/app-theme.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { loadResolutionPreference } from '@/features/review-shared/model/resolution-preference.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
+import type { LiveConnection } from '@/entities/connection/model/live-connection-summary.ts';
+import { provideProviderManager, providerDisplayName, providerSessionStatus, TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
-import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
 import { useNavigationStore } from '@/shared/model/navigation-store.ts';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
@@ -46,7 +50,21 @@ const interactions = useShellInteractions(sidebarCollapsed, () => navigation.tog
 const { drawerOpen, sidebarExpanded, sidebarRail, pullDistance, pullArmed, toggleSidebar, closeDrawer } = interactions;
 const connection = useConnectionStore();
 const { status, activeCreator, uniqueId, reconnectAttempt, reconnectDelayMs } = storeToRefs(connection);
-const { liveViewers } = storeToRefs(useLiveFeedStore());
+const providers = provideProviderManager();
+const nativeAvailable = computed(() => !providers.loaded.value || providers.rows.value.some(row => row.id === TIKTOK_PROVIDER_ID));
+const providerConnections = computed<LiveConnection[]>(() => providers.rows.value.flatMap(row => {
+  if (row.id === TIKTOK_PROVIDER_ID) return [];
+  const platform = row.entry?.manifest?.name ?? providerDisplayName(row.id);
+  const sessions = row.sessions.filter(session => !session.ended);
+  if (!sessions.length) return [{ id: row.id, providerId: row.id, platform, channel: '', status: 'disconnected' }];
+  return sessions.map(session => ({
+    id: `${row.id}:${session.sessionId}`,
+    providerId: row.id,
+    platform,
+    channel: session.channel?.handle ?? '',
+    status: providerSessionStatus[session.state],
+  }));
+}));
 const { pluginPages, pluginUis } = storeToRefs(useAutomationStore());
 const localeStore = useLocaleStore();
 const { locale } = storeToRefs(localeStore);
@@ -76,6 +94,17 @@ const cachedTabPages = [
   'RankingsPage',
   'SettingsPage',
 ];
+
+function openFeed(session: LiveConnection): void {
+  if (session.status === 'idle' || session.status === 'disconnected' || session.status === 'error') {
+    void router.push({ name: 'connections', query: { provider: session.providerId ?? TIKTOK_PROVIDER_ID } });
+    return;
+  }
+  void router.push({
+    name: 'feed',
+    query: session.providerId ? { provider: session.providerId, name: session.platform } : {},
+  });
+}
 
 function connect(): void {
   const target = uniqueId.value.trim().replace(/^@/, '');
@@ -187,16 +216,19 @@ if (desktopShell) {
     <DiagnosticsPanel v-if="diagnosticsOpen" />
     <AppStatusBar
       :status="status"
-      :hide-connection="routeTab === 'connect'"
+      :hide-controls="routeTab === 'connect'"
+      :providers="providerConnections"
       :creator="activeCreator"
-      :viewers="liveViewers"
+      :native-available="nativeAvailable"
       :reconnect-attempt="reconnectAttempt"
       :reconnect-delay-ms="reconnectDelayMs"
       :max-reconnect-attempts="connection.maxReconnectAttempts"
       @connect="connect"
       @disconnect="connection.handleDisconnect()"
       @reconnect="connection.handleReconnect()"
+      @open-feed="openFeed"
     >
+      <DesignDevtools v-if="DesignDevtools" />
       <button
         v-if="route.path !== '/debug'"
         class="diagnostic-launcher"

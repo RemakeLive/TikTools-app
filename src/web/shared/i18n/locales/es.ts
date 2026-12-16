@@ -2,6 +2,7 @@ import providers from './providers.es.ts';
 import settingsLayout from './settings-layout.es.ts';
 import formsDesign from './forms-design.es.ts';
 import designKit from './design-kit.es.ts';
+import designDevtools from './design-devtools.es.ts';
 import diagnostics from './diagnostics.es.ts';
 import libraryRecovery from './library-recovery.es.ts';
 import automationProposal from './automation-proposal.es.ts';
@@ -25,6 +26,7 @@ export default {
   settingsLayout,
   formsDesign,
   designKit,
+  designDevtools,
   diagnostics,
   automationProposal,
   automationApproval,

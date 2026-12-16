@@ -1,6 +1,7 @@
-import { computed, onScopeDispose, ref, watch, type Ref } from 'vue';
+import { computed, inject, onScopeDispose, provide, ref, watch, type InjectionKey, type Ref } from 'vue';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { errorMessage } from '@/shared/api/control-contracts.ts';
+import type { ConnectionStatus } from '@/types.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 
 const LIST = 'live.provider.list';
@@ -11,8 +12,23 @@ const PLATFORM_PREFIX = 'provider:';
 
 export const TIKTOK_PROVIDER_ID = 'org.remakelive.tiktok';
 
+export function providerDisplayName(id: string): string {
+  if (id === TIKTOK_PROVIDER_ID) return 'TikTok LIVE';
+  if (id === 'org.remakelive.kick') return 'Kick';
+  if (id === 'org.remakelive.twitch') return 'Twitch';
+  return id;
+}
+
 type ProviderSource = 'local' | 'installed' | 'bundled';
 type ProviderSessionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
+
+export const providerSessionStatus = {
+  connecting: 'connecting',
+  connected: 'connected',
+  reconnecting: 'retrying',
+  disconnected: 'disconnected',
+  error: 'error',
+} satisfies Record<ProviderSessionState, ConnectionStatus>;
 
 export interface CatalogItem {
   publisher: string;
@@ -114,7 +130,7 @@ function useProviderSessions(available: Readonly<Ref<boolean>>) {
   return { refreshSessions, sessionError, sessions, forProvider };
 }
 
-export function useProviderManager() {
+function createProviderManager() {
   const client = useControlClient();
   const capabilities = useCapabilityStore();
   const available = computed(() => capabilities.supports(LIST) === true);
@@ -216,6 +232,15 @@ export function useProviderManager() {
     }
   }
 
+  async function remove(providerId: string): Promise<void> {
+    const scope = inventoryScope;
+    try {
+      await client.call('ui.provider.remove', { providerId });
+    } finally {
+      if (scope === inventoryScope) await refreshInventory();
+    }
+  }
+
   async function setEnabled(providerId: string, enabled: boolean): Promise<void> {
     const scope = inventoryScope;
     try {
@@ -229,10 +254,21 @@ export function useProviderManager() {
   }
 
   return {
-    desktop: Boolean(window.ipc), catalog, install, setEnabled,
+    desktop: Boolean(window.ipc), catalog, install, remove, setEnabled,
     available, loading, loaded, error, sessionError, rows, refresh, availableForTikTok, canConnect, connect, disconnect,
     canDisconnect: computed(() => capabilities.supports(DISCONNECT) === true),
   };
 }
 
-export type ProviderManager = ReturnType<typeof useProviderManager>;
+export type ProviderManager = ReturnType<typeof createProviderManager>;
+const providerManagerKey: InjectionKey<ProviderManager> = Symbol('provider-manager');
+
+export function provideProviderManager(): ProviderManager {
+  const manager = createProviderManager();
+  provide(providerManagerKey, manager);
+  return manager;
+}
+
+export function useProviderManager(): ProviderManager {
+  return inject(providerManagerKey, undefined) ?? createProviderManager();
+}

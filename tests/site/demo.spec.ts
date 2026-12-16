@@ -65,11 +65,12 @@ test('a successful connection leaves the navigation without a special highlight'
 
 test('non-feed scenarios start offline and connect on first playback', async ({ page }) => {
   await page.goto(demoUrl({ scenario: 'analytics', instance: 'analytics-status' }));
-  const indicator = page.locator('.app-status-bar .connection-indicator');
-  await expect(indicator).toContainText('Offline');
-  await expect(page.locator('.app-status-bar')).toContainText('@demo_creator');
+  const indicator = page.locator('.app-status-bar [data-connection-state]');
+  await expect(indicator).toHaveAttribute('data-connection-state', /idle|disconnected/);
+  await expect(indicator).toContainText('TikTok LIVE');
   await page.getByTestId(demoTestId.play).click();
-  await expect(indicator).toContainText('Live');
+  await expect(indicator).toHaveAttribute('data-connection-state', 'connected');
+  await expect(indicator).toContainText('@demo_creator');
 });
 
 test('Connect without Play stays on Connections until the redirect is enabled', async ({ page }) => {

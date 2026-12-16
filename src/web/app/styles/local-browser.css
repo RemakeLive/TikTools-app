@@ -108,23 +108,4 @@ html[data-tiktools-transport='local-web'] .app-layout {
     gap: 8px;
     padding: 0 8px;
   }
-
-  html[data-tiktools-transport='local-web'] .app-status-bar__segment {
-    min-width: 0;
-    max-width: 100px;
-    overflow: hidden;
-    padding-left: 0;
-    border-left: 0;
-    text-overflow: ellipsis;
-  }
-
-  html[data-tiktools-transport='local-web'] .app-status-bar__segment + .app-status-bar__segment {
-    display: none;
-  }
-}
-
-@media (width < 420px) {
-  html[data-tiktools-transport='local-web'] .app-status-bar__segment {
-    display: none;
-  }
 }
