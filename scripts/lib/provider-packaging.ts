@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { chmod, copyFile, lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-const SIGNER_URL = 'https://github.com/nglmercer/tiktok-signer';
+const SIGNER_URL = 'https://github.com/RemakeLive/tiktok-signer';
 const TIKTOK_PROVIDER = 'org.remakelive.tiktok';
 const MANIFEST = 'provider.json';
 const COMPONENT = /^[a-z0-9][a-z0-9._-]*$/;

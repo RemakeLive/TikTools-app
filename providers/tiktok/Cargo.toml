@@ -75,10 +75,10 @@ rustls = { version = "0.23.46", default-features = false, features = ["std", "tl
 sha2 = "0.11.1"
 flate2 = "1.1.11"
 base64 = "0.23.1"
-ttl-sign-core = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-live-discovery = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-live-events = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-live-proto = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-live-ws = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-sign-headless = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
-ttl-sign-embedded = { git = "https://github.com/nglmercer/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-sign-core = { git = "https://github.com/RemakeLive/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-live-discovery = { git = "https://github.com/RemakeLive/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-live-events = { git = "https://github.com/RemakeLive/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-live-proto = { git = "https://github.com/RemakeLive/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-live-ws = { git = "https://github.com/RemakeLive/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-sign-headless = { git = "https://github.com/RemakeLive/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }
+ttl-sign-embedded = { git = "https://github.com/RemakeLive/tiktok-signer", rev = "fb16fee9840b218d72609cf7563548fbdbb01c2c" }

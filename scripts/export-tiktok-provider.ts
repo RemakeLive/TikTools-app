@@ -5,7 +5,7 @@ const app = resolve(import.meta.dir, '..');
 const providerDirectory = join(app, 'providers/tiktok');
 const pathCrates = ['tiktools-live', 'tiktools-provider-api', 'tiktools-provider-sdk', 'tiktools-tls'];
 const dependencyTables = ['dependencies', 'dev-dependencies', 'build-dependencies'];
-const signerUrl = 'https://github.com/nglmercer/tiktok-signer';
+const signerUrl = 'https://github.com/RemakeLive/tiktok-signer';
 
 function table(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
