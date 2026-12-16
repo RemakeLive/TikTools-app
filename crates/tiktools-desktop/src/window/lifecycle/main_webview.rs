@@ -115,8 +115,8 @@ impl DesktopApp {
                         tracing::info!(url = %url, "WebView navigation Finished; waiting for frontend-ready");
                     }
                 }
-            })
-            .with_ipc_handler(move |request| bridge.handle(request.body()));
+            });
+        builder = remakelive_webview::bridge(builder, move |raw| bridge.handle(raw));
 
         if let Some(assets) = self.frontend.asset_server() {
             builder = builder.with_custom_protocol("tiktools".to_owned(), move |_id, request| {
@@ -158,10 +158,7 @@ impl DesktopApp {
         &mut self,
         container: &gtk::Box,
     ) -> Result<wry::WebView, String> {
-        use wry::WebViewBuilderExtUnix;
-        let builder = self.main_webview_builder()?;
-        builder
-            .build_gtk(container)
+        remakelive_webview::gtk(self.main_webview_builder()?, container)
             .map_err(|error| format!("could not create Wry WebView: {error}"))
     }
 

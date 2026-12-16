@@ -378,7 +378,7 @@ async fn reader_task(
     pending: PendingMap,
     events: tokio::sync::broadcast::Sender<ControlEvent>,
 ) {
-    let mut line = transport::CappedLine::owner_response();
+    let mut line = transport::CappedLine::new(crate::transport::MAX_OWNER_RESPONSE_BYTES);
     loop {
         match line.read(&mut reader).await {
             Ok(None) => {

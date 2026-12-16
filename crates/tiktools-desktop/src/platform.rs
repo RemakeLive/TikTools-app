@@ -178,7 +178,7 @@ pub fn build_webview(builder: WebViewBuilder<'_>, window: &Window) -> wry::Resul
     // `build_as_child` is supported by Wry on Windows, macOS, and Linux/X11.
     // Keeping this call in one platform seam leaves a later Linux Tao/GTK
     // implementation isolated from the core and IPC crates.
-    builder.build_as_child(window)
+    remakelive_webview::child(builder, window)
 }
 
 /// Round-trips the GDK display after a WebView drop on Linux. Call it on

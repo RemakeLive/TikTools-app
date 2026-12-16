@@ -71,7 +71,7 @@ async fn owner_request_reader_accepts_library_sized_lines_under_a_finite_ceiling
         "s".repeat(MAX_REQUEST_BYTES + 1024)
     );
     let mut reader = tokio::io::BufReader::new(input.as_bytes());
-    let mut line = CappedLine::request();
+    let mut line = CappedLine::new(crate::transport::MAX_OWNER_LIBRARY_REQUEST_BYTES);
     assert!(matches!(
         line.read(&mut reader).await.unwrap(),
         Some(LineOutcome::Ok)
@@ -91,7 +91,7 @@ async fn capped_frame_reader_retains_progress_across_pending_reads() {
 
     let (read, mut write) = tokio::io::duplex(64);
     let mut reader = tokio::io::BufReader::with_capacity(4, read);
-    let mut frame = CappedLine::request();
+    let mut frame = CappedLine::new(crate::transport::MAX_OWNER_LIBRARY_REQUEST_BYTES);
 
     write.write_all(b"frag").await.unwrap();
     {
@@ -119,7 +119,7 @@ async fn capped_response_reader_handles_saturation_and_keeps_the_next_frame() {
     let mut input = vec![b'x'; MAX_OWNER_RESPONSE_BYTES];
     input.extend_from_slice(b"\nready\n");
     let mut reader = tokio::io::BufReader::new(input.as_slice());
-    let mut frame = CappedLine::owner_response();
+    let mut frame = CappedLine::new(crate::transport::MAX_OWNER_RESPONSE_BYTES);
 
     assert!(matches!(
         frame.read(&mut reader).await.unwrap(),
@@ -445,7 +445,7 @@ async fn overlong_lines_error_without_breaking_framing() {
         "x".repeat(crate::MAX_OWNER_LIBRARY_REQUEST_BYTES)
     );
     let mut reader = tokio::io::BufReader::new(input.as_bytes());
-    let mut line = CappedLine::request();
+    let mut line = CappedLine::new(crate::transport::MAX_OWNER_LIBRARY_REQUEST_BYTES);
     assert!(matches!(
         line.read(&mut reader).await.unwrap(),
         Some(LineOutcome::TooLarge)
@@ -469,7 +469,7 @@ async fn owner_response_reader_has_a_distinct_finite_cap_and_keeps_line_alignmen
         "x".repeat(MAX_REQUEST_BYTES + 4096)
     );
     let mut reader = tokio::io::BufReader::new(input.as_bytes());
-    let mut line = CappedLine::owner_response();
+    let mut line = CappedLine::new(crate::transport::MAX_OWNER_RESPONSE_BYTES);
     assert!(matches!(
         line.read(&mut reader).await.unwrap(),
         Some(LineOutcome::Ok)

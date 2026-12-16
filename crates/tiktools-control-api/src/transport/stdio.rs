@@ -13,13 +13,6 @@ pub async fn run_stdio_shared(
     api: std::sync::Arc<ControlApi>,
     stream_events: bool,
 ) -> std::io::Result<()> {
-    let stdin = tokio::io::stdin();
-    let stdout = tokio::io::stdout();
-    serve_stream(
-        &api,
-        tokio::io::BufReader::new(stdin),
-        stdout,
-        stream_events,
-    )
-    .await
+    let (reader, writer) = remakelive_host::stdio::streams();
+    serve_stream(&api, reader, writer, stream_events).await
 }

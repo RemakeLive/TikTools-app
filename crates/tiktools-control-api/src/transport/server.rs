@@ -15,7 +15,7 @@ where
     W: AsyncWrite + Unpin,
 {
     let mut events = stream_events.then(|| api.subscribe());
-    let mut line = CappedLine::request();
+    let mut line = CappedLine::new(crate::transport::MAX_OWNER_LIBRARY_REQUEST_BYTES);
     loop {
         tokio::select! {
             biased;
