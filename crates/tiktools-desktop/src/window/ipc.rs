@@ -46,36 +46,27 @@ fn manage_provider(
         return Ok(serde_json::Value::Null);
     }
 
-    // A provider-free build can share a profile with a bundled desktop.
-    // Only the CLI can confirm the first rollback target for reserved IDs.
-    #[derive(serde::Deserialize)]
-    struct Bundle {
-        id: String,
-    }
-    #[derive(serde::Deserialize)]
-    struct Pins {
-        providers: Vec<Bundle>,
-    }
-    let pins: Pins = serde_json::from_str(include_str!("../../../../providers.lock"))
-        .map_err(|e| ApiError::internal(e.to_string()))?;
-    let reserved = |id: &str| pins.providers.iter().any(|pin| pin.id == id);
+    let pins = super::provider_releases::catalog()?;
     if request["method"] == "ui.provider.catalog" {
         let mut items = registry.catalog().map_err(provider_error)?;
-        items.retain(|item| !reserved(&item.id));
+        // Local packages must never impersonate an official publisher.
+        items.retain(|item| !pins.iter().any(|pin| pin.id == item.id));
+        items.extend(pins.iter().filter_map(|pin| pin.item()));
         return serde_json::to_value(items).map_err(|e| ApiError::internal(e.to_string()));
     }
     let id = provider_id()?;
-    if reserved(id) {
-        return Err(ApiError::invalid_params(
-            "reserved provider requires explicit CLI rollback selection",
-        ));
-    }
     let release = params["release"]
         .as_str()
         .ok_or_else(|| ApiError::invalid_params("missing release"))?;
-    let entry = registry
-        .add_from_catalog(id, release)
-        .map_err(provider_error)?;
+    let entry = if let Some(pin) = pins.iter().find(|pin| pin.id == id) {
+        // This handler already runs on the blocking pool, outside the UI thread.
+        let package = tokio::runtime::Handle::current().block_on(pin.download(release))?;
+        package.add(&registry).map_err(provider_error)?
+    } else {
+        registry
+            .add_from_catalog(id, release)
+            .map_err(provider_error)?
+    };
     serde_json::to_value(entry).map_err(|error| ApiError::internal(error.to_string()))
 }
 

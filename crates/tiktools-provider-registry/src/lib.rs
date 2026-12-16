@@ -369,6 +369,23 @@ impl ProviderRegistry {
         Ok(items)
     }
 
+    /// Add a first-party release selected from the host's embedded catalog.
+    /// The webview can only echo a digest. The host supplies the pin and key.
+    pub fn add_pinned(
+        &self,
+        id: &str,
+        release: &str,
+        manifest: &[u8],
+        binary: &[u8],
+        signature: &[u8],
+        public_key: &[u8; 32],
+    ) -> Result<ProviderEntry, RegistryError> {
+        if digest(manifest) != release || ProviderManifest::parse(manifest)?.id != id {
+            return Err(RegistryError::ChecksumMismatch);
+        }
+        self.install_package(InstallMode::Add, manifest, binary, signature, public_key)
+    }
+
     pub fn add_from_catalog(
         &self,
         id: &str,

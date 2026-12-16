@@ -751,3 +751,27 @@ fn streamed_and_in_memory_checksums_match_the_million_a_sha256_vector() {
         Err(RegistryError::ChecksumMismatch)
     ));
 }
+
+#[test]
+fn official_add_requires_the_exact_signed_release_and_never_replaces_an_existing_package() {
+    let dir = tempfile::tempdir().unwrap();
+    let registry = ProviderRegistry::new(dir.path(), None);
+    let bytes = serde_json::to_vec(&manifest("1.0.0", Some(BINARY))).unwrap();
+    let release = digest(&bytes);
+    let key = key_pair();
+    let public = key.public_key().as_ref().try_into().unwrap();
+    let signature = key.sign(&bytes);
+    let add = |id, pin, binary: &[u8], sig: &[u8]| {
+        registry.add_pinned(id, pin, &bytes, binary, sig, public)
+    };
+    assert!(add("other", &release, BINARY, signature.as_ref()).is_err());
+    assert!(add(ID, "stale", BINARY, signature.as_ref()).is_err());
+    assert!(add(ID, &release, b"changed", signature.as_ref()).is_err());
+    assert!(add(ID, &release, BINARY, &[0; 64]).is_err());
+    assert!(registry.list().unwrap().is_empty());
+    add(ID, &release, BINARY, signature.as_ref()).unwrap();
+    assert!(matches!(
+        add(ID, &release, BINARY, signature.as_ref()),
+        Err(RegistryError::AlreadyInstalled)
+    ));
+}

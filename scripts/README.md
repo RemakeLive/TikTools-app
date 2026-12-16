@@ -37,7 +37,7 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 | `release-watch.ts` | Bun | Follows a release workflow; `--replacement-site-run` verifies a newer deployment separately when the recorded run was cancelled |
 | `refresh-docs-releases.ts` | Bun | Refreshes the documentation releases snapshot from the GitHub API |
 | `package-release.ts` | Bun | Stages and archives the portable release and its bundled LIVE providers |
-| `stage-bundled-providers.ts` | Bun | Builds native LIVE providers alongside the local CLI and desktop executables |
+| `stage-bundled-providers.ts` | Bun | Stages signed LIVE providers alongside the local CLI and desktop executables |
 | `export-tiktok-provider.ts` | Bun | Writes a standalone TikTok provider source checkout |
 | `sign-provider-package.mjs` | Node | Creates a signed provider package and exports a raw public key |
 | `package-installers.ts` | Bun | Packages installers from the already verified staging tree |
@@ -122,10 +122,10 @@ Run with Node from the checkout root.
 
 ## Bundle LIVE providers
 
-Portable packaging builds all locked providers by default. Set `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.twitch` for a Twitch-only bundle or supply a comma-separated list of IDs. The launcher in
+Portable packaging downloads all locked, signed provider binaries by default. Set `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.twitch` for a Twitch-only bundle or supply a comma-separated list of IDs. The launcher in
 `providers/tiktok` pins a commit of [the standalone provider](https://github.com/RemakeLive/tiktools-provider-tiktok). The release pin in
 `providers.lock` fixes the manifest version, protocol and signer revision.
-Packaging writes a per-platform manifest containing the provider executable's SHA-256.
+Packaging verifies the manifest digest, Ed25519 signature and executable SHA-256 before staging. See [provider releases](../providers/README.md#signed-binary-distribution) for the release and cache policy.
 
 Desktop development stages the same selection automatically. For a direct CLI
 or desktop launch, run `bun scripts/stage-bundled-providers.ts` first. Pass

@@ -1713,7 +1713,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-bundled-tiktok"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "tiktools-tiktok",
 ]
@@ -1796,8 +1796,8 @@ dependencies = [
 
 [[package]]
 name = "tiktools-tiktok"
-version = "1.0.3"
-source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=7ffedc768e9b8928cbf81662d60f3dba48c55f76#7ffedc768e9b8928cbf81662d60f3dba48c55f76"
+version = "1.0.4"
+source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=ad44d591440ab1c24152ab49d09b4ffba258727e#ad44d591440ab1c24152ab49d09b4ffba258727e"
 dependencies = [
  "base64",
  "fastrand",
@@ -1829,7 +1829,7 @@ dependencies = [
 [[package]]
 name = "tiktools-tls"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=7ffedc768e9b8928cbf81662d60f3dba48c55f76#7ffedc768e9b8928cbf81662d60f3dba48c55f76"
+source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=ad44d591440ab1c24152ab49d09b4ffba258727e#ad44d591440ab1c24152ab49d09b4ffba258727e"
 dependencies = [
  "rustls",
 ]

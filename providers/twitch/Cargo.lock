@@ -799,7 +799,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-bundled-twitch"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "tiktools-provider-twitch",
 ]
@@ -839,8 +839,8 @@ dependencies = [
 
 [[package]]
 name = "tiktools-provider-twitch"
-version = "0.1.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-twitch?rev=0d8c897dab61497bf2d55c8f01b8c9118c3c5eb7#0d8c897dab61497bf2d55c8f01b8c9118c3c5eb7"
+version = "0.1.1"
+source = "git+https://github.com/RemakeLive/tiktools-provider-twitch?rev=a175f86f11beffcb83398486a3cd907f4e62b191#a175f86f11beffcb83398486a3cd907f4e62b191"
 dependencies = [
  "futures-util",
  "rustls",

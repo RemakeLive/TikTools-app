@@ -20,6 +20,19 @@ Set `TIKTOOLS_BUNDLED_PROVIDERS` to comma-separated IDs for release packaging or
 
 The [Twitch provider](https://github.com/RemakeLive/tiktools-provider-twitch) uses guest IRC over WebSockets. Select Twitch in Connections and enter a channel name. The old plugin is an opt-in devkit fixture only. TikTok, Twitch, the host and the offline example use the same [LIVE SDK](https://github.com/RemakeLive/tiktools-provider-sdk) revision. Pin the SDK in each provider and update the app workspace dependencies together when changing the protocol.
 
+## Signed binary distribution
+
+Development and release packaging download the same signed GitHub release assets used by **Connections → + → Add**. The desktop lists official releases from its embedded lock without contacting GitHub. Installation downloads only the selected platform and never replaces an existing package. The signature covers the exact manifest bytes, including the binary SHA-256, target and protocol. The app also checks the manifest digest against the lock. The catalog does not accept a URL or key from a webview.
+
+Linux and Windows x86-64 builds are published by the provider repositories. The packaging cache lives under `target/provider-releases/<manifest-sha256>` and is verified before each use. If a cache entry is corrupt, remove that digest directory and repeat the command. For local work on other targets or modifications to provider code, use `TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE=1`. Source builds are explicit and do not inherit a release signature.
+
+### Update a pin
+
+1. Run the provider tests on the default branch. Publish a matching version tag such as `v1.0.4` in the provider repository. Its SDK workflow builds each target and signs manifests in a separate job using the repository's `PROVIDER_ED25519_PKCS8` secret.
+2. Review the source revision, manifest, version and protocol. Update the source wrapper and its Cargo.lock, and copy the reviewed provider.json. Keep the provider public key pinned independently of the release assets. Key rotation requires a separately reviewed change of trust.
+3. Update the version in providers.lock and clear only that provider's artifacts map. Run `bun scripts/refresh-provider-releases.ts org.remakelive.tiktok` or use the Twitch ID. The command verifies both binaries before recording manifest digests.
+4. Test `bun scripts/stage-bundled-providers.ts` and the desktop installer with `cargo test -p tiktools-desktop installed_releases_resolve -- --ignored`. Commit the updated lock and wrapper together.
+
 ## Export the pinned standalone TikTok provider
 
 The [packaging workspace](tiktok/Cargo.toml) pins the [standalone provider](https://github.com/RemakeLive/tiktools-provider-tiktok) by commit. The provider owns its Signer dependencies. The export requires Git and network access. The source export pins the external SDK. Start with an empty output directory.
@@ -68,4 +81,4 @@ The switch in the connection header controls whether a platform accepts new conn
 
 ### Publish a local catalog entry
 
-Provision the publisher’s 32-byte Ed25519 key separately in `providers/trusted-keys/<publisher>.pub` under the profile data directory. Place the signed package under `providers/catalog/<provider-id>/` with `provider.json`, `provider.sig`, the executable for this platform and a `publisher.txt` containing the publisher name. The desktop validates the manifest against the provisioned key before listing it and checks the selected release and binary digest on installation. The package cannot supply its own trust anchor. Use the CLI for updates, rollback and all installation of IDs reserved by `providers.lock`, including when the local build omits its bundle.
+Provision the publisher’s 32-byte Ed25519 key separately in `providers/trusted-keys/<publisher>.pub` under the profile data directory. Place the signed package under `providers/catalog/<provider-id>/` with `provider.json`, `provider.sig`, the executable for this platform and a `publisher.txt` containing the publisher name. The desktop validates the manifest against the provisioned key before listing it and checks the selected release and binary digest on installation. The package cannot supply its own trust anchor. Local catalog entries cannot replace official IDs in `providers.lock`. Use the CLI for updates and rollback.
