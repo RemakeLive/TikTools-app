@@ -5,14 +5,14 @@ const t = (key: string, params?: Record<string, string | number>): string => tes
 import manifest from '../fixtures/host/connection.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
 
-import { assertNoUnhandledCalls, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
 import {
   emptyState,
   sonicboomConnectedState,
   sonicboomDisconnectedState,
 } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
-import { RPC } from '../shared/index.ts';
+import { RPC, TOPIC } from '../shared/index.ts';
 
 async function openConnections(page: Parameters<typeof installFakeHost>[0]) {
   const tab = page.getByRole('link', { name: t('navigation.connections') });
@@ -175,7 +175,7 @@ test('server setup offers a folder picker when automatic discovery finds nothing
 });
 
 
-test('adds a platform from the connection header without moving the form or asking for identifiers', async ({ page }) => {
+test('adds, disables and removes a provider from one platform dialog', async ({ page }) => {
   const state = emptyState();
   state.announcedMethods = [RPC.liveProviderList, RPC.liveProviderConnect];
   state.livePlatforms = [{
@@ -188,22 +188,180 @@ test('adds a platform from the connection header without moving the form or aski
   await openApp(page);
   await openConnections(page);
 
-  const header = page.locator('.connections-page__live .base-panel__header');
-  await expect(header.getByRole('switch')).toBeChecked();
-  await expect(page.getByText(t('connections.live.title'), { exact: true })).toHaveCount(1);
-  const before = await header.boundingBox();
-  await header.getByRole('button', { name: t('providers.add') }).click();
+  const nav = page.getByRole('navigation', { name: t('providers.title') });
+  const manage = page.getByRole('button', { name: t('providers.add') });
   const dialog = page.getByRole('dialog', { name: t('providers.add') });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator('input')).toHaveCount(0);
-  expect(await header.boundingBox()).toEqual(before);
+  const panel = page.locator('.connections-page__live');
+  const discovery = page.locator('.connections-page__explorer');
+  await expect(nav.getByRole('switch')).toHaveCount(0);
+  await expect(page.locator('main').getByText(t('connections.live.title'), { exact: true })).toHaveCount(1);
+  await expect(discovery.getByRole('button', { name: t('connections.explore.open'), exact: true })).toBeVisible();
+
+  await manage.click();
+  await expect(dialog.getByRole('switch', { name: t('providers.enableNamed', { platform: t('connections.live.title') }) })).toBeChecked();
   await dialog.getByRole('button', { name: t('common.add'), exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(header.getByRole('heading')).toHaveText('Demo LIVE');
-  await header.getByRole('switch').click();
-  await expect(header.getByRole('switch')).not.toBeChecked();
-  await header.getByRole('button', { name: t('connections.live.title') }).click();
-  await expect(header.getByRole('heading')).toHaveText(t('connections.live.title'));
+  await expect(nav.getByRole('button', { name: 'Demo LIVE' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(discovery.getByText(t('providers.discoveryGuide'))).toBeVisible();
+  await expect(page.locator('.connections-page__top > .base-panel')).toHaveCount(3);
+
+  await manage.click();
+  const enabled = dialog.getByRole('switch', { name: t('providers.enableNamed', { platform: 'Demo LIVE' }) });
+  const tiktok = dialog.getByRole('switch', { name: t('providers.enableNamed', { platform: t('connections.live.title') }) });
+  expect((await enabled.boundingBox())?.x).toBe((await tiktok.boundingBox())?.x);
+  await enabled.click();
+  await expect(enabled).not.toBeChecked();
+  await expect(panel.getByText(t('providers.disabled'))).toBeVisible();
+
+  const removeLabel = t('providers.removeNamed', { platform: 'Demo LIVE' });
+  const remove = dialog.getByRole('button', { name: removeLabel });
+  await expect(remove.locator('svg')).toBeVisible();
+  const defaultColor = await remove.evaluate(element => getComputedStyle(element).color);
+  await remove.hover();
+  await expect(remove).not.toHaveCSS('color', defaultColor);
+  await remove.click();
+  await page.getByRole('dialog', { name: removeLabel }).getByRole('button', { name: t('common.remove') }).click();
+  await expect(nav.getByRole('button', { name: 'Demo LIVE' })).toHaveCount(0);
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
+
+for (const provider of [{ id: 'org.remakelive.kick', name: 'Kick' }, { id: 'org.remakelive.twitch', name: 'Twitch' }]) {
+  test(`opens only ${provider.name} chat from its connection and returns to the combined feed`, async ({ page }) => {
+    const platform = `provider:${provider.id}`;
+    const state = emptyState();
+    state.announcedMethods = [RPC.liveProviderList, RPC.liveProviderSessions];
+    state.livePlatforms = [{ id: provider.id, enabled: true, manifest: { name: provider.name, capabilities: ['live.ingest'] } }];
+    state.liveProviderSessions = [{
+      sessionId: 'session-1',
+      platform,
+      stream: 'stream-1',
+      state: 'connected',
+      channel: { handle: 'live-channel', roomId: 'first-room' },
+    }];
+    state.leaderboard = [{ uniqueId: 'outside', nickname: 'Outside viewer', points: 120, level: 2 }];
+    const capture = await installFakeHost(page, state, { locale: 'en' });
+
+    await openApp(page);
+    await openConnections(page);
+    const panel = page.locator('.connections-page__live');
+    await expect(panel.getByRole('textbox', { name: t('providers.channel') })).toHaveValue('live-channel');
+    await expect(panel.locator('.base-panel__header')).toContainText(t('providers.chatConnected'));
+    const footer = page.locator('.app-status-bar');
+    await footer.getByRole('button', { name: new RegExp(`${provider.name} · live-channel`) }).click();
+    const feed = page.getByRole('log', { name: `${t('feed.title')} · ${provider.name}` });
+    await expect(feed).toBeVisible();
+
+    await emitTopic(page, TOPIC.liveUiEvent, {
+      event: { kind: 'chat', author: 'viewer', text: 'From the selected provider', platform, roomId: 'first-room' },
+    });
+    await emitTopic(page, TOPIC.liveUiEvent, {
+      event: { kind: 'chat', author: 'viewer', text: 'From another source' },
+    });
+    await expect(feed.getByText('From the selected provider')).toBeVisible();
+    await expect(feed.getByText('From another source')).toHaveCount(0);
+    await expect(page.getByText('Outside viewer')).toHaveCount(0);
+
+    await test.step('switch between channels from the same provider', async () => {
+      await emitTopic(page, TOPIC.livePlatformSession, {
+        session: {
+          sessionId: 'session-2',
+          platform,
+          stream: 'stream-2',
+          state: 'connected',
+          channel: { handle: 'second-channel', roomId: 'second-room' },
+        },
+      });
+      await emitTopic(page, TOPIC.liveUiEvent, {
+        event: { kind: 'chat', author: 'viewer', text: 'Second channel', platform, roomId: 'second-room' },
+      });
+      await expect(feed.getByText('Second channel')).toHaveCount(0);
+      await footer.getByRole('button', { name: new RegExp(`^${provider.name} ·`) }).click();
+      await page.getByRole('menuitem', { name: /second-channel/ }).click();
+      await expect(feed.getByText('Second channel')).toBeVisible();
+      await expect(feed.getByText('From the selected provider')).toHaveCount(0);
+    });
+
+    await page.getByRole('button', { name: t('providers.allFeeds') }).click();
+    await expect(page.getByRole('log').getByText('From another source')).toBeVisible();
+    await expect(page.getByText('Outside viewer')).toBeVisible();
+    await assertNoUnhandledCalls(page);
+    capture.assertClean();
+  });
+}
+
+test('the footer follows one, two and three live sessions across screens', async ({ page }) => {
+  const state = emptyState();
+  state.announcedMethods = [RPC.liveProviderList, RPC.liveProviderSessions];
+  state.livePlatforms = [
+    { id: 'org.remakelive.tiktok', enabled: true, manifest: { name: 'TikTok LIVE', capabilities: [RPC.liveConnect] } },
+    { id: 'org.remakelive.kick', enabled: true, manifest: { name: 'Kick', capabilities: ['live.ingest'] } },
+    { id: 'org.remakelive.twitch', enabled: true, manifest: { name: 'Twitch', capabilities: ['live.ingest'] } },
+  ];
+  const kick = {
+    sessionId: 'kick-session',
+    stream: 'kick-stream',
+    platform: 'provider:org.remakelive.kick',
+    channel: { handle: 'kick-channel' },
+    state: 'connected',
+  } as const;
+  const twitch = {
+    sessionId: 'twitch-session',
+    stream: 'twitch-stream',
+    platform: 'provider:org.remakelive.twitch',
+    channel: { handle: 'twitch-channel' },
+    state: 'connected',
+  } as const;
+  state.liveProviderSessions = [kick];
+  const capture = await installFakeHost(page, state, { locale: 'en' });
+  await openApp(page);
+  await openConnections(page);
+
+  const footer = page.locator('.app-status-bar');
+  const kickButton = footer.getByRole('button', { name: /^Kick ·/ });
+  const twitchButton = footer.getByRole('button', { name: /^Twitch ·/ });
+  const tiktokButton = footer.getByRole('button', { name: /^TikTok LIVE ·/ });
+
+  await test.step('use gray for disconnected platforms and open the Twitch feed once connected', async () => {
+    await expect(kickButton).toHaveAttribute('data-connection-state', 'connected');
+    await expect(kickButton).toContainText('kick-channel');
+    await expect(kickButton).not.toContainText(t('providers.chatConnected'));
+    await expect(twitchButton).toHaveAttribute('data-connection-state', 'disconnected');
+    const offlineColor = await twitchButton.locator('[data-platform-mark]').evaluate(mark => getComputedStyle(mark).backgroundColor);
+    await emitTopic(page, TOPIC.livePlatformSession, { session: { ...twitch, state: 'reconnecting' } });
+    await expect(twitchButton.locator('.motion-pulse')).toHaveCount(1);
+    await emitTopic(page, TOPIC.livePlatformSession, { session: twitch });
+    await expect(twitchButton.locator('[data-platform-mark]')).not.toHaveCSS('background-color', offlineColor);
+    await twitchButton.click();
+    await expect(page.getByRole('log', { name: `${t('feed.title')} · Twitch` })).toBeVisible();
+  });
+
+  await test.step('keep the same platform buttons as more sessions join and disconnect', async () => {
+    await emitTopic(page, TOPIC.liveConnected, { uniqueId: 'tiktok-channel' });
+    await expect(tiktokButton).toHaveAttribute('data-connection-state', 'connected');
+    await expect(footer.locator('[data-connection-state="connected"]')).toHaveCount(3);
+    await tiktokButton.click();
+    const nativeFeed = page.getByRole('log', { name: `${t('feed.title')} · TikTok LIVE` });
+    await expect(nativeFeed).toBeVisible();
+    await emitTopic(page, TOPIC.liveUiEvent, {
+      event: { kind: 'chat', author: 'viewer', text: 'From Kick', platform: kick.platform },
+    });
+    await emitTopic(page, TOPIC.liveUiEvent, {
+      event: { kind: 'chat', author: 'viewer', text: 'From TikTok' },
+    });
+    await expect(nativeFeed.getByText('From TikTok')).toBeVisible();
+    await expect(nativeFeed.getByText('From Kick')).toHaveCount(0);
+    await page.getByRole('button', { name: t('providers.allFeeds') }).click();
+    await expect(page.getByRole('log').getByText('From Kick')).toBeVisible();
+    await emitTopic(page, TOPIC.liveDisconnected);
+    await expect(footer.locator('[data-connection-state="connected"]')).toHaveCount(2);
+    await emitTopic(page, TOPIC.livePlatformSession, { session: { ...twitch, state: 'disconnected', ended: true } });
+    await expect(twitchButton).toHaveAttribute('data-connection-state', 'disconnected');
+    await expect(twitchButton).toContainText('Twitch');
+    await twitchButton.click();
+    await expect(page.getByRole('navigation', { name: t('providers.title') }).getByRole('button', { name: 'Twitch' }))
+      .toHaveAttribute('aria-pressed', 'true');
+  });
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });

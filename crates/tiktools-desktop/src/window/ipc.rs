@@ -46,6 +46,11 @@ fn manage_provider(
         return Ok(serde_json::Value::Null);
     }
 
+    if request["method"] == "ui.provider.remove" {
+        registry.remove(provider_id()?).map_err(provider_error)?;
+        return Ok(serde_json::Value::Null);
+    }
+
     let pins = super::provider_releases::catalog()?;
     if request["method"] == "ui.provider.catalog" {
         let mut items = registry.catalog().map_err(provider_error)?;
@@ -261,7 +266,12 @@ pub(crate) async fn handle_webview_ipc_message(
         InboundRoute::Control(value)
             if matches!(
                 value["method"].as_str(),
-                Some("ui.provider.install" | "ui.provider.enable" | "ui.provider.catalog")
+                Some(
+                    "ui.provider.install"
+                        | "ui.provider.enable"
+                        | "ui.provider.remove"
+                        | "ui.provider.catalog"
+                )
             ) =>
         {
             let id = tiktools_control_api::RpcId::extract(&value);

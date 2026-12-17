@@ -38,6 +38,16 @@ export interface E2EHostState {
       capabilities: string[];
     };
   }>;
+  liveProviderSessions?: Array<{
+    sessionId: string;
+    platform: string;
+    stream: string;
+    state: 'connected';
+    channel: {
+      handle: string;
+      roomId?: string;
+    };
+  }>;
   platformCatalog?: Array<{
     publisher: string;
     id: string;

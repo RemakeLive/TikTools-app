@@ -3,6 +3,7 @@ export const TOPIC = {
   liveUiEvent: 'live.ui-event',
   roomStats: 'room.stats',
   liveConnected: 'live.connected',
+  liveDisconnected: 'live.disconnected',
   livePlatformSession: 'live.platform.session',
   liveEvent: 'live.event',
   pointsChanged: 'points.changed',

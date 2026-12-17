@@ -1,8 +1,13 @@
 <script setup lang="ts">
-defineProps<{
+import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
+const props = defineProps<{
   title: string;
   description?: string;
 }>();
+
+const visual = designEnabled
+  ? useDesignProps(props, { title: 'text', description: 'text' })
+  : props;
 </script>
 
 <template>
@@ -15,13 +20,13 @@ defineProps<{
       class="base-empty-state__icon"
     ><slot name="icon" /></span>
     <p class="base-empty-state__title">
-      {{ title }}
+      {{ visual.title }}
     </p>
     <p
-      v-if="description"
+      v-if="visual.description"
       class="base-empty-state__description"
     >
-      {{ description }}
+      {{ visual.description }}
     </p>
     <slot />
   </div>

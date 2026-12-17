@@ -1,50 +1,56 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import ConnectionIndicator from '@/entities/connection/ui/ConnectionIndicator.vue';
+import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
+import type { LiveConnection } from '@/entities/connection/model/live-connection-summary.ts';
+import LiveConnectionSummary from '@/entities/connection/ui/LiveConnectionSummary.vue';
 import ConnectionControls from '@/features/connection-controls/ui/ConnectionControls.vue';
 import type { ConnectionStatus } from '@/types.ts';
 
-defineProps<{
+const props = withDefaults(defineProps<{
   status: ConnectionStatus;
   creator: string;
-  viewers: number;
-  /** The page already shows the connection status and its controls (Connections), so the bar does not repeat them. */
-  hideConnection?: boolean;
+  nativeAvailable?: boolean;
+  providers?: readonly LiveConnection[];
+  hideControls?: boolean;
   reconnectAttempt?: number | null;
   reconnectDelayMs?: number | null;
   maxReconnectAttempts?: number;
-}>();
+}>(), { providers: () => [], nativeAvailable: true });
 
 const emit = defineEmits<{
   connect: [];
   disconnect: [];
   reconnect: [];
+  'open-feed': [session: LiveConnection];
 }>();
 
-const { t, n } = useI18n();
+const { t } = useI18n();
+const nativeActive = computed(() => props.status === 'connected' || isConnectionBusy(props.status));
+const sessions = computed<readonly LiveConnection[]>(() => {
+  if (!props.nativeAvailable && !nativeActive.value) return props.providers;
+  return [{
+    id: 'native',
+    platform: t('connections.live.title'),
+    channel: props.creator ? `@${props.creator.replace(/^@/, '')}` : '',
+    status: props.status,
+  }, ...props.providers];
+});
 </script>
 
 <template>
   <footer class="app-status-bar">
-    <ConnectionIndicator
-      v-if="!hideConnection"
-      :status="status"
+    <LiveConnectionSummary
+      :sessions="sessions"
       :reconnect-attempt="reconnectAttempt"
       :reconnect-delay-ms="reconnectDelayMs"
       :max-reconnect-attempts="maxReconnectAttempts"
+      @select="emit('open-feed', $event)"
     />
-    <span
-      v-if="creator && !hideConnection"
-      class="app-status-bar__segment"
-    >@{{ creator.replace(/^@/, '') }}</span>
-    <span
-      v-if="status === 'connected' && !hideConnection"
-      class="app-status-bar__segment"
-    >{{ t('connection.viewers', { count: n(viewers) }) }}</span>
     <span class="app-status-bar__spacer" />
     <slot />
     <ConnectionControls
-      v-if="!hideConnection"
+      v-if="!hideControls && (nativeActive || (nativeAvailable && !providers.some(session => session.status === 'connected' || isConnectionBusy(session.status))))"
       :status="status"
       @connect="emit('connect')"
       @disconnect="emit('disconnect')"

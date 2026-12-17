@@ -21,7 +21,17 @@ export const routes: RouteRecordRaw[] = [
       ...(import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT === '1' ? developmentRoutes : []),
       { path: 'debug', name: 'debug', component: () => import('@/pages/debug/ui/DebugPage.vue') },
       { path: '', name: 'home', redirect: () => tabLocation((loadViewState().tab as AppTab | undefined) ?? 'feed') },
-      { path: 'feed', name: 'feed', meta: { tab: 'feed' }, component: () => import('@/pages/feed/ui/FeedPage.vue') },
+      {
+        path: 'feed',
+        name: 'feed',
+        meta: { tab: 'feed' },
+        component: () => import('@/pages/feed/ui/FeedPage.vue'),
+        props: ({ query }) => ({
+          providerId: typeof query.provider === 'string' ? query.provider : undefined,
+          providerName: typeof query.name === 'string' ? query.name : undefined,
+          roomId: typeof query.room === 'string' ? query.room : undefined,
+        }),
+      },
       { path: 'points', name: 'points', meta: { tab: 'points' }, component: () => import('@/pages/points/ui/PointsPage.vue') },
       {
         path: 'analytics',
@@ -33,6 +43,7 @@ export const routes: RouteRecordRaw[] = [
         path: 'connections',
         name: 'connections',
         meta: { tab: 'connect' },
+        props: ({ query }) => ({ preferredProvider: typeof query.provider === 'string' ? query.provider : undefined }),
         component: () => import('@/pages/connections/ui/ConnectionsPage.vue'),
       },
       {

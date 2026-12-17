@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
 import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
@@ -21,6 +22,10 @@ const props = withDefaults(
   { type: 'text', placeholder: undefined, size: 'md' },
 );
 
+const visual = designEnabled
+  ? useDesignProps(props, { size: ['sm', 'md'], placeholder: 'text' })
+  : props;
+
 const model = defineModel<string>({ default: '' });
 const { rootAttrs, controlAttrs } = useSplitAttrs();
 const input = useTemplateRef('input');
@@ -38,7 +43,7 @@ defineExpose({
   <span
     v-bind="rootAttrs"
     class="base-text-field"
-    :class="[`base-text-field--${size}`, { 'base-text-field--invalid': invalid, 'base-text-field--disabled': disabled }]"
+    :class="[`base-text-field--${visual.size}`, { 'base-text-field--invalid': invalid, 'base-text-field--disabled': disabled }]"
   >
     <span
       v-if="$slots.prefix"
@@ -50,7 +55,7 @@ defineExpose({
       v-model="model"
       class="base-text-field__input"
       :type="inputType"
-      :placeholder="placeholder"
+      :placeholder="visual.placeholder"
       :disabled="disabled"
       :readonly="readonly"
       :aria-invalid="invalid || undefined"

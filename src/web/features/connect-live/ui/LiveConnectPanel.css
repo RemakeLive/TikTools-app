@@ -21,8 +21,3 @@
   border-radius: var(--radius-sm);
   color: var(--color-danger-hover);
 }
-
-.live-connect__spacer {
-  flex: 1;
-}
-

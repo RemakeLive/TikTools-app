@@ -400,25 +400,6 @@ html[data-tiktools-transport='local-web'] .app-layout {
     gap: 8px;
     padding: 0 8px;
   }
-
-  html[data-tiktools-transport='local-web'] .app-status-bar__segment {
-    min-width: 0;
-    max-width: 100px;
-    overflow: hidden;
-    padding-left: 0;
-    border-left: 0;
-    text-overflow: ellipsis;
-  }
-
-  html[data-tiktools-transport='local-web'] .app-status-bar__segment + .app-status-bar__segment {
-    display: none;
-  }
-}
-
-@media (width < 420px) {
-  html[data-tiktools-transport='local-web'] .app-status-bar__segment {
-    display: none;
-  }
 }
 /* Full responsive web: applies to every transport, not only local-web. */
 
@@ -523,19 +504,6 @@ body {
     padding: 0 var(--space-3);
   }
 
-  .app-status-bar__segment {
-    min-width: 0;
-    max-width: 100px;
-    padding-left: 0;
-    overflow: hidden;
-    border-left: 0;
-    text-overflow: ellipsis;
-  }
-
-  .app-status-bar__segment + .app-status-bar__segment {
-    display: none;
-  }
-
   .plugins-page {
     padding: var(--space-3);
   }
@@ -546,12 +514,6 @@ body {
   }
 
 
-}
-
-@media (width < 420px) {
-  .app-status-bar__segment {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

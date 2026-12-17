@@ -236,6 +236,27 @@ only with evidence of maintenance, deprecation state, and measured time.
   - replace `value!` with `defined(value, 'what it is')` from `tests/shared` (throws a readable error when missing);
     inside `page.evaluate` use a guard that throws, because page code cannot import.
 
+## UI design in the app
+
+- For UI design work, open the real screen in the Vite development app.
+  Click **Design** in the status bar, then **Inspect component** or search by
+  Vue filename and visible label. Use the **Properties** and style tabs or
+  drag the right, bottom or corner handle on the selected component. Escape
+  cancels a drag. Open **Changes** to copy props and utility classes before
+  closing the inspector or changing routes. Both clear the preview.
+  Apply the changes to the source and verify them at desktop and narrow widths.
+- To expose visual props, follow `BaseButton.vue` and call `useDesignProps`
+  behind `designEnabled`. Read the preview only in presentation bindings.
+  Keep models, credentials, event handlers and application state out of the
+  editor. Localize new field names and choices in all six design catalogs.
+- Use the existing Vue primitives and design tokens. Build layouts with utility
+  classes in Vue templates or with `@apply` in registered recipes. Use the
+  existing `tailwind-rs` utility compiler and supported Tailwind or DaisyUI
+  utilities. Keep handwritten CSS for behavior the compiler cannot express.
+- After changing utility classes or recipes, run `bun scripts/task.ts utility-css`
+  and verify the generated styles in the app. Use the desktop development
+  session for designs that depend on real providers or native controls.
+
 ## Motion
 
 - Tokens live in `src/web/app/styles/tokens.css`: `--duration-fast|normal|slow`, `--ease-out|in`, `--motion-shift`.
@@ -278,4 +299,3 @@ only with evidence of maintenance, deprecation state, and measured time.
   article of every locale. Add the embed to the article of that feature, then run `bun docs/scripts/record-review.ts user/<article>.md`.
   Do not add embeds to `user/live/feed.md` or `user/first-live.md`: the landing learning paths expect exactly one and two
   demo panels there (`tests/site/interactive-guides.spec.ts`).
-

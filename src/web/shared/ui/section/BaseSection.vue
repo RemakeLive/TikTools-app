@@ -1,15 +1,20 @@
 <script setup lang="ts">
-defineProps<{
+import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
+const props = defineProps<{
   title: string;
   description?: string;
 }>();
+
+const visual = designEnabled
+  ? useDesignProps(props, { title: 'text', description: 'text' })
+  : props;
 </script>
 
 <template>
   <section class="base-section">
     <header class="base-section__header">
       <h3 class="base-section__title">
-        {{ title }}
+        {{ visual.title }}
       </h3>
       <span
         v-if="$slots.actions"
@@ -20,10 +25,10 @@ defineProps<{
     </header>
     <div class="base-section__body">
       <p
-        v-if="description"
+        v-if="visual.description"
         class="base-section__description"
       >
-        {{ description }}
+        {{ visual.description }}
       </p>
       <slot />
     </div>

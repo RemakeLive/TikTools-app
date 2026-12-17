@@ -1,11 +1,16 @@
 <script setup lang="ts">
+import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
 import type { StatusTone } from './status-types.ts';
-withDefaults(defineProps<{ label: string; tone?: StatusTone }>(), { tone: 'neutral' });
+const props = withDefaults(defineProps<{ label: string; tone?: StatusTone }>(), { tone: 'neutral' });
+
+const visual = designEnabled
+  ? useDesignProps(props, { tone: ['neutral', 'info', 'success', 'warning', 'error'] })
+  : props;
 </script>
 <template>
   <span
     class="base-status"
-    :class="`base-status--${tone}`"
+    :class="`base-status--${visual.tone}`"
   >
     <span
       class="base-status__mark"
