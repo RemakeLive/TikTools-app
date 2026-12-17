@@ -62,6 +62,10 @@ function openViewer(identity: ViewerIdentity): void {
 
 watch(inspectorOpen, (open) => saveViewState('aside', { open }));
 
+watch([() => props.providerId, () => props.roomId], () => {
+  if (liveStore.autoScroll) liveStore.scrollToBottom();
+}, { flush: 'post' });
+
 watch(feedEvents, (list) => {
   if (selectedEventId.value === null) return;
   const live = list.find((event) => event.id === selectedEventId.value);

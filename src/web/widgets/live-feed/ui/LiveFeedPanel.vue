@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { computed, markRaw, onActivated, ref, shallowRef, toRef, watch } from 'vue';
+import { computed, markRaw, onActivated, ref, shallowRef, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import GuideCatalogButton from '@/features/guided-help/ui/GuideCatalogButton.vue';
@@ -59,7 +59,6 @@ const panelTitle = computed(() => {
   if (props.providerName) return `${t('feed.title')} · ${props.providerName}`;
   return status.value === 'connected' ? t('feed.liveTitle', { count: liveViewers.value }) : t('feed.title');
 });
-watch(() => props.providerName, () => { if (autoScroll.value) store.scrollToBottom(); }, { flush: 'post' });
 
 type ViewMode = 'stage' | 'list';
 const view = ref<ViewMode>('stage');
