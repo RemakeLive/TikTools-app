@@ -237,17 +237,29 @@ describe('ProviderManagerPanel', () => {
 
   it('replaces an old terminal failure with the retry status until the new session arrives', async () => {
     const ended = { ...session, state: 'error', ended: true, error: { message: 'Provider stopped' } };
-    const { wrapper, emitTopic } = await mountPanel([installed], [ended]);
+    const { wrapper, emitTopic, calls } = await mountPanel([installed]);
+    await flushPromises();
+    emitTopic(TOPIC.livePlatformSession, { session: ended });
     await flushPromises();
     expect(wrapper.text()).toContain('Provider stopped');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(wrapper.text()).not.toContain('Provider stopped');
     expect(wrapper.text()).toContain(t('providers.requested'));
-    emitTopic(TOPIC.livePlatformSession, { session: { ...session, sessionId: 'replacement' } });
+    const replacement = { ...session, stream: 'new-stream', sessionId: 'replacement' };
+    emitTopic(TOPIC.livePlatformSession, { session: replacement });
     await flushPromises();
     expect(wrapper.text()).not.toContain(t('providers.requested'));
     expect(wrapper.text()).toContain(t('providers.chatConnected'));
+    expect(wrapper.text()).not.toContain('Provider stopped');
+    expect(wrapper.find('.provider-manager__sessions').exists()).toBe(false);
+    const disconnect = defined(wrapper.findAll('button').find(button => button.text() === t('connection.disconnect')));
+    await disconnect.trigger('click');
+    expect(calls.find(call => call.method === RPC.liveProviderDisconnect)?.params).toEqual({
+      providerId: provider,
+      stream: replacement.stream,
+      expectedSessionId: replacement.sessionId,
+    });
   });
 
   it('keeps a new session when a stale end races the initial snapshot', async () => {

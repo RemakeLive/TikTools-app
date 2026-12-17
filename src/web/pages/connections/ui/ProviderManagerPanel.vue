@@ -16,7 +16,9 @@ import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import PlatformHeader from './PlatformHeader.vue';
 import PlatformDiscoveryGuide from './PlatformDiscoveryGuide.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
-import { TIKTOK_PROVIDER_ID, providerDisplayName, providerSessionStatus, type ProviderManager, type CatalogItem } from '@/entities/connection/model/provider-manager.ts';
+import {
+  TIKTOK_PROVIDER_ID, normalizedHandle, providerDisplayName, providerSessionStatus, type ProviderManager, type CatalogItem,
+} from '@/entities/connection/model/provider-manager.ts';
 
 const props = defineProps<{ manager: ProviderManager; keepTiktok?: boolean; hasControls?: boolean; preferredProvider?: string }>();
 const emit = defineEmits<{ 'select-platform': [id: string] }>();
@@ -88,10 +90,6 @@ async function run(id: string, action: () => Promise<void>, connect = false): Pr
 const tiktok = computed(() => selected.value === TIKTOK_PROVIDER_ID);
 const current = computed(() => props.manager.rows.value.find(row => row.id === selected.value));
 const singleSession = computed(() => current.value?.sessions.length === 1 ? current.value.sessions[0] : undefined);
-function normalizedHandle(handle: string): string {
-  return handle.trim().replace(/^@/, '').toLowerCase();
-}
-
 const channelAlreadyActive = computed(() => {
   const handle = normalizedHandle(channelFor(selected.value));
   return current.value?.sessions.some(session =>

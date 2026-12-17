@@ -61,6 +61,10 @@ interface ProviderSession {
   error?: { message: string };
 }
 
+export function normalizedHandle(handle: string): string {
+  return handle.trim().replace(/^@/, '').toLowerCase();
+}
+
 function active(session: ProviderSession): boolean {
   return session.platform.startsWith(PLATFORM_PREFIX) && session.state !== 'disconnected';
 }
@@ -88,8 +92,25 @@ function useProviderSessions(available: Readonly<Ref<boolean>>) {
   // The fetched baseline may describe an older session for the same stream.
   function applyAccepted(session: ProviderSession): void {
     const key = sessionKey(session);
-    if (active(session)) sessions.value.set(key, session);
-    else sessions.value.delete(key);
+    if (!active(session)) {
+      sessions.value.delete(key);
+      return;
+    }
+    // Retrying a channel creates a new stream. Retire only its previous terminal
+    // error, leaving other channels and concurrent live sessions untouched.
+    const handle = normalizedHandle(session.channel?.handle ?? '');
+    if (handle) {
+      for (const [otherKey, other] of sessions.value) {
+        if (otherKey === key || other.platform !== session.platform || !other.channel?.handle) continue;
+        if (normalizedHandle(other.channel.handle) !== handle) continue;
+        if (other.ended) sessions.value.delete(otherKey);
+        else if (session.ended) {
+          sessions.value.delete(key);
+          return;
+        }
+      }
+    }
+    sessions.value.set(key, session);
   }
 
   async function refreshSessions(): Promise<void> {
