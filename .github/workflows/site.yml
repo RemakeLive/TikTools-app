@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 env:
-  BUN_VERSION: 1.4.4
+  BUN_VERSION: 1.4.5
   TIKTOOLS_SITE_BASE: /TikTools-app/
   TIKTOOLS_SITE_ORIGIN: https://remakelive.github.io
 
@@ -256,5 +256,6 @@ jobs:
               exit 1
               ;;
           esac
-          printf 'Forge v0.2.1, Rust 1.100.1, Linux x86-64: %s passed. Standalone diagnostic; required checks run in CI.\n' \
-            "$FORGE_CASE" >> "$GITHUB_STEP_SUMMARY"
+          forge_version=$("$TIKTOOLS_FORGE_DIST/bin/forge" --forge-version | awk 'NR == 1 {print $2}')
+          printf 'Forge %s, Rust 1.100.1, Linux x86-64: %s passed. Standalone diagnostic; required checks run in CI.\n' \
+            "$forge_version" "$FORGE_CASE" >> "$GITHUB_STEP_SUMMARY"
