@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import { usePointsStore } from '@/entities/points/model/points-store.ts';
@@ -20,10 +21,14 @@ const connection = useConnectionStore();
 const liveStore = useLiveFeedStore();
 const { events, topViewers, likeLeaders, topRanking, likesRanking, imagesEnabled } = storeToRefs(liveStore);
 const { leaderboard } = storeToRefs(usePointsStore());
-const feedLeaderboard = computed(() => props.providerId ? [] : leaderboard.value);
-const feedEvents = computed(() => props.providerId
-  ? events.value.filter(event => event.platform === `provider:${props.providerId}` && (!props.roomId || event.roomId === props.roomId))
-  : events.value);
+const external = computed(() => Boolean(props.providerId && props.providerId !== TIKTOK_PROVIDER_ID));
+const feedLeaderboard = computed(() => external.value ? [] : leaderboard.value);
+const feedEvents = computed(() => {
+  if (!props.providerId) return events.value;
+  // The store already scopes native events to the current TikTok room.
+  if (!external.value) return events.value.filter(event => !event.platform);
+  return events.value.filter(event => event.platform === `provider:${props.providerId}` && (!props.roomId || event.roomId === props.roomId));
+});
 
 const inspectorOpen = ref(loadViewState().aside?.open !== false);
 const tab = ref<InspectorTab>('viewers');
@@ -73,7 +78,7 @@ watch(feedEvents, (list) => {
 });
 
 watch(
-  [() => props.providerId, () => props.roomId, () => props.providerId ? undefined : connection.activeCreator],
+  [() => props.providerId, () => props.roomId, () => external.value ? undefined : connection.activeCreator],
   () => {
     selectedEventId.value = null;
     selectedEventSnapshot.value = null;
@@ -114,7 +119,7 @@ useGuideActions(guideScopeNames.feed, {
     [guideAction.feed.showViewer]: () => {
       if (!inspectorOpen.value) { inspectorOpen.value = true; return true; }
       if (!viewer.value) {
-        const top = props.providerId ? undefined : topViewers.value[0] ?? likeLeaders.value[0];
+        const top = external.value ? undefined : topViewers.value[0] ?? likeLeaders.value[0];
         const first = feedEvents.value[0];
         const identity = top
           ? { uniqueId: top.uniqueId, nickname: top.nickname, ...(top.avatarUrl ? { avatarUrl: top.avatarUrl } : {}) }
@@ -155,10 +160,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       :event="selectedEvent"
       :viewer="viewer"
       :messages="viewerMessages"
-      :top-viewers="providerId ? [] : topViewers"
-      :like-leaders="providerId ? [] : likeLeaders"
-      :top-ranking="providerId ? null : topRanking"
-      :likes-ranking="providerId ? null : likesRanking"
+      :top-viewers="external ? [] : topViewers"
+      :like-leaders="external ? [] : likeLeaders"
+      :top-ranking="external ? null : topRanking"
+      :likes-ranking="external ? null : likesRanking"
       :leaderboard="feedLeaderboard"
       :images="imagesEnabled"
       @close="inspectorOpen = false"

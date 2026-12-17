@@ -104,7 +104,7 @@ function openFeed(session: LiveConnection): void {
   }
   void router.push({
     name: 'feed',
-    query: session.providerId ? { provider: session.providerId, name: session.platform, room: session.roomId } : {},
+    query: { provider: session.providerId ?? TIKTOK_PROVIDER_ID, name: session.platform, room: session.roomId },
   });
 }
 

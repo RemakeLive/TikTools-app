@@ -340,6 +340,19 @@ test('the footer follows one, two and three live sessions across screens', async
     await emitTopic(page, TOPIC.liveConnected, { uniqueId: 'tiktok-channel' });
     await expect(tiktokButton).toHaveAttribute('data-connection-state', 'connected');
     await expect(footer.locator('[data-connection-state="connected"]')).toHaveCount(3);
+    await tiktokButton.click();
+    const nativeFeed = page.getByRole('log', { name: `${t('feed.title')} · TikTok LIVE` });
+    await expect(nativeFeed).toBeVisible();
+    await emitTopic(page, TOPIC.liveUiEvent, {
+      event: { kind: 'chat', author: 'viewer', text: 'From Kick', platform: kick.platform },
+    });
+    await emitTopic(page, TOPIC.liveUiEvent, {
+      event: { kind: 'chat', author: 'viewer', text: 'From TikTok' },
+    });
+    await expect(nativeFeed.getByText('From TikTok')).toBeVisible();
+    await expect(nativeFeed.getByText('From Kick')).toHaveCount(0);
+    await page.getByRole('button', { name: t('providers.allFeeds') }).click();
+    await expect(page.getByRole('log').getByText('From Kick')).toBeVisible();
     await emitTopic(page, TOPIC.liveDisconnected);
     await expect(footer.locator('[data-connection-state="connected"]')).toHaveCount(2);
     await emitTopic(page, TOPIC.livePlatformSession, { session: { ...twitch, state: 'disconnected', ended: true } });
