@@ -64,7 +64,7 @@ tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", r
 tiktools-plugin-loader = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99", default-features = false }
 tiktools-plugin-registry = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99" }
 tiktools-plugin-package = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99" }
-tiktools-toolchain-contract = { git = "https://github.com/RemakeLive/tiktools-toolchain", rev = "11f82ec31f54f45f7ac3c529fedf41060e6540f9" }
+tiktools-toolchain-contract = { git = "https://github.com/RemakeLive/tiktools-toolchain", rev = "a6240a55e34f78763828a7880db988505bcfe357" }
 tiktools-plugin-api = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-plugin-sdk = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-plugin-store = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }

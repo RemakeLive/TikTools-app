@@ -4767,7 +4767,7 @@ dependencies = [
 [[package]]
 name = "tiktools-toolchain-contract"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-toolchain?rev=11f82ec31f54f45f7ac3c529fedf41060e6540f9#11f82ec31f54f45f7ac3c529fedf41060e6540f9"
+source = "git+https://github.com/RemakeLive/tiktools-toolchain?rev=a6240a55e34f78763828a7880db988505bcfe357#a6240a55e34f78763828a7880db988505bcfe357"
 dependencies = [
  "schemars",
  "serde",

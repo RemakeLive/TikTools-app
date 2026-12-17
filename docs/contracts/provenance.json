@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "2c47c857308df6dd401b6551fcf0c3dffd552cb2",
+  "sourceCommit": "ef25ec1bae32cf9bac8fc7742be99ce416cd750b",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "8d93cc1791becfcdcd9f2fe4cd297868258bc3df3d78f85b921c13fd8ddb8304",
   "cliHelpSha256": "9dcbcfe6a261a04d73a41c2a77a982da5fc10c8ab9cc32456a5f344730e815ed",
@@ -967,7 +967,7 @@
     "git:tiktools-plugin-loader": "ace3883b7aefe6c109abbccc39459f3ff5ca1d653df9ed4c0c147be8fe0f7eb8",
     "git:tiktools-plugin-registry": "ace3883b7aefe6c109abbccc39459f3ff5ca1d653df9ed4c0c147be8fe0f7eb8",
     "git:tiktools-plugin-package": "ace3883b7aefe6c109abbccc39459f3ff5ca1d653df9ed4c0c147be8fe0f7eb8",
-    "git:tiktools-toolchain-contract": "63aada743ce1786d6d3a0bdea2b82ec9fe83fd3989105bde7caafaa7f382a5fc",
+    "git:tiktools-toolchain-contract": "b96c27c2df8ea368756031b5b680d0ce78f23b2abb5f1b6b570bec2ed8d74b83",
     "git:tiktools-live": "98bc8edb33a2e4e04da27a5b2156d6b17f3963c4c3532056a7fb8ac557cd6c92",
     "git:tiktools-provider-api": "98bc8edb33a2e4e04da27a5b2156d6b17f3963c4c3532056a7fb8ac557cd6c92",
     "git:tiktools-provider-sdk": "98bc8edb33a2e4e04da27a5b2156d6b17f3963c4c3532056a7fb8ac557cd6c92"
