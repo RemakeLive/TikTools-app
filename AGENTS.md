@@ -251,7 +251,7 @@ only with evidence of maintenance, deprecation state, and measured time.
   editor. Localize new field names and choices in all six design catalogs.
 - Use the existing Vue primitives and design tokens. Build layouts with utility
   classes in Vue templates or with `@apply` in registered recipes. Use the
-  existing `tailwind-rs` utility compiler and supported Tailwind or DaisyUI
+  existing [WindRust](https://github.com/RemakeLive/windrust) utility CSS compiler and supported Tailwind or DaisyUI
   utilities. Keep handwritten CSS for behavior the compiler cannot express.
 - After changing utility classes or recipes, run `bun scripts/task.ts utility-css`
   and verify the generated styles in the app. Use the desktop development
