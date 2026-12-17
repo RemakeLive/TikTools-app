@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "49a887faddb4bfe22dcc7cdecaa35acfd7bb27ca55b113c10c01ac50cbeb8486"
-translationRevision: "2d952d8b5dd806a06667d8d046107b439159f6ec31eb5af3c0b77c13de965a8e"
+sourceRevision: "e8b5501f8900d5faea89359f7ce5617e58de1f3ff4b6b1b0fcd870d5d729b8a9"
+translationRevision: "4e3f48f9f06f11fa0500a5ec513953df2768e1991a776c74acaf5564dd1c1c9c"
 order: 250
 ---
 
@@ -16,7 +16,7 @@ order: 250
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-無害なアクション要約を返す検証済みパッケージを作ります。リポジトリに対応する `tiktools-plugin` devkit と、TypeScript 用 Bun 1.4.4 を使います。例は別の開発ディレクトリに作成します。作成方法の例であり、アプリの依存関係変更ではありません。
+無害なアクション要約を返す検証済みパッケージを作ります。リポジトリに対応する `tiktools-plugin` devkit と、TypeScript 用 Bun 1.4.5 を使います。例は別の開発ディレクトリに作成します。作成方法の例であり、アプリの依存関係変更ではありません。
 
 ## ひな型を作り検証する {#scaffold-and-validate}
 

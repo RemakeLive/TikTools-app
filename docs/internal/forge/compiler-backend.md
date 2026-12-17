@@ -8,9 +8,9 @@ It is separate from this repository's CI maintenance initiative (formerly called
 ## Run it locally
 
 The opt-in route supports Linux x86-64 with glibc. It requires the official
-[Forge v0.2.1 archive](https://github.com/0xtlt/forge/releases/tag/v0.2.1),
+[Forge v0.2.2 archive](https://github.com/0xtlt/forge/releases/tag/v0.2.2),
 the exact Rust `1.100.1` toolchain, and GNU `timeout`. Follow upstream's
-[release verification guide](https://github.com/0xtlt/forge/blob/v0.2.1/SECURITY.md)
+[release verification guide](https://github.com/0xtlt/forge/blob/v0.2.2/SECURITY.md)
 before extracting the Linux x86-64 archive. The launcher independently checks
 the compiler and backend payload hashes. No script installs Forge globally.
 
@@ -31,7 +31,7 @@ native dependencies and build the frontend assets required by the selected crate
 first. `check` and `clippy` exercise the frontend but do not prove
 target machine-code generation.
 
-With `cargo-nextest 0.9.136` installed:
+With `cargo-nextest 0.9.154` installed:
 
 ```bash
 bun scripts/task.ts rust-forge nextest run --locked -p tiktools-aggregation
@@ -42,7 +42,7 @@ sends its actual test compilation through strict Forge. Calling
 `forge nextest run` directly would instead pass through to ordinary Cargo and
 can yield a green LLVM result. Upstream intentionally forwards external Cargo
 commands, including Nextest, unchanged
-([Forge CLI source](https://github.com/0xtlt/forge/blob/v0.2.1/crates/forge-tool/src/front.rs),
+([Forge CLI source](https://github.com/0xtlt/forge/blob/v0.2.2/crates/forge-tool/src/front.rs),
 [upstream #1267](https://github.com/0xtlt/forge/pull/1267)).
 Use the adapter rather than interpreting a passing passthrough as Forge coverage.
 Doctests can be selected separately with
@@ -52,10 +52,10 @@ compilation defaults to one job. Only opt in to
 `TIKTOOLS_FORGE_BUILD_JOBS=2` or `3` when memory allows. This controls
 Cargo build concurrency, not how many tests Nextest executes in parallel.
 
-Strict mode rejects LLVM fallback for **target** code. Forge v0.2.1 enables
+Strict mode rejects LLVM fallback for **target** code. Forge v0.2.2 enables
 host proc macros by default on supported Linux hosts. The standard library,
 build scripts and host-side fallback can still use LLVM. The
-worktree's `.tiktools-forge/v0.2.1/` keeps outputs apart from normal Cargo
+worktree's `.tiktools-forge/v0.2.2/` keeps outputs apart from normal Cargo
 and release paths. Shared Forge stores and native-object caching are disabled
 for these measurements; Cargo can reuse that worktree's own output. Use a
 fresh worktree for a cold measurement. Forge is offline and the adapter does
@@ -93,7 +93,7 @@ No tests are filtered out; Nextest fails if it discovers none. There is no
 second automatic aggregation pilot and no retry with LLVM.
 
 - Windows keeps its native MSVC path. The MSRV job still checks the declared
-  Rust 1.100.0, which cannot load the v0.2.1 backend built for 1.100.1.
+  Rust 1.100.0, which cannot load the v0.2.2 backend built for 1.100.1.
 - Build scripts, proc macros and the standard library are not Forge target
   codegen. The standalone Node-API and musl compatibility fixtures retain their
   independent build paths. CodeQL uses its supported Rust no-build mode.

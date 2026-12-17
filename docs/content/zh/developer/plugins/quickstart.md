@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "49a887faddb4bfe22dcc7cdecaa35acfd7bb27ca55b113c10c01ac50cbeb8486"
-translationRevision: "1612a7d114ca5284b626d66cf689669c24fb13bef0c8a968a24542254f562e09"
+sourceRevision: "e8b5501f8900d5faea89359f7ce5617e58de1f3ff4b6b1b0fcd870d5d729b8a9"
+translationRevision: "0eb01066a878ce105b210ebdc71af0290a23626cd4fd08d91fde86953bd7403f"
 order: 250
 ---
 
@@ -16,7 +16,7 @@ order: 250
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-生成经过验证、只返回无害操作摘要的包。使用与仓库匹配的 `tiktools-plugin` devkit，TypeScript 开发使用 Bun 1.4.4。在独立开发目录中创建示例；这是作者开发示例，不是应用依赖变更。
+生成经过验证、只返回无害操作摘要的包。使用与仓库匹配的 `tiktools-plugin` devkit，TypeScript 开发使用 Bun 1.4.5。在独立开发目录中创建示例；这是作者开发示例，不是应用依赖变更。
 
 ## 创建脚手架并验证 {#scaffold-and-validate}
 

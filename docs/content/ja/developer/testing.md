@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fcf6c5a6b89feb7e994a5d770e06b1bf4b0b4e512d86db758db9c10c670e90b4"
-translationRevision: "36787ff015e024458d6b94c32a34956a1b1930a63b7b8dae4247e8126af92c1a"
+sourceRevision: "d957ccbff2ca14155f3e661023719bb99c2c2072805ac57f112b71a77859db01"
+translationRevision: "35e4883c2cd0c1862cead128df672cc3ae9e7b4dbe18b685cac5092943479883"
 order: 210
 ---
 
@@ -16,7 +16,7 @@ order: 210
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-変更した動作を確認できる検査を選びます。Bun 1.4.4、ロックファイル通りのインストール、影響するネイティブ境界にだけ Rust を使います。本番ホスト、認証情報、アカウントからテストを分離します。ブラウザーフィクスチャーの成功はその境界には有用ですが、下層の全連携の証明にはなりません。
+変更した動作を確認できる検査を選びます。Bun 1.4.5、ロックファイル通りのインストール、影響するネイティブ境界にだけ Rust を使います。本番ホスト、認証情報、アカウントからテストを分離します。ブラウザーフィクスチャーの成功はその境界には有用ですが、下層の全連携の証明にはなりません。
 
 ## 対象を絞ったテストを選ぶ {#choose-a-focused-suite}
 
@@ -59,7 +59,7 @@ Rust キャッシュは役割、OS、ツールチェーン、ロックファイ�
 
 Bun 依存の導入だけでは Playwright browser は入りません。以下の固定ローカルコマンドを使い、Linux の `--with-deps` は OS package と権限も必要です。主 `playwright.config.ts` は Vite と fake-host SPA で Wry ではありません。実際のプラグイン UI は任意のカタログを用意して `bun scripts/test-plugin-frame.ts` で手動テストします。widget suite は独自 assets/config、site は `playwright.site.config.ts` と組立済み docs/demo が必要です。先に構築してから公式 `docs test` を行います。これは docs scripts・demo/help・production frontend build・Chromium を実行します。skip は受入ではありません。
 
-`bun run ci` と workflow は Rust workspace を `-- --test-threads=1` で直列実行します。ローカルは MSRV/OS matrix の代わりではありません。PR はパス別に frontend/native/desktop/MSRV/plugin-runtime を選び、CodeQL は tag/manual、dependency-review workflow は未登録です。外部 policy は異なり得ます。docs-only では手動 site を起動しないのでローカル確認が必要です。公式 gate は安定 Bun 1.4.4 を使い、VizePress unit は限定 fixture、`docs check` は全記事を検証します。
+`bun run ci` と workflow は Rust workspace を `-- --test-threads=1` で直列実行します。ローカルは MSRV/OS matrix の代わりではありません。PR はパス別に frontend/native/desktop/MSRV/plugin-runtime を選び、CodeQL は tag/manual、dependency-review workflow は未登録です。外部 policy は異なり得ます。docs-only では手動 site を起動しないのでローカル確認が必要です。公式 gate は安定 Bun 1.4.5 を使い、VizePress unit は限定 fixture、`docs check` は全記事を検証します。
 
 ```sh
 bun x --no-install playwright install chromium

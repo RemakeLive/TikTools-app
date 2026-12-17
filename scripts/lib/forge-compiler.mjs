@@ -4,16 +4,16 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { isAbsolute, join } from 'node:path';
 import { constants } from 'node:os';
 
-export const FORGE_VERSION = 'v0.2.1';
+export const FORGE_VERSION = 'v0.2.2';
 export const FORGE_TOOLCHAIN = '1.100.1';
 export const FORGE_HOST = 'x86_64-unknown-linux-gnu';
 export const FORGE_OUTPUT_ROOT = `.tiktools-forge/${FORGE_VERSION}`;
 const FORGE_RUSTC = 'rustc 1.100.1 (20ddd0171 2026-11-25)';
 const FORGE_RUSTC_COMMIT = '20ddd01716a87c0fcf06ae4752d85a4abc15bcdf';
-const FORGE_RELEASE = '349bab09df74';
-const NEXTEST = '0.9.136';
-const FORGE_EXECUTABLE_SHA = 'd5bceafc6241ecd22f8ab98c7bd3c149651abdbfacca2c007c6fb185c69fe889';
-const FORGE_BACKEND_SHA = '7d5f2d7e35aadc1d06e6db78969ba7bd88e4b29812ef2633f93bef17d98da7f7';
+const FORGE_RELEASE = 'a0458e3e42dd';
+const NEXTEST = '0.9.154';
+const FORGE_EXECUTABLE_SHA = 'fd090c28b410ea89917c63e6553feb5b7eb075461fd06113c189c67a33607653';
+const FORGE_BACKEND_SHA = '34a56b01c0b3f9eebc44b4a747273a6c00facf49a02cee8d7fd70f2247ab2828';
 
 // GNU timeout manages the whole process group, including Cargo and rustc.
 // Leave five seconds for termination without exceeding ten minutes.

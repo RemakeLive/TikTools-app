@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a1a23183381eec40f95b404b7e156cb174048fd3d1b53e6e1c872c438d17162a"
-translationRevision: "2775a128e3252532c7576e223d033c06ba36acccd4b822f217faf7870b6d0a6b"
+sourceRevision: "276edc2e5609d4a0d19f266d76f442f8a9bb17f4edfd88d2812909b64c733af3"
+translationRevision: "4b4120c37d4fc3b9e6ab139a1676bf29c8d29ffb4d4d611f337086bd749d9f5d"
 order: 10
 ---
 
@@ -16,7 +16,7 @@ order: 10
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Compiler les sources actuelles de `remake` sans modifier le profil installé de l’utilisateur. Utilisez Bun 1.4.4 indiqué dans `package.json`, Rust 1.95 ou ultérieur et une version de Node compatible avec le Vite verrouillé : `^20.19.0 || >=22.12.0`. La CI utilise actuellement Rust 1.99.1. La compilation des sources est distincte de l’[installation binaire](../user/installation.md).
+Compiler les sources actuelles de `remake` sans modifier le profil installé de l’utilisateur. Utilisez Bun 1.4.5 indiqué dans `package.json`, Rust 1.95 ou ultérieur et une version de Node compatible avec le Vite verrouillé : `^20.19.0 || >=22.12.0`. La CI utilise actuellement Rust 1.99.1. La compilation des sources est distincte de l’[installation binaire](../user/installation.md).
 
 ## Préparer la plateforme {#platform-setup}
 

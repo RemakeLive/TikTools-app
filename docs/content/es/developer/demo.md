@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bdb3e1c2b91e4d0d6f43b7261c501d96a3600ad2bdec33c6d63b02fc1848441c"
-translationRevision: "32e258a1faa4fd31e4abb9c3aa4d555f75b75bfae41870d7023810e71ca9ff50"
+sourceRevision: "beaa36a4ffb61a1fe0423c2a56e3241e1abfa83deee5495c08736873192194df"
+translationRevision: "e350233516732a6d84ca0d599e2e4ac290ca8d1150868418e87232aa963bd378"
 order: 140
 ---
 
@@ -16,7 +16,7 @@ order: 140
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Explora la interfaz real de la aplicación con datos sintéticos en un navegador. Usa Bun 1.4.4 y la instalación bloqueada del repositorio. La entrada explícita de la demo funciona sin Rust, cuentas ni host activo. Su runtime y las pruebas de aceptación en navegador forman parte del repositorio.
+Explora la interfaz real de la aplicación con datos sintéticos en un navegador. Usa Bun 1.4.5 y la instalación bloqueada del repositorio. La entrada explícita de la demo funciona sin Rust, cuentas ni host activo. Su runtime y las pruebas de aceptación en navegador forman parte del repositorio.
 
 ## Compilar e inspeccionar {#build-and-inspect}
 

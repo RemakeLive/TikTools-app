@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fcf6c5a6b89feb7e994a5d770e06b1bf4b0b4e512d86db758db9c10c670e90b4"
-translationRevision: "661cdecce4205d458980f4eec6102c9c01cb2eb1dc0820652284764717fc36e0"
+sourceRevision: "d957ccbff2ca14155f3e661023719bb99c2c2072805ac57f112b71a77859db01"
+translationRevision: "1212a7a9f650e3dc3f6132c40108c06a7a5617db933ea8ca124a3914a22b2d0d"
 order: 210
 ---
 
@@ -16,7 +16,7 @@ order: 210
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Choisir des vérifications capables d’établir le comportement modifié. Utilisez Bun 1.4.4, une installation conforme au fichier de verrouillage et Rust uniquement pour les frontières natives concernées. Isolez les tests des hôtes, identifiants et comptes de production. Une fixture navigateur réussie constitue une preuve utile pour sa frontière, pas pour toutes les intégrations sous-jacentes.
+Choisir des vérifications capables d’établir le comportement modifié. Utilisez Bun 1.4.5, une installation conforme au fichier de verrouillage et Rust uniquement pour les frontières natives concernées. Isolez les tests des hôtes, identifiants et comptes de production. Une fixture navigateur réussie constitue une preuve utile pour sa frontière, pas pour toutes les intégrations sous-jacentes.
 
 ## Choisir une suite ciblée {#choose-a-focused-suite}
 
@@ -59,7 +59,7 @@ Si un filtre ne correspond à rien, corrigez-le plutôt que d’annoncer une ré
 
 Installer Bun n’installe pas les navigateurs Playwright. Utilisez la commande locale verrouillée ci-dessous ; Linux `--with-deps` installe aussi des paquets système et exige les privilèges OS. `playwright.config.ts` gère Vite et SPA avec faux hôte, pas Wry. Pour tester l’interface réelle du plugin, exécutez `bun scripts/test-plugin-frame.ts` manuellement avec le catalogue facultatif. Les suites widget exigent assets/configuration propres. Le site utilise `playwright.site.config.ts` et docs/demo assemblés : construisez avant `docs test`, qui exécute scripts, demo/aide, frontend production et Chromium. Skip n’est pas une acceptation.
 
-`bun run ci` et workflow sérialisent Rust workspace avec `-- --test-threads=1`. CI locale ne remplace pas la matrice MSRV/OS. PR sélectionne frontend/native/desktop/MSRV/plugin-runtime par chemins ; CodeQL est tag/manual et aucun dependency-review n’est versionné. Les règles externes peuvent varier. Exécutez docs/site localement car docs seuls ne lancent pas le workflow manuel. Utilisez Bun stable 1.4.4 ; le fixture unitaire VizePress est borné et `docs check` valide le corpus entier.
+`bun run ci` et workflow sérialisent Rust workspace avec `-- --test-threads=1`. CI locale ne remplace pas la matrice MSRV/OS. PR sélectionne frontend/native/desktop/MSRV/plugin-runtime par chemins ; CodeQL est tag/manual et aucun dependency-review n’est versionné. Les règles externes peuvent varier. Exécutez docs/site localement car docs seuls ne lancent pas le workflow manuel. Utilisez Bun stable 1.4.5 ; le fixture unitaire VizePress est borné et `docs check` valide le corpus entier.
 
 ```sh
 bun x --no-install playwright install chromium
