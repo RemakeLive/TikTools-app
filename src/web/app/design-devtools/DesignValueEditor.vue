@@ -9,7 +9,7 @@ import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { colorSwatch, lengthUnits, parseLength, type Editor } from './design-properties.ts';
 
-const props = defineProps<{ editor: Editor; property: string; label: string; changed: boolean }>();
+const props = defineProps<{ editor: Editor; property: string; label: string; changed: boolean; measured?: string }>();
 const value = defineModel<string>({ required: true });
 const { t } = useI18n();
 const raw = ref(props.editor.kind === 'length' && Boolean(value.value) && !parseLength(value.value));
@@ -40,7 +40,7 @@ function commitRaw(event: Event) {
 }
 
 const swatch = computed({
-  get: () => colorSwatch(value.value),
+  get: () => colorSwatch(props.measured || value.value),
   set: (next: string) => { value.value = next; },
 });
 const choiceOptions = computed(() => {

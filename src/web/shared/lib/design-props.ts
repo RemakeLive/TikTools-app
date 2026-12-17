@@ -1,4 +1,4 @@
-import { getCurrentInstance, shallowRef, type ComponentInternalInstance } from 'vue';
+import { getCurrentInstance, onBeforeUpdate, shallowReactive, shallowRef, type ComponentInternalInstance } from 'vue';
 
 // A local shell can export NODE_ENV=development even when Vite builds in production mode.
 export const designEnabled = import.meta.env.DEV && import.meta.env.MODE !== 'production';
@@ -25,7 +25,11 @@ export function designFields(owner: ComponentInternalInstance): DesignField[] {
 
 // Called only in DEV. Each component opts in at the presentation boundary.
 // The original props remain live, including parent updates during a preview.
-export function useDesignProps<P extends object>(props: P, controls: Controls<P>): P {
+export function useDesignProps<P extends object>(
+  props: P,
+  controls: Controls<P>,
+  visible?: (name: string) => boolean,
+): P {
   const owner = getCurrentInstance();
   if (!owner) return props;
   const visual: P = Object.create(props);
@@ -48,7 +52,19 @@ export function useDesignProps<P extends object>(props: P, controls: Controls<P>
       },
     });
   }
-  fields.set(owner, editable);
+  if (visible) {
+    // Slots change on parent renders. Keep references held by the selection and undo history stable.
+    const available = shallowReactive(editable.filter(field => visible(field.name)));
+    onBeforeUpdate(() => {
+      const next = editable.filter(field => visible(field.name));
+      if (next.length !== available.length || next.some((field, i) => field !== available[i])) {
+        available.splice(0, available.length, ...next);
+      }
+    });
+    fields.set(owner, available);
+  } else {
+    fields.set(owner, editable);
+  }
   return visual;
 }
 

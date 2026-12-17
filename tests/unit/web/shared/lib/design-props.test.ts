@@ -1,5 +1,5 @@
 import { mountWithPlugins as mount } from '@/shared/lib/testing/mount.ts';
-import { nextTick } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
 import { designFields } from '../../../../../src/web/shared/lib/design-props.ts';
 import BasePanel from '../../../../../src/web/shared/ui/panel/BasePanel.vue';
@@ -19,6 +19,21 @@ describe('visual previews', () => {
     title.preview();
     await nextTick();
     expect(panel.get('h2').text()).toBe('Updated');
+  });
+
+  it('updates the selected panel fields when a subtitle slot appears and disappears', async () => {
+    const show = ref(false);
+    const host = mount(defineComponent({
+      setup: () => () => h(BasePanel, { title: 'Title' }, show.value ? { subtitle: () => 'Slot' } : {}),
+    }));
+    const fields = designFields(host.getComponent(BasePanel).vm.$);
+    const subtitle = defined(fields.find(field => field.name === 'subtitle'));
+    show.value = true;
+    await nextTick();
+    expect(fields).not.toContain(subtitle);
+    show.value = false;
+    await nextTick();
+    expect(fields).toContain(subtitle);
   });
 
   it('omits slot-controlled subtitles and never exposes the field model', () => {

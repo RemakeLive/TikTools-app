@@ -85,7 +85,13 @@ function choose(item: DesignTarget, path = designTargets(item.element)) {
   else if (rect.left < panelWidth.value + 8 && rect.right <= window.innerWidth - panelWidth.value - 8) left.value = false;
 }
 
+function resetPreview() {
+  handles.value?.cancel();
+  reset();
+}
+
 function history(redo: boolean) {
+  handles.value?.cancel();
   const item = travel(redo);
   if (item && (browsing.value || item.element !== target.value?.element || item.uid !== target.value?.uid)) choose(item);
 }
@@ -330,7 +336,7 @@ onUnmounted(() => {
           <BaseIconButton size="sm" :label="t('designDevtools.undo')" :disabled="!past.length" @click="history(false)"><IconUndo /></BaseIconButton>
           <BaseIconButton size="sm" :label="t('designDevtools.redo')" :disabled="!future.length" @click="history(true)"><IconRedo /></BaseIconButton>
           <span class="mr-auto truncate text-[color:var(--color-text-muted)]">{{ t('designDevtools.temporary') }} · {{ count }}</span>
-          <BaseButton size="sm" :disabled="!count" @click="reset">
+          <BaseButton size="sm" :disabled="!count" @click="resetPreview">
             <template #icon><IconRefresh /></template>
             {{ t('designDevtools.reset') }}
           </BaseButton>

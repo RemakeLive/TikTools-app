@@ -14,10 +14,10 @@ const slots = useSlots();
 const visual = designEnabled
   ? useDesignProps(props, {
     title: 'text',
-    subtitle: slots.subtitle ? undefined : 'text',
+    subtitle: 'text',
     headerLayout: ['auto', 'inline', 'stacked'],
     flush: 'switch',
-  })
+  }, name => name !== 'subtitle' || !slots.subtitle)
   : props;
 
 const titleId = useId();

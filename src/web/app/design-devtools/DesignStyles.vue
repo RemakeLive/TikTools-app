@@ -37,6 +37,7 @@ watch([entries, () => props.element, () => props.draft], measure, { immediate: t
       :label="t(`designDevtools.properties.${key}`)"
       :model-value="String(draft?.get(key) ?? measured[key] ?? '')"
       :editor="editor"
+      :measured="measured[key]"
       @update:model-value="emit('edit', key, $event || undefined)"
     />
   </div>
