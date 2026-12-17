@@ -27,7 +27,7 @@ afterEach(() => vi.unstubAllGlobals());
 async function mountPanel(
   entries: ProviderEntry[],
   initialSessions: unknown = [],
-  failure?: 'sync' | 'list',
+  failure?: 'sync' | 'list' | 'cleanup',
   installation?: Promise<ProviderEntry>,
 ) {
   let mutated = false;
@@ -43,7 +43,8 @@ async function mountPanel(
       if (failure === 'sync') throw new Error('Directory sync failed');
     }
     if (method === RPC.providerRemove && params?.providerId === provider) {
-      entries.splice(0, 1);
+      const removed = entries.splice(0, 1);
+      if (failure === 'cleanup' && removed.length) throw new Error('Cleanup incomplete');
       return null;
     }
     if (method === RPC.providerCatalog) return [{ id: 'org.example.new', name: 'New platform', publisher: 'Studio', release: 'abc' }];
@@ -119,6 +120,27 @@ describe('ProviderManagerPanel', () => {
     await flushPromises();
     expect(calls.find(call => call.method === RPC.providerRemove)?.params).toEqual({ providerId: provider });
     expect(wrapper.find('nav button[aria-pressed]').exists()).toBe(false);
+  });
+
+  it('keeps a confirmed cleanup retry after the registry drops a package', async () => {
+    vi.stubGlobal('ipc', { postMessage: vi.fn() });
+    const { wrapper, calls } = await mountPanel([installed], [], 'cleanup');
+    await flushPromises();
+    await wrapper.get('.connections-platforms__manage').trigger('click');
+    await flushPromises();
+    await wrapper.get('.provider-manager__installed button[aria-label]').trigger('click');
+    const confirm = 'dialog .base-dialog__footer button.base-button--danger';
+    await wrapper.get(confirm).trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Cleanup incomplete');
+    expect(wrapper.find('.provider-manager__installed').exists()).toBe(false);
+    const retry = t('providers.removeNamed', { platform: provider });
+    await defined(wrapper.findAll('button').find(button => button.text() === retry)).trigger('click');
+    expect(calls.filter(call => call.method === RPC.providerRemove)).toHaveLength(1);
+    await wrapper.get(confirm).trigger('click');
+    await flushPromises();
+    expect(calls.filter(call => call.method === RPC.providerRemove)).toHaveLength(2);
+    expect(wrapper.text()).not.toContain('Cleanup incomplete');
   });
 
   for (const failure of ['sync', 'list'] as const) {

@@ -28,6 +28,7 @@ const selected = ref('');
 const managing = ref(false);
 const confirmingRemoval = ref(false);
 const removalId = ref('');
+const failedRemovals = reactive(new Map<string, string>());
 const formId = useId();
 const platforms = computed(() => {
   const ids = props.manager.rows.value.map(row => row.id);
@@ -153,6 +154,11 @@ function refresh(): void {
   });
 }
 
+// A failed file cleanup can outlive the package's inventory entry. Never
+// offer a second removal action for a package that was installed again.
+const cleanupRetries = computed(() => [...failedRemovals].filter(([id]) =>
+  !installed.value.some(entry => entry.id === id)));
+
 function askToRemove(id: string): void {
   removalId.value = id;
   confirmingRemoval.value = true;
@@ -162,7 +168,13 @@ function remove(): void {
   const id = removalId.value;
   confirmingRemoval.value = false;
   void run('', async () => {
-    await props.manager.remove(id);
+    try {
+      await props.manager.remove(id);
+      failedRemovals.delete(id);
+    } catch (error) {
+      if (installed.value.some(entry => entry.id === id)) throw error;
+      failedRemovals.set(id, errorMessage(error));
+    }
     catalog.value = await props.manager.catalog();
   });
 }
@@ -170,6 +182,7 @@ function remove(): void {
 function add(item: CatalogItem): void {
   void run('', async () => {
     const id = await props.manager.install(item);
+    failedRemovals.delete(id);
     if (platforms.value.includes(id)) choosePlatform(id);
   });
 }
@@ -327,6 +340,16 @@ function connect(id: string): void {
         :title="t('providers.actionError')"
       >
         {{ failures.get('') || manager.error.value }}
+      </BaseAlert>
+      <BaseAlert
+        v-for="[id, message] in cleanupRetries"
+        :key="id"
+        :title="t('providers.actionError')"
+      >
+        {{ message }}
+        <BaseButton size="sm" :disabled="pending.has('') || !!manager.error.value" @click="askToRemove(id)">
+          {{ t('providers.removeNamed', { platform: platformName(id) }) }}
+        </BaseButton>
       </BaseAlert>
       <ul v-if="installed.length" class="provider-manager__list provider-manager__installed m-0 grid list-none gap-[var(--space-3)] p-0">
         <li v-for="entry in installed" :key="entry.id" class="provider-manager__choice flex min-h-[var(--control-height-lg)] items-center justify-between gap-[var(--space-4)] [overflow-wrap:anywhere]">
