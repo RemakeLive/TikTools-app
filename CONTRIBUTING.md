@@ -12,7 +12,7 @@ owners' work. User installation belongs in the
 
 ## Supported toolchain
 
-- Bun 1.4.4, pinned by `package.json`, and Node.js compatible with the locked
+- Bun 1.4.5, pinned by `package.json`, and Node.js compatible with the locked
   Vite toolchain.
 - Rust 1.95.0 or newer. The workspace MSRV is 1.95; CI uses Rust 1.99.1.
 - Windows: MSVC Build Tools, WebView2 and native Strawberry Perl for vendored
