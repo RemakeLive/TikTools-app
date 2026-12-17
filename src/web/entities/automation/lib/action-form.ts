@@ -1,5 +1,5 @@
-import type { ActionTypeDefinition } from '../../../../automation/behavior/types.ts';
-import type { JsonObject } from '../../../../automation/types.ts';
+import type { ActionTypeDefinition } from '@automation/behavior/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import { variableScopeFor, type VariableScope } from './template-variables.ts';
 
 export interface ActionForm {

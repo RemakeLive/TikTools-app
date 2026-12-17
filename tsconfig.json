@@ -17,7 +17,11 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "paths": {
-      "@/*": ["./src/web/*"]
+      "@/*": ["./src/web/*"],
+      "@automation/*": ["./src/automation/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@plugin-ui/*": ["./src/plugin-ui/*"],
+      "@widgets/*": ["./src/widgets/*"]
     },
 
     // Best practices

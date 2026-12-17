@@ -1,4 +1,4 @@
-import type { ActionTypeDefinition, PluginStatus } from '../../../../automation/behavior/types.ts';
+import type { ActionTypeDefinition, PluginStatus } from '@automation/behavior/types.ts';
 import type { MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import { findTestConnectionAction } from './plugin-test-action.ts';
 

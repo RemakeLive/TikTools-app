@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '../../../../automation/types.ts';
-import type { ActionOptionItem, OpenMediaPicker, PluginSettingValues } from '../../../../shared/messages.ts';
-import { toSettingValues } from '../../../../shared/settings-values.ts';
+import type { JsonObject } from '@automation/types.ts';
+import type { ActionOptionItem, OpenMediaPicker, PluginSettingValues } from '@shared/messages.ts';
+import { toSettingValues } from '@shared/settings-values.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import { stableSettingsJson } from '@/entities/plugin/lib/connection-settings.ts';
 import { fieldOptionsFor, optionSources } from '@/entities/plugin/lib/plugin-options.ts';

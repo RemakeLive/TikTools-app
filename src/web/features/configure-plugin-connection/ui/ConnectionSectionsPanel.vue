@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '../../../../automation/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import type { PluginConnectionEditorProps } from '../model/connection-editor-types.ts';
 import type { ConnectionPresentation } from '../model/use-connection-presentation.ts';
 import type { ConnectionAutosave } from '../model/use-connection-autosave.ts';

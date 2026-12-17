@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonValue } from '../../../../automation/types.ts';
+import type { JsonValue } from '@automation/types.ts';
 import BaseTextArea from '@/shared/ui/text-area/BaseTextArea.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';

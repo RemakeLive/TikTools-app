@@ -2,7 +2,7 @@
 import { storeToRefs } from 'pinia';
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { PluginStatus } from '../../../../automation/behavior/types.ts';
+import type { PluginStatus } from '@automation/behavior/types.ts';
 import { processorStatusTone } from '@/entities/processor/lib/processors.ts';
 import { useProcessorsStore } from '@/entities/processor/model/processors-store.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';

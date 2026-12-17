@@ -1,14 +1,14 @@
-import type { TokenSetupOptions, PluginCredentialState, TokenSetupCandidate } from '../../../../shared/token-import.ts';
+import type { TokenSetupOptions, PluginCredentialState, TokenSetupCandidate } from '@shared/token-import.ts';
 import { ownControlSubscriptions } from '@/shared/api/control-owner.ts';
 import { ref } from 'vue';
 
-import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
-import type { PluginConnectionState, SonicBoomConnectionInfo } from '../../../../automation/plugins/declarative.ts';
+import type { JsonObject, JsonValue } from '@automation/types.ts';
+import type { PluginConnectionState, SonicBoomConnectionInfo } from '@automation/plugins/declarative.ts';
 import type {
   ActionOptionItem,
   HostMessage,
   PluginSettingValues,
-} from '../../../../shared/messages.ts';
+} from '@shared/messages.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { optionContext } from '../lib/plugin-options.ts';

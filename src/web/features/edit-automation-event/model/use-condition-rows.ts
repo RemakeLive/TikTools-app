@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import type { ConditionMatchMode, EventFilter } from '../../../../automation/behavior/types.ts';
+import type { ConditionMatchMode, EventFilter } from '@automation/behavior/types.ts';
 import {
   captureAlias,
   conditionFields,

@@ -1,8 +1,8 @@
 import type { Component } from 'vue';
-import type { PluginConnectionState } from '../../../../automation/plugins/declarative.ts';
-import type { JsonObject } from '../../../../automation/types.ts';
-import type { ActionOptionItem, OpenMediaPicker, PluginSettingValues } from '../../../../shared/messages.ts';
-import type { PluginCredentialState, TokenSetupOptions } from '../../../../shared/token-import.ts';
+import type { PluginConnectionState } from '@automation/plugins/declarative.ts';
+import type { JsonObject } from '@automation/types.ts';
+import type { ActionOptionItem, OpenMediaPicker, PluginSettingValues } from '@shared/messages.ts';
+import type { PluginCredentialState, TokenSetupOptions } from '@shared/token-import.ts';
 import type { PluginSettingsState } from '@/types.ts';
 import type { PluginActionOutcome } from './plugins-state.ts';
 

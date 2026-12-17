@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '../../../../automation/types.ts';
-import type { PluginUiNode } from '../../../../plugin-ui/index.ts';
-import { toSettingValues } from '../../../../shared/settings-values.ts';
+import type { JsonObject } from '@automation/types.ts';
+import type { PluginUiNode } from '@plugin-ui/index.ts';
+import { toSettingValues } from '@shared/settings-values.ts';
 import { fieldOptionsFor } from '@/entities/plugin/lib/plugin-options.ts';
 import { readBinding, runAction, writeBinding, type BindingValue } from '@/entities/plugin/lib/plugin-ui-runtime.ts';
 import type { PluginUiContext } from '@/entities/plugin/model/plugin-ui-context.ts';

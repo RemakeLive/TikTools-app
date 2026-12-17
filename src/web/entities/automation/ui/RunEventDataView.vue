@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { BehaviorRun } from '../../../../automation/behavior/types.ts';
+import type { BehaviorRun } from '@automation/behavior/types.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';

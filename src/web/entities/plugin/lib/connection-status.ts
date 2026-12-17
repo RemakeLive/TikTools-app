@@ -1,4 +1,4 @@
-import type { PluginConnectionState } from '../../../../automation/plugins/declarative.ts';
+import type { PluginConnectionState } from '@automation/plugins/declarative.ts';
 
 /** One line for a server plugin's last connection check, shared by the server list and the plugin details. */
 export function connectionStatusText(

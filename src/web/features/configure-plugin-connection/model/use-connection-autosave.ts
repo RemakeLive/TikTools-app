@@ -1,8 +1,8 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue';
-import type { JsonObject } from '../../../../automation/types.ts';
-import type { PluginConnectionState } from '../../../../automation/plugins/declarative.ts';
-import type { PluginSettingValues } from '../../../../shared/messages.ts';
-import { toSettingValues } from '../../../../shared/settings-values.ts';
+import type { JsonObject } from '@automation/types.ts';
+import type { PluginConnectionState } from '@automation/plugins/declarative.ts';
+import type { PluginSettingValues } from '@shared/messages.ts';
+import { toSettingValues } from '@shared/settings-values.ts';
 import {
   AUTOSAVE_CONFIRM_TIMEOUT_MS,
   AUTOSAVE_DEBOUNCE_MS,

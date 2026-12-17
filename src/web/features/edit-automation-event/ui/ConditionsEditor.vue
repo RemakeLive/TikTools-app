@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId } from 'vue';
-import type { ConditionMatchMode, EventFilter, FilterOperator } from '../../../../automation/behavior/types.ts';
+import type { ConditionMatchMode, EventFilter, FilterOperator } from '@automation/behavior/types.ts';
 import { normalizeCapturedKey } from '@/entities/automation/lib/key-capture.ts';
 import {
   captureAlias,

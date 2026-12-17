@@ -2,9 +2,9 @@ import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
-import GuidePausedNotice from '../../../../../../src/web/features/guided-help/ui/GuidePausedNotice.vue';
-import { pausedGuide } from '../../../../../../src/web/features/guided-help/model/paused-guide.ts';
-import type { GuidePause, GuideSession } from '../../../../../../src/web/features/guided-help/model/types.ts';
+import GuidePausedNotice from '@/features/guided-help/ui/GuidePausedNotice.vue';
+import { pausedGuide } from '@/features/guided-help/model/paused-guide.ts';
+import type { GuidePause, GuideSession } from '@/features/guided-help/model/types.ts';
 
 enableAutoUnmount(afterEach);
 beforeEach(async () => {

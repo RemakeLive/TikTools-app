@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
-import type { OpenMediaPicker } from '../../../../shared/messages.ts';
+import type { JsonObject, JsonValue } from '@automation/types.ts';
+import type { OpenMediaPicker } from '@shared/messages.ts';
 import type { Component } from 'vue';
 import type { SchemaFieldDescriptor } from './lib/schema-fields.ts';
 import type { SchemaSuggestion } from './lib/schema-suggestion.ts';

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '../../../../automation/types.ts';
-import type { ActionOptionItem } from '../../../../shared/messages.ts';
+import type { JsonObject } from '@automation/types.ts';
+import type { ActionOptionItem } from '@shared/messages.ts';
 import type { RuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { fieldOptionsFor, optionContext, optionContextSignature } from '@/entities/plugin/lib/plugin-options.ts';
-import { normalizeOptionsFrom, optionFields } from '../../../../automation/plugins/declarative.ts';
+import { normalizeOptionsFrom, optionFields } from '@automation/plugins/declarative.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';

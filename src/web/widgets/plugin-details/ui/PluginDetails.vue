@@ -2,7 +2,7 @@
 import BaseBackButton from '@/shared/ui/button/BaseBackButton.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ActionTypeDefinition, LiveAction, PluginStatus } from '../../../../automation/behavior/types.ts';
+import type { ActionTypeDefinition, LiveAction, PluginStatus } from '@automation/behavior/types.ts';
 import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
 import { pluginActionUsage } from '@/entities/plugin/lib/plugin-catalog.ts';
 import { findTestConnectionAction } from '@/entities/plugin/lib/plugin-test-action.ts';

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useId, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
-import type { OpenMediaPicker } from '../../../../shared/messages.ts';
+import type { JsonObject, JsonValue } from '@automation/types.ts';
+import type { OpenMediaPicker } from '@shared/messages.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import BaseDisclosure from '@/shared/ui/disclosure/BaseDisclosure.vue';
 import { acceptsValue, describeForm, type SchemaFieldDescriptor, type SchemaOption } from './lib/schema-fields.ts';

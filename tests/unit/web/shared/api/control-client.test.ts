@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { callWithMeta, createControlClient } from '../../../../../src/web/shared/api/control-client.ts';
+import { callWithMeta, createControlClient } from '@/shared/api/control-client.ts';
 import { ACCOUNT_STATE, ERROR_CODE, MESSAGE_TYPE, RPC, TOPIC, defined } from '../../../../shared/index.ts';
 
 type MockIpc = {

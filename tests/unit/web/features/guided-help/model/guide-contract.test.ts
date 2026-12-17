@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { demoTourScenarios } from '../../../../../../src/web/demo/tours.ts';
-import { registryEntry, tourLayout } from '../../../../../../src/web/features/guided-help/model/define-tour.ts';
-import { tourModules } from '../../../../../../src/web/features/guided-help/tours/index.ts';
-import { guideTargetMetadata } from '../../../../../../src/web/features/guided-help/model/guide-targets.ts';
-import { tourRegistry } from '../../../../../../src/web/features/guided-help/model/registry.ts';
-import { tutorialEntries, tutorialTags } from '../../../../../../src/web/features/guided-help/model/tutorial-catalog.ts';
-import { tourCategory } from '../../../../../../src/web/features/guided-help/model/tutorial-taxonomy.ts';
-import { automationActionExampleAvailable } from '../../../../../../src/web/features/guided-help/model/tour-requirements.ts';
+import { demoTourScenarios } from '@/demo/tours.ts';
+import { registryEntry, tourLayout } from '@/features/guided-help/model/define-tour.ts';
+import { tourModules } from '@/features/guided-help/tours/index.ts';
+import { guideTargetMetadata } from '@/features/guided-help/model/guide-targets.ts';
+import { tourRegistry } from '@/features/guided-help/model/registry.ts';
+import { tutorialEntries, tutorialTags } from '@/features/guided-help/model/tutorial-catalog.ts';
+import { tourCategory } from '@/features/guided-help/model/tutorial-taxonomy.ts';
+import { automationActionExampleAvailable } from '@/features/guided-help/model/tour-requirements.ts';
 import { ACCOUNT_STATE, ACTION_TYPE, defined } from '../../../../../shared/index.ts';
 
 /** Account-only tours: they need a signed-in workspace, so they are never offered by the demo. */

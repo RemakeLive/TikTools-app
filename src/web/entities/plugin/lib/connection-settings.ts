@@ -1,5 +1,5 @@
-import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
-import { isSecretField, SECRET_PLACEHOLDER } from '../../../../automation/plugins/declarative.ts';
+import type { JsonObject, JsonValue } from '@automation/types.ts';
+import { isSecretField, SECRET_PLACEHOLDER } from '@automation/plugins/declarative.ts';
 import { withSchemaDefaults } from '@/shared/ui/schema-form/lib/schema-fields.ts';
 
 export const AUTOSAVE_DEBOUNCE_MS = 800;
