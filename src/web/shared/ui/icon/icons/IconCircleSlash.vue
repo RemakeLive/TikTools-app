@@ -1,14 +1,5 @@
-<script setup lang="ts">
-import BaseIcon from '../BaseIcon.vue';
-</script>
+<script lang="ts">
+import { IconCircleSlash } from '@remakelive/ui/icons';
 
-<template>
-  <BaseIcon>
-    <circle
-      cx="8"
-      cy="8"
-      r="5.5"
-    />
-    <path d="m4.2 4.2 7.6 7.6" />
-  </BaseIcon>
-</template>
+export default IconCircleSlash;
+</script>

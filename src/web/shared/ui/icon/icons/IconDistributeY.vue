@@ -1,11 +1,5 @@
-<script setup lang="ts">
-import BaseIcon from '../BaseIcon.vue';
-</script>
+<script lang="ts">
+import { IconDistributeY } from '@remakelive/ui/icons';
 
-<template>
-  <BaseIcon>
-    <rect x="4" y="2.5" width="8" height="2" rx="0.5" />
-    <rect x="3" y="7" width="10" height="2" rx="0.5" />
-    <rect x="4" y="11.5" width="8" height="2" rx="0.5" />
-  </BaseIcon>
-</template>
+export default IconDistributeY;
+</script>

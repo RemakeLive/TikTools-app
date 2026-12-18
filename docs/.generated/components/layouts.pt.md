@@ -44,3 +44,28 @@ Modelos:
 - `size`: `number`, `{ default: 300 }`
 
 Slots: `master`, `detail-actions`, `detail`.
+
+### EditorWorkspace.vue
+
+[Código-fonte](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/editor/EditorWorkspace.vue)
+
+| Propriedade | Tipo | Presença | Padrão |
+| --- | --- | --- | --- |
+| `storageKey` | `string` | Obrigatória | `—` |
+| `sidebarResizeLabel` | `string` | Obrigatória | `—` |
+| `inspectorResizeLabel` | `string` | Obrigatória | `—` |
+| `initialLeftWidth` | `number` | Opcional | `220` |
+| `initialRightWidth` | `number` | Opcional | `340` |
+| `sidebarOpen` | `boolean` | Opcional | `true` |
+| `centerOpen` | `boolean` | Opcional | `true` |
+| `inspectorOpen` | `boolean` | Opcional | `true` |
+
+Eventos próprios (os atributos de controles nativos são repassados conforme o componente):
+
+Nenhum evento próprio declarado.
+
+Modelos:
+
+Sem v-model próprio.
+
+Slots: `sidebar`, `canvas`, `inspector`, `canvas-toolbar`, `canvas-status`.

@@ -1,7 +1,8 @@
-import { translator } from '@/shared/i18n/test-message.ts';
+import { testMessage, translator } from '@/shared/i18n/test-message.ts';
+import { activateLocale, i18n } from '@/shared/i18n/i18n.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import type { JsonObject } from '../../../../../../src/automation/types.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import BaseSchemaForm from '../../../../../../src/web/shared/ui/schema-form/BaseSchemaForm.vue';
@@ -43,6 +44,44 @@ function mountForm(initial: JsonObject, fieldErrors: Record<string, string> = {}
 }
 
 describe('BaseSchemaForm', () => {
+  it('adapts gift suggestions, custom values and localized details', async () => {
+    await activateLocale('en');
+    const value = ref<JsonObject>({ gift: '' });
+    const giftSchema: JsonObject = { properties: { gift: { type: 'string', title: 'Gift' } } };
+    const hints: JsonObject = { fields: { gift: { picker: 'gift' } } };
+    const options = { gift: [{ value: 'rose', label: 'Rose', meta: { iconUrl: '/rose.png', diamondCount: 1234 } }] };
+    const Host = defineComponent({
+      setup: () => () => h(BaseSchemaForm, {
+        schema: giftSchema,
+        uiHints: hints,
+        fieldOptions: options,
+        modelValue: value.value,
+        'onUpdate:modelValue': (next: JsonObject) => {
+          value.value = next;
+        },
+      }),
+    });
+    const wrapper = mountWithPlugins(Host, { attachTo: document.body });
+    try {
+      const input = wrapper.get<HTMLInputElement>('input[role="combobox"]');
+      await input.trigger('click');
+      const option = document.querySelector('[role="option"]');
+      expect(option?.querySelector('img')?.getAttribute('src')).toBe('/rose.png');
+      expect(option?.textContent).toContain(testMessage('en', 'schemaForm.diamonds', { count: i18n.global.n(1234) }));
+      await activateLocale('es');
+      await nextTick();
+      expect(option?.textContent).toContain(testMessage('es', 'schemaForm.diamonds', { count: i18n.global.n(1234) }));
+      await input.setValue('custom-gift');
+      await input.trigger('keydown', { key: 'Escape' });
+      await input.trigger('click');
+      await input.setValue('custom-gift');
+      await input.trigger('keydown', { key: 'Enter' });
+      expect(value.value.gift).toBe('custom-gift');
+    } finally {
+      await activateLocale('en');
+    }
+  });
+
   it('renders one labelled control per visible field', () => {
     const { wrapper } = mountForm({ mode: 'local' });
     const labels = wrapper.findAll('label').map((label) => label.text());

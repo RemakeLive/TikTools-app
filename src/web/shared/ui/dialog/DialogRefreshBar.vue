@@ -1,26 +1,5 @@
-<script setup lang="ts">
-import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
-import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
+<script lang="ts">
+import { DialogRefreshBar } from '@remakelive/ui/advanced';
 
-/**
- * Shared strip for host-history dialogs: what the history belongs to on the left (the host identity),
- * and a refresh icon on the right instead of a full-width "Refresh" button.
- */
-defineProps<{ label: string; busy?: boolean }>();
-const emit = defineEmits<{ refresh: [] }>();
+export default DialogRefreshBar;
 </script>
-
-<template>
-  <div class="dialog-refresh-bar">
-    <span class="dialog-refresh-bar__identity"><slot /></span>
-    <BaseIconButton
-      :label="label"
-      variant="default"
-      size="sm"
-      :disabled="busy"
-      @click="emit('refresh')"
-    >
-      <IconRefresh />
-    </BaseIconButton>
-  </div>
-</template>

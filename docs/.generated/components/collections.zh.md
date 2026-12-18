@@ -40,4 +40,4 @@ Slots: `default { item: item, selected: active }`, `empty`.
 - `selected`: `K &#124; null`, `{ default: null }`
 - `sort`: `TableSort &#124; null`, `{ default: null }`
 
-Slots: `cell-${column.key} { row: row, value: cellValue(row, column.key) }`, `empty`.
+Slots: `cell-${column.key} { row: row, value: value }`, `empty`.

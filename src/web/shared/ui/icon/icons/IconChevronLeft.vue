@@ -1,9 +1,5 @@
-<script setup lang="ts">
-import BaseIcon from '../BaseIcon.vue';
-</script>
+<script lang="ts">
+import { IconChevronLeft } from '@remakelive/ui/icons';
 
-<template>
-  <BaseIcon>
-    <path d="M9.75 4.5 6.25 8l3.5 3.5" />
-  </BaseIcon>
-</template>
+export default IconChevronLeft;
+</script>

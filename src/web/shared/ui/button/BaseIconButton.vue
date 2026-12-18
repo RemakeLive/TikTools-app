@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { IconButton } from '@remakelive/ui/advanced';
 import { buttonAppearance, designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
-import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
-import type { ControlSize } from '../types.ts';
+import { type ControlSize } from '../types.ts';
 
 const props = withDefaults(
   defineProps<{
@@ -16,22 +16,11 @@ const props = withDefaults(
   { variant: 'ghost', size: 'md', hint: undefined, pressed: undefined },
 );
 
-const visual = designEnabled
-  ? useDesignProps(props, buttonAppearance)
-  : props;
+const visual = designEnabled ? useDesignProps(props, buttonAppearance) : props;
 </script>
 
 <template>
-  <button
-    v-tooltip="hint ?? label"
-    class="base-icon-button"
-    :class="[`base-icon-button--${visual.variant}`, `base-icon-button--${visual.size}`]"
-    type="button"
-    :aria-label="label"
-    :aria-description="hint"
-    :disabled="disabled"
-    :aria-pressed="pressed"
-  >
-    <slot />
-  </button>
+  <IconButton :label="props.label" :hint="props.hint" :variant="visual.variant" :size="visual.size" :disabled="props.disabled" :pressed="props.pressed">
+    <template v-if="$slots.default" #default><slot /></template>
+  </IconButton>
 </template>
