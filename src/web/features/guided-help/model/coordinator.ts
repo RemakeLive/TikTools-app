@@ -47,7 +47,10 @@ export const MAX_GUIDE_WAIT_MS = 5_000;
 const DEFAULT_WAIT_MS = 2_000;
 const escaped = (value: string) => value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? character);
 const guideNotes = (...notes: string[]) => notes.filter(Boolean).map((note) => `<p class="tiktools-guide__note" role="status">${escaped(note)}</p>`).join('');
-const modalOpen = () => document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]');
+// The guide itself is a modal dialog in Tour Engine 0.2 and must not pause its own session.
+const modalOpen = (target?: Element | null) =>
+  Array.from(document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]:not(.ui-tour-popover.tiktools-guide)'))
+    .some(dialog => !target || !dialog.contains(target));
 
 /** One observer, one deadline and one abort listener per wait, all removed on every exit. */
 function waitFor<T>(read: () => T | undefined, signal: AbortSignal, timeout: number): Promise<T | undefined> {
@@ -129,6 +132,7 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
     let removeNavigation: (() => void) | undefined;
     let stepAbort: AbortController | undefined;
     let scope: Element | Document | undefined;
+    let displayedTarget: HTMLElement | undefined;
     let finished = false;
     let active = false;
     let moving = false;
@@ -179,7 +183,7 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
       engine = undefined;
       if (destroy) previous?.destroy();
       if (current === session) current = undefined;
-      if (options.trigger?.isConnected && !modalOpen()) options.trigger.focus({ preventScroll: true });
+      if (options.trigger?.isConnected && !modalOpen(options.trigger)) options.trigger.focus({ preventScroll: true });
       resolveReady(false);
       resolveDone(outcome);
     }
@@ -204,6 +208,11 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
       const element = queryGuide(scope, step.selector);
       return isVisible(element) ? element : undefined;
     }
+    function moveTarget(step: GuideStep): HTMLElement | undefined {
+      const element = target(step);
+      if (element && displayedTarget && modalOpen(element) && !modalOpen(displayedTarget)) return undefined;
+      return element;
+    }
     function savedStep(steps: readonly GuideStep[]): string {
       if (options.version !== undefined) return readTourProgress(progressStorage, options.id, options.version, steps.map((step) => step.id))?.stepId ?? '';
       try { return progressStorage?.getItem(`tiktools.guide.${options.id}`) ?? ''; } catch { return ''; }
@@ -217,7 +226,7 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
     function installObserver(): void {
       observer = new MutationObserver(() => {
         if (finished) return;
-        if (modalOpen()) { interrupt('dialog'); return; }
+        if (options.version === undefined ? modalOpen() : !moving && modalOpen(displayedTarget)) { interrupt('dialog'); return; }
         if (options.version === undefined && taskComplete()) { finish('task-completed'); return; }
         if (scope instanceof Element && !scope.isConnected) { finish('unavailable'); return; }
         const element = engine?.getActiveElement?.();
@@ -304,7 +313,7 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
             const available = await waitFor(() => checkAvailable() ? true : undefined, pending.signal, Math.min(waitMs, 600));
             if (!available) { skip(); continue; }
           }
-          let element = await waitFor(() => target(step), pending.signal, Math.min(waitMs, 600));
+          let element = await waitFor(() => moveTarget(step), pending.signal, Math.min(waitMs, 600));
           // Targets can be several interactions away. Prefer semantic operations
           // registered by the page: they know whether closing an editor is safe,
           // whether a row exists, and which tab is active. Selector clicks remain
@@ -323,15 +332,16 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
             }
             if (!acted) break;
             prepared = true;
-            element = await waitFor(() => target(step), pending.signal, waitMs);
+            element = await waitFor(() => moveTarget(step), pending.signal, waitMs);
           }
           if (finished || pending.signal.aborted || ticket !== moveGeneration) return;
+          if (!element && modalOpen()) { interrupt('dialog'); return; }
           if (!element) {
             if (step.missingTargetPolicy === 'cancel') { finish('unavailable'); return; }
             skip();
             continue;
           }
-          if (modalOpen()) { interrupt('dialog'); return; }
+          if (modalOpen(element)) { interrupt('dialog'); return; }
           const driver = await ensureEngine();
           if (!driver || finished || ticket !== moveGeneration) return;
           // Inactive missing steps use detached sentinels, never a global selector or another workspace.
@@ -357,6 +367,7 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
           lastStepId = step.id;
           active = true;
           options.onActiveChange?.(true);
+          displayedTarget = element;
           driver.drive(index);
           resolveReady(true);
           return;
@@ -366,7 +377,12 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
           finish(active ? completionAccepted() ? 'completed' : 'dismissed' : 'unavailable');
         }
       } catch { finish('unavailable'); }
-      finally { if (ticket === moveGeneration) moving = false; }
+      finally {
+        if (ticket === moveGeneration) {
+          moving = false;
+          if (!finished && modalOpen(displayedTarget)) interrupt('dialog');
+        }
+      }
     }
     function refresh(): void {
       if (finished) return;

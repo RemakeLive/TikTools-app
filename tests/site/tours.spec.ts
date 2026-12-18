@@ -167,27 +167,32 @@ test('the recommended tour follows in-app navigation without starting automatica
   await expect(page.locator(catalog.detailTitle)).toHaveText(pointsTitle);
 });
 
-test('automation events tour reaches the editor step through the prepare action', async ({ page }) => {
-  await page.goto(demoUrl({ scenario: 'automation', instance: 'prepare-editor' }));
-  await launchFromCatalog(page, catalogCard('en', 'automationEvents').title);
-  await expect(page.locator(driver.title)).toHaveText(tourCatalogs.en.automationEvents.profiles.title);
-  for (const title of [tourCatalogs.en.automationEvents.eventsTab.title, tourCatalogs.en.automationEvents.events.title]) {
+for (const width of [1440, 800]) {
+  test(`automation events tour reaches the editor step through the prepare action at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 960 });
+    await page.goto(demoUrl({ scenario: 'automation', instance: `prepare-editor-${width}` }));
+    await launchFromCatalog(page, catalogCard('en', 'automationEvents').title);
+    await expect(page.locator(driver.title)).toHaveText(tourCatalogs.en.automationEvents.profiles.title);
+    for (const title of [tourCatalogs.en.automationEvents.eventsTab.title, tourCatalogs.en.automationEvents.events.title]) {
+      await page.locator(driver.next).click();
+      await expect(page.locator(driver.title)).toHaveText(title);
+    }
     await page.locator(driver.next).click();
-    await expect(page.locator(driver.title)).toHaveText(title);
-  }
-  await page.locator(driver.next).click();
-  // The editor only exists after interaction: the tour selects an existing stored record itself.
-  await expect(page.locator(driver.title)).toHaveText(tourCatalogs.en.automationEvents.editor.title, { timeout: timeout.step });
-  await expect(page.locator(guideTargetSelector('automation-editor'))).toBeVisible();
-  // The tour opened the editor on its own, so the popover says where the interface moved to.
-  await expect(page.locator('.tiktools-guide__note')).toHaveText(tourCatalogs.en.controls.moved.replace('{{section}}', tourCatalogs.en.controls.zones.editor));
-  // Backward: the events table only returns after the editor closes — the tour presses back itself.
-  await page.locator(driver.prev).click();
-  await expect(page.locator(driver.title)).toHaveText(tourCatalogs.en.automationEvents.events.title, { timeout: timeout.step });
-  await expect(page.locator(guideTargetSelector('automation-events'))).toBeVisible();
-  await expect(page.locator('.tiktools-guide__note')).toHaveText(tourCatalogs.en.controls.back.replace('{{section}}', tourCatalogs.en.controls.zones.list));
-  await closeAsDismissed(page);
-});
+    // The editor only exists after interaction: the tour selects an existing stored record itself.
+    await expect(page.locator(driver.title)).toHaveText(tourCatalogs.en.automationEvents.editor.title, { timeout: timeout.step });
+    await expect(page.locator(guideTargetSelector('automation-editor'))).toBeVisible();
+    // The tour opened the editor on its own, so the popover says where the interface moved to.
+    await expect(page.locator('.tiktools-guide__note'))
+      .toHaveText(tourCatalogs.en.controls.moved.replace('{{section}}', tourCatalogs.en.controls.zones.editor));
+    // Backward: the events table only returns after the editor closes — the tour presses back itself.
+    await page.locator(driver.prev).click();
+    await expect(page.locator(driver.title)).toHaveText(tourCatalogs.en.automationEvents.events.title, { timeout: timeout.step });
+    await expect(page.locator(guideTargetSelector('automation-events'))).toBeVisible();
+    await expect(page.locator('.tiktools-guide__note'))
+      .toHaveText(tourCatalogs.en.controls.back.replace('{{section}}', tourCatalogs.en.controls.zones.list));
+    await closeAsDismissed(page);
+  });
+}
 
 test('automation actions tour opens an existing action editor without the type picker', async ({ page }) => {
   await page.goto(demoUrl({ scenario: 'automation', instance: 'walk-actions' }));

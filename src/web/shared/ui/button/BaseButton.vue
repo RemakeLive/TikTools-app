@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from '@remakelive/ui';
 import { buttonAppearance, designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
 import type { ControlSize } from '../types.ts';
 
@@ -20,17 +21,19 @@ const visual = designEnabled
 </script>
 
 <template>
-  <button
-    class="base-button"
-    :class="[`base-button--${visual.variant}`, `base-button--${visual.size}`, { 'base-button--block': visual.block }]"
+  <Button
+    :variant="visual.variant"
+    :size="visual.size"
+    :block="visual.block"
     :type="type"
     :disabled="disabled"
-    :aria-pressed="pressed"
+    :pressed="pressed"
   >
-    <slot name="icon" />
-    <span
-      v-if="$slots.default"
-      class="base-button__label"
-    ><slot /></span>
-  </button>
+    <template v-if="$slots.icon" #icon>
+      <slot name="icon" />
+    </template>
+    <template v-if="$slots.default" #default>
+      <slot />
+    </template>
+  </Button>
 </template>

@@ -175,6 +175,26 @@ test('on narrow screens the inspector leaves the selected button visible', async
   const button = page.locator('.connections-page__explorer .base-button').first();
   await expect(button).toBeInViewport();
   await expect(inspector.locator('.design-path')).toContainText('BaseButton.vue');
+  await test.step('preview and undo the real button appearance without a theme wrapper', async () => {
+    const original = await button.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        classes: element.className,
+        backgroundColor: style.backgroundColor,
+        borderRadius: style.borderRadius,
+        height: style.height,
+        hasThemeWrapper: element.closest('.rm-theme') !== null,
+      };
+    });
+    expect(original.hasThemeWrapper).toBe(false);
+    await inspector.getByRole('combobox', { name: t('designDevtools.fields.variant'), exact: true }).selectOption('danger');
+    await expect(button).toHaveClass(/base-button--danger/);
+    await inspector.getByRole('button', { name: t('designDevtools.undo') }).click();
+    await expect(button).toHaveClass(original.classes);
+    await expect(button).toHaveCSS('background-color', original.backgroundColor);
+    await expect(button).toHaveCSS('border-radius', original.borderRadius);
+    await expect(button).toHaveCSS('height', original.height);
+  });
   const panel = defined(await inspector.boundingBox());
   const control = defined(await button.boundingBox());
   expect(control.y >= panel.y + panel.height || control.y + control.height <= panel.y).toBeTruthy();
