@@ -25,7 +25,10 @@ test.each(['native', 'aria'])('real guide pauses on a %s dialog, resumes its ste
     onPausedChange: (pause) => pauses.push(pause),
   }));
   const scope = mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
-  const session = coordinator.startTour('points', { scope, locale: 'en' });
+  const trigger = document.createElement('button');
+  scope.append(trigger);
+  trigger.focus();
+  const session = coordinator.startTour('points', { scope, trigger, locale: 'en' });
   expect(await session.ready).toBe(true);
 
   await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe('1 of 2'));
@@ -41,8 +44,12 @@ test.each(['native', 'aria'])('real guide pauses on a %s dialog, resumes its ste
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
   }
+  const control = document.createElement('button');
+  dialog.append(control);
   scope.append(dialog);
+  control.focus();
   expect(await session.done).toBe('dismissed');
+  if (kind === 'aria') expect(document.activeElement).toBe(control);
   expect(defined(pauses.at(-1))).toMatchObject({ id: 'points', stepId: 'leaderboard', cause: 'dialog' });
   dialog.remove();
   const resumed = defined(pauses.at(-1)).resume();

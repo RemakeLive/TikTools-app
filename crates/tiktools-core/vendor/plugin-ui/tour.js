@@ -22,6 +22,47 @@ function ensureTourStyles(nonce) {
 }
 
 // src/tour/dom.ts
+function composedParent(el) {
+  const root = el.getRootNode();
+  return el.assignedSlot ?? el.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+}
+function hasBlockingModal(root, invoker) {
+  const dialogs = root.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]');
+  for (const dialog of Array.from(dialogs)) {
+    let containsInvoker = false;
+    for (let el = invoker; el; el = composedParent(el)) {
+      if (el === dialog) {
+        containsInvoker = true;
+        break;
+      }
+    }
+    if (containsInvoker) continue;
+    let hidden = false;
+    for (let el = dialog; el; el = composedParent(el)) {
+      if (el.matches('[hidden], [inert], [aria-hidden="true"], dialog:not([open])')) {
+        hidden = true;
+        break;
+      }
+      if (typeof dialog.checkVisibility !== "function") {
+        const style = window.getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden") {
+          hidden = true;
+          break;
+        }
+      }
+    }
+    if (hidden || typeof dialog.checkVisibility === "function" && !dialog.checkVisibility({ checkVisibilityCSS: true })) continue;
+    if (dialog.getAttribute("aria-modal") === "true") return true;
+    try {
+      if (typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("selector(:modal)") && dialog.matches(":modal")) return true;
+    } catch {
+    }
+  }
+  for (const el of Array.from(root.querySelectorAll("*"))) {
+    if (el.shadowRoot && hasBlockingModal(el.shadowRoot, invoker)) return true;
+  }
+  return false;
+}
 function isTextControl(element) {
   return element instanceof HTMLTextAreaElement || element instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit", "reset", "image", "hidden"].includes(element.type);
 }
@@ -119,7 +160,8 @@ function startTour(steps, labels, options = {}) {
   let index = 0;
   let phase = "idle";
   const previous = activeTours.get(document);
-  const focused = document.activeElement;
+  let focused = document.activeElement;
+  while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
   const invoker = previous ? previous.invoker : focused instanceof HTMLElement && focused.isConnected ? focused : null;
   let interactionAdvanced = false;
   let token = 0;
@@ -620,7 +662,8 @@ function startTour(steps, labels, options = {}) {
     phase = "closed";
     cleanup();
     if (activeTours.get(document)?.handle === handle) activeTours.delete(document);
-    if (invoker?.isConnected && !invoker.matches(":disabled") && !invoker.closest("[hidden], [inert], dialog:not([open])")) {
+    const blocked = invoker?.isConnected && hasBlockingModal(document, invoker);
+    if (!blocked && invoker?.isConnected && !invoker.matches(":disabled") && !invoker.closest("[hidden], [inert], dialog:not([open])")) {
       try {
         invoker.focus({ preventScroll: true });
       } catch {
