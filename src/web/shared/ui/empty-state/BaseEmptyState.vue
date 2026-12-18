@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EmptyState } from '@remakelive/ui';
 import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
 const props = defineProps<{
   title: string;
@@ -11,23 +12,15 @@ const visual = designEnabled
 </script>
 
 <template>
-  <div
-    class="base-empty-state"
-    role="status"
+  <EmptyState
+    :title="visual.title"
+    :description="visual.description"
   >
-    <span
-      v-if="$slots.icon"
-      class="base-empty-state__icon"
-    ><slot name="icon" /></span>
-    <p class="base-empty-state__title">
-      {{ visual.title }}
-    </p>
-    <p
-      v-if="visual.description"
-      class="base-empty-state__description"
-    >
-      {{ visual.description }}
-    </p>
-    <slot />
-  </div>
+    <template v-if="$slots.icon" #icon>
+      <slot name="icon" />
+    </template>
+    <template v-if="$slots.default" #default>
+      <slot />
+    </template>
+  </EmptyState>
 </template>
