@@ -32,4 +32,4 @@
 - `open`: `boolean`, `{ default: false }`
 - `tab`: `string`, `{ required: true }`
 
-Slots: `tab`, `manual-lead`, `item { item: item }`, `staged-extra`, `footer { tab: tab }`.
+Slots: `manual-lead`, `item { item: item }`, `staged-extra`, `footer { tab: tab }`, `tab`.

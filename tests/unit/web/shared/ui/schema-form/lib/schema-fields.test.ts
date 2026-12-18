@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { shallowReactive } from 'vue';
 import type { JsonObject } from '../../../../../../../src/automation/types.ts';
+import type { SchemaFieldControlProps } from '../../../../../../../src/web/shared/ui/schema-form/lib/schema-control-props.ts';
+import { portableField, portableHint } from '../../../../../../../src/web/shared/ui/schema-form/lib/remake-schema.ts';
+import { useSchemaFieldInput } from '../../../../../../../src/web/shared/ui/schema-form/lib/use-schema-field-input.ts';
 import {
   acceptsValue,
   applies,
@@ -98,6 +102,62 @@ describe('schema fields', () => {
     expect(local.basic.map((field) => field.key)).toEqual(['mode']);
     expect(local.advanced.map((field) => field.key)).toEqual(['retries']);
     expect(describeForm(schema, hints, { mode: 'remote' }, {}, localize).basic.map((field) => field.key)).toEqual(['mode', 'url']);
+  });
+
+  it('round-trips mixed sections and gift metadata without copying dynamic options', () => {
+    const schema: JsonObject = {
+      properties: {
+        name: { type: 'string' },
+        gift: { type: 'string' },
+        backup: { type: 'string' },
+        amount: { type: 'number' },
+      },
+    };
+    const hints: JsonObject = {
+      fields: { gift: { picker: 'gift' }, backup: { kind: 'gift' }, amount: { advanced: true } },
+      groups: [{ id: 'gifts', label: 'Gifts', fields: ['gift', 'backup'] }],
+    };
+    const rose = { value: 'rose', label: 'Rose', meta: { giftId: 'g1', diamondCount: 5, iconUrl: '/rose.png' } };
+    const options = { gift: [rose], backup: [rose] };
+    const direct = describeField('gift', { type: 'string' }, { picker: 'gift' }, options.gift, localize);
+    expect(direct.kind).toBe('gift');
+    expect(direct.options[0]).toBe(rose);
+    expect(portableHint({ kind: 'gift', picker: 'gift' })).toEqual({ kind: 'custom-search', picker: 'custom-search' });
+    const converted = portableField(direct);
+    expect(converted.kind).toBe('custom-search');
+    expect(converted.options[0]).toBe(rose);
+
+    const form = describeForm(schema, hints, {}, options, localize);
+    expect(form.basicSections.map(section => section.id)).toEqual([null, 'gifts']);
+    expect(form.basic.map(field => field.kind)).toEqual(['text', 'gift', 'gift']);
+    expect(form.advanced.map(field => field.kind)).toEqual(['number']);
+    expect(form.basic[1]?.options[0]).toBe(rose);
+    expect(form.basic[1]?.options[0]?.meta).toEqual(rose.meta);
+    expect(form.basic[1]).toBe(form.basicSections[1]?.fields[0]);
+    expect(form.advanced[0]).toBe(form.advancedSections[0]?.fields[0]);
+  });
+
+  it('keeps the delegated field input reactive as host props change', () => {
+    const field = describeField('gift', { type: 'string' }, { kind: 'gift' }, undefined, localize);
+    const props = shallowReactive<SchemaFieldControlProps>({
+      field,
+      value: 'Before ',
+      controlId: 'gift',
+      suggestions: [{ value: 'event.user', label: 'User' }],
+    });
+    const updates: unknown[] = [];
+    const input = useSchemaFieldInput(props, value => updates.push(value));
+    expect(input.text.value).toBe('Before ');
+    expect(input.showVariables.value).toBe(false);
+
+    props.value = 'After ';
+    props.field = { ...field, template: true };
+    props.suggestions = [{ value: 'event.name', label: 'Name' }];
+    expect(input.text.value).toBe('After ');
+    expect(input.showVariables.value).toBe(true);
+    expect(input.variableItems.value[0]).toMatchObject({ id: 'event.name', label: 'Name' });
+    input.insertVariable({ id: 'event.name', label: 'Name' });
+    expect(updates).toEqual(['After {{ event.name }}']);
   });
 
   it('guards and converts values', () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { Slider } from '@remakelive/ui';
 
 const props = withDefaults(
   defineProps<{
@@ -12,24 +12,8 @@ const props = withDefaults(
 );
 
 const model = defineModel<number>({ default: 0 });
-
-const fill = computed(() => {
-  const span = props.max - props.min;
-  if (span <= 0) return '0%';
-  const ratio = (Math.min(Math.max(model.value, props.min), props.max) - props.min) / span;
-  return `${ratio * 100}%`;
-});
 </script>
 
 <template>
-  <input
-    v-model.number="model"
-    class="base-slider"
-    type="range"
-    :min="min"
-    :max="max"
-    :step="step"
-    :disabled="disabled"
-    :style="{ '--slider-fill': fill }"
-  >
+  <Slider v-bind="props" v-model="model" />
 </template>

@@ -1,6 +1,7 @@
 import { createApp, h, reactive, watch } from 'vue';
 import type { Router } from 'vue-router';
 import { i18n } from '@/shared/i18n/i18n.ts';
+import { installRemakeLocale } from '@/shared/i18n/remake-ui.ts';
 import { applyAppTheme } from '@/shared/lib/app-theme.ts';
 import DemoToolbar from './DemoToolbar.vue';
 import { createControlClient } from '@/shared/api/control-client.ts';
@@ -82,6 +83,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onConnectionCase: changeConnectionCase,
   }) });
   toolbarApp.use(i18n);
+  toolbarApp.use(installRemakeLocale);
   toolbarApp.config.idPrefix = 'demo-tools';
   toolbarApp.mount(toolbar);
   let workspaceRouter: Router | undefined;

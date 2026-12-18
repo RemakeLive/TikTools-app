@@ -13,4 +13,22 @@ describe('BaseTextArea', () => {
     expect(wrapper.attributes('id')).toBeUndefined();
     expect(wrapper.classes()).toContain('wide');
   });
+
+  it('forwards focus and selection methods to the textarea', () => {
+    const wrapper = mountWithPlugins(BaseTextArea, {
+      attachTo: document.body,
+      props: { modelValue: 'Hello' },
+    });
+    try {
+      const area = wrapper.get('textarea').element;
+      wrapper.vm.focus();
+      expect(document.activeElement).toBe(area);
+      wrapper.vm.select();
+      expect(wrapper.vm.selection()).toEqual({ start: 0, end: 5 });
+      wrapper.vm.setSelection(1, 3);
+      expect(wrapper.vm.selection()).toEqual({ start: 1, end: 3 });
+    } finally {
+      wrapper.unmount();
+    }
+  });
 });

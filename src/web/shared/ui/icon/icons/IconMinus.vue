@@ -1,9 +1,5 @@
-<script setup lang="ts">
-import BaseIcon from '../BaseIcon.vue';
-</script>
+<script lang="ts">
+import { IconMinus } from '@remakelive/ui/icons';
 
-<template>
-  <BaseIcon>
-    <path d="M3.5 8h9" />
-  </BaseIcon>
-</template>
+export default IconMinus;
+</script>

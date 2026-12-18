@@ -204,7 +204,7 @@ async function main(): Promise<void> {
     );
     const appCss = await compile(
       join(temporary, 'app.css'),
-      APP_SCAN_ROOTS,
+      [...APP_SCAN_ROOTS, 'node_modules/@remakelive/ui/packages/devtools'],
       await assembleModules(APP_RECIPE_MODULES, join(temporary, 'app-bundle.css')),
       [],
       // Plugin-management and guided-help surfaces ship in their own bundles;

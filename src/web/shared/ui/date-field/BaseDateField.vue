@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { DateField } from '@remakelive/ui';
 import type { ControlSize } from '../types.ts';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     type?: 'date' | 'time' | 'datetime-local';
     min?: string;
@@ -16,13 +17,5 @@ const model = defineModel<string>({ default: '' });
 </script>
 
 <template>
-  <input
-    v-model="model"
-    class="base-date-field"
-    :class="`base-date-field--${size}`"
-    :type="type"
-    :min="min"
-    :max="max"
-    :disabled="disabled"
-  >
+  <DateField v-bind="props" v-model="model" />
 </template>

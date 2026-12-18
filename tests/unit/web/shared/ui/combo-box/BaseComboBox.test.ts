@@ -107,6 +107,7 @@ describe('BaseComboBox', () => {
   const wrapper = mount(BaseComboBox, { props: { options, modelValue: 'fade' }, attachTo: dialog });
   await wrapper.get('[role="combobox"]').trigger('click');
   expect(dialog.querySelector('[role="listbox"]')).not.toBeNull();
+  expect(dialog.querySelector('[role="listbox"]')?.classList.contains('popup-list')).toBe(true);
   toElement(dialog.querySelectorAll('[role="option"]')[1], HTMLElement).click();
   expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['cut']);
   wrapper.unmount();

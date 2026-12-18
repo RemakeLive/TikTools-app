@@ -1,45 +1,5 @@
-<script setup lang="ts">
-import type { ControlSize } from '../types.ts';
-import BaseDateField from '../date-field/BaseDateField.vue';
+<script lang="ts">
+import { DateRange } from '@remakelive/ui';
 
-/**
- * Paired start/end date fields with the cross-constraints wired in:
- * start never passes end and vice versa. Inline on wide layouts,
- * stacked full-width on narrow ones.
- */
-withDefaults(
-  defineProps<{
-    fromLabel: string;
-    toLabel: string;
-    size?: ControlSize;
-    disabled?: boolean;
-  }>(),
-  { size: 'md', disabled: false },
-);
-
-const start = defineModel<string>('start', { required: true });
-const end = defineModel<string>('end', { required: true });
+export default DateRange;
 </script>
-
-<template>
-  <div class="base-date-range">
-    <label class="base-date-range__field">
-      <span class="base-date-range__label">{{ fromLabel }}</span>
-      <BaseDateField
-        v-model="start"
-        :max="end"
-        :size="size"
-        :disabled="disabled"
-      />
-    </label>
-    <label class="base-date-range__field">
-      <span class="base-date-range__label">{{ toLabel }}</span>
-      <BaseDateField
-        v-model="end"
-        :min="start"
-        :size="size"
-        :disabled="disabled"
-      />
-    </label>
-  </div>
-</template>

@@ -1,6 +1,9 @@
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { describe, expect, it } from 'vitest';
+import { enableAutoUnmount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
 import BaseTextField from '../../../../../../src/web/shared/ui/text-field/BaseTextField.vue';
+
+enableAutoUnmount(afterEach);
 
 describe('BaseTextField', () => {
   it('binds v-model to the input', async () => {
@@ -24,6 +27,22 @@ describe('BaseTextField', () => {
     const wrapper = mountWithPlugins(BaseTextField, { props: { invalid: true } });
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true');
     expect(wrapper.classes()).toContain('base-text-field--invalid');
+  });
+
+  it('forwards adornment slots and exposes focus and select', () => {
+    const wrapper = mountWithPlugins(BaseTextField, {
+      attachTo: document.body,
+      props: { modelValue: 'Hello' },
+      slots: { prefix: 'Prefix', suffix: 'Suffix' },
+    });
+    const input = wrapper.get('input').element;
+    expect(wrapper.text()).toContain('Prefix');
+    expect(wrapper.text()).toContain('Suffix');
+    wrapper.vm.focus();
+    expect(document.activeElement).toBe(input);
+    wrapper.vm.select();
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(5);
   });
 
   it('toggles password visibility when revealable', async () => {
