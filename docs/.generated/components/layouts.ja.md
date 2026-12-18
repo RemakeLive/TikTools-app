@@ -10,6 +10,7 @@
 | `max` | `number` | 任意 | `Infinity` |
 | `step` | `number` | 任意 | `16` |
 | `sized` | `'start' &#124; 'end'` | 任意 | `'start'` |
+| `handleLabel` | `string` | 任意 | `undefined` |
 
 独自のイベント（ネイティブコントロールの属性はコンポーネントの仕様に従って転送されます）:
 

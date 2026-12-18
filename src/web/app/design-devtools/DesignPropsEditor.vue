@@ -36,7 +36,7 @@ const { t } = useI18n();
         v-else
         class="justify-between"
         :model-value="String(draft?.get(field) ?? field.original())"
-        :aria-label="t(`designDevtools.fields.${field.name}`)"
+        :ariaLabel="t(`designDevtools.fields.${field.name}`)"
         :options="field.kind.map(value => ({ value, label: t(`designDevtools.choices.${value}`) }))"
         @update:model-value="$emit('edit', field, $event)"
       />

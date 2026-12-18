@@ -10,6 +10,7 @@
 | `max` | `number` | Optional | `Infinity` |
 | `step` | `number` | Optional | `16` |
 | `sized` | `'start' &#124; 'end'` | Optional | `'start'` |
+| `handleLabel` | `string` | Optional | `undefined` |
 
 Own events (native control attributes are forwarded according to the component):
 

@@ -18,7 +18,7 @@
 
 - `selected`: `K &#124; null`, `{ default: null }`
 
-Slots: `default { item: item, selected: index === selectedIndex }`, `empty`.
+Slots: `default { item: item, selected: active }`, `empty`.
 
 ### BaseTable.vue
 

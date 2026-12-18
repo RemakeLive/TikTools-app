@@ -10,6 +10,7 @@
 | `max` | `number` | 可选 | `Infinity` |
 | `step` | `number` | 可选 | `16` |
 | `sized` | `'start' &#124; 'end'` | 可选 | `'start'` |
+| `handleLabel` | `string` | 可选 | `undefined` |
 
 组件自身的事件（原生控件属性按组件约定透传）:
 

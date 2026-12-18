@@ -13,11 +13,27 @@ function mountRange() {
       toLabel: 'To',
       start: start.value,
       end: end.value,
-      'onUpdate:start': (value: string) => (start.value = value),
-      'onUpdate:end': (value: string) => (end.value = value),
+      'onUpdate:start': (value: string) => {
+        start.value = value;
+        void wrapper.setProps({ start: value });
+      },
+      'onUpdate:end': (value: string) => {
+        end.value = value;
+        void wrapper.setProps({ end: value });
+      },
     },
   });
   return { wrapper, start, end };
+}
+
+function emulateDateValidity(input: HTMLInputElement): void {
+  Object.defineProperty(input, 'validity', {
+    configurable: true,
+    get: () => ({
+      rangeOverflow: Boolean(input.value && input.max && input.value > input.max),
+      rangeUnderflow: Boolean(input.value && input.min && input.value < input.min),
+    }),
+  });
 }
 
 describe('BaseDateRange', () => {
@@ -35,6 +51,30 @@ describe('BaseDateRange', () => {
     await defined(to).setValue('2026-11-30');
     expect(start.value).toBe('2026-11-01');
     expect(end.value).toBe('2026-11-30');
+  });
+
+  it('clamps out-of-range values and permits clearing either endpoint', async () => {
+    const { wrapper, start, end } = mountRange();
+    const [from, to] = wrapper.findAll('input');
+    // happy-dom does not implement date range validity.
+    emulateDateValidity(defined(from).element);
+    emulateDateValidity(defined(to).element);
+    await defined(from).setValue('2026-12-01');
+    expect(start.value).toBe('2026-11-26');
+    await defined(from).setValue('2026-12-02');
+    expect(start.value).toBe('2026-11-26');
+    expect(defined(from).element.value).toBe('2026-11-26');
+    await defined(to).setValue('2026-11-01');
+    expect(end.value).toBe('2026-11-26');
+    await defined(to).setValue('2026-11-02');
+    expect(end.value).toBe('2026-11-26');
+    expect(defined(to).element.value).toBe('2026-11-26');
+    await defined(from).setValue('');
+    expect(start.value).toBe('');
+    await defined(to).setValue('2026-11-01');
+    expect(end.value).toBe('2026-11-01');
+    await defined(to).setValue('');
+    expect(end.value).toBe('');
   });
 
   it('renders the range labels', () => {

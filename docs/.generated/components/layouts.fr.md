@@ -10,6 +10,7 @@
 | `max` | `number` | Facultative | `Infinity` |
 | `step` | `number` | Facultative | `16` |
 | `sized` | `'start' &#124; 'end'` | Facultative | `'start'` |
+| `handleLabel` | `string` | Facultative | `undefined` |
 
 Événements propres (les attributs des contrôles natifs sont transmis selon le composant):
 

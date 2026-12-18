@@ -69,10 +69,10 @@ const choiceOptions = computed(() => {
         :step="unit === 'px' || unit === '%' ? 1 : 0.1"
         :precision="2"
       />
-      <BaseCompactSelect v-model="unit" :options="unitOptions" :aria-label="label + ' · ' + t('designDevtools.unit')" />
+      <BaseCompactSelect v-model="unit" :options="unitOptions" :ariaLabel="label + ' · ' + t('designDevtools.unit')" />
     </div>
     <BaseColorField v-else-if="editor.kind === 'color'" v-model="swatch" :aria-label="label" />
-    <BaseCompactSelect v-else v-model="value" class="justify-between" :options="choiceOptions" :aria-label="label" />
+    <BaseCompactSelect v-else v-model="value" class="justify-between" :options="choiceOptions" :ariaLabel="label" />
     <BaseIconButton
       v-if="editor.kind !== 'css'"
       size="sm"

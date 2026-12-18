@@ -10,6 +10,7 @@
 | `max` | `number` | Opcional | `Infinity` |
 | `step` | `number` | Opcional | `16` |
 | `sized` | `'start' &#124; 'end'` | Opcional | `'start'` |
+| `handleLabel` | `string` | Opcional | `undefined` |
 
 Eventos propios (los atributos de control nativo se reenvían según el componente):
 
