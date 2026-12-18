@@ -45,11 +45,22 @@ describe('BaseTextField', () => {
     expect(input.selectionEnd).toBe(5);
   });
 
-  it('toggles password visibility when revealable', async () => {
-    const wrapper = mountWithPlugins(BaseTextField, { props: { type: 'password', revealable: true } });
-    expect(wrapper.get('input').attributes('type')).toBe('password');
+  it('reveals and re-masks passwords without changing their value', async () => {
+    const password = 'dummy-password';
+    const wrapper = mountWithPlugins(BaseTextField, {
+      props: { type: 'password', revealable: true, modelValue: password },
+    });
+    expect(wrapper.get('input').element.type).toBe('password');
+    expect(wrapper.get('input').element.value).toBe(password);
+
     await wrapper.get('button[aria-label="Show value"]').trigger('click');
-    expect(wrapper.get('input').attributes('type')).toBe('text');
-    expect(wrapper.find('button[aria-label="Hide value"]').exists()).toBe(true);
+    expect(wrapper.get('input').element.type).toBe('text');
+    expect(wrapper.get('input').element.value).toBe(password);
+
+    await wrapper.get('button[aria-label="Hide value"]').trigger('click');
+    expect(wrapper.get('input').element.type).toBe('password');
+    expect(wrapper.get('input').element.value).toBe(password);
+    expect(wrapper.find('button[aria-label="Show value"]').exists()).toBe(true);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
   });
 });
