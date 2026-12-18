@@ -60,7 +60,7 @@ describe('BaseTextField', () => {
     await wrapper.get('button[aria-label="Hide value"]').trigger('click');
     expect(wrapper.get('input').element.type).toBe('password');
     expect(wrapper.get('input').element.value).toBe(password);
-    expect(wrapper.get('button[aria-label="Show value"]').exists()).toBe(true);
+    expect(wrapper.find('button[aria-label="Show value"]').exists()).toBe(true);
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
   });
 });
