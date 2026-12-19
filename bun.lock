@@ -7,7 +7,7 @@
       "dependencies": {
         "@bufbuild/protobuf": "2.17.0",
         "@remakelive/host": "https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz",
-        "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0/remakelive-ui-0.1.0.tgz",
+        "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.2.0/remakelive-ui-0.2.0.tgz",
         "@vueuse/motion": "^3.0.3",
         "animejs": "^5.0.1",
         "pinia": "^4.1.0",
@@ -224,7 +224,7 @@
 
     "@remakelive/tour-engine": ["@remakelive/tour-engine@https://github.com/RemakeLive/tour-engine/releases/download/v0.2.1/remakelive-tour-engine-0.2.1.tgz", {}, "sha512-7fDKv4ZG8flR7aIQekBjbHukIceAvPFlChpQ1x7BbBgnzh7UkSgSH+5g6qe/tGyTGhUKciXULDK/7PRnK+1Hyg=="],
 
-    "@remakelive/ui": ["@remakelive/ui@https://github.com/RemakeLive/remake-ui/releases/download/v0.1.0/remakelive-ui-0.1.0.tgz", { "peerDependencies": { "vue": "^3.5.0" } }, "sha512-YOZHWmMzXJKRlaU+kxGccVdkAvMYk34ZWT7Nm4gEFz+3OwvGYqX0YYCxnYwy4mWLnjBr1K/bu9jPxuC1hofpGw=="],
+    "@remakelive/ui": ["@remakelive/ui@https://github.com/RemakeLive/remake-ui/releases/download/v0.2.0/remakelive-ui-0.2.0.tgz", { "peerDependencies": { "vue": "^3.5.0" } }, "sha512-cEo4kosg0xRXB875IH7RB1Mn8zIDO8sn0pH1m6o6xCjxHYnwXSDIpdTxibKwzb3F8C9aTaOwU69nD9J9ruSFZw=="],
 
     "@remakelive/vize-mapper-linux-x64": ["@remakelive/vize-mapper-linux-x64@https://github.com/nglmercer/vize/archive/d9a5a356b39a28dbb78e77a37667f600affc1428.tar.gz", {}, "sha512-8bsKkin65EiRcQ5NsFPss0VmZzjdJc9BeXQrDTjLewDz5KOBN9bCbUjLZ7vDSdbGavfN11SxcjnnCkiAvbJctQ=="],
 

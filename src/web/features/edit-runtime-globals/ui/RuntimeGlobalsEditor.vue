@@ -2,7 +2,7 @@
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { storeToRefs } from 'pinia';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useGlobalsStore } from '@/entities/runtime-global/model/globals-store.ts';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
@@ -47,10 +47,13 @@ async function save(): Promise<void> {
   }
 }
 
-onMounted(() => {
-  void store.loadTyped();
-});
-watch(typedSupported, () => { void store.loadTyped(); });
+function refreshIfIdle(): void {
+  if (!loading.value) void store.loadTyped();
+}
+
+// The app starts capability discovery in its parent mount hook.
+onMounted(() => { void nextTick(refreshIfIdle); });
+watch(typedSupported, refreshIfIdle);
 </script>
 
 <template>

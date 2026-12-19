@@ -13,6 +13,23 @@ function setup(handler: Parameters<typeof createFakeControlClient>[0]) {
 }
 
 describe('useGlobalsStore', () => {
+  it('drops a late discovery rejection and falls back only for the current host', async () => {
+    const { store, calls } = setup(() => ({ globals: { score: '7' } }));
+    let rejectFirst!: (reason: Error) => void;
+    const first = new Promise<boolean>((_, reject) => { rejectFirst = reject; });
+    const pending = store.loadAfterDiscovery(first, () => false);
+    await store.loadAfterDiscovery(Promise.resolve(true), () => false);
+    rejectFirst(new Error('old host'));
+    await pending;
+    expect(calls.map(call => call.method)).toEqual([RPC.globalsList]);
+    await store.loadAfterDiscovery(Promise.reject(new Error('legacy host')), () => false);
+    expect(calls.map(call => call.method)).toEqual([RPC.globalsList, RPC.globalsList]);
+    await store.loadAfterDiscovery(Promise.resolve(false), () => false);
+    await store.loadAfterDiscovery(Promise.resolve(true), () => true);
+    expect(calls).toHaveLength(2);
+    expect(store.loading).toBe(false);
+  });
+
   it('loads string globals and drops other values', async () => {
     const { store } = setup(() => ({ globals: { commandPort: '46665', dropped: 42 } }));
     await store.load();
