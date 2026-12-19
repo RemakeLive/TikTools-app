@@ -272,6 +272,60 @@ jobs:
         shell: bash
         run: bash scripts/forge-pilot.sh warm
 
+  forge-parity-v023:
+    name: Forge 0.2.3 test parity (non-gating)
+    if: github.event_name == 'pull_request' && github.head_ref == 'ci/forge-v0-2-3-tests'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-forge-ci
+        with:
+          validation-tool: cargo
+      - name: Verify Linux test prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v udevadm >/dev/null; then
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y --no-install-recommends udev
+          fi
+          test "$(command -v udevadm)" != ''
+          echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
+      - name: Verify the widget compiler before testing
+        run: bun scripts/install-tools.ts --toolchain-path
+      - name: Install and test pinned Forge 0.2.3
+        shell: bash
+        env:
+          TIKTOOLS_SQLITE_SYNCHRONOUS: 'OFF'
+          CARGO_NET_OFFLINE: 'true'
+          FORGE_OFFLINE: '1'
+          FORGE_NO_LLVM_FALLBACK: '1'
+          FORGE_JOBS: '3'
+          FORGE_THREADS: '1'
+          FORGE_CODEGEN_THREADS: '1'
+        run: |
+          set -euo pipefail
+          ver=v0.2.3
+          archive=forge-$ver-x86_64-unknown-linux-gnu.tar.gz
+          dist=$(mktemp -d "$RUNNER_TEMP/tiktools-forge23.XXXXXXXX")
+          curl -fsSL --max-time 120 "https://github.com/0xtlt/forge/releases/download/$ver/$archive" -o "$dist/$archive"
+          echo "6939a0acb84feeb51ce298de09a2f07b8b926da27bd9021d62ca0ac027f6b432  $dist/$archive" | sha256sum -c
+          tar -xzf "$dist/$archive" -C "$dist" ./bin/forge ./backend/librustc_codegen_forge.so
+          export FORGE_BACKEND="$dist/backend/librustc_codegen_forge.so"
+          export FORGE_HOME="$dist/home"
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/.tiktools-forge/parity/target"
+          export CARGO_BUILD_BUILD_DIR="$GITHUB_WORKSPACE/.tiktools-forge/parity/build"
+          "$dist/bin/forge" --forge-version
+          time "$dist/bin/forge" +1.100.1 test --no-llvm-fallback --no-store --fast --workspace --locked --test-threads 4 --no-fail-fast --junit "$RUNNER_TEMP/forge-parity.xml"
+          python3 scripts/verify-forge-v023-parity.py "$RUNNER_TEMP/forge-parity.xml" ci
+          "$dist/bin/forge" +1.100.1 test --no-llvm-fallback --no-store --workspace --locked --doc -- --test-threads=1
+
   rust-variants:
     name: Rust feature variants and control API
     needs: changes
