@@ -614,7 +614,7 @@ dependencies = [
 [[package]]
 name = "tiktools-live"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=2098603a0ea023f99934552c653148eba35bc901#2098603a0ea023f99934552c653148eba35bc901"
+source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=46920b55dc7b0123b863949d4deb5f751b3f126f#46920b55dc7b0123b863949d4deb5f751b3f126f"
 dependencies = [
  "schemars",
  "serde",
