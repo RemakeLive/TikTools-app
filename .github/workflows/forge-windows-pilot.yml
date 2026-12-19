@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ci/forge-windows]
-    paths: ['.github/workflows/forge-windows-pilot.yml', 'scripts/forge-windows-pilot.ps1', 'crates/tiktools-desktop/examples/gtk_wayland_probe.rs']
+    paths: ['.github/workflows/forge-windows-pilot.yml', 'scripts/forge-windows-pilot.ps1', 'crates/tiktools-desktop/examples/gtk_wayland_probe.rs', 'crates/cloud-client/src/workspace_store.rs']
 permissions:
   contents: read
 jobs:
