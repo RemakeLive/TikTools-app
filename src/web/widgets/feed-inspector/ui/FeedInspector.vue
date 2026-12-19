@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { eventText, formatEventTime } from '@/entities/live-event/lib/event-text.ts';
@@ -156,14 +157,14 @@ const tabs = computed(() => [
                     v-for="message in messages"
                     :key="message.id"
                   >
-                    <button
+                    <BaseButton
                       class="feed-inspector__message"
-                      type="button"
+                      variant="ghost"
                       @click="emit('select-event', message)"
                     >
                       <span class="feed-inspector__message-text">{{ eventText(message, t) }}</span>
                       <time class="feed-inspector__message-time">{{ formatEventTime(message.receivedAt, locale) }}</time>
-                    </button>
+                    </BaseButton>
                   </li>
                 </ol>
                 <p

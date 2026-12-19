@@ -30,6 +30,9 @@
 .event-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
 .event-card__author,
 .event-card__content {
+  height: auto;
+  white-space: normal;
+  justify-content: flex-start;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -47,6 +50,8 @@
 .event-card__author:hover { text-decoration: underline; }
 .event-card__content { font-size: var(--font-size-md); overflow-wrap: anywhere; }
 .event-card__content:hover { color: var(--color-text-muted); }
+.event-card__author:is(:hover, :active),
+.event-card__content:is(:hover, :active) { background: transparent; }
 .event-card__author:focus-visible,
 .event-card__content:focus-visible { box-shadow: var(--focus-ring); }
 /* The timestamp is an overlay so showing it never shifts the card contents. */
@@ -84,3 +89,6 @@
   .event-card__time { transition: none; }
 }
 
+/* Preserve the feed’s direct-child alignment and its own text overflow rules. */
+.event-card__author > .base-button__label,
+.event-card__content > .base-button__label { display: contents; }

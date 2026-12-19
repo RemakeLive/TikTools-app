@@ -6,6 +6,7 @@ import type { PluginStatus } from '../../../../automation/behavior/types.ts';
 import { processorStatusTone } from '@/entities/processor/lib/processors.ts';
 import { useProcessorsStore } from '@/entities/processor/model/processors-store.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
@@ -59,14 +60,14 @@ onMounted(() => void store.refresh());
         :key="row.key"
         class="processors__row"
       >
-        <button
+        <BaseButton
+          variant="ghost"
           class="processors__open"
-          type="button"
           @click="emit('open', row.key)"
         >
           <span class="processors__name">{{ row.id }}</span>
           <span class="processors__sub">{{ row.plugin }}</span>
-        </button>
+        </BaseButton>
         <!-- Only a processor that is not ready needs a status; a healthy one says nothing. -->
         <span
           v-if="row.tone !== 'ok'"

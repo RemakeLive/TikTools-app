@@ -218,13 +218,13 @@ onUnmounted(clear);
           :key="item.id"
           :class="{ 'cloud-library__card--selected': selected?.meta.id === item.id }"
         >
-          <button
-            type="button"
+          <BaseButton
+            variant="ghost"
             :disabled="loading || detailLoading"
             @click="open(item)"
           >
             {{ item.title }}
-          </button>
+          </BaseButton>
           <span>{{ t(`cloudLibrary.${item.kind}`) }} · {{ t(`cloudLibrary.status.${item.status}`) }} · {{ t('cloudLibrary.revision', { revision: item.revision }) }}</span>
         </li>
       </ul>

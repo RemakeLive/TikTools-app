@@ -8,6 +8,7 @@ import type { PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 import type { CatalogRow } from '../model/catalog-types.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
@@ -77,14 +78,14 @@ function rowSub(row: CatalogRow): string {
     >
       <IconPuzzle />
     </span>
-    <button
+    <BaseButton
+      variant="ghost"
       class="plugin-catalog__open"
-      type="button"
       @click="emit('open', row.key)"
     >
       <span class="plugin-catalog__name">{{ rowName(row) }}</span>
       <span class="plugin-catalog__sub">{{ rowSub(row) }}</span>
-    </button>
+    </BaseButton>
 
     <template v-if="row.kind === 'local'">
       <span

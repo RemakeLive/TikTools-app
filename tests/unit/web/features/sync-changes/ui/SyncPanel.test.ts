@@ -71,6 +71,25 @@ describe('SyncPanel capabilities', () => {
     expect(noFork.wrapper.findAll('[role="menuitem"]').map((item) => item.text()).some((text) => text.includes('Fork'))).toBe(false);
   });
 
+  it('keeps the more menu inside the modal and returns keyboard focus on Escape', async () => {
+    const { wrapper, spies } = await open(allCapabilities);
+    const trigger = byLabel(wrapper, t('syncChanges.more'));
+    await trigger.trigger('click');
+    await flushPromises();
+
+    const menu = wrapper.get('dialog[open] [role="menu"]');
+    const entries = menu.findAll('[role="menuitem"]');
+    expect(document.activeElement).toBe(defined(entries[0]).element);
+    await defined(entries[0]).trigger('keydown', { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(defined(entries[1]).element);
+
+    await defined(entries[1]).trigger('keydown', { key: 'Escape' });
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+    expect(wrapper.find('dialog[open]').exists()).toBe(true);
+    expect(document.activeElement).toBe(trigger.element);
+    expect(spies.fork).not.toHaveBeenCalled();
+  });
+
   it('runs the fork flow through the adapter', async () => {
     const { wrapper, spies } = await open(allCapabilities);
     await byLabel(wrapper, t('syncChanges.more')).trigger('click');
@@ -175,8 +194,11 @@ describe('SyncPanel conflicts', () => {
     const { wrapper, spies } = await conflict();
     expect(wrapper.findAll('.sync-panel__field').map((field) => field.find('.sync-panel__key').text())).toEqual(['name', 'volume', 'color']);
     // name: both changed -> Local by default; volume: only Cloud changed -> Cloud; color: only Local changed -> Local.
-    await wrapper.get('[role="radiogroup"][aria-label="name"] [role="radio"]:nth-child(3)').trigger('click');
-    await wrapper.get('[role="radiogroup"][aria-label="color"] [role="radio"]:nth-child(1)').trigger('click');
+    const nameCloud = wrapper.get('[role="radiogroup"][aria-label="name"] input[value="cloud"]');
+    const colorBase = wrapper.get('[role="radiogroup"][aria-label="color"] input[value="base"]');
+    expect(nameCloud.attributes('name')).not.toBe(colorBase.attributes('name'));
+    await nameCloud.setValue(true);
+    await colorBase.setValue(true);
     await defined(byText(wrapper, t('syncChanges.applyMerge'))).trigger('click');
     await flushPromises();
     expect(spies.resolve).toHaveBeenCalledWith('e4', { choice: 'merged', value: { name: 'Theirs', volume: 9, color: 'red' } });
@@ -219,7 +241,8 @@ describe('SyncPanel view lifecycle', () => {
     await flushPromises();
     await expandCard(wrapper, 'Clash');
     expect(spies.resolve).not.toHaveBeenCalled();
-    expect(wrapper.findAll('.sync-panel__choice[aria-checked="true"]').every(choice => choice.text().includes(t('syncChanges.cloud')))).toBe(true);
+    const selected = wrapper.findAll<HTMLInputElement>('.sync-panel__choice input:checked');
+    expect(selected.map(choice => choice.element.value)).toEqual(['cloud', 'cloud', 'cloud']);
     await defined(byText(wrapper, t('syncChanges.applyMerge'))).trigger('click');
     await flushPromises();
     expect(spies.resolve).toHaveBeenCalledWith('e4', { choice: 'merged', value: { name: 'Theirs', volume: 9, color: 'red' } });

@@ -30,8 +30,8 @@ const emit = defineEmits<{ select: [id: string]; create: [] }>();
         v-for="item in items"
         :key="item.id"
       >
-        <button
-          type="button"
+        <BaseButton
+          variant="ghost"
           class="entity-list__item"
           :class="{ 'entity-list__item--active': item.id === selected }"
           :data-item="item.id"
@@ -39,7 +39,7 @@ const emit = defineEmits<{ select: [id: string]; create: [] }>();
         >
           <strong>{{ item.title }}</strong>
           <span>{{ item.subtitle }}</span>
-        </button>
+        </BaseButton>
       </li>
     </ul>
     <p

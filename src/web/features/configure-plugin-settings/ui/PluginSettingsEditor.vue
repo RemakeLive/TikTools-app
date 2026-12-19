@@ -102,9 +102,9 @@ onMounted(() => {
       @save="save"
     >
       <template #preset="{ preset, active, disabled, apply }">
-        <button
+        <BaseButton
           :disabled="disabled"
-          type="button"
+          variant="ghost"
           role="radio"
           :aria-checked="active"
           class="plugin-settings__preset-card"
@@ -125,7 +125,7 @@ onMounted(() => {
               class="plugin-settings__preset-hint"
             >{{ preset.hint }}</span>
           </span>
-        </button>
+        </BaseButton>
       </template>
       <template #actions="{ dirty, invalid, disabled }">
         <BaseButton

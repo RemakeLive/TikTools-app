@@ -143,8 +143,12 @@ test('exports and deletes the targeted profile from its context menu', async () 
     Array.from(option('Shows').querySelectorAll<HTMLButtonElement>('button')).find((button) => button.getAttribute('aria-haspopup') === 'menu'),
     'shows kebab',
   );
+  expect(kebab.classList.contains('base-icon-button')).toBe(true);
+  expect(kebab.getAttribute('aria-label')).toBe(t('automations.library.rowActions', { name: 'Shows' }));
   kebab.click();
   await nextTick();
+  expect(wrapper.emitted('switch')).toBeUndefined();
+  expect(document.querySelector('.profile-panel')).not.toBeNull();
   menuItem(t('automations.profile.delete')).click();
   await flushPromises();
   expect(wrapper.find('dialog[open]').exists()).toBe(true);

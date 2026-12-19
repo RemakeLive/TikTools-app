@@ -186,13 +186,13 @@ function statusText(connection: PluginConnectionState | undefined): string {
         :key="server.id"
         class="plugin-servers__item"
       >
-        <button
+        <BaseButton
+          variant="ghost"
           class="plugin-servers__open"
-          type="button"
           @click="selected = server.id"
         >
           <span class="plugin-servers__name">{{ server.name }}</span>
-        </button>
+        </BaseButton>
         <span class="plugin-servers__status">
           <DiagnosticStatusAction
             v-if="server.connection && !server.connection.ok"

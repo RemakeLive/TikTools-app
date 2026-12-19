@@ -52,6 +52,10 @@
 :root[data-theme='light'] .tutorial-tone-6 { --tutorial-accent: #6658c8; }
 :root[data-theme='light'] .tutorial-tone-7 { --tutorial-accent: #356b9e; }
 
+.tutorial-catalog__wizard .base-button__label,
+.tutorial-catalog__category-card > .base-button__label,
+.tutorial-catalog__card > .base-button__label { display: contents; }
+
 .tutorial-catalog__masthead { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .tutorial-catalog__filters { display: flex; flex: 0 1 500px; gap: var(--space-2); margin-left: auto; }
 .tutorial-catalog__search { display: flex; flex: 1; min-width: 0; }
@@ -68,6 +72,8 @@
   display: inline-flex;
   align-items: center;
   max-width: 100%;
+  height: auto;
+  min-height: 0;
   gap: 4px;
   padding: var(--space-1) var(--space-2);
   overflow: hidden;
@@ -97,6 +103,8 @@
   align-items: flex-start;
   gap: var(--space-3);
   width: 100%;
+  height: auto;
+  white-space: normal;
   padding: var(--space-3);
   border: var(--border-width) solid var(--color-border-subtle);
   border-radius: var(--radius-md);

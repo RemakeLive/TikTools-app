@@ -164,3 +164,17 @@ test('does not restore a pending clipboard fallback after history was cleared', 
   expect(wrapper.find('textarea').exists()).toBe(false);
   expect(wrapper.text()).not.toContain('Previous session');
 });
+
+test('exposes severity toggles as pressed buttons and can remove the selected severity chip', async () => {
+  diagnosticLog.record({ source: 'plugins', level: 'error', code: 'one', message: 'plugin failure' });
+  diagnosticLog.record({ source: 'sync', level: 'info', code: 'two', message: 'sync complete' });
+  const wrapper = mountWithPlugins(DiagnosticsLog);
+  const error = wrapper.get('button.logs__level--error');
+  expect(error.attributes('aria-pressed')).toBe('false');
+  await error.trigger('click');
+  expect(error.attributes('aria-pressed')).toBe('true');
+  expect(wrapper.findAll('.log-viewer__message').map(row => row.text())).toEqual(['plugin failure']);
+  await wrapper.get('button.logs__chip').trigger('click');
+  expect(error.attributes('aria-pressed')).toBe('false');
+  expect(wrapper.findAll('.log-viewer__message')).toHaveLength(2);
+});

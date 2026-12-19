@@ -219,7 +219,8 @@ function selectFallback(event: FocusEvent): void {
         class="logs__chips"
         :aria-label="t('diagnostics.activeFilters')"
       >
-        <button
+        <BaseButton
+          size="sm"
           v-if="source"
           class="logs__chip"
           type="button"
@@ -227,8 +228,9 @@ function selectFallback(event: FocusEvent): void {
           @click="setSource('')"
         >
           {{ t(`diagnostics.sources.${source}`) }}<IconClose aria-hidden="true" />
-        </button>
-        <button
+        </BaseButton>
+        <BaseButton
+          size="sm"
           v-if="level"
           class="logs__chip"
           type="button"
@@ -236,8 +238,9 @@ function selectFallback(event: FocusEvent): void {
           @click="level = ''"
         >
           {{ t(`diagnostics.${level}`) }}<IconClose aria-hidden="true" />
-        </button>
-        <button
+        </BaseButton>
+        <BaseButton
+          size="sm"
           v-if="entityId"
           class="logs__chip"
           type="button"
@@ -245,7 +248,7 @@ function selectFallback(event: FocusEvent): void {
           @click="entityId = ''; selectedId = ''"
         >
           {{ entityId }}<IconClose aria-hidden="true" />
-        </button>
+        </BaseButton>
       </div>
       <div class="logs__summary">
         <span>{{ t('diagnostics.results', { count: filtered.length, total: entries.length }) }}</span><span>{{ t('diagnostics.sessionShort') }}</span>
@@ -255,13 +258,14 @@ function selectFallback(event: FocusEvent): void {
         role="group"
         :aria-label="t('diagnostics.levelsLabel')"
       >
-        <button
+        <BaseButton
+          size="sm"
           v-for="severity in levels"
           :key="severity"
           class="logs__level"
           :class="[`logs__level--${severity}`, { 'logs__level--active': level === severity }]"
           type="button"
-          :aria-pressed="level === severity"
+          :pressed="level === severity"
           @click="level = level === severity ? '' : severity"
         >
           <span
@@ -270,7 +274,7 @@ function selectFallback(event: FocusEvent): void {
             aria-hidden="true"
           >{{ severity === 'error' ? '×' : severity === 'warning' ? '!' : 'i' }}</span>
           {{ t(`diagnostics.${severity}`) }}<span class="logs__count">{{ counts.find(item => item.key === severity)?.count ?? 0 }}</span>
-        </button>
+        </BaseButton>
         <span class="logs__levels-hint">{{ t('diagnostics.levelsHint') }}</span>
       </div>
       <p
@@ -280,6 +284,7 @@ function selectFallback(event: FocusEvent): void {
       >
         {{ notice }}
       </p>
+      <!-- The readonly, native selection surface is the manual fallback when clipboard IPC is unavailable. -->
       <textarea
         v-if="fallback"
         readonly

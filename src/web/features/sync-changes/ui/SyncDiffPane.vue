@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import type { SyncAdapter } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import type { SyncPanelState } from '../model/use-sync-panel.ts';
 import type { SyncDiffState } from '../model/use-sync-diff.ts';
@@ -38,6 +39,7 @@ const { layout, shown, shownSides, operationStats } = props.diff;
           <IconUndo />
         </BaseIconButton>
       </div>
+      <!-- Restore is an independent control, so these rows are not listbox options. -->
       <div
         class="sync-panel__files"
         role="list"
@@ -50,7 +52,7 @@ const { layout, shown, shownSides, operationStats } = props.diff;
           :class="{ 'sync-panel__item--on': panel.historyChange.value?.id === change.id }"
           role="listitem"
         >
-          <button
+          <BaseButton
             class="sync-panel__pick"
             type="button"
             :aria-label="t('syncChanges.pickElement', { name: change.name })"
@@ -62,7 +64,7 @@ const { layout, shown, shownSides, operationStats } = props.diff;
               class="sync-panel__state"
               :class="`sync-panel__state--${change.status}`"
             >{{ statusLabel(change) }}</span>
-          </button>
+          </BaseButton>
           <BaseIconButton
             v-if="adapter.restore"
             :label="t('syncChanges.restore')"

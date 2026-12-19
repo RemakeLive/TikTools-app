@@ -2,6 +2,7 @@
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import type { DisplayEvent } from '@/types.ts';
 import { eventViewDefaults, useEventDisplay, type EventViewProps } from '../model/use-event-display.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import ViewerAvatar from '@/entities/viewer/ui/ViewerAvatar.vue';
 import ChatRichText from './ChatRichText.vue';
 
@@ -31,9 +32,10 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
       :class="{ 'event-card__body--gift': event.kind === 'gift' }"
     >
       <div class="event-card__head">
-        <button
+        <BaseButton
           class="event-card__author"
-          type="button"
+          variant="ghost"
+          size="sm"
           :aria-label="t('feed.openProfile', { viewer: `@${handle}` })"
           @click="openViewer"
         >
@@ -55,15 +57,16 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
             :title="t('feed.roles.subscriber')"
             :aria-label="t('feed.roles.subscriber')"
           >{{ t('feed.roles.subscriberShort') }}</span>
-        </button>
+        </BaseButton>
         <time
           class="event-card__time"
           :datetime="new Date(event.receivedAt).toISOString()"
         >{{ time }}</time>
       </div>
-      <button
+      <BaseButton
         class="event-card__content"
-        type="button"
+        variant="ghost"
+        size="sm"
         :aria-label="t('feed.openDetails', { viewer: name })"
         @click="emit('select', event)"
       >
@@ -74,7 +77,7 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
           :images="images"
         />
         <span v-else>{{ text }}</span>
-      </button>
+      </BaseButton>
       <img
         v-if="giftImage"
         class="event-card__gift"

@@ -63,6 +63,8 @@
 
 .event-row__author,
 .event-row__content {
+  height: auto;
+  white-space: normal;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -93,6 +95,9 @@
   white-space: nowrap;
 }
 
+.event-row__author:is(:hover, :active),
+.event-row__content:is(:hover, :active) { background: transparent; }
+
 .event-row__author:hover .event-row__name {
   text-decoration: underline;
 }
@@ -116,3 +121,6 @@
   object-fit: contain;
 }
 
+/* Preserve the feed’s direct-child alignment and its own text overflow rules. */
+.event-row__author > .base-button__label,
+.event-row__content > .base-button__label { display: contents; }
