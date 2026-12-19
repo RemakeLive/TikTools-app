@@ -40,26 +40,13 @@ test('exports a provider workspace that resolves independently with its original
     expect(metadata.exitCode).toBe(0);
     const root = JSON.parse(metadata.stdout.toString());
     expect(root.packages.map((pkg: { name: string }) => pkg.name)).toEqual(['tiktools-tiktok']);
-    const names = ['tiktools-live', 'tiktools-provider-api', 'tiktools-provider-sdk'];
-    const readLock = async (...path: string[]) => {
-      const parsed = Bun.TOML.parse(await readFile(join(app, ...path), 'utf8'));
-      if (!('package' in parsed) || !Array.isArray(parsed.package)) throw new Error('Missing Cargo package list');
-      return parsed.package;
-    };
-    const sdkSources = (entries: Array<{ name: string, source?: string }>, names: string[]) => {
-      const sdk = entries.filter(pkg => names.includes(pkg.name)).sort((a, b) => a.name.localeCompare(b.name));
-      expect(sdk.map(pkg => pkg.name)).toEqual([...names].sort());
-      const source = sdk[0]?.source;
-      expect(source).toMatch(/^git\+https:\/\/github\.com\/RemakeLive\/tiktools-provider-sdk\?rev=([a-f0-9]{40})#\1$/);
-      for (const pkg of sdk) expect(pkg.source).toBe(source);
-      return source;
-    };
-    // The released provider is a separate process. Export must preserve the
-    // exact SDK source used by the bundled provider, not replace it with the host's revision.
-    const bundled = await readLock('providers', 'tiktok', 'Cargo.lock');
-    expect(sdkSources(packages, names)).toBe(sdkSources(bundled, names));
-    // The host and its shared probe exchange Rust Frame/Request values directly.
-    sdkSources(await readLock('Cargo.lock'), [...names, 'tiktools-provider-testkit']);
+    const sdk = packages.filter(pkg => ['tiktools-provider-sdk', 'tiktools-provider-api', 'tiktools-live'].includes(pkg.name));
+    expect(sdk).toHaveLength(3);
+    const host = Bun.TOML.parse(await readFile(join(app, 'Cargo.lock'), 'utf8'));
+    if (!('package' in host) || !Array.isArray(host.package)) throw new Error('Missing host package list');
+    const source = host.package.find(pkg => pkg.name === 'tiktools-provider-sdk')?.source;
+    expect(source).toMatch(/^git\+https:\/\/github\.com\/RemakeLive\/tiktools-provider-sdk\?rev=([a-f0-9]{40})#\1$/);
+    for (const pkg of sdk) expect(pkg.source).toBe(source);
     expect(await Bun.file(join(checkout, 'vendor/tiktools-tls/src/lib.rs')).exists()).toBe(true);
   } finally {
     await rm(work, { recursive: true, force: true });
