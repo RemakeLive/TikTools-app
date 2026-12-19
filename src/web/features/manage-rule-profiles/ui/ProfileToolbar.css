@@ -169,63 +169,12 @@
 
 .profile-panel__option--active .profile-panel__stats,
 .profile-panel__option--active .profile-panel__kebab {
-  color: var(--color-profile-active-muted);
-}
-
-.profile-panel__option-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-weight: var(--font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profile-panel__option-meta {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.profile-panel__stats {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.profile-panel__stat {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.profile-panel__kebab {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-height-sm);
-  height: var(--control-height-sm);
-  padding: 0;
-  border: var(--border-width) solid transparent;
   border-radius: var(--radius-sm);
-  outline: none;
-  background: transparent;
   color: var(--color-text-muted);
-  cursor: pointer;
 }
 
-.profile-panel__kebab:hover {
-  background: var(--color-bg-hover);
+.profile-panel__kebab:hover:not(:disabled) {
   color: var(--color-text);
-}
-
-.profile-panel__kebab:focus-visible {
-  border-color: var(--color-border-focus);
-  box-shadow: var(--focus-ring);
 }
 
 .profile-panel__empty {

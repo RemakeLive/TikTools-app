@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CatalogItemSummary } from '@/entities/catalog/api/catalog-api.ts';
 import type { UpdateInfo } from '@/entities/plugin-package/api/package-types.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
@@ -46,15 +47,15 @@ function sub(item: CatalogItemSummary): string {
       <IconFlow v-else-if="item.kind === 'template'" />
       <IconLayers v-else />
     </span>
-    <button
+    <BaseButton
+      variant="ghost"
       v-if="item.kind === 'plugin'"
       class="explore-list__open"
-      type="button"
       @click="emit('open')"
     >
       <span class="explore-list__name">{{ item.title }}</span>
       <span class="explore-list__sub">{{ sub(item) }}</span>
-    </button>
+    </BaseButton>
     <div
       v-else
       class="explore-list__open explore-list__open--static"

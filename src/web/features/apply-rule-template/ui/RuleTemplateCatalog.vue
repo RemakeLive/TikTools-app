@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BEHAVIOR_TRIGGERS } from '../../../../automation/behavior/schema.ts';
@@ -65,11 +66,11 @@ const entries = computed(() =>
     {{ t('automations.templates.empty') }}
   </p>
   <div class="rule-templates__grid">
-    <button
+    <BaseButton
       v-for="entry in entries"
       :key="`${entry.template.custom ? 'custom' : 'builtin'}-${entry.template.id}`"
       class="rule-templates__card"
-      type="button"
+      variant="ghost"
       :disabled="entry.problems.length > 0"
       :aria-label="localizedText(entry.template.title)"
       @click="emit('configure', entry.template)"
@@ -99,6 +100,6 @@ const entries = computed(() =>
           class="rule-templates__problem"
         >{{ problem }}</span>
       </span>
-    </button>
+    </BaseButton>
   </div>
 </template>

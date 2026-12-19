@@ -23,6 +23,7 @@ import { provideProviderManager, providerDisplayName, providerSessionStatus, TIK
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
 import { useNavigationStore } from '@/shared/model/navigation-store.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import OwnerLibraryReview from '@/features/recover-owner-library/ui/OwnerLibraryReview.vue';
 import AppMenuBar from '@/widgets/app-menu-bar/ui/AppMenuBar.vue';
@@ -231,7 +232,7 @@ if (desktopShell) {
       @open-feed="openFeed"
     >
       <DesignDevtools v-if="DesignDevtools" />
-      <button
+      <BaseButton
         v-if="route.path !== '/debug'"
         class="diagnostic-launcher"
         @click="diagnosticNavigation.open()"
@@ -240,7 +241,7 @@ if (desktopShell) {
           v-if="unread"
           aria-live="polite"
         > · {{ unread }}</span>
-      </button>
+      </BaseButton>
     </AppStatusBar>
   </div>
 </template>

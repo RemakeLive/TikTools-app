@@ -62,7 +62,8 @@ describe('PointsPage', () => {
     expect(rows).toHaveLength(2);
     expect(defined(rows[0]).text()).toContain('#1');
     expect(defined(rows[0]).text()).toContain('@luna');
-    expect(defined(rows[0]).text()).toContain(t('points.leaderboard.subscriber'));
+    expect(defined(rows[0]).get('.rm-badge').text()).toBe(t('points.leaderboard.subscriber'));
+    expect(defined(rows[1]).find('.rm-badge').exists()).toBe(false);
     expect(wrapper.findAll('th').map((th) => th.text())).toContain(t('navigation.points'));
     expect(wrapper.text()).toContain('2 viewers');
   });

@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
@@ -89,15 +90,16 @@ onMounted(() => {
             {{ t('account.codeSent', { count: account.loginCode.delivered }) }}
           </p>
           <div class="cloud-account__actions">
-            <input
+            <BaseTextField
               v-model="codeValue"
               class="cloud-account__code"
               inputmode="numeric"
               maxlength="6"
               :placeholder="t('account.codePlaceholder')"
+              :aria-label="t('account.codePlaceholder')"
               autocomplete="one-time-code"
               @keyup.enter="account.submitLoginCode(codeValue)"
-            >
+            />
             <BaseButton
               variant="primary"
               :disabled="account.working || !/^\d{6}$/.test(codeValue)"
@@ -115,13 +117,14 @@ onMounted(() => {
         </template>
         <template v-else-if="showCodeLogin && state !== 'signing-in' && !account.loginActive">
           <div class="cloud-account__actions">
-            <input
+            <BaseTextField
               v-model="codeEmail"
               class="cloud-account__code"
               type="email"
               :placeholder="t('account.emailPlaceholder')"
+              :aria-label="t('account.emailPlaceholder')"
               @keyup.enter="account.startLoginCode(codeEmail)"
-            >
+            />
             <BaseButton
               variant="primary"
               :disabled="account.working || !codeEmail.includes('@')"

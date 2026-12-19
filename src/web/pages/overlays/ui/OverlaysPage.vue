@@ -340,9 +340,9 @@ onBeforeUnmount(() => {
               :key="doc.id"
               :data-row-id="doc.id"
             >
-              <button
-                type="button"
-                class="flex min-h-[40px] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border border-solid border-transparent bg-transparent px-[var(--space-3)] py-[var(--space-2)] text-left text-[var(--color-text)] [font:inherit] hover:bg-[var(--color-bg-overlay)] aria-[current=true]:border-[var(--color-border-selected)] aria-[current=true]:bg-[var(--color-bg-overlay)]"
+              <BaseButton
+                variant="ghost"
+                class="overlay-document__action flex min-h-[40px] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border border-solid border-transparent bg-transparent px-[var(--space-3)] py-[var(--space-2)] text-left text-[var(--color-text)] [font:inherit] hover:bg-[var(--color-bg-overlay)] aria-[current=true]:border-[var(--color-border-selected)] aria-[current=true]:bg-[var(--color-bg-overlay)]"
                 :aria-current="doc.id === selectedId"
                 @click="requestOpen(doc.id)"
               >
@@ -359,7 +359,7 @@ onBeforeUnmount(() => {
                   v-if="doc.id === selectedId"
                   class="shrink-0 text-[var(--color-accent)]"
                 />
-              </button>
+              </BaseButton>
             </li>
           </ul>
           </BaseContextMenu>

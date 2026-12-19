@@ -1,0 +1,9 @@
+/* Keep document actions laid out as rows over the shared Button primitive. */
+.overlay-document__action {
+  height: auto;
+  justify-content: flex-start;
+}
+
+.overlay-document__action > .base-button__label {
+  display: contents;
+}

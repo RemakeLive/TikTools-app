@@ -4846,6 +4846,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .event-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
 .event-card__author,
 .event-card__content {
+  height: auto;
+  white-space: normal;
+  justify-content: flex-start;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -4863,6 +4866,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .event-card__author:hover { text-decoration: underline; }
 .event-card__content { font-size: var(--font-size-md); overflow-wrap: anywhere; }
 .event-card__content:hover { color: var(--color-text-muted); }
+.event-card__author:is(:hover, :active),
+.event-card__content:is(:hover, :active) { background: transparent; }
 .event-card__author:focus-visible,
 .event-card__content:focus-visible { box-shadow: var(--focus-ring); }
 /* The timestamp is an overlay so showing it never shifts the card contents. */
@@ -4900,6 +4905,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
   .event-card__time { transition: none; }
 }
 
+/* Preserve the feed’s direct-child alignment and its own text overflow rules. */
+.event-card__author > .base-button__label,
+.event-card__content > .base-button__label { display: contents; }
 /* src/web/entities/live-event/ui/EventDetails.vue. */
 .event-details {
   display: flex;
@@ -5028,6 +5036,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 
 .event-row__author,
 .event-row__content {
+  height: auto;
+  white-space: normal;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -5058,6 +5068,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
   white-space: nowrap;
 }
 
+.event-row__author:is(:hover, :active),
+.event-row__content:is(:hover, :active) { background: transparent; }
+
 .event-row__author:hover .event-row__name {
   text-decoration: underline;
 }
@@ -5081,6 +5094,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
   object-fit: contain;
 }
 
+/* Preserve the feed’s direct-child alignment and its own text overflow rules. */
+.event-row__author > .base-button__label,
+.event-row__content > .base-button__label { display: contents; }
 /* src/web/entities/points/ui/LeaderboardTable.vue. */
 .leaderboard-table__rank {
   color: var(--color-text-subtle);
@@ -5106,10 +5122,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .leaderboard-table__badge {
+  --badge-color: var(--color-chart-3);
   padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-chart-3);
-  border-radius: var(--radius-sm);
-  color: var(--color-chart-3);
   font-size: var(--font-size-xs);
 }
 
@@ -5178,11 +5192,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .viewer-profile__badge {
+  --badge-color: var(--color-chart-3);
   align-self: flex-start;
   padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--color-chart-3);
-  border-radius: var(--radius-sm);
-  color: var(--color-chart-3);
   font-size: var(--font-size-sm);
 }
 
@@ -5255,6 +5267,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .viewer-rank__row {
+  justify-content: stretch;
   display: grid;
   grid-template-columns: 20px auto minmax(0, 1fr) auto;
   align-items: center;
@@ -5317,6 +5330,10 @@ body:has(.ui-tour-popover) .rm-spotlight {
   color: var(--color-text-subtle);
 }
 
+
+.viewer-rank__row > .base-button__label {
+  display: contents;
+}
 /* src/web/widgets/analytics-activity/ui/AnalyticsActivityPanel.vue. */
 .activity-panel__pattern {
   margin-top: var(--space-4);
@@ -5756,6 +5773,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .feed-inspector__message {
+  height: auto;
+  white-space: normal;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -5795,6 +5814,10 @@ body:has(.ui-tour-popover) .rm-spotlight {
   font-size: var(--font-size-xs);
 }
 
+
+.feed-inspector__message > .base-button__label {
+  display: contents;
+}
 /* src/web/widgets/live-feed/ui/LiveFeedPanel.vue. */
 .live-feed {
   position: relative;
@@ -5969,12 +5992,12 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .logs__filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); border: var(--border-width) solid var(--color-border-subtle); background: var(--color-bg-app); }
 .logs__filter { display: grid; gap: var(--space-2); color: var(--color-text-muted); }
 .logs__filter-actions { grid-column: 1 / -1; justify-content: space-between; }
-.logs__chip { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); max-width: 100%; overflow-wrap: anywhere; border: var(--border-width) solid var(--color-border); background: var(--color-bg-panel-header); color: var(--color-text); font: inherit; cursor: pointer; }
+.logs__chip { height: auto; white-space: normal; display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); max-width: 100%; overflow-wrap: anywhere; border: var(--border-width) solid var(--color-border); background: var(--color-bg-panel-header); color: var(--color-text); font: inherit; cursor: pointer; }
 .logs__chip svg { flex: none; }
 .logs__chip:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
 .logs__summary { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) 0; font-size: var(--font-size-sm); color: var(--color-text-muted); }
 .logs__levels { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.logs__level { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: var(--space-1) var(--space-2); border: var(--border-width) solid var(--color-border-subtle); background: var(--color-bg-field); color: var(--color-text); font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
+.logs__level { height: auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: var(--space-1) var(--space-2); border: var(--border-width) solid var(--color-border-subtle); background: var(--color-bg-field); color: var(--color-text); font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
 .logs__level:hover { background: var(--color-bg-hover); }
 .logs__level--active { border-color: var(--color-border-selected); background: var(--color-bg-panel-header); }
 .logs__level:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
@@ -6000,6 +6023,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .logs textarea:focus-visible { outline: 2px solid var(--color-border-focus); }
 @media (width < 600px) { .logs__search { flex-basis: 100%; } .logs__filters { grid-template-columns: minmax(0, 1fr); } .logs__chip { min-height: 44px; } .logs__fields { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } .logs__fields dd { margin-bottom: var(--space-2); } }
 
+.logs__chip > .base-button__label,
+.logs__level > .base-button__label { display: contents; }
 /* src/web/shared/diagnostics/DiagnosticsPanel.vue. */
 .diagnostic-panel { box-shadow: none; border-radius: 0; }
 
@@ -6046,6 +6071,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .rule-templates__card {
+  height: auto;
+  white-space: normal;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
@@ -6161,6 +6188,10 @@ body:has(.ui-tour-popover) .rm-spotlight {
   color: var(--color-danger-hover);
 }
 
+
+.rule-templates__card > .base-button__label {
+  display: contents;
+}
 /* src/web/features/cloud-account/ui/CloudAccountEditor.vue. */
 /* Two columns once there is room (summary left, backups right); one column below that. */
 .cloud-workspace { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
@@ -6254,11 +6285,6 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .cloud-account__code {
   flex: 1;
   min-width: 0;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-field);
-  color: var(--color-text);
   font-family: var(--font-family-mono);
   letter-spacing: 0.1em;
 }
@@ -6476,8 +6502,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .cloud-library__list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:var(--space-3); margin:var(--space-4) 0; padding:0; list-style:none; }
 .cloud-library__list li { display:flex; flex-direction:column; gap:var(--space-3); padding:var(--space-4); border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-bg-app); overflow-wrap:anywhere; }
 .cloud-library__list li:hover, .cloud-library__list .cloud-library__card--selected { border-color:var(--color-accent); }
-.cloud-library__list li > button { padding:0; border:0; background:transparent; color:var(--color-text); font-weight:var(--font-weight-semibold); text-align:left; cursor:pointer; }
-.cloud-library__list li > button::after { content:' ↗'; color:var(--color-text-subtle); }
+.cloud-library__list li > button { height:auto; justify-content:flex-start; white-space:normal; padding:0; border:0; background:transparent; color:var(--color-text); font-weight:var(--font-weight-semibold); text-align:left; cursor:pointer; }
+.cloud-library__list li > button::after { margin-inline-start:calc(-1 * var(--space-2)); content:' ↗'; color:var(--color-text-subtle); }
 .cloud-library__list li > span { color:var(--color-text-muted); font-size:var(--font-size-sm); }
 .cloud-library__detail { margin-top:var(--space-4); padding:var(--space-4); border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-bg-app); overflow-wrap:anywhere; }
 .cloud-library__pages { display:flex; justify-content:flex-end; gap:var(--space-2); }
@@ -7021,8 +7047,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .explore-list__open {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--space-1);
+  height: auto;
+  align-items: stretch;
   min-width: 0;
   padding: var(--space-3) 0;
   border: 0;
@@ -7030,6 +7056,12 @@ body:has(.ui-tour-popover) .rm-spotlight {
   color: inherit;
   font: inherit;
   text-align: left;
+}
+
+.explore-list__open > .base-button__label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 button.explore-list__open {
@@ -7377,63 +7409,12 @@ button.explore-list__open:focus-visible {
 
 .profile-panel__option--active .profile-panel__stats,
 .profile-panel__option--active .profile-panel__kebab {
-  color: var(--color-profile-active-muted);
-}
-
-.profile-panel__option-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-weight: var(--font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profile-panel__option-meta {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.profile-panel__stats {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.profile-panel__stat {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.profile-panel__kebab {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-height-sm);
-  height: var(--control-height-sm);
-  padding: 0;
-  border: var(--border-width) solid transparent;
   border-radius: var(--radius-sm);
-  outline: none;
-  background: transparent;
   color: var(--color-text-muted);
-  cursor: pointer;
 }
 
-.profile-panel__kebab:hover {
-  background: var(--color-bg-hover);
+.profile-panel__kebab:hover:not(:disabled) {
   color: var(--color-text);
-}
-
-.profile-panel__kebab:focus-visible {
-  border-color: var(--color-border-focus);
-  box-shadow: var(--focus-ring);
 }
 
 .profile-panel__empty {
@@ -7625,6 +7606,8 @@ button.explore-list__open:focus-visible {
 }
 
 .type-picker__card {
+  height: auto;
+  white-space: normal;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -7689,6 +7672,10 @@ button.explore-list__open:focus-visible {
   color: var(--color-text);
 }
 
+
+.type-picker__card > .base-button__label {
+  display: contents;
+}
 /* src/web/features/recover-owner-library/ui/OwnerLibraryReview.vue. */
 .library-changes .base-dialog__body { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .library-changes__operation { margin: 0; }
@@ -7824,44 +7811,6 @@ button.explore-list__open:focus-visible {
   position: relative;
 }
 
-.sync-panel__menu {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: var(--z-dropdown);
-  min-width: 320px;
-  margin: 0;
-  padding: var(--space-2);
-  border: var(--border-width) solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-overlay);
-  box-shadow: var(--shadow-popup);
-  list-style: none;
-}
-
-.sync-panel__menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  width: 100%;
-  height: var(--control-height-lg);
-  padding: 0 var(--space-4);
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sync-panel__menu-item:hover {
-  background: var(--color-bg-hover);
-}
-
-.sync-panel__menu-item--danger {
-  color: var(--color-text-danger);
-}
-
 .sync-panel__confirm {
   display: flex;
   flex-wrap: wrap;
@@ -7995,6 +7944,7 @@ button.explore-list__open:focus-visible {
   gap: var(--space-4);
   min-width: 0;
   min-height: inherit;
+  height: auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -8004,6 +7954,8 @@ button.explore-list__open:focus-visible {
   cursor: pointer;
   transform: none;
 }
+
+.sync-panel__pick > .base-button__label { display: contents; }
 
 .sync-panel__pick--stack {
   flex-direction: column;
@@ -8121,9 +8073,28 @@ button.explore-list__open:focus-visible {
   background: var(--color-bg-hover);
 }
 
-.sync-panel__choice[aria-checked='true'] {
+.sync-panel__choice:has(.base-radio__input:checked) {
   border-color: var(--color-border-selected);
   background: var(--color-bg-selected);
+}
+
+/* Visually replace the radio dot with the selectable card; keep the native input focusable. */
+.sync-panel__choice .base-radio__input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+}
+
+.sync-panel__choice .base-radio__label {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+}
+
+.sync-panel__choice:has(.base-radio__input:focus-visible) {
+  outline: var(--border-width) solid var(--color-border-focus);
 }
 
 .sync-panel__preview {
@@ -8628,6 +8599,15 @@ button.explore-list__open:focus-visible {
 .widget-template .rm-json-token--tk-number {
   color: #fdba74;
 }
+/* Keep document actions laid out as rows over the shared Button primitive. */
+.overlay-document__action {
+  height: auto;
+  justify-content: flex-start;
+}
+
+.overlay-document__action > .base-button__label {
+  display: contents;
+}
 /* src/web/pages/overlays/ui/TemplatePreview.vue. */
 .widget-preview {
   display: flex;
@@ -8758,12 +8738,16 @@ button.explore-list__open:focus-visible {
 
 /* src/web/pages/rankings/ui/EntityList.vue. */
 .entity-list { list-style: none; margin: 0; padding: var(--space-1); display: grid; gap: 2px; }
-.entity-list__item { display: grid; gap: 2px; width: 100%; text-align: left; padding: var(--space-2) var(--space-3); color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer; }
+.entity-list__item { height: auto; justify-content: stretch; display: grid; gap: 2px; width: 100%; text-align: left; padding: var(--space-2) var(--space-3); color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer; }
 .entity-list__item:hover { background: var(--color-bg-control); }
 .entity-list__item--active { background: var(--color-bg-control); border-color: var(--color-accent, #3b82f6); }
-.entity-list__item span { font-size: 12px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entity-list__item > .base-button__label > span { font-size: 12px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entity-list__empty { margin: 0; padding: var(--space-3); color: var(--color-text-muted); }
 
+
+.entity-list__item > .base-button__label {
+  display: contents;
+}
 /* src/web/pages/rankings/ui/FieldRow.vue. */
 .field-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
 .field-row > :where(.base-form-row) { flex: 1; min-width: min(140px, 100%); }

@@ -25,6 +25,7 @@
 }
 
 .viewer-rank__row {
+  justify-content: stretch;
   display: grid;
   grid-template-columns: 20px auto minmax(0, 1fr) auto;
   align-items: center;
@@ -87,3 +88,7 @@
   color: var(--color-text-subtle);
 }
 
+
+.viewer-rank__row > .base-button__label {
+  display: contents;
+}

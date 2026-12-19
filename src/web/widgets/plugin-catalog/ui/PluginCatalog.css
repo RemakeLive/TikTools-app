@@ -114,8 +114,8 @@
 .plugin-catalog__open {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--space-1);
+  height: auto;
+  align-items: stretch;
   min-width: 0;
   padding: var(--space-3) 0;
   border: 0;
@@ -124,6 +124,12 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.plugin-catalog__open > .base-button__label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .plugin-catalog__open::after {

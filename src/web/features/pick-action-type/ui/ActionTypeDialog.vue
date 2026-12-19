@@ -104,11 +104,11 @@ function browsePlugins(): void {
           <span class="type-picker__note">{{ group.note }}</span>
         </h3>
         <div class="type-picker__grid">
-          <button
+          <BaseButton
             v-for="type in group.types"
             :key="type.id"
             class="type-picker__card"
-            type="button"
+            variant="ghost"
             @click="pick(type)"
           >
             <span class="type-picker__title">
@@ -116,7 +116,7 @@ function browsePlugins(): void {
               <span class="type-picker__tag">{{ type.tag }}</span>
             </span>
             <span class="type-picker__description">{{ localizedText(type.description) }}</span>
-          </button>
+          </BaseButton>
         </div>
       </section>
       <div class="type-picker__missing">

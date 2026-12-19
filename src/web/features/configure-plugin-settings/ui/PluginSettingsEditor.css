@@ -48,6 +48,9 @@
 }
 
 .plugin-settings__preset-card {
+  height: auto;
+  white-space: normal;
+  justify-content: flex-start;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -111,3 +114,7 @@
   line-height: var(--line-height-normal);
 }
 
+
+.plugin-settings__preset-card > .base-button__label {
+  display: contents;
+}
