@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import type { BackupSummary } from '@/entities/cloud-account/api/account-types.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
 /**
  * A backup file the user picked. It can be kept in the account (uploaded as it
@@ -52,13 +53,11 @@ const text = computed(() => t('account.backup.summary', {
       </p>
       <label class="backup-file__field">
         <span>{{ t('account.backup.fileName') }}</span>
-        <input
+        <BaseTextField
           v-model="name"
-          class="backup-file__input"
-          type="text"
           maxlength="120"
           :placeholder="t('account.backup.namePlaceholder')"
-        >
+        />
       </label>
       <p
         v-if="full"
