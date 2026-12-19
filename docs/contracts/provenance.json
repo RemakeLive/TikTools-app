@@ -868,7 +868,7 @@
     "crates/tiktools-core/tests/live_throughput.rs": "e6e370b04bfa5d9f4978382c6a81757c86c965744b75741424f58fab54cef5d4",
     "crates/tiktools-desktop/Cargo.toml": "ee829c7dc54d73f76cdb8882796ef84fb5888ab40e73b6e156f525293acdacea",
     "crates/tiktools-desktop/build.rs": "b02bd8eb362621277c10039f04c29064c144f585f39f52baa2981845c3cf260c",
-    "crates/tiktools-desktop/examples/gtk_wayland_probe.rs": "96a1a601bbb79685b1816022fd2acf36822dae387f329cca00ebae883e523247",
+    "crates/tiktools-desktop/examples/gtk_wayland_probe.rs": "57e99dc64caccd0e37742c11b0e477b67fd0146b4ee53f0c1305daa3aa1e3cbf",
     "crates/tiktools-desktop/src/app.rs": "c75c3adbc583c20081c33509c46ddf5c941966357a71014554c72a28ddcbc1a5",
     "crates/tiktools-desktop/src/bundled_media.rs": "7e1fe2a148fd65bbc82c0995f63ba5f3cb5e6b8666a9381d9928d7adaafb5846",
     "crates/tiktools-desktop/src/event.rs": "4507004f0195d3dce71ed83a2af0218da14ff85c7ead0513930ab417d4390768",
