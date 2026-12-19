@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import { Badge } from '@remakelive/ui';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -52,19 +55,19 @@ const entries = computed(() =>
       </template>
     </BaseTextField>
   </div>
-  <p
+  <BaseAlert
     v-if="customError"
     class="rule-templates__error"
-    role="alert"
-  >
-    {{ customError }}
-  </p>
-  <p
+    inline
+    :title="customError"
+  />
+  <BaseEmptyState
     v-if="!entries.length"
     class="rule-templates__muted"
-  >
-    {{ t('automations.templates.empty') }}
-  </p>
+    inline
+    role="none"
+    :title="t('automations.templates.empty')"
+  />
   <div class="rule-templates__grid">
     <BaseButton
       v-for="entry in entries"
@@ -87,10 +90,10 @@ const entries = computed(() =>
       <span class="rule-templates__card-body">
         <span class="rule-templates__card-title">
           {{ localizedText(entry.template.title) }}
-          <span
+          <Badge
             v-if="entry.template.custom"
             class="rule-templates__badge"
-          >{{ t('automations.templates.imported') }}</span>
+          >{{ t('automations.templates.imported') }}</Badge>
         </span>
         <span class="rule-templates__card-description">{{ localizedText(entry.template.description) }}</span>
         <span class="rule-templates__card-trigger">{{ triggerName(entry.template.event.trigger, snapshot.eventTypes ?? []) }}</span>

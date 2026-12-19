@@ -152,24 +152,23 @@ function onRecent(action: MenuAction): void {
       >
         {{ t('connections.live.openFeedAfterConnect') }}
       </BaseSwitch>
-      <p
+      <BaseAlert
         v-if="monitorEnabled"
-        role="status"
-      >
-        {{ t('connections.monitor.status', { phase: t(`connections.monitor.phases.${monitorPhase || 'waiting'}`) }) }}
-      </p>
+        inline
+        tone="info"
+        :title="t('connections.monitor.status', { phase: t(`connections.monitor.phases.${monitorPhase || 'waiting'}`) })"
+      />
       <DiagnosticStatusAction
         v-if="monitorError"
         :label="t('diagnostics.monitorFailed')"
         source="monitor"
       />
-      <p
+      <BaseAlert
         v-if="error && !handle.trim()"
         class="live-connect__error"
-        role="alert"
-      >
-        {{ t('connection.handleRequired') }}
-      </p>
+        inline
+        :title="t('connection.handleRequired')"
+      />
     </form>
     <BaseMenu
       v-model:open="recentsOpen"

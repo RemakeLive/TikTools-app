@@ -652,6 +652,8 @@ export default {
     advanced: 'Opções avançadas',
     browseMedia: 'Procurar…',
     changeMedia: 'Trocar…',
+    unknownVariable: 'Variável desconhecida',
+    noSample: 'Sem amostra',
     insertVariable: 'Inserir variável',
     captureVariable: 'Captura da condição',
     captureVariableHint: 'Resolvido apenas se a condição correspondeu',

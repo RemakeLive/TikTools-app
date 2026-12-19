@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MAX_IMAGE_BYTES, useBundlesStore } from '@/entities/cloud-bundles/model/bundles-store.ts';
@@ -23,10 +24,12 @@ async function upload(): Promise<void> {
       :disabled="bundles.working"
     />
     <div class="cloud-image-upload__footer">
-      <span
+      <BaseAlert
         v-if="bundles.asset"
-        role="status"
-      >{{ t('cloudBundles.uploaded', { id: bundles.asset.id, width: bundles.asset.width, height: bundles.asset.height }) }}</span>
+        inline
+        tone="info"
+        :title="t('cloudBundles.uploaded', { id: bundles.asset.id, width: bundles.asset.width, height: bundles.asset.height })"
+      />
       <BaseButton
         variant="primary"
         :disabled="!file || bundles.working"

@@ -40,6 +40,7 @@ export const APP_RECIPE_MODULES = [
   'src/web/shared/ui/dialog/DialogRefreshBar.css',
   'src/web/shared/ui/disclosure/BaseDisclosure.css',
   'src/web/shared/ui/empty-state/BaseEmptyState.css',
+  'src/web/app/styles/inline-feedback.css',
   'src/web/shared/ui/file-drop/BaseFileDrop.css',
   'src/web/shared/ui/file-upload/BaseFileUpload.css',
   'src/web/shared/ui/floating-panel/BaseFloatingPanel.css',

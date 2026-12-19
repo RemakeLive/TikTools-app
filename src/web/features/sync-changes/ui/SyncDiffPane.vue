@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import { Badge } from '@remakelive/ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import type { SyncAdapter } from '@/entities/cloud-sync/api/sync-adapter.ts';
@@ -60,10 +62,10 @@ const { layout, shown, shownSides, operationStats } = props.diff;
           >
             <span class="sync-panel__kind">{{ adapter.kindLabel(change.kind) }}</span>
             <span class="sync-panel__name">{{ change.name }}</span>
-            <span
+            <Badge
               class="sync-panel__state"
               :class="`sync-panel__state--${change.status}`"
-            >{{ statusLabel(change) }}</span>
+            >{{ statusLabel(change) }}</Badge>
           </BaseButton>
           <BaseIconButton
             v-if="adapter.restore"
@@ -87,13 +89,13 @@ const { layout, shown, shownSides, operationStats } = props.diff;
       </template>
     </BaseEmptyState>
 
-    <div
+    <BaseAlert
       v-if="shown?.notice"
       class="sync-panel__keys"
-      role="status"
-    >
-      {{ shown.notice }}
-    </div>
+      inline
+      tone="info"
+      :title="shown.notice"
+    />
     <div
       v-if="shown?.valuesHidden"
       class="sync-panel__keys"

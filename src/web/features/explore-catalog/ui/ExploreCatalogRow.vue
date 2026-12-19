@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CatalogItemSummary } from '@/entities/catalog/api/catalog-api.ts';
@@ -64,13 +65,13 @@ function sub(item: CatalogItemSummary): string {
       <span class="explore-list__sub">{{ sub(item) }}</span>
     </div>
 
-    <span
+    <Badge
       v-if="item.yanked"
       class="explore-list__chip explore-list__control"
     >
       <IconWarning />
       {{ t('unifiedCatalog.yanked') }}
-    </span>
+    </Badge>
     <span
       v-if="installed"
       v-tooltip="t('exploreCatalog.installedBadge')"
@@ -84,12 +85,12 @@ function sub(item: CatalogItemSummary): string {
       v-if="item.version && !actionableUpdate"
       class="explore-list__meta explore-list__mono"
     >{{ item.version }}</span>
-    <span
+    <Badge
       v-if="actionableUpdate"
       class="explore-list__chip explore-list__chip--accent explore-list__control"
     >
       {{ actionableUpdate.current }} → {{ actionableUpdate.latest }}
-    </span>
+    </Badge>
     <BaseIconButton
       v-if="actionableUpdate"
       class="explore-list__control"

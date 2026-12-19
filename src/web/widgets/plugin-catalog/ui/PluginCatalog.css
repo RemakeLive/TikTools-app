@@ -75,15 +75,15 @@
   flex: 1;
 }
 
-.plugin-catalog__error,
-.plugin-catalog__notice {
+.base-alert.plugin-catalog__error,
+.base-alert.plugin-catalog__notice {
   margin: 0;
   padding: var(--space-3) var(--space-4);
   color: var(--color-danger-hover);
   font-size: var(--font-size-sm);
 }
 
-.plugin-catalog__notice {
+.base-alert.plugin-catalog__notice {
   color: var(--color-text-muted);
 }
 

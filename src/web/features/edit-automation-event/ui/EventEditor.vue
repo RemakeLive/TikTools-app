@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, markRaw, ref, shallowRef, useId, watch } from 'vue';
 import type { BehaviorRun, LiveAction, LiveEvent, PluginEventType } from '../../../../automation/behavior/types.ts';
 import type { HotkeyStatusData } from '../../../../shared/messages.ts';
@@ -183,13 +184,12 @@ function runCustom(kind: 'test' | 'fire'): void {
       </RecordEditorActions>
     </template>
     <div class="event-editor__body">
-      <p
+      <BaseAlert
         v-if="error"
         class="event-editor__error"
-        role="alert"
-      >
-        {{ error }}
-      </p>
+        inline
+        :title="error"
+      />
       <div
         class="event-editor__columns"
         :class="{ 'event-editor__columns--inactive': !draft.enabled }"

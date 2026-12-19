@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { JsonObject } from '../../../../automation/types.ts';
@@ -102,13 +103,12 @@ onBeforeUnmount(() => {
       @draft-errors="emit('draftErrors', $event)"
     />
   </BaseGroupBox>
-  <p
+  <BaseAlert
     v-if="error"
     class="rule-templates__error"
-    role="alert"
-  >
-    {{ error }}
-  </p>
+    inline
+    :title="error"
+  />
   <p class="rule-templates__muted">
     {{ t('automations.templates.reviewHint') }}
   </p>

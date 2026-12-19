@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { SchemaSettingsEditor } from '@remakelive/ui/advanced';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -136,17 +137,21 @@ onMounted(() => {
         >
           {{ testing ? t('plugins.settings.testing') : t('plugins.settings.test') }}
         </BaseButton>
-        <span
+        <BaseAlert
           v-if="testResult"
           class="plugin-settings__test-result"
           :class="testResult.ok ? 'plugin-settings__test-result--ok' : 'plugin-settings__test-result--error'"
-          role="status"
-        >{{ testResult.text }}</span>
-        <span
+          inline
+          tone="info"
+          :title="testResult.text"
+        />
+        <BaseAlert
           v-if="saved && !dirty && !invalid"
           class="plugin-settings__saved"
-          role="status"
-        >{{ t('plugins.settings.saved') }}</span>
+          inline
+          tone="info"
+          :title="t('plugins.settings.saved')"
+        />
       </template>
     </SchemaSettingsEditor>
   </div>

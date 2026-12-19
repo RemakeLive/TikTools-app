@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { PluginStatus } from '../../../../automation/behavior/types.ts';
@@ -88,12 +89,12 @@ function rowSub(row: CatalogRow): string {
     </BaseButton>
 
     <template v-if="row.kind === 'local'">
-      <span
+      <Badge
         v-if="actionableUpdate"
         class="plugin-catalog__chip plugin-catalog__chip--accent plugin-catalog__control"
       >
         {{ actionableUpdate.current }} → {{ actionableUpdate.latest }}
-      </span>
+      </Badge>
       <BaseIconButton
         v-if="actionableUpdate"
         class="plugin-catalog__control"
@@ -105,14 +106,14 @@ function rowSub(row: CatalogRow): string {
       >
         <IconUpload />
       </BaseIconButton>
-      <span
+      <Badge
         v-if="tab === 'installed' && !row.plugin.available"
         v-tooltip="row.plugin.unavailableReason ?? t('plugins.state.unavailable')"
         class="plugin-catalog__chip plugin-catalog__chip--warning plugin-catalog__control"
       >
         <IconWarning />
         {{ t('plugins.catalog.unavailable') }}
-      </span>
+      </Badge>
       <template v-if="tab === 'installed'">
         <span
           v-tooltip="t('plugins.details.actions')"
@@ -148,18 +149,18 @@ function rowSub(row: CatalogRow): string {
 
     <template v-else-if="row.kind === 'remote'">
       <span class="plugin-catalog__meta plugin-catalog__mono">{{ row.entry.latest }}</span>
-      <span
+      <Badge
         v-if="row.entry.registry.startsWith('gh-')"
         class="plugin-catalog__chip plugin-catalog__chip--muted"
       >
         gh
-      </span>
-      <span
+      </Badge>
+      <Badge
         v-if="row.entry.channel === 'beta'"
         class="plugin-catalog__chip plugin-catalog__chip--warning"
       >
         {{ t('plugins.catalog.betaChannel') }}
-      </span>
+      </Badge>
       <BaseIconButton
         class="plugin-catalog__control"
         :label="t('plugins.catalog.installPlugin', { name: rowName(row) })"
@@ -173,22 +174,22 @@ function rowSub(row: CatalogRow): string {
     </template>
 
     <template v-else>
-      <span
+      <Badge
         v-if="row.update.currentStatus !== 'approved'"
         class="plugin-catalog__chip plugin-catalog__chip--warning plugin-catalog__control"
       >
         {{ t(`packages.liveStatus.${row.update.currentStatus ?? 'unknown'}`) }}
-      </span>
-      <span
+      </Badge>
+      <Badge
         v-if="row.update.advisory"
         class="plugin-catalog__chip plugin-catalog__chip--warning plugin-catalog__control"
-      >{{ t(`packages.advisory.${row.update.advisory.severity}`) }}</span>
-      <span
+      >{{ t(`packages.advisory.${row.update.advisory.severity}`) }}</Badge>
+      <Badge
         v-if="row.update.latest && row.update.latestStatus !== 'approved'"
         class="plugin-catalog__chip plugin-catalog__chip--warning plugin-catalog__control"
       >
         {{ t(`packages.liveStatus.${row.update.latestStatus ?? 'unknown'}`) }}
-      </span>
+      </Badge>
       <span class="plugin-catalog__meta plugin-catalog__mono">
         {{ row.update.latest ? `${row.update.current} → ${row.update.latest}` : row.update.current }}
       </span>

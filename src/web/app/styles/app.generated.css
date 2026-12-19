@@ -1120,6 +1120,14 @@
   line-height: var(--line-height-normal);
 }
 
+/* Inline feedback takes its spacing and color from the surrounding form. */
+.base-alert--inline { padding: 0; border: 0; border-radius: 0; color: inherit; }
+.base-alert--inline .base-alert__title { font: inherit; }
+/* A list placeholder should fit its row without reserving a full panel. */
+.base-empty-state--inline { display: block; flex-direction: row; min-height: 0; padding: 0; text-align: inherit; }
+.base-empty-state--inline .base-empty-state__title { color: inherit; font: inherit; }
+
+.base-empty-state--inline .base-empty-state__icon { display: inline-flex; color: inherit; }
 /* src/web/shared/ui/file-drop/BaseFileDrop.vue. */
 .base-file-drop {
   display: flex;
@@ -5635,7 +5643,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
   gap: var(--space-2);
 }
 
-.automation-runs__dot {
+.automation-runs__status .base-status__mark {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -5646,7 +5654,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
   color: var(--color-danger-hover);
 }
 
-.automation-runs__status--error .automation-runs__dot {
+.automation-runs__status--error .base-status__mark {
   background: var(--color-danger);
 }
 
@@ -6316,7 +6324,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .account-summary__name { overflow: hidden; font-size: var(--font-size-md); text-overflow: ellipsis; white-space: nowrap; }
 .account-summary__handle { overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
 .account-summary__status { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
-.account-summary__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-success); }
+.account-summary__status .base-status { color: inherit; gap: var(--space-2); }
+.account-summary__status .base-status__mark { width: 7px; height: 7px; border-radius: 50%; background: var(--color-success); }
 .account-summary__plan { padding: 0 var(--space-2); background: var(--color-bg-control); color: var(--color-text); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
 @container (width < 600px) {
   .account-summary .base-icon-button { width: 44px; height: 44px; }
@@ -6435,10 +6444,13 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .cloud-plan__areas > .cloud-plan__area:last-child { border-bottom: 0; }
 .cloud-plan__label { overflow: hidden; font-weight: var(--font-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .cloud-plan__value { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cloud-plan__bar { grid-column: 1 / -1; width: 100%; height: 4px; border: 0; appearance: none; background: var(--color-bg-control); accent-color: var(--color-accent, #6366f1); }
-.cloud-plan__bar::-webkit-progress-bar { background: var(--color-bg-control); }
-.cloud-plan__bar::-webkit-progress-value { background: var(--color-accent, #6366f1); }
-.cloud-plan__bar::-moz-progress-bar { background: var(--color-accent, #6366f1); }
+.cloud-plan__bar { grid-column: 1 / -1; display: flex; min-width: 0; }
+/* The visible labels span two grid rows. Keep the combined label for assistive technology. */
+.cloud-plan__bar label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cloud-plan__bar progress { width: 100%; height: 4px; border: 0; appearance: none; background: var(--color-bg-control); accent-color: var(--color-accent, #6366f1); }
+.cloud-plan__bar progress::-webkit-progress-bar { background: var(--color-bg-control); }
+.cloud-plan__bar progress::-webkit-progress-value { background: var(--color-accent, #6366f1); }
+.cloud-plan__bar progress::-moz-progress-bar { background: var(--color-accent, #6366f1); }
 .cloud-plan__storage { grid-column: 1 / -1; color: var(--color-text-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 .cloud-plan__message { margin: 0; padding: var(--space-4); color: var(--color-text-muted); }
 @container (340px <= width) {
@@ -6472,7 +6484,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 /* src/web/features/cloud-bundles/ui/CloudImageUpload.vue. */
 .cloud-image-upload { display:grid; gap:var(--space-5); }
 .cloud-image-upload__footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:var(--space-5); }
-.cloud-image-upload__footer span { flex:1; overflow-wrap:anywhere; color:var(--color-text-muted); font-size:var(--font-size-sm); }
+.cloud-image-upload__footer .base-alert { flex:1; overflow-wrap:anywhere; color:var(--color-text-muted); font-size:var(--font-size-sm); }
 
 /* src/web/features/cloud-integrations/ui/CloudConnections.vue. */
 .cloud-connections { display:grid; gap:var(--space-3); min-width:0; }
@@ -8666,14 +8678,14 @@ button.explore-list__open:focus-visible {
   font-size: var(--font-size-xs);
 }
 
-.widget-preview__status-dot {
+.widget-preview__status .base-status__mark {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--color-text-success);
 }
 
-.widget-preview__status--dirty .widget-preview__status-dot {
+.widget-preview__status--dirty .base-status__mark {
   background: var(--color-text-warning);
 }
 

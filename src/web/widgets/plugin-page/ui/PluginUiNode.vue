@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { SchemaRenderer, type SchemaNode } from '@remakelive/ui/advanced';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -215,12 +216,14 @@ function actionSchema(node: PluginUiNode): SchemaNode {
             :data-plugin-node="entry.node.key"
             @action="pressNode(entry.node)"
           />
-          <span
+          <BaseAlert
             v-if="feedbackText(entry.node)"
             class="ui-plugin-node-action-feedback"
             :class="{ 'ui-plugin-node-action-feedback-error': feedbackFor(entry.node)?.outcome?.ok === false }"
-            role="status"
-          >{{ feedbackText(entry.node) }}</span>
+            inline
+            tone="info"
+            :title="feedbackText(entry.node)"
+          />
         </template>
       </div>
       <PluginUiNode
@@ -370,12 +373,14 @@ function actionSchema(node: PluginUiNode): SchemaNode {
       :schema="actionSchema(node)"
       @action="pressNode(node)"
     />
-    <span
+    <BaseAlert
       v-if="feedbackText(node)"
       class="ui-plugin-node-action-feedback"
       :class="{ 'ui-plugin-node-action-feedback-error': feedbackFor(node)?.outcome?.ok === false }"
-      role="status"
-    >{{ feedbackText(node) }}</span>
+      inline
+      tone="info"
+      :title="feedbackText(node)"
+    />
   </div>
   <component
     :is="custom"

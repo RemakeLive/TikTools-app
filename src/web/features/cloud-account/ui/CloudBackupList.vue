@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { StoredBackup } from '@/entities/cloud-account/api/account-types.ts';
@@ -49,22 +50,22 @@ function contents(backup: StoredBackup): string {
 </script>
 
 <template>
-  <p
+  <BaseEmptyState
     v-if="loading && !backups.length"
     class="backup-list__empty"
-    role="status"
+    inline
+    :title="t('account.backup.loading')"
   >
-    <IconRefresh :size="16" />
-    {{ t('account.backup.loading') }}
-  </p>
-  <p
+    <template #icon><IconRefresh :size="16" /></template>
+  </BaseEmptyState>
+  <BaseEmptyState
     v-else-if="!backups.length"
     class="backup-list__empty"
-    role="status"
+    inline
+    :title="t('account.backup.emptyShort')"
   >
-    <IconArchive :size="18" />
-    {{ t('account.backup.emptyShort') }}
-  </p>
+    <template #icon><IconArchive :size="18" /></template>
+  </BaseEmptyState>
   <ul
     v-else
     class="backup-list__cards"

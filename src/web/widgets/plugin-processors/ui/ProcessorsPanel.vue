@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import { Badge } from '@remakelive/ui';
 import { storeToRefs } from 'pinia';
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -43,13 +45,12 @@ onMounted(() => void store.refresh());
 
 <template>
   <div class="processors">
-    <p
+    <BaseAlert
       v-if="error"
       class="processors__error"
-      role="alert"
-    >
-      {{ error }}
-    </p>
+      inline
+      :title="error"
+    />
     <ul
       v-if="rows.length"
       class="processors__list"
@@ -69,11 +70,11 @@ onMounted(() => void store.refresh());
           <span class="processors__sub">{{ row.plugin }}</span>
         </BaseButton>
         <!-- Only a processor that is not ready needs a status; a healthy one says nothing. -->
-        <span
+        <Badge
           v-if="row.tone !== 'ok'"
           class="processors__status"
           :class="`processors__status--${row.tone}`"
-        >{{ t(`plugins.processors.status.${row.status}`) }}</span>
+        >{{ t(`plugins.processors.status.${row.status}`) }}</Badge>
         <IconChevronRight class="processors__chevron" />
       </li>
     </ul>

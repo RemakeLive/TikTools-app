@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { BackupSummary } from '@/entities/cloud-account/api/account-types.ts';
@@ -59,13 +60,12 @@ const text = computed(() => t('account.backup.summary', {
           :placeholder="t('account.backup.namePlaceholder')"
         />
       </label>
-      <p
+      <BaseAlert
         v-if="full"
         class="backup-file__warning"
-        role="alert"
-      >
-        {{ t('account.backup.full') }}
-      </p>
+        inline
+        :title="t('account.backup.full')"
+      />
       <p class="backup-file__note">
         {{ t('account.backup.excludes') }}
       </p>

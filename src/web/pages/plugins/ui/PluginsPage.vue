@@ -225,13 +225,12 @@ watch(activeView, () => { processorSelected.value = null; });
     :class="PLUGINS_PAGE_CLASSES.shell"
     data-guide-scope="plugins"
   >
-    <p
+    <BaseAlert
       v-if="plugins.behaviorError.value"
       class="ui-plugin-banner ui-plugin-banner-error"
-      role="alert"
-    >
-      {{ plugins.behaviorError.value }}
-    </p>
+      inline
+      :title="plugins.behaviorError.value"
+    />
     <BaseAlert
       v-if="packages.updatesError"
       :title="packages.updatesError"

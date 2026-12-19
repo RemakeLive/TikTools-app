@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -50,14 +51,14 @@ function submit(): void {
     <p class="provision__lead">
       {{ t(simple ? 'plugins.connection.signInHint' : 'plugins.provision.lead', { name: pluginName }) }}
     </p>
-    <p
+    <BaseAlert
       v-if="succeeded || failed"
       class="provision__result"
       :class="{ 'provision__result--ok': succeeded }"
-      role="status"
-    >
-      {{ simple && succeeded ? t('plugins.connection.saved') : result?.message }}
-    </p>
+      inline
+      :tone="succeeded ? 'ok' : 'error'"
+      :title="simple && succeeded ? t('plugins.connection.saved') : result?.message ?? ''"
+    />
     <form
       v-if="!succeeded"
       @submit.prevent="submit"

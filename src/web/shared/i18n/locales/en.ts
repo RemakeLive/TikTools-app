@@ -650,6 +650,8 @@ export default {
     advanced: 'Advanced options',
     browseMedia: 'Browse…',
     changeMedia: 'Change…',
+    unknownVariable: 'Unknown variable',
+    noSample: 'No sample',
     insertVariable: 'Insert variable',
     captureVariable: 'Condition capture',
     captureVariableHint: 'Resolves only when the condition matched',

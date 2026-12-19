@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import type { DisplayEvent } from '@/types.ts';
 import { eventViewDefaults, useEventDisplay, type EventViewProps } from '../model/use-event-display.ts';
@@ -41,18 +42,18 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
         :size="20"
       />
       <span class="event-row__name">{{ name }}</span>
-      <span
+      <Badge
         v-if="event.isModerator"
         class="event-role-badge event-role-badge--moderator"
         :title="t('feed.roles.moderator')"
         :aria-label="t('feed.roles.moderator')"
-      >{{ t('feed.roles.moderatorShort') }}</span>
-      <span
+      >{{ t('feed.roles.moderatorShort') }}</Badge>
+      <Badge
         v-if="event.isSubscriber"
         class="event-role-badge event-role-badge--subscriber"
         :title="t('feed.roles.subscriber')"
         :aria-label="t('feed.roles.subscriber')"
-      >{{ t('feed.roles.subscriberShort') }}</span>
+      >{{ t('feed.roles.subscriberShort') }}</Badge>
     </BaseButton>
     <BaseButton
       class="event-row__content"

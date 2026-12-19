@@ -25,12 +25,12 @@
   background: var(--color-bg-panel);
 }
 
-.plugin-settings__saved {
+.base-alert.plugin-settings__saved {
   color: var(--color-success);
   font-size: var(--font-size-sm);
 }
 
-.plugin-settings__test-result {
+.base-alert.plugin-settings__test-result {
   overflow: hidden;
   flex: 1;
   min-width: 0;
@@ -39,11 +39,11 @@
   white-space: nowrap;
 }
 
-.plugin-settings__test-result--ok {
+.base-alert.plugin-settings__test-result--ok {
   color: var(--color-success);
 }
 
-.plugin-settings__test-result--error {
+.base-alert.plugin-settings__test-result--error {
   color: var(--color-danger);
 }
 
