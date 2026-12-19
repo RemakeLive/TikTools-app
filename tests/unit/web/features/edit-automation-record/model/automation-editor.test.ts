@@ -36,6 +36,40 @@ function gateway(): AutomationEditorGateway {
 describe('automation editor base and outcome fencing', () => {
   beforeEach(() => resetResolutionPreference('manual'));
   afterEach(() => resetResolutionPreference('automatic'));
+  test('unparsed edits guard navigation and writes without replacing the candidate or leaking to another session', async () => {
+    const host = gateway();
+    const editor = useAutomationEditor(host);
+    editor.open('action', action, '1');
+    editor.setDraftInvalid(true);
+    expect(editor.dirty.value).toBe(true);
+    expect(editor.state.value?.candidate).toEqual(action);
+    editor.change({ ...action, name: 'Edited' });
+    await editor.save();
+    expect(host.save).not.toHaveBeenCalled();
+    editor.setDraftInvalid(false);
+    await editor.save();
+    expect(host.save).toHaveBeenCalledOnce();
+    editor.setDraftInvalid(true);
+    editor.open('action', action, '2');
+    expect(editor.dirty.value).toBe(false);
+    expect(editor.saveBlocked.value).toBe(false);
+  });
+
+  test('a delayed save acknowledgement does not replace an edit still being parsed', async () => {
+    const pending = deferred<AutomationRecordVersion>();
+    const host = gateway();
+    host.save = vi.fn(() => pending.promise);
+    const editor = useAutomationEditor(host);
+    editor.open('action', action, '1');
+    editor.change({ ...action, name: 'Submitted' });
+    const saving = editor.save();
+    editor.setDraftInvalid(true);
+    pending.resolve({ record: { ...action, name: 'Normalized' }, revision: '2' });
+    await saving;
+    expect(editor.state.value).toMatchObject({ candidate: { name: 'Submitted' }, base: { name: 'Normalized' }, revision: '2' });
+    expect(editor.saveBlocked.value).toBe(true);
+  });
+
   test('two editors retain their opening revision: one wins and the other preserves its candidate', async () => {
     let current: AutomationRecordVersion & { record: LiveAction | LiveEvent } = { record: action, revision: '1' };
     const host = gateway();

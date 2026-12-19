@@ -8,6 +8,7 @@ import libraryRecovery from './library-recovery.en.ts';
 import automationProposal from './automation-proposal.en.ts';
 import automationApproval from './automation-approval.en.ts';
 import definitionRecovery from './definition-recovery.en.ts';
+import remakeUi from './remake-ui.en.ts';
 import jsonView from './json-view.en.ts';
 import changeReview from './change-review.en.ts';
 import syncChanges from './sync-changes.en.ts';
@@ -16,6 +17,7 @@ import importDialog from './import-dialog.en.ts';
 export default {
   providers,
   
+  ...remakeUi,
   jsonView,
   changeReview,
   syncChanges,
@@ -643,6 +645,8 @@ export default {
     },
   },
   schemaForm: {
+    invalidArray: 'Enter a valid JSON array.',
+    invalidObject: 'Enter a valid JSON object.',
     advanced: 'Advanced options',
     browseMedia: 'Browse…',
     changeMedia: 'Change…',

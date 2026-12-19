@@ -375,6 +375,7 @@ onBeforeUnmount(() => {
               @save-action="saveAction"
               @compare="compare"
               @change="editor.change"
+              @draft-invalid="editor.setDraftInvalid"
               @remove="removeRecord"
               @close="closeEditor"
             />

@@ -14,6 +14,8 @@ export interface AutomationEdit {
   generation: number;
   kind: AutomationKind;
   candidate: AutomationRecord;
+  /** Structured text being edited in the form, not yet part of the candidate. */
+  draftInvalid?: boolean;
   base: AutomationRecord | null;
   revision: AutomationRevision | undefined;
   host?: AutomationHost | null;
@@ -45,8 +47,10 @@ export function useAutomationEditor(gateway: AutomationEditorGateway) {
   // A new record is not dirty until its draft actually differs from the
   // template it was opened with; create alone must not trigger the discard
   // guard or the "unsaved changes" label.
-  const dirty = computed(() => !!state.value && (state.value.busy || state.value.reviewRequired || !equal(state.value.base, state.value.candidate)));
-  const saveBlocked = computed(() => !state.value || state.value.busy || state.value.reviewRequired || state.value.revision === undefined);
+  const dirty = computed(() => !!state.value && (state.value.draftInvalid || state.value.busy ||
+    state.value.reviewRequired || !equal(state.value.base, state.value.candidate)));
+  const saveBlocked = computed(() => !state.value || state.value.draftInvalid || state.value.busy ||
+    state.value.reviewRequired || state.value.revision === undefined);
   const canAdoptReview = computed(() => !!state.value && !!review.value && !state.value.busy &&
     state.value.token === review.value.token && state.value.generation === review.value.generation);
 
@@ -66,6 +70,12 @@ export function useAutomationEditor(gateway: AutomationEditorGateway) {
     // A fresh local edit supersedes the "record changed" notice: the user has
     // seen it and is now working on the current version.
     state.value = { ...current, candidate: cloneRecord(record), generation: current.generation + 1, autoResolved: false };
+  }
+  function setDraftInvalid(invalid: boolean): void {
+    const current = state.value;
+    if (!current || disposed || Boolean(current.draftInvalid) === invalid) return;
+    // A late acknowledgement must not replace a newer edit, even while parsing fails.
+    state.value = { ...current, draftInvalid: invalid, generation: current.generation + 1 };
   }
   function fail(captured: AutomationEdit, failure: unknown): void {
     const current = state.value;
@@ -97,7 +107,7 @@ export function useAutomationEditor(gateway: AutomationEditorGateway) {
   }
   async function remove(): Promise<void> {
     const captured = state.value;
-    if (disposed || !captured || captured.create || captured.busy || captured.reviewRequired || captured.revision === undefined) return;
+    if (disposed || !captured || captured.create || saveBlocked.value || captured.revision === undefined) return;
     state.value = { ...captured, busy: true, message: '' };
     try {
       if (captured.host === undefined) await gateway.remove(captured.kind, captured.candidate.id, captured.revision);
@@ -163,5 +173,8 @@ export function useAutomationEditor(gateway: AutomationEditorGateway) {
   }
 
   function dispose(): void { close(); disposed = true; }
-  return { state, review, reading, readError, dirty, saveBlocked, canAdoptReview, open, close, change, save, remove, readForReview, adoptReview, requireRecoveryReview, dispose };
+  return {
+    state, review, reading, readError, dirty, saveBlocked, canAdoptReview, open, close, change, setDraftInvalid,
+    save, remove, readForReview, adoptReview, requireRecoveryReview, dispose,
+  };
 }

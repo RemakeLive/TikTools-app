@@ -1,8 +1,7 @@
 <script setup lang="ts">
+import { SessionRecoveryDialog } from '@remakelive/ui/advanced';
 import { computed, inject, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import { sessionRecoveryKey } from '@/shared/api/session-recovery.ts';
 
 const recovery = inject(sessionRecoveryKey, null);
@@ -29,51 +28,16 @@ function pair(): void {
 </script>
 
 <template>
-  <BaseDialog
+  <SessionRecoveryDialog
     v-if="recovery"
     v-model:open="open"
+    :state="expired ? 'expired' : 'unavailable'"
+    :busy="busy"
     :title="expired ? t('sessionRecovery.expiredTitle') : t('sessionRecovery.unavailableTitle')"
-    :width="440"
-  >
-    <p class="session-recovery__message">
-      {{ expired ? t('sessionRecovery.expiredMessage') : t('sessionRecovery.unavailableMessage') }}
-    </p>
-    <p
-      v-if="busy"
-      class="session-recovery__hint"
-      role="status"
-    >
-      {{ t('sessionRecovery.reconnecting') }}
-    </p>
-    <template #footer>
-      <BaseButton
-        v-if="expired"
-        variant="primary"
-        @click="pair"
-      >
-        {{ t('sessionRecovery.pair') }}
-      </BaseButton>
-      <BaseButton
-        v-else
-        variant="primary"
-        :disabled="busy"
-        @click="retry"
-      >
-        {{ busy ? t('sessionRecovery.reconnecting') : t('sessionRecovery.retry') }}
-      </BaseButton>
-      <BaseButton
-        v-if="expired"
-        :disabled="busy"
-        @click="retry"
-      >
-        {{ busy ? t('sessionRecovery.reconnecting') : t('sessionRecovery.retry') }}
-      </BaseButton>
-      <BaseButton
-        v-else
-        @click="pair"
-      >
-        {{ t('sessionRecovery.pair') }}
-      </BaseButton>
-    </template>
-  </BaseDialog>
+    :message="expired ? t('sessionRecovery.expiredMessage') : t('sessionRecovery.unavailableMessage')"
+    :pair-label="t('sessionRecovery.pair')"
+    :retry-label="busy ? t('sessionRecovery.reconnecting') : t('sessionRecovery.retry')"
+    @pair="pair"
+    @retry="retry"
+  />
 </template>

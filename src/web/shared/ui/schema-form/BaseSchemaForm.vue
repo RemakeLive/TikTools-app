@@ -6,6 +6,7 @@ import { type JsonObject } from '../../../../automation/types.ts';
 import { type OpenMediaPicker } from '../../../../shared/messages.ts';
 import { type SchemaOption } from './lib/schema-fields.ts';
 import { type SchemaSuggestion } from './lib/schema-suggestion.ts';
+import type { SchemaDraftErrors } from './lib/use-schema-draft.ts';
 
 const props = withDefaults(
   defineProps<{
@@ -25,6 +26,7 @@ const props = withDefaults(
 );
 
 const model = defineModel<JsonObject>({ required: true });
+const emit = defineEmits<{ draftErrors: [errors: SchemaDraftErrors] }>();
 
 const schemaAdapter = usePortableSchema();
 const hints = computed(() => portableHints(props.uiHints));
@@ -32,5 +34,11 @@ const options = computed(() => schemaAdapter.fieldOptions(props.fieldOptions));
 </script>
 
 <template>
-  <SchemaForm v-bind="props" v-model="model" :ui-hints="hints" :field-options="options" />
+  <SchemaForm
+    v-bind="props"
+    v-model="model"
+    :ui-hints="hints"
+    :field-options="options"
+    @draft-errors="emit('draftErrors', $event)"
+  />
 </template>

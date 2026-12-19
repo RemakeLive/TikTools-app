@@ -31,9 +31,11 @@ describe('ChangeReviewWorkspace', () => {
     await nextTick();
     const cards = wrapper.findAll('.change-review__card');
     expect(cards).toHaveLength(3);
-    expect(defined(cards[0]).classes()).toContain('change-review__card--added');
-    expect(defined(cards[1]).classes()).toContain('change-review__card--modified');
-    expect(defined(cards[2]).classes()).toContain('change-review__card--deleted');
+    expect(cards.map(card => card.get('.change-review__status').text())).toEqual([
+      t('changeReview.status.added'),
+      t('changeReview.status.modified'),
+      t('changeReview.status.deleted'),
+    ]);
     expect(wrapper.find('.change-review__fields').exists()).toBe(false);
   });
 
@@ -41,8 +43,11 @@ describe('ChangeReviewWorkspace', () => {
     const wrapper = mountWorkspace();
     await nextTick();
     const card = defined(wrapper.findAll('.change-review__card')[1]);
-    await card.get('.change-review__chevron').trigger('click');
+    const toggle = card.get('.change-review__toggle');
+    expect(toggle.attributes('aria-label')).toBe(t('changeReview.expand', { name: before.name }));
+    await toggle.trigger('click');
     await nextTick();
+    expect(toggle.attributes('aria-label')).toBe(t('changeReview.collapse', { name: before.name }));
     const text = card.text();
     expect(text).toContain('enabled');
     expect(text).toContain('config.quantity');
@@ -53,7 +58,7 @@ describe('ChangeReviewWorkspace', () => {
     const wrapper = mountWorkspace();
     await nextTick();
     const card = defined(wrapper.findAll('.change-review__card')[1]);
-    await card.get('.change-review__chevron').trigger('click');
+    await card.get('.change-review__toggle').trigger('click');
     const codeTab = defined(wrapper.findAll('[role="radio"]').find((radio) => radio.text() === t('changeReview.code')));
     await codeTab.trigger('click');
     await nextTick();
@@ -70,6 +75,31 @@ describe('ChangeReviewWorkspace', () => {
     await nextTick();
     expect(wrapper.findAll('.change-review__card')).toHaveLength(3);
     expect(wrapper.find('.change-review__hidden-badge').exists()).toBe(false);
+  });
+
+  it('keeps grouped departures in the totals and restores expansion when the filter changes', async () => {
+    const departing = { ...defined(items[2]), count: 3 };
+    const wrapper = mountWorkspace({ profileFilter: true, items: [departing], initiallyOpen: [departing.id] });
+    const filter = wrapper.get(`[aria-label="${t('changeReview.onlyNew')}"]`);
+    expect(wrapper.get('.change-review__hidden-badge').text()).toBe('3');
+    expect(wrapper.get('.change-review__totals .change-review__status--deleted strong').text()).toBe('3');
+    expect(wrapper.find('.change-review__card').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain(t('changeReview.empty'));
+    await filter.trigger('click');
+    expect(wrapper.get('.change-review__toggle').attributes('aria-expanded')).toBe('true');
+    await wrapper.get('.change-review__toggle').trigger('click');
+    expect(wrapper.emitted('toggle')).toEqual([[departing.id, false]]);
+    await filter.trigger('click');
+    await filter.trigger('click');
+    expect(wrapper.get('.change-review__toggle').attributes('aria-expanded')).toBe('false');
+  });
+
+  it('forwards the record id and the revised name for editable additions', async () => {
+    const added = { ...defined(items[1]), editable: true };
+    const wrapper = mountWorkspace({ items: [added] });
+    await wrapper.get(`input[aria-label="${t('changeReview.recordName')}"]`).setValue('New name');
+    expect(wrapper.emitted('rename')).toEqual([[added.id, 'New name']]);
+    expect(added.title).toBe('Minecraft gifts');
   });
 
   it('hides unchanged items until the eye toggle shows them', async () => {

@@ -3,16 +3,17 @@ import { expect, test } from '@playwright/test';
 import { installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
 import { emptyState, sonicboomConnectedState } from './fixtures/states.ts';
 import { SONICBOOM_ID } from './fixtures/plugins.ts';
-import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { EVENT_KIND, ROUTE, RPC } from '../shared/index.ts';
 import { SEL } from './support/selectors.ts';
 
-const t = (key: string, params?: Record<string, string | number>): string => testMessage('en', key, params);
+const t = translator();
 const EVENTS_SNAPSHOT_KEY = 'tiktools.sync.snapshot.automation-event.memory-host.default.compatibility';
 
 /** Expands the review card of one element so its inline diff and actions render. */
 const expandCard = async (panel: import('@playwright/test').Locator, name: string) => {
-  await panel.locator('.change-review__card', { hasText: name }).first().getByRole('button', { name: t('changeReview.expand') }).click();
+  await panel.getByRole('button', { name: t('changeReview.expand', { name }), exact: true }).click();
+  await expect(panel.getByRole('button', { name: t('changeReview.collapse', { name }), exact: true })).toHaveAttribute('aria-expanded', 'true');
 };
 
 /**

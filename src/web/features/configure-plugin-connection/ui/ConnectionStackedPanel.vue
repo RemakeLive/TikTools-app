@@ -12,7 +12,7 @@ import DiagnosticStatusAction from '@/shared/diagnostics/DiagnosticStatusAction.
 const props = defineProps<{
   source: Pick<PluginConnectionEditorProps, 'pluginId' | 'pluginName' | 'settings' | 'connection' | 'supportsTokenImport' | 'openMediaPicker'>;
   view: Pick<ConnectionPresentation, 'visibleSchema' | 'fieldOptions' | 'fieldErrors' | 'summaryRows' | 'localHint' | 'tone' | 'statusText'>;
-  state: Pick<ConnectionAutosave, 'testing' | 'saveState' | 'values' | 'url' | 'urlInvalid' | 'dirty' | 'summary'>;
+  state: Pick<ConnectionAutosave, 'testing' | 'saveState' | 'values' | 'url' | 'urlInvalid' | 'dirty' | 'summary' | 'draftInvalid' | 'setDraftErrors'>;
   guided: boolean;
   advanced: boolean;
   needsAuthorization?: boolean;
@@ -27,7 +27,7 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 const { visibleSchema, fieldOptions, fieldErrors, summaryRows, localHint, tone, statusText } = props.view;
-const { testing, saveState, values, url, urlInvalid, dirty, summary } = props.state;
+const { testing, saveState, values, url, urlInvalid, dirty, summary, draftInvalid, setDraftErrors } = props.state;
 </script>
 
 <template>
@@ -49,7 +49,7 @@ const { testing, saveState, values, url, urlInvalid, dirty, summary } = props.st
       :tone="tone === 'ok' ? 'success' : 'neutral'"
     />
     <span
-      v-if="saveState !== 'idle'"
+      v-if="!draftInvalid && saveState !== 'idle'"
       class="connection-editor__save"
       :class="`connection-editor__save--${saveState}`"
       role="status"
@@ -116,6 +116,7 @@ const { testing, saveState, values, url, urlInvalid, dirty, summary } = props.st
       :field-errors="fieldErrors"
       :open-media-picker="source.openMediaPicker"
       @update:model-value="emit('edit', $event)"
+      @draft-errors="setDraftErrors('connection', $event)"
     />
     <p
       v-else
@@ -126,7 +127,7 @@ const { testing, saveState, values, url, urlInvalid, dirty, summary } = props.st
     <div class="connection-editor__actions">
       <BaseButton
         variant="primary"
-        :disabled="!source.settings || testing || urlInvalid || (guided && (dirty || saveState === 'saving'))"
+        :disabled="!source.settings || testing || urlInvalid || draftInvalid || (guided && (dirty || saveState === 'saving'))"
         :title="guided ? undefined : localHint"
         @click="guided ? emit('connect') : emit('test')"
       >

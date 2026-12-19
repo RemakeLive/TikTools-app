@@ -52,7 +52,7 @@ const screen = ref<Screen>('list');
 const query = ref('');
 
 const draft = useRuleTemplateDraft(() => props.working, (actions, event, done) => emit('apply', actions, event, done), () => { open.value = false; });
-const { selected, eventName, actionNames, params, error, apply } = draft;
+const { selected, eventName, actionNames, params, error, apply, draftInvalid, setDraftErrors } = draft;
 const manualImport = useRuleTemplateImport((templates, done) => emit('import', templates, done));
 const { staged, importErrors, imported, importing, stagedItems, importLabels, stage, onImportError, runImport } = manualImport;
 const title = computed(() => {
@@ -109,6 +109,7 @@ function remove(template: RuleTemplate): void {
     <template #templates>
       <RuleTemplateConfiguration
         v-if="screen === 'configure' && selected"
+        :key="selected.id"
         v-model:event-name="eventName"
         v-model:action-names="actionNames"
         v-model:params="params"
@@ -117,6 +118,7 @@ function remove(template: RuleTemplate): void {
         :error="error"
         :action-options="actionOptions"
         :load-options="loadOptions"
+        @draft-errors="setDraftErrors"
       />
       <RuleTemplateCatalog
         v-else
@@ -144,6 +146,7 @@ function remove(template: RuleTemplate): void {
     >
       <BaseButton
         variant="primary"
+        :disabled="draftInvalid || working"
         @click="apply"
       >
         {{ t('automations.templates.create') }}

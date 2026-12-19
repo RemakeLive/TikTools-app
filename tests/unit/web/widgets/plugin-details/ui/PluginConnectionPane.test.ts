@@ -11,7 +11,10 @@ it('flushes pending settings before asking the parent to probe the connection', 
   vi.useFakeTimers();
   const operations: string[] = [];
   const text = (value: string) => ({ default: value, i18key: '' });
-  const save = vi.fn<PluginControls['saveSettings']>(() => { operations.push('save'); });
+  const save = vi.fn<PluginControls['saveSettings']>(() => {
+    operations.push('save');
+    return Promise.resolve(true);
+  });
   // Arrange: edits to a server setting autosave after a delay, so the typed value is still pending
   const plugins = {
     settings: shallowRef({ server: {

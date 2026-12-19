@@ -1,3 +1,4 @@
+import type { MediaSelectionHandler, OpenMediaPicker } from '../../../../../../src/shared/messages.ts';
 import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -58,6 +59,37 @@ const emptyTextType = actionType({
   ],
 });
 
+it('blocks saving and testing stale config, and resets an uncommitted JSON field on discard', async () => {
+  const wrapper = mountEditor({});
+  const configSchema = { properties: { options: { type: 'object' } } };
+  await wrapper.setProps({ actionTypes: [{ ...optionType, configSchema }] });
+  const save = wrapper.get(`button[aria-label="${t('automations.editor.save')}"]`);
+  const test = wrapper.get(`button[aria-label="${t('automations.editor.test')}"]`);
+  const discard = wrapper.get(`button[aria-label="${t('automations.editor.discard')}"]`);
+  const initial = wrapper.get<HTMLTextAreaElement>('textarea').element.value;
+  await wrapper.get('textarea').setValue('{');
+  expect(wrapper.emitted('change')).toBeUndefined();
+  expect(wrapper.emitted('update:dirty')?.at(-1)).toEqual([true]);
+  expect(discard.attributes('disabled')).toBeUndefined();
+  await discard.trigger('click');
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe(initial);
+  expect(wrapper.emitted('draftInvalid')).toEqual([[true], [false]]);
+  expect(wrapper.emitted('update:dirty')?.at(-1)).toEqual([false]);
+
+  await wrapper.get('textarea').setValue('{"size":1}');
+  await wrapper.get('textarea').setValue('{');
+  expect(save.attributes('disabled')).toBeDefined();
+  expect(test.attributes('disabled')).toBeDefined();
+  expect(wrapper.get(`button[aria-label="${t('automations.conflict.compare')}"]`).attributes('disabled')).toBeDefined();
+  await save.trigger('click');
+  await test.trigger('click');
+  expect(wrapper.emitted('save')).toBeUndefined();
+  expect(wrapper.emitted('test')).toBeUndefined();
+  await wrapper.get('textarea').setValue('{"size":2}');
+  await save.trigger('click');
+  expect(wrapper.emitted('save')).toEqual([[{ ...action, config: { options: { size: 2 } } }]]);
+});
+
 it('renders an empty default for a templated text field as empty, not "true"', async () => {
   const wrapper = mountWithPlugins(ActionEditor, {
     attachTo: document.body,
@@ -108,4 +140,56 @@ describe('ActionEditor option errors', () => {
       vi.useRealTimers();
     }
   });
+});
+
+const clip = {
+  type: 'file',
+  file: { referenceVersion: 1, path: '/audio/sample.wav', directory: '/audio', name: 'sample.wav', extension: 'wav', sizeBytes: 40 },
+} as const;
+
+async function mountMediaEditor() {
+  const wrapper = mountEditor({});
+  const replies: MediaSelectionHandler[] = [];
+  const onChange = vi.fn();
+  const openMediaPicker: OpenMediaPicker = (_, reply) => {
+    replies.push(reply);
+  };
+  const mediaType = actionType({
+    id: action.typeId,
+    configSchema: { properties: { file: { type: 'string' } } },
+    uiHints: { fields: { file: { kind: 'media', mediaKind: 'audio' } } },
+  });
+  await wrapper.setProps({ actionTypes: [mediaType], openMediaPicker, onChange });
+  async function pick() {
+    await wrapper.get('.schema-control__media button').trigger('click');
+    return defined(replies.at(-1));
+  }
+  return { wrapper, pick, onChange };
+}
+
+it('accepts the latest media reply only once on the current action', async () => {
+  const { wrapper, pick } = await mountMediaEditor();
+  const previous = await pick();
+  const current = await pick();
+  previous(clip);
+  expect(wrapper.emitted('change')).toBeUndefined();
+  current(clip);
+  current(null, 'Late error');
+  await flushPromises();
+  expect(wrapper.emitted('change')).toEqual([[{ ...action, config: { file: clip.file } }]]);
+  expect(wrapper.text()).not.toContain('Late error');
+});
+
+it('drops deferred replies after a different action with the same file value replaces the draft or the editor closes', async () => {
+  const { wrapper, pick, onChange } = await mountMediaEditor();
+  const first = await pick();
+  const replacement = { ...action, id: 'replacement' };
+  await wrapper.setProps({ action: replacement });
+  first(clip);
+  await flushPromises();
+  expect(wrapper.emitted('change')).toEqual([[replacement]]);
+  const second = await pick();
+  wrapper.unmount();
+  second(clip);
+  expect(onChange.mock.calls).toEqual([[replacement]]);
 });

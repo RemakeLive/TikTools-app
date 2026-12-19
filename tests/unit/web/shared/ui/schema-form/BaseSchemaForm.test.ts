@@ -44,6 +44,25 @@ function mountForm(initial: JsonObject, fieldErrors: Record<string, string> = {}
 }
 
 describe('BaseSchemaForm', () => {
+  it('reports structured draft errors independently of model updates and clears them when fields disappear', async () => {
+    const wrapper = mountWithPlugins(BaseSchemaForm, { props: {
+      schema: { properties: { options: { type: 'object' }, steps: { type: 'array' } } },
+      modelValue: { options: {}, steps: [] },
+    } });
+    await wrapper.get('textarea[aria-label="options"]').setValue('[]');
+    const message = wrapper.get('[role="status"]').text();
+    expect(message).not.toBe('');
+    expect(wrapper.emitted('draftErrors')).toEqual([[{ options: message }]]);
+    await wrapper.get('textarea[aria-label="steps"]').setValue('[');
+    expect(wrapper.emitted('draftErrors')?.at(-1)).toEqual([{ options: message, steps: expect.any(String) }]);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    await wrapper.get('textarea[aria-label="options"]').setValue('{"size":3}');
+    expect(wrapper.emitted('update:modelValue')).toEqual([[{ options: { size: 3 }, steps: [] }]]);
+    expect(wrapper.emitted('draftErrors')?.at(-1)).toEqual([{ steps: expect.any(String) }]);
+    await wrapper.setProps({ schema: { properties: {} } });
+    expect(wrapper.emitted('draftErrors')?.at(-1)).toEqual([{}]);
+  });
+
   it('adapts gift suggestions, custom values and localized details', async () => {
     await activateLocale('en');
     const value = ref<JsonObject>({ gift: '' });
