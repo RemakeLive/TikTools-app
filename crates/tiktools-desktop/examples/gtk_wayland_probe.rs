@@ -1,11 +1,14 @@
 //! Probe: native-Wayland webview via wry's `build_gtk` in a plain GTK window.
 //! Run: GDK_BACKEND=wayland cargo run -p tiktools-desktop --example gtk_wayland_probe
+#[cfg(target_os = "linux")]
 use gtk::prelude::*;
+#[cfg(target_os = "linux")]
 use wry::{
     dpi::{LogicalPosition, LogicalSize},
     Rect, WebViewBuilder, WebViewBuilderExtUnix,
 };
 
+#[cfg(target_os = "linux")]
 fn main() {
     gtk::init().expect("gtk init");
     let window = gtk::Window::new(gtk::WindowType::Toplevel);
@@ -27,4 +30,9 @@ fn main() {
 
     window.connect_destroy(|_| gtk::main_quit());
     gtk::main();
+}
+
+#[cfg(not(target_os = "linux"))]
+fn main() {
+    eprintln!("The GTK Wayland probe is only available on Linux.");
 }
