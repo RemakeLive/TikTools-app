@@ -56,8 +56,8 @@ license = "MIT"
 rust-version = "1.100"
 
 [workspace.dependencies]
-remakelive-host = { git = "https://github.com/RemakeLive/host-runtime", rev = "9e466edf4499b2349f43f7c02fe674079fe3c98b", default-features = false }
-remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev = "9e466edf4499b2349f43f7c02fe674079fe3c98b" }
+remakelive-host = { git = "https://github.com/RemakeLive/host-runtime", rev = "83b766b4d03272ce8bc73a838971760e4cdbb64f", default-features = false }
+remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev = "83b766b4d03272ce8bc73a838971760e4cdbb64f" }
 tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "46920b55dc7b0123b863949d4deb5f751b3f126f" }
 tiktools-provider-api = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "46920b55dc7b0123b863949d4deb5f751b3f126f" }
 tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "46920b55dc7b0123b863949d4deb5f751b3f126f" }

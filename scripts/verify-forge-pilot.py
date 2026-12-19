@@ -1,4 +1,4 @@
-"""Validate the pilot's Linux test inventory against the Linux Nextest inventory."""
+"""Validate the Forge pilot against an independently checked Linux inventory."""
 
 import hashlib
 import os
@@ -6,10 +6,15 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# Passed inventory from the exact post-merge Nextest job 155864646363
-# (workflow run 50514079885). Nextest logged skipped counts but not their IDs.
-BASELINE_NAMES_SHA256 = "1615eed1314317399ab3a78a371afb6d0acd44fddc4b6c01724d82213b9444dd"
-BASELINE_EXECUTED = 2373
+# Baseline: successful GitHub Forge workspace job 155911175034
+# (workflow run 50529028737), whose 2,371 passed IDs differ from the
+# historical Nextest-paired run only by the two moved Unix socket tests.
+# Subtract the exact CappedLine cases moved by RemakeLive/host-runtime#2:
+#   tiktools-control-api  transport::tests::capped_frame_reader_retains_progress_across_pending_reads
+#   tiktools-control-api  transport::tests::capped_response_reader_handles_saturation_and_keeps_the_next_frame
+# Sort passing "classname\tname\n" rows before hashing, as below.
+BASELINE_NAMES_SHA256 = "64a562d7790ba0fe390fdb8ed7eb0753c93bc9e4e96afb72f594b474ac0fa0a9"
+BASELINE_EXECUTED = 2369
 BASELINE_SKIPPED = 19
 
 report = Path(sys.argv[1])
