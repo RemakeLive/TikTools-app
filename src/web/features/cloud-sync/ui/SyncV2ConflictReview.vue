@@ -14,12 +14,12 @@ const { v2Conflicts, v2ConflictCount, v2ConflictReview, v2ConflictBusy, v2Confli
     tone="warning"
     :title="v2ConflictError"
   />
-  <p
+  <BaseAlert
     v-if="v2ConflictResolved"
-    role="status"
-  >
-    {{ t('sync.v2.conflictResolved') }}
-  </p>
+    inline
+    tone="info"
+    :title="t('sync.v2.conflictResolved')"
+  />
   <section
     v-if="v2Conflicts.length"
     :aria-label="t('sync.v2.conflictTitle')"

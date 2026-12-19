@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DEFAULT_PROFILE_ID, type ProfilePack } from '@/entities/rule-template/lib/rule-profiles.ts';
@@ -471,12 +472,13 @@ const peekMembers = computed(() => {
             </li>
           </ul>
         </section>
-        <p
+        <BaseEmptyState
           v-if="!peeked.eventIds.length && !peeked.actionIds.length"
           class="profile-peek__empty"
-        >
-          {{ t('automations.profile.emptyMembers') }}
-        </p>
+          inline
+          role="none"
+          :title="t('automations.profile.emptyMembers')"
+        />
       </div>
     </Teleport>
     <BaseDialog

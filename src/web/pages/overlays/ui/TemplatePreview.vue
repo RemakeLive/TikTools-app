@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseStatus from '@/shared/ui/status/BaseStatus.vue';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 /**
  * In-page preview of the saved widget template.
  *
@@ -303,14 +305,13 @@ onBeforeUnmount(() => {
 <template>
   <div class="widget-preview">
     <div class="widget-preview__toolbar">
-      <span
+      <BaseStatus
         class="widget-preview__status"
         :class="{ 'widget-preview__status--dirty': dirty }"
         role="status"
-      >
-        <span class="widget-preview__status-dot" />
-        {{ dirty ? t('overlays.documents.previewUnsaved') : t('overlays.documents.previewSaved') }}
-      </span>
+        :tone="dirty ? 'warning' : 'success'"
+        :label="dirty ? t('overlays.documents.previewUnsaved') : t('overlays.documents.previewSaved')"
+      />
       <BaseButton
         size="sm"
         variant="ghost"
@@ -359,13 +360,12 @@ onBeforeUnmount(() => {
         class="widget-preview__samples"
         :style="stageStyle"
       ></div>
-      <p
+      <BaseAlert
         v-if="error"
-        role="alert"
         class="m-0 px-[var(--space-4)] pb-[var(--space-4)] text-center text-[length:var(--font-size-sm)] text-[var(--color-danger-hover)]"
-      >
-        {{ error }}
-      </p>
+        inline
+        :title="error"
+      />
     </div>
   </div>
 </template>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import { Badge } from '@remakelive/ui';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -130,12 +132,13 @@ const tabs = computed(() => [
               :images="images"
               @open-viewer="emit('open-viewer', $event)"
             />
-            <p
+            <BaseEmptyState
               v-else
               class="feed-inspector__empty"
-            >
-              {{ t('feed.inspector.emptyEvent') }}
-            </p>
+              inline
+              role="none"
+              :title="t('feed.inspector.emptyEvent')"
+            />
           </template>
           <template v-else>
             <ViewerProfile
@@ -147,7 +150,7 @@ const tabs = computed(() => [
               <section class="feed-inspector__messages">
                 <h3 class="feed-inspector__heading">
                   {{ t('feed.profile.recentMessages') }}
-                  <span class="feed-inspector__count">{{ messages.length }}</span>
+                  <Badge class="feed-inspector__count">{{ messages.length }}</Badge>
                 </h3>
                 <ol
                   v-if="messages.length"
@@ -167,20 +170,22 @@ const tabs = computed(() => [
                     </BaseButton>
                   </li>
                 </ol>
-                <p
+                <BaseEmptyState
                   v-else
                   class="feed-inspector__empty"
-                >
-                  {{ t('feed.profile.noMessages') }}
-                </p>
+                  inline
+                  role="none"
+                  :title="t('feed.profile.noMessages')"
+                />
               </section>
             </ViewerProfile>
-            <p
+            <BaseEmptyState
               v-else
               class="feed-inspector__empty"
-            >
-              {{ t('feed.inspector.emptyUser') }}
-            </p>
+              inline
+              role="none"
+              :title="t('feed.inspector.emptyUser')"
+            />
           </template>
         </div>
       </template>

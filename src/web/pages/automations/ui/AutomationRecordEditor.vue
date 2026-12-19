@@ -19,7 +19,7 @@ const props = defineProps<{
   eventTypes: NonNullable<BehaviorSnapshot['eventTypes']>;
   gifts: readonly SearchOption[];
   viewers: readonly SearchOption[];
-  automation: Pick<AutomationControls, 'testRuns' | 'hotkeyStatus' | 'error' | 'testEvent' | 'fireEvent' | 'globals' | 'actionOptions' | 'actionOptionErrors' | 'openMediaPicker' | 'testAction' | 'loadOptions'>;
+  automation: Pick<AutomationControls, 'testRuns' | 'hotkeyStatus' | 'error' | 'testEvent' | 'fireEvent' | 'globals' | 'globalTypes' | 'actionOptions' | 'actionOptionErrors' | 'openMediaPicker' | 'testAction' | 'loadOptions'>;
 }>();
 const emit = defineEmits<{
   saveEvent: [event: LiveEvent];
@@ -32,15 +32,22 @@ const emit = defineEmits<{
 }>();
 const eventBaseline = computed(() => props.state?.kind === 'event' ? props.state.base as LiveEvent | null : null);
 const actionBaseline = computed(() => props.state?.kind === 'action' ? props.state.base as LiveAction | null : null);
+const linkedEvents = computed(() => {
+  const editing = props.editing;
+  return editing.kind === 'action' ? props.snapshot.events.filter(event => event.actionIds.includes(editing.record.id)) : [];
+});
+const actionTriggers = computed(() => [...new Set(linkedEvents.value.map(event => event.trigger))]);
+const liveData = computed(() => {
+  if (props.editing.kind !== 'action' || actionTriggers.value.length !== 1) return undefined;
+  return props.automation.testRuns.value.findLast(run => run.eventSource === 'live' && run.status === 'ok'
+    && linkedEvents.value.some(event => event.id === run.eventId && event.trigger === run.eventName))?.eventData;
+});
+
 /** Captures exposed by the events that reference the action being edited. */
 const actionCaptures = computed(() => {
-  if (props.editing.kind !== 'action') return [];
-  const id = props.editing.record.id;
   const paths = new Set<string>();
-  for (const event of props.snapshot.events) {
-    if (event.actionIds.includes(id)) {
-      for (const path of eventCaptures(event)) paths.add(path);
-    }
+  for (const event of linkedEvents.value) {
+    for (const path of eventCaptures(event)) paths.add(path);
   }
   return [...paths];
 });
@@ -93,6 +100,9 @@ const actionCaptures = computed(() => {
     :action-option-errors="automation.actionOptionErrors.value"
     :open-media-picker="automation.openMediaPicker"
     :captures="actionCaptures"
+    :triggers="actionTriggers"
+    :live-data="liveData"
+    :global-types="automation.globalTypes.value"
     :error="automation.error.value"
     @save="emit('saveAction', $event)"
     @draft-invalid="emit('draftInvalid', $event)"

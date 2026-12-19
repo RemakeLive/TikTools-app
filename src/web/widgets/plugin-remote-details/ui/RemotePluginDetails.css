@@ -10,6 +10,7 @@
   padding: var(--space-4);
 }
 
+.base-alert.remote-details__muted,
 .remote-details__muted {
   margin: 0;
   color: var(--color-text-muted);

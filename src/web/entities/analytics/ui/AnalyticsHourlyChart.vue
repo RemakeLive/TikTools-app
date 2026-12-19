@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -33,11 +34,12 @@ const hasActivity = computed(() => {
       :labels="labels"
       :tick-indices="ticks"
     />
-    <p
+    <BaseEmptyState
       v-if="!hasActivity"
       class="hourly-chart__empty"
-    >
-      {{ t('analytics.noHourlyData') }}
-    </p>
+      inline
+      role="none"
+      :title="t('analytics.noHourlyData')"
+    />
   </div>
 </template>

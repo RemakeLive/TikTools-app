@@ -4,7 +4,7 @@
   color: var(--color-text-muted);
 }
 
-.provision__result {
+.base-alert.provision__result {
   margin: 0 0 var(--space-5);
   padding: var(--space-3) var(--space-4);
   border: var(--border-width) solid var(--color-danger);
@@ -12,7 +12,7 @@
   color: var(--color-danger-hover);
 }
 
-.provision__result--ok {
+.base-alert.provision__result--ok {
   border-color: var(--color-success);
   color: var(--color-success);
 }

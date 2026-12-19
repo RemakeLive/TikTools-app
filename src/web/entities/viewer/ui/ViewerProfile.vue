@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { Badge } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -76,12 +77,13 @@ function stamp(value: number): string {
         <dt>{{ stat.label }}</dt>
       </div>
     </dl>
-    <p
+    <BaseEmptyState
       v-else
       class="viewer-profile__empty"
-    >
-      {{ t('feed.profile.noStats') }}
-    </p>
+      inline
+      role="none"
+      :title="t('feed.profile.noStats')"
+    />
     <slot />
     <footer
       v-if="viewer.firstSeen || viewer.lastSeen"

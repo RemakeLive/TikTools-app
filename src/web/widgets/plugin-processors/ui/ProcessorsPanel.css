@@ -1,5 +1,5 @@
 /* Plugin processors panel. */
-.processors__error {
+.base-alert.processors__error {
   margin: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: var(--border-width) solid var(--color-danger);

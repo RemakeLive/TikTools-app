@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
@@ -182,33 +184,33 @@ onUnmounted(clear);
         {{ t('cloudLibrary.search') }}
       </BaseButton>
     </form>
-    <p
+    <BaseAlert
       v-if="scope === 'mine' && !mineAvailable"
       class="cloud-library__state"
-      role="status"
-    >
-      {{ t('cloudLibrary.signIn') }}
-    </p>
-    <p
+      inline
+      tone="info"
+      :title="t('cloudLibrary.signIn')"
+    />
+    <BaseAlert
       v-if="loading"
       class="cloud-library__state"
-      role="status"
-    >
-      {{ t('cloudLibrary.loading') }}
-    </p>
-    <p
+      inline
+      tone="info"
+      :title="t('cloudLibrary.loading')"
+    />
+    <BaseAlert
       v-if="error"
-      role="alert"
-    >
-      {{ error }}
-    </p>
+      inline
+      :title="error"
+    />
     <template v-if="shown">
-      <p
+      <BaseEmptyState
         v-if="!shown.items.length"
         class="cloud-library__state"
-      >
-        {{ t('cloudLibrary.empty') }}
-      </p>
+        inline
+        role="none"
+        :title="t('cloudLibrary.empty')"
+      />
       <ul
         v-else
         class="cloud-library__list"
@@ -246,19 +248,18 @@ onUnmounted(clear);
         </BaseButton>
       </nav>
     </template>
-    <p
+    <BaseAlert
       v-if="detailLoading"
       class="cloud-library__state"
-      role="status"
-    >
-      {{ t('cloudLibrary.loading') }}
-    </p>
-    <p
+      inline
+      tone="info"
+      :title="t('cloudLibrary.loading')"
+    />
+    <BaseAlert
       v-if="detailError"
-      role="alert"
-    >
-      {{ detailError }}
-    </p>
+      inline
+      :title="detailError"
+    />
     <section
       v-if="selected"
       class="cloud-library__detail"
@@ -302,19 +303,18 @@ onUnmounted(clear);
         >
           {{ t('cloudLibrary.import') }}
         </BaseButton>
-        <p
+        <BaseAlert
           v-if="staged"
           class="cloud-library__state"
-          role="status"
-        >
-          {{ t('cloudLibrary.staged') }}
-        </p>
-        <p
+          inline
+          tone="info"
+          :title="t('cloudLibrary.staged')"
+        />
+        <BaseAlert
           v-if="importError"
-          role="alert"
-        >
-          {{ importError }}
-        </p>
+          inline
+          :title="importError"
+        />
       </template>
       <BaseButton @click="selected = null">
         {{ t('common.close') }}

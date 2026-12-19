@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import { useI18n } from 'vue-i18n';
 import type { PackagePreview } from '@/entities/plugin-package/api/package-types.ts';
 import { originDetail, originLabelKey, shortDigest } from '@/entities/plugin-package/lib/package-format.ts';
@@ -34,12 +35,12 @@ function incompatibilityText(): string {
         </template>
       </p>
     </div>
-    <span
+    <Badge
       class="install-dialog__badge"
       :class="`install-dialog__badge--${preview.signature.status}`"
     >
       {{ t(`packages.signature.${preview.signature.status}`, { publisher: preview.signature.publisher ?? '' }) }}
-    </span>
+    </Badge>
   </header>
 
   <BaseAlert

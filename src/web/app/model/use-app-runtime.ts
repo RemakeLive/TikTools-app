@@ -98,6 +98,10 @@ export function useAppRuntime() {
   let resyncInFlight = false;
   let resyncAgain = false;
 
+  function refreshCapabilitiesAndGlobals(): Promise<void> {
+    return globals.loadAfterDiscovery(capabilities.refresh(LOCAL_HOST_CONTEXT), () => disposed);
+  }
+
   function resync(): void {
     if (disposed) return;
     if (resyncInFlight) {
@@ -107,7 +111,7 @@ export function useAppRuntime() {
     resyncInFlight = true;
     resyncAgain = false;
     void Promise.allSettled([
-      capabilities.refresh(LOCAL_HOST_CONTEXT),
+      refreshCapabilitiesAndGlobals(),
       processors.refresh(),
       connection.refreshStatus(live.setSession),
       connection.refreshMonitor(),
@@ -115,7 +119,6 @@ export function useAppRuntime() {
       connection.refreshCreators(),
       automation.refresh(),
       live.refresh(),
-      globals.load(),
       profiles.loadProfiles(),
     ]).finally(() => {
       resyncInFlight = false;
@@ -256,7 +259,7 @@ export function useAppRuntime() {
   onMounted(() => {
     control.attach();
     void appUpdater.initialize();
-    void capabilities.refresh(LOCAL_HOST_CONTEXT).catch(() => false);
+    void refreshCapabilitiesAndGlobals();
     presentationMounted = true;
     document.addEventListener('visibilitychange', onVisibilityChange);
     updatePresentation();
@@ -267,7 +270,6 @@ export function useAppRuntime() {
     if (activeTab.value !== 'behavior') void automation.refresh();
     void live.refresh();
     void processors.refresh();
-    void globals.load();
     void profiles.loadProfiles();
   });
 

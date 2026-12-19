@@ -650,6 +650,8 @@ export default {
     advanced: "高级选项",
     browseMedia: "浏览…",
     changeMedia: "更改…",
+    unknownVariable: '未知变量',
+    noSample: '暂无示例',
     insertVariable: "插入变量",
     captureVariable: "条件捕获值",
     captureVariableHint: "仅在条件匹配时才会解析",

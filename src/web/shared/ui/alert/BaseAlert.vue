@@ -6,6 +6,7 @@ const props = withDefaults(
   defineProps<{
     tone?: 'error' | 'warning' | 'info' | 'ok';
     title: string;
+    inline?: boolean;
     compact?: boolean;
   }>(),
   { tone: 'error', compact: false },
@@ -16,6 +17,7 @@ const visual = designEnabled ? useDesignProps(props, { title: 'text' }) : props;
 
 <template>
   <Alert
+    :class="{ 'base-alert--inline': inline }"
     :title="visual.title"
     :tone="tone"
     :compact="compact"

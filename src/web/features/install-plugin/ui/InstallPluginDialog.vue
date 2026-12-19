@@ -69,13 +69,13 @@ async function confirm(): Promise<void> {
     :width="560"
     :closable="!review.submitting"
   >
-    <p
+    <BaseAlert
       v-if="review.loading"
       class="install-dialog__muted"
-      role="status"
-    >
-      {{ t('packages.review.loading') }}
-    </p>
+      inline
+      tone="info"
+      :title="t('packages.review.loading')"
+    />
     <BaseAlert
       v-if="review.error"
       :title="errorText()"

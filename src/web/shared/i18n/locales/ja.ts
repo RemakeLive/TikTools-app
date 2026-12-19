@@ -650,6 +650,8 @@ export default {
     advanced: "詳細オプション",
     browseMedia: "参照…",
     changeMedia: "変更…",
+    unknownVariable: '不明な変数',
+    noSample: 'サンプルなし',
     insertVariable: "変数を挿入",
     captureVariable: "条件のキャプチャ",
     captureVariableHint: "条件が一致した場合のみ解決されます",

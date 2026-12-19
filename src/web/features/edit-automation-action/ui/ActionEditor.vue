@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { deriveActionPermissions } from '../../../../automation/behavior/schema.ts';
@@ -40,6 +41,9 @@ const props = withDefaults(
     openMediaPicker?: OpenMediaPicker;
     /** `match.*` paths available from the events that use this action. */
     captures?: readonly string[];
+    triggers?: readonly string[];
+    globalTypes?: Readonly<Record<string, string>>;
+    liveData?: unknown;
     error?: string;
   }>(),
   { baseline: undefined, isNew: false, busy: false, saveBlocked: false, openMediaPicker: undefined, captures: () => [], error: '' },
@@ -94,6 +98,9 @@ function suggestionsFor(field: string) {
     locale: locale.value,
     globals: props.globals,
     captures: props.captures,
+    triggers: props.triggers,
+    globalTypes: props.globalTypes,
+    liveData: props.liveData,
   });
 }
 
@@ -220,11 +227,11 @@ function confirmDelete(): void {
                   v-if="!permissions.network.length"
                   class="action-editor__muted"
                 >{{ t('automations.action.none') }}</span>
-                <span
+                <Badge
                   v-for="host in permissions.network"
                   :key="host"
                   class="action-editor__chip"
-                >{{ host }}</span>
+                >{{ host }}</Badge>
               </dd>
               <dt :title="t('automations.action.capabilitiesHint')">
                 {{ t('automations.action.capabilities') }}
@@ -234,11 +241,11 @@ function confirmDelete(): void {
                   v-if="!permissions.capabilities.length"
                   class="action-editor__muted"
                 >{{ t('automations.action.none') }}</span>
-                <span
+                <Badge
                   v-for="capability in permissions.capabilities"
                   :key="capability"
                   class="action-editor__chip"
-                >{{ capability }}</span>
+                >{{ capability }}</Badge>
               </dd>
             </dl>
           </BaseSection>

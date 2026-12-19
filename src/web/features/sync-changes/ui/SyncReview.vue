@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { JsonValue, SyncAdapter, SyncChange } from '@/entities/cloud-sync/api/sync-adapter.ts';
@@ -131,20 +132,20 @@ function actionsOf(change: SyncChange): { apply: boolean; withdraw: boolean; res
 
       <template #detail="{ item }">
         <template v-if="byId.get(item.id)">
-          <div
+          <BaseAlert
             v-if="byId.get(item.id)!.notice"
             class="sync-panel__keys"
-            role="status"
-          >
-            {{ byId.get(item.id)!.notice }}
-          </div>
-          <div
+            inline
+            tone="info"
+            :title="byId.get(item.id)!.notice ?? ''"
+          />
+          <BaseAlert
             v-if="byId.get(item.id)!.valuesHidden"
             class="sync-panel__keys"
-            role="status"
-          >
-            {{ t('syncChanges.variableValuesHidden') }}
-          </div>
+            inline
+            tone="info"
+            :title="t('syncChanges.variableValuesHidden')"
+          />
           <div
             v-else-if="byId.get(item.id)!.changedKeys"
             class="sync-panel__keys"

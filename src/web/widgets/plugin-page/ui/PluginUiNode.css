@@ -40,7 +40,7 @@
   @apply w-auto max-w-full;
 }
 
-.ui-plugin-node-action-feedback-error {
+.base-alert.ui-plugin-node-action-feedback-error {
   @apply text-[var(--color-danger-hover)];
 }
 

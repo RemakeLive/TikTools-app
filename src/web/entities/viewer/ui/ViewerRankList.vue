@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { useI18n } from 'vue-i18n';
 import { formatCount } from '@/shared/lib/intl.ts';
@@ -75,11 +76,12 @@ const displayName = (entry: ViewerRankEntry): string =>
         </BaseButton>
       </li>
     </ol>
-    <p
+    <BaseEmptyState
       v-else
       class="viewer-rank__empty"
-    >
-      {{ empty }}
-    </p>
+      inline
+      role="none"
+      :title="empty"
+    />
   </div>
 </template>

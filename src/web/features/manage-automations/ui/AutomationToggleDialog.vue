@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import type { useAutomationToggleReview } from '../model/use-automation-toggle-review.ts';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
@@ -21,12 +22,11 @@ const { t } = useAutomationText();
     <p class="automation-toggle-review__target">
       {{ t('automations.conflict.recordVersion', { id: toggle.target.value?.id ?? '', revision: toggle.target.value?.revision ?? t('automations.conflict.memory') }) }}
     </p>
-    <p
+    <BaseAlert
       v-if="toggle.error.value"
-      role="alert"
-    >
-      {{ toggle.error.value }}
-    </p>
+      inline
+      :title="toggle.error.value"
+    />
     <BaseButton
       v-if="toggle.needsReview.value"
       :disabled="toggle.busy.value"
@@ -35,11 +35,10 @@ const { t } = useAutomationText();
       {{ t('automations.conflict.readCurrent') }}
     </BaseButton>
   </BaseConfirmDialog>
-  <p
+  <BaseAlert
     v-if="toggle.error.value && !toggle.open.value"
     class="automation-toggle-review__error"
-    role="alert"
-  >
-    {{ toggle.error.value }}
-  </p>
+    inline
+    :title="toggle.error.value"
+  />
 </template>

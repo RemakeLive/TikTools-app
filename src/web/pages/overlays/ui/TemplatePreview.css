@@ -45,14 +45,14 @@
   font-size: var(--font-size-xs);
 }
 
-.widget-preview__status-dot {
+.widget-preview__status .base-status__mark {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--color-text-success);
 }
 
-.widget-preview__status--dirty .widget-preview__status-dot {
+.widget-preview__status--dirty .base-status__mark {
   background: var(--color-text-warning);
 }
 

@@ -20,6 +20,8 @@ test('Variables preserves explicit types and keeps local secrets masked', async 
   const table = page.getByRole('table', { name: t('globals.title') });
   const rows = table.getByRole('row');
   await expect(rows).toHaveCount(5);
+  expect(await countCalls(page, RPC.globalsList)).toBe(0);
+  expect(await countCalls(page, RPC.globalsTypedList)).toBe(1);
   await expect(table.getByRole('columnheader')).toHaveText(['Key', 'Type', t('globals.value'), '']);
   const port = rows.nth(1);
   const secret = rows.nth(2);

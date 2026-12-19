@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import { Badge } from '@remakelive/ui';
 import BaseBackButton from '@/shared/ui/button/BaseBackButton.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -195,10 +197,10 @@ function uninstall(): void {
       />
     </template>
     <template #status>
-      <span
+      <Badge
         v-tooltip="t('plugins.details.version')"
         class="plugin-details__chip plugin-details__mono"
-      >{{ descriptor.version }}</span>
+      >{{ descriptor.version }}</Badge>
     </template>
     <template #actions>
       <BaseButton
@@ -215,11 +217,13 @@ function uninstall(): void {
           :disabled="enabledPending !== undefined"
           :aria-label="t('plugins.details.enabled')"
         />
-        <span
+        <BaseAlert
           v-if="enabledPending !== undefined"
           class="plugin-details__transition"
-          role="status"
-        >{{ enabledPending ? t('plugins.details.enabling') : t('plugins.details.disabling') }}</span>
+          inline
+          tone="info"
+          :title="enabledPending ? t('plugins.details.enabling') : t('plugins.details.disabling')"
+        />
         <span
           class="plugin-details__divider"
           aria-hidden="true"
