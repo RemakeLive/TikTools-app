@@ -200,7 +200,8 @@ test('desktop lanes require explicit native inline fixture completion within a b
     }
     assert.match(step, /run: \.\/scripts\/forge-windows-pilot\.ps1 -Mode WebView\s*$/u);
     const script = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
-    const webview = script.split("if ($Mode -eq 'WebView') {")[1].split("if ($Mode -eq 'Workspace') {")[0];
+    const webview = script.match(/^if \(\$Mode -eq 'WebView'\) \{\r?\n([\s\S]*?)^\}\r?$/mu)?.[1];
+    assert.ok(webview, 'isolated WebView mode must exist');
     assert.match(script, /\$strict = @\('--no-llvm-fallback', '--no-store'\)/u);
     assert.match(webview, /Run-Native \$forge \(@\('test'\) \+ \$strict/u);
     assert.match(webview, /inline_broker_accepts_the_owned_native_dev_parent/u);
