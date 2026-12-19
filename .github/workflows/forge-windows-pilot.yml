@@ -1,0 +1,52 @@
+name: Forge Windows pilot (non-gating)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/forge-windows]
+    paths: ['.github/workflows/forge-windows-pilot.yml', 'scripts/forge-windows-pilot.ps1']
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: Windows x64 Forge (${{ matrix.mode }})
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [Workspace, Parity]
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      BUN_VERSION: 1.4.5
+      RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
+      CARGO_HOME: D:\fwc
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8
+        with:
+          arch: x64
+      - name: Install Rust and native Perl
+        shell: pwsh
+        run: |
+          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          choco install strawberryperl --no-progress -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: ./.github/actions/bun-ci
+      - uses: ./.github/actions/web-assets
+      - name: Restore pilot-only Cargo inputs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            D:/fwc/registry
+            D:/fwc/git
+          key: forge-windows-pilot-inputs-v1-rust1.100.1-${{ hashFiles('Cargo.lock') }}
+      - name: Run strict Windows Forge validation
+        shell: pwsh
+        run: ./scripts/forge-windows-pilot.ps1 -Mode ${{ matrix.mode }}

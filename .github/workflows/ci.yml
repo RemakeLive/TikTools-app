@@ -490,20 +490,12 @@ jobs:
         if: runner.os == 'Linux'
         run: node scripts/cargo-with-linker.mjs --forge build -p tiktools-desktop --locked
 
-      # One unified release build compiles the shared dependency graph once for
-      # both Windows binaries. The old path built the CLI in debug and the
-      # desktop crate in release, paying for the same dependencies twice.
-      # Optimization and debug info stay off: this only proves both binaries
-      # link and that the desktop exe carries the GUI subsystem. release.yml
-      # produces the fully optimized shipped build.
-      - name: Build Windows CLI + desktop release and verify GUI subsystem
+      - name: Build Windows CLI + desktop with strict Forge and verify GUI subsystem
         if: runner.os == 'Windows'
+        shell: pwsh
         env:
-          CARGO_PROFILE_RELEASE_OPT_LEVEL: '0'
-          CARGO_PROFILE_RELEASE_DEBUG: '0'
-        run: |
-          node scripts/cargo-with-linker.mjs build --release --locked -p tiktools-cli --features tiktools-cli/local-web -p tiktools-desktop
-          node scripts/check-windows-pe.ts target/release/tiktools-desktop.exe
+          RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
+        run: ./scripts/forge-windows-pilot.ps1 -Mode Desktop
 
       - name: Set up the pinned SDK for native broker smoke
         if: needs.changes.outputs.checkNativeDevBroker == 'true'
@@ -539,24 +531,10 @@ jobs:
         timeout-minutes: 10
         shell: pwsh
         env:
+          RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
           CARGO_PROFILE_DEV_DEBUG: '0'
           CARGO_PROFILE_TEST_DEBUG: '0'
-        run: |
-          $root = Join-Path $env:TEMP ("tiktools-native-broker-" + [guid]::NewGuid().ToString("N"))
-          $env:TIKTOOLS_TEST_BUNDLED_PLUGIN_UI = Join-Path $root "bundled.mjs"
-          New-Item -ItemType Directory $root -Force | Out-Null
-          try {
-            bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser --outfile="$env:TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
-            if ($LASTEXITCODE -ne 0) { throw "Native smoke SDK bundle build failed" }
-            $lines = @(node scripts/cargo-with-linker.mjs test -p tiktools-desktop --bin tiktools-desktop --locked window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent -- --exact --ignored --test-threads=1 --nocapture 2>&1)
-            $code = $LASTEXITCODE
-            $lines | Write-Output
-            if ($code -ne 0 -or -not (($lines -join "`n") -match 'NATIVE_INLINE_BROKER_OK WebView2')) {
-              throw "Native WebView2 broker smoke did not pass"
-            }
-          } finally {
-            Remove-Item -Recurse -Force $root
-          }
+        run: ./scripts/forge-windows-pilot.ps1 -Mode WebView
 
   result:
     # GitHub treats skipped jobs as successful required checks. Use a different

@@ -75,11 +75,16 @@ test('only the Rust variants lane opts into headless prerequisites', () => {
   }
 });
 
-test('Linux desktop jobs use Forge without changing Windows builds', () => {
+test('desktop jobs use strict Forge while MSRV stays native', () => {
   assert.doesNotMatch(ci, /plugin-runtime:|tiktools-plugin-loader/u);
   const desktop = job(ci, 'desktop');
   assert.match(desktop, /if: runner.os == 'Linux'\s+run: .*--forge build -p tiktools-desktop --locked/u);
-  assert.match(desktop, /check-windows-pe\.ts target\/release\/tiktools-desktop\.exe/u);
+  assert.match(desktop, /forge-windows-pilot\.ps1 -Mode Desktop/u);
+  assert.match(desktop, /forge-windows-pilot\.ps1 -Mode WebView/u);
+  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  assert.match(windows, /check-windows-pe\.ts.*CARGO_TARGET_DIR\/release\/tiktools-desktop\.exe/u);
+  assert.match(windows, /--no-llvm-fallback/u);
+  assert.match(windows, /NATIVE_INLINE_BROKER_OK WebView2/u);
   assert.doesNotMatch(job(ci, 'msrv'), /--forge|uses: \.\/\.github\/actions\/forge/u);
 });
 
