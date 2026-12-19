@@ -142,11 +142,24 @@ it('uploads a picked backup file to the account with its contents', async () => 
 
   const input = defined(document.body.querySelector<HTMLInputElement>('dialog input[type="text"]'));
   expect(input.value).toBe('laptop');
-  const save = [...document.body.querySelectorAll('dialog button')].find((node) => node.textContent?.trim() === t('account.backup.saveFile'));
-  toElement(save, HTMLButtonElement).click();
+  expect(input.maxLength).toBe(120);
+  expect(input.labels?.item(0)?.textContent?.trim()).toBe(t('account.backup.fileName'));
+  const save = toElement(
+    [...document.body.querySelectorAll('dialog button')].find((node) => node.textContent?.trim() === t('account.backup.saveFile')),
+    HTMLButtonElement,
+  );
+  input.value = '   ';
+  input.dispatchEvent(new Event('input'));
+  await flushPromises();
+  expect(save.disabled).toBe(true);
+  input.value = '  renamed laptop  ';
+  input.dispatchEvent(new Event('input'));
+  await flushPromises();
+  expect(save.disabled).toBe(false);
+  save.click();
   await flushPromises();
   const call = defined(calls.find((entry) => entry.method === 'cloud.backup.createNamed'));
-  expect(call.params).toEqual({ name: 'laptop', manifest });
+  expect(call.params).toEqual({ name: 'renamed laptop', manifest });
   expect(wrapper.text()).toContain(t('account.backup.uploaded'));
   wrapper.unmount();
 });

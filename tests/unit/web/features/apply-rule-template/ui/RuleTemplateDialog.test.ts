@@ -182,6 +182,23 @@ test('the Import tab can clear the staged file and refuses an empty one', async 
   expect(wrapper.find('.base-import-dialog__staged').exists()).toBe(false);
 });
 
+test('template creation waits for a valid parameter draft and resets it on reconfiguration', async () => {
+  const wrapper = mountTemplates();
+  const params = { properties: { options: { type: 'object', default: {} } } };
+  await wrapper.setProps({ customTemplates: [{ ...localTemplate(), params }] });
+  const configure = () => defined(wrapper.findAll('.rule-templates__card').find(card => card.text().includes('Local one'))).trigger('click');
+  await configure();
+  await wrapper.get('textarea').setValue('[]');
+  expect(wrapper.get('.base-button--primary').attributes('disabled')).toBeDefined();
+  await wrapper.get('.base-button--primary').trigger('click');
+  expect(wrapper.emitted('apply')).toBeUndefined();
+  await defined(wrapper.findAll('.base-dialog__footer button').at(-1)).trigger('click');
+  await configure();
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('{}');
+  await wrapper.get('.base-button--primary').trigger('click');
+  expect(wrapper.emitted('apply')).toHaveLength(1);
+});
+
 test('configuring a template replaces the tabs and goes back to the list', async () => {
   await activateLocale('en');
   const wrapper = mountTemplates();
@@ -210,9 +227,10 @@ test('retries the same generated records after failure and generates new identit
   const [retryActions, retryEvent, retryFailed] = attempt(1);
   expect(retryActions.map((action) => action.id)).toEqual(firstActions.map((action) => action.id));
   expect(retryEvent.id).toBe(firstEvent.id);
+  // The edit arrives before the failed response, so retrying must use the new draft.
+  await wrapper.get('input').setValue('Changed event');
   retryFailed(false);
   await flushPromises();
-  await wrapper.get('input').setValue('Changed event');
   await wrapper.get('.base-button--primary').trigger('click');
   const [editedActions, editedEvent, succeeded] = attempt(2);
   expect(editedActions.map((action) => action.id)).not.toEqual(firstActions.map((action) => action.id));

@@ -34,7 +34,7 @@ const byText = (wrapper: VueWrapper, text: string) => wrapper.findAll('button').
 async function expandCard(wrapper: VueWrapper, name: string) {
   const card = wrapper.findAll('.change-review__card').find((entry) => entry.text().includes(name));
   expect(card, `card for ${name}`).toBeDefined();
-  await defined(card).get('.change-review__chevron').trigger('click');
+  await defined(card).get('.change-review__toggle').trigger('click');
   await flushPromises();
   return defined(card);
 }

@@ -11,7 +11,7 @@ import BaseSection from '@/shared/ui/section/BaseSection.vue';
 const props = defineProps<{
   source: Pick<PluginConnectionEditorProps, 'pluginName' | 'settings' | 'connection' | 'openMediaPicker'>;
   view: Pick<ConnectionPresentation, 'fieldOptions' | 'fieldErrors' | 'failureText' | 'connectionSchema' | 'defaultsSchema' | 'hasDefaults' | 'fieldIcons'>;
-  state: Pick<ConnectionAutosave, 'testing' | 'saveState' | 'values' | 'urlInvalid' | 'dirty'>;
+  state: Pick<ConnectionAutosave, 'testing' | 'saveState' | 'values' | 'urlInvalid' | 'dirty' | 'draftInvalid' | 'setDraftErrors'>;
   guided: boolean;
   advanced: boolean;
 }>();
@@ -24,7 +24,7 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 const { fieldOptions, fieldErrors, failureText, connectionSchema, defaultsSchema, hasDefaults, fieldIcons } = props.view;
-const { testing, saveState, values, urlInvalid, dirty } = props.state;
+const { testing, saveState, values, urlInvalid, dirty, draftInvalid, setDraftErrors } = props.state;
 </script>
 
 <template>
@@ -47,6 +47,7 @@ const { testing, saveState, values, urlInvalid, dirty } = props.state;
         :field-icons="fieldIcons"
         :open-media-picker="source.openMediaPicker"
         @update:model-value="emit('edit', $event)"
+        @draft-errors="setDraftErrors('connection', $event)"
       />
       <p
         v-else
@@ -95,6 +96,7 @@ const { testing, saveState, values, urlInvalid, dirty } = props.state;
         :field-icons="fieldIcons"
         :open-media-picker="source.openMediaPicker"
         @update:model-value="emit('edit', $event)"
+        @draft-errors="setDraftErrors('defaults', $event)"
       />
     </BaseSection>
   </div>
@@ -107,7 +109,7 @@ const { testing, saveState, values, urlInvalid, dirty } = props.state;
     {{ failureText }}
   </p>
   <span
-    v-if="saveState !== 'idle'"
+    v-if="!draftInvalid && saveState !== 'idle'"
     class="connection-editor__save"
     :class="`connection-editor__save--${saveState}`"
     role="status"

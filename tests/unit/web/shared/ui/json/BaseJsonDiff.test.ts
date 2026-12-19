@@ -88,6 +88,12 @@ describe('BaseJsonDiff unified', () => {
     expect(region.attributes('style')).toContain('20rem');
     expect(wrapper.text()).toContain('only the first part is shown');
   });
+
+  it('never reports identical documents when the differing entry is outside the preview', () => {
+    const wrapper = mountWithPlugins(BaseJsonDiff, { props: { before: [1, 2], after: [1, 3], maxLines: 2 } });
+    expect(wrapper.get('.base-json-diff__stats').text()).toBe(t('jsonView.truncated'));
+    expect(wrapper.text()).not.toContain(t('jsonView.noChanges'));
+  });
 });
 
 describe('BaseJsonDiff side by side', () => {

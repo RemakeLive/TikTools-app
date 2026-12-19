@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
+import { enableAutoUnmount } from '@vue/test-utils';
 import type { AnalyticsTotals } from '../../../../../../src/shared/messages.ts';
 import AnalyticsMetricStrip from '../../../../../../src/web/entities/analytics/ui/AnalyticsMetricStrip.vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { formatDayLabel } from '@/entities/analytics/lib/analytics-range.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
+
+const t = translator();
 
 enableAutoUnmount(afterEach);
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const totals: AnalyticsTotals = {
   chats: 100,
@@ -34,43 +40,55 @@ function mountStrip() {
 }
 
 describe('AnalyticsMetricStrip preview', () => {
-  it('opens the metric preview after the hover delay and closes on leave', async () => {
+  it('opens the preview after the hover delay and closes on leave', async () => {
     vi.useFakeTimers();
-    const wrapper = mountStrip();
-    const card = defined(wrapper.findAll('.kpi-strip__card')[0]);
-    await card.trigger('pointerenter');
-    vi.advanceTimersByTime(300);
-    await flushPromises();
-    const preview = document.body.querySelector('.kpi-preview');
-    expect(preview).toBeTruthy();
-    expect(defined(preview).textContent).toContain('100');
-    await card.trigger('pointerleave');
-    await flushPromises();
-    expect(document.body.querySelector('.kpi-preview')).toBeNull();
-    vi.useRealTimers();
+    const card = mountStrip().get('button');
+    await card.trigger('pointerenter', { pointerType: 'mouse' });
+    expect(card.attributes('aria-expanded')).toBe('false');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(card.attributes('aria-expanded')).toBe('true');
+    expect(card.get('.rm-metrics__preview').isVisible()).toBe(true);
+    expect(card.get('.rm-metrics__preview').text()).toContain('100');
+    await card.trigger('pointerleave', { pointerType: 'mouse' });
+    expect(card.attributes('aria-expanded')).toBe('false');
   });
 
-  it('closes the preview on Escape', async () => {
+  it('closes a hover preview on Escape even when focus is elsewhere', async () => {
     vi.useFakeTimers();
-    const wrapper = mountStrip();
-    await defined(wrapper.findAll('.kpi-strip__card')[0]).trigger('pointerenter');
-    vi.advanceTimersByTime(300);
-    await flushPromises();
-    expect(document.body.querySelector('.kpi-preview')).toBeTruthy();
+    const card = mountStrip().get('button');
+    await card.trigger('pointerenter', { pointerType: 'mouse' });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(card.attributes('aria-expanded')).toBe('true');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await flushPromises();
-    expect(document.body.querySelector('.kpi-preview')).toBeNull();
-    vi.useRealTimers();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(card.attributes('aria-expanded')).toBe('false');
   });
 
-  it('derives the best day and average from the series', async () => {
-    vi.useFakeTimers();
+  it('uses a localized peak date and the host total over the full span for the daily average', async () => {
     const wrapper = mountStrip();
-    await defined(wrapper.findAll('.kpi-strip__card')[0]).trigger('pointerenter');
-    vi.advanceTimersByTime(300);
-    await flushPromises();
-    const stats = document.body.querySelector('.kpi-preview__stats');
-    expect(defined(stats).textContent).toContain('100');
-    vi.useRealTimers();
+    await wrapper.setProps({
+      totals: { ...totals, peakViewers: 140 },
+      days: [
+        { day: 20280, ...totals, peakViewers: 140 },
+        { day: 20281, ...totals, peakViewers: 70 },
+      ],
+    });
+    const card = wrapper.get('[role="listitem"]:last-child button');
+    await card.trigger('focus');
+    expect(card.attributes('aria-expanded')).toBe('true');
+    const stats = card.get('.rm-metrics__stats');
+    expect(stats.text()).toContain(t('analytics.kpi.average'));
+    expect(stats.get('b').text()).toBe('20');
+    expect(stats.text()).toContain(formatDayLabel(20280, 'en') + ' · 140');
+  });
+
+  it('retains the half-percent threshold and marks growth from zero as new', async () => {
+    const wrapper = mountStrip();
+    await wrapper.setProps({
+      totals: { ...totals, chats: 1002, gifts: 1 },
+      previousTotals: { ...totals, chats: 1000 },
+    });
+    expect(wrapper.get('button .rm-metrics__change').text()).toBe('=');
+    expect(wrapper.text()).toContain('▲ ' + t('analytics.kpi.new'));
   });
 });

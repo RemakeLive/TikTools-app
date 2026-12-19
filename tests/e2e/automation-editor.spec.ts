@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp, readHostState, writeHostState } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
-import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { ACTION_TYPE, EVENT_KIND, ROUTE, RPC, TOPIC, defined } from '../shared/index.ts';
 import { SEL } from './support/selectors.ts';
 import { isRecord } from '../unit/support/json.ts';
@@ -49,7 +49,7 @@ for (const locale of ['en', 'es'] as const) {
       await writeHostState(page, host);
       await emitTopic(page, TOPIC.workflowChanged, { kind: 'event', id: 'same', change: 'updated' });
     });
-    const t = (key: string): string => testMessage(locale, key);
+    const t = translator(locale);
     await test.step('the conflict notice keeps the local draft', async () => {
       await expect(page.getByText(t('automations.conflict.hostChanged'))).toBeVisible();
       await expect(name).toHaveValue('My retained draft');
@@ -63,7 +63,8 @@ for (const locale of ['en', 'es'] as const) {
         await page.getByRole('button', { name: t('automations.conflict.compare'), exact: true }).click();
         await expect(esDialog.locator(SEL.changeReviewCard)).toHaveCount(2);
         for (const key of ['jsonView.draftChanges', 'jsonView.hostChanges']) {
-          await expect(esDialog).toContainText(t(key));
+          const expand = esDialog.getByRole('button', { name: t('changeReview.expand', { name: t(key) }), exact: true });
+          await expect(expand).toHaveAttribute('aria-expanded', 'false');
         }
         expect(await esDialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
         await assertNoUnhandledCalls(page);
@@ -83,13 +84,13 @@ for (const locale of ['en', 'es'] as const) {
     const dialog = page.getByRole('dialog').filter({ has: page.locator('.change-review') });
     await test.step('review both copies, use the base copy, then recreate the deleted event', async () => {
       await expect(dialog.locator(SEL.changeReviewCard)).toHaveCount(2);
+      // Both diffs expand inline inside the same dialog.
       for (const key of ['jsonView.draftChanges', 'jsonView.hostChanges']) {
-        await expect(dialog).toContainText(t(key));
+        const title = t(key);
+        await dialog.getByRole('button', { name: t('changeReview.expand', { name: title }), exact: true }).click();
+        const collapse = dialog.getByRole('button', { name: t('changeReview.collapse', { name: title }), exact: true });
+        await expect(collapse).toHaveAttribute('aria-expanded', 'true');
       }
-      // Both diffs expand inline inside the same dialog; no nested source dialog.
-      const chevrons = dialog.locator('.change-review__chevron');
-      await chevrons.nth(0).click();
-      await chevrons.nth(1).click();
       await dialog.getByRole('radio', { name: t('changeReview.code'), exact: true }).click();
       await expect(dialog.locator(SEL.baseJsonDiff).first()).toBeVisible();
       await expect(dialog).toContainText('Host changed name');
@@ -120,7 +121,7 @@ for (const locale of ['en', 'es'] as const) {
       await dismissNotices(page);
       await page.getByRole('button', { name: t('automations.conflict.compare'), exact: true }).click();
       await expect(dialog).toContainText(t('automations.conflict.recreateLead'));
-      await expect(dialog.locator('.change-review__card--deleted')).toHaveCount(1);
+      await expect(dialog.locator(SEL.changeReviewCard).getByText(t('changeReview.status.deleted'), { exact: true })).toHaveCount(1);
       await dialog.getByRole('button', { name: t('automations.conflict.prepareRecreate'), exact: true }).click();
       expect((await readHostState(page)).calls.some((r) => r.method === RPC.automationCreate)).toBe(false);
       await dismissNotices(page);

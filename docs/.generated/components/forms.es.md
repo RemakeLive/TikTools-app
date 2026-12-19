@@ -60,7 +60,7 @@ Slots: `default`.
 
 Eventos propios (los atributos de control nativo se reenvían según el componente):
 
-Sin eventos propios declarados.
+- `draftErrors`: `[errors: SchemaDraftErrors]`
 
 Modelos:
 

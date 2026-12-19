@@ -37,27 +37,28 @@ const connectRequested = ref(false);
 const guided = computed(() => props.guided ?? props.connection?.serverInfo !== undefined);
 const serverInfo = computed(() => props.connection?.serverInfo);
 const needsAuthorization = computed(() => serverInfo.value?.authRequired && !serverInfo.value.authorized);
-function connect(): void {
-  connectRequested.value = true;
-  test();
-}
-watch(() => props.connection?.at, () => {
-  if (connectRequested.value && needsAuthorization.value) provisionOpen.value = true;
-  connectRequested.value = false;
-  clearTimeout(modelRefresh);
-  if (guided.value && props.connection?.ok && ['idle', 'downloading', 'loading'].includes(serverInfo.value?.modelStatus ?? '')) {
-    modelRefresh = setTimeout(test, 3000);
-  }
-});
-
 const autosave = useConnectionAutosave({
   pluginId: toRef(props, 'pluginId'),
   settings: toRef(props, 'settings'),
   connection: toRef(props, 'connection'),
   save: (values) => emit('save', props.pluginId, values),
 });
-const { testing, saveState, dirty } = autosave;
+const { testing, saveState, dirty, draftInvalid } = autosave;
 const presentation = useConnectionPresentation(props, autosave, { guided, advanced, needsAuthorization });
+
+function connect(): void {
+  if (draftInvalid.value) return;
+  connectRequested.value = true;
+  test();
+}
+watch(() => props.connection?.at, () => {
+  if (connectRequested.value && needsAuthorization.value && !draftInvalid.value) provisionOpen.value = true;
+  connectRequested.value = false;
+  clearTimeout(modelRefresh);
+  if (guided.value && props.connection?.ok && ['idle', 'downloading', 'loading'].includes(serverInfo.value?.modelStatus ?? '')) {
+    modelRefresh = setTimeout(test, 3000);
+  }
+});
 
 const working = computed(() => props.provisionState?.working === true);
 const importDisabled = computed(
@@ -84,6 +85,7 @@ const credentialsProps = computed(() => ({
 }));
 
 function test(): void {
+  if (draftInvalid.value) return;
   testing.value = true;
   emit('test', props.pluginId);
 }
@@ -93,11 +95,13 @@ function requestOptions(): void {
 }
 
 function startImport(options?: TokenSetupOptions): void {
+  if (draftInvalid.value) return;
   autosave.reset();
   emit('importToken', props.pluginId, options);
 }
 
 function authorize(): void {
+  if (draftInvalid.value) return;
   if (guided.value) connect();
   else provisionOpen.value = true;
 }
@@ -141,6 +145,7 @@ defineExpose({ flush: autosave.flush });
   >
     <component
       :is="layout === 'stacked' ? ConnectionStackedPanel : ConnectionSectionsPanel"
+      :key="pluginId"
       :source="props"
       :view="presentation"
       :state="autosave"
@@ -170,7 +175,7 @@ defineExpose({ flush: autosave.flush });
       :simple="guided"
       :working="working"
       :result="provisionResult"
-      @submit="(username, password) => emit('provision', pluginId, username, password)"
+      @submit="(username, password) => !draftInvalid && emit('provision', pluginId, username, password)"
     />
   </div>
 </template>

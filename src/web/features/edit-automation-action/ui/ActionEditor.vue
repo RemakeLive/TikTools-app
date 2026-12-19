@@ -20,6 +20,7 @@ import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';
+import { useSchemaDraft } from '@/shared/ui/schema-form/lib/use-schema-draft.ts';
 import BaseSection from '@/shared/ui/section/BaseSection.vue';
 import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
@@ -47,6 +48,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   save: [action: LiveAction];
   change: [action: LiveAction];
+  draftInvalid: [invalid: boolean];
   delete: [id: string];
   test: [action: LiveAction];
   loadOptions: [source: string, refresh: boolean, context?: JsonObject];
@@ -58,6 +60,7 @@ const dirty = defineModel<boolean>('dirty', { default: false });
 const { t, locale } = useI18n();
 const id = useId();
 const draft = ref<LiveAction>(cloneRecord(props.action));
+const { draftInvalid, formRevision, setDraftErrors, resetDraft } = useSchemaDraft();
 const deleteOpen = ref(false);
 
 const type = computed(() => actionTypeOf(draft.value, props.actionTypes));
@@ -69,9 +72,9 @@ const optionErrors = computed(() =>
 );
 const permissions = computed(() => deriveActionPermissions(draft.value, type.value));
 const runs = computed(() => props.testRuns.filter((run) => run.actionId === draft.value.id));
-const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.baseline ?? props.action));
+const changed = computed(() => draftInvalid.value || JSON.stringify(draft.value) !== JSON.stringify(props.baseline ?? props.action));
 // A new record may be saved with its defaults, but it is not "unsaved" until edited.
-const canSave = computed(() => props.isNew || changed.value);
+const canSave = computed(() => !draftInvalid.value && (props.isNew || changed.value));
 const origin = computed(() => {
   const source = type.value?.source;
   if (!source) return draft.value.typeId;
@@ -111,17 +114,24 @@ watch(optionCtxSig, () => {
 });
 onBeforeUnmount(() => {
   if (optionsTimer) clearTimeout(optionsTimer);
+  if (draftInvalid.value) emit('draftInvalid', false);
 });
+
+function replaceDraft(action: LiveAction): void {
+  resetDraft();
+  draft.value = cloneRecord(action);
+}
 
 watch(
   () => props.action,
   (action) => {
-    if (JSON.stringify(action) !== JSON.stringify(draft.value)) draft.value = cloneRecord(action);
+    if (JSON.stringify(action) !== JSON.stringify(draft.value)) replaceDraft(action);
   },
 );
 watch(draft, (action) => emit('change', cloneRecord(action)), { deep: true, flush: 'sync' });
 watch(() => type.value?.id, () => requestOptions(false), { immediate: true });
 watch(changed, (value) => (dirty.value = value), { immediate: true });
+watch(draftInvalid, (invalid) => emit('draftInvalid', invalid), { flush: 'sync' });
 
 function confirmDelete(): void {
   deleteOpen.value = false;
@@ -148,17 +158,19 @@ function confirmDelete(): void {
         :changed="changed"
         :is-new="isNew"
         :can-save="canSave"
-        :save-blocked="saveBlocked"
-        @compare="emit('compare')"
-        @discard="draft = cloneRecord(baseline ?? action)"
-        @save="emit('save', draft)"
+        :save-blocked="saveBlocked || draftInvalid"
+        :compare-blocked="draftInvalid"
+        @compare="!draftInvalid && emit('compare')"
+        @discard="replaceDraft(baseline ?? action)"
+        @save="!draftInvalid && emit('save', draft)"
         @delete="deleteOpen = true"
       >
         <BaseIconButton
           :label="t('automations.editor.test')"
           variant="default"
           size="sm"
-          @click="emit('test', draft)"
+          :disabled="draftInvalid"
+          @click="!draftInvalid && emit('test', draft)"
         >
           <IconFlask />
         </BaseIconButton>
@@ -258,12 +270,14 @@ function confirmDelete(): void {
                 compact
               />
               <BaseSchemaForm
+                :key="formRevision"
                 v-model="config"
                 :schema="form.schema"
                 :ui-hints="form.uiHints"
                 :field-options="fieldOptions"
                 :suggestions-for="suggestionsFor"
                 :open-media-picker="openMediaPicker"
+                @draft-errors="setDraftErrors"
               />
             </template>
           </BaseSection>

@@ -60,7 +60,7 @@ Slots: `default`.
 
 Own events (native control attributes are forwarded according to the component):
 
-No own declared events.
+- `draftErrors`: `[errors: SchemaDraftErrors]`
 
 Models:
 

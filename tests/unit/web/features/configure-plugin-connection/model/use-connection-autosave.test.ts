@@ -30,6 +30,24 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('useConnectionAutosave', () => {
+  it('pauses pending saves, manual flushes and new edits until every form is valid again', () => {
+    const { autosave, saved } = setup();
+    autosave.edit({ url: 'http://a' });
+    autosave.setDraftErrors('connection', { options: 'unparsed' });
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    autosave.flush();
+    expect(saved).toEqual([]);
+    autosave.setDraftErrors('defaults', { steps: 'unparsed' });
+    autosave.edit({ url: 'http://b' });
+    autosave.setDraftErrors('connection', {});
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    expect(autosave.draftInvalid.value).toBe(true);
+    expect(saved).toEqual([]);
+    autosave.setDraftErrors('defaults', {});
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    expect(saved).toEqual([{ url: 'http://b' }]);
+  });
+
   it('fills defaults and validates the server url', () => {
     const { autosave } = setup();
     expect(autosave.url.value).toBe('http://127.0.0.1:8080');
@@ -58,6 +76,22 @@ describe('useConnectionAutosave', () => {
     expect(autosave.dirty.value).toBe(false);
   });
 
+  it('recognizes a structured host echo after serialization but keeps changed array values dirty', async () => {
+    const { autosave, settings, saved } = setup();
+    autosave.edit({ options: { size: 2, steps: [1, 2] } });
+    autosave.flush();
+    settings.value = { ...defined(settings.value), values: { options: { steps: [1, 2], size: 2 } } };
+    await nextTick();
+    expect(autosave.saveState.value).toBe('saved');
+    expect(autosave.dirty.value).toBe(false);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    expect(saved).toHaveLength(1);
+    autosave.edit({ options: { size: 2, steps: [2, 1] } });
+    expect(autosave.dirty.value).toBe(true);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    expect(saved).toHaveLength(2);
+  });
+
   it('reports an error when no echo arrives', () => {
     const { autosave } = setup();
     autosave.edit({ url: 'http://b' });
@@ -75,10 +109,15 @@ describe('useConnectionAutosave', () => {
   });
 
   it('resets the draft when the plugin changes', async () => {
-    const { autosave, pluginId } = setup();
+    const { autosave, pluginId, saved } = setup();
     autosave.edit({ url: 'http://b' });
+    autosave.setDraftErrors('defaults', { steps: 'unparsed' });
     pluginId.value = 'other';
     await nextTick();
+    autosave.setDraftErrors('defaults', {});
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    expect(saved).toEqual([]);
+    expect(autosave.draftInvalid.value).toBe(false);
     expect(autosave.draft.value).toBeNull();
     expect(autosave.saveState.value).toBe('idle');
   });

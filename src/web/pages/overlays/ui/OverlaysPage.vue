@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { gatewayTone, widgetKinds, type WidgetKind } from '@/entities/overlay/lib/overlay-host.ts';
 import { templateHasScript, useOverlaysStore, type WidgetDocument } from '@/entities/overlay/model/overlays-store.ts';
@@ -16,7 +16,8 @@ import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
 import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
 import TemplatePreview from './TemplatePreview.vue';
-import CodeEditor from './CodeEditor.vue';
+import { CodeEditor } from '@remakelive/ui/advanced';
+import { tokenizeTemplate } from './highlight-template.ts';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
@@ -262,16 +263,7 @@ function chipLabel(prop: string): string {
 }
 
 function insertProp(prop: string): void {
-  if (!draft.value) return;
-  const snippet = `{{${prop}}}`;
-  const current = draft.value.template;
-  const selection = textArea.value?.selection() ?? { start: current.length, end: current.length };
-  const next = current.slice(0, selection.start) + snippet + current.slice(selection.end);
-  draft.value = { ...draft.value, template: next };
-  void nextTick(() => {
-    textArea.value?.focus();
-    textArea.value?.setSelection(selection.start + snippet.length);
-  });
+  textArea.value?.replaceSelection(chipLabel(prop));
 }
 
 watch(savedTick, () => {
@@ -560,7 +552,10 @@ onBeforeUnmount(() => {
               </BaseButton>
             </div>
             <CodeEditor
+              :key="draft.id"
               ref="textArea"
+              class="widget-template"
+              :tokenize="tokenizeTemplate"
               :error-mark="firstDiagnosticMark"
               :model-value="draft.template"
               :rows="16"

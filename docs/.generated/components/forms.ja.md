@@ -60,7 +60,7 @@ Slots: `default`.
 
 独自のイベント（ネイティブコントロールの属性はコンポーネントの仕様に従って転送されます）:
 
-独自のイベントは宣言されていません。
+- `draftErrors`: `[errors: SchemaDraftErrors]`
 
 モデル:
 

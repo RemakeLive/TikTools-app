@@ -8,6 +8,7 @@ import libraryRecovery from './library-recovery.zh.ts';
 import automationProposal from './automation-proposal.zh.ts';
 import automationApproval from './automation-approval.zh.ts';
 import definitionRecovery from './definition-recovery.zh.ts';
+import remakeUi from './remake-ui.zh.ts';
 import jsonView from './json-view.zh.ts';
 import changeReview from './change-review.zh.ts';
 import syncChanges from './sync-changes.zh.ts';
@@ -16,6 +17,7 @@ import importDialog from './import-dialog.zh.ts';
 export default {
   providers,
   
+  ...remakeUi,
   jsonView,
   changeReview,
   syncChanges,
@@ -643,6 +645,8 @@ export default {
     },
   },
   schemaForm: {
+    invalidArray: '请输入有效的 JSON 数组。',
+    invalidObject: '请输入有效的 JSON 对象。',
     advanced: "高级选项",
     browseMedia: "浏览…",
     changeMedia: "更改…",

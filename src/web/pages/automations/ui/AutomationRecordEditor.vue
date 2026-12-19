@@ -21,7 +21,15 @@ const props = defineProps<{
   viewers: readonly SearchOption[];
   automation: Pick<AutomationControls, 'testRuns' | 'hotkeyStatus' | 'error' | 'testEvent' | 'fireEvent' | 'globals' | 'actionOptions' | 'actionOptionErrors' | 'openMediaPicker' | 'testAction' | 'loadOptions'>;
 }>();
-const emit = defineEmits<{ saveEvent: [event: LiveEvent]; saveAction: [action: LiveAction]; change: [record: LiveEvent | LiveAction]; remove: [kind: 'events' | 'actions', id: string]; compare: []; close: [] }>();
+const emit = defineEmits<{
+  saveEvent: [event: LiveEvent];
+  saveAction: [action: LiveAction];
+  change: [record: LiveEvent | LiveAction];
+  draftInvalid: [invalid: boolean];
+  remove: [kind: 'events' | 'actions', id: string];
+  compare: [];
+  close: [];
+}>();
 const eventBaseline = computed(() => props.state?.kind === 'event' ? props.state.base as LiveEvent | null : null);
 const actionBaseline = computed(() => props.state?.kind === 'action' ? props.state.base as LiveAction | null : null);
 /** Captures exposed by the events that reference the action being edited. */
@@ -87,6 +95,7 @@ const actionCaptures = computed(() => {
     :captures="actionCaptures"
     :error="automation.error.value"
     @save="emit('saveAction', $event)"
+    @draft-invalid="emit('draftInvalid', $event)"
     @compare="emit('compare')"
     @change="emit('change', $event)"
     @delete="emit('remove', 'actions', $event)"

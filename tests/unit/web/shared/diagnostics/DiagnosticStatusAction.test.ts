@@ -37,6 +37,8 @@ test('keeps the status and view-logs action visible and explains the latest erro
   const button = wrapper.get('button');
   expect(button.text()).toContain('Connection failed');
   expect(button.text()).toContain(t('diagnostics.viewLogs'));
+  expect(button.attributes('aria-description')).toBe('latest failure');
+  expect(document.querySelector('.rm-spotlight')).toBeNull();
   await button.trigger('pointerenter');
   vi.advanceTimersByTime(600);
   expect(document.getElementById('app-tooltip')?.textContent).toBe('latest failure');

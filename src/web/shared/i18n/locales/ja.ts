@@ -8,6 +8,7 @@ import libraryRecovery from './library-recovery.ja.ts';
 import automationProposal from './automation-proposal.ja.ts';
 import automationApproval from './automation-approval.ja.ts';
 import definitionRecovery from './definition-recovery.ja.ts';
+import remakeUi from './remake-ui.ja.ts';
 import jsonView from './json-view.ja.ts';
 import changeReview from './change-review.ja.ts';
 import syncChanges from './sync-changes.ja.ts';
@@ -16,6 +17,7 @@ import importDialog from './import-dialog.ja.ts';
 export default {
   providers,
   
+  ...remakeUi,
   jsonView,
   changeReview,
   syncChanges,
@@ -643,6 +645,8 @@ export default {
     },
   },
   schemaForm: {
+    invalidArray: '有効な JSON 配列を入力してください。',
+    invalidObject: '有効な JSON オブジェクトを入力してください。',
     advanced: "詳細オプション",
     browseMedia: "参照…",
     changeMedia: "変更…",

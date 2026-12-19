@@ -80,6 +80,30 @@ it('duplicates a condition right below itself from the row action menu', async (
   expect(changed.filters[0]).not.toBe(changed.filters[1]);
 });
 
+it('edits a legacy OR row atomically without losing its capture alias', async () => {
+  const event: LiveEvent = {
+    ...createEvent('Original'),
+    trigger: EVENT_KIND.tiktokChat,
+    matchMode: 'or',
+    filters: [],
+    anyOf: [
+      [{ path: 'event.data.text', operator: 'eq', value: 'first' }],
+      [{ path: 'event.data.text', operator: 'starts-with', value: '!play', as: 'command' }],
+    ],
+  };
+  const wrapper = mountWithPlugins(EventEditor, { props: {
+    event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
+  } });
+  await defined(wrapper.findAll('.condition-builder__value input')[1]).setValue('!next');
+  const changed = defined(wrapper.emitted<[LiveEvent]>('change')?.at(-1))[0];
+  expect(changed.matchMode).toBe('or');
+  expect(changed.anyOf).toBeUndefined();
+  expect(changed.filters).toEqual([
+    { path: 'event.data.text', operator: 'eq', value: 'first' },
+    { path: 'event.data.text', operator: 'starts-with', value: '!next', as: 'command' },
+  ]);
+});
+
 it('combines conditions with one global AND/OR toggle and no false missing-value warning', async () => {
   const filters: EventFilter[] = [
     { path: 'event.data.text', operator: 'starts-with', value: '!play' },

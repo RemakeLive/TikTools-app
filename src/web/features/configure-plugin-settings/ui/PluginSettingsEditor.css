@@ -10,7 +10,7 @@
   color: var(--color-text-subtle);
 }
 
-.plugin-settings__actions {
+.plugin-settings .schema-settings__footer {
   position: sticky;
   bottom: 0;
   z-index: 1;
@@ -23,10 +23,6 @@
   padding: var(--space-3) var(--space-4);
   border-top: var(--border-width) solid var(--color-border-subtle);
   background: var(--color-bg-panel);
-}
-
-.plugin-settings__spacer {
-  flex: 1;
 }
 
 .plugin-settings__saved {
@@ -50,27 +46,6 @@
 .plugin-settings__test-result--error {
   color: var(--color-danger);
 }
-.plugin-settings__presets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: var(--space-3);
-  padding: 0;
-  border: none;
-  margin-inline: 0;
-  margin-block-end: 12px;
-}
-
-@media (width < 640px) {
-  .plugin-settings__presets {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.plugin-settings__presets legend {
-  flex-basis: 100%;
-  margin-block-end: 2px;
-}
-
 
 .plugin-settings__preset-card {
   display: flex;
