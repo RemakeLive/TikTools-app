@@ -38,6 +38,7 @@ if len(sys.argv) > 2 and sys.argv[2] == "ci":
     print(f"Forge CI: {executed} executed, {skipped} ignored; application sentinel: {passed_sentinel}")
     if not executed or failed or len(ids) != len(cases) or not passed_sentinel:
         sys.exit("Forge workspace tests were incomplete or did not pass.")
+    sys.exit(0)
 
 
 

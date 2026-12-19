@@ -74,38 +74,53 @@ for (const line of built.out.split('\n')) {
   targets.push({ executable: artifact.executable, cwd: dirname(manifest), name: target.name, key: relative(root, target.src_path) });
 }
 
-const selected = filters?.length ? targets.filter((target) => filters.some((part) => target.name.includes(part) || target.key.includes(part))) : targets;
-if (filters?.length && selected.length === 0) {
-  console.error(`No Rust test targets matched TIKTOOLS_RUST_TEST_FILTER=${process.env.TIKTOOLS_RUST_TEST_FILTER}`);
-  process.exit(1);
-}
 const jobs: TestJob[] = [];
-for (const target of selected) {
-  if (parallelTargets.has(target.key)) {
-    // Safe to run all cases in this process with 4 threads; no sharding.
+const selected = new Set<TestTarget>();
+for (const target of targets) {
+  const targetMatches = !filters?.length || filters.some((part) =>
+    target.name.includes(part) || target.key.includes(part));
+  if (targetMatches && parallelTargets.has(target.key)) {
     jobs.push({ target, names: [] });
+    selected.add(target);
     continue;
   }
   const listing = Bun.spawn([target.executable, '--list'], { cwd: target.cwd, stdout: 'pipe', stderr: 'pipe' });
   const listed = await readChild(listing);
-  if (listed.code !== 0 || listed.out.trim().length === 0) {
+  if (listed.code !== 0) {
+    if (!targetMatches) {
+      console.error(`Could not list Rust tests in ${target.name}: ${listed.err}`);
+      process.exit(listed.code);
+    }
     jobs.push({ target, names: [] });
+    selected.add(target);
     continue;
   }
-  const names = listed.out.split('\n').map((line) => line.replace(/: test\s*$/, '')).filter((line) => line.trim().length > 0);
-  if (names.length < shardThreshold) {
+  const names = listed.out.split('\n').flatMap((line) => {
+    const test = /^(.*): test\s*$/.exec(line);
+    return test?.[1] ? [test[1]] : [];
+  });
+  if (targetMatches && names.length < shardThreshold) {
     jobs.push({ target, names: [] });
+    selected.add(target);
     continue;
   }
-  for (const shard of partitionTestNames(names, shardSize)) {
+  const matching = targetMatches ? names : names.filter((name) =>
+    filters?.some((part) => name.includes(part)) === true);
+  if (!matching.length) continue;
+  selected.add(target);
+  for (const shard of partitionTestNames(matching, shardSize)) {
     jobs.push({ target, names: shard });
   }
+}
+if (filters?.length && selected.size === 0) {
+  console.error(`No Rust test targets or cases matched TIKTOOLS_RUST_TEST_FILTER=${process.env.TIKTOOLS_RUST_TEST_FILTER}`);
+  process.exit(1);
 }
 
 // Longest job first: big shards overlap with the many small binaries instead
 // of starving them at the end of the queue.
 jobs.sort((left, right) => right.names.length - left.names.length);
-console.log(`Running ${jobs.length} test processes from ${selected.length} binaries (pool=${poolSize}, shards=${shardSize}).`);
+console.log(`Running ${jobs.length} test processes from ${selected.size} binaries (pool=${poolSize}, shards=${shardSize}).`);
 let cursor = 0;
 const failures: string[] = [];
 async function worker(): Promise<void> {
