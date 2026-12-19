@@ -10,6 +10,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
+fn lock_is_contended(error: &io::Error) -> bool {
+    error.kind() == io::ErrorKind::WouldBlock
+        || error
+            .raw_os_error()
+            .is_some_and(|code| fs2::lock_contended_error().raw_os_error() == Some(code))
+}
+
 #[derive(Clone)]
 pub struct WorkspaceStateSnapshot {
     pub generation: u64,
@@ -142,7 +149,7 @@ impl WorkspaceStore {
         let file = self.lock_file("workspace-operation.lock")?;
         match FileExt::try_lock_exclusive(&file) {
             Ok(()) => Ok(Some(WorkspaceOperationGuard { _file: file })),
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => Ok(None),
+            Err(error) if lock_is_contended(&error) => Ok(None),
             Err(error) => Err(error.into()),
         }
     }
@@ -192,7 +199,7 @@ impl WorkspaceStore {
         let file = self.lock_file("workspace-state.lock").map_err(E::from)?;
         match FileExt::try_lock_exclusive(&file) {
             Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => return Ok(None),
+            Err(error) if lock_is_contended(&error) => return Ok(None),
             Err(error) => return Err(E::from(StoreError::Io(error))),
         }
         let _guard = WorkspaceStateGuard(file);
@@ -378,3 +385,15 @@ fn bounded_depth(bytes: &[u8]) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[test]
+fn distinguishes_fs2_contention_from_other_io_errors() {
+    assert!(lock_is_contended(&fs2::lock_contended_error()));
+    assert!(lock_is_contended(&io::Error::from(io::ErrorKind::WouldBlock)));
+    assert!(!lock_is_contended(&io::Error::from(
+        io::ErrorKind::PermissionDenied
+    )));
+    #[cfg(windows)]
+    assert!(!lock_is_contended(&io::Error::from_raw_os_error(32)));
+}
