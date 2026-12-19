@@ -37,7 +37,7 @@
     "crates/cloud-client/src/workspace_state/tests.rs": "0e412fe19130d2e9a6ac219e3a79afef0a8aef354f3276fe2ea9be313de3e12e",
     "crates/cloud-client/src/workspace_state/upload.rs": "2a31ec90d24a98bd3f2c9502f72a5beb41ed1591fcfb79c098a198065df91c98",
     "crates/cloud-client/src/workspace_state/validation.rs": "75112f5a88c4d63a80bda5b1bce6a9ec36af64fb9bcc8554259059670668210c",
-    "crates/cloud-client/src/workspace_store.rs": "d9e762b8a250117ac4a6149a7b577c7fe978e46eb71d1cdf5f7d428ebfba76e0",
+    "crates/cloud-client/src/workspace_store.rs": "046bad0327b1602c1533013dcf3d0772dc4564f6d4775c9f2e37ae4d416d455e",
     "crates/cloud-client/src/workspace_store/tests.rs": "a44d2df65afa21d6b29bd2899692eecbef1f2ecc1c5b81ff446b29b1e00b1a71",
     "crates/cloud-client/tests/real_backend_epoch.rs": "bb398313ae44752cce709a114664f7d17c7ed42bf57f8ef75ba761b2a84ca11b",
     "crates/cloud-contracts/Cargo.toml": "13ff9617711da7799815428eb7464c92327fe15353685af2e5543c3d7bbf1973",
