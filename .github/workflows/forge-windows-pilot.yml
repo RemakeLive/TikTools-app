@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [Workspace, WorkspaceLlvm, Parity]
+        mode: [Workspace, WorkspaceLlvm, Parity, CargoFixtures]
     runs-on: windows-2022
     timeout-minutes: 30
     env:
@@ -55,6 +55,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: windows-test-outcomes-${{ matrix.mode }}
-          path: ${{ runner.temp }}/forge-workspace-report/workspace.xml
+          path: ${{ runner.temp }}/forge-workspace-report/
           if-no-files-found: ignore
           retention-days: 7
