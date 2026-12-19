@@ -18,7 +18,7 @@ Staging replaces the entire generated `providers` directory in the selected prof
 
 Set `TIKTOOLS_BUNDLED_PROVIDERS` to comma-separated IDs for release packaging or development. Unknown IDs and duplicate selections fail before compilation. Installed providers remain available independently of the build selection.
 
-The [Twitch provider](https://github.com/RemakeLive/tiktools-provider-twitch) uses guest IRC over WebSockets. Select Twitch in Connections and enter a channel name. The old plugin is an opt-in devkit fixture only. TikTok, Twitch, the host and the offline example use the same [LIVE SDK](https://github.com/RemakeLive/tiktools-provider-sdk) revision. Pin the SDK in each provider and update the app workspace dependencies together when changing the protocol.
+The [Twitch provider](https://github.com/RemakeLive/tiktools-provider-twitch) uses guest IRC over WebSockets. Select Twitch in Connections and enter a channel name. The old plugin is an opt-in devkit fixture only. TikTok, the host and the offline example share a [LIVE SDK](https://github.com/RemakeLive/tiktools-provider-sdk) revision. Twitch keeps its own SDK pin and uses the same protocol v1. Pin the SDK in each provider and update the app workspace dependencies together when changing the protocol.
 
 ## Signed binary distribution
 

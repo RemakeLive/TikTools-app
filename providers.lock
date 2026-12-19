@@ -3,7 +3,7 @@
   "providers": [
     {
       "id": "org.remakelive.tiktok",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "protocol": 1,
       "source": "providers/tiktok",
       "signerRevision": "e8e8d9dd4643a09b3b8760d63954f4a85c13105d",
@@ -11,8 +11,8 @@
       "repository": "tiktools-provider-tiktok",
       "publicKey": "ba55dbcf6ad8f932bf9ec414a19a6af465b8fccda1d85da8780a4bf88c5e04bd",
       "artifacts": {
-        "linux-x86_64": "375244148aa37c59450353e422a3a12bc8d1e903c2488136e7e5dc2d845763a8",
-        "windows-x86_64": "6446c36aa9e2c3579e26e8d0a2ebeb72ab693f944cffc8d4c6121d9604f30140"
+        "linux-x86_64": "d1d36734f55ae3fcebbc6f8c374846cc4a11eef03e31f1d45839ea59c7ff6606",
+        "windows-x86_64": "7bcaba6b2bfe9139b0bcaaab4d665abea0a6092d1983e91f7bafd583b270e5d4"
       }
     },
     {

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "org.remakelive.tiktok",
   "name": "TikTok LIVE",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "protocol": 1,
   "executable": "tiktools-provider-tiktok",
   "capabilities": ["live.connect", "live.discovery", "live.chat", "live.follows", "live.joins", "live.shares", "live.gifts", "live.likes", "live.subscriptions", "live.roomStats"],
