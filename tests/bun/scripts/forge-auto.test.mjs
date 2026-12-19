@@ -27,9 +27,11 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.doesNotMatch(setup, /^[ ]+target\s*$/mu);
   assert.match(lint, /--forge clippy --workspace --all-targets --all-features/u);
   assert.doesNotMatch(rust, /clippy|--exclude/u);
-  assert.match(rust, /--forge nextest run --workspace --locked --no-tests fail/u);
+  assert.match(rust, /scripts\/forge-pilot\.sh ci/u);
+  assert.doesNotMatch(rust + setup, /cargo-nextest|--forge nextest/u);
+  assert.match(rust, /Save compiled Forge units[\s\S]*?github\.event_name == 'push' && github\.ref == 'refs\/heads\/remake'/u);
   assert.match(rust, /--forge test --workspace --locked --doc/u);
-  assert.match(rust, /PASS .*tiktools-core .*::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
+  assert.match(readFileSync('scripts/verify-forge-pilot.py', 'utf8'), /::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
   assert.doesNotMatch(variants, /--doc|--forge test -p tiktools-core/u);
   assert.match(variants, /--forge test -p tiktools-cli --features local-web --locked/u);
   assert.match(variants, /--forge run .*--bin tiktools -- api verify --sandbox/u);
@@ -41,7 +43,7 @@ test('the host exercises the mock in its workspace without compiling standalone 
   assert.equal(job(ci, 'live-provider'), undefined);
   assert.doesNotMatch(ci, /export-tiktok-provider|--manifest-path providers\/(?:tiktok|twitch)/u);
   assert.match(readFileSync('Cargo.toml', 'utf8'), /"providers\/mock"/u);
-  assert.match(job(ci, 'rust'), /nextest run --workspace --locked/u);
+  assert.match(readFileSync('scripts/forge-pilot.sh', 'utf8'), /--forge test --fast --workspace --locked/u);
 });
 
 test('the Linux test runner pilot is opt-in and independent of required CI', () => {

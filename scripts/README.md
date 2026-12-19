@@ -24,7 +24,7 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 | `sync-web-assets.ts` | Bun | Replaces the `web/` directory a packaged host reads with a fresh copy of `dist/web` |
 | `serve-widgets.ts` | Bun | Static loopback server for the built OBS widgets (Playwright and manual checks) |
 | `cargo-with-linker.mjs` | Node/Bun | Cargo wrapper for platform linkers/caches and explicit `--forge` experiments |
-| `rust-test-sharded.ts` | Bun | Builds once and runs Rust tests in parallel processes (nextest when available) |
+| `rust-test-sharded.ts` | Bun | Builds once and runs Rust tests in parallel processes |
 | `lint-custom.ts` | Bun | Project lint rules oxlint cannot express (`<details>` ban, test token and readability rules) |
 | `test-literals.ts` | Bun | Read-only report of identifier literals that unit tests repeat |
 | `generate-contracts.ts` | Bun | Generates the TypeScript automation event contracts (`bun scripts/task.ts contracts`) |

@@ -234,7 +234,7 @@ export function resolveWindowsPerlEnvironment({
 // runtime writes. Both are inherited by every test process Cargo spawns.
 function applyTestRunEnvironment(environment, cargoArguments) {
   const subcommand = cargoArguments[0];
-  if (subcommand !== 'test' && subcommand !== 'nextest') {
+  if (subcommand !== 'test') {
     return;
   }
   if (environment.TIKTOOLS_SQLITE_SYNCHRONOUS === undefined) {
