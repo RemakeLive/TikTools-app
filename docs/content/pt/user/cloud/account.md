@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
-translationRevision: "f3858e81a5a46ebd3a77ef739c408c8b4245abecf969612dc672446563e1e386"
+sourceRevision: "f606d3a4a490d7f7eb828397d7522403bbb3413cdaf469d2062b9f68df96422f"
+translationRevision: "29d60dd4cf8cdd4f9bb05eba1e59f23628b496aa4eebd2d91861cc2439c9a6f0"
 order: 10
 ---
 
@@ -36,7 +36,7 @@ Com o login feito, **Settings → Account** mostra o painel **Backup e restaura�
 1. Em **Na nuvem**, mantenha o nome sugerido ou digite o seu e selecione **Salvar na nuvem**. O backup aparece na lista com data, tamanho e conteúdo.
 2. Para guardar uma cópia neste PC, abra **Neste PC** e selecione **Exportar arquivo**, que baixa seus dados atuais da nuvem como um arquivo `.json`. **Escolher arquivo…** carrega um desses arquivos, mostra o que há nele e permite **Salvar na minha conta** com um nome ou restaurá-lo diretamente.
 3. Cada backup salvo pode ser baixado, restaurado ou excluído. **Restaurar backup** mostra primeiro quantos registros, documentos e arquivos serão importados, e nada muda até você confirmar com **Restaurar agora**. Excluir pede confirmação e não pode ser desfeito.
-4. Confira os medidores de **Plano e armazenamento** (Espaço de trabalho, Recursos, Overlays e Backups). Cada um compara uma contagem de itens e o espaço usado com os limites do seu plano. Quando o número de backups atinge o limite, salvar fica desativado até você excluir um.
+4. Confira **Armazenamento na nuvem** para ver o uso e os limites do espaço de trabalho, dos recursos, dos overlays e dos backups. Se atingir o limite de quantidade ou espaço dos backups, baixe uma cópia antes de excluir um backup antigo para liberar espaço.
 
 Um backup nunca contém segredos, cookies nem o histórico local do feed. Ele não substitui a cópia com o aplicativo fechado descrita em [Faça backup e restaure o trabalho local](../preferences/backups.md).
 

@@ -52,11 +52,11 @@ export default defineTour({
     },
   },
   card: {
-      es: ['Cuenta y copias', 'Revisa los límites de tu plan y guarda, sube o restaura copias.'],
-      en: ['Account and backups', 'Check your plan limits and save, upload or restore backups.'],
-      pt: ['Conta e backups', 'Veja os limites do seu plano e salve, envie ou restaure backups.'],
-      fr: ['Compte et sauvegardes', 'Vérifiez les limites de votre offre et enregistrez, importez ou restaurez des sauvegardes.'],
-      ja: ['アカウントとバックアップ', 'プランの上限を確認し、バックアップの保存・アップロード・復元を行います。'],
-      zh: ['账户与备份', '查看套餐额度，并保存、上传或恢复备份。'],
+      es: ['Cuenta y copias', 'Revisa los límites de almacenamiento y guarda, sube o restaura copias.'],
+      en: ['Account and backups', 'Check your storage limits and save, upload or restore backups.'],
+      pt: ['Conta e backups', 'Veja os limites de armazenamento e salve, envie ou restaure backups.'],
+      fr: ['Compte et sauvegardes', 'Vérifiez les limites de stockage et enregistrez, importez ou restaurez des sauvegardes.'],
+      ja: ['アカウントとバックアップ', 'ストレージの上限を確認し、バックアップの保存・アップロード・復元を行います。'],
+      zh: ['账户与备份', '查看存储上限，并保存、上传或恢复备份。'],
     },
 });
