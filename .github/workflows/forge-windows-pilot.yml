@@ -8,11 +8,11 @@ permissions:
   contents: read
 jobs:
   compare:
-    name: Windows x64 Forge (${{ matrix.mode }})
+    name: Windows x64 pilot (${{ matrix.mode }})
     strategy:
       fail-fast: false
       matrix:
-        mode: [Workspace, Parity]
+        mode: [Workspace, WorkspaceLlvm, Parity]
     runs-on: windows-2022
     timeout-minutes: 30
     env:
@@ -47,6 +47,14 @@ jobs:
             D:/fwc/registry
             D:/fwc/git
           key: forge-windows-pilot-inputs-v1-rust1.100.1-${{ hashFiles('Cargo.lock') }}
-      - name: Run strict Windows Forge validation
+      - name: Run Windows compiler and runner validation
         shell: pwsh
         run: ./scripts/forge-windows-pilot.ps1 -Mode ${{ matrix.mode }}
+      - name: Preserve workspace testcase outcomes
+        if: always() && matrix.mode != 'Parity'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-test-outcomes-${{ matrix.mode }}
+          path: ${{ runner.temp }}/forge-workspace-report/workspace.xml
+          if-no-files-found: ignore
+          retention-days: 7
