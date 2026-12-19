@@ -47,3 +47,29 @@
 .ui-plugin-node-muted {
   @apply m-0 text-[var(--color-text-subtle)];
 }
+
+/* Keep the plugin page's compact label column and table-like option list.
+   Narrow sections still use the renderer’s stacked layout. */
+@media (min-width: 640px) {
+  @container schema-section (min-width: 30rem) {
+    .ui-plugin-node-form .schema-field-rows:not(.schema-field-rows--compact) {
+      grid-template-columns: minmax(0, min(120px, 32%)) minmax(0, 1fr);
+    }
+  }
+}
+
+.ui-plugin-node-list .rm-schema-renderer__list {
+  @apply flex flex-col border border-solid border-[var(--color-border-subtle)];
+}
+
+.ui-plugin-node-list .rm-schema-renderer__list li {
+  @apply items-center gap-[var(--space-4)] px-[var(--space-4)];
+}
+
+.ui-plugin-node-list .rm-schema-renderer__list li + li {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.ui-plugin-node-list .rm-schema-renderer__list code {
+  @apply text-[length:var(--font-size-sm)] text-[var(--color-text-subtle)];
+}

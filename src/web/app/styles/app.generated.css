@@ -3875,6 +3875,35 @@ button.rm-metrics__card { cursor: pointer; }
 .base-status--warning .base-status__mark { color: var(--color-warning); }
 .base-status--error .base-status__mark { color: var(--color-danger-hover); }
 
+/* The host renders status actions inline with compact panel headings. */
+.base-status-action.rm-status-action {
+  min-height: auto;
+  padding-inline: var(--space-2);
+  border-color: transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  text-align: start;
+}
+
+.base-status-action .rm-status-action__hint {
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.base-status-action .rm-status-action__hint svg { width: 11px; height: 11px; }
+
+.base-status-action:enabled:hover { border-color: var(--color-border-selected); background: var(--color-bg-selected); }
+.base-status-action:enabled:hover .rm-status-action__hint,
+.base-status-action:focus-visible .rm-status-action__hint { color: var(--color-accent-hover); }
+
+@media (any-pointer: coarse) {
+  .base-status-action.rm-status-action { min-height: var(--control-height-touch); }
+}
 /* src/web/shared/ui/switch/BaseSwitch.vue. */
 .base-switch { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--control-height-sm); cursor: pointer; color: var(--color-text); }
 .base-switch__input { position: absolute; width: 1px; height: 1px; opacity: 0; }

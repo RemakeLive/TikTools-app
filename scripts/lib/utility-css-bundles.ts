@@ -84,6 +84,7 @@ export const APP_RECIPE_MODULES = [
   'src/web/shared/ui/spin-box/BaseSpinBox.css',
   'src/web/shared/ui/splitter/BaseSplitter.css',
   'src/web/shared/ui/status/BaseStatus.css',
+  'src/web/shared/ui/status/BaseStatusAction.css',
   'src/web/shared/ui/switch/BaseSwitch.css',
   'src/web/shared/ui/table/BaseTable.css',
   'src/web/shared/ui/tabs/BaseTabs.css',
