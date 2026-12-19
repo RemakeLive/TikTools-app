@@ -21,7 +21,7 @@ on:
         options: [docs, frontend, native, full, forge-pilot]
         default: full
       forge_warm:
-        description: 'Run a second Forge pilot pass on the same Linux runner'
+        description: 'Run a second pass with clean Cargo output and the same Forge store'
         type: boolean
         default: false
 
@@ -199,7 +199,7 @@ jobs:
         run: node scripts/cargo-with-linker.mjs --forge clippy --workspace --all-targets --all-features --locked -- -D warnings
 
   rust:
-    name: Rust workspace Nextest
+    name: Rust workspace Forge
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
@@ -208,6 +208,7 @@ jobs:
       # Hosted runners have more memory than the development desktop. Keep
       # concurrency bounded and omit debug tables for these CI-only builds.
       TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      TIKTOOLS_FORGE_STORE: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
@@ -216,24 +217,54 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/rust-forge-ci
         with:
-          validation-tool: nextest
+          validation-tool: cargo
 
-      - name: Verify the widget compiler before Nextest
-        run: bun scripts/install-tools.ts --toolchain-path
-
-      # Includes providers/mock process, ingestion and shutdown contract tests.
-      - name: Test Rust workspace with strict Forge and Nextest
+      - name: Verify Linux test prerequisites
         shell: bash
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/workspace-tests.log"
-          node scripts/cargo-with-linker.mjs --forge nextest run --workspace --locked --no-tests fail --color never --status-level pass 2>&1 | tee "$log"
-          # Workspace feature unification enables provider-runtime through the CLI.
-          grep -E 'PASS .*tiktools-core .*::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates$' "$log"
+          if ! command -v udevadm >/dev/null; then
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y --no-install-recommends udev
+          fi
+          test "$(command -v udevadm)" != ''
+          echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
+      - name: Verify the widget compiler before Forge
+        run: bun scripts/install-tools.ts --toolchain-path
+
+      - name: Restore compiled Forge units
+        id: forge-store
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tiktools-forge/v0.2.3/home/store
+          key: forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-
+            forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-
+
+      # Includes providers/mock process, ingestion and shutdown contract tests.
+      - name: Test Rust workspace with strict Forge
+        shell: bash
+        run: bash scripts/forge-pilot.sh ci
 
       # Reuse the workspace test profile and dependency graph.
       - name: Test Rust workspace doctests
+        env:
+          TIKTOOLS_FORGE_STORE: '0'
         run: node scripts/cargo-with-linker.mjs --forge test --workspace --locked --doc -- --test-threads=1
+
+      - name: Trim compiled Forge units
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
+        shell: bash
+        env:
+          FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
+        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store gc --max-size 2G'
+
+      - name: Save compiled Forge units
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tiktools-forge/v0.2.3/home/store
+          key: ${{ steps.forge-store.outputs.cache-primary-key }}
 
   forge-pilot:
     name: Forge test runner (Linux pilot)
@@ -242,6 +273,7 @@ jobs:
     timeout-minutes: 10
     env:
       TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      TIKTOOLS_FORGE_STORE: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
@@ -267,7 +299,7 @@ jobs:
         run: |
           set -euo pipefail
           exec bash scripts/forge-pilot.sh cold
-      - name: Reuse the build and rerun the same Forge tests
+      - name: Rerun the same Forge tests with clean Cargo output
         if: inputs.forge_warm
         shell: bash
         run: bash scripts/forge-pilot.sh warm

@@ -63,9 +63,9 @@ test('output and compiler cannot be silently replaced by environment settings', 
     },
   });
 
-  assert.equal(resolved.target, join(root, '.tiktools-forge', 'v0.2.2', 'target'));
+  assert.equal(resolved.target, join(root, '.tiktools-forge', 'v0.2.3', 'target'));
   assert.equal(resolved.environment.CARGO_TARGET_DIR, resolved.target);
-  assert.equal(resolved.environment.CARGO_BUILD_BUILD_DIR, join(root, '.tiktools-forge', 'v0.2.2', 'build'));
+  assert.equal(resolved.environment.CARGO_BUILD_BUILD_DIR, join(root, '.tiktools-forge', 'v0.2.3', 'build'));
   assert.equal(resolved.environment.RUSTUP_TOOLCHAIN, '1.100.1');
   assert.equal(resolved.environment.RUSTC_WRAPPER, '');
   assert.equal(resolved.environment.FORGE_NO_LLVM_FALLBACK, '1');
@@ -82,7 +82,7 @@ test('build concurrency defaults to one and keeps Forge and Cargo in sync', () =
   for (const value of [undefined, '1', '2', '3']) {
     const environment = { TIKTOOLS_FORGE_DIST: distribution, FORGE_JOBS: '8', CARGO_BUILD_JOBS: '8' };
     if (value !== undefined) environment.TIKTOOLS_FORGE_BUILD_JOBS = value;
-    const resolved = invocation(['nextest', 'run'], { environment });
+    const resolved = invocation(['test', '--fast'], { environment });
     assert.equal(resolved.environment.FORGE_JOBS, value ?? '1');
     assert.equal(resolved.environment.CARGO_BUILD_JOBS, value ?? '1');
     assert.equal(resolved.environment.FORGE_THREADS, '1');
@@ -113,21 +113,9 @@ test('checks are identified as frontend-only rather than proof of codegen', () =
   assert.equal(forgeCargoKind(['test']), 'codegen');
 });
 
-test('Nextest run uses a separate bridge and cannot reuse foreign artifacts', () => {
-  const args = ['nextest', 'run', '-p', 'tiktools-aggregation'];
-  const resolved = invocation(args);
-  assert.equal(resolved.nextest, true);
-  assert.deepEqual(resolved.args, args);
-  for (const flag of ['--archive-file=tests.tar', '--binaries-metadata=stock.json', '--rerun=old', '-Rold']) {
-    assert.throws(() => invocation([...args, flag]), /cannot use/u);
-  }
-  assert.throws(() => invocation(['nextest', 'archive']), /only nextest run/u);
-});
-
 test('the built-in Forge runner is opt-in and keeps strict codegen and job limits', () => {
   const args = ['test', '--fast', '--workspace', '--locked', '--test-threads', '4'];
   const resolved = invocation(args);
-  assert.equal(resolved.nextest, false);
   assert.equal(resolved.kind, 'codegen');
   assert.deepEqual(resolved.args, [
     '+1.100.1', 'test', '--no-llvm-fallback', '--no-store', ...args.slice(1),
@@ -152,8 +140,8 @@ test('unverified platforms, Rust revisions and backend overrides fail closed', (
   assert.throws(() => invocation(['test', '-Ctarget']), /cannot use/u);
   assert.throws(() => invocation(['check', '--config=build.rustc="other"']), /cannot use/u);
   assert.throws(() => invocation(['clippy', '--', '-Zcodegen-backend=llvm']), /backend/u);
-  assert.throws(() => validateForgeRustc(verifiedRustc.replaceAll('1.100.1', '1.100.0')), /Forge v0.2.2 needs/u);
-  assert.throws(() => validateForgeRustc(verifiedRustc.replace('16a87', '00000')), /Forge v0.2.2 needs/u);
+  assert.throws(() => validateForgeRustc(verifiedRustc.replaceAll('1.100.1', '1.100.0')), /Forge v0.2.3 needs/u);
+  assert.throws(() => validateForgeRustc(verifiedRustc.replace('16a87', '00000')), /Forge v0.2.3 needs/u);
   assert.doesNotThrow(() => validateForgeRustc(verifiedRustc));
 });
 
@@ -167,7 +155,7 @@ test('direct Cargo entry rejects a mismatched compiler without executing it', { 
       encoding: 'utf8',
     });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /does not match the pinned Forge v0.2.2 Linux release/u);
+    assert.match(result.stderr, /does not match the pinned Forge v0.2.3 Linux release/u);
     assert.doesNotMatch(result.stderr, /unexpected-launch/u);
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -188,4 +176,18 @@ test('normal Cargo ignores Forge configuration unless explicitly requested', { s
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('experimental store probe uses fresh Cargo directories but shares the Forge home', () => {
+  const args = ['test', '--fast', '--workspace'];
+  const environment = { TIKTOOLS_FORGE_DIST: distribution, TIKTOOLS_FORGE_STORE: '1' };
+  const first = invocation(args, { environment });
+  const probe = invocation(args, {
+    environment: { ...environment, TIKTOOLS_FORGE_STORE_PROBE: '1' },
+  });
+  assert.ok(!first.args.includes('--no-store'));
+  assert.equal(first.environment.FORGE_HOME, probe.environment.FORGE_HOME);
+  assert.notEqual(first.target, probe.target);
+  assert.notEqual(first.environment.CARGO_BUILD_BUILD_DIR, probe.environment.CARGO_BUILD_BUILD_DIR);
+  assert.throws(() => invocation(['build'], { environment }), /only for test --fast/u);
 });
