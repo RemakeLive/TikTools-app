@@ -4,7 +4,11 @@ import { PluginWebviewHost, controlBackend } from '../../../../src/web/entities/
 import { createControlClient } from '../../../../src/web/shared/api/control-client.ts';
 
 test('the vendored plugin broker round-trips settings through the app host', async () => {
-  type FrameListener = (event: { data: unknown; origin: string; source: unknown }) => void;
+  type FrameListener = (event: {
+    data: unknown;
+    origin: string;
+    source: unknown;
+  }) => void;
   let listener: FrameListener | undefined;
   const origin = 'http://127.0.0.1:39083';
   const frame: WindowProxy = Object.create(null);
@@ -12,7 +16,10 @@ test('the vendored plugin broker round-trips settings through the app host', asy
   const previousWindow = Reflect.get(globalThis, 'window');
   const calls: unknown[] = [];
   const control = createControlClient();
-  const shell: { __webview_on_message__?: (raw: string) => void; ipc: { postMessage(raw: string): void } } = {
+  const shell: {
+    __webview_on_message__?: (raw: string) => void;
+    ipc: { postMessage(raw: string): void };
+  } = {
     ipc: {
       postMessage(raw: string) {
         const request: unknown = JSON.parse(raw);
@@ -61,3 +68,4 @@ test('the vendored plugin broker round-trips settings through the app host', asy
     else Reflect.set(globalThis, 'window', previousWindow);
   }
 }, 2000);
+
