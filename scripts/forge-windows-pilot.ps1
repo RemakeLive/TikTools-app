@@ -64,7 +64,12 @@ if ($Mode -eq 'CargoFixtures') {
         $lines = @(cargo @arguments 2>&1 | Tee-Object -FilePath $log -Append)
         $code = $LASTEXITCODE
         $lines | Write-Output
-        if ($code -ne 0 -or -not ($lines -match '^running 1 test
+        if ($code -ne 0 -or -not ($lines -match '^running 1 test$')) { $failed += $title }
+    }
+    if ($failed.Count) { throw "Stock Cargo failures or missing exact cases: $($failed -join '; ')" }
+    exit 0
+}
+if ($Mode -eq 'Desktop') {
     $env:CARGO_PROFILE_RELEASE_OPT_LEVEL = '0'
     $env:CARGO_PROFILE_RELEASE_DEBUG = '0'
     Run-Native $forge (@('build') + $strict + @('--release', '--locked', '-p', 'tiktools-cli', '--features', 'tiktools-cli/local-web', '-p', 'tiktools-desktop'))
