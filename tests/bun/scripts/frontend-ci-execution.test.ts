@@ -42,7 +42,7 @@ test.skipIf(process.platform !== 'linux')('both hosted frontend lanes overlap an
   const r = await measureLanes('success');
   expect(r.code, r.stderr).toBe(0);
   expect(r.browserDone).toBe(true);
-  expect(r.checks).toBe('bun\nvitest\n');
+  expect(r.checks).toBe(process.arch === 'x64' ? 'remake-ui\nbun\nvitest\n' : 'bun\nvitest\n');
   // Browser-lane argv contract (formerly regex-pinned on source): the
   // diagnostic build goes to the e2e cache dir, and Playwright runs the
   // full suite with snapshot updates off. The stub records one argument

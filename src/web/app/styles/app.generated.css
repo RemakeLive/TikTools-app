@@ -6276,19 +6276,11 @@
 }
 
 .globals-editor--typed .globals-editor__row {
-  grid-template-columns: minmax(0, 2fr) minmax(100px, 1fr) minmax(0, 3fr) var(--control-height-md);
+  grid-template-columns: minmax(0, 2fr) minmax(min(196px, 34%), 1fr) minmax(0, 3fr) var(--control-height-md);
 }
 
 .globals-editor__select {
   width: 100%;
-  min-width: 0;
-  height: var(--control-height-md);
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-field);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .globals-editor__row--header {
