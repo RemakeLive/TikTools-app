@@ -1,4 +1,4 @@
-param([ValidateSet('Desktop', 'WebView', 'Workspace', 'WorkspaceLlvm', 'CargoFixtures', 'Parity')][string]$Mode = 'Parity')
+param([ValidateSet('Desktop', 'WebView', 'Workspace', 'WorkspaceLlvm', 'CargoLock', 'CargoIpc', 'CargoDiscovery', 'CargoPlugin', 'Parity')][string]$Mode = 'Parity')
 $ErrorActionPreference = 'Stop'
 function Run-Native([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
@@ -43,7 +43,7 @@ Run-Native cargo @('fetch', '--locked', '--target', 'x86_64-pc-windows-msvc')
 $strict = @('--no-llvm-fallback', '--no-store')
 $env:CARGO_TARGET_DIR = 'D:\fw-forge'
 $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-forge-build'
-if ($Mode -eq 'CargoFixtures') {
+if ($Mode.StartsWith('Cargo')) {
     # Stock Cargo + libtest, exact tests, one process per selection.
     $env:CARGO_TARGET_DIR = 'D:\fw-stock'
     $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-stock-build'
@@ -57,7 +57,8 @@ if ($Mode -eq 'CargoFixtures') {
         @{ Package = 'tiktools-core'; Target = '--lib'; Name = 'services::token_import::discovery::tests::discovers_libraries_and_profiles_without_reading_credentials' }
         @{ Package = 'tiktools-plugin-installer'; Target = '--lib'; Name = 'tests::concurrent_operations_on_one_plugin_are_busy' }
     )
-    foreach ($test in $selected) {
+    $fixtureIndex = @{ CargoLock = 0; CargoIpc = 1; CargoDiscovery = 2; CargoPlugin = 3 }
+    foreach ($test in @($selected[$fixtureIndex[$Mode]])) {
         $title = "$($test.Package) $($test.Name)"
         "Stock Cargo: $title" | Tee-Object -FilePath $log -Append
         $arguments = @('test', '--locked', '-p', $test.Package) + @($test.Target) + @($test.Name, '--', '--exact', '--test-threads=1', '--nocapture')
