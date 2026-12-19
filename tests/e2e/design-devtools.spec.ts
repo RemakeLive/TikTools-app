@@ -13,6 +13,8 @@ test('edits dimensions, colors and layout with the appropriate controls', async 
   await openApp(page, ROUTE.connections);
   await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
   const inspector = page.getByRole('region', { name: t('designDevtools.inspector') });
+  await expect(inspector).toHaveCSS('position', 'fixed');
+  await expect(inspector).toHaveCSS('z-index', '10011');
   await inspector.getByRole('button', { name: t('designDevtools.pick') }).click();
   await page.locator('.connections-page__servers h2').click();
 

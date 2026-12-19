@@ -3,6 +3,7 @@ import { provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { DesignDevtools, designAdapterKey } from '@remakelive/ui/devtools';
+import './devtools.generated.css';
 import {
   IconArrowUpRight, IconChevronRight, IconClose, IconColumns, IconGrip, IconInspect,
   IconRedo, IconRefresh, IconRows, IconSliders, IconTree, IconUndo, IconSearch,
