@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useGlobalsStore } from '@/entities/runtime-global/model/globals-store.ts';
+import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
 import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
@@ -12,9 +13,14 @@ import IconUndo from '@/shared/ui/icon/icons/IconUndo.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 import { globalsFromRows, variablesFromRows, useGlobalsDraft } from '../model/globals-draft.ts';
-import { variableKinds, type RuntimeVariableKind } from '@/entities/runtime-global/lib/runtime-variable.ts';
+import { variableKinds } from '@/entities/runtime-global/lib/runtime-variable.ts';
 
 const { t } = useI18n();
+const kindOptions = computed(() => variableKinds.map(value => ({ value, label: t(`globals.types.${value}`) })));
+const booleanOptions = computed(() => [
+  { value: 'true', label: t('globals.true') },
+  { value: 'false', label: t('globals.false') },
+]);
 const store = useGlobalsStore();
 const { globals, variables, revision, typedSupported, loading, error } = storeToRefs(store);
 const draft = useGlobalsDraft(globals, computed(() => ({ variables: variables.value, revision: revision.value })));
@@ -142,36 +148,26 @@ watch(typedSupported, () => { void store.loadTyped(); });
           v-if="typedSupported"
           role="cell"
         >
-          <select
+          <BaseComboBox
             class="globals-editor__select"
-            :value="row.kind ?? 'text'"
+            :model-value="row.kind ?? 'text'"
+            :options="kindOptions"
             :aria-label="t('globals.type')"
             :disabled="loading || saving"
-            @change="draft.update(row.id, { kind: ($event.target as HTMLSelectElement).value as RuntimeVariableKind })"
-          >
-            <option
-              v-for="kind in variableKinds"
-              :key="kind"
-              :value="kind"
-            >{{ t(`globals.types.${kind}`) }}</option>
-          </select>
+            @update:model-value="kind => draft.update(row.id, { kind })"
+          />
         </span>
         <span role="cell">
-          <select
+          <BaseComboBox
             v-if="row.kind === 'boolean'"
             class="globals-editor__select"
-            :value="row.value"
+            :model-value="row.value"
+            :options="booleanOptions"
+            :placeholder="t('globals.value')"
             :aria-label="t('globals.value')"
             :disabled="loading || saving"
-            @change="draft.update(row.id, { value: ($event.target as HTMLSelectElement).value })"
-          >
-            <option
-              value=""
-              disabled
-            >{{ t('globals.value') }}</option>
-            <option value="true">{{ t('globals.true') }}</option>
-            <option value="false">{{ t('globals.false') }}</option>
-          </select>
+            @update:model-value="value => draft.update(row.id, { value })"
+          />
           <BaseTextField
             v-else
             class="globals-editor__field"

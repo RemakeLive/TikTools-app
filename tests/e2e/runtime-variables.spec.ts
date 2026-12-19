@@ -24,10 +24,15 @@ test('Variables preserves explicit types and keeps local secrets masked', async 
   const port = rows.nth(1);
   const secret = rows.nth(2);
   await expect(secret.locator('input[aria-label="Value"]')).toHaveAttribute('type', 'password');
-  await expect(rows.nth(3).getByRole('combobox', { name: t('globals.value') })).toHaveValue('true');
-  await port.getByRole('combobox', { name: 'Type' }).selectOption('number');
+  const enabled = rows.nth(3).getByRole('combobox', { name: t('globals.value') });
+  await expect(enabled).toContainText(t('globals.true'));
+  await enabled.click();
+  await page.getByRole('option', { name: t('globals.false'), exact: true }).click();
+  await port.getByRole('combobox', { name: 'Type' }).click();
+  await page.getByRole('option', { name: t('globals.types.number'), exact: true }).click();
   await port.getByRole('textbox', { name: t('globals.value') }).fill('46665');
   await page.getByRole('button', { name: t('globals.save') }).click();
+  await expect.poll(async () => (await readHostState(page)).typedGlobals?.enabled).toEqual({ type: 'boolean', value: false });
   await expect.poll(async () => (await readHostState(page)).typedGlobals?.commandPort).toEqual({ type: 'number', value: 46665 });
   await expect(page.getByRole('button', { name: t('globals.save') })).toBeDisabled();
   expect(await countCalls(page, 'sync.v2.stageVariables')).toBe(0);

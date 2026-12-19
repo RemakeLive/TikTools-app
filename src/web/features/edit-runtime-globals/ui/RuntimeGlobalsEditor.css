@@ -46,14 +46,6 @@
 
 .globals-editor__select {
   width: 100%;
-  min-width: 0;
-  height: var(--control-height-md);
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-field);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .globals-editor__row--header {
