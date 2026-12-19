@@ -1,4 +1,4 @@
-param([ValidateSet('Desktop', 'WebView', 'Workspace', 'Parity')][string]$Mode = 'Parity')
+param([ValidateSet('Desktop', 'WebView', 'Workspace', 'WorkspaceLlvm', 'Parity')][string]$Mode = 'Parity')
 $ErrorActionPreference = 'Stop'
 function Run-Native([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
@@ -59,14 +59,23 @@ if ($Mode -eq 'WebView') {
     if (-not ($lines -cmatch 'NATIVE_INLINE_BROKER_OK WebView2')) { throw 'Native WebView2 broker smoke did not pass' }
     exit 0
 }
-if ($Mode -eq 'Workspace') {
-    $junit = Join-Path $root 'workspace.xml'
-    Run-Native $forge (@('test') + $strict + @('--fast', '--workspace', '--locked', '--test-threads', '2', '--no-fail-fast', '--junit', $junit))
+if ($Mode -eq 'Workspace' -or $Mode -eq 'WorkspaceLlvm') {
+    $reportDir = Join-Path $env:RUNNER_TEMP 'forge-workspace-report'
+    $null = New-Item $reportDir -ItemType Directory -Force
+    $junit = Join-Path $reportDir 'workspace.xml'
+    $options = $strict
+    if ($Mode -eq 'WorkspaceLlvm') {
+        Remove-Item Env:FORGE_NO_LLVM_FALLBACK
+        $options = @('--llvm', '--no-store')
+        $env:CARGO_TARGET_DIR = 'D:\fw-llvm'
+        $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-llvm-build'
+    }
+    Run-Native $forge (@('test') + $options + @('--fast', '--workspace', '--locked', '--test-threads', '2', '--no-fail-fast', '--junit', $junit))
     [xml]$report = Get-Content $junit -Raw
     $cases = @($report.SelectNodes('//testcase[not(skipped)]'))
     if (-not $cases.Count -or $report.SelectSingleNode('//testcase/failure|//testcase/error|//testcase/flakyFailure')) { throw 'Windows workspace did not produce a passing test report' }
-    Run-Native $forge (@('test') + $strict + @('--workspace', '--locked', '--doc', '--', '--test-threads=1'))
-    "Windows x64 Forge executed $($cases.Count) workspace cases and doctests. See desktop parity job for matched Cargo comparison." | Add-Content $env:GITHUB_STEP_SUMMARY
+    Run-Native $forge (@('test') + $options + @('--workspace', '--locked', '--doc', '--', '--test-threads=1'))
+    "Windows x64 $Mode executed $($cases.Count) workspace cases and doctests. Compare workspace JUnit artifacts for exact case outcomes." | Add-Content $env:GITHUB_STEP_SUMMARY
     exit 0
 }
 $common = @('-p', 'tiktools-desktop', '--bin', 'tiktools-desktop', '--locked')
