@@ -390,7 +390,9 @@ mod tests;
 #[test]
 fn distinguishes_fs2_contention_from_other_io_errors() {
     assert!(lock_is_contended(&fs2::lock_contended_error()));
-    assert!(lock_is_contended(&io::Error::from(io::ErrorKind::WouldBlock)));
+    assert!(lock_is_contended(&io::Error::from(
+        io::ErrorKind::WouldBlock
+    )));
     assert!(!lock_is_contended(&io::Error::from(
         io::ErrorKind::PermissionDenied
     )));
