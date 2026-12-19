@@ -1530,6 +1530,15 @@ button.rm-metrics__card { cursor: pointer; }
 .rm-metrics__label .rm-chart__swatch,
 .rm-metrics__preview > svg { color: var(--metric-color); }
 .rm-metrics__value > strong { font-size: 1.6em; }
+.rm-metrics__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .rm-metrics__change,
 .rm-metrics__reference { color: var(--color-text-muted); font-size: var(--font-size-xs); }
 .rm-metrics__change[data-direction='1'] { color: var(--color-text-success); }

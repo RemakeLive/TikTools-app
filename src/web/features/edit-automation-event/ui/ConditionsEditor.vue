@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ConditionBuilder, type ConditionRule } from '@remakelive/ui/advanced';
-import { computed, onBeforeUnmount, ref, toRef, useId } from 'vue';
+import { computed, onBeforeUnmount, ref, toRaw, toRef, useId, watch } from 'vue';
 import type { ConditionMatchMode, EventFilter } from '../../../../automation/behavior/types.ts';
 import { normalizeCapturedKey } from '@/entities/automation/lib/key-capture.ts';
 import {
@@ -63,18 +63,41 @@ const rowMenu = computed<MenuEntry[]>(() => [
   { id: 'remove', label: t('automations.conditions.remove'), icon: IconTrash },
 ]);
 
+// Projection and normalization both allocate new objects. Carry the runtime key
+// across edits, but give copies and replacement records their own identities.
+const filterIds = new WeakMap<EventFilter, number>();
+let nextId = 0;
+function filterId(filter: EventFilter): number {
+  const raw = toRaw(filter);
+  const existing = filterIds.get(raw);
+  if (existing !== undefined) return existing;
+  filterIds.set(raw, ++nextId);
+  return nextId;
+}
+
+const rowIds = computed(() => conditions.value.map(filterId));
+
+function rowKey(_rule: ConditionRule, index: number): number {
+  return rowIds.value[index] ?? -1;
+}
+
+function normalizeRow(filter: EventFilter): EventFilter {
+  const normalized = toSimple(filter);
+  filterIds.set(normalized, filterId(filter));
+  return normalized;
+}
+
 // Clear legacy groups and publish the edited rows together. Two successive model
 // events could otherwise reintroduce the old filters before the parent re-renders.
 function write(next: readonly EventFilter[], matchMode = props.matchMode): void {
-  emit('change', { filters: next.map(toSimple), anyOf: undefined, matchMode });
+  emit('change', { filters: next.map(normalizeRow), anyOf: undefined, matchMode });
 }
 
 function replace(index: number, next: EventFilter): void {
+  const current = conditions.value[index];
+  if (!current) return;
+  filterIds.set(toRaw(next), filterId(current));
   write(conditions.value.map((filter, position) => (position === index ? next : filter)));
-}
-
-function rowKey(rule: ConditionRule, index: number): string {
-  return `${index}-${rule.field}`;
 }
 
 function updateRules(next: ConditionRule[]): void {
@@ -139,19 +162,21 @@ function openRowMenu(event: MouseEvent): void {
 const menuRow = ref<number>();
 function selectRow(event: MouseEvent | KeyboardEvent): void {
   const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-condition-index]') : null;
-  menuRow.value = row ? Number(row.dataset.conditionIndex) : undefined;
+  menuRow.value = row ? rowIds.value[Number(row.dataset.conditionIndex)] : undefined;
 }
 
 function onRowAction(action: MenuAction): void {
-  const index = menuRow.value;
-  if (index === undefined) return;
+  if (menuRow.value === undefined) return;
+  const index = rowIds.value.indexOf(menuRow.value);
+  if (index < 0) return;
   if (action.id === 'duplicate') duplicate(index);
   else if (action.id === 'remove') remove(index);
 }
 
 function onRecordKey(event: KeyboardEvent): void {
-  const index = recording.value;
-  if (index === null) return;
+  if (recording.value === null) return;
+  const index = rowIds.value.indexOf(recording.value);
+  if (index < 0) return stopRecording();
   event.preventDefault();
   event.stopPropagation();
   if (event.key === 'Escape') {
@@ -167,12 +192,14 @@ function onRecordKey(event: KeyboardEvent): void {
 
 function startRecording(index: number): void {
   stopRecording();
-  recording.value = index;
+  const target = rowIds.value[index];
+  if (target === undefined) return;
+  recording.value = target;
   window.addEventListener('keydown', onRecordKey, true);
 }
 
 function isRecording(index: number): boolean {
-  return recording.value === index;
+  return recording.value === rowIds.value[index];
 }
 
 function stopRecording(): void {
@@ -180,9 +207,10 @@ function stopRecording(): void {
   window.removeEventListener('keydown', onRecordKey, true);
 }
 
-onBeforeUnmount(() => {
-  stopRecording();
+watch(rowIds, ids => {
+  if (recording.value !== null && !ids.includes(recording.value)) stopRecording();
 });
+onBeforeUnmount(stopRecording);
 </script>
 
 <template>
