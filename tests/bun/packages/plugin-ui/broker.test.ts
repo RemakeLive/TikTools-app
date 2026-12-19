@@ -7,16 +7,19 @@ test('the vendored plugin broker round-trips settings through the app host', asy
   type FrameListener = (event: { data: unknown; origin: string; source: unknown }) => void;
   let listener: FrameListener | undefined;
   const origin = 'http://127.0.0.1:39083';
-  const frame = {} as WindowProxy;
+  const frame: WindowProxy = Object.create(null);
   const parent = { postMessage: (message: unknown) => host.handleFrameMessage(message, frame) };
   const previousWindow = Reflect.get(globalThis, 'window');
   const calls: unknown[] = [];
   const control = createControlClient();
-  const shell = {
-    __webview_on_message__: undefined as ((raw: string) => void) | undefined,
+  const shell: { __webview_on_message__?: (raw: string) => void; ipc: { postMessage(raw: string): void } } = {
     ipc: {
       postMessage(raw: string) {
-        const request = JSON.parse(raw) as { id: string; method: string; params: unknown };
+        const request: unknown = JSON.parse(raw);
+        if (!request || typeof request !== 'object' || !('id' in request) || typeof request.id !== 'string'
+          || !('method' in request) || typeof request.method !== 'string' || !('params' in request)) {
+          throw new Error('Expected a JSON-RPC request');
+        }
         calls.push([request.method, request.params]);
         shell.__webview_on_message__?.(JSON.stringify({
           type: 'rpc-response',
