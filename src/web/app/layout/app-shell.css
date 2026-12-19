@@ -1,6 +1,6 @@
 /* src/web/app/layout/app-shell.css. */
-.diagnostic-launcher { flex:none; min-height:var(--control-height-md); padding:var(--space-2) var(--space-5); border-radius:var(--radius-md); color:var(--color-text); background:var(--color-bg-panel); border:var(--border-width) solid var(--color-border); cursor:pointer; }
-.diagnostic-launcher:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:2px; }
+.diagnostic-launcher.base-button { flex:none; height:auto; font:inherit; min-height:var(--control-height-md); padding:var(--space-2) var(--space-5); border-radius:var(--radius-md); color:var(--color-text); background:var(--color-bg-panel); border:var(--border-width) solid var(--color-border); cursor:pointer; }
+.diagnostic-launcher.base-button:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:2px; box-shadow:none; }
 .app-layout {
   display: flex;
   flex-direction: column;

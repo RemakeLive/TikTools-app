@@ -24,7 +24,7 @@
   list-style: none;
 }
 
-.viewer-rank__row {
+.viewer-rank__row.base-button {
   justify-content: stretch;
   display: grid;
   grid-template-columns: 20px auto minmax(0, 1fr) auto;
@@ -37,8 +37,9 @@
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text);
-  font-family: var(--font-family);
+  font: inherit;
   font-size: var(--font-size-md);
+  white-space: normal;
   text-align: left;
   cursor: pointer;
   outline: none;

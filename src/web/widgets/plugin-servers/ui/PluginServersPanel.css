@@ -27,7 +27,7 @@
 }
 
 /* The open button stretches over the whole row; the status stays clickable above it. */
-.plugin-servers__open {
+.plugin-servers__open.base-button {
   flex: 1;
   height: auto;
   justify-content: flex-start;
@@ -49,9 +49,14 @@
   content: '';
 }
 
-.plugin-servers__open:focus-visible {
+.plugin-servers__open.base-button:focus-visible {
   outline: var(--border-width) solid var(--color-border-focus);
   outline-offset: calc(var(--border-width) * -1);
+  box-shadow: none;
+}
+
+.plugin-servers__open > .base-button__label {
+  overflow: visible;
 }
 
 .plugin-servers__name {
