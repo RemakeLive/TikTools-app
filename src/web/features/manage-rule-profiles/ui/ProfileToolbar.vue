@@ -387,24 +387,28 @@ const peekMembers = computed(() => {
           </ul>
         </BaseContextMenu>
         <footer class="profile-panel__footer">
-          <button
+          <BaseButton
             class="profile-panel__action profile-panel__action--footer"
             type="button"
             :disabled="disabled"
             @click="runAction('import')"
           >
-            <IconUpload />
+            <template #icon>
+              <IconUpload />
+            </template>
             <span>{{ t('automations.profile.import') }}</span>
-          </button>
-          <button
+          </BaseButton>
+          <BaseButton
             class="profile-panel__action profile-panel__action--footer profile-panel__action--create"
             type="button"
             :disabled="disabled"
             @click="runAction('create')"
           >
-            <IconPlus />
+            <template #icon>
+              <IconPlus />
+            </template>
             <span>{{ t('automations.profile.create') }}</span>
-          </button>
+          </BaseButton>
         </footer>
       </div>
       <div

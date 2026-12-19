@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { analyticsRangeKeys, isoDateToDay, type AnalyticsRangeKey } from '@/entities/analytics/lib/analytics-range.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseDateRange from '@/shared/ui/date-range/BaseDateRange.vue';
 import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
@@ -63,8 +64,9 @@ watch(range, (value) => {
       v-if="range === 'custom'"
       class="range-bar__custom"
     >
-      <button
+      <BaseButton
         type="button"
+        size="sm"
         class="range-bar__trigger"
         :aria-expanded="open"
         aria-haspopup="dialog"
@@ -86,7 +88,7 @@ watch(range, (value) => {
           stroke="currentColor"
           stroke-width="1.4"
         /></svg>
-      </button>
+      </BaseButton>
       <div
         v-if="open"
         class="range-bar__popover"
