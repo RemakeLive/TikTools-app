@@ -3333,7 +3333,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 [[package]]
 name = "remakelive-host"
 version = "0.1.1"
-source = "git+https://github.com/RemakeLive/host-runtime?rev=9e466edf4499b2349f43f7c02fe674079fe3c98b#9e466edf4499b2349f43f7c02fe674079fe3c98b"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=83b766b4d03272ce8bc73a838971760e4cdbb64f#83b766b4d03272ce8bc73a838971760e4cdbb64f"
 dependencies = [
  "axum",
  "futures-util",
@@ -3347,7 +3347,7 @@ dependencies = [
 [[package]]
 name = "remakelive-webview"
 version = "0.1.1"
-source = "git+https://github.com/RemakeLive/host-runtime?rev=9e466edf4499b2349f43f7c02fe674079fe3c98b#9e466edf4499b2349f43f7c02fe674079fe3c98b"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=83b766b4d03272ce8bc73a838971760e4cdbb64f#83b766b4d03272ce8bc73a838971760e4cdbb64f"
 dependencies = [
  "gtk",
  "raw-window-handle",
