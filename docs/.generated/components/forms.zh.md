@@ -60,7 +60,7 @@ Slots: `default`.
 
 组件自身的事件（原生控件属性按组件约定透传）:
 
-未声明组件自身的事件。
+- `draftErrors`: `[errors: SchemaDraftErrors]`
 
 模型:
 

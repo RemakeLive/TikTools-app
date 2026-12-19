@@ -20,7 +20,10 @@ const props = defineProps<{
   fieldIcons?: Readonly<Record<string, Component>>;
 }>();
 
-const emit = defineEmits<{ update: [field: SchemaFieldDescriptor, value: JsonValue] }>();
+const emit = defineEmits<{
+  update: [field: SchemaFieldDescriptor, value: JsonValue];
+  draftError: [key: string, message: string];
+}>();
 
 const { field: convert } = usePortableSchema();
 const fields = computed(() => props.fields.map(convert));
@@ -32,5 +35,10 @@ const PortableSchemaFieldRows = SchemaFieldRows;
 </script>
 
 <template>
-  <PortableSchemaFieldRows v-bind="props" :fields="fields" @update="onUpdate" />
+  <PortableSchemaFieldRows
+    v-bind="props"
+    :fields="fields"
+    @update="onUpdate"
+    @draft-error="(key, message) => emit('draftError', key, message)"
+  />
 </template>

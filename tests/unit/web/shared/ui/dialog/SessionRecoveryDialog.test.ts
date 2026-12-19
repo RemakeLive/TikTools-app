@@ -47,6 +47,8 @@ describe('SessionRecoveryDialog', () => {
     recovery.report('expired');
     await nextTick();
     expect(wrapper.get('h2').text()).toBe(t('sessionRecovery.expiredTitle'));
+    const description = wrapper.get('dialog').attributes('aria-describedby');
+    expect(wrapper.get(`[id="${description}"]`).text()).toBe(t('sessionRecovery.expiredMessage'));
     const buttons = wrapper.findAll('footer button');
     expect(buttons.map((button) => button.text())).toEqual([t('sessionRecovery.pair'), t('sessionRecovery.retry')]);
     await defined(buttons[1]).trigger('click');
@@ -66,7 +68,7 @@ describe('SessionRecoveryDialog', () => {
   it('dismisses without pretending the session recovered', async () => {
     const { wrapper, recovery } = mountDialog([0]);
     await exhaust(recovery);
-    await wrapper.get('button[aria-label="Close"]').trigger('click');
+    await wrapper.get(`button[aria-label="${t('common.close')}"]`).trigger('click');
     await nextTick();
     expect(wrapper.find('dialog').element.hasAttribute('open')).toBe(false);
     expect(recovery.state.value).toBe('unavailable');

@@ -1,5 +1,5 @@
 import {
-  acceptsValue, describeField, describeForm, numericValue, parseJsonField, useSchemaFieldInput,
+  acceptsValue, describeField, describeForm, numericValue, parseJsonField, useSchemaFieldInput, withSchemaDefaults,
 } from '@remakelive/ui/advanced';
 import { useI18n } from 'vue-i18n';
 import type { JsonObject, JsonValue } from '../../../../../automation/types.ts';
@@ -9,7 +9,7 @@ type PortableField = import('@remakelive/ui/advanced').SchemaFieldDescriptor;
 type PortableOption = import('@remakelive/ui/advanced').SchemaOption;
 
 export const schemaUi = {
-  acceptsValue, describeField, describeForm, numericValue, parseJsonField, useSchemaFieldInput,
+  acceptsValue, describeField, describeForm, numericValue, parseJsonField, useSchemaFieldInput, withSchemaDefaults,
 };
 
 function isObject(value: JsonValue | undefined): value is JsonObject {

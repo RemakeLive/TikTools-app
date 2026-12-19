@@ -17,8 +17,21 @@ describe('LanguageSwitcher', () => {
     const links = wrapper.findAll('a');
     expect(links.map((link) => link.text())).toEqual(Object.values(localeNames));
     expect(links.map((link) => link.attributes('href'))).toEqual(Object.keys(localeNames).map((locale) => `/${locale}/user/`));
+    expect(links.map((link) => link.attributes('hreflang'))).toEqual(Object.keys(localeNames));
     expect(links.filter((link) => link.attributes('aria-current') === 'true').map((link) => link.text())).toEqual(['Español']);
     expect(wrapper.get('nav').attributes('aria-label')).toBe('Cambiar idioma');
+  });
+
+  it('uses buttons without routes and leaves the active locale under parent control', async () => {
+    const wrapper = mount(LanguageSwitcher, {
+      props: { locale: 'en', label: 'Language', locales: ['en', 'ja', 'ja'] },
+    });
+    expect(wrapper.findAll('button')).toHaveLength(2);
+    await wrapper.get('button[lang="ja"]').trigger('click');
+    expect(wrapper.emitted('change')).toEqual([['ja']]);
+    expect(wrapper.get('button[aria-pressed="true"]').text()).toBe(localeNames.en);
+    await wrapper.setProps({ locale: 'ja' });
+    expect(wrapper.get('button[aria-pressed="true"]').text()).toBe(localeNames.ja);
   });
 
   it('emits only offered locales from its select variant', async () => {

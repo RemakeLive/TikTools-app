@@ -14,7 +14,12 @@ const props = defineProps<Pick<SchemaFieldControlProps, 'field' | 'controlId' | 
   anchor: Ref<HTMLElement | null>;
 }>();
 
-const emit = defineEmits<{ update: [value: JsonValue]; variablesOpen: [value: boolean]; variable: [action: MenuAction] }>();
+const emit = defineEmits<{
+  update: [value: JsonValue];
+  draftError: [message: string];
+  variablesOpen: [value: boolean];
+  variable: [action: MenuAction];
+}>();
 
 const { field: convert } = usePortableSchema();
 const field = computed(() => convert(props.field));
@@ -26,6 +31,7 @@ const PortableSchemaTextControl = SchemaTextControl;
     v-bind="props"
     :field="field"
     @update="emit('update', $event)"
+    @draft-error="emit('draftError', $event)"
     @variables-open="emit('variablesOpen', $event)"
     @variable="emit('variable', $event)"
   />

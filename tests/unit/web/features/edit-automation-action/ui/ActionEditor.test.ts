@@ -58,6 +58,37 @@ const emptyTextType = actionType({
   ],
 });
 
+it('blocks saving and testing stale config, and resets an uncommitted JSON field on discard', async () => {
+  const wrapper = mountEditor({});
+  const configSchema = { properties: { options: { type: 'object' } } };
+  await wrapper.setProps({ actionTypes: [{ ...optionType, configSchema }] });
+  const save = wrapper.get(`button[aria-label="${t('automations.editor.save')}"]`);
+  const test = wrapper.get(`button[aria-label="${t('automations.editor.test')}"]`);
+  const discard = wrapper.get(`button[aria-label="${t('automations.editor.discard')}"]`);
+  const initial = wrapper.get<HTMLTextAreaElement>('textarea').element.value;
+  await wrapper.get('textarea').setValue('{');
+  expect(wrapper.emitted('change')).toBeUndefined();
+  expect(wrapper.emitted('update:dirty')?.at(-1)).toEqual([true]);
+  expect(discard.attributes('disabled')).toBeUndefined();
+  await discard.trigger('click');
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe(initial);
+  expect(wrapper.emitted('draftInvalid')).toEqual([[true], [false]]);
+  expect(wrapper.emitted('update:dirty')?.at(-1)).toEqual([false]);
+
+  await wrapper.get('textarea').setValue('{"size":1}');
+  await wrapper.get('textarea').setValue('{');
+  expect(save.attributes('disabled')).toBeDefined();
+  expect(test.attributes('disabled')).toBeDefined();
+  expect(wrapper.get(`button[aria-label="${t('automations.conflict.compare')}"]`).attributes('disabled')).toBeDefined();
+  await save.trigger('click');
+  await test.trigger('click');
+  expect(wrapper.emitted('save')).toBeUndefined();
+  expect(wrapper.emitted('test')).toBeUndefined();
+  await wrapper.get('textarea').setValue('{"size":2}');
+  await save.trigger('click');
+  expect(wrapper.emitted('save')).toEqual([[{ ...action, config: { options: { size: 2 } } }]]);
+});
+
 it('renders an empty default for a templated text field as empty, not "true"', async () => {
   const wrapper = mountWithPlugins(ActionEditor, {
     attachTo: document.body,

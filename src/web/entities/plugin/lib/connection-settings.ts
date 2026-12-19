@@ -1,6 +1,7 @@
 import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
 import { isSecretField, SECRET_PLACEHOLDER } from '../../../../automation/plugins/declarative.ts';
 import { withSchemaDefaults } from '@/shared/ui/schema-form/lib/schema-fields.ts';
+import { jsonEqual } from '@/shared/ui/json/json-diff.ts';
 
 export const AUTOSAVE_DEBOUNCE_MS = 800;
 export const AUTOSAVE_CONFIRM_TIMEOUT_MS = 5000;
@@ -97,7 +98,7 @@ export function connectionSummaryRows(
 }
 
 export function settingsEqual(a: JsonObject, b: JsonObject): boolean {
-  return stableSettingsJson(a) === stableSettingsJson(b);
+  return jsonEqual(a, b);
 }
 
 export function settingsMatch(
@@ -109,7 +110,7 @@ export function settingsMatch(
   for (const key of keys) {
     const left = a[key];
     const right = b[key];
-    if (left === right) continue;
+    if (left === right || jsonEqual(left, right)) continue;
     if (
       secretKeys.includes(key)
       && (left === SECRET_PLACEHOLDER || right === SECRET_PLACEHOLDER)
@@ -140,7 +141,7 @@ export function echoConfirmsSave(
   secretKeys: readonly string[] = [],
 ): boolean {
   return Object.entries(sent).every(([key, value]) => {
-    if (echo[key] === value) return true;
+    if (echo[key] === value || jsonEqual(echo[key], value)) return true;
     return secretKeys.includes(key) && echo[key] === SECRET_PLACEHOLDER;
   });
 }
@@ -155,10 +156,11 @@ export function echoNeedsResave(
   echoValues: JsonObject,
   schema: JsonObject | undefined,
   secretKeys: readonly string[] = [],
+  uiHints?: JsonObject,
 ): boolean {
   return !settingsMatch(
-    withSchemaDefaults(draft, schema),
-    withSchemaDefaults(echoValues, schema),
+    withSchemaDefaults(draft, schema, uiHints),
+    withSchemaDefaults(echoValues, schema, uiHints),
     secretKeys,
   );
 }

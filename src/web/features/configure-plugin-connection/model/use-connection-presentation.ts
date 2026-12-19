@@ -4,6 +4,7 @@ import type { JsonObject } from '../../../../automation/types.ts';
 import { connectionSummaryRows, isLoopbackUrl, secretSettingKeys } from '@/entities/plugin/lib/connection-settings.ts';
 import { fieldOptionsFor } from '@/entities/plugin/lib/plugin-options.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
+import { scalarDefaultSchema } from '@/shared/ui/schema-form/lib/schema-fields.ts';
 import IconClock from '@/shared/ui/icon/icons/IconClock.vue';
 import IconGlobe from '@/shared/ui/icon/icons/IconGlobe.vue';
 import IconHash from '@/shared/ui/icon/icons/IconHash.vue';
@@ -26,8 +27,9 @@ export function useConnectionPresentation(
   const { guided, advanced, needsAuthorization } = context;
   const { testing, values, url, urlKey, urlInvalid, dirty } = autosave;
   const visibleSchema = computed(() => {
-    const schema = props.settings?.schema;
-    if (!schema || !guided.value || advanced.value) return schema ?? {};
+    if (!props.settings?.schema) return {};
+    const schema = scalarDefaultSchema(props.settings.schema);
+    if (!guided.value || advanced.value) return schema;
     const rawProperties = schema.properties;
     const properties = rawProperties && typeof rawProperties === 'object' && !Array.isArray(rawProperties) ? rawProperties : undefined;
     return { ...schema, properties: Object.fromEntries(Object.entries(properties ?? {}).filter(([key]) => key !== 'apiToken')) };

@@ -9,7 +9,6 @@ export {
   stringList,
   stringRecord,
   mediaPath,
-  withSchemaDefaults,
 } from '@remakelive/ui/advanced';
 
 type PortableField = import('@remakelive/ui/advanced').SchemaFieldDescriptor;
@@ -37,6 +36,27 @@ export interface SchemaSection {
 }
 
 type Localize = (value: unknown) => string;
+
+/** Plugin settings can store any JSON, but the host's apply_settings_defaults
+ * fills missing keys only from strings, numbers and booleans. Keep explicit
+ * nested values intact and hide unsupported defaults from field controls too. */
+export function scalarDefaultSchema(schema: JsonObject): JsonObject {
+  const fields = schema.properties;
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return schema;
+  let changes: JsonObject | undefined;
+  for (const [key, field] of Object.entries(fields)) {
+    if (!field || typeof field !== 'object' || Array.isArray(field) || typeof field.default !== 'object') continue;
+    changes ??= { ...fields };
+    const copy = { ...field };
+    delete copy.default;
+    changes[key] = copy;
+  }
+  return changes ? { ...schema, properties: changes } : schema;
+}
+
+export function withSchemaDefaults(values: JsonObject, schema: JsonObject | undefined, uiHints?: JsonObject): JsonObject {
+  return schemaUi.withSchemaDefaults(values, schema && scalarDefaultSchema(schema), uiHints);
+}
 
 function legacyField(field: PortableField): SchemaFieldDescriptor {
   return { ...field, kind: field.kind === 'custom-search' ? 'gift' : field.kind };

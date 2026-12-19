@@ -60,7 +60,7 @@ Slots: `default`.
 
 Événements propres (les attributs des contrôles natifs sont transmis selon le composant):
 
-Aucun événement propre déclaré.
+- `draftErrors`: `[errors: SchemaDraftErrors]`
 
 Modèles:
 

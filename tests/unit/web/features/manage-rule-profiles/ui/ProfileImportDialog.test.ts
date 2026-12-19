@@ -12,6 +12,49 @@ const t = translator();
 
 enableAutoUnmount(afterEach);
 afterEach(() => activateLocale('en'));
+
+test('profile import uses the current structured draft when restaging or retrying the same file', async () => {
+  const template = {
+    templateVersion: 1,
+    id: 'profile-template',
+    title: 'Example',
+    params: { properties: { steps: { type: 'array', default: [] } } },
+    actions: [{ name: 'Log', typeId: ACTION_TYPE.coreLog, config: { steps: '{{ params.steps }}' } }],
+    event: { name: 'Chat', trigger: EVENT_KIND.tiktokChat },
+  };
+  const source = JSON.stringify({
+    profileVersion: 1,
+    id: 'profile-steps',
+    name: 'Example',
+    description: '',
+    params: {},
+    templates: [{ template, params: {} }],
+  });
+  const wrapper = mountWithPlugins(ProfileImportDialog, { props: { open: true }, attachTo: document.body });
+  const drop = wrapper.getComponent(BaseFileDrop);
+  // The broken draft must not submit the previous array or block a replacement file.
+  drop.vm.$emit('content', source, 'profile.json');
+  await flushPromises();
+  await wrapper.get('textarea').setValue('[');
+  expect(wrapper.get('.base-button--primary').attributes('disabled')).toBeDefined();
+  expect(drop.props('disabled')).toBe(false);
+  await wrapper.get('.base-button--primary').trigger('click');
+  expect(wrapper.emitted('apply')).toBeUndefined();
+  drop.vm.$emit('content', source, 'profile.json');
+  await flushPromises();
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('[]');
+  await wrapper.get('.base-button--primary').trigger('click');
+  expect(wrapper.emitted('apply')).toHaveLength(1);
+
+  // The host reports failure only after a new, valid edit. Never retry the older candidate.
+  await wrapper.setProps({ working: true });
+  await wrapper.get('textarea').setValue('[1]');
+  await wrapper.setProps({ working: false });
+  await wrapper.get('.base-button--primary').trigger('click');
+  expect(wrapper.emitted('apply')).toHaveLength(2);
+  expect(wrapper.emitted('apply')?.at(-1)?.[1]).toMatchObject([{ actions: [{ config: { steps: [1] } }] }]);
+});
+
 test('profile aggregate failure stays in the import dialog with its staged file and editable parameters', async () => {
   const template = {
     templateVersion: 1,

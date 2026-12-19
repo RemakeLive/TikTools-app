@@ -23,7 +23,7 @@ describe('Remake UI compatibility with the WindRust host', () => {
     expect(css('src/web/app/styles/tokens.css')).toBe(tokens.replaceAll('.rm-theme', ':root'));
   });
 
-  for (const [group, count] of [['primitives', 14], ['advanced', 41]] as const) {
+  for (const [group, count] of [['primitives', 14], ['advanced', 47]] as const) {
     const imports = [...css(`${ui}/src/${group}.css`).matchAll(/@import ['"]\.\/(.+?\.css)['"];/g)];
     test(`${group} recipe manifest covers the reviewed controls`, () => expect(imports).toHaveLength(count));
     for (const [, file] of imports) {
@@ -33,6 +33,13 @@ describe('Remake UI compatibility with the WindRust host', () => {
         expect(host(name)).toBe(css(`${ui}/src/${file}`));
       });
     }
+  }
+
+  for (const file of ['json-editor.css', 'charts/charts.css']) {
+    test(file, () => {
+      expect(host(basename(file))).toBe(css(`${ui}/src/${file}`));
+      expect(host(basename(file))).toMatch(/\S/);
+    });
   }
 
   const bundle = css(`${ui}/src/recipes.css`) + '\n' + css(`${ui}/src/fields.css`);
@@ -66,6 +73,31 @@ describe('Remake UI inspector translations', () => {
       const { default: messages } = await import(`../../../src/web/shared/i18n/locales/design-devtools.${locale}.ts`);
       expect(keys.has('inspector')).toBe(true);
       for (const key of keys) expect(messages[key], key).toMatch(/\S/);
+    });
+  }
+});
+
+function checkTranslations(source: object, messages: object, prefix = '') {
+  for (const [key, english] of Object.entries(source)) {
+    const path = prefix + key;
+    const value: unknown = Reflect.get(messages, key);
+    if (typeof english === 'string') {
+      if (typeof value !== 'string' || !value.trim()) throw new Error(`Missing label for ${path}`);
+      const placeholders = (label: string) => label.match(/\{\w+\}/g)?.sort() ?? [];
+      expect(placeholders(value), path).toEqual(placeholders(english));
+    } else {
+      if (!value || typeof value !== 'object') throw new Error(`Missing message group for ${path}`);
+      checkTranslations(english, value, path + '.');
+    }
+  }
+}
+
+describe('Remake UI component translations', () => {
+  for (const locale of supportedLocales) {
+    test(`provides every component label and placeholder in ${locale}`, async () => {
+      const { englishMessages } = await import('@remakelive/ui/advanced');
+      const { default: messages } = await import(`../../../src/web/shared/i18n/locales/${locale}.ts`);
+      checkTranslations(englishMessages, messages);
     });
   }
 });

@@ -59,7 +59,7 @@ it('pins the base across background refreshes, preserves a conflicting draft and
     await buttonByText(wrapper, t('automations.conflict.compare')).trigger('click');
     await flushPromises();
     expect(document.body.textContent).toContain(t('jsonView.hostChanges'));
-    const chevrons = Array.from(document.querySelectorAll<HTMLElement>('.base-dialog .change-review__chevron'));
+    const chevrons = Array.from(document.querySelectorAll<HTMLElement>('.base-dialog .change-review__toggle'));
     expect(chevrons).toHaveLength(2);
     defined(chevrons[1]).click();
     await flushPromises();

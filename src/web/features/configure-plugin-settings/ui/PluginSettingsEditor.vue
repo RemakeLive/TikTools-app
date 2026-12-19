@@ -1,17 +1,15 @@
 <script setup lang="ts">
+import { SchemaSettingsEditor } from '@remakelive/ui/advanced';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { JsonObject } from '../../../../automation/types.ts';
 import type { ActionOptionItem, OpenMediaPicker, PluginSettingValues } from '../../../../shared/messages.ts';
 import { toSettingValues } from '../../../../shared/settings-values.ts';
-import { localizedText } from '@/shared/i18n/i18n.ts';
-import { stableSettingsJson } from '@/entities/plugin/lib/connection-settings.ts';
 import { fieldOptionsFor, optionSources } from '@/entities/plugin/lib/plugin-options.ts';
 import { pluginIcon } from '@/shared/ui/icon/plugin-icon-registry.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';
-import { PLUGIN_SETTINGS_CLASSES } from './plugin-settings-classes.ts';
-import { withSchemaDefaults } from '@/shared/ui/schema-form/lib/schema-fields.ts';
+import { portableHints, usePortableSchema } from '@/shared/ui/schema-form/lib/remake-schema.ts';
+import { scalarDefaultSchema } from '@/shared/ui/schema-form/lib/schema-fields.ts';
 import type { PluginSettingsState } from '@/types.ts';
 
 const props = withDefaults(
@@ -22,6 +20,8 @@ const props = withDefaults(
     openMediaPicker?: OpenMediaPicker;
     /** Id of the plugin's `*.test_connection` action; null hides the check button. */
     testActionId?: string | null;
+    saving?: boolean;
+    savedRevision?: number;
     testing?: boolean;
     testResult?: { ok: boolean; text: string } | null;
   }>(),
@@ -36,80 +36,40 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const draft = ref<JsonObject | null>(null);
-const savedAt = ref(0);
+const adapter = usePortableSchema();
+const schema = computed(() => scalarDefaultSchema(props.settings?.schema ?? {}));
+const hints = computed(() => portableHints(props.settings?.uiHints));
+const fieldOptions = computed(() => adapter.fieldOptions(fieldOptionsFor(props.settings?.uiHints, props.actionOptions)));
+const saved = ref(false);
 
-const stored = computed(() => withSchemaDefaults(props.settings?.values ?? {}, props.settings?.schema));
-const values = computed<JsonObject>({
-  get: () => draft.value ?? stored.value,
-  set: (next) => {
-    draft.value = next;
-  },
-});
-const dirty = computed(
-  () => draft.value !== null && stableSettingsJson(toSettingValues(draft.value)) !== stableSettingsJson(toSettingValues(stored.value)),
-);
-const fieldOptions = computed(() => fieldOptionsFor(props.settings?.uiHints, props.actionOptions));
-
-type SettingsPreset = { id: string; label: string; hint: string; tone: string; icon: string; values: JsonObject };
-
-// Plugin manifests may ship settings presets in uiHints: one click applies a
-// coherent set of values (the moderation strictness levels are the driving
-// case). The host passes uiHints through as opaque data, so no contract
-// change is needed — unknown shapes simply render no presets.
-const presets = computed<SettingsPreset[]>(() => {
-  const hints = props.settings?.uiHints as { presets?: unknown } | undefined;
-  const raw = hints?.presets;
-  if (!Array.isArray(raw)) return [];
-  const parsed: SettingsPreset[] = [];
+// Settings validation, labels and typed values belong to the shared editor.
+// The optional icon and tone are TikTools-specific presentation metadata.
+const decorations = computed(() => {
+  const result = new Map<string, { icon: string; tone?: string }>();
+  const raw = props.settings?.uiHints?.presets;
+  if (!Array.isArray(raw)) return result;
   for (const entry of raw) {
-    if (typeof entry !== 'object' || entry === null) continue;
-    const candidate = entry as { id?: unknown; values?: unknown; label?: unknown; hint?: unknown; tone?: unknown; icon?: unknown };
-    if (typeof candidate.id !== 'string' || typeof candidate.values !== 'object' || candidate.values === null || Array.isArray(candidate.values)) continue;
-    parsed.push({
-      id: candidate.id,
-      label: localizedText(candidate.label) || candidate.id,
-      hint: localizedText(candidate.hint),
-      tone: typeof candidate.tone === 'string' ? candidate.tone : '',
-      icon: typeof candidate.icon === 'string' ? candidate.icon : '',
-      values: candidate.values as JsonObject,
-    });
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    if (typeof entry.id !== 'string' || typeof entry.icon !== 'string' || result.has(entry.id)) continue;
+    result.set(entry.id, { icon: entry.icon, tone: typeof entry.tone === 'string' ? entry.tone : undefined });
   }
-  return parsed;
+  return result;
 });
-
-function applyPreset(preset: SettingsPreset): void {
-  draft.value = { ...values.value, ...preset.values };
-}
-
-// The active preset is the one whose values all match the current form state:
-// it doubles as a posture readout, so the user can see their stance at a
-// glance instead of comparing every field by hand.
-function presetActive(preset: SettingsPreset): boolean {
-  return Object.entries(preset.values).every(([key, value]) => String(values.value[key] ?? '') === String(value ?? ''));
-}
 
 function requestOptions(): void {
   for (const source of optionSources(props.settings?.uiHints)) emit('loadOptions', source);
 }
 
-function save(): void {
-  if (!draft.value) return;
-  emit('save', props.pluginId, toSettingValues(draft.value));
-  savedAt.value = Date.now();
+function save(values: JsonObject): void {
+  emit('save', props.pluginId, toSettingValues(values));
 }
 
-watch(
-  () => props.settings?.values,
-  () => {
-    if (draft.value && !dirty.value) draft.value = null;
-  },
-);
+watch(() => props.savedRevision, () => { saved.value = true; });
 watch(() => props.settings?.uiHints, requestOptions);
 watch(
   () => props.pluginId,
   () => {
-    draft.value = null;
+    saved.value = false;
     if (!props.settings) emit('loadSettings', props.pluginId);
   },
 );
@@ -128,37 +88,34 @@ onMounted(() => {
     >
       {{ t('plugins.settings.loading') }}
     </p>
-    <template v-else>
-      <BaseSchemaForm
-        v-model="values"
-        :schema="settings.schema"
-        :ui-hints="settings.uiHints"
-        :field-options="fieldOptions"
-        :open-media-picker="openMediaPicker"
-        switches
-      />
-      <fieldset
-        v-if="presets.length > 0"
-        :class="PLUGIN_SETTINGS_CLASSES.presets"
-      >
-        <legend class="plugin-settings__presets-label">
-          {{ t('plugins.settings.presets') }}
-        </legend>
+    <SchemaSettingsEditor
+      v-else
+      :key="`${pluginId}:${savedRevision}`"
+      :model-value="settings.values"
+      :schema="schema"
+      :ui-hints="hints"
+      :field-options="fieldOptions"
+      :open-media-picker="openMediaPicker"
+      :saving="saving"
+      switches
+      @change="saved = false"
+      @save="save"
+    >
+      <template #preset="{ preset, active, disabled, apply }">
         <button
-          v-for="preset in presets"
-          :key="preset.id"
+          :disabled="disabled"
           type="button"
           role="radio"
-          :aria-checked="presetActive(preset)"
+          :aria-checked="active"
           class="plugin-settings__preset-card"
-          :class="{ 'plugin-settings__preset-card--active': presetActive(preset) }"
-          @click="applyPreset(preset)"
+          :class="{ 'plugin-settings__preset-card--active': active }"
+          @click="apply()"
         >
           <component
-            :is="pluginIcon(preset.icon)"
-            v-if="preset.icon"
+            :is="pluginIcon(decorations.get(preset.id)?.icon)"
+            v-if="decorations.get(preset.id)?.icon"
             class="plugin-settings__preset-icon"
-            :data-tone="preset.tone"
+            :data-tone="decorations.get(preset.id)?.tone"
             aria-hidden="true"
           />
           <span class="plugin-settings__preset-text">
@@ -169,11 +126,11 @@ onMounted(() => {
             >{{ preset.hint }}</span>
           </span>
         </button>
-      </fieldset>
-      <div class="plugin-settings__actions">
+      </template>
+      <template #actions="{ dirty, invalid, disabled }">
         <BaseButton
           v-if="testActionId"
-          :disabled="dirty || testing"
+          :disabled="dirty || invalid || disabled || testing"
           :title="dirty ? t('plugins.settings.saveFirst') : ''"
           @click="emit('test', pluginId)"
         >
@@ -186,25 +143,11 @@ onMounted(() => {
           role="status"
         >{{ testResult.text }}</span>
         <span
-          v-if="savedAt && !dirty"
+          v-if="saved && !dirty && !invalid"
           class="plugin-settings__saved"
           role="status"
         >{{ t('plugins.settings.saved') }}</span>
-        <span class="plugin-settings__spacer" />
-        <BaseButton
-          :disabled="!dirty"
-          @click="draft = null"
-        >
-          {{ t('plugins.settings.discard') }}
-        </BaseButton>
-        <BaseButton
-          variant="primary"
-          :disabled="!dirty"
-          @click="save"
-        >
-          {{ t('plugins.settings.save') }}
-        </BaseButton>
-      </div>
-    </template>
+      </template>
+    </SchemaSettingsEditor>
   </div>
 </template>

@@ -11,6 +11,7 @@ import {
   describeForm,
   numericValue,
   parseJsonField,
+  scalarDefaultSchema,
   stringList,
   textValue,
   withSchemaDefaults,
@@ -191,6 +192,26 @@ describe('schema fields', () => {
     expect(withSchemaDefaults({ port: 1 }, schema)).toEqual({ host: 'localhost', port: 1 });
     const complete = { host: 'a', port: 2 };
     expect(withSchemaDefaults(complete, schema)).toBe(complete);
+  });
+
+  it('preserves explicit structured settings and only filters unsupported plugin defaults', () => {
+    const schema = { properties: {
+      options: { type: 'object', default: { nested: true } },
+      steps: { type: 'array', default: [] },
+      empty: { default: null },
+      secretHint: { type: 'string', default: 'masked' },
+      enabled: { type: 'boolean', default: false },
+    } };
+    const hints = { fields: { secretHint: { secret: true } } };
+    const settings = { options: { nested: false }, steps: [1, 2] };
+    expect(withSchemaDefaults(settings, schema, hints)).toEqual({ ...settings, enabled: false });
+    const filtered = scalarDefaultSchema(schema);
+    expect(filtered.properties).toMatchObject({ options: { type: 'object' }, steps: { type: 'array' }, empty: {} });
+    expect(filtered.properties).not.toHaveProperty('options.default');
+    expect(filtered.properties).not.toHaveProperty('steps.default');
+    expect(filtered.properties).not.toHaveProperty('empty.default');
+    expect(scalarDefaultSchema(filtered)).toBe(filtered);
+    expect(schema.properties.options.default).toEqual({ nested: true });
   });
 
   it('groups fields by uiHints order and headers, keeping the ungrouped remainder first', () => {

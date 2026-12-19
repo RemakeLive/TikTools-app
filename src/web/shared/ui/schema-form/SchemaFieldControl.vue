@@ -7,7 +7,7 @@ import { type SchemaFieldControlProps } from './lib/schema-control-props.ts';
 
 const props = defineProps<SchemaFieldControlProps>();
 
-const emit = defineEmits<{ update: [value: JsonValue] }>();
+const emit = defineEmits<{ update: [value: JsonValue]; draftError: [message: string] }>();
 
 const { field: convert } = usePortableSchema();
 const field = computed(() => convert(props.field));
@@ -15,5 +15,10 @@ const PortableSchemaFieldControl = SchemaFieldControl;
 </script>
 
 <template>
-  <PortableSchemaFieldControl v-bind="props" :field="field" @update="emit('update', $event)" />
+  <PortableSchemaFieldControl
+    v-bind="props"
+    :field="field"
+    @update="emit('update', $event)"
+    @draft-error="emit('draftError', $event)"
+  />
 </template>

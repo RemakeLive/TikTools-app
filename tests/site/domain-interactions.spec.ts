@@ -1,10 +1,11 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import {
-  demoTestId, demoUrl, expectSettled, instanceId, t, trackOutbound, trackPageErrors,
+  demoTestId, demoUrl, expectSettled, instanceId, trackOutbound, trackPageErrors,
 } from './support/index.ts';
 import { defined } from '../shared/index.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 
-
+const t = translator();
 const DEMO_AUDIO = 'Demo Audio';
 const PLUGIN_OPEN = '.plugin-catalog__open';
 const CHANGES_VARIABLES = 'Changes · Variables';
@@ -50,9 +51,9 @@ async function variableChanges(page: Page): Promise<Locator> {
   // The Cloud scenario is already signed in, opted in and has a comparison.
   // A missing sync.v2.selected contract must not strand it in setup. The
   // review workspace expands cards inline (no master/detail navigation).
-  const card = dialog.locator('.change-review__card').filter({ hasText: 'greeting' });
-  await expect(card).toBeVisible();
-  await card.getByRole('button', { name: t('changeReview.expand'), exact: true }).click();
+  const name = 'greeting';
+  await dialog.getByRole('button', { name: t('changeReview.expand', { name }), exact: true }).click();
+  await expect(dialog.getByRole('button', { name: t('changeReview.collapse', { name }), exact: true })).toHaveAttribute('aria-expanded', 'true');
   return dialog;
 }
 
@@ -82,7 +83,7 @@ test('plugin settings discard, save and reopen preserve the saved values', async
   const settings = details.locator('.plugin-settings');
   const volume = settings.getByRole('spinbutton', { name: 'volume', exact: true });
   const enabled = settings.getByRole('switch', { name: 'enabled', exact: true });
-  const save = settings.getByRole('button', { name: t('plugins.settings.save'), exact: true });
+  const save = settings.getByRole('button', { name: t('schemaSettings.save'), exact: true });
   await expect(volume).toHaveValue('50');
   await expect(enabled).toBeChecked();
   await expect(save).toBeDisabled();
@@ -90,7 +91,7 @@ test('plugin settings discard, save and reopen preserve the saved values', async
   await volume.fill('65');
   await volume.press('Enter');
   await expect(save).toBeEnabled();
-  await settings.getByRole('button', { name: t('plugins.settings.discard'), exact: true }).click();
+  await settings.getByRole('button', { name: t('schemaSettings.discard'), exact: true }).click();
   await expect(volume).toHaveValue('50');
   await expect(save).toBeDisabled();
 
@@ -98,7 +99,8 @@ test('plugin settings discard, save and reopen preserve the saved values', async
   await volume.press('Enter');
   await enabled.uncheck();
   await save.click();
-  await expect(settings.getByRole('status')).toHaveText(t('plugins.settings.saved'));
+  const saved = t('plugins.settings.saved');
+  await expect(settings.getByRole('status').filter({ hasText: saved })).toHaveText(saved);
   await expect(save).toBeDisabled();
   await details.getByRole('button', { name: t('common.back'), exact: true }).click();
   const reopened = await audioDetails(page);

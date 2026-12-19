@@ -2,12 +2,12 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import type { PluginUiNode as PluginUiNodeContract } from '../../../../../src/plugin-ui/index.ts';
-import type { JsonObject } from '../../../../../src/shared/json.ts';
+import { createPluginFormDrafts } from '@/entities/plugin/lib/plugin-ui-runtime.ts';
 import type { PluginUiContext } from '@/entities/plugin/model/plugin-ui-context.ts';
 import type { PluginActionOutcome } from '@/entities/plugin/model/plugins-state.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import PluginUiNode from '@/widgets/plugin-page/ui/PluginUiNode.vue';
-import { NODE_TYPE } from '../../../../shared/index.ts';
+import { defined, NODE_TYPE } from '../../../../shared/index.ts';
 
 enableAutoUnmount(afterEach);
 
@@ -31,7 +31,6 @@ function outcome(actionType: string): PluginActionOutcome {
 function context(
   execute: (actionType: string) => Promise<ReturnType<typeof outcome>> = (actionType) => Promise.resolve(outcome(actionType)),
 ): PluginUiContext {
-  const drafts = new Map<string, JsonObject>();
   return {
     pluginId: 'tiktools.twitch',
     pluginName: 'Twitch Live',
@@ -60,14 +59,7 @@ function context(
     },
     local: { get: () => undefined, set() {} },
     customNodes: {},
-    formDrafts: {
-      get: (key) => drafts.get(key),
-      set: (key, value) => {
-        drafts.set(key, value);
-      },
-      keys: () => [...drafts.keys()],
-      clear: () => drafts.clear(),
-    },
+    formDrafts: createPluginFormDrafts(),
   };
 }
 
@@ -113,6 +105,76 @@ describe('PluginUiNode', () => {
     expect(actions?.text()).toContain('Disconnect');
     expect(actions?.text()).toContain('Refresh status');
     expect(actions?.findAll('button')).toHaveLength(3);
+  });
+
+  test('resolves local checkbox bindings and keeps option-source bindings read-only', async () => {
+    const ctx = context();
+    const set = vi.fn<PluginUiContext['local']['set']>();
+    ctx.local.set = set;
+    const node: PluginUiNodeContract = {
+      type: 'stack',
+      children: [
+        { type: 'checkbox', bind: 'local.enabled' },
+        { type: 'checkbox', bind: 'source.channel' },
+      ],
+    };
+    const wrapper = mountWithPlugins(PluginUiNode, { props: { node, context: ctx, nodeKey: 's0' } });
+    const inputs = wrapper.findAll('input[type="checkbox"]');
+    await defined(inputs[0]).setValue(true);
+    expect(set).toHaveBeenCalledWith('enabled', true);
+    expect(defined(inputs[1]).attributes('disabled')).toBeDefined();
+  });
+
+  test('blocks both save actions until a JSON draft is valid and clears errors on unmount', async () => {
+    const ctx = context();
+    const save = vi.fn<PluginUiContext['settings']['save']>(() => Promise.resolve(true));
+    ctx.settings.save = save;
+    const node: PluginUiNodeContract = {
+      type: 'stack',
+      children: [
+        { type: 'form', schema: { type: 'object', properties: { config: { type: 'object' } } } },
+        { type: 'button', action: { type: 'save-settings' } },
+      ],
+    };
+    const wrapper = mountWithPlugins(PluginUiNode, { props: { node, context: ctx, nodeKey: 's0' } });
+    const actions = wrapper.findAll('.ui-plugin-node-actions button');
+    expect(actions).toHaveLength(2);
+    const editor = wrapper.get('textarea');
+    await editor.setValue('{');
+    for (const action of actions) expect(action.attributes('disabled')).toBeDefined();
+    expect(save).not.toHaveBeenCalled();
+    await editor.setValue('{"active":true}');
+    for (const action of actions) expect(action.attributes('disabled')).toBeUndefined();
+    await defined(actions[1]).trigger('click');
+    await flushPromises();
+    expect(save).toHaveBeenCalledWith({ config: { active: true } });
+    await editor.setValue('{');
+    expect(ctx.formDrafts.invalid.size).toBe(1);
+    wrapper.unmount();
+    expect(ctx.formDrafts.invalid.size).toBe(0);
+  });
+
+  test('saves edits to sibling forms together while keeping unrelated server values', async () => {
+    const ctx = context();
+    const save = vi.fn<PluginUiContext['settings']['save']>(() => Promise.resolve(true));
+    ctx.settings.save = save;
+    defined(ctx.settings.state).values = { channel: 'first', topic: 'old', enabled: true };
+    const node: PluginUiNodeContract = {
+      type: 'stack',
+      children: [
+        { type: 'form' },
+        { type: 'form', schema: { type: 'object', properties: { topic: { type: 'string' } } } },
+        { type: 'button', key: 'saveAll', action: { type: 'save-settings' } },
+      ],
+    };
+    const wrapper = mountWithPlugins(PluginUiNode, { props: { node, context: ctx, nodeKey: 's0' } });
+    const inputs = wrapper.findAll('input');
+    await defined(inputs[0]).setValue('second');
+    await defined(inputs[1]).setValue('updated');
+    await wrapper.get('[data-plugin-node="saveAll"] button').trigger('click');
+    await flushPromises();
+    expect(save).toHaveBeenCalledWith({ channel: 'second', topic: 'updated', enabled: true });
+    expect(ctx.formDrafts.values.size).toBe(0);
   });
 
   test('renders structured action status from the plugin outcome', async () => {

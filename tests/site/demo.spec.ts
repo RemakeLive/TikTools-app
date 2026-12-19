@@ -12,7 +12,7 @@ import { defined } from '../shared/index.ts';
 const AUTOMATION_RESULT = 'Hello Luna';
 const DEMO_CREATOR = 'demo_creator';
 const APP_SIDEBAR = '#app-sidebar';
-const APP_SPOTLIGHT = '#app-spotlight';
+const APP_SPOTLIGHT = '.rm-spotlight';
 const DEMO_DOCK = '.demo-dock';
 const COMPONENT_EXAMPLE = '.component-example';
 const EXAMPLE_BUTTON = `${COMPONENT_EXAMPLE} button`;

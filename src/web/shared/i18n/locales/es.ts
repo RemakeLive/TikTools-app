@@ -8,6 +8,7 @@ import libraryRecovery from './library-recovery.es.ts';
 import automationProposal from './automation-proposal.es.ts';
 import automationApproval from './automation-approval.es.ts';
 import definitionRecovery from './definition-recovery.es.ts';
+import remakeUi from './remake-ui.es.ts';
 import jsonView from './json-view.es.ts';
 import changeReview from './change-review.es.ts';
 import syncChanges from './sync-changes.es.ts';
@@ -18,6 +19,7 @@ import type { MessageSchema } from '../i18n.ts';
 export default {
   providers,
   
+  ...remakeUi,
   jsonView,
   changeReview,
   syncChanges,
@@ -645,6 +647,8 @@ export default {
     },
   },
   schemaForm: {
+    invalidArray: 'Introduce un array JSON válido.',
+    invalidObject: 'Introduce un objeto JSON válido.',
     advanced: 'Opciones avanzadas',
     browseMedia: 'Examinar…',
     changeMedia: 'Cambiar…',

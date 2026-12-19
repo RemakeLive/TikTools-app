@@ -38,7 +38,7 @@ it('anchors variable suggestions to the control and inserts into the current tex
   expect(defined(wrapper.emitted('update')).at(-1)).toEqual([['one', 'two']]);
 });
 
-it('retains media errors across control-kind changes, clears them on typing and preserves selected file metadata', async () => {
+it('scopes picker errors to the current media control, clears them on typing and preserves file metadata', async () => {
   let selected: MediaSelectionHandler | undefined;
   const picker = vi.fn<OpenMediaPicker>((_options, callback) => { selected = callback; });
   const media = field({ kind: 'media', media: { mode: 'file', kind: 'audio' } });
@@ -52,6 +52,18 @@ it('retains media errors across control-kind changes, clears them on typing and 
   expect(wrapper.get('[role="alert"]').text()).toBe('Unreadable file');
   await wrapper.setProps({ field: field() });
   await wrapper.setProps({ field: media });
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  await wrapper.get('button').trigger('click');
+  const previousPicker = selected;
+  await wrapper.setProps({ field: field() });
+  await wrapper.setProps({ field: media });
+  previousPicker?.(null, 'Late picker error');
+  await nextTick();
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  expect(wrapper.emitted('update')).toBeUndefined();
+  await wrapper.get('button').trigger('click');
+  selected?.(null, 'Unreadable file');
+  await nextTick();
   expect(wrapper.get('[role="alert"]').text()).toBe('Unreadable file');
   await wrapper.get('input').setValue('/manual.wav');
   expect(wrapper.find('[role="alert"]').exists()).toBe(false);
