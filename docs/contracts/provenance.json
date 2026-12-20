@@ -388,7 +388,7 @@
     "crates/tiktools-control-api/tests/owner_library.rs": "0b5da8773dbc48dbb046a4bf0f0eb2819dfe27655233df58cc0b9165fa8c422c",
     "crates/tiktools-control-api/tests/parity.rs": "882269449f1780325b59f05e267c83720745394c82c8e04d4e508030541c6d26",
     "crates/tiktools-control-api/tests/remote_competitions.rs": "d26d462fef4c05e60e5859c85dc8f158f238079d8fc9514679a27696db32a17d",
-    "crates/tiktools-control-api/tests/remote_points_commands.rs": "a1103d5c5f809a6229517d100ff9c90f20fa2f87ca2063f6105f3d06bcac4ac5",
+    "crates/tiktools-control-api/tests/remote_points_commands.rs": "da12f48622e8b4dc87d5e2b68e98df17f847c3fa5aae11b85d91b0eeab16851c",
     "crates/tiktools-control-api/tests/remote_policy.rs": "af015e29e8446cd32e9d9388a84bbe411e4dfbf49b892b7aa933bb159af5400d",
     "crates/tiktools-control-api/tests/remote_workflow_commands.rs": "6cad3c6f6f93fe326168c98bdcb02acfa9856812738445e808afc4f5315ea78b",
     "crates/tiktools-control-api/tests/support/mod.rs": "6b58db0154758ecba4f856ae473a919231549eb98ad4a528dfce594d49596740",
