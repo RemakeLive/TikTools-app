@@ -12,8 +12,10 @@ if [[ "$*" == *'frontend-lint-after-ci-selector' ]]; then
   if [ "$PROBE_MODE" = lint-fails ]; then exit 7; fi
 elif [[ "$*" == *'playwright install'* ]]; then
   touch "$PROBE_ROOT/browser-start"
-  for ((i=0;i<100;i++)); do [ ! -e "$PROBE_ROOT/lint-start" ] || break; sleep 0.02; done
-  test -e "$PROBE_ROOT/lint-start"
+  if [[ "${PROBE_BROWSER_ONLY:-false}" != true ]]; then
+    for ((i=0;i<100;i++)); do [ ! -e "$PROBE_ROOT/lint-start" ] || break; sleep 0.02; done
+    test -e "$PROBE_ROOT/lint-start"
+  fi
 elif [[ "$*" == *'frontend-build'* ]]; then
   test "$VITE_TIKTOOLS_DIAGNOSTICS" = 1
   [[ "$*" == *'playwright/.cache/e2e-web' ]]

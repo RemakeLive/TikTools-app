@@ -13,6 +13,7 @@ function dependencyResults(scope = fullScope()) {
     outputs[name] = String(selected);
     jobs[name] = { result: selected ? 'success' : 'skipped' };
   }
+  jobs['frontend-report'] = { ...jobs.frontend };
   for (const lane of ['rust-lint', 'rust-variants']) jobs[lane] = { ...jobs.rust };
   return jobs;
 }
@@ -36,6 +37,14 @@ test('accepts the frontend-only plan for the update verifier tests and rejects a
   const jobs = dependencyResults(scope);
   jobs.frontend.result = 'skipped';
   assert.throws(() => requireSelectedChecks(jobs), /frontend: expected success/);
+});
+
+test('a selected frontend plan also requires successful report merging', () => {
+  const jobs = dependencyResults(scopeForPaths(['tests/unit/web/page.test.ts']));
+  for (const state of ['failure', 'skipped', 'cancelled']) {
+    jobs['frontend-report'].result = state;
+    assert.throws(() => requireSelectedChecks(jobs), /frontend-report: expected success/);
+  }
 });
 
 test('fails when any selected Rust job is skipped, failed, cancelled or absent', () => {

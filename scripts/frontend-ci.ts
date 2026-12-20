@@ -7,11 +7,20 @@ import { fastSuiteCommands } from './lib/test-runner.ts';
 const root = join(import.meta.dir, '..');
 const bun = process.execPath;
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && args[0] !== '--parallel')) {
-  throw new Error('usage: bun scripts/frontend-ci.ts [--parallel]');
+const parallel = args.includes('--parallel');
+const browserOnly = args.includes('--browser-only');
+const shard = args.find(arg => arg.startsWith('--shard='))?.slice('--shard='.length);
+if (args.length !== new Set(args).size || args.some(arg =>
+  arg !== '--parallel' && arg !== '--browser-only' && !arg.startsWith('--shard=')
+) || (parallel && browserOnly) || (args.filter(arg => arg.startsWith('--shard=')).length > 1)) {
+  throw new Error('usage: bun scripts/frontend-ci.ts [--parallel | --browser-only] [--shard=N/TOTAL]');
 }
-const parallel = args[0] === '--parallel';
-if (parallel && (process.platform !== 'linux' || process.env.GITHUB_ACTIONS !== 'true')) {
+if (shard) {
+  const [index, total] = shard.split('/').map(Number);
+  if (!/^[1-9]\d*\/[1-9]\d*$/.test(shard) || index > total) throw new Error('Invalid Playwright shard');
+}
+if (args.some(arg => arg.startsWith('--shard=')) && !shard) throw new Error('Missing Playwright shard');
+if ((parallel || browserOnly || shard) && (process.platform !== 'linux' || process.env.GITHUB_ACTIONS !== 'true')) {
   throw new Error('Use serial mode outside the GitHub Linux runner to avoid exhausting local memory.');
 }
 const checkRunner = createProcessRunner({ cwd: root });
@@ -60,6 +69,7 @@ async function browser(): Promise<void> {
   await buildRunner.run([bun, 'scripts/task.ts', 'frontend-build', '--outDir', frontendE2eOutput]);
   await browserTestRunner.run([
     bun, 'scripts/task.ts', 'e2e', 'test', '--workers=3', '--update-snapshots=none',
+    ...(shard ? [`--shard=${shard}`, '--reporter=blob'] : []),
   ]);
 }
 
@@ -69,6 +79,8 @@ try {
     const failures = results.flatMap(result => result.status === 'rejected' ? [result.reason] : []);
     for (const failure of failures) console.error(failure);
     if (failures.length) process.exitCode = 1;
+  } else if (browserOnly) {
+    await browser();
   } else {
     await checks();
     await browser();

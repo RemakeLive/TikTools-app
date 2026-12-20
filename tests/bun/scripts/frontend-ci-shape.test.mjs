@@ -34,3 +34,16 @@ test('app CI leaves catalog checkouts and example compilation to explicit comman
   assert.doesNotMatch(read('scripts/task.ts'), /sync-plugin-fixtures/u);
   assert.doesNotMatch(read('playwright.config.ts'), /catalog-frame|manual\/catalog/u);
 });
+
+test('frontend shards share the same scope and produce a merged report', () => {
+  const frontend = sections('frontend');
+  assert.match(frontend, /shard: \[1, 2, 3, 4\]/u);
+  assert.match(frontend, /if: needs\.changes\.outputs\.frontend == 'true'/u);
+  assert.match(frontend, /--browser-only --shard=/u);
+  assert.match(frontend, /name: app-e2e-blob-/u);
+  const report = sections('frontend-report');
+  assert.match(report, /needs: \[changes, frontend\]/u);
+  assert.match(report, /playwright merge-reports --reporter html/u);
+  assert.match(report, /name: app-e2e-html-report/u);
+  assert.match(sections('result'), /needs: \[[^\n]*frontend-report/u);
+});
