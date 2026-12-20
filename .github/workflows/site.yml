@@ -2,6 +2,22 @@ name: Documentation and demo
 run-name: ${{ inputs.mode == 'forge' && 'Forge compiler (manual)' || '' }}
 
 on:
+  schedule:
+    - cron: '30 8 * * *'
+  pull_request:
+    branches: [remake]
+    paths:
+      - 'docs/**'
+      - 'tests/site/**'
+      - 'playwright.site.config.ts'
+      - '.github/workflows/site.yml'
+  push:
+    branches: [remake]
+    paths:
+      - 'docs/**'
+      - 'tests/site/**'
+      - 'playwright.site.config.ts'
+      - '.github/workflows/site.yml'
   workflow_dispatch:
     inputs:
       mode:
@@ -38,8 +54,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     concurrency:
-      group: site-check-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: true
+      group: site-check-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}${{ inputs.publish && '-publish' || '' }}
+      cancel-in-progress: ${{ !inputs.publish }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,6 +78,11 @@ jobs:
 
       # site build runs check.ts and generate-references.ts --check before
       # VizePress. Keep the separate docs typecheck from the docs check task.
+      - name: Lint site specs
+        run: |
+          bun x --no-install oxlint-vize -c .oxlintrc.json -f default --deny-warnings tests/site
+          bun scripts/lint-custom.ts
+
       - name: Check documentation types
         run: bun x --no-install vue-tsc --noEmit -p docs/tsconfig.json
 

@@ -111,15 +111,6 @@
   "crates/tiktools-desktop": [
     "tiktools-desktop"
   ],
-  "crates/tiktools-plugin-installer": [
-    "tiktools-cli",
-    "tiktools-client",
-    "tiktools-control-api",
-    "tiktools-core",
-    "tiktools-desktop",
-    "tiktools-plugin-installer",
-    "tiktools-provider-mock"
-  ],
   "crates/tiktools-provider-host": [
     "tiktools-cli",
     "tiktools-client",
@@ -143,10 +134,7 @@
     "tiktools-cli",
     "tiktools-client",
     "tiktools-control-api",
-    "tiktools-core",
     "tiktools-desktop",
-    "tiktools-plugin-installer",
-    "tiktools-provider-mock",
     "tiktools-tls"
   ],
   "providers/mock": [
