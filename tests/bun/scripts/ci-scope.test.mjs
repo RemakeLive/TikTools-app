@@ -150,15 +150,36 @@ test('the update verifier tests mixed with native, lockfile, release, workflow o
   }
 });
 
-test('the exception names the exact pair, not their directory', () => {
-  const neighbours = [
-    'tests/bun/scripts/bump-version.test.ts',
+test('unit and Bun changes select only frontend, including fixtures', () => {
+  const frontendOnly = { ...scopeForPaths([]), frontend: true };
+  for (const path of [
+    'tests/unit/web/foo.test.ts',
+    'tests/unit/web/fixture.json',
+    'tests/bun/packages/x.test.ts',
     'tests/bun/scripts/ci-scope.test.mjs',
-    'tests/bun/scripts/lib/example.ts',
     'tests/bun/scripts/generate-update-manifest.test.ts.snap',
-    'tests/bun/generate-update-manifest.test.ts',
-  ];
-  for (const path of neighbours) assert.deepEqual(scopeForPaths([path]), fullScope(), path);
+  ]) {
+    assert.deepEqual(scopeForPaths([path]), frontendOnly, path);
+  }
+  assert.equal(shouldCheckLiveFeed({
+    eventName: 'pull_request', changedPaths: ['tests/bun/scripts/ci-scope.test.mjs'],
+  }), true);
+  assert.deepEqual(scopeForPaths(['tests/unit/a.ts', 'crates/tiktools-core/src/lib.rs']), fullScope());
+});
+
+test('native tooling and release test exceptions preserve every gate', () => {
+  for (const path of [
+    'tests/bun/scripts/bump-version.test.ts',
+    'tests/bun/scripts/cargo-with-linker.test.mjs',
+    'tests/bun/scripts/bounded-build.test.mjs',
+    'tests/bun/scripts/export-tiktok-provider.test.ts',
+    'tests/bun/scripts/forge-compiler.test.mjs',
+    'tests/bun/scripts/package-appimage-only.test.ts',
+    'tests/bun/scripts/lib/devkit-staging.integration.test.ts',
+    'tests/bun/scripts/lib/verify-installers.test.ts',
+  ]) {
+    assert.deepEqual(scopeForPaths([path]), fullScope(), path);
+  }
 });
 
 test('the update verifier tests keep every gate on invalid comparisons or an explicit full run', () => {
