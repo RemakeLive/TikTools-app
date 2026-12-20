@@ -2,6 +2,11 @@
   // Temporary Linux mapper for ubugeeei-prod/vize#14943 (TikTools #374).
   // Keep the application include list and add the generic re-export probe.
   "extends": "./tsconfig.json",
-  "files": ["tests/fixtures/remake-ui/models.mts"],
+  "files": [
+    "tests/fixtures/remake-ui/models.mts",
+    "tests/fixtures/remake-ui/Compact.vue",
+    "tests/fixtures/remake-ui/List.vue",
+    "tests/fixtures/remake-ui/Radio.vue"
+  ],
   "contentMappers": [{ "package": "@remakelive/vize-mapper-linux-x64", "extensions": [".vue"] }]
 }

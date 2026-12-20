@@ -94,9 +94,9 @@ export function scopeForPaths(paths) {
       continue;
     }
     if (fullScopeTestPaths.has(path)) return fullScope();
-    if (/^(tests\/shared\/.+\.ts|\.oxlintrc\.json)$/.test(path)
+    if (/^(tests\/shared\/.+\.ts|scripts\/lint-custom\.ts)$/.test(path)
         || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(e2e|unit|bun)\/)/.test(path)
-        || /^(vite(?:\.[\w-]+)?\.config\.ts|vitest(?:\.[\w-]+)?\.config\.ts|playwright(?:\.[\w-]+)?\.config\.ts|tsconfig(?:\.[\w-]+)?\.json|eslint\.config\.[cm]?js)$/.test(path)) {
+        || /^(vite(?:\.[\w-]+)?\.config\.ts|vitest(?:\.[\w-]+)?\.config\.ts|playwright(?:\.[\w-]+)?\.config\.ts|tsconfig(?:\.[\w-]+)?\.json)$/.test(path)) {
       scope.frontend = true;
       continue;
     }

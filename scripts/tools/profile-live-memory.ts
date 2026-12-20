@@ -9,7 +9,7 @@
  * Never reads process arguments or environment variables.
  */
 
-import { enumOption, integerOption, parseCliArgs } from './lib/cli-args.ts';
+import { enumOption, integerOption, parseCliArgs } from '../lib/cli-args.ts';
 import {
   CSV_HEADER,
   IS_WINDOWS,
@@ -24,7 +24,7 @@ import {
   windowsSnapshot,
   type ProcInfo,
   type ProcessSample,
-} from './lib/process-memory.ts';
+} from '../lib/process-memory.ts';
 
 export {
   CSV_HEADER,
@@ -40,8 +40,8 @@ export {
   treeActivity,
   windowsProcessesDefault,
   windowsSnapshot,
-} from './lib/process-memory.ts';
-export type { ProcInfo, ProcessSample } from './lib/process-memory.ts';
+} from '../lib/process-memory.ts';
+export type { ProcInfo, ProcessSample } from '../lib/process-memory.ts';
 
 export function healthDefault(cli: string): { counts: Record<string, unknown>; state: string } {
   try {

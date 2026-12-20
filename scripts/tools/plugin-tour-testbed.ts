@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { devkitBinary } from './lib/devkit.ts';
+import { devkitBinary } from '../lib/devkit.ts';
 import { mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { serveStaticFiles } from './lib/static-server.ts';
+import { serveStaticFiles } from '../lib/static-server.ts';
 import vue from '@vitejs/plugin-vue';
 import { build } from 'vite';
 
-const root = join(import.meta.dir, '..');
+const root = join(import.meta.dir, '../..');
 const outputRoot = join(root, 'dist/plugin-tour-testbed');
 const workRoot = join(outputRoot, 'work');
 const distDir = join(outputRoot, 'public');

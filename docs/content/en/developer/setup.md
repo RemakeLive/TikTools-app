@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "276edc2e5609d4a0d19f266d76f442f8a9bb17f4edfd88d2812909b64c733af3"
-translationRevision: "276edc2e5609d4a0d19f266d76f442f8a9bb17f4edfd88d2812909b64c733af3"
+sourceRevision: "fce9c48b2536cf4f4eb965f99fe52c9889e4360b9d41befbd32104131262cac2"
+translationRevision: "fce9c48b2536cf4f4eb965f99fe52c9889e4360b9d41befbd32104131262cac2"
 order: 10
 ---
 
@@ -16,7 +16,7 @@ order: 10
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Build from the current `remake` source without changing the user's installed profile. Use Bun 1.4.5 from `package.json`, Rust 1.95 or newer, and Node compatible with the locked Vite: `^20.19.0 || >=22.12.0`. CI currently uses Rust 1.99.1. Source compilation is separate from [binary installation](../user/installation.md).
+Build from the current `remake` source without changing the user's installed profile. Use Bun 1.5.0 from `package.json`, Rust 1.95 or newer, and Node compatible with the locked Vite: `^20.19.0 || >=22.12.0`. CI currently uses Rust 1.99.1. Source compilation is separate from [binary installation](../user/installation.md).
 
 ## Platform setup {#platform-setup}
 

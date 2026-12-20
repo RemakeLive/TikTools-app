@@ -2,8 +2,8 @@ import { mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Locator } from '@playwright/test';
-import { baseHostState, installFakeHost, openApp } from '../tests/e2e/fixtures/tiktools-host.ts';
-import { ROUTE } from '../tests/shared/index.ts';
+import { baseHostState, installFakeHost, openApp } from '../../tests/e2e/fixtures/tiktools-host.ts';
+import { ROUTE } from '../../tests/shared/index.ts';
 
 const baseURL = process.env.TIKTOOLS_CAPTURE_URL ?? 'http://127.0.0.1:42927';
 const output = process.env.TIKTOOLS_CAPTURE_OUT ?? join(tmpdir(), 'tiktools-overlay-editor');

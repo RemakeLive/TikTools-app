@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e4d52ddbc73dfc8332377d8382057ded9347e969aab39b142777702254fa619c"
-translationRevision: "26617db7cf98848b84ee04a3c8e12f3f0da6c97083b0694262f5025089978b37"
+sourceRevision: "9d0243816404041983afcdbd02143ad2858b6b113f86d9a960e4c6f3f6a31fe0"
+translationRevision: "f8f35f36d27a183ea9576381485202a0d36f632cd8443bda2563ae87f5c375f1"
 order: 210
 ---
 
@@ -16,7 +16,7 @@ order: 210
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Choisir des vérifications capables d’établir le comportement modifié. Utilisez Bun 1.4.5, une installation conforme au fichier de verrouillage et Rust uniquement pour les frontières natives concernées. Isolez les tests des hôtes, identifiants et comptes de production. Une fixture navigateur réussie constitue une preuve utile pour sa frontière, pas pour toutes les intégrations sous-jacentes.
+Choisir des vérifications capables d’établir le comportement modifié. Utilisez Bun 1.5.0, une installation conforme au fichier de verrouillage et Rust uniquement pour les frontières natives concernées. Isolez les tests des hôtes, identifiants et comptes de production. Une fixture navigateur réussie constitue une preuve utile pour sa frontière, pas pour toutes les intégrations sous-jacentes.
 
 ## Choisir une suite ciblée {#choose-a-focused-suite}
 

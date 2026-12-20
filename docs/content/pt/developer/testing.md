@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e4d52ddbc73dfc8332377d8382057ded9347e969aab39b142777702254fa619c"
-translationRevision: "3ed8b353f4f452b32b0da5a558d245480f661350a01ac24708ae513801b42292"
+sourceRevision: "9d0243816404041983afcdbd02143ad2858b6b113f86d9a960e4c6f3f6a31fe0"
+translationRevision: "fc2e9a4aa867be04c06103b7e5c477cf359559e88204014ffafbdfb8b28563fb"
 order: 210
 ---
 
@@ -16,7 +16,7 @@ order: 210
 
 ## Objetivo e pré-requisitos {#goal-and-prerequisites}
 
-Escolha verificações que possam comprovar o comportamento alterado. Use Bun 1.4.5, uma instalação fiel ao lockfile e Rust apenas para os limites nativos afetados. Mantenha testes isolados de hosts, credenciais e contas de produção. Um cenário de navegador bem-sucedido é evidência útil para seu limite, não para toda integração abaixo dele.
+Escolha verificações que possam comprovar o comportamento alterado. Use Bun 1.5.0, uma instalação fiel ao lockfile e Rust apenas para os limites nativos afetados. Mantenha testes isolados de hosts, credenciais e contas de produção. Um cenário de navegador bem-sucedido é evidência útil para seu limite, não para toda integração abaixo dele.
 
 ## Escolha uma suíte focada {#choose-a-focused-suite}
 

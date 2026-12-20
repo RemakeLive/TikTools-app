@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "276edc2e5609d4a0d19f266d76f442f8a9bb17f4edfd88d2812909b64c733af3"
-translationRevision: "d1abc2d355f7016881247b10207a483be74a8b80762af9d4b76fed4fa5be6395"
+sourceRevision: "fce9c48b2536cf4f4eb965f99fe52c9889e4360b9d41befbd32104131262cac2"
+translationRevision: "42bc4cc39669f9d78fc5f90fc6354eb23afdcf10dc02175d78202d319ad42f9f"
 order: 10
 ---
 
@@ -16,7 +16,7 @@ order: 10
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-利用者の既存プロファイルを変えず、現在の `remake` ソースをビルドします。`package.json` の Bun 1.4.5、Rust 1.95 以降、ロック済み Vite に対応する Node `^20.19.0 || >=22.12.0` を使います。CI は現在 Rust 1.99.1 です。ソースのコンパイルと[バイナリ導入](../user/installation.md) は別です。
+利用者の既存プロファイルを変えず、現在の `remake` ソースをビルドします。`package.json` の Bun 1.5.0、Rust 1.95 以降、ロック済み Vite に対応する Node `^20.19.0 || >=22.12.0` を使います。CI は現在 Rust 1.99.1 です。ソースのコンパイルと[バイナリ導入](../user/installation.md) は別です。
 
 ## 環境別の準備 {#platform-setup}
 

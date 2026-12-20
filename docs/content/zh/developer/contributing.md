@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "8bebbe4d66a66caee61f00ca5291dce763d55f45c0bb546f55c4b760a2225d27"
-translationRevision: "ea46e14290e53e1b91141e891f8c73664df61966d7d6a7de4b47001f574c518a"
+sourceRevision: "3d83628b5cea3dc942342b8cbaea8f47df753f66ceec839fb33e61aca2dbd98a"
+translationRevision: "1576cb6e4ea4d2edbbea2481d327c77b4ab66b7d4f166108f040e97b6c47bb5b"
 order: 230
 ---
 
@@ -16,7 +16,7 @@ order: 230
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-准备其他贡献者可以审查和验证的改动。编辑前，阅读仓库的 [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md)、适用的 `AGENTS.md` 及[环境设置](setup.md)。使用 Bun 1.4.5，必要时使用 Rust 1.95 或更新版本、已提交锁文件，以及基于预期目标的分支。
+准备其他贡献者可以审查和验证的改动。编辑前，阅读仓库的 [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md)、适用的 `AGENTS.md` 及[环境设置](setup.md)。使用 Bun 1.5.0，必要时使用 Rust 1.95 或更新版本、已提交锁文件，以及基于预期目标的分支。
 
 ## 定义并实现改动 {#define-and-implement-the-change}
 

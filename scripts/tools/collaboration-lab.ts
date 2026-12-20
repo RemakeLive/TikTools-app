@@ -3,9 +3,9 @@
  * Prepare an isolated host for manual two-PC HTTPS/WSS acceptance.
  *
  * Port of the retired `scripts/collaboration-lab.py`. Usage:
- *   bun scripts/collaboration-lab.ts --directory <lab> prepare [--address A] [--bind IP] [--port N]
- *   bun scripts/collaboration-lab.ts --directory <lab> <host|desktop|configure|status|check|invite|requests|stop>
- *   bun scripts/collaboration-lab.ts --directory <lab> approve <requestId>
+ *   bun scripts/tools/collaboration-lab.ts --directory <lab> prepare [--address A] [--bind IP] [--port N]
+ *   bun scripts/tools/collaboration-lab.ts --directory <lab> <host|desktop|configure|status|check|invite|requests|stop>
+ *   bun scripts/tools/collaboration-lab.ts --directory <lab> approve <requestId>
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -16,7 +16,7 @@ import { homedir } from 'node:os';
 import { isIP } from 'node:net';
 
 const SCRIPT_DIR = dirname(new URL(import.meta.url).pathname);
-const REPO_ROOT = resolve(SCRIPT_DIR, '..');
+const REPO_ROOT = resolve(SCRIPT_DIR, '../..');
 const DNS_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/;
 const SUBCOMMANDS = ['prepare', 'host', 'desktop', 'configure', 'status', 'check', 'invite', 'requests', 'approve', 'stop'] as const;
 type Command = (typeof SUBCOMMANDS)[number];

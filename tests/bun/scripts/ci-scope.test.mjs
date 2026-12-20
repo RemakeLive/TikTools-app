@@ -49,7 +49,6 @@ test('site specs and their configuration use only the dedicated site workflow', 
     assert.ok(site.includes(trigger));
   }
   assert.ok(site.includes("'tests/site/**'"));
-  assert.match(site, /oxlint-vize .* --deny-warnings tests\/site/);
   assert.match(site, /bun scripts\/lint-custom.ts/);
   assert.ok(site.includes("inputs.publish && '-publish'"));
   assert.ok(site.includes("cancel-in-progress: ${{ !inputs.publish }}"));

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "276edc2e5609d4a0d19f266d76f442f8a9bb17f4edfd88d2812909b64c733af3"
-translationRevision: "32d69046487d8817a0cded2143b291212a5555eaf46af01d44a427476fea1d6d"
+sourceRevision: "fce9c48b2536cf4f4eb965f99fe52c9889e4360b9d41befbd32104131262cac2"
+translationRevision: "b841a250893927a1112d7a0c153976d0795b94f0c2c895bf0ee8c719d489ab15"
 order: 10
 ---
 
@@ -16,7 +16,7 @@ order: 10
 
 ## Objetivo e pré-requisitos {#goal-and-prerequisites}
 
-Compile a partir do código atual de `remake` sem alterar o perfil instalado do usuário. Use Bun 1.4.5 de `package.json`, Rust 1.95 ou mais recente e Node compatível com o Vite travado: `^20.19.0 || >=22.12.0`. A CI atualmente usa Rust 1.99.1. Compilar o código-fonte é separado da [instalação de binários](../user/installation.md).
+Compile a partir do código atual de `remake` sem alterar o perfil instalado do usuário. Use Bun 1.5.0 de `package.json`, Rust 1.95 ou mais recente e Node compatível com o Vite travado: `^20.19.0 || >=22.12.0`. A CI atualmente usa Rust 1.99.1. Compilar o código-fonte é separado da [instalação de binários](../user/installation.md).
 
 ## Configuração da plataforma {#platform-setup}
 

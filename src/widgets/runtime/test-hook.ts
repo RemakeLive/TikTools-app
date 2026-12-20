@@ -12,6 +12,8 @@
 /** Build-time flag enabling the hook for widget E2E bundles. */
 export const WIDGET_TEST_HOOK_ENV = 'VITE_TIKTOOLS_WIDGET_TEST_HOOK';
 
+declare const __TIKTOOLS_WIDGET_VITE__: boolean;
+
 export interface WidgetTestHookEnv {
   dev?: unknown;
   testHookFlag?: unknown;
@@ -32,6 +34,8 @@ export function resolveWidgetTestHookEnabled(env: WidgetTestHookEnv = {}): boole
  * browsers without Vite defines) fall back to disabled.
  */
 export function isWidgetTestHookEnabled(): boolean {
+  // Bun 1.5 also defines import.meta.env.DEV in its test runner (#418).
+  if (typeof __TIKTOOLS_WIDGET_VITE__ === 'undefined') return false;
   try {
     const env = import.meta.env as Record<string, unknown> | undefined;
     if (!env || typeof env !== 'object') return false;

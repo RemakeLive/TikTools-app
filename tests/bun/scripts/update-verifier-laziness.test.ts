@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dir, '..', '..', '..');
+// Nested Bun startup can exceed four seconds under parallel CI load (#419).
+const CHILD_TIMEOUT_MS = 15_000;
+const TEST_TIMEOUT_MS = CHILD_TIMEOUT_MS + 5_000;
 
 test.skipIf(process.platform === 'win32')('skipping the signing fixture does not start Cargo', async () => {
   const bin = await mkdtemp(join(tmpdir(), 'tiktools-no-packager-'));
@@ -16,7 +19,7 @@ test.skipIf(process.platform === 'win32')('skipping the signing fixture does not
       env: { ...process.env, PATH: bin, CARGO_INVOCATION: invoked },
       stdout: 'pipe',
       stderr: 'pipe',
-      timeout: 4_000,
+      timeout: CHILD_TIMEOUT_MS,
     });
     const [stdout, stderr, code] = await Promise.all([
       new Response(child.stdout).text(),
@@ -29,4 +32,4 @@ test.skipIf(process.platform === 'win32')('skipping the signing fixture does not
   } finally {
     await rm(bin, { recursive: true, force: true });
   }
-});
+}, TEST_TIMEOUT_MS);

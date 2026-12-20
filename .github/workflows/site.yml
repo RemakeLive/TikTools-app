@@ -43,7 +43,7 @@ permissions:
   contents: read
 
 env:
-  BUN_VERSION: 1.4.5
+  BUN_VERSION: 1.5.0
   TIKTOOLS_SITE_BASE: /TikTools-app/
   TIKTOOLS_SITE_ORIGIN: https://remakelive.github.io
 
@@ -78,16 +78,14 @@ jobs:
 
       # site build runs check.ts and generate-references.ts --check before
       # VizePress. Keep the separate docs typecheck from the docs check task.
-      - name: Lint site specs
-        run: |
-          bun x --no-install oxlint-vize -c .oxlintrc.json -f default --deny-warnings tests/site
-          bun scripts/lint-custom.ts
+      - name: Lint project conventions
+        run: bun scripts/lint-custom.ts
 
       - name: Check documentation types
-        run: bun x --no-install vue-tsc --noEmit -p docs/tsconfig.json
+        run: bun node_modules/typescript-vize/bin/tsc --runExternalCode --noEmit -p docs/tsconfig.json
 
       - name: Check Vue and demo types
-        run: bun x --no-install vue-tsc --noEmit
+        run: bun scripts/task.ts frontend-typecheck:vize
 
       - name: Check publisher types
         run: >-

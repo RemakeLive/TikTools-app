@@ -18,6 +18,10 @@ tests/
   fixtures/ helpers/         # shared spec helpers
 ```
 
+The root Vite configuration files build the application and the public demo.
+Vitest shares a single `vitest.config.ts` across frontend and widget units.
+Playwright configuration files at the root select independent browser suites.
+
 Decision rule for Rust: a test module moves to `tests/rust/<crate>/` only when
 it uses the crate's public API. Anything touching private fields/functions (or
 `pub(crate)` helpers) stays in `src/`. `tiktools-cli` is a binary-only crate,
@@ -38,9 +42,19 @@ bun run test                  # fast gate: bun units + Vitest
 bun run test <area> [filter]  # targeted: web|bun|rust|e2e ...
 bun run test rust <crate> [filter] [--features <list>]
 bun scripts/task.ts rust-test-sharded   # full Rust suite via the local sharded runner
-bun run lint                  # eslint over src + tests/unit + tests/bun
+bun run lint                  # project frontend lint, Vize typecheck, Rust fmt and clippy
+bun scripts/task.ts frontend-typecheck:vize # native TypeScript 7.1 and Vue mapper
+bun run check:remake-ui        # Remake UI type and resource fixtures (Linux x64)
 bun scripts/task.ts docs check
 TIKTOOLS_SITE_PORT=4176 bun x --no-install playwright test --config playwright.site.config.ts
+```
+
+Screenshot baselines use the diagnostics-enabled production build, including
+in local runs. The default development suite covers the development inspector.
+
+```sh
+VITE_TIKTOOLS_DIAGNOSTICS=1 bun scripts/task.ts frontend-build --outDir "$PWD/playwright/.cache/e2e-web"
+TIKTOOLS_E2E_BUILT_APP=1 bun x --no-install playwright test tests/e2e/screenshots.spec.ts
 ```
 
 The required Linux CI uses `forge test --fast` and runs doctests separately.

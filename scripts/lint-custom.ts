@@ -1,8 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Project-specific lint enforcements that oxlint cannot express as of 1.x
- * (no user-defined esquery selectors, no template-AST plugins). These run
- * next to `oxlint-vize` in `frontend-lint` and cost milliseconds.
+ * Project-specific lint checks run alongside the native frontend typecheck.
  *
  * 1. `.vue` templates must not use native `<details>`/`<summary>` — the
  *    styled disclosure primitive is <BaseDisclosure>. Previously enforced
@@ -11,7 +9,7 @@
  *    never a `locale === 'x' ? 'literal'` ternary. Previously a
  *    no-restricted-syntax ConditionalExpression selector in eslint.
  * 3. Unit tests must take RPC methods, topics, event kinds, plugin ids, error codes, account states and
- *    fixture ids from tests/shared instead of retyping them (see scripts/test-literals.ts). E2E specs are
+ *    fixture ids from tests/shared instead of retyping them (see scripts/tools/test-literals.ts). E2E specs are
  *    exempt: page-side scripts cannot import, so their literals stay.
  * 4. Tests stay readable for review: lines of at most 160 characters and one statement per line
  *    (a `for (;;)` header is fine). There is no formatter for tests, so this keeps the diffs reviewable.
@@ -24,10 +22,7 @@
  *    may be defined by only one module per bundle: cross-module redefinition
  *    makes the manifest order a silent cascade fight. The one intentional
  *    app-bundle override is baselined below and may only shrink.
- *
- * If oxlint gains selector/plugin support for these (or vize grows native
- * template-element rules), this script should retire in their favor; track
- * upstream before extending it further.
+
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';

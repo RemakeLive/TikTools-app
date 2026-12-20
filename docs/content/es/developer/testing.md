@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e4d52ddbc73dfc8332377d8382057ded9347e969aab39b142777702254fa619c"
-translationRevision: "31569a6f63e6e7fbb85d78b9f247797587bd31063b0e4fe62c76307cb8574b7c"
+sourceRevision: "9d0243816404041983afcdbd02143ad2858b6b113f86d9a960e4c6f3f6a31fe0"
+translationRevision: "9953e6fee41cb9c107582cac9fea2dc9828c01df7cfd0a5f04ad06c5a647e961"
 order: 210
 ---
 
@@ -16,7 +16,7 @@ order: 210
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Elige comprobaciones capaces de demostrar el comportamiento modificado. Usa Bun 1.4.5, instalación limpia del archivo de bloqueo y Rust solo para los límites nativos afectados. Aísla las pruebas de hosts, credenciales y cuentas de producción. Una muestra de navegador exitosa demuestra su propio límite, no todas las integraciones inferiores.
+Elige comprobaciones capaces de demostrar el comportamiento modificado. Usa Bun 1.5.0, instalación limpia del archivo de bloqueo y Rust solo para los límites nativos afectados. Aísla las pruebas de hosts, credenciales y cuentas de producción. Una muestra de navegador exitosa demuestra su propio límite, no todas las integraciones inferiores.
 
 ## Elegir una suite dirigida {#choose-a-focused-suite}
 
