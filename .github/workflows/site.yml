@@ -2,6 +2,22 @@ name: Documentation and demo
 run-name: ${{ inputs.mode == 'forge' && 'Forge compiler (manual)' || '' }}
 
 on:
+  schedule:
+    - cron: '30 8 * * *'
+  pull_request:
+    branches: [remake]
+    paths:
+      - 'docs/**'
+      - 'tests/site/**'
+      - 'playwright.site.config.ts'
+      - '.github/workflows/site.yml'
+  push:
+    branches: [remake]
+    paths:
+      - 'docs/**'
+      - 'tests/site/**'
+      - 'playwright.site.config.ts'
+      - '.github/workflows/site.yml'
   workflow_dispatch:
     inputs:
       mode:

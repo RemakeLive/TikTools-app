@@ -60,7 +60,8 @@ export function scopeForPaths(paths) {
     if (/^(docs\/|src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\/)/.test(path)) scope.docs = true;
     if (path.startsWith('docs/examples/')) { scope.frontend = true; continue; }
     if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)) continue;
-    if (path === '.github/workflows/site.yml') continue; // Explicit manual site gate.
+    // Site specs run in the dedicated documentation and demo workflow.
+    if (path === '.github/workflows/site.yml' || path === 'playwright.site.config.ts' || path.startsWith('tests/site/')) continue;
     if (path === 'tests/shell/verify-live-feed.sh') continue; // Covered in the selector job.
     if (path === 'scripts/lib/site-tasks.ts') {
       scope.docs = true;
@@ -69,7 +70,7 @@ export function scopeForPaths(paths) {
     }
     if (frontendTestFixturePaths.has(path)
         || /^(tests\/(unit|shared)\/.+\.ts|\.oxlintrc\.json)$/.test(path)
-        || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(site|e2e)\/)/.test(path)
+        || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/e2e\/)/.test(path)
         || /^(vite(?:\.[\w-]+)?\.config\.ts|vitest(?:\.[\w-]+)?\.config\.ts|playwright(?:\.[\w-]+)?\.config\.ts|tsconfig(?:\.[\w-]+)?\.json|eslint\.config\.[cm]?js)$/.test(path)) {
       scope.frontend = true;
       continue;
