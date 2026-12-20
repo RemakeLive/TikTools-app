@@ -59,7 +59,7 @@ Se um filtro não corresponder a nada, corrija-o em vez de informar sucesso. Se 
 
 Instalar Bun não instala navegadores Playwright. Use o comando local bloqueado abaixo; Linux `--with-deps` também instala pacotes do sistema e exige privilégios OS. `playwright.config.ts` administra Vite e SPA com host falso, não Wry. Para testar a interface real do plugin, execute `bun scripts/test-plugin-frame.ts` manualmente com o catálogo opcional disponível. Suítes widget precisam de assets/configuração própria. Site usa `playwright.site.config.ts` e docs/demo montados: construa antes de `docs test`, que executa scripts, demo/ajuda, frontend produção e Chromium. Skip não é aceitação.
 
-`bun run ci` e workflow serializam Rust workspace com `-- --test-threads=1`. CI local não substitui matriz MSRV/OS. PR seleciona frontend/native/desktop/MSRV por caminhos; CodeQL só tag/manual e não há dependency-review versionado. Políticas externas podem variar. Execute docs/site localmente antes de enviar alterações; os caminhos de documentação e testes do site também acionam o fluxo dedicado. Use Bun estável 1.4.5; fixture unitária VizePress limitada e `docs check` valida o corpus completo.
+`bun run ci` e workflow serializam Rust workspace com `-- --test-threads=1`. CI local não substitui matriz MSRV/OS. PR seleciona frontend/native/desktop/MSRV por caminhos; CodeQL só tag/manual e não há dependency-review versionado. Políticas externas podem variar. Execute docs/site localmente antes de enviar alterações; os caminhos de documentação e testes do site também acionam o fluxo dedicado. Use Bun estável 1.5.0; fixture unitária VizePress limitada e `docs check` valida o corpus completo.
 
 ```sh
 bun x --no-install playwright install chromium
