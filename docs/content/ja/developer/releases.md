@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
-translationRevision: "65f3bcde8d7dfd9ddbe80c034d795f795dfff28ba65250dc1712e9ff843780b7"
+sourceRevision: "99e3aeda47e267535b143909f8d759a62447ec750c2c89660153cf1cfb83da56"
+translationRevision: "9d762b594602db093369f70990fafd6a619bf956d94fd995eeca1e1abcd538f2"
 order: 220
 ---
 
@@ -40,6 +40,8 @@ bun scripts/refresh-docs-releases.ts
 このコマンドは GitHub API から公開済みリリースを取得し、実際にアップロードされたアセットだけを保持して、カードに表示する確認日を記録します。ビルドはコミット済みスナップショットをオフラインで使用し、GitHub のリリース情報を取得しません。コミット前に、対象 OS のファイル名、リリースチャンネル、ダウンロード URL などの差分を確認してください。ソースのタグだけを根拠にインストーラーのリンクを生成してはいけません。このスナップショットは更新機能のインストールを有効にするものでも、その動作を検証するものでもありません。
 
 リリース作業の一部として、バージョン確認と並べてこの更新を実行してください。CI の `docs` ジョブは `bun scripts/refresh-docs-releases.ts --check` を実行し、最新の公開リリースがスナップショットにない場合や GitHub API を読み取れない場合に失敗します。
+
+過去のものを含む公開リリースノートのリンクには `RemakeLive/TikTools-app` を使い、GitHub の移管時のリダイレクトに依存しないようにしてください。タグ、パス、履歴資料は変更しないでください。
 
 ## 更新の信頼を確認する {#review-updater-trust}
 

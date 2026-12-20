@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
-translationRevision: "888bcd408cec28cad4f45b99bfc9a039b48bde8b66c74b73852265ea925560e0"
+sourceRevision: "99e3aeda47e267535b143909f8d759a62447ec750c2c89660153cf1cfb83da56"
+translationRevision: "a39592c196e63870329099979c369cd4a552edd010fca6240ec9cb6de082b8d8"
 order: 220
 ---
 
@@ -39,6 +39,8 @@ bun scripts/refresh-docs-releases.ts
 Este paso consulta GitHub y conserva únicamente publicaciones y archivos publicados cuya carga haya terminado. Revisa los datos resultantes antes de incluirlos en el sitio. La compilación consume la instantánea local y funciona sin consultar GitHub; las tarjetas muestran su fecha de consulta y enlazan las publicaciones actuales para que el lector compruebe cambios posteriores. Una etiqueta de código sin instaladores publicados no debe convertirse en un botón de descarga inventado.
 
 Actualízala como parte de cada publicación, junto a la comprobación de versión. El job `docs` de CI ejecuta `bun scripts/refresh-docs-releases.ts --check`, que falla cuando la publicación más reciente no está en la instantánea o cuando no se puede leer la API de GitHub.
+
+Usa `RemakeLive/TikTools-app` en los enlaces de las notas de versión públicas, incluidas las antiguas, para no depender de las redirecciones de GitHub tras el cambio de propietario. Conserva las etiquetas, las rutas y los registros históricos.
 
 ## Revisar la confianza del actualizador {#review-updater-trust}
 
