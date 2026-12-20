@@ -1,4 +1,4 @@
-param([ValidateSet('Desktop', 'WebView', 'Workspace', 'WorkspaceLlvm', 'CargoLock', 'CargoIpc', 'CargoDiscovery', 'CargoPlugin', 'Parity')][string]$Mode = 'Parity')
+param([ValidateSet('Desktop', 'WebView', 'Workspace', 'WorkspaceLlvm', 'CargoLock', 'CargoIpc', 'CargoDiscovery', 'CargoPlugin', 'CargoSync', 'Parity')][string]$Mode = 'Parity')
 $ErrorActionPreference = 'Stop'
 function Run-Native([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
@@ -56,8 +56,9 @@ if ($Mode.StartsWith('Cargo')) {
         @{ Package = 'tiktools-cli'; Target = @('--test', 'client_integration'); Name = 'connected_concurrent_calls_share_clients' }
         @{ Package = 'tiktools-core'; Target = '--lib'; Name = 'services::token_import::discovery::tests::discovers_libraries_and_profiles_without_reading_credentials' }
         @{ Package = 'tiktools-plugin-installer'; Target = '--lib'; Name = 'tests::concurrent_operations_on_one_plugin_are_busy' }
+        @{ Package = 'tiktools-cloud-sync'; Target = '--lib'; Name = 'protocol_fence::tests::cutover_fences_all_v1_leases_and_recovers_preparing_after_restart' }
     )
-    $fixtureIndex = @{ CargoLock = 0; CargoIpc = 1; CargoDiscovery = 2; CargoPlugin = 3 }
+    $fixtureIndex = @{ CargoLock = 0; CargoIpc = 1; CargoDiscovery = 2; CargoPlugin = 3; CargoSync = 4 }
     foreach ($test in @($selected[$fixtureIndex[$Mode]])) {
         $title = "$($test.Package) $($test.Name)"
         "Stock Cargo: $title" | Tee-Object -FilePath $log -Append
