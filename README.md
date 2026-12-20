@@ -87,7 +87,7 @@ bun run start   # desktop host + Vite dev server
 | [Developer overview](docs/content/en/developer/index.md) | Architecture and how to choose your dev loop |
 | [Setup](docs/content/en/developer/setup.md) | Platform toolchains and first build |
 | [Testing](docs/content/en/developer/testing.md) | Unit, contract, E2E and site verification |
-| [Control API](docs/content/en/developer/control-api.md) | Typed JSON-RPC surface every client uses |
+| [Control API](docs/content/en/developer/control-api.md) | Typed JSON-RPC surface every client uses; [versioned schemas](docs/contracts/README.md) |
 | [Agents & SDK](docs/content/en/developer/agents.md) | Build scripts/agents against the host |
 | [LIVE providers](providers/README.md) | Bundle, replace or develop a standalone LIVE provider |
 | [Plugins](docs/content/en/developer/plugins/quickstart.md) | Author runtime plugin packages |
