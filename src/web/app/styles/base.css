@@ -58,3 +58,17 @@ input:not([type='checkbox'], [type='radio'], [type='range']),
 textarea {
   caret-color: var(--color-text);
 }
+
+/* The host uses a pale selection surface in light mode, not an accent fill. */
+:root[data-theme='light'] :is(
+  .app-navigation__link--active,
+  .base-combo-box__option--active,
+  .base-list__item[aria-selected='true'],
+  .base-menu-bar__item[aria-expanded='true'],
+  .menu-list__item--active,
+  .base-search-select__option--active,
+  .base-segmented__option[aria-checked='true'],
+  .base-table__row[aria-selected='true']
+):where(:not(:disabled, [aria-disabled='true'])) {
+  color: var(--color-text);
+}

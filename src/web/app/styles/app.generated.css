@@ -724,7 +724,7 @@
 
 .base-combo-box__option--active {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
 
 .base-combo-box__option[aria-disabled='true'] {
@@ -732,6 +732,7 @@
   color: var(--color-text-disabled);
   cursor: default;
 }
+
 /* src/web/shared/ui/combo-box/BaseCompactSelect.vue. */
 .compact-select {
   position: relative;
@@ -2785,7 +2786,7 @@ button.rm-metrics__card { cursor: pointer; }
 .base-list__item[aria-selected='true'] {
   border-color: var(--color-border-selected);
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
 
 .base-list:focus-visible .base-list__item[aria-selected='true'] {
@@ -2797,6 +2798,7 @@ button.rm-metrics__card { cursor: pointer; }
   color: var(--color-text-subtle);
   text-align: center;
 }
+
 /* src/web/shared/ui/markdown/BaseMarkdown.vue. */
 .base-markdown {
   color: var(--color-text);
@@ -2887,8 +2889,9 @@ button.rm-metrics__card { cursor: pointer; }
 
 .base-menu-bar__item[aria-expanded='true'] {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
+
 /* src/web/shared/ui/menu/MenuList.vue. */
 .menu-list {
   z-index: var(--z-popover);
@@ -2918,7 +2921,7 @@ button.rm-metrics__card { cursor: pointer; }
 .menu-list__item--active {
   border-color: var(--color-border-selected);
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
 
 .menu-list__item[aria-disabled='true'] {
@@ -2986,6 +2989,7 @@ button.rm-metrics__card { cursor: pointer; }
   margin: var(--space-2) var(--space-3);
   background: var(--color-border);
 }
+
 /* src/web/shared/ui/notification/BaseNotification.vue. */
 .base-notification {
   display: flex;
@@ -3410,7 +3414,7 @@ button.rm-metrics__card { cursor: pointer; }
 
 .base-search-select__option--active {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
 
 .base-search-select__option[aria-disabled='true'] {
@@ -3439,6 +3443,7 @@ button.rm-metrics__card { cursor: pointer; }
   padding: var(--space-3) var(--control-padding-x);
   color: var(--color-text-subtle);
 }
+
 /* src/web/shared/ui/section/BaseSection.vue. */
 .base-section {
   display: flex;
@@ -3555,7 +3560,7 @@ button.rm-metrics__card { cursor: pointer; }
 
 .base-segmented__option[aria-checked='true'] {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
 
 .base-segmented__option:focus-visible {
@@ -3567,6 +3572,7 @@ button.rm-metrics__card { cursor: pointer; }
   color: var(--color-text-disabled);
   cursor: default;
 }
+
 /* src/web/shared/ui/settings-disclosure/SettingsDisclosure.vue. */
 .settings-disclosure { min-width: 0; border: var(--border-width) solid var(--color-border-subtle); background: var(--color-bg-panel); }
 .settings-disclosure__toggle { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 36px; padding: var(--space-3) var(--space-4); border: 0; color: var(--color-text); background: var(--color-bg-panel-header); font: inherit; font-weight: var(--font-weight-semibold); text-align: left; cursor: pointer; }
@@ -3983,7 +3989,7 @@ button.rm-metrics__card { cursor: pointer; }
 
 .base-table__row[aria-selected='true'] {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
 
 .base-table:focus-visible .base-table__row[aria-selected='true'] {
@@ -4017,6 +4023,7 @@ button.rm-metrics__card { cursor: pointer; }
   color: var(--color-text-subtle);
   text-align: center;
 }
+
 /* src/web/shared/ui/tabs/BaseTabs.vue. */
 .base-tabs {
   display: grid;
@@ -5505,7 +5512,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .app-navigation__link--active:hover {
   border-color: var(--color-border-selected);
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
 
 .app-navigation__icon {
@@ -5530,6 +5537,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
   justify-content: center;
   padding: 0;
 }
+
 /* src/web/widgets/app-status-bar/ui/AppStatusBar.vue. */
 .app-status-bar {
   display: flex;

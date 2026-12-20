@@ -61,7 +61,7 @@
 
 .base-segmented__option[aria-checked='true'] {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
 
 .base-segmented__option:focus-visible {
@@ -73,3 +73,4 @@
   color: var(--color-text-disabled);
   cursor: default;
 }
+

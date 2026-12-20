@@ -38,7 +38,7 @@ mod smoke;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
 use tiktools_control_api::ControlApi;
@@ -53,6 +53,7 @@ use wry::{Rect, WebView, WebViewBuilder};
 
 use crate::event::{DesktopCommand, DesktopEvent};
 use crate::platform;
+use crate::shell::AppTheme;
 use crate::window::reload::{
     failure_reasons, PluginBridgeState, PluginPageSupervisor, RecoveryDecision, WebviewLifecycle,
 };
@@ -137,6 +138,7 @@ pub fn init_script_available() -> bool {
 #[derive(Default)]
 pub struct PluginUiWindows {
     windows: HashMap<(String, String), PluginUiWindow>,
+    host_theme: Arc<Mutex<Option<AppTheme>>>,
     flush_cursor: usize,
     evaluate_calls: u64,
     evaluate_bytes: u64,

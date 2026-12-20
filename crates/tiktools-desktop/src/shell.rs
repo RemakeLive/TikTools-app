@@ -20,6 +20,31 @@ use winit::raw_window_handle::{HasWindowHandle as _, RawWindowHandle};
 
 pub(crate) const TOGGLE_SIDEBAR_MENU_ID: &str = "toggle-sidebar";
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AppTheme {
+    Light,
+    Dark,
+}
+
+impl AppTheme {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Light => "light",
+            Self::Dark => "dark",
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+impl From<AppTheme> for muda::MenuTheme {
+    fn from(theme: AppTheme) -> Self {
+        match theme {
+            AppTheme::Light => Self::Light,
+            AppTheme::Dark => Self::Dark,
+        }
+    }
+}
+
 pub enum ShellWindow {
     #[cfg(target_os = "linux")]
     Gtk {
@@ -299,6 +324,18 @@ pub fn rebuild_native_menu(
     unsafe { menu.init_for_hwnd_with_theme(hwnd, theme) }
         .map_err(|error| format!("could not attach Windows shell menu: {error}"))?;
     Ok(menu)
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn set_native_menu_theme(
+    window: &winit::window::Window,
+    menu: &muda::Menu,
+    theme: muda::MenuTheme,
+) -> Result<(), String> {
+    let hwnd = windows_hwnd(window)?;
+    // SAFETY: the live Winit window and its attached menu are owned by this UI thread.
+    unsafe { menu.set_theme_for_hwnd(hwnd, theme) }
+        .map_err(|error| format!("could not repaint Windows shell menu: {error}"))
 }
 
 #[cfg(target_os = "windows")]

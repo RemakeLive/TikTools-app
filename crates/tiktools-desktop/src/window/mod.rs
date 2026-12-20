@@ -65,15 +65,38 @@ pub struct DesktopApp {
     update_ready_for_handoff: bool,
     /// Locale of the user who accepted the one-shot restart prompt.
     restart_requested: Option<String>,
-    /// Last frontend-owned menu model, re-applied when the shell window is
-    /// recreated after a hide/show cycle.
-    native_menu_model: Option<serde_json::Value>,
+    native_menu: NativeMenuState,
     /// Live Win32 menu bar. Muda detaches the menu when this handle drops, so
     /// replacement deliberately drops the old handle before attaching the new one.
     #[cfg(target_os = "windows")]
     windows_menu: Option<tray_icon::menu::Menu>,
-    #[cfg(target_os = "windows")]
-    windows_menu_theme: tray_icon::menu::MenuTheme,
+}
+
+#[derive(Default)]
+struct NativeMenuState {
+    /// Last accepted frontend model, reused when the shell window is recreated.
+    model: Option<serde_json::Value>,
+    sequence: u64,
+}
+
+impl NativeMenuState {
+    fn accept(
+        &mut self,
+        generation: u64,
+        current_generation: u64,
+        sequence: u64,
+        menus: &serde_json::Value,
+    ) -> Option<bool> {
+        if generation != current_generation || sequence <= self.sequence {
+            return None;
+        }
+        self.sequence = sequence;
+        let model_changed = self.model.as_ref() != Some(menus);
+        if model_changed {
+            self.model = Some(menus.clone());
+        }
+        Some(model_changed)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

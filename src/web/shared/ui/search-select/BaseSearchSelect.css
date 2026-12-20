@@ -93,7 +93,7 @@
 
 .base-search-select__option--active {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
 
 .base-search-select__option[aria-disabled='true'] {
@@ -122,3 +122,4 @@
   padding: var(--space-3) var(--control-padding-x);
   color: var(--color-text-subtle);
 }
+

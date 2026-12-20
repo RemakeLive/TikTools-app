@@ -13,10 +13,16 @@
 //! read its own settings/options and execute its own actions. The method
 //! surface is a fixed allowlist; anything else fails closed.
 
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex},
+};
 
 use serde_json::Value;
 use tiktools_control_api::{ControlApi, MAX_REQUEST_BYTES};
+use tiktools_plugin_api::sync::recover_mutex;
+
+use crate::shell::AppTheme;
 
 pub const BROKER_API_VERSION: u32 = 1;
 const MAX_ID_LEN: usize = 128;
@@ -35,11 +41,20 @@ pub enum SubscriptionEffect {
 pub struct PluginUiBroker {
     plugin_id: String,
     control: Arc<ControlApi>,
+    host_theme: Arc<Mutex<Option<AppTheme>>>,
 }
 
 impl PluginUiBroker {
-    pub fn new(plugin_id: String, control: Arc<ControlApi>) -> Self {
-        Self { plugin_id, control }
+    pub fn new(
+        plugin_id: String,
+        control: Arc<ControlApi>,
+        host_theme: Arc<Mutex<Option<AppTheme>>>,
+    ) -> Self {
+        Self {
+            plugin_id,
+            control,
+            host_theme,
+        }
     }
 
     /// Handles one raw broker request, returning the serialized response
@@ -98,7 +113,12 @@ impl PluginUiBroker {
             "events.subscribe" => self.subscribe(&id, &params, true),
             "events.unsubscribe" => self.subscribe(&id, &params, false),
             "host.locale" => (ok_response(&id, Value::String(host_locale())), None),
-            "host.theme" => (ok_response(&id, Value::String(host_theme())), None),
+            "host.theme" => {
+                let theme = *recover_mutex(&self.host_theme, "desktop host theme");
+                let value =
+                    theme.map_or_else(fallback_host_theme, |theme| theme.as_str().to_owned());
+                (ok_response(&id, Value::String(value)), None)
+            }
             _ => (
                 error_response(&id, &format!("unknown broker method `{method}`")),
                 None,
@@ -269,9 +289,8 @@ impl PluginUiBroker {
         }
         let mut names = Vec::with_capacity(topics.len());
         for topic in topics {
-            // Host locale/theme topics are accepted so plugin UIs can use one
-            // uniform contract across transports; native windows do not emit
-            // them yet because the host frontend owns that state.
+            // Keep one subscription contract across transports. Native locale
+            // notifications still wait for the frontend to forward that state.
             let Some(name) = topic.as_str().filter(|name| {
                 !name.is_empty()
                     && name.len() <= MAX_TOPIC_LEN
@@ -370,9 +389,8 @@ fn host_locale() -> String {
     "en".to_owned()
 }
 
-/// Host theme override (`TIKTOOLS_THEME=light|dark`); defaults to
-/// `system` until the core owns a theme setting.
-fn host_theme() -> String {
+/// Fallback before the main page reports its theme.
+fn fallback_host_theme() -> String {
     match std::env::var("TIKTOOLS_THEME")
         .unwrap_or_default()
         .to_ascii_lowercase()
@@ -397,7 +415,11 @@ mod tests {
 
     fn broker_for(plugin_id: &str) -> PluginUiBroker {
         let core = Arc::new(AppCore::new(Arc::new(NullEmitter)));
-        PluginUiBroker::new(plugin_id.to_owned(), Arc::new(ControlApi::new(core)))
+        PluginUiBroker::new(
+            plugin_id.to_owned(),
+            Arc::new(ControlApi::new(core)),
+            Default::default(),
+        )
     }
 
     fn request(id: &str, method: &str, params: Value) -> String {
@@ -505,6 +527,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn native_broker_reads_the_current_theme_from_the_window_manager() {
+        let mut windows = crate::plugin_webview::PluginUiWindows::default();
+        let core = Arc::new(AppCore::new(Arc::new(NullEmitter)));
+        let broker = PluginUiBroker::new(
+            "owner".to_owned(),
+            Arc::new(ControlApi::new(core)),
+            windows.host_theme.clone(),
+        );
+        for (theme, expected) in [(AppTheme::Light, "light"), (AppTheme::Dark, "dark")] {
+            assert!(windows.set_host_theme(theme));
+            let (raw, _) = broker
+                .handle(&request("1", "host.theme", serde_json::json!({})))
+                .await;
+            let response: Value = serde_json::from_str(&raw).unwrap();
+            assert_eq!(response["result"], expected);
+            assert!(!windows.set_host_theme(theme));
+        }
+    }
+
+    #[tokio::test]
     async fn subscriptions_validate_topics_and_emit_effects() {
         let broker = broker_for("owner");
         let (raw, effect) = broker
@@ -535,9 +577,7 @@ mod tests {
         let response: Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(response["ok"], false);
         assert!(effect.is_none());
-        // Host locale/theme topics are accepted so plugin UIs share one
-        // subscription contract across transports; native windows simply
-        // never emit them until the host frontend state reaches the broker.
+        // Host locale/theme topics share a subscription contract across transports.
         let (raw, effect) = broker
             .handle(&request(
                 "3",

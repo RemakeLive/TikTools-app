@@ -55,7 +55,7 @@
 
 .base-table__row[aria-selected='true'] {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-selection);
+  color: var(--color-text-on-accent);
 }
 
 .base-table:focus-visible .base-table__row[aria-selected='true'] {
@@ -89,3 +89,4 @@
   color: var(--color-text-subtle);
   text-align: center;
 }
+

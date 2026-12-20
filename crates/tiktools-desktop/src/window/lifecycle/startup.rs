@@ -196,11 +196,9 @@ impl DesktopApp {
             pending_update: None,
             update_ready_for_handoff: false,
             restart_requested: None,
-            native_menu_model: None,
+            native_menu: Default::default(),
             #[cfg(target_os = "windows")]
             windows_menu: None,
-            #[cfg(target_os = "windows")]
-            windows_menu_theme: tray_icon::menu::MenuTheme::Dark,
         }
     }
 
@@ -248,7 +246,7 @@ impl DesktopApp {
         self.window = Some(crate::shell::ShellWindow::Winit(window));
         self.finish_window_creation(webview);
         #[cfg(target_os = "windows")]
-        if let Some(model) = self.native_menu_model.clone() {
+        if let Some(model) = self.native_menu.model.clone() {
             self.rebuild_windows_menu(&model);
         }
         Ok(())
@@ -278,8 +276,8 @@ impl DesktopApp {
             child.set_hexpand(true);
             child.set_vexpand(true);
         }
-        if let Some(model) = self.native_menu_model.clone() {
-            crate::shell::rebuild_native_menu(&menubar, &model, &self.emitter);
+        if let Some(model) = self.native_menu.model.as_ref() {
+            crate::shell::rebuild_native_menu(&menubar, model, &self.emitter);
         }
         self.window = Some(crate::shell::ShellWindow::Gtk {
             window,

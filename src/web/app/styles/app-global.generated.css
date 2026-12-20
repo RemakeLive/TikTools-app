@@ -35,7 +35,6 @@
   --color-text-subtle: #7d8190;
   --color-text-disabled: #646876;
   --color-text-on-accent: #ffffff;
-  --color-text-on-selection: var(--color-text-on-accent);
 
   /* Foreground-safe status/accent colours for text, icons and small badges on
      panel backgrounds. All measure >= 4.5:1 on --color-bg-panel-header (WCAG AA);
@@ -138,7 +137,8 @@
   --z-dialog: 1600;
 }
 
-/* Light palette for the appearance setting and the browser demo. */
+/* Light palette used by the browser demo when the documentation is in light
+   mode. Desktop and standalone web keep the dark default from :root. */
 :root[data-theme='light'] {
   color-scheme: light;
 
@@ -173,7 +173,6 @@
   --color-text-subtle: #737c8e;
   --color-text-disabled: #a2a9b6;
   --color-text-on-accent: #ffffff;
-  --color-text-on-selection: var(--color-text);
 
   --color-text-success: #1e6b38;
   --color-text-warning: #8a5a00;
@@ -290,6 +289,20 @@ textarea {
 input:not([type='checkbox'], [type='radio'], [type='range']),
 textarea {
   caret-color: var(--color-text);
+}
+
+/* The host uses a pale selection surface in light mode, not an accent fill. */
+:root[data-theme='light'] :is(
+  .app-navigation__link--active,
+  .base-combo-box__option--active,
+  .base-list__item[aria-selected='true'],
+  .base-menu-bar__item[aria-expanded='true'],
+  .menu-list__item--active,
+  .base-search-select__option--active,
+  .base-segmented__option[aria-checked='true'],
+  .base-table__row[aria-selected='true']
+):where(:not(:disabled, [aria-disabled='true'])) {
+  color: var(--color-text);
 }
 /* Phone layout applies only to the opt-in local browser transport. */
 html[data-tiktools-transport='local-web'] .app-layout {

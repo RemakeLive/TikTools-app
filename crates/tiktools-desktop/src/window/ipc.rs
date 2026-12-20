@@ -219,9 +219,9 @@ pub(crate) async fn handle_webview_ipc_message(
     proxy: &EventLoopProxy<DesktopEvent>,
     transport_failed: &AtomicBool,
     emitter: &crate::event::EventLoopEmitter,
-    admission: (u64, Arc<tokio::sync::OwnedSemaphorePermit>),
+    admission: (u64, u64, Arc<tokio::sync::OwnedSemaphorePermit>),
 ) {
-    let (generation, admission) = admission;
+    let (generation, sequence, admission) = admission;
     if emitter.generation.load(Ordering::Acquire) != generation {
         return;
     }
@@ -346,12 +346,13 @@ pub(crate) async fn handle_webview_ipc_message(
         InboundRoute::Legacy(value) if value["type"] == "shell-menu" && raw.len() <= 256 * 1024 => {
             let _ = proxy.send_event(DesktopEvent::Command(DesktopCommand::AdmittedCommand {
                 command: Box::new(DesktopCommand::ShellMenuModel {
+                    generation,
+                    sequence,
                     menus: value["menus"].clone(),
-                    #[cfg(target_os = "windows")]
-                    theme: if value["theme"] == "light" {
-                        tray_icon::menu::MenuTheme::Light
-                    } else {
-                        tray_icon::menu::MenuTheme::Dark
+                    theme: match value["theme"].as_str() {
+                        Some("light") => Some(crate::shell::AppTheme::Light),
+                        Some("dark") => Some(crate::shell::AppTheme::Dark),
+                        _ => None,
                     },
                 }),
                 admission,

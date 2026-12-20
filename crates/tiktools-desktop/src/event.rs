@@ -32,9 +32,10 @@ pub enum DesktopCommand {
     MainWindowCloseRequested,
     /// Frontend-owned native menu model: rebuild the shell menu bar.
     ShellMenuModel {
+        generation: u64,
+        sequence: u64,
         menus: serde_json::Value,
-        #[cfg(target_os = "windows")]
-        theme: tray_icon::menu::MenuTheme,
+        theme: Option<crate::shell::AppTheme>,
     },
     /// Frontend-owned native menu command emitted by a host menu.
     ShellMenuAction {
@@ -149,6 +150,7 @@ pub enum DesktopEvent {
 pub struct EventLoopEmitter {
     proxy: EventLoopProxy<DesktopEvent>,
     pub(crate) generation: AtomicU64,
+    pub(crate) inbound_sequence: AtomicU64,
     pub(crate) projection: Arc<crate::window::projection::MainPageProjection>,
     pub(crate) batch_sequence: AtomicU64,
     batch_acknowledged: AtomicBool,
@@ -180,6 +182,7 @@ impl EventLoopEmitter {
         Self {
             proxy,
             generation: AtomicU64::new(0),
+            inbound_sequence: AtomicU64::new(0),
             projection: Arc::new(crate::window::projection::MainPageProjection::default()),
             batch_sequence: AtomicU64::new(0),
             batch_acknowledged: AtomicBool::new(false),
