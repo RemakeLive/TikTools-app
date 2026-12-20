@@ -38,8 +38,44 @@ test('real Vue, demo and browser tests keep the frontend gate', () => {
   }
 });
 test('native sources, build scripts, lockfiles and unknown paths preserve every gate', () => {
-  for (const path of ['crates/tiktools-core/src/lib.rs', 'Cargo.toml', 'Cargo.lock', 'bun.lock', 'package.json', 'scripts/task.ts', '.github/workflows/ci.yml', 'new-build-system.toml']) assert.deepEqual(scopeForPaths([path]), fullScope());
+  for (const path of ['crates/tiktools-core/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'bun.lock', 'package.json', 'scripts/task.ts', '.github/workflows/ci.yml', 'new-build-system.toml']) assert.deepEqual(scopeForPaths([path]), fullScope());
 });
+test('a desktop-only change selects the leaf and its native gates', () => {
+  assert.deepEqual(scopeForPaths(['crates/tiktools-desktop/src/main.rs']), {
+    ...scopeForPaths([]), rust: true, msrv: true, desktop: true, rustCrates: 'tiktools-desktop',
+  });
+});
+
+test('core changes include every transitive workspace dependent', () => {
+  assert.deepEqual(scopeForPaths(['crates/tiktools-core/src/lib.rs']), {
+    ...scopeForPaths([]), rust: true, rustVariants: true, msrv: true, desktop: true,
+    rustCrates: 'tiktools-cli,tiktools-client,tiktools-control-api,tiktools-core,tiktools-desktop,tiktools-provider-mock',
+  });
+});
+
+test('TLS changes include the installer and both native applications', () => {
+  const scope = scopeForPaths(['crates/tiktools-tls/src/lib.rs']);
+  assert.equal(scope.rustCrates, [
+    'tiktools-cli', 'tiktools-client', 'tiktools-control-api', 'tiktools-core',
+    'tiktools-desktop', 'tiktools-plugin-installer', 'tiktools-provider-mock', 'tiktools-tls',
+  ].join(','));
+  assert.equal(scope.desktop, true);
+});
+
+test('mixed frontend and Rust changes retain both scopes', () => {
+  assert.deepEqual(scopeForPaths(['crates/tiktools-cli/src/main.rs', 'src/web/App.vue']), {
+    ...scopeForPaths([]), frontend: true, rust: true, rustVariants: true, msrv: true,
+    rustCrates: 'tiktools-cli',
+  });
+  assert.deepEqual(scopeForPaths(['crates/tiktools-cli/src/main.rs', 'unknown']), fullScope());
+});
+
+test('multiple crates union their reverse-dependency closures', () => {
+  const scope = scopeForPaths(['crates/tiktools-client/src/lib.rs', 'crates/tiktools-desktop/src/main.rs']);
+  assert.equal(scope.rustCrates, 'tiktools-cli,tiktools-client,tiktools-desktop');
+  assert.equal(scope.desktop, true);
+});
+
 test('standalone provider source, lockfiles and packaging select host contract validation', () => {
   for (const path of [
     'providers/tiktok/src/main.rs', 'providers/tiktok/Cargo.lock', 'providers.lock',
@@ -136,7 +172,7 @@ test('the update verifier test pair alone selects only the frontend job', () => 
 
 test('the update verifier tests mixed with native, lockfile, release, workflow or unknown paths run every gate', () => {
   const companions = [
-    'crates/tiktools-core/src/lib.rs',
+    'crates/tiktools-core/Cargo.toml',
     'Cargo.lock',
     'bun.lock',
     'scripts/generate-update-manifest.ts',

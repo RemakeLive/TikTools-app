@@ -14,7 +14,8 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   const rust = job(ci, 'rust');
   const lint = job(ci, 'rust-lint');
   const variants = job(ci, 'rust-variants');
-  for (const lane of [lint, rust, variants]) {
+  assert.match(variants, /if: needs.changes.outputs.rustVariants == 'true'/u);
+  for (const lane of [lint, rust]) {
     assert.match(lane, /if: needs.changes.outputs.rust == 'true'/u);
     assert.match(lane, /timeout-minutes: 10/u);
     assert.match(lane, /TIKTOOLS_FORGE_BUILD_JOBS: '3'/u);
@@ -30,7 +31,7 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.match(rust, /scripts\/forge-pilot\.sh ci/u);
   assert.doesNotMatch(rust + setup, /cargo-nextest|--forge nextest/u);
   assert.match(rust, /Save compiled Forge units[\s\S]*?github\.event_name == 'push' && github\.ref == 'refs\/heads\/remake'/u);
-  assert.match(rust, /--forge test --workspace --locked --doc/u);
+  assert.match(rust, /--forge test "\$\{packages\[@\]\}" --locked --doc/u);
   assert.match(readFileSync('scripts/verify-forge-pilot.py', 'utf8'), /::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
   assert.doesNotMatch(variants, /--doc|--forge test -p tiktools-core/u);
   assert.match(variants, /--forge test -p tiktools-cli --features local-web --locked/u);
@@ -43,7 +44,7 @@ test('the host exercises the mock in its workspace without compiling standalone 
   assert.equal(job(ci, 'live-provider'), undefined);
   assert.doesNotMatch(ci, /export-tiktok-provider|--manifest-path providers\/(?:tiktok|twitch)/u);
   assert.match(readFileSync('Cargo.toml', 'utf8'), /"providers\/mock"/u);
-  assert.match(readFileSync('scripts/forge-pilot.sh', 'utf8'), /--forge test --fast --workspace --locked/u);
+  assert.match(readFileSync('scripts/forge-pilot.sh', 'utf8'), /--forge test --fast "\$\{packages\[@\]\}" --locked/u);
 });
 
 test('the Linux test runner pilot is opt-in and independent of required CI', () => {
@@ -54,7 +55,7 @@ test('the Linux test runner pilot is opt-in and independent of required CI', () 
   assert.match(pilot, /scripts\/forge-pilot\.sh cold/u);
   assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/forge-pilot\.sh warm/u);
   const runner = readFileSync('scripts/forge-pilot.sh', 'utf8');
-  assert.match(runner, /--forge test --fast --workspace --locked/u);
+  assert.match(runner, /--forge test --fast "\$\{packages\[@\]\}" --locked/u);
   assert.match(runner, /verify-forge-pilot\.py/u);
   assert.doesNotMatch(pilot, /\s+needs:|continue-on-error|cargo-nextest|--forge nextest/u);
   assert.match(job(ci, 'changes'), /inputs.suite != 'forge-pilot'/u);

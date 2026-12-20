@@ -64,6 +64,8 @@ jobs:
       docs: ${{ steps.scope.outputs.docs }}
       frontend: ${{ steps.scope.outputs.frontend }}
       rust: ${{ steps.scope.outputs.rust }}
+      rustVariants: ${{ steps.scope.outputs.rustVariants }}
+      rustCrates: ${{ steps.scope.outputs.rustCrates }}
       msrv: ${{ steps.scope.outputs.msrv }}
       desktop: ${{ steps.scope.outputs.desktop }}
       checkNativeDevBroker: ${{ steps.scope.outputs.checkNativeDevBroker }}
@@ -74,6 +76,8 @@ jobs:
           fetch-depth: 2
       - name: Check conservative change selection
         run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-merge.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs tests/bun/scripts/forge-auto.test.mjs tests/bun/scripts/forge-compiler.test.mjs
+      - name: Verify Rust CI dependency map
+        run: node scripts/generate-ci-rust-map.mjs --check
       - name: Select validation domains
         id: scope
         env:
@@ -244,13 +248,27 @@ jobs:
       # Includes providers/mock process, ingestion and shutdown contract tests.
       - name: Test Rust workspace with strict Forge
         shell: bash
+        env:
+          TIKTOOLS_CI_RUST_CRATES: ${{ needs.changes.outputs.rustCrates }}
         run: bash scripts/forge-pilot.sh ci
 
       # Reuse the workspace test profile and dependency graph.
       - name: Test Rust workspace doctests
         env:
           TIKTOOLS_FORGE_STORE: '0'
-        run: node scripts/cargo-with-linker.mjs --forge test --workspace --locked --doc -- --test-threads=1
+          TIKTOOLS_CI_RUST_CRATES: ${{ needs.changes.outputs.rustCrates }}
+        shell: bash
+        run: |
+          packages=(--workspace)
+          if [[ -n "$TIKTOOLS_CI_RUST_CRATES" ]]; then
+            IFS=, read -ra names <<< "$TIKTOOLS_CI_RUST_CRATES"
+            packages=()
+            for name in "${names[@]}"; do
+              [[ "$name" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
+              packages+=(-p "$name")
+            done
+          fi
+          node scripts/cargo-with-linker.mjs --forge test "${packages[@]}" --locked --doc -- --test-threads=1
 
       - name: Trim compiled Forge units
         if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
@@ -307,7 +325,7 @@ jobs:
   rust-variants:
     name: Rust feature variants and control API
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rustVariants == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:

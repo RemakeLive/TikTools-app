@@ -11,9 +11,10 @@ function dependencyResults(scope = fullScope()) {
   const jobs = { changes: { result: 'success', outputs } };
   for (const [name, selected] of Object.entries(scope)) {
     outputs[name] = String(selected);
-    jobs[name] = { result: selected ? 'success' : 'skipped' };
+    if (typeof selected === 'boolean' && name !== 'rustVariants') jobs[name] = { result: selected ? 'success' : 'skipped' };
   }
-  for (const lane of ['rust-lint', 'rust-variants']) jobs[lane] = { ...jobs.rust };
+  jobs['rust-lint'] = { ...jobs.rust };
+  jobs['rust-variants'] = { result: scope.rustVariants ? 'success' : 'skipped' };
   return jobs;
 }
 
@@ -36,6 +37,13 @@ test('accepts the frontend-only plan for the update verifier tests and rejects a
   const jobs = dependencyResults(scope);
   jobs.frontend.result = 'skipped';
   assert.throws(() => requireSelectedChecks(jobs), /frontend: expected success/);
+});
+
+test('the desktop-only plan skips CLI variants and requires the Rust jobs', () => {
+  const jobs = dependencyResults(scopeForPaths(['crates/tiktools-desktop/src/main.rs']));
+  assert.doesNotThrow(() => requireSelectedChecks(jobs));
+  jobs['rust-variants'].result = 'success';
+  assert.throws(() => requireSelectedChecks(jobs), /rust-variants: expected skipped/);
 });
 
 test('fails when any selected Rust job is skipped, failed, cancelled or absent', () => {
