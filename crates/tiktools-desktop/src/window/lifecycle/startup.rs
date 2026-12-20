@@ -199,6 +199,8 @@ impl DesktopApp {
             native_menu_model: None,
             #[cfg(target_os = "windows")]
             windows_menu: None,
+            #[cfg(target_os = "windows")]
+            windows_menu_theme: tray_icon::menu::MenuTheme::Dark,
         }
     }
 

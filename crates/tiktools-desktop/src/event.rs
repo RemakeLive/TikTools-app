@@ -33,6 +33,8 @@ pub enum DesktopCommand {
     /// Frontend-owned native menu model: rebuild the shell menu bar.
     ShellMenuModel {
         menus: serde_json::Value,
+        #[cfg(target_os = "windows")]
+        theme: tray_icon::menu::MenuTheme,
     },
     /// Frontend-owned native menu command emitted by a host menu.
     ShellMenuAction {

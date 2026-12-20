@@ -116,7 +116,11 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
             DesktopEvent::Command(DesktopCommand::OpenPluginDevtools { window_id }) => {
                 self.plugin_ui.open_devtools_for_window(window_id)
             }
-            DesktopEvent::Command(DesktopCommand::ShellMenuModel { menus }) => {
+            DesktopEvent::Command(DesktopCommand::ShellMenuModel {
+                menus,
+                #[cfg(target_os = "windows")]
+                theme,
+            }) => {
                 #[cfg(any(target_os = "linux", target_os = "windows"))]
                 {
                     self.native_menu_model = Some(menus.clone());
@@ -125,7 +129,10 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
                         crate::shell::rebuild_native_menu(menubar, &menus, &self.emitter);
                     }
                     #[cfg(target_os = "windows")]
-                    self.rebuild_windows_menu(&menus);
+                    {
+                        self.windows_menu_theme = theme;
+                        self.rebuild_windows_menu(&menus);
+                    }
                 }
                 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
                 let _ = menus;

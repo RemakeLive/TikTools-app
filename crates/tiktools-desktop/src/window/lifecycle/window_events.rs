@@ -87,7 +87,7 @@ impl DesktopApp {
         self.windows_menu = None;
         let Some((result, size)) = self.window.as_ref().map(|window| {
             let window = window.winit_window();
-            let result = crate::shell::rebuild_native_menu(window, menus);
+            let result = crate::shell::rebuild_native_menu(window, menus, self.windows_menu_theme);
             let size = window.inner_size();
             (result, size)
         }) else {

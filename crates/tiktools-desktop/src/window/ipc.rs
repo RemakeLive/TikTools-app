@@ -347,6 +347,12 @@ pub(crate) async fn handle_webview_ipc_message(
             let _ = proxy.send_event(DesktopEvent::Command(DesktopCommand::AdmittedCommand {
                 command: Box::new(DesktopCommand::ShellMenuModel {
                     menus: value["menus"].clone(),
+                    #[cfg(target_os = "windows")]
+                    theme: if value["theme"] == "light" {
+                        tray_icon::menu::MenuTheme::Light
+                    } else {
+                        tray_icon::menu::MenuTheme::Dark
+                    },
                 }),
                 admission,
             }));

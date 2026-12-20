@@ -72,6 +72,8 @@ pub struct DesktopApp {
     /// replacement deliberately drops the old handle before attaching the new one.
     #[cfg(target_os = "windows")]
     windows_menu: Option<tray_icon::menu::Menu>,
+    #[cfg(target_os = "windows")]
+    windows_menu_theme: tray_icon::menu::MenuTheme,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

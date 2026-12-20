@@ -261,6 +261,7 @@ fn append_native_items(
 pub fn rebuild_native_menu(
     window: &winit::window::Window,
     model: &serde_json::Value,
+    theme: muda::MenuTheme,
 ) -> Result<muda::Menu, String> {
     let menu = muda::Menu::new();
     // Match the GTK header's sidebar button. A Win32 menu bar cannot carry a
@@ -295,7 +296,7 @@ pub fn rebuild_native_menu(
     let hwnd = windows_hwnd(window)?;
     // SAFETY: the raw handle comes from the live Winit window owned by this
     // UI thread, and the menu is stored for the window's lifetime by the caller.
-    unsafe { menu.init_for_hwnd(hwnd) }
+    unsafe { menu.init_for_hwnd_with_theme(hwnd, theme) }
         .map_err(|error| format!("could not attach Windows shell menu: {error}"))?;
     Ok(menu)
 }

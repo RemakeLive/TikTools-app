@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, markRaw, type Component } from 'vue';
+import { computed, markRaw, ref, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
@@ -7,7 +7,9 @@ import CloudAccountEditor from '@/features/cloud-account/ui/CloudAccountEditor.v
 import AppUpdater from '@/features/app-updater/ui/AppUpdater.vue';
 import LanguageSelect from '@/features/change-language/ui/LanguageSelect.vue';
 import type { Locale } from '@/shared/i18n/i18n.ts';
+import { currentAppTheme, setAppThemePreference, type AppTheme } from '@/shared/lib/app-theme.ts';
 import SettingsRow from '@/shared/ui/settings-row/SettingsRow.vue';
+import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 import IconGlobe from '@/shared/ui/icon/icons/IconGlobe.vue';
@@ -42,6 +44,20 @@ const locale = computed<Locale>({
   get: () => localeStore.locale,
   set: (value) => void localeStore.setLocale(value),
 });
+
+// The docs demo follows its host or the OS instead of the app preference.
+const canChangeTheme = !document.documentElement.hasAttribute('data-demo');
+const theme = ref(currentAppTheme());
+const themeOptions = computed(() => [
+  { value: 'light', label: t('settingsLayout.appearance.light') },
+  { value: 'dark', label: t('settingsLayout.appearance.dark') },
+] as const);
+
+function changeTheme(value: AppTheme | undefined): void {
+  if (!value) return;
+  theme.value = value;
+  setAppThemePreference(value);
+}
 </script>
 
 <template>
@@ -67,6 +83,19 @@ const locale = computed<Locale>({
                 id="settings-language"
                 v-model="locale"
                 class="settings-page__control"
+              />
+            </SettingsRow>
+          </BaseGroupBox>
+          <BaseGroupBox v-if="canChangeTheme" :title="t('settingsLayout.appearance.group')">
+            <SettingsRow
+              for="settings-theme"
+              :label="t('settingsLayout.appearance.label')"
+            >
+              <BaseComboBox
+                id="settings-theme"
+                :model-value="theme"
+                :options="themeOptions"
+                @update:model-value="changeTheme"
               />
             </SettingsRow>
           </BaseGroupBox>
