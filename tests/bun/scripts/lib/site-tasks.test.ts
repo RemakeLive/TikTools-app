@@ -17,7 +17,7 @@ test('docs dev starts the demo server so embedded frames have a proxy target', a
   await runSiteTask('docs', ['dev'], runner);
   expect(calls).toEqual([
     ['run', '/usr/bin/bun', 'run', '--cwd', 'docs', 'dev'],
-    ['tool', 'vite', '--config', 'vite.demo.config.ts'],
+    ['tool', 'vite', '--config', 'src/web/demo/vite.config.ts'],
   ]);
 });
 
@@ -27,7 +27,7 @@ test('site dev reuses docs dev without starting a second demo server', async () 
   expect(calls.filter((call) => call[1] === 'vite' && call[2] === '--config')).toHaveLength(1);
   expect(calls).toEqual([
     ['run', '/usr/bin/bun', 'run', '--cwd', 'docs', 'dev'],
-    ['tool', 'vite', '--config', 'vite.demo.config.ts'],
+    ['tool', 'vite', '--config', 'src/web/demo/vite.config.ts'],
   ]);
 });
 

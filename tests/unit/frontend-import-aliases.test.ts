@@ -4,7 +4,7 @@ import { API } from 'typescript/async';
 import { expect, it } from 'vitest';
 import docsConfig from '../../docs/.vizepress/config.ts';
 import appConfig from '../../vite.config.ts';
-import demoConfig from '../../vite.demo.config.ts';
+import demoConfig from '../../src/web/demo/vite.config.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 

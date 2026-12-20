@@ -27,7 +27,7 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
       // iframes that fail with ECONNREFUSED on the proxy target port.
       await Promise.all([
         runner.run(runner.bun, 'run', '--cwd', 'docs', 'dev'),
-        runner.tool('vite', '--config', 'vite.demo.config.ts'),
+        runner.tool('vite', '--config', 'src/web/demo/vite.config.ts'),
       ]);
     } else if (action === 'preview') await runner.run(runner.bun, 'run', '--cwd', 'docs', 'preview');
     else if (action === 'build') {
@@ -37,8 +37,8 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
     return;
   }
   if (namespace === 'demo') {
-    if (action === 'dev') await runner.tool('vite', '--config', 'vite.demo.config.ts');
-    else if (action === 'build') await runner.tool('vite', 'build', '--config', 'vite.demo.config.ts');
+    if (action === 'dev') await runner.tool('vite', '--config', 'src/web/demo/vite.config.ts');
+    else if (action === 'build') await runner.tool('vite', 'build', '--config', 'src/web/demo/vite.config.ts');
     else throw new Error('Expected demo dev|build.');
     return;
   }

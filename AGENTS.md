@@ -107,7 +107,7 @@ only with evidence of maintenance, deprecation state, and measured time.
 ## Vize typecheck (upstream collaboration)
 
 - `bun scripts/task.ts frontend-typecheck:vize` is the frontend typecheck
-  through Vize's content mapper on TypeScript 7.1 (`tsconfig.vize.json`).
+  through Vize's content mapper on TypeScript 7.1 (`tsconfig.json`).
   This includes the Remake UI generic re-export fixtures (#374).
   `frontend-typecheck:full` remains an alias for this check.
 - Documentation uses the same mapper in `docs/tsconfig.json`.

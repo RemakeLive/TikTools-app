@@ -1,6 +1,5 @@
 {
   "extends": "../tsconfig.json",
-  "contentMappers": [{ "package": "vize", "extensions": [".vue"] }],
   "compilerOptions": { "types": ["bun", "vite/client"] },
   "include": [".vizepress/**/*.ts", ".vizepress/**/*.vue", "scripts/**/*.ts", "examples/**/*.ts", "examples/**/*.vue"]
 }

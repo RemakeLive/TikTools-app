@@ -94,7 +94,7 @@ async function frontendTypecheckVize(): Promise<void> {
   const binary = join(root, 'node_modules', 'typescript', 'bin', 'tsc');
   if (!(await Bun.file(binary).exists()))
     throw new Error('typescript is not installed; run `bun install` first');
-  await run(process.execPath, binary, '--runExternalCode', '--noEmit', '-p', 'tsconfig.vize.json');
+  await run(process.execPath, binary, '--runExternalCode', '--noEmit', '-p', 'tsconfig.json');
 }
 
 async function rustLint(): Promise<void> {
