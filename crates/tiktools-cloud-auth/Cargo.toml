@@ -22,7 +22,7 @@ version = "5"
 optional = true
 
 [dependencies]
-cloud-client = { path = "../cloud-client", version = "0.1.0", optional = true }
+cloud-client = { workspace = true, optional = true }
 getrandom.workspace = true
 schemars.workspace = true
 secrecy = "0.10"

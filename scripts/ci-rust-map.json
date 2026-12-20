@@ -1,27 +1,4 @@
 {
-  "crates/cloud-client": [
-    "cloud-client",
-    "tiktools-cli",
-    "tiktools-client",
-    "tiktools-cloud-auth",
-    "tiktools-cloud-sync",
-    "tiktools-control-api",
-    "tiktools-core",
-    "tiktools-desktop",
-    "tiktools-provider-mock"
-  ],
-  "crates/cloud-contracts": [
-    "cloud-client",
-    "cloud-contracts",
-    "tiktools-cli",
-    "tiktools-client",
-    "tiktools-cloud-auth",
-    "tiktools-cloud-sync",
-    "tiktools-control-api",
-    "tiktools-core",
-    "tiktools-desktop",
-    "tiktools-provider-mock"
-  ],
   "crates/tiktools-aggregation": [
     "tiktools-aggregation",
     "tiktools-cli",

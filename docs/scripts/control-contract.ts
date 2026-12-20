@@ -14,7 +14,7 @@ export async function contractSources(): Promise<Record<string, string>> {
   const manifest = Bun.TOML.parse(await readFile(resolve(root, 'Cargo.toml'), 'utf8')) as {
     workspace: { dependencies: Record<string, { git?: string; rev?: string }> };
   };
-  const dependencies = ['remakelive-host', 'remakelive-webview', 'tiktools-plugin-api',
+  const dependencies = ['cloud-client', 'remakelive-host', 'remakelive-webview', 'tiktools-plugin-api',
     'tiktools-js-client', 'tiktools-plugin-loader', 'tiktools-plugin-registry', 'tiktools-plugin-package', 'tiktools-plugin-installer', 'tiktools-toolchain-contract',
     'tiktools-live', 'tiktools-provider-api', 'tiktools-provider-sdk'];
   const pins = dependencies.map(name => {

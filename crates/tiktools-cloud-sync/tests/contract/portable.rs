@@ -9,7 +9,7 @@ pub fn template() -> Value {
 #[test]
 fn desktop_v1_interchange_fixture_is_accepted() {
     let fixture: Value = serde_json::from_str(include_str!(
-        "../../../tests/fixtures/templates/minecraft-gift-command.tiktemplate.json"
+        "../../../../tests/fixtures/templates/minecraft-gift-command.tiktemplate.json"
     ))
     .unwrap();
     assert!(document("template", &fixture));
