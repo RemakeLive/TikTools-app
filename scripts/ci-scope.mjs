@@ -101,6 +101,8 @@ export function scopeForPaths(paths) {
     // Rust sources are covered by the reverse graph. Other crate files can
     // contain shared frontend resources, fixtures or manifest/build inputs.
     if (crate && Object.hasOwn(rustMap, crate[1]) && crate[2].endsWith('.rs')) {
+      // The frontend locale contract reads this native message catalog.
+      if (path === 'crates/tiktools-core/src/services/catalog.rs') scope.frontend = true;
       for (const name of rustMap[crate[1]]) affected.add(name);
       continue;
     }

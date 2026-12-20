@@ -76,6 +76,12 @@ test('multiple crates union their reverse-dependency closures', () => {
   assert.equal(scope.desktop, true);
 });
 
+test('native message catalog changes retain frontend locale contract checks', () => {
+  assert.deepEqual(scopeForPaths(['crates/tiktools-core/src/services/catalog.rs']), {
+    ...scopeForPaths(['crates/tiktools-core/src/lib.rs']), frontend: true,
+  });
+});
+
 test('crate data and generated frontend resources retain the complete gates', () => {
   for (const path of [
     'crates/tiktools-core/vendor/plugin-ui/tour.js',
