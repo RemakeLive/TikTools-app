@@ -68,7 +68,7 @@ tiktools-plugin-api.workspace = true
 tiktools-plugin-sdk.workspace = true
 tiktools-plugin-loader.workspace = true
 tiktools-provider-host = { path = "../tiktools-provider-host" }
-tiktools-plugin-installer = { path = "../tiktools-plugin-installer", optional = true }
+tiktools-plugin-installer = { workspace = true, optional = true }
 tiktools-plugin-package = { workspace = true, optional = true }
 tiktools-plugin-registry = { workspace = true, optional = true }
 tiktools-cloud-auth = { path = "../tiktools-cloud-auth", version = "4.7.0", optional = true }
