@@ -62,9 +62,18 @@ if ($Mode.StartsWith('Cargo')) {
         $title = "$($test.Package) $($test.Name)"
         "Stock Cargo: $title" | Tee-Object -FilePath $log -Append
         $arguments = @('test', '--locked', '-p', $test.Package) + @($test.Target) + @($test.Name, '--', '--exact', '--test-threads=1', '--nocapture')
-        $lines = @(cargo @arguments 2>&1 | Tee-Object -FilePath $log -Append)
+        if ($Mode -eq 'CargoIpc') {
+            "Building stock Cargo IPC fixture (no test execution yet)" | Tee-Object -FilePath $log -Append
+            cargo test --locked -p tiktools-cli --test client_integration --no-run 2>&1 | Tee-Object -FilePath $log -Append
+            if ($LASTEXITCODE -ne 0) { throw 'Stock Cargo IPC fixture build failed' }
+            "Build succeeded; executing exact stock Cargo IPC fixture" | Tee-Object -FilePath $log -Append
+        }
+        $lines = @()
+        cargo @arguments 2>&1 | Tee-Object -FilePath $log -Append | ForEach-Object {
+            $lines += "$_"
+            Write-Output $_
+        }
         $code = $LASTEXITCODE
-        $lines | Write-Output
         if ($code -ne 0 -or -not ($lines -match '^running 1 test$')) { $failed += $title }
     }
     if ($failed.Count) { throw "Stock Cargo failures or missing exact cases: $($failed -join '; ')" }
