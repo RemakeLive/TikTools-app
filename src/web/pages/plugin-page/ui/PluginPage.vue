@@ -2,9 +2,9 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import type { PluginStatus } from '../../../../automation/behavior/types.ts';
-import { adaptLegacyPage, collectOptionSources, type PluginUiPage } from '../../../../plugin-ui/index.ts';
-import { optionFields } from '../../../../automation/plugins/declarative.ts';
+import type { PluginStatus } from '@automation/behavior/types.ts';
+import { adaptLegacyPage, collectOptionSources, type PluginUiPage } from '@plugin-ui/index.ts';
+import { optionFields } from '@automation/plugins/declarative.ts';
 import { storeToRefs } from 'pinia';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import {

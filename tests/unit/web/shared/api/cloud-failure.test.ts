@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cloudFailure, failureText, useCloudFailure } from '../../../../../src/web/shared/api/cloud-failure.ts';
-import { ControlCallError } from '../../../../../src/web/shared/api/control-client.ts';
+import { cloudFailure, failureText, useCloudFailure } from '@/shared/api/cloud-failure.ts';
+import { ControlCallError } from '@/shared/api/control-client.ts';
 
 const call = (data: unknown) => new ControlCallError('unavailable', 'the host is offline', data);
 

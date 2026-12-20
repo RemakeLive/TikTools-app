@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef, type Ref } from 'vue';
-import type { AutomationEventType, AutomationScriptAnalysis } from '../../../../automation/types.ts';
-import type { BehaviorRun, BehaviorSnapshot, LiveAction, LiveEvent } from '../../../../automation/behavior/types.ts';
+import type { AutomationEventType, AutomationScriptAnalysis } from '@automation/types.ts';
+import type { BehaviorRun, BehaviorSnapshot, LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import type { AutomationKind } from './record-versions.ts';

@@ -2,7 +2,7 @@ import {
   acceptsValue, describeField, describeForm, numericValue, parseJsonField, useSchemaFieldInput, withSchemaDefaults,
 } from '@remakelive/ui/advanced';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject, JsonValue } from '../../../../../automation/types.ts';
+import type { JsonObject, JsonValue } from '@automation/types.ts';
 import type { SchemaFieldDescriptor, SchemaOption } from './schema-fields.ts';
 
 type PortableField = import('@remakelive/ui/advanced').SchemaFieldDescriptor;

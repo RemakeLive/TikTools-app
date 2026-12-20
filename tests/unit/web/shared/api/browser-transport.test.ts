@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { createBrowserTransport, touchLocalSession } from '../../../../../src/web/shared/api/browser-transport.ts';
+import { createBrowserTransport, touchLocalSession } from '@/shared/api/browser-transport.ts';
 import { RPC } from '../../../../shared/index.ts';
 
 /** A scripted WebSocket: a real EventTarget that implements the whole interface, driven by the test through `open`, `receive` and `close`. */

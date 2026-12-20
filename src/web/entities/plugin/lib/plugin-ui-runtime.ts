@@ -1,7 +1,7 @@
 import { reactive } from 'vue';
-import type { JsonObject } from '../../../../automation/types.ts';
-import { parseBinding, settingsPathSegments, type PluginUiAction, type PluginUiNode } from '../../../../plugin-ui/index.ts';
-import { readSettingsPath, toSettingValues, writeSettingsPath } from '../../../../shared/settings-values.ts';
+import type { JsonObject } from '@automation/types.ts';
+import { parseBinding, settingsPathSegments, type PluginUiAction, type PluginUiNode } from '@plugin-ui/index.ts';
+import { readSettingsPath, toSettingValues, writeSettingsPath } from '@shared/settings-values.ts';
 import type { PluginUiContext } from '../model/plugin-ui-context.ts';
 import type { PluginActionOutcome } from '../model/plugins-state.ts';
 

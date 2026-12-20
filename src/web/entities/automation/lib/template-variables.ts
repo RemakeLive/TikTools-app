@@ -1,9 +1,9 @@
-import { contributionFieldsForTrigger, isAutocompletePluginAvailable } from '../../../../automation/autocomplete-registry.ts';
-import { fieldsForEventType, pluginEventTypes, registryEntryFor, registryEventTypes } from '../../../../automation/event-registry.ts';
+import { contributionFieldsForTrigger, isAutocompletePluginAvailable } from '@automation/autocomplete-registry.ts';
+import { fieldsForEventType, pluginEventTypes, registryEntryFor, registryEventTypes } from '@automation/event-registry.ts';
 import type { SchemaSuggestion } from '@/shared/ui/schema-form/lib/schema-suggestion.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
-import type { Localized } from '../../../../shared/localized.ts';
+import type { Localized } from '@shared/localized.ts';
 
 // The app only previews non-identifying counters, even when a host can supply strings.
 export interface TemplateVariable extends SchemaSuggestion {

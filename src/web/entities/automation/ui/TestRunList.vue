@@ -2,7 +2,7 @@
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { BehaviorRun } from '../../../../automation/behavior/types.ts';
+import type { BehaviorRun } from '@automation/behavior/types.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconCode from '@/shared/ui/icon/icons/IconCode.vue';
 import RunEventDataView from './RunEventDataView.vue';

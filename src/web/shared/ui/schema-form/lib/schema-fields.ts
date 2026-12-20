@@ -1,4 +1,4 @@
-import type { JsonObject, JsonValue } from '../../../../../automation/types.ts';
+import type { JsonObject, JsonValue } from '@automation/types.ts';
 import { portableField, portableHint, portableHints, schemaUi } from './remake-schema.ts';
 
 export {

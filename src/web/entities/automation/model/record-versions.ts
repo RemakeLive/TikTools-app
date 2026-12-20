@@ -1,4 +1,4 @@
-import type { LiveAction, LiveEvent } from '../../../../automation/behavior/types.ts';
+import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 
 export type AutomationKind = 'event' | 'action';

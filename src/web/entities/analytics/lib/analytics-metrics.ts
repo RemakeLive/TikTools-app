@@ -1,4 +1,4 @@
-import type { AnalyticsDayRow, AnalyticsHourRow, AnalyticsTopViewer, AnalyticsTotals } from '../../../../shared/messages.ts';
+import type { AnalyticsDayRow, AnalyticsHourRow, AnalyticsTopViewer, AnalyticsTotals } from '@shared/messages.ts';
 
 export type AnalyticsMetric = 'chats' | 'gifts' | 'likes' | 'diamonds' | 'peakViewers';
 

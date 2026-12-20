@@ -1,4 +1,4 @@
-import type { ViewerRecord } from '../../../../shared/messages.ts';
+import type { ViewerRecord } from '@shared/messages.ts';
 
 export type LeaderboardSortKey = 'rank' | 'uniqueId' | 'level' | 'points';
 

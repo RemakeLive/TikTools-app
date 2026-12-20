@@ -6,7 +6,7 @@ import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
-import { RankingController, parseRankingSnapshot, type RankingSnapshot } from '../../../../widgets/shared/ranking-controller.ts';
+import { RankingController, parseRankingSnapshot, type RankingSnapshot } from '@widgets/shared/ranking-controller.ts';
 import { rankingSummary } from '../lib/metric-labels.ts';
 import CompetitionPanel from './CompetitionPanel.vue';
 import EntityList from './EntityList.vue';

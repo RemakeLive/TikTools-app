@@ -6,9 +6,9 @@ import { libraryJournal } from '@/entities/rule-template/model/library-journal.t
 import { adoptionJournal } from '@/features/review-automation-proposal/model/adoption-journal.ts';
 import { approvalJournal } from '@/features/review-automation-approval/model/approval-journal.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import { ControlCallError } from '../../../../../src/web/shared/api/control-client.ts';
-import { ownerMutationGate } from '../../../../../src/web/shared/api/owner-mutation-gate.ts';
-import { recoverOwnerJournalsOnReconnect } from '../../../../../src/web/shared/api/owner-journal-reconnect.ts';
+import { ControlCallError } from '@/shared/api/control-client.ts';
+import { ownerMutationGate } from '@/shared/api/owner-mutation-gate.ts';
+import { recoverOwnerJournalsOnReconnect } from '@/shared/api/owner-journal-reconnect.ts';
 import { FIXTURE_ID } from '../../../../shared/index.ts';
 
 function fixture() {

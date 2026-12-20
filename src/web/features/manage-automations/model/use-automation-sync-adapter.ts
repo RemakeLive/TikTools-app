@@ -1,5 +1,5 @@
 import { computed } from 'vue';
-import type { LiveAction, LiveEvent } from '../../../../automation/behavior/types.ts';
+import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import type { SyncAdapter } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { useAutomationControls } from './use-automation-controls.ts';
