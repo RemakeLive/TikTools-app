@@ -8,7 +8,7 @@ featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
 sourceRevision: "9d0243816404041983afcdbd02143ad2858b6b113f86d9a960e4c6f3f6a31fe0"
-translationRevision: "9953e6fee41cb9c107582cac9fea2dc9828c01df7cfd0a5f04ad06c5a647e961"
+translationRevision: "d03fd5bbc202b00e22496e2a76d3dd929e5b689b535a1264b1e3d0269cf33cef"
 order: 210
 ---
 
