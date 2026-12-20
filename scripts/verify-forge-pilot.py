@@ -40,8 +40,10 @@ if len(sys.argv) > 2 and sys.argv[2] == "ci":
         and not any(case.find(tag) is not None for tag in ("skipped", "failure", "error", "flakyFailure"))
         for case in cases
     )
+    selected = os.environ.get("TIKTOOLS_CI_RUST_CRATES", "").split(",")
+    needs_sentinel = selected == [""] or "tiktools-core" in selected
     print(f"Forge CI: {executed} executed, {skipped} ignored; application sentinel: {passed_sentinel}")
-    if not executed or failed or len(ids) != len(cases) or not passed_sentinel:
+    if not executed or failed or len(ids) != len(cases) or (needs_sentinel and not passed_sentinel):
         sys.exit("Forge workspace tests were incomplete or did not pass.")
     sys.exit(0)
 

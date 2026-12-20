@@ -3,7 +3,9 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const fullScope = () => ({ docs: true, frontend: true, rust: true, msrv: true, desktop: true });
+const rustMap = JSON.parse(readFileSync(new URL('./ci-rust-map.json', import.meta.url), 'utf8'));
+
+export const fullScope = () => ({ docs: true, frontend: true, rust: true, rustVariants: true, msrv: true, desktop: true });
 const emptyScope = () => Object.fromEntries(Object.keys(fullScope()).map((key) => [key, false]));
 const isComparisonPath = (path) => typeof path === 'string' && path.length > 0 && !path.includes('..') && !path.includes('\\');
 
@@ -75,6 +77,7 @@ export function shouldCheckNativeDevBroker({ eventName, forceFull = false, suite
  * remain complete and serial; only changes proven to be frontend/docs can omit them. */
 export function scopeForPaths(paths) {
   const scope = emptyScope();
+  const affected = new Set();
   for (const path of paths) {
     if (!isComparisonPath(path)) return fullScope();
     if (/^(docs\/|src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\/)/.test(path)) scope.docs = true;
@@ -95,7 +98,26 @@ export function scopeForPaths(paths) {
       scope.frontend = true;
       continue;
     }
+    const crate = path.match(/^(crates\/[^/]+)\/(.+)$/);
+    // Rust sources are covered by the reverse graph. Other crate files can
+    // contain shared frontend resources, fixtures or manifest/build inputs.
+    if (crate && Object.hasOwn(rustMap, crate[1]) && crate[2].endsWith('.rs')) {
+      // The frontend locale contract reads this native message catalog.
+      if (path === 'crates/tiktools-core/src/services/catalog.rs') scope.frontend = true;
+      for (const name of rustMap[crate[1]]) affected.add(name);
+      continue;
+    }
     return fullScope();
+  }
+  if (affected.size) {
+    // The documentation reference provenance tracks Rust source hashes.
+    scope.docs = true;
+    scope.rust = true;
+    scope.rustVariants = affected.has('tiktools-cli');
+    scope.desktop = affected.has('tiktools-desktop');
+    // MSRV explicitly tests CLI and client as well as checking the desktop.
+    scope.msrv = scope.desktop || scope.rustVariants;
+    scope.rustCrates = [...affected].sort().join(',');
   }
   return scope;
 }
@@ -140,6 +162,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const changedPaths = comparePaths(eventComparison(eventName, event, process.env.GITHUB_SHA));
   const selection = { eventName, forceFull: process.env.CI_FORCE_FULL === 'true', suite: process.env.CI_SUITE, changedPaths };
   const outputs = {
+    rustCrates: '',
     ...selectScope(selection),
     checkLiveFeed: shouldCheckLiveFeed(selection),
     checkNativeDevBroker: shouldCheckNativeDevBroker(selection),
@@ -154,7 +177,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const run = verifiedRun({ event, sha, merge, proof });
       if (run) {
         // Keep the docs release-snapshot check and all selector checks fresh.
-        Object.assign(outputs, { frontend: false, rust: false, msrv: false, desktop: false });
+        Object.assign(outputs, { frontend: false, rust: false, rustVariants: false, msrv: false, desktop: false });
         console.log(`Reusing validated merge from https://github.com/RemakeLive/TikTools-app/actions/runs/${run}`);
       }
     }

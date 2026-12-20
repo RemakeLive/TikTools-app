@@ -5,7 +5,7 @@ const outputByJob = {
   frontend: 'frontend',
   'rust-lint': 'rust',
   rust: 'rust',
-  'rust-variants': 'rust',
+  'rust-variants': 'rustVariants',
   msrv: 'msrv',
   desktop: 'desktop',
 };
