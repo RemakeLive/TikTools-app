@@ -120,8 +120,18 @@ async fn scoped_live_status_cannot_use_an_unverified_creator_label_as_authority(
 #[tokio::test]
 async fn display_view_is_minimal_scoped_and_versions_the_union_including_missing_lookup() {
     let f = Fixture::new();
-    f.core.points_adjust("alice", 3.0).unwrap();
-    f.core.points_adjust("hidden", 100.0).unwrap();
+    // The projection reads committed SQLite rows; legacy awards only enqueue writes.
+    for (id, viewer, delta) in [
+        ("seed-alice", "alice", 3.0),
+        ("seed-hidden", "hidden", 100.0),
+    ] {
+        let seeded = f
+            .api
+            .execute_value_with_context(&RequestContext::LocalOwner, &f.mutation(id, viewer, delta))
+            .await;
+        assert!(seeded.is_ok(), "{seeded:?}");
+        assert!(seeded.meta.unwrap().command.is_some());
+    }
     let (context, _) = f.pair(grant());
     let view = f
         .call(
