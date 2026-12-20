@@ -27,6 +27,7 @@ async function measureLanes(mode: 'success' | 'lint-fails', args = ['--parallel'
       env: {
         ...process.env, GITHUB_ACTIONS: 'true', PROBE_ROOT: root, PROBE_MODE: mode,
         PROBE_BUN: stub, PROBE_BROWSER_ONLY: String(args.includes('--browser-only')),
+        PROBE_CHECKS_ONLY: String(args.includes('--checks-only')),
       },
       stdout: 'pipe', stderr: 'pipe',
     });
@@ -78,4 +79,13 @@ test.skipIf(process.platform !== 'linux')('browser-only shard uploads a blob rep
   expect(argv).toContain('--shard=3/4');
   expect(argv).toContain('--reporter=blob');
   expect(argv).not.toContain('frontend-lint-after-ci-selector');
+});
+
+test.skipIf(process.platform !== 'linux')('checks-only runs every fast suite without starting a browser', async () => {
+  const r = await measureLanes('success', ['--checks-only']);
+  expect(r.code, r.stderr).toBe(0);
+  expect(r.browserDone).toBe(false);
+  expect(r.checks).toBe(process.arch === 'x64' ? 'remake-ui\nbun\nvitest\n' : 'bun\nvitest\n');
+  expect(r.argv).not.toContain('playwright');
+  expect(r.argv).not.toContain('--maxWorkers=2');
 });

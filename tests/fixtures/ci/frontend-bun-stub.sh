@@ -7,8 +7,10 @@ set -eu
 ) 9>> "$PROBE_ROOT/argv"
 if [[ "$*" == *'frontend-lint-after-ci-selector' ]]; then
   touch "$PROBE_ROOT/lint-start"
-  for ((i=0;i<100;i++)); do [ ! -e "$PROBE_ROOT/browser-start" ] || break; sleep 0.02; done
-  test -e "$PROBE_ROOT/browser-start"
+  if [[ "${PROBE_CHECKS_ONLY:-false}" != true ]]; then
+    for ((i=0;i<100;i++)); do [ ! -e "$PROBE_ROOT/browser-start" ] || break; sleep 0.02; done
+    test -e "$PROBE_ROOT/browser-start"
+  fi
   if [ "$PROBE_MODE" = lint-fails ]; then exit 7; fi
 elif [[ "$*" == *'playwright install'* ]]; then
   touch "$PROBE_ROOT/browser-start"
@@ -25,7 +27,9 @@ elif [[ "$*" == *'e2e test'* ]]; then
 elif [[ "$*" == 'run check:remake-ui' ]]; then
   echo remake-ui >> "$PROBE_ROOT/checks"
 elif [[ "$*" == *'vitest run'* ]]; then
-  [[ "$*" == *'--maxWorkers=2' ]]
+  if [[ "${PROBE_CHECKS_ONLY:-false}" != true ]]; then
+    [[ "$*" == *'--maxWorkers=2' ]]
+  fi
   echo vitest >> "$PROBE_ROOT/checks"
 elif [[ "$*" == 'test '* ]]; then
   echo bun >> "$PROBE_ROOT/checks"

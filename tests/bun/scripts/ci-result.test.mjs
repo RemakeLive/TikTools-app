@@ -13,6 +13,7 @@ function dependencyResults(scope = fullScope()) {
     outputs[name] = String(selected);
     jobs[name] = { result: selected ? 'success' : 'skipped' };
   }
+  jobs['frontend-checks'] = { ...jobs.frontend };
   jobs['frontend-report'] = { ...jobs.frontend };
   for (const lane of ['rust-lint', 'rust-variants']) jobs[lane] = { ...jobs.rust };
   return jobs;

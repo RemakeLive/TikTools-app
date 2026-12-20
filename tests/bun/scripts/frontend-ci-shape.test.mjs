@@ -8,9 +8,9 @@ const sections = name => workflow.split(`\n  ${name}:\n`)[1]?.split(/\n  [\w-]+:
 
 test('only the frontend lane that depends on the selector omits the duplicate URL audit', () => {
   assert.match(sections('changes'), /run: bun scripts\/audit-upstream-urls\.ts/u);
-  const frontend = sections('frontend');
+  const frontend = sections('frontend-checks');
   assert.match(frontend, /needs: changes/u);
-  assert.match(frontend, /run: bun scripts\/frontend-ci\.ts --parallel/u);
+  assert.match(frontend, /run: bun scripts\/frontend-ci\.ts --checks-only/u);
   assert.doesNotMatch(frontend, /utilitycss-bin-forge|TIKTOOLS_UTILITYCSS_CACHE_BINARY/u);
   assert.match(frontend, /run: bun scripts\/task\.ts utility-css:check/u);
   assert.match(frontend, /uses: \.\/\.github\/actions\/web-assets/u);
@@ -40,6 +40,7 @@ test('frontend shards share the same scope and produce a merged report', () => {
   assert.match(frontend, /shard: \[1, 2, 3, 4\]/u);
   assert.match(frontend, /if: needs\.changes\.outputs\.frontend == 'true'/u);
   assert.match(frontend, /--browser-only --shard=/u);
+  assert.doesNotMatch(frontend, /utility-css:check|--checks-only/u);
   assert.match(frontend, /name: app-e2e-blob-/u);
   const report = sections('frontend-report');
   assert.match(report, /needs: \[changes, frontend\]/u);
