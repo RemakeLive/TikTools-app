@@ -176,7 +176,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (eventName === 'pull_request' && merge && merge.head === event.pull_request.head.sha &&
         merge.base === event.pull_request.base.sha) outputs.proof = proof;
     if (eventName === 'push' && (outputs.rust || outputs.frontend || outputs.desktop || outputs.msrv)) {
-      const run = verifiedRun({ event, sha, merge, proof });
+      const run = verifiedRun({
+        event, sha, merge, proof,
+        report: (reason) => console.log(`Retaining selected CI checks: ${reason}`),
+      });
       if (run) {
         // Keep the docs release-snapshot check and all selector checks fresh.
         Object.assign(outputs, { frontend: false, rust: false, rustVariants: false, msrv: false, desktop: false });

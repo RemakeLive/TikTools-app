@@ -30,32 +30,41 @@ function get(path) {
   return JSON.parse(json);
 }
 
-export function verifiedRun({ event, sha, merge, proof }, api = get) {
-  if (!proof || !merge || !validSha(sha) || event.after !== sha || event.before !== merge.base ||
-      event.ref !== 'refs/heads/remake' || event.forced !== false || event.repository?.full_name !== repo) return null;
+export function verifiedRun({ event, sha, merge, proof, report = () => {} }, api = get) {
+  const rejected = (reason) => {
+    report(reason);
+    return null;
+  };
+  if (!merge) return rejected('checkout-not-a-two-parent-merge');
+  if (!proof || !validSha(sha) || event.after !== sha || event.before !== merge.base ||
+      event.ref !== 'refs/heads/remake' || event.forced !== false || event.repository?.full_name !== repo) return rejected('ineligible-push');
+  let request = 'associated-pulls';
   try {
     const pulls = api(`commits/${sha}/pulls`);
-    if (!Array.isArray(pulls) || pulls.length !== 1) return null;
+    if (!Array.isArray(pulls) || pulls.length !== 1) return rejected('ambiguous-associated-pull');
     const [pr] = pulls;
     if (!Number.isSafeInteger(pr.number) || !pr.merged_at || pr.merge_commit_sha !== sha ||
         pr.base?.ref !== 'remake' || pr.base.sha !== merge.base || pr.head?.sha !== merge.head ||
-        pr.head.repo?.full_name !== repo) return null;
+        pr.head.repo?.full_name !== repo) return rejected('different-or-unmerged-pull');
 
+    request = 'workflow-runs';
     const { workflow_runs: runs } = api(`actions/workflows/ci.yml/runs?event=pull_request&head_sha=${merge.head}&per_page=1`);
     const run = runs?.[0];
     if (!Number.isSafeInteger(run?.id) || !Number.isSafeInteger(run.run_attempt) ||
         run.event !== 'pull_request' || run.path !== '.github/workflows/ci.yml' ||
         run.head_repository?.full_name !== repo || run.head_sha !== merge.head ||
         run.status !== 'completed' || run.conclusion !== 'success' ||
-        !(Date.parse(run.updated_at) <= Date.parse(pr.merged_at))) return null;
+        !(Date.parse(run.updated_at) <= Date.parse(pr.merged_at))) return rejected('no-eligible-workflow-run');
 
+    request = 'required-check-jobs';
     const { jobs } = api(`actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
     const checks = jobs.filter((job) => job.name === 'CI checks');
-    if (checks.length !== 1 || checks[0].conclusion !== 'success') return null;
+    if (checks.length !== 1 || checks[0].conclusion !== 'success') return rejected('required-check-not-successful');
     const label = `Verified PR #${pr.number} ${proof}`;
-    return checks[0].steps.some((step) => step.name === label && step.conclusion === 'success') ? run.id : null;
-  } catch {
-    // Missing API permissions, timeouts and incomplete run metadata retain the original gates.
-    return null;
+    return checks[0].steps.some((step) => step.name === label && step.conclusion === 'success') ? run.id : rejected('merge-proof-not-found');
+  } catch (error) {
+    // Log only fixed categories and curl's numeric exit code, never response data.
+    const status = Number.isInteger(error?.status) ? `curl-${error.status}` : 'unavailable';
+    return rejected(`${request}-${status}`);
   }
 }

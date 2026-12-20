@@ -38,6 +38,17 @@ test('only the successful required job of the tested PR attempt permits reuse', 
   assert.equal(verifiedRun(input, () => []), null);
 });
 
+test('reports bounded fallback reasons without leaking API failures', () => {
+  const { input, api, step } = fixture();
+  const reasons = [];
+  input.report = (reason) => reasons.push(reason);
+  assert.equal(verifiedRun(input, api), 42);
+  step.name = 'Verified PR';
+  assert.equal(verifiedRun(input, api), null);
+  assert.equal(verifiedRun(input, () => { throw Object.assign(new Error('private response'), { status: 22 }); }), null);
+  assert.deepEqual(reasons, ['merge-proof-not-found', 'associated-pulls-curl-22']);
+});
+
 for (const [reason, mutate] of Object.entries({
   'direct push': ({ input }) => { input.merge = null; },
   'force push': ({ input }) => { input.event.forced = true; },
