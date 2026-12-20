@@ -26,6 +26,5 @@
 
 .base-menu-bar__item[aria-expanded='true'] {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-accent);
+  color: var(--color-text-on-selection);
 }
-

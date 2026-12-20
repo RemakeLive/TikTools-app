@@ -122,7 +122,7 @@
 
 .base-combo-box__option--active {
   background: var(--color-bg-selected);
-  color: var(--color-text-on-accent);
+  color: var(--color-text-on-selection);
 }
 
 .base-combo-box__option[aria-disabled='true'] {
@@ -130,4 +130,3 @@
   color: var(--color-text-disabled);
   cursor: default;
 }
-

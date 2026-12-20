@@ -34,7 +34,7 @@
 .base-list__item[aria-selected='true'] {
   border-color: var(--color-border-selected);
   background: var(--color-bg-selected);
-  color: var(--color-text-on-accent);
+  color: var(--color-text-on-selection);
 }
 
 .base-list:focus-visible .base-list__item[aria-selected='true'] {
@@ -46,4 +46,3 @@
   color: var(--color-text-subtle);
   text-align: center;
 }
-
