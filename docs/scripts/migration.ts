@@ -2,11 +2,12 @@ import { readFile, access, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve, relative } from 'node:path';
 import { createMarkdownRenderer } from '@remakelive/vizepress';
-interface Original { source: string; sha256: string; anchors?: string[] }
+interface Original { source: string; sha256: string; anchors?: string[]; links?: Array<{ target: string; kind: string }> }
 interface ArchiveRetention { kind: 'git-only'; reason: string }
 interface Entry { source: string; destinations: string[]; archive: string; archiveRetention?: ArchiveRetention; sourceSha256: string; audience: string; status: string; migrationStatus: string; linkTreatment: { kind: string; legacyPathPreserved?: boolean; anchors?: string[]; anchorDestinations?: Record<string, string[]> } }
 interface AssetEntry { source: string; archive: string; sourceSha256: string; archiveRetention?: ArchiveRetention; linkTreatment: { kind: string; legacySourceRemoved?: boolean } }
-interface Migration { sourceCommit: string; entries: Entry[]; assets: AssetEntry[] }
+interface HistoricalLinkDecisions { commit: string; path: string; url: string; count: number }
+interface Migration { sourceCommit: string; entries: Entry[]; assets: AssetEntry[]; historicalLinkDecisions?: HistoricalLinkDecisions }
 /** Validate coverage, retained historical bytes and explicit Git-only retirements. */
 export async function migrationErrors(root: string): Promise<string[]> {
   const errors: string[] = [];
@@ -14,6 +15,14 @@ export async function migrationErrors(root: string): Promise<string[]> {
   const inventory = JSON.parse(await readFile(resolve(root, 'docs/inventory.json'), 'utf8')) as { sourceCommit: string; documents: Original[]; assets: Original[] };
   const migration = JSON.parse(await readFile(resolve(root, 'docs/migration-map.json'), 'utf8')) as Migration;
   if (migration.sourceCommit !== inventory.sourceCommit) errors.push('Migration provenance commit changed.');
+  const originalLinkCount = inventory.documents.reduce((total, document) => total + (document.links?.length ?? 0), 0);
+  const history = migration.historicalLinkDecisions;
+  if (originalLinkCount > 0 &&
+      (!history || !/^[a-f0-9]{40}$/.test(history.commit) || history.path !== 'docs/migration-map.json' ||
+       history.url !== `https://github.com/RemakeLive/TikTools-app/blob/${history.commit}/${history.path}` ||
+       history.count !== originalLinkCount)) {
+    errors.push('Missing or invalid immutable historical link decisions.');
+  }
   const entries = new Map(migration.entries.map((entry) => [entry.source, entry]));
   if (entries.size !== migration.entries.length) errors.push('Duplicate migration sources.');
   async function legacyDocuments(directory: string): Promise<void> {

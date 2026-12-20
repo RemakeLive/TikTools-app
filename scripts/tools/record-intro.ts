@@ -65,7 +65,14 @@ try {
   const input = resolve(out, 'intro.webm');
   const trim = ['-ss', (lead / 1000).toFixed(2), '-t', ((total - lead) / 1000 + 0.4).toFixed(2)];
   await run(['ffmpeg', '-y', '-loglevel', 'error', ...trim, '-i', input, '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', resolve(out, 'intro.mp4')]);
-  await run(['ffmpeg', '-y', '-loglevel', 'error', ...trim, '-i', input, '-vf', 'fps=12,scale=800:-1:flags=lanczos', '-c:v', 'libwebp', '-loop', '0', '-q:v', '50', '-compression_level', '6', '-an', resolve(out, 'intro.webp')]);
+  // Encode the same trimmed release video with the animation encoder.
+  // The text preset keeps the small UI labels readable in the README.
+  await run([
+    'ffmpeg', '-y', '-loglevel', 'error', '-i', resolve(out, 'intro.mp4'),
+    '-vf', 'fps=12,scale=800:-1:flags=lanczos', '-c:v', 'libwebp_anim',
+    '-loop', '0', '-preset', 'text', '-quality', '85', '-compression_level', '6',
+    '-an', resolve(out, 'intro.webp'),
+  ]);
   for (const name of ['intro.mp4', 'intro.webp', 'poster.png']) console.log(`${name}: ${(Bun.file(resolve(out, name)).size / 1024).toFixed(0)} KiB`);
   console.log(`Recorded ${((total - lead) / 1000).toFixed(1)} s into ${out}`);
 } finally {

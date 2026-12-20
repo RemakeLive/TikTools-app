@@ -1,5 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
-import vue from '@vitejs/plugin-vue';
+import vize from '@vizejs/vite-plugin';
 import { resolve } from 'node:path';
 import { siteConfig } from './scripts/lib/site-config.ts';
 import { buildProvenance } from './scripts/lib/build-provenance.ts';
@@ -19,19 +19,9 @@ function developmentHmrCsp(): Plugin {
 }
 
 export default defineConfig({
-  root: resolve(root, 'demo'), base: `${siteConfig().base}demo/`, plugins: [vue(), developmentHmrCsp(), { name: 'demo-provenance', generateBundle() { this.emitFile({ type: 'asset', fileName: '.build-info.json', source: JSON.stringify(buildProvenance('demo')) + '\n' }); } }],
+  root: resolve(root, 'demo'), base: `${siteConfig().base}demo/`, plugins: [vize(), developmentHmrCsp(), { name: 'demo-provenance', generateBundle() { this.emitFile({ type: 'asset', fileName: '.build-info.json', source: JSON.stringify(buildProvenance('demo')) + '\n' }); } }],
   publicDir: resolve(import.meta.dirname, 'docs/content/public/demo-assets'),
-  resolve: {
-    alias: {
-      '@': root,
-      '@automation': resolve(root, '../automation'),
-      '@shared': resolve(root, '../shared'),
-      '@plugin-ui': resolve(root, '../plugin-ui'),
-      '@widgets': resolve(root, '../widgets'),
-      '@tests': resolve(root, '../../tests'),
-      '@repo': resolve(root, '../..'),
-    },
-  },
+  resolve: { tsconfigPaths: true },
   define: { 'import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT': JSON.stringify('1'), __VUE_I18N_FULL_INSTALL__: true, __VUE_I18N_LEGACY_API__: false, __INTLIFY_PROD_DEVTOOLS__: false },
   build: { outDir: resolve(import.meta.dirname, 'dist/demo'), emptyOutDir: true, sourcemap: false },
   // The docs proxy has its own port. Keep HMR on the demo socket allowed by its dev CSP.

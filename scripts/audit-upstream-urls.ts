@@ -16,7 +16,6 @@ const PATTERNS = [
 const ALLOWLIST_EXACT = new Set([
   'docs/migration-map.json',
   'docs/inventory.json',
-  'docs/internal/archive/PROVENANCE.json',
   'docs/scripts/migration.ts',
   'docs/scripts/migration.test.ts',
   'tests/rust/tiktools-app-update/manifest.rs',

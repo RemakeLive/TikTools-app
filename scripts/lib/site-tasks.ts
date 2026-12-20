@@ -12,7 +12,7 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
   if (namespace === 'docs') {
     if (action === 'check') {
       await runner.run(runner.bun, 'docs/scripts/check.ts');
-      await runner.run(runner.bun, 'node_modules/typescript-vize/bin/tsc', '--runExternalCode', '--noEmit', '-p', 'docs/tsconfig.json');
+      await runner.run(runner.bun, 'node_modules/typescript/bin/tsc', '--runExternalCode', '--noEmit', '-p', 'docs/tsconfig.json');
     } else if (action === 'test') {
       await runner.run(runner.bun, 'test', './docs/scripts');
       await runner.tool('vitest', 'run', 'tests/unit/demo', 'tests/unit/web/features/guided-help');

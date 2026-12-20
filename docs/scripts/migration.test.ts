@@ -18,7 +18,7 @@ async function fixture() {
   await writeFile(join(root, 'docs/internal/archive/docs/old.png'), image);
   await writeFile(join(root, 'docs/content/en/user/index.md'), '# Current guide\n');
   const entry = { source: 'docs/OLD.md', destinations: ['docs/content/en/user/index.md'], archive: 'docs/internal/archive/docs/OLD.md', archiveRetention: undefined as { kind: 'git-only'; reason: string } | undefined, sourceSha256: hash(original), audience: 'user', status: 'available', migrationStatus: 'migrated', linkTreatment: { kind: 'archived-source-removed', legacyPathPreserved: false, anchorDestinations: { 'original-guide': ['docs/content/en/user/index.md'] } } };
-  await writeFile(join(root, 'docs/inventory.json'), JSON.stringify({ sourceCommit, documents: [{ source: entry.source, sha256: hash(original), anchors: ['original-guide'] }], assets: [{ source: 'docs/old.png', sha256: hash(image) }] }));
+  await writeFile(join(root, 'docs/inventory.json'), JSON.stringify({ sourceCommit, documents: [{ source: entry.source, sha256: hash(original), anchors: ['original-guide'], links: [{ target: '#original-guide', kind: 'link' }] }], assets: [{ source: 'docs/old.png', sha256: hash(image) }] }));
   const asset: {
     source: string;
     sourceSha256: string;
@@ -31,7 +31,13 @@ async function fixture() {
     archive: 'docs/internal/archive/docs/old.png',
     linkTreatment: { kind: 'archived-copy-only', legacySourceRemoved: true },
   };
-  const migration = { sourceCommit, entries: [entry], assets: [asset] };
+  const historicalLinkDecisions = {
+    commit: 'b'.repeat(40),
+    path: 'docs/migration-map.json',
+    url: `https://github.com/RemakeLive/TikTools-app/blob/${'b'.repeat(40)}/docs/migration-map.json`,
+    count: 1,
+  };
+  const migration = { sourceCommit, entries: [entry], assets: [asset], historicalLinkDecisions };
   const save = () => writeFile(join(root, 'docs/migration-map.json'), JSON.stringify(migration));
   await save(); return { root, migration, save };
 }
@@ -139,4 +145,16 @@ test('Git-only images require the immutable source URL and explicit retirement p
   asset.archiveRetention.reason = '';
   await save();
   expect((await migrationErrors(root)).join('\n')).toContain('Invalid Git-only asset retirement');
+});
+
+test('historical link decisions must reference the immutable audit and cover the inventory', async () => {
+  const { root, migration, save } = await fixture();
+  migration.historicalLinkDecisions.count = 0;
+  await save();
+  expect((await migrationErrors(root)).join('\n')).toContain('Missing or invalid immutable historical link decisions');
+
+  migration.historicalLinkDecisions.count = 1;
+  migration.historicalLinkDecisions.url = 'https://github.com/RemakeLive/TikTools-app/blob/remake/docs/migration-map.json';
+  await save();
+  expect((await migrationErrors(root)).join('\n')).toContain('Missing or invalid immutable historical link decisions');
 });

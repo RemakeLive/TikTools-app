@@ -91,9 +91,9 @@ async function frontendLint(checkUpstreamUrls = true): Promise<void> {
 
 // Native typecheck through the Vize content mapper. See AGENTS.md for parity checks.
 async function frontendTypecheckVize(): Promise<void> {
-  const binary = join(root, 'node_modules', 'typescript-vize', 'bin', 'tsc');
+  const binary = join(root, 'node_modules', 'typescript', 'bin', 'tsc');
   if (!(await Bun.file(binary).exists()))
-    throw new Error('typescript-vize is not installed; run `bun install` first');
+    throw new Error('typescript is not installed; run `bun install` first');
   await run(process.execPath, binary, '--runExternalCode', '--noEmit', '-p', 'tsconfig.vize.json');
 }
 

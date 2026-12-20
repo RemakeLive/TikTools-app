@@ -82,7 +82,7 @@ jobs:
         run: bun scripts/lint-custom.ts
 
       - name: Check documentation types
-        run: bun node_modules/typescript-vize/bin/tsc --runExternalCode --noEmit -p docs/tsconfig.json
+        run: bun node_modules/typescript/bin/tsc --runExternalCode --noEmit -p docs/tsconfig.json
 
       - name: Check Vue and demo types
         run: bun scripts/task.ts frontend-typecheck:vize

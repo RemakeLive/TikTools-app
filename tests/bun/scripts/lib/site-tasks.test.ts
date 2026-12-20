@@ -36,7 +36,7 @@ test('docs check typechecks the documentation with the native Vue mapper', async
   await runSiteTask('docs', ['check'], runner);
   expect(calls).toEqual([
     ['run', '/usr/bin/bun', 'docs/scripts/check.ts'],
-    ['run', '/usr/bin/bun', 'node_modules/typescript-vize/bin/tsc', '--runExternalCode', '--noEmit', '-p', 'docs/tsconfig.json'],
+    ['run', '/usr/bin/bun', 'node_modules/typescript/bin/tsc', '--runExternalCode', '--noEmit', '-p', 'docs/tsconfig.json'],
   ]);
 });
 

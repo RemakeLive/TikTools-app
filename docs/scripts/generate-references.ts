@@ -1,5 +1,5 @@
-import { API } from 'typescript-vize/async';
-import * as ts from 'typescript-vize/ast';
+import { API } from 'typescript/async';
+import * as ts from 'typescript/ast';
 import { parse } from 'vue/compiler-sfc';
 import { readFile, mkdir, writeFile, rename, rm } from 'node:fs/promises';
 import { dirname, relative, resolve } from 'node:path';

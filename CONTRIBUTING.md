@@ -244,7 +244,8 @@ been removed from the active tree; use current guides or versioned originals.
 Keep the historical root entry-point snapshots byte-for-byte in
 `docs/internal/archive/`. Retired historical documents and images use
 `archiveRetention: git-only`, a reason and an immutable source-commit URL in
-the migration map and archive provenance. Keep the baseline inventory and
+the migration map. The archive provenance summary links to the canonical
+inventory, map and immutable historical link decisions. Keep the baseline inventory and
 current topic destinations intact. The migration check also rejects restored
 legacy or archive copies of retired artifacts. Historical links from the
 retained originals resolve via the map. The archive remains outside public
