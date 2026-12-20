@@ -1,6 +1,12 @@
 name: Forge Windows pilot (non-gating)
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Windows validation to run
+        type: choice
+        options: [short, ipc, workspace]
+        default: short
   push:
     branches: [ci/forge-windows]
     paths: ['.github/workflows/forge-windows-pilot.yml', 'scripts/forge-windows-pilot.ps1', 'crates/tiktools-desktop/examples/gtk_wayland_probe.rs', 'crates/cloud-client/src/workspace_store.rs', 'crates/tiktools-plugin-installer/src/locks.rs', 'crates/tiktools-core/src/services/token_import/discovery.rs']
@@ -12,9 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [CargoLock, CargoPlugin, CargoDiscovery, CargoIpc]
+        mode: ${{ fromJSON(inputs.suite == 'ipc' && '["CargoIpc"]' || inputs.suite == 'workspace' && '["Workspace"]' || '["CargoLock","CargoPlugin","CargoDiscovery"]') }}
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: ${{ (matrix.mode == 'CargoIpc' || matrix.mode == 'Workspace') && 60 || 10 }}
     env:
       BUN_VERSION: 1.4.5
       RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
