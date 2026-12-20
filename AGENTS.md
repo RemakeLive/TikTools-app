@@ -108,10 +108,13 @@ only with evidence of maintenance, deprecation state, and measured time.
 
 - `bun scripts/task.ts frontend-typecheck:vize` is the frontend typecheck
   through Vize's content mapper on TypeScript 7.1 (`tsconfig.vize.json`).
+  This includes the Remake UI generic re-export fixtures (#374).
   `frontend-typecheck:full` remains an alias for this check.
 - Documentation uses the same mapper in `docs/tsconfig.json`.
-  The main `typescript` package still supplies the classic compiler API used
-  by the documentation reference generator and alias contract test.
+  The documentation reference generator and alias contract test use the
+  native TypeScript 7 AST and asynchronous compiler API. Keep the classic
+  `typescript` package for Vue SFC compilation until upstream resolves
+  [vuejs/core#15997](https://github.com/vuejs/core/issues/15997) (TikTools #422).
 - Version policy: keep Vize and the native TypeScript alias pinned exactly.
   Bump deliberately and run the frontend, docs and Remake UI fixture checks.
 - Report mapper regressions with minimized reproductions at
