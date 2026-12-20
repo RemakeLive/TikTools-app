@@ -74,7 +74,7 @@ export function shouldCheckNativeDevBroker({ eventName, forceFull = false, suite
 }
 
 /** Unknown paths and failed comparisons run every existing gate. Native suites
- * remain complete and serial; only changes proven to be frontend/docs can omit them. */
+ * remain complete and serial; only changes with known focused coverage can omit them. */
 export function scopeForPaths(paths) {
   const scope = emptyScope();
   const affected = new Set();
@@ -85,6 +85,8 @@ export function scopeForPaths(paths) {
     if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)) continue;
     // Site specs run in the dedicated documentation and demo workflow.
     if (path === '.github/workflows/site.yml' || path === 'playwright.site.config.ts' || path.startsWith('tests/site/')) continue;
+    // The selector runs the publisher's focused tests regardless of scope (#410).
+    if (path === '.github/workflows/control-api-release.yml' || path === 'tests/shell/control-api-release.test.mjs') continue;
     if (path === 'tests/shell/verify-live-feed.sh') continue; // Covered in the selector job.
     if (path === 'scripts/lib/site-tasks.ts') {
       scope.docs = true;

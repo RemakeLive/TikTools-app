@@ -56,6 +56,16 @@ test('site specs and their configuration use only the dedicated site workflow', 
   assert.match(readFileSync('playwright.config.ts', 'utf8'), /testDir: '\.\/tests\/e2e'/);
 });
 
+test('schema publisher changes use the focused selector check without widening mixed changes', () => {
+  const paths = ['.github/workflows/control-api-release.yml', 'tests/shell/control-api-release.test.mjs'];
+  assert.deepEqual(scopeForPaths(paths), scopeForPaths([]));
+  const source = 'crates/tiktools-core/src/lib.rs';
+  assert.deepEqual(scopeForPaths([...paths, source]), scopeForPaths([source]));
+  assert.deepEqual(scopeForPaths([...paths, '.github/workflows/new.yml']), fullScope());
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  assert.match(ci, /- name: Test the Control API schema publisher\n\s+timeout-minutes: 1\n\s+run: bun test tests\/shell\/control-api-release\.test\.mjs/);
+});
+
 test('native sources, build scripts, lockfiles and unknown paths preserve every gate', () => {
   for (const path of ['crates/tiktools-core/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'bun.lock', 'package.json', 'scripts/task.ts', '.github/workflows/ci.yml', 'new-build-system.toml']) assert.deepEqual(scopeForPaths([path]), fullScope());
 });
