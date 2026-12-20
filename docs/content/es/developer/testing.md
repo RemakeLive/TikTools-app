@@ -45,7 +45,7 @@ CI compara el rango completo del push o pull request. Las rutas documentales rev
 
 Las cachés Rust se separan por función, sistema operativo, toolchain, lockfile y revisión de fuentes. CI conserva tablas de líneas para depuración y desactiva sesiones incrementales para reducir el volumen de caché. Las pruebas seriales de SQLite/perfiles siguen siendo seriales hasta aislar sus recursos compartidos. No elimines esa protección para obtener un tiempo menor.
 
-El workflow del sitio es manual: editar o subir documentación no inicia otra compilación remota. La recuperación de releases también es manual: por defecto comprueba solo Linux y no publica. Publicar requiere las puertas de ambas plataformas y una elección explícita. No inicies ni repitas trabajo en runners de pago solo para confirmar una edición Markdown.
+El workflow del sitio se ejecuta cada noche, al cambiar documentación o pruebas del sitio, y manualmente. Publicar el sitio requiere una ejecución manual. La recuperación de releases también es manual: por defecto comprueba solo Linux y no publica. Publicar requiere las puertas de ambas plataformas y una elección explícita. No inicies ni repitas trabajo en runners de pago solo para confirmar una edición Markdown.
 
 ## Resultado esperado y estado {#expected-result-and-status}
 
@@ -59,7 +59,7 @@ Si un filtro no encuentra nada, corrígelo sin declarar éxito. Si una muestra c
 
 Instalar Bun no instala navegadores Playwright. Usa el comando local bloqueado siguiente; Linux `--with-deps` instala además paquetes del sistema y exige privilegios OS. `playwright.config.ts` administra Vite y SPA con host falso, no Wry. Para probar la interfaz real del plugin, ejecuta `bun scripts/test-plugin-frame.ts` manualmente con el catálogo opcional disponible. Suites widget necesitan assets/configuración propia. Sitio usa `playwright.site.config.ts` y docs/demo ensamblados: constrúyelos antes de `docs test`, que ejecuta scripts, demo/ayuda, frontend producción y Chromium. No presentes skip como aceptación.
 
-`bun run ci` y workflow serializan Rust workspace con `-- --test-threads=1`. CI local no sustituye matriz MSRV/OS. PR selecciona frontend/native/desktop/MSRV/plugin-runtime por rutas; CodeQL solo tag/manual y no hay workflow dependency-review versionado. Políticas externas pueden variar. Ejecuta docs/sitio localmente porque rutas solo-docs no disparan sitio manual. Usa Bun estable 1.4.5; fixture unitario VizePress acotado y `docs check` recorre corpus completo.
+`bun run ci` y workflow serializan Rust workspace con `-- --test-threads=1`. CI local no sustituye matriz MSRV/OS. PR selecciona frontend/native/desktop/MSRV por rutas; CodeQL solo tag/manual y no hay workflow dependency-review versionado. Políticas externas pueden variar. Ejecuta docs/sitio localmente antes de subir cambios; las rutas de documentación y pruebas del sitio también activan el workflow dedicado. Usa Bun estable 1.4.5; fixture unitario VizePress acotado y `docs check` recorre corpus completo.
 
 ```sh
 bun x --no-install playwright install chromium
