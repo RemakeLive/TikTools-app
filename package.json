@@ -17,7 +17,7 @@
     "test": "bun scripts/task.ts test",
     "tiktools": "bun scripts/task.ts cli",
     "e2e:sync": "bun scripts/e2e/two-workspace-sync.ts",
-    "check:remake-ui": "bun test tests/bun/scripts/remake-ui.test.ts && bun node_modules/typescript-vize/bin/tsc --runExternalCode --noEmit -p tsconfig.remake.json",
+    "check:remake-ui": "bun test tests/bun/scripts/remake-ui.test.ts && bun scripts/task.ts frontend-typecheck:vize",
     "build:plugin-ui-host-resources": "bun scripts/build-plugin-ui-host-resources.ts"
   },
   "devDependencies": {
@@ -37,7 +37,7 @@
     "typescript-vize": "npm:typescript@7.1.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "vize": "0.898.0"
+    "vize": "0.924.0"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",
@@ -50,9 +50,6 @@
     "vue": "^3.5.47",
     "vue-i18n": "^11.5.0",
     "vue-router": "^5.7.1"
-  },
-  "optionalDependencies": {
-    "@remakelive/vize-mapper-linux-x64": "https://github.com/nglmercer/vize/archive/d9a5a356b39a28dbb78e77a37667f600affc1428.tar.gz"
   },
   "patchedDependencies": {
     "@vue/test-utils@2.6.0": "patches/@vue%2Ftest-utils@2.6.0.patch"

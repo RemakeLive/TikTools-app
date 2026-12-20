@@ -44,7 +44,7 @@ bun run test rust <crate> [filter] [--features <list>]
 bun scripts/task.ts rust-test-sharded   # full Rust suite via the local sharded runner
 bun run lint                  # project frontend lint, Vize typecheck, Rust fmt and clippy
 bun scripts/task.ts frontend-typecheck:vize # native TypeScript 7.1 and Vue mapper
-bun run check:remake-ui        # Remake UI type and resource fixtures (Linux x64)
+bun run check:remake-ui        # Remake UI type and resource fixtures
 bun scripts/task.ts docs check
 TIKTOOLS_SITE_PORT=4176 bun x --no-install playwright test --config playwright.site.config.ts
 ```

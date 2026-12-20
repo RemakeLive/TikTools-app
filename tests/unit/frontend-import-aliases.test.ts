@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import ts from 'typescript';
+import { API } from 'typescript-vize/async';
 import { expect, it } from 'vitest';
 import docsConfig from '../../docs/.vizepress/config.ts';
 import appConfig from '../../vite.config.ts';
@@ -8,10 +8,9 @@ import demoConfig from '../../vite.demo.config.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 
-it('maps domain aliases consistently without shadowing package imports', () => {
-  const config = ts.readConfigFile(resolve(root, 'tsconfig.json'), ts.sys.readFile);
-  expect(config.error).toBeUndefined();
-  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root, undefined, resolve(root, 'tsconfig.json'));
+it('maps domain aliases consistently without shadowing package imports', async () => {
+  await using compiler = new API();
+  const parsed = await compiler.parseConfigFile(resolve(root, 'tsconfig.json'));
   expect(parsed.errors).toEqual([]);
   const paths = parsed.options.paths;
   if (!paths) throw new Error('Expected TypeScript import paths');

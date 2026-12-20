@@ -24,8 +24,6 @@ elif [[ "$*" == *'frontend-build'* ]]; then
 elif [[ "$*" == *'e2e test'* ]]; then
   test "$TIKTOOLS_E2E_BUILT_APP" = 1
   touch "$PROBE_ROOT/browser-done"
-elif [[ "$*" == 'run check:remake-ui' ]]; then
-  echo remake-ui >> "$PROBE_ROOT/checks"
 elif [[ "$*" == *'vitest run'* ]]; then
   if [[ "${PROBE_CHECKS_ONLY:-false}" != true ]]; then
     [[ "$*" == *'--maxWorkers=2' ]]
