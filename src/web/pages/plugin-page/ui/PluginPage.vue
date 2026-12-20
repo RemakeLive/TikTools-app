@@ -30,6 +30,8 @@ import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import PluginInlineFrame from '@/widgets/plugin-page/ui/PluginInlineFrame.vue';
+import SonicBoomInline from '@/widgets/plugin-page/ui/SonicBoomInline.vue';
+import { supportsSonicBoomInline } from '@/entities/plugin/lib/sonicboom-inline.ts';
 import PluginUiNode from '@/widgets/plugin-page/ui/PluginUiNode.vue';
 import { PLUGIN_PAGE_CLASSES } from './plugin-page-classes.ts';
 
@@ -103,6 +105,11 @@ const webviewPage = computed(() => {
   if (!ui.value || ui.value.mode !== 'webview') return undefined;
   return typedPage.value;
 });
+const showSonicBoomInline = ref(false);
+const canShowSonicBoomInline = computed(() =>
+  Boolean(webviewPage.value) && plugin.value?.enabled === true && supportsSonicBoomInline(pluginId.value, routePageId.value),
+);
+const sonicBoomInlineActive = computed(() => canShowSonicBoomInline.value && showSonicBoomInline.value);
 const frameSrc = computed(() =>
   ui.value?.entry && webviewPage.value ? pluginUiUrl(pluginId.value, ui.value.entry, webviewPage.value.id) : null,
 );
@@ -254,6 +261,7 @@ watch(
     drafts.value = createPluginFormDrafts();
     local.value = {};
     windowOpen.value = false;
+    showSonicBoomInline.value = false;
     requestSources();
   },
   { immediate: true },
@@ -271,9 +279,17 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
       :flush="Boolean(frameSrc)"
     >
       <template
-        v-if="webviewPage && (frameSrc || desktop)"
+        v-if="webviewPage && (frameSrc || desktop || canShowSonicBoomInline)"
         #actions
       >
+        <BaseButton
+          v-if="canShowSonicBoomInline"
+          size="sm"
+          :aria-pressed="sonicBoomInlineActive"
+          @click="showSonicBoomInline = !showSonicBoomInline"
+        >
+          {{ t(sonicBoomInlineActive ? 'plugins.page.sonicBoomInline.original' : 'plugins.page.sonicBoomInline.open') }}
+        </BaseButton>
         <BaseButton
           v-if="desktop"
           size="sm"
@@ -313,6 +329,11 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
           <IconPuzzle :size="28" />
         </template>
       </BaseEmptyState>
+      <SonicBoomInline
+        v-else-if="sonicBoomInlineActive && backend"
+        :key="`${pluginId}:${routePageId}:${frameReload}`"
+        :backend="backend.backend"
+      />
       <PluginInlineFrame
         v-else-if="frameSrc && backend && !pluginDisabled"
         :key="`${pluginId}:${frameSrc}:${frameReload}`"
