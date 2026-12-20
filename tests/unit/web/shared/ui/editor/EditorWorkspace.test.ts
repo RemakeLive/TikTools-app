@@ -1,7 +1,7 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import EditorWorkspace from '../../../../../../src/web/shared/ui/editor/EditorWorkspace.vue';
-import { defined } from '../../../../../shared/index.ts';
+import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

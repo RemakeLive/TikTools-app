@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseNotification from '../../../../../../src/web/shared/ui/notification/BaseNotification.vue';
+import BaseNotification from '@/shared/ui/notification/BaseNotification.vue';
 
 describe('BaseNotification', () => {
   it('announces an error and exposes independent action and dismiss controls', async () => {

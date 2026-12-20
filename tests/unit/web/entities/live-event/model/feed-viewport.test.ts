@@ -4,7 +4,7 @@ import type { DisplayEvent } from '@/types.ts';
 import { mount } from '@vue/test-utils';
 import { toElement } from '../../../../support/dom.ts';
 import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
-import { createFeedViewport } from '../../../../../../src/web/entities/live-event/model/feed-viewport.ts';
+import { createFeedViewport } from '@/entities/live-event/model/feed-viewport.ts';
 
 const frames = new Map<number, () => void>();
 let frameId = 0;

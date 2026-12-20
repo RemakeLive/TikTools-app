@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { isModifierName, normalizeCapturedKey, normalizeKeyName } from '../../../../../../src/web/entities/automation/lib/key-capture.ts';
+import { isModifierName, normalizeCapturedKey, normalizeKeyName } from '@/entities/automation/lib/key-capture.ts';
 
 function source(
   overrides: Partial<{

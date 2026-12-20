@@ -2,8 +2,8 @@ import { translator } from '@/shared/i18n/test-message.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BehaviorRun } from '../../../../../../src/automation/behavior/types.ts';
-import RunEventDataView from '../../../../../../src/web/entities/automation/ui/RunEventDataView.vue';
+import type { BehaviorRun } from '@automation/behavior/types.ts';
+import RunEventDataView from '@/entities/automation/ui/RunEventDataView.vue';
 
 const t = translator();
 

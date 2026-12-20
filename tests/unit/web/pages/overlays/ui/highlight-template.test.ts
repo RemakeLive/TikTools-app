@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tokenizeTemplate } from '../../../../../../src/web/pages/overlays/ui/highlight-template.ts';
+import { tokenizeTemplate } from '@/pages/overlays/ui/highlight-template.ts';
 
 describe('highlight-template', () => {
   it('classifies tags, attributes, directives and interpolations', () => {

@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import BaseFormRow from '../../../../../../src/web/shared/ui/form/BaseFormRow.vue';
+import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 describe('BaseFormRow associations', () => {
   it('preserves external descriptions while adding and removing hint and error links', async () => {
     const wrapper = mount(BaseFormRow, {

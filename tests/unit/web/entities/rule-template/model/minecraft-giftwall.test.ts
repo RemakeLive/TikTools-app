@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 
-import presetJson from '../../../../../fixtures/profiles/minecraft-giftwall.tikprofile.json';
-import { instantiateProfile, parseRuleProfile } from '../../../../../../src/web/entities/rule-template/model/rule-profiles-state.ts';
-import { EVENT_KIND } from '../../../../../shared/index.ts';
+import presetJson from '@tests/fixtures/profiles/minecraft-giftwall.tikprofile.json';
+import { instantiateProfile, parseRuleProfile } from '@/entities/rule-template/model/rule-profiles-state.ts';
+import { EVENT_KIND } from '@tests/shared/index.ts';
 
 test('minecraft gift-wall preset parses on the desktop path', () => {
   const parsed = parseRuleProfile(presetJson);

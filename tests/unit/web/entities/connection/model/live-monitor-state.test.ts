@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import { createLiveMonitorState } from '../../../../../../src/web/entities/connection/model/live-monitor-state.ts';
+import { createLiveMonitorState } from '@/entities/connection/model/live-monitor-state.ts';
 
 const status = {
   enabled: true,

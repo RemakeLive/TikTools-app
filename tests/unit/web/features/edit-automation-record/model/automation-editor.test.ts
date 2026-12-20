@@ -1,10 +1,10 @@
 import { resetResolutionPreference } from '@/features/review-shared/model/resolution-preference.ts';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { LiveAction, LiveEvent } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import type { AutomationRecordVersion } from '@/entities/automation/model/record-versions.ts';
-import { useAutomationEditor, type AutomationEditorGateway } from '../../../../../../src/web/features/edit-automation-record/model/automation-editor.ts';
-import { ACTION_TYPE, ERROR_CODE, EVENT_KIND } from '../../../../../shared/index.ts';
+import { useAutomationEditor, type AutomationEditorGateway } from '@/features/edit-automation-record/model/automation-editor.ts';
+import { ACTION_TYPE, ERROR_CODE, EVENT_KIND } from '@tests/shared/index.ts';
 
 const action: LiveAction = { id: 'same', name: 'Initial', schemaVersion: 2, enabled: true, typeId: ACTION_TYPE.coreLog, config: { message: 'one' } };
 const event: LiveEvent = {

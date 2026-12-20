@@ -4,9 +4,9 @@ import { nextTick } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { translator } from '@/shared/i18n/test-message.ts';
-import ChangeReviewWorkspace from '../../../../../../src/web/features/review-shared/ui/ChangeReviewWorkspace.vue';
-import type { ChangeReviewItem } from '../../../../../../src/web/features/review-shared/model/change-review.ts';
-import { defined } from '../../../../../shared/index.ts';
+import ChangeReviewWorkspace from '@/features/review-shared/ui/ChangeReviewWorkspace.vue';
+import type { ChangeReviewItem } from '@/features/review-shared/model/change-review.ts';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

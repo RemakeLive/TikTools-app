@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createApp } from 'vue';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
-import { useAnalyticsStore } from '../../../../../../src/web/entities/analytics/model/analytics-store.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { useAnalyticsStore } from '@/entities/analytics/model/analytics-store.ts';
+import { defined } from '@tests/shared/index.ts';
 
 function setup(handler: Parameters<typeof createFakeControlClient>[0]) {
   const { client, calls } = createFakeControlClient(handler);

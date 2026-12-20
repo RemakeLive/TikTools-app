@@ -5,8 +5,8 @@ import { nextTick } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { mediaQueryList } from '../../../../support/media-query.ts';
 import type { ProfilePack } from '@/entities/rule-template/lib/rule-profiles.ts';
-import ProfileToolbar from '../../../../../../src/web/features/manage-rule-profiles/ui/ProfileToolbar.vue';
-import { defined } from '../../../../../shared/index.ts';
+import ProfileToolbar from '@/features/manage-rule-profiles/ui/ProfileToolbar.vue';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

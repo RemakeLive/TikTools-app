@@ -4,8 +4,8 @@ import { createApp } from 'vue';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { controlClientKey } from '@/shared/api/use-control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import { STARTING_RETRIES, STARTING_RETRY_MS, useOverlaysStore } from '../../../../../../src/web/entities/overlay/model/overlays-store.ts';
-import { RPC } from '../../../../../shared/index.ts';
+import { STARTING_RETRIES, STARTING_RETRY_MS, useOverlaysStore } from '@/entities/overlay/model/overlays-store.ts';
+import { RPC } from '@tests/shared/index.ts';
 
 function setup(handler: (method: string) => unknown) {
   const { client, calls } = createFakeControlClient((method) => handler(method));

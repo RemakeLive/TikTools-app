@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatSpinValue, normalizeSpinValue, parseSpinValue, precisionOf, stepSpinValue } from '../../../../../../src/web/shared/ui/spin-box/spin-value.ts';
+import { formatSpinValue, normalizeSpinValue, parseSpinValue, precisionOf, stepSpinValue } from '@/shared/ui/spin-box/spin-value.ts';
 
 describe('spin values', () => {
   it('derives precision from the step', () => {

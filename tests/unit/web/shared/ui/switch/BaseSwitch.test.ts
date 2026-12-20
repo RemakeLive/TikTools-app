@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseSwitch from '../../../../../../src/web/shared/ui/switch/BaseSwitch.vue';
+import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 
 describe('BaseSwitch', () => {
   it('exposes an accessible switch and emits changes', async () => {

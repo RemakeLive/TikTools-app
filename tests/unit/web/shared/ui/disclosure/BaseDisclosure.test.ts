@@ -1,8 +1,8 @@
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseDisclosure from '../../../../../../src/web/shared/ui/disclosure/BaseDisclosure.vue';
-import { defined } from '../../../../../shared/index.ts';
+import BaseDisclosure from '@/shared/ui/disclosure/BaseDisclosure.vue';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

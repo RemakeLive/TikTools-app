@@ -1,7 +1,7 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import type { PluginUiNode as PluginUiNodeContract } from '../../../../../src/plugin-ui/index.ts';
+import type { PluginUiNode as PluginUiNodeContract } from '@plugin-ui/index.ts';
 import { createPluginFormDrafts } from '@/entities/plugin/lib/plugin-ui-runtime.ts';
 import type { PluginUiContext } from '@/entities/plugin/model/plugin-ui-context.ts';
 import type { PluginActionOutcome } from '@/entities/plugin/model/plugins-state.ts';

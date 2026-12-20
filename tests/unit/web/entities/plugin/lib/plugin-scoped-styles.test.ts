@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 
 import { createPluginScopedStyles } from '@/entities/plugin/lib/plugin-scoped-styles.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import { RPC } from '../../../../../shared/index.ts';
+import { RPC } from '@tests/shared/index.ts';
 
 afterEach(() => {
   document.head.querySelectorAll('style[data-plugin-id]').forEach((element) => element.remove());

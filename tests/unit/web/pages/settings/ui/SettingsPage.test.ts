@@ -7,8 +7,8 @@ import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { activateLocale, i18n } from '@/shared/i18n/i18n.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import SettingsPage from '../../../../../../src/web/pages/settings/ui/SettingsPage.vue';
-import { FIXTURE_ID, RPC, STORAGE_KEY } from '../../../../../shared/index.ts';
+import SettingsPage from '@/pages/settings/ui/SettingsPage.vue';
+import { FIXTURE_ID, RPC, STORAGE_KEY } from '@tests/shared/index.ts';
 
 const t = translator();
 

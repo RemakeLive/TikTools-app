@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { registerAutocompleteContribution, resetAutocompleteRegistry, setAutocompletePluginState } from "../../../../../../src/automation/autocomplete-registry.ts";
-import { templateVariables, variableScopeFor } from '../../../../../../src/web/entities/automation/lib/template-variables.ts';
+import { registerAutocompleteContribution, resetAutocompleteRegistry, setAutocompletePluginState } from "@automation/autocomplete-registry.ts";
+import { templateVariables, variableScopeFor } from '@/entities/automation/lib/template-variables.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { testMessage } from '@/shared/i18n/test-message.ts';
-import { EVENT_KIND } from '../../../../../shared/index.ts';
+import { EVENT_KIND } from '@tests/shared/index.ts';
 
 afterEach(async () => { await activateLocale('en'); });
 

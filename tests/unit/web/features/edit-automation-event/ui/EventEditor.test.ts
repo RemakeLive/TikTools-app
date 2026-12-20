@@ -1,12 +1,12 @@
 import { DOMWrapper, enableAutoUnmount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
-import type { EventFilter, LiveAction, LiveEvent } from '../../../../../../src/automation/behavior/types.ts';
+import type { EventFilter, LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { cloneRecord, createEvent } from '@/entities/automation/lib/automation-records.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import EventEditor from '../../../../../../src/web/features/edit-automation-event/ui/EventEditor.vue';
-import { ACTION_TYPE, EVENT_KIND, defined } from '../../../../../shared/index.ts';
+import EventEditor from '@/features/edit-automation-event/ui/EventEditor.vue';
+import { ACTION_TYPE, EVENT_KIND, defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 const t = (key: string) => i18n.global.t(key);

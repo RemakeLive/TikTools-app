@@ -7,7 +7,7 @@ import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testin
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { useProviderManager, type ProviderEntry } from '@/entities/connection/model/provider-manager.ts';
 import ProviderManagerPanel from '@/pages/connections/ui/ProviderManagerPanel.vue';
-import { FIXTURE_ID, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
+import { FIXTURE_ID, RPC, TOPIC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 const provider = 'org.remakelive.mock';

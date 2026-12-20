@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { asEnvelope } from '../../../../../../src/web/entities/automation/model/automation-execution.ts';
-import { EVENT_KIND } from '../../../../../shared/index.ts';
+import { asEnvelope } from '@/entities/automation/model/automation-execution.ts';
+import { EVENT_KIND } from '@tests/shared/index.ts';
 
 test('wraps a bare custom data object in an event envelope', () => {
   expect(asEnvelope({ comment: '!play vaundy', isHistory: false }, EVENT_KIND.tiktokChat)).toEqual({

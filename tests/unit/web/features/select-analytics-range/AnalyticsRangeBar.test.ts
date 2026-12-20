@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
-import AnalyticsRangeBar from '../../../../../src/web/features/select-analytics-range/ui/AnalyticsRangeBar.vue';
+import AnalyticsRangeBar from '@/features/select-analytics-range/ui/AnalyticsRangeBar.vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { defined } from '../../../../shared/index.ts';
 

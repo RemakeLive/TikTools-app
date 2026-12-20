@@ -2,9 +2,9 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { RpcParams } from '@/shared/api/control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import type { RankingDefinition } from '../../../../../../src/web/entities/ranking/types.ts';
-import { createFeedRankings, feedRankingDefinition, FEED_RANKING_IDS } from '../../../../../../src/web/entities/ranking/model/feed-rankings.ts';
-import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
+import type { RankingDefinition } from '@/entities/ranking/types.ts';
+import { createFeedRankings, feedRankingDefinition, FEED_RANKING_IDS } from '@/entities/ranking/model/feed-rankings.ts';
+import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC, defined } from '@tests/shared/index.ts';
 import { isRecord, propertyOf } from '../../../../support/json.ts';
 
 function isRankingDefinition(value: unknown): value is RankingDefinition {

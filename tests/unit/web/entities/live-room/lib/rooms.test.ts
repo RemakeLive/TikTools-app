@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LiveChannel } from '@/types.ts';
-import { chooseRandomRoom, dedupeRooms } from '../../../../../../src/web/entities/live-room/lib/rooms.ts';
+import { chooseRandomRoom, dedupeRooms } from '@/entities/live-room/lib/rooms.ts';
 
 function room(uniqueId: string, roomId: string): LiveChannel {
   return { uniqueId, roomId, nickname: uniqueId, title: '', viewers: 0 };

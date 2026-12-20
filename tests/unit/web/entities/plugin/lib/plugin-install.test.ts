@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pluginPickerOptions } from '../../../../../../src/web/entities/plugin/lib/plugin-install.ts';
+import { pluginPickerOptions } from '@/entities/plugin/lib/plugin-install.ts';
 
 describe('plugin install', () => {
   it('requests a native .plugin file', () => {

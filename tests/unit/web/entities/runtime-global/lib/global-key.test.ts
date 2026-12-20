@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isGlobalKey, sortedGlobalEntries } from '../../../../../../src/web/entities/runtime-global/lib/global-key.ts';
+import { isGlobalKey, sortedGlobalEntries } from '@/entities/runtime-global/lib/global-key.ts';
 
 describe('isGlobalKey', () => {
   it('mirrors the host identifier rule', () => {

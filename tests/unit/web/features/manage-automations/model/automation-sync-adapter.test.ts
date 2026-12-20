@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { LiveEvent } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveEvent } from '@automation/behavior/types.ts';
 import type { SectionSnapshot } from '@/entities/cloud-sync/lib/snapshot-store.ts';
 import { liveEvent } from '../../../../support/automation.ts';
 import { createAutomationHost } from '../../../../support/automation-host.ts';
@@ -9,9 +9,9 @@ import { nativeDefinitionHost } from '@/entities/automation/testing/native-defin
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { useAutomationSyncAdapters } from '@/features/manage-automations/model/use-automation-sync-adapter.ts';
-import { createAutomationSyncAdapter, type AutomationSyncDeps } from '../../../../../../src/web/features/manage-automations/model/automation-sync-adapter.ts';
+import { createAutomationSyncAdapter, type AutomationSyncDeps } from '@/features/manage-automations/model/automation-sync-adapter.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
-import { ERROR_CODE, FIXTURE_ID, RPC, defined } from '../../../../../shared/index.ts';
+import { ERROR_CODE, FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
 import type {
   LibraryHistoryEntry,
   LibraryHistoryPage,

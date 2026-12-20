@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
-import BaseDateRange from '../../../../../../src/web/shared/ui/date-range/BaseDateRange.vue';
+import BaseDateRange from '@/shared/ui/date-range/BaseDateRange.vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { defined } from '@tests/shared/index.ts';
 
 function mountRange() {
   const start = ref('2026-11-20');

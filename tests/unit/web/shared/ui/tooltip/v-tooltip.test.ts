@@ -1,7 +1,7 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, withDirectives } from 'vue';
-import { vTooltip } from '../../../../../../src/web/shared/ui/tooltip/v-tooltip.ts';
+import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 
 enableAutoUnmount(afterEach);
 

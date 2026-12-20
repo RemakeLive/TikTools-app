@@ -6,7 +6,7 @@ import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { tourCatalogs } from '@/features/guided-help/catalogs';
 import { rectList } from '../../../../support/dom.ts';
 import { mountGuideScope, mountGuideTargets, removeGuideFixtures } from '../support/dom.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { defined } from '@tests/shared/index.ts';
 
 type TestConfig = Record<string, unknown> & {
   onDestroyed?: () => void;

@@ -1,12 +1,12 @@
-import type { MediaSelectionHandler, OpenMediaPicker } from '../../../../../../src/shared/messages.ts';
+import type { MediaSelectionHandler, OpenMediaPicker } from '@shared/messages.ts';
 import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LiveAction } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveAction } from '@automation/behavior/types.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { actionType, text } from '../../../../support/automation.ts';
-import ActionEditor from '../../../../../../src/web/features/edit-automation-action/ui/ActionEditor.vue';
-import { defined } from '../../../../../shared/index.ts';
+import ActionEditor from '@/features/edit-automation-action/ui/ActionEditor.vue';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

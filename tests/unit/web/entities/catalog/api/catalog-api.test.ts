@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { catalogItemsParams, InvalidCatalogResponse, parseCatalogItem, parseCatalogPage } from '../../../../../../src/web/entities/catalog/api/catalog-api.ts';
-import { normalizeQuery } from '../../../../../../src/web/entities/catalog/model/catalog-query.ts';
-import { FIXTURE_ID } from '../../../../../shared/index.ts';
+import { catalogItemsParams, InvalidCatalogResponse, parseCatalogItem, parseCatalogPage } from '@/entities/catalog/api/catalog-api.ts';
+import { normalizeQuery } from '@/entities/catalog/model/catalog-query.ts';
+import { FIXTURE_ID } from '@tests/shared/index.ts';
 
 const plugin = {
   identity: { kind: 'plugin', id: 'acme.gift' },

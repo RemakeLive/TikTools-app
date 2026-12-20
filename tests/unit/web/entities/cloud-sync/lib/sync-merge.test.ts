@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defineSyncAdapter, noSyncCapabilities } from '../../../../../../src/web/entities/cloud-sync/api/sync-adapter.ts';
-import { buildFieldChoices, groupChanges, mergeChoices, ROOT_FIELD } from '../../../../../../src/web/entities/cloud-sync/lib/sync-merge.ts';
+import { defineSyncAdapter, noSyncCapabilities } from '@/entities/cloud-sync/api/sync-adapter.ts';
+import { buildFieldChoices, groupChanges, mergeChoices, ROOT_FIELD } from '@/entities/cloud-sync/lib/sync-merge.ts';
 
 const base = { id: 'a', name: 'Base', enabled: true, volume: 5 };
 const local = { id: 'a', name: 'Mine', enabled: true, volume: 7 };

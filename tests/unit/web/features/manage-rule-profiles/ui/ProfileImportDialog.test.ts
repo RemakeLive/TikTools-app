@@ -5,8 +5,8 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';
 import BaseFileDrop from '@/shared/ui/file-drop/BaseFileDrop.vue';
-import ProfileImportDialog from '../../../../../../src/web/features/manage-rule-profiles/ui/ProfileImportDialog.vue';
-import { ACTION_TYPE, EVENT_KIND } from '../../../../../shared/index.ts';
+import ProfileImportDialog from '@/features/manage-rule-profiles/ui/ProfileImportDialog.vue';
+import { ACTION_TYPE, EVENT_KIND } from '@tests/shared/index.ts';
 
 const t = translator();
 

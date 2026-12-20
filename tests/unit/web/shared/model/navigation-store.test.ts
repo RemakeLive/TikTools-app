@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useNavigationStore } from '../../../../../src/web/shared/model/navigation-store.ts';
+import { useNavigationStore } from '@/shared/model/navigation-store.ts';
 
 function setup() {
   const pinia = createPinia();

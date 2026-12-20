@@ -2,15 +2,15 @@ import { testMessage, translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { AnalyticsSummaryData, AnalyticsTotals } from '../../../../../../src/shared/messages.ts';
+import type { AnalyticsSummaryData, AnalyticsTotals } from '@shared/messages.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { formatDayDate, systemDay } from '@/entities/analytics/lib/analytics-range.ts';
 import type { RpcParams } from '@/shared/api/control-client.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import AnalyticsWeekdayChart from '@/entities/analytics/ui/AnalyticsWeekdayChart.vue';
-import AnalyticsPage from '../../../../../../src/web/pages/analytics/ui/AnalyticsPage.vue';
-import { defined } from '../../../../../shared/index.ts';
+import AnalyticsPage from '@/pages/analytics/ui/AnalyticsPage.vue';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

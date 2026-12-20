@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultPointsConfig } from '@/entities/points/model/default-config.ts';
-import { isConfigDirty, normalizePointsConfig } from '../../../../../../src/web/features/configure-points/model/points-rules.ts';
+import { isConfigDirty, normalizePointsConfig } from '@/features/configure-points/model/points-rules.ts';
 
 describe('points rules', () => {
   it('clamps rates, bonus and level before saving', () => {

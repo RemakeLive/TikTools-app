@@ -21,7 +21,9 @@
       "@automation/*": ["./src/automation/*"],
       "@shared/*": ["./src/shared/*"],
       "@plugin-ui/*": ["./src/plugin-ui/*"],
-      "@widgets/*": ["./src/widgets/*"]
+      "@widgets/*": ["./src/widgets/*"],
+      "@tests/*": ["./tests/*"],
+      "@repo/*": ["./*"]
     },
 
     // Best practices

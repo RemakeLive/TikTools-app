@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { activateLocale, i18n, isLocale, localizedText, mergePluginMessages, nestMessages, supportedLocales } from '../../../../../src/web/shared/i18n/i18n.ts';
+import { activateLocale, i18n, isLocale, localizedText, mergePluginMessages, nestMessages, supportedLocales } from '@/shared/i18n/i18n.ts';
 
 afterEach(async () => {
   await activateLocale('en');

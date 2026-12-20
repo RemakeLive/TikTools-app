@@ -3,11 +3,11 @@ import { useAutomationEditor } from '@/features/edit-automation-record/model/aut
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { watch } from 'vue';
-import type { BehaviorSnapshot, LiveAction } from '../../../../../../src/automation/behavior/types.ts';
+import type { BehaviorSnapshot, LiveAction } from '@automation/behavior/types.ts';
 import { ControlCallError, type ControlCallOptions, type RpcParams } from '@/shared/api/control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import { useAutomation } from '../../../../../../src/web/entities/automation/model/automation-state.ts';
-import { ACTION_TYPE, ERROR_CODE, FIXTURE_ID, RPC, defined } from '../../../../../shared/index.ts';
+import { useAutomation } from '@/entities/automation/model/automation-state.ts';
+import { ACTION_TYPE, ERROR_CODE, FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
 import { toLiveAction } from '../../../../support/automation.ts';
 
 beforeEach(() => resetResolutionPreference('manual'));

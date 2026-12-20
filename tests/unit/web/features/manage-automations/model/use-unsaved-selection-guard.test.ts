@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
-import { useUnsavedSelectionGuard } from '../../../../../../src/web/features/manage-automations/model/use-unsaved-selection-guard.ts';
+import { useUnsavedSelectionGuard } from '@/features/manage-automations/model/use-unsaved-selection-guard.ts';
 
 describe('unsaved selection guard', () => {
   it('runs the change at once when nothing is unsaved', () => {

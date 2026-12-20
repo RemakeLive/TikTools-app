@@ -22,10 +22,11 @@
  *    may be defined by only one module per bundle: cross-module redefinition
  *    makes the manifest order a silent cascade fight. The one intentional
  *    app-bundle override is baselined below and may only shrink.
+ * 7. Imports spanning five or more parent directories use the shared aliases.
 
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import {
   APP_RECIPE_MODULES,
   GUIDED_HELP_RECIPE_MODULES,
@@ -46,6 +47,18 @@ function* walk(dir: string): Generator<string> {
 }
 
 const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length;
+
+// Match module specifiers without treating filesystem paths as imports.
+const DEEP_IMPORT = /\b(?:from\s+|import\s*(?:\(\s*)?|require\s*\(\s*|(?:mock|doMock|unmock|importActual)\s*\(\s*)['"`](?:\.\.\/){5,}/g;
+for (const scope of ['src', 'tests', 'scripts', 'docs/examples', 'docs/scripts', 'docs/.vizepress']) {
+  for (const file of walk(join(root, scope))) {
+    if (!/\.(?:[cm]?[jt]s|vue)$/.test(file) || file.includes(`${sep}vendor${sep}`)) continue;
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(DEEP_IMPORT)) {
+      problems.push(`${file}:${lineOf(source, match.index)} use a shared import alias for five or more parent directories`);
+    }
+  }
+}
 
 // Native disclosure elements are banned in templates; a hit inside a script
 // string is rare enough that flagging it is still acceptable (it should use

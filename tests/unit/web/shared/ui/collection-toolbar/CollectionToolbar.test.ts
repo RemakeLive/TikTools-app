@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import CollectionToolbar from '../../../../../../src/web/shared/ui/collection-toolbar/CollectionToolbar.vue';
+import CollectionToolbar from '@/shared/ui/collection-toolbar/CollectionToolbar.vue';
 test('groups collection controls without replacing native keyboard navigation', () => {
   const wrapper = mountWithPlugins(CollectionToolbar, {
     props:{ label:'Filter collection', count:'3 items' },

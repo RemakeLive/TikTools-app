@@ -1,8 +1,8 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import BaseDateField from '../../../../../../src/web/shared/ui/date-field/BaseDateField.vue';
-import BaseSegmented from '../../../../../../src/web/shared/ui/segmented/BaseSegmented.vue';
-import { defined } from '../../../../../shared/index.ts';
+import BaseDateField from '@/shared/ui/date-field/BaseDateField.vue';
+import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

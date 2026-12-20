@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RpcParams } from '@/shared/api/control-client.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
-import type { SyncNowResult, SyncStatus } from '../../../../../../src/web/entities/cloud-sync/api/sync-types.ts';
-import { AUTO_SYNC_DEBOUNCE_MS, AUTO_SYNC_INTERVAL_MS, useSyncStore } from '../../../../../../src/web/entities/cloud-sync/model/sync-store.ts';
-import { RPC } from '../../../../../shared/index.ts';
+import type { SyncNowResult, SyncStatus } from '@/entities/cloud-sync/api/sync-types.ts';
+import { AUTO_SYNC_DEBOUNCE_MS, AUTO_SYNC_INTERVAL_MS, useSyncStore } from '@/entities/cloud-sync/model/sync-store.ts';
+import { RPC } from '@tests/shared/index.ts';
 
 function idle(overrides: Partial<SyncStatus> = {}): SyncStatus {
   return {

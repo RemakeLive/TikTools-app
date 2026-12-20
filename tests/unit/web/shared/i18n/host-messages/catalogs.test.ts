@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { hostMessageContract } from '../../../../../../scripts/lib/host-message-contract.ts';
-import { activateLocale, i18n, localizedText, mergePluginMessages } from '../../../../../../src/web/shared/i18n/i18n.ts';
-import { testMessage } from '../../../../../../src/web/shared/i18n/test-message.ts';
-import zh from '../../../../../../src/web/shared/i18n/host-messages/zh.ts';
-import ja from '../../../../../../src/web/shared/i18n/host-messages/ja.ts';
+import { hostMessageContract } from '@repo/scripts/lib/host-message-contract.ts';
+import { activateLocale, i18n, localizedText, mergePluginMessages } from '@/shared/i18n/i18n.ts';
+import { testMessage } from '@/shared/i18n/test-message.ts';
+import zh from '@/shared/i18n/host-messages/zh.ts';
+import ja from '@/shared/i18n/host-messages/ja.ts';
 
 afterEach(async () => { await activateLocale('en'); });
 

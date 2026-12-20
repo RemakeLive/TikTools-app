@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { TOPIC, defined } from '../../../../../shared/index.ts';
+import { TOPIC, defined } from '@tests/shared/index.ts';
 
 /** The page window the broker script decorates: the script assigns the `tiktools` surface and the broker hooks onto it. */
 class FakeWindow {

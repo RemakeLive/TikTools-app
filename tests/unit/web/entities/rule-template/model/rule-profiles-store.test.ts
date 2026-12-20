@@ -1,11 +1,11 @@
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { expect, test } from 'vitest';
-import type { LiveAction } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveAction } from '@automation/behavior/types.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
-import { useRuleProfilesStore } from '../../../../../../src/web/entities/rule-template/model/rule-profiles-store.ts';
-import { libraryJournal } from '../../../../../../src/web/entities/rule-template/model/library-journal.ts';
-import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
+import { useRuleProfilesStore } from '@/entities/rule-template/model/rule-profiles-store.ts';
+import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
+import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, LIBRARY_OPERATION, RPC, defined } from '@tests/shared/index.ts';
 import { liveAction, liveEvent } from '../../../../support/automation.ts';
 import { createAutomationHost } from '../../../../support/automation-host.ts';
 
