@@ -12,7 +12,7 @@ export interface PluginUiContext {
   settings: {
     state?: PluginSettingsState;
     get(): void;
-    save(values: PluginSettingValues): void;
+    save(values: PluginSettingValues): void | Promise<boolean>;
   };
   options: {
     values: Readonly<Record<string, ActionOptionItem[]>>;
@@ -44,9 +44,8 @@ export interface PluginUiContext {
   };
   customNodes: Readonly<Record<string, Component>>;
   formDrafts: {
-    get(key: string): JsonObject | undefined;
-    set(key: string, value: JsonObject): void;
-    keys(): string[];
-    clear(): void;
+    values: Map<string, JsonObject>;
+    invalid: Set<string>;
+    saving: boolean;
   };
 }

@@ -7,6 +7,7 @@
 | --- | --- | --- | --- |
 | `tone` | `'error' &#124; 'warning' &#124; 'info' &#124; 'ok'` | 可选 | `'error'` |
 | `title` | `string` | 必需 | `—` |
+| `inline` | `boolean` | 可选 | `false` |
 | `compact` | `boolean` | 可选 | `false` |
 
 组件自身的事件（原生控件属性按组件约定透传）:
@@ -26,6 +27,7 @@ Slots: `default`.
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
 | `title` | `string` | 必需 | `—` |
+| `inline` | `boolean` | 可选 | `false` |
 | `description` | `string` | 可选 | `undefined` |
 
 组件自身的事件（原生控件属性按组件约定透传）:

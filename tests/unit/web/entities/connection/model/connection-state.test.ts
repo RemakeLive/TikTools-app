@@ -317,7 +317,7 @@ describe('useConnection terminal transport failures', () => {
     const control = stubControl();
     const connection = useConnection(control, callbacks);
     control.emit('live.error', { phase: 'live', message: 'TikTok rate limit (HTTP 429)' });
-    control.emit('live.disconnected', {});
+    control.emit(TOPIC.liveDisconnected, {});
     expect(connection.status.value).toBe('error');
     expect(connection.error.value).toContain('429');
     control.emit('live.reconnecting', { attempt: 1, delayMs: 30000 });

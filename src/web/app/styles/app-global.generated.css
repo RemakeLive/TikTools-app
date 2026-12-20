@@ -290,6 +290,20 @@ input:not([type='checkbox'], [type='radio'], [type='range']),
 textarea {
   caret-color: var(--color-text);
 }
+
+/* The host uses a pale selection surface in light mode, not an accent fill. */
+:root[data-theme='light'] :is(
+  .app-navigation__link--active,
+  .base-combo-box__option--active,
+  .base-list__item[aria-selected='true'],
+  .base-menu-bar__item[aria-expanded='true'],
+  .menu-list__item--active,
+  .base-search-select__option--active,
+  .base-segmented__option[aria-checked='true'],
+  .base-table__row[aria-selected='true']
+):where(:not(:disabled, [aria-disabled='true'])) {
+  color: var(--color-text);
+}
 /* Phone layout applies only to the opt-in local browser transport. */
 html[data-tiktools-transport='local-web'] .app-layout {
   height: 100dvh;
@@ -400,25 +414,6 @@ html[data-tiktools-transport='local-web'] .app-layout {
     gap: 8px;
     padding: 0 8px;
   }
-
-  html[data-tiktools-transport='local-web'] .app-status-bar__segment {
-    min-width: 0;
-    max-width: 100px;
-    overflow: hidden;
-    padding-left: 0;
-    border-left: 0;
-    text-overflow: ellipsis;
-  }
-
-  html[data-tiktools-transport='local-web'] .app-status-bar__segment + .app-status-bar__segment {
-    display: none;
-  }
-}
-
-@media (width < 420px) {
-  html[data-tiktools-transport='local-web'] .app-status-bar__segment {
-    display: none;
-  }
 }
 /* Full responsive web: applies to every transport, not only local-web. */
 
@@ -523,19 +518,6 @@ body {
     padding: 0 var(--space-3);
   }
 
-  .app-status-bar__segment {
-    min-width: 0;
-    max-width: 100px;
-    padding-left: 0;
-    overflow: hidden;
-    border-left: 0;
-    text-overflow: ellipsis;
-  }
-
-  .app-status-bar__segment + .app-status-bar__segment {
-    display: none;
-  }
-
   .plugins-page {
     padding: var(--space-3);
   }
@@ -546,12 +528,6 @@ body {
   }
 
 
-}
-
-@media (width < 420px) {
-  .app-status-bar__segment {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bdb3e1c2b91e4d0d6f43b7261c501d96a3600ad2bdec33c6d63b02fc1848441c"
-translationRevision: "f5a1f245560f97cc9e45b840fda5f63bd1c71c3b219a62bbe654f9cf3212f542"
+sourceRevision: "beaa36a4ffb61a1fe0423c2a56e3241e1abfa83deee5495c08736873192194df"
+translationRevision: "0c35d2feaf673436b1567a0adb9a7831739b4c5944fcc30121737db393561a5a"
 order: 140
 ---
 
@@ -16,7 +16,7 @@ order: 140
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Explorer l’interface réelle de l’application avec des données synthétiques dans un navigateur. Utilisez Bun 1.4.4 et l’installation verrouillée du dépôt. L’entrée explicite de démo fonctionne indépendamment de Rust, des comptes et d’un hôte actif. Son runtime et ses vérifications de validation navigateur font partie de ce dépôt.
+Explorer l’interface réelle de l’application avec des données synthétiques dans un navigateur. Utilisez Bun 1.4.5 et l’installation verrouillée du dépôt. L’entrée explicite de démo fonctionne indépendamment de Rust, des comptes et d’un hôte actif. Son runtime et ses vérifications de validation navigateur font partie de ce dépôt.
 
 ## Compiler et examiner {#build-and-inspect}
 

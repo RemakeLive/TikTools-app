@@ -2,11 +2,13 @@ import providers from './providers.en.ts';
 import settingsLayout from './settings-layout.en.ts';
 import formsDesign from './forms-design.en.ts';
 import designKit from './design-kit.en.ts';
+import designDevtools from './design-devtools.en.ts';
 import diagnostics from './diagnostics.en.ts';
 import libraryRecovery from './library-recovery.en.ts';
 import automationProposal from './automation-proposal.en.ts';
 import automationApproval from './automation-approval.en.ts';
 import definitionRecovery from './definition-recovery.en.ts';
+import remakeUi from './remake-ui.en.ts';
 import jsonView from './json-view.en.ts';
 import changeReview from './change-review.en.ts';
 import syncChanges from './sync-changes.en.ts';
@@ -15,6 +17,7 @@ import importDialog from './import-dialog.en.ts';
 export default {
   providers,
   
+  ...remakeUi,
   jsonView,
   changeReview,
   syncChanges,
@@ -23,6 +26,7 @@ export default {
   settingsLayout,
   formsDesign,
   designKit,
+  designDevtools,
   diagnostics,
   automationProposal,
   automationApproval,
@@ -641,9 +645,13 @@ export default {
     },
   },
   schemaForm: {
+    invalidArray: 'Enter a valid JSON array.',
+    invalidObject: 'Enter a valid JSON object.',
     advanced: 'Advanced options',
     browseMedia: 'Browse…',
     changeMedia: 'Change…',
+    unknownVariable: 'Unknown variable',
+    noSample: 'No sample',
     insertVariable: 'Insert variable',
     captureVariable: 'Condition capture',
     captureVariableHint: 'Resolves only when the condition matched',

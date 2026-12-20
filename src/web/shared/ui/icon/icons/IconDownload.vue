@@ -1,8 +1,5 @@
-<script setup lang="ts">
-import BaseIcon from '../BaseIcon.vue';
+<script lang="ts">
+import { IconDownload } from '@remakelive/ui/icons';
+
+export default IconDownload;
 </script>
-<template>
-  <BaseIcon>
-    <path d="M8 2.5v7m-3-3 3 3 3-3M2.5 10.5v3h11v-3" />
-  </BaseIcon>
-</template>

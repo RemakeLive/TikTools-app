@@ -282,16 +282,21 @@
       return 'resolved';
     },
     'live.provider.list': () => state.livePlatforms || [],
+    'live.provider.sessions': () => state.liveProviderSessions || [],
     'ui.provider.catalog': () => state.platformCatalog || [],
     'ui.provider.enable': ({ providerId, enabled }) => {
       const item = state.livePlatforms.find(platform => platform.id === providerId);
       item.enabled = enabled;
       return null;
     },
+    'ui.provider.remove': ({ providerId }) => {
+      state.livePlatforms = state.livePlatforms.filter(platform => platform.id !== providerId);
+      return null;
+    },
     'ui.provider.install': ({ providerId, release }) => {
       const item = state.platformCatalog.find(platform => platform.id === providerId && platform.release === release);
       if (!item) throw new Error('Unknown catalog release');
-      const entry = { id: item.id, enabled: true, manifest: { name: item.name, capabilities: ['live.ingest'] } };
+      const entry = { id: item.id, source: 'installed', enabled: true, manifest: { name: item.name, capabilities: ['live.ingest'] } };
       state.livePlatforms ??= [];
       state.livePlatforms.push(entry);
       return entry;

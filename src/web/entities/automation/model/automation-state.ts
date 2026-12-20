@@ -168,6 +168,7 @@ export function useAutomation(control: ControlClient) {
   });
   const { checkedOptions, readRecord, deleteRecord, setRecordEnabled, saveRecordAndRefresh } = records;
   const { behaviorTestRuns, testRecord, handleFireEvent, handleAnalyzeScript } = createAutomationExecution(control, {
+    snapshot: () => behavior.value,
     isDisposed: () => disposed,
     error: behaviorError,
     clearError: clearBehaviorError,

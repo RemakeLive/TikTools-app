@@ -1,19 +1,4 @@
-/** Build once, then run Rust tests in parallel processes.
- *
- * Preferred path: `cargo nextest run` gives every test its own process, so
- * PID-scoped `TIKTOOLS_HOME` fixtures isolate themselves and the scheduler
- * work-steals across the pool. Test binaries also build with reduced
- * debuginfo (`[profile.test]`), which keeps per-test exec cheap.
- *
- * Fallback (no cargo-nextest on PATH, or TIKTOOLS_RUST_TEST_SHARDS=0):
- * Cargo runs test binaries one after another, and the workspace guard uses
- * `--test-threads=1` because several test homes are process-global. Two
- * escapes are safe:
- *   - binaries whose fixtures use per-fixture state may run their own cases
- *     in parallel (validated allowlist below);
- *   - large binaries can be partitioned into `--exact` shards; each shard is
- *     a fresh process with its own PID-scoped `TIKTOOLS_HOME`.
- */
+/** Build once, then run Rust tests in parallel processes with isolated test homes. */
 import { dirname, relative, resolve } from 'node:path';
 import { partitionTestNames } from './lib/test-shards.ts';
 
@@ -36,46 +21,6 @@ const poolSize = Math.max(1, Math.min(16, Number(process.env.TIKTOOLS_RUST_TEST_
 const shardSize = Math.max(1, Math.min(16, Number(process.env.TIKTOOLS_RUST_TEST_SHARDS ?? '8') || 8));
 const shardThreshold = Math.max(1, Number(process.env.TIKTOOLS_RUST_TEST_SHARD_THRESHOLD ?? '200') || 200);
 const filters = process.env.TIKTOOLS_RUST_TEST_FILTER?.split(',').map((part) => part.trim()).filter(Boolean);
-// TIKTOOLS_RUST_TEST_SHARDS=0 forces the legacy sharded runner (e.g. on
-// machines without cargo-nextest, or to A/B the two schedulers).
-const preferNextest = process.env.TIKTOOLS_RUST_TEST_SHARDS !== '0';
-
-async function nextestAvailable(): Promise<boolean> {
-  const probe = Bun.spawn(['cargo', 'nextest', '--version'], { cwd: root, stdout: 'ignore', stderr: 'ignore' });
-  return (await probe.exited) === 0;
-}
-
-async function runNextest(): Promise<number> {
-  const args = ['nextest', 'run', '--workspace', '--locked', '-j', String(poolSize)];
-  if (filters?.length) {
-    // Positional filters substring-match binary display names and test
-    // names. Emit underscore/dash variants so `tiktools_core` still reaches
-    // the `tiktools-core` binary; extra alternatives only widen the OR set.
-    const variants = new Set<string>();
-    for (const part of filters) {
-      variants.add(part);
-      variants.add(part.replaceAll('_', '-'));
-      variants.add(part.replaceAll('-', '_'));
-    }
-    args.push(...variants);
-  }
-  const run = Bun.spawn(['node', 'scripts/cargo-with-linker.mjs', ...args], { cwd: root, stdout: 'inherit', stderr: 'inherit' });
-  const code = await run.exited;
-  if (code !== 0 || filters?.length) return code;
-  // Nextest does not run doc tests; keep them serial as before.
-  const docs = Bun.spawn(['node', 'scripts/cargo-with-linker.mjs', 'test', '--workspace', '--locked', '--doc', '--', '--test-threads=1'], {
-    cwd: root,
-    stdout: 'inherit',
-    stderr: 'inherit',
-  });
-  return (await docs.exited) === 0 ? code : 1;
-}
-
-if (preferNextest && (await nextestAvailable())) {
-  console.log(`Running Rust tests via cargo-nextest (pool=${poolSize}).`);
-  process.exit(await runNextest());
-}
-
 // Targets whose tests use per-fixture state instead of process-global env can
 // safely run their own cases in parallel. Each entry was validated with a
 // small incremental run before being added. Keyed by source path so same-named
@@ -129,38 +74,53 @@ for (const line of built.out.split('\n')) {
   targets.push({ executable: artifact.executable, cwd: dirname(manifest), name: target.name, key: relative(root, target.src_path) });
 }
 
-const selected = filters?.length ? targets.filter((target) => filters.some((part) => target.name.includes(part) || target.key.includes(part))) : targets;
-if (filters?.length && selected.length === 0) {
-  console.error(`No Rust test targets matched TIKTOOLS_RUST_TEST_FILTER=${process.env.TIKTOOLS_RUST_TEST_FILTER}`);
-  process.exit(1);
-}
 const jobs: TestJob[] = [];
-for (const target of selected) {
-  if (parallelTargets.has(target.key)) {
-    // Safe to run all cases in this process with 4 threads; no sharding.
+const selected = new Set<TestTarget>();
+for (const target of targets) {
+  const targetMatches = !filters?.length || filters.some((part) =>
+    target.name.includes(part) || target.key.includes(part));
+  if (targetMatches && parallelTargets.has(target.key)) {
     jobs.push({ target, names: [] });
+    selected.add(target);
     continue;
   }
   const listing = Bun.spawn([target.executable, '--list'], { cwd: target.cwd, stdout: 'pipe', stderr: 'pipe' });
   const listed = await readChild(listing);
-  if (listed.code !== 0 || listed.out.trim().length === 0) {
+  if (listed.code !== 0) {
+    if (!targetMatches) {
+      console.error(`Could not list Rust tests in ${target.name}: ${listed.err}`);
+      process.exit(listed.code);
+    }
     jobs.push({ target, names: [] });
+    selected.add(target);
     continue;
   }
-  const names = listed.out.split('\n').map((line) => line.replace(/: test\s*$/, '')).filter((line) => line.trim().length > 0);
-  if (names.length < shardThreshold) {
+  const names = listed.out.split('\n').flatMap((line) => {
+    const test = /^(.*): test\s*$/.exec(line);
+    return test?.[1] ? [test[1]] : [];
+  });
+  if (targetMatches && names.length < shardThreshold) {
     jobs.push({ target, names: [] });
+    selected.add(target);
     continue;
   }
-  for (const shard of partitionTestNames(names, shardSize)) {
+  const matching = targetMatches ? names : names.filter((name) =>
+    filters?.some((part) => name.includes(part)) === true);
+  if (!matching.length) continue;
+  selected.add(target);
+  for (const shard of partitionTestNames(matching, shardSize)) {
     jobs.push({ target, names: shard });
   }
+}
+if (filters?.length && selected.size === 0) {
+  console.error(`No Rust test targets or cases matched TIKTOOLS_RUST_TEST_FILTER=${process.env.TIKTOOLS_RUST_TEST_FILTER}`);
+  process.exit(1);
 }
 
 // Longest job first: big shards overlap with the many small binaries instead
 // of starving them at the end of the queue.
 jobs.sort((left, right) => right.names.length - left.names.length);
-console.log(`Running ${jobs.length} test processes from ${selected.length} binaries (pool=${poolSize}, shards=${shardSize}).`);
+console.log(`Running ${jobs.length} test processes from ${selected.size} binaries (pool=${poolSize}, shards=${shardSize}).`);
 let cursor = 0;
 const failures: string[] = [];
 async function worker(): Promise<void> {

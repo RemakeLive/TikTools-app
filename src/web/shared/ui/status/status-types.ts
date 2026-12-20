@@ -1,1 +1,1 @@
-export type StatusTone = 'neutral' | 'info' | 'success' | 'warning' | 'error';
+export { type StatusTone } from '@remakelive/ui/advanced';

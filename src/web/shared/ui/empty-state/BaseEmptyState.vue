@@ -1,28 +1,28 @@
 <script setup lang="ts">
-defineProps<{
+import { EmptyState } from '@remakelive/ui';
+import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
+const props = defineProps<{
   title: string;
+  inline?: boolean;
   description?: string;
 }>();
+
+const visual = designEnabled
+  ? useDesignProps(props, { title: 'text', description: 'text' })
+  : props;
 </script>
 
 <template>
-  <div
-    class="base-empty-state"
-    role="status"
+  <EmptyState
+    :class="{ 'base-empty-state--inline': inline }"
+    :title="visual.title"
+    :description="visual.description"
   >
-    <span
-      v-if="$slots.icon"
-      class="base-empty-state__icon"
-    ><slot name="icon" /></span>
-    <p class="base-empty-state__title">
-      {{ title }}
-    </p>
-    <p
-      v-if="description"
-      class="base-empty-state__description"
-    >
-      {{ description }}
-    </p>
-    <slot />
-  </div>
+    <template v-if="$slots.icon" #icon>
+      <slot name="icon" />
+    </template>
+    <template v-if="$slots.default" #default>
+      <slot />
+    </template>
+  </EmptyState>
 </template>

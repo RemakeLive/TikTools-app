@@ -42,18 +42,7 @@ const rawHotkey = computed(
     props.event.trigger === 'hotkey.pressed' &&
     rawHotkeyInputHint(props.hotkeyStatus, requiresRawHotkeyInput(props.event.filters)) !== null,
 );
-const filters = computed({
-  get: () => props.event.filters,
-  set: (next) => emit('change', { filters: next, anyOf: props.event.anyOf }),
-});
-const anyOf = computed({
-  get: () => props.event.anyOf ?? [],
-  set: (next) => emit('change', { filters: props.event.filters, anyOf: next.length ? next : undefined }),
-});
-const matchMode = computed({
-  get: () => props.event.matchMode ?? 'and',
-  set: (next) => emit('change', { filters: props.event.filters, anyOf: props.event.anyOf, matchMode: next }),
-});
+
 function openTemplates(event: MouseEvent): void {
   templatesAnchor.value = markRaw(event.currentTarget as HTMLElement);
   templatesOpen.value = true;
@@ -97,9 +86,10 @@ function applyConfigured(answers: Record<string, string>): void {
       </BaseIconButton>
     </template>
     <ConditionsEditor
-      v-model="filters"
-      v-model:any-of="anyOf"
-      v-model:match-mode="matchMode"
+      :filters="event.filters"
+      :any-of="event.anyOf"
+      :match-mode="event.matchMode"
+      @change="emit('change', $event)"
       :trigger="event.trigger"
       :gifts="gifts"
       :viewers="viewers"

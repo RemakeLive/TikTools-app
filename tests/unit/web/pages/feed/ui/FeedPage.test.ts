@@ -41,6 +41,7 @@ async function mountFeed(call?: CallHandler, view: 'stage' | 'list' = 'list') {
   const wrapper = mountWithPlugins(FeedPage, {
     attachTo: document.body,
     global: {
+      stubs: { RouterLink: true },
       plugins: [pinia, { install: (app) => void app.provide(controlClientKey, client) }],
     },
   });
@@ -65,6 +66,18 @@ async function selectFilter(wrapper: Awaited<ReturnType<typeof mountFeed>>['wrap
 }
 
 describe('FeedPage', () => {
+  it('follows the latest message on room switches only when auto-scroll is enabled', async () => {
+    const { wrapper, store } = await mountFeed();
+    const scroll = vi.spyOn(store, 'scrollToBottom');
+    await wrapper.setProps({ providerId: 'demo', roomId: 'first' });
+    scroll.mockClear();
+    await wrapper.setProps({ roomId: 'second' });
+    expect(scroll).toHaveBeenCalledTimes(1);
+    store.handleToggleAutoScroll();
+    await wrapper.setProps({ roomId: 'first' });
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
   it('shows an empty stream until events arrive', async () => {
     const { wrapper } = await mountFeed();
     expect(wrapper.text()).toContain('No live events yet');

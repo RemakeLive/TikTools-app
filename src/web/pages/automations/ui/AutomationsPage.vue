@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useAutomationGuideActions } from '../model/use-automation-guide-actions.ts';
 import { useAutomationLibraryData } from '../model/use-automation-library-data.ts';
 import { useAutomationRecordSession } from '../model/use-automation-record-session.ts';
@@ -282,20 +283,19 @@ onBeforeUnmount(() => {
         {{ t('libraryRecovery.retryLoading') }}
       </BaseButton>
     </div>
-    <p
+    <BaseAlert
       v-if="automation.profileError.value"
       class="automations-page__banner automations-page__banner--error"
-      role="alert"
-    >
-      {{ automation.profileError.value }}
-    </p>
-    <p
+      inline
+      :title="automation.profileError.value"
+    />
+    <BaseAlert
       v-else-if="automation.profileNotice.value"
       class="automations-page__banner"
-      role="status"
-    >
-      {{ automation.profileNotice.value }}
-    </p>
+      inline
+      tone="info"
+      :title="automation.profileNotice.value"
+    />
 
     <!-- One navigation area: the library, or the open record with a way back. Runs stay below. -->
     <div class="automations-page__work">
@@ -375,6 +375,7 @@ onBeforeUnmount(() => {
               @save-action="saveAction"
               @compare="compare"
               @change="editor.change"
+              @draft-invalid="editor.setDraftInvalid"
               @remove="removeRecord"
               @close="closeEditor"
             />

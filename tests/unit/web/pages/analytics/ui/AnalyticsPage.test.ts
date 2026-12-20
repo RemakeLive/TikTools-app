@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { AnalyticsSummaryData, AnalyticsTotals } from '../../../../../../src/shared/messages.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
-import { systemDay } from '@/entities/analytics/lib/analytics-range.ts';
+import { formatDayDate, systemDay } from '@/entities/analytics/lib/analytics-range.ts';
 import type { RpcParams } from '@/shared/api/control-client.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
@@ -128,7 +128,7 @@ describe('AnalyticsPage', () => {
   it('shows metric totals, insights and contributors', async () => {
     const { wrapper } = await mountPage(true, [], sessionRows());
     // Overview tab is active by default: KPIs and insights live there.
-    const tiles = wrapper.findAll('.kpi-strip__card');
+    const tiles = wrapper.findAll('[data-guide="analytics-metrics"] [role="listitem"]');
     expect(tiles).toHaveLength(5);
     expect(defined(tiles[0]).text()).toContain('Chats');
     expect(defined(tiles[0]).text()).toContain('1,520');
@@ -155,39 +155,51 @@ describe('AnalyticsPage', () => {
 
   it('switches the charted metric from the activity panel selector', async () => {
     const { wrapper } = await mountPage();
-    expect(wrapper.get('svg[role="img"]').attributes('aria-label')).toMatch(/^Chats:/);
+    expect(wrapper.get('.rm-chart [role="slider"]').attributes('aria-label')).toContain(t('analytics.metrics.chats'));
     // The metric segmented lives inside the activity panel; Diamonds follows the 'all' entry.
     const panel = wrapper.get('[data-guide="analytics-activity"]');
     await defined(panel.findAll('.base-segmented__option')[4]).trigger('click');
-    expect(wrapper.get('svg[role="img"]').attributes('aria-label')).toMatch(/^Diamonds:/);
+    expect(wrapper.get('.rm-chart [role="slider"]').attributes('aria-label')).toContain(t('analytics.metrics.diamonds'));
   });
 
   it('shows a value tooltip when hovering the daily chart', async () => {
     const { wrapper } = await mountPage();
-    const svg = wrapper.get<SVGSVGElement>('svg[role="img"]');
-    // happy-dom reports zero-size boxes; pretend the svg renders at viewBox size.
-    svg.element.getBoundingClientRect = () => new DOMRect(0, 0, 720, 220);
-    expect(wrapper.find('.chart-tooltip').exists()).toBe(false);
-    await svg.trigger('pointermove', { clientX: 360, clientY: 100 });
-    const tooltip = wrapper.get('.chart-tooltip');
+    const plot = wrapper.get<HTMLElement>('.rm-chart [role="slider"]');
+    // happy-dom reports zero-size boxes. Provide the rendered plot bounds.
+    plot.element.getBoundingClientRect = () => new DOMRect(0, 0, 720, 220);
+    expect(plot.find('[role="tooltip"]').exists()).toBe(false);
+    await plot.trigger('pointermove', { clientX: 360, clientY: 100 });
+    const tooltip = plot.get('[role="tooltip"]');
     expect(tooltip.text()).toContain(t('analytics.metrics.chats'));
-    // The guide line and hover dot appear while the pointer is over the chart…
-    expect(svg.find('.daily-chart__guide').exists()).toBe(true);
-    await svg.trigger('pointerleave');
-    expect(wrapper.find('.chart-tooltip').exists()).toBe(false);
+    expect(plot.attributes('aria-valuenow')).toBe('4');
+    expect(plot.find('.rm-chart__guide').exists()).toBe(true);
+    await plot.trigger('pointerleave');
+    expect(plot.find('[role="tooltip"]').exists()).toBe(false);
+  });
+
+  it('aligns the current and preceding periods for keyboard inspection, including missing days', async () => {
+    const { wrapper, calls } = await mountPage();
+    const plot = wrapper.get('.rm-chart [role="slider"]');
+    await plot.trigger('keydown', { key: 'Home' });
+    expect(plot.get('[role="tooltip"] b').text()).toBe('0');
+    await plot.trigger('keydown', { key: 'End' });
+    const tooltip = plot.get('[role="tooltip"]');
+    expect(tooltip.text()).toContain(formatDayDate(Number(calls[0]?.params?.endDay), 'en'));
+    expect(tooltip.get('b').text()).toBe('1,520');
+    expect(tooltip.text()).toContain(t('analytics.comparePrevious') + ' · 1,520');
   });
 
   it('overlays every metric when the all option is selected', async () => {
     const { wrapper } = await mountPage();
     const panel = wrapper.get('[data-guide="analytics-activity"]');
     await defined(panel.findAll('.base-segmented__option')[0]).trigger('click');
-    const chart = wrapper.get('svg[role="img"]');
-    expect(chart.attributes('aria-label')).toMatch(new RegExp(`^${t('analytics.metrics.all')}:`));
+    const chart = panel.get('.rm-chart');
+    expect(chart.attributes('aria-label')).toContain(t('analytics.metrics.all'));
     // One line per metric on the shared scale; the picker itself is the legend
     // (tinted icons), so no separate swatch row exists.
-    expect(chart.findAll('.daily-chart__line')).toHaveLength(5);
-    expect(chart.find('.daily-chart__previous').exists()).toBe(false);
-    expect(panel.find('.activity-panel__legend').exists()).toBe(false);
+    expect(chart.findAll('.rm-chart__line')).toHaveLength(5);
+    expect(chart.find('.rm-chart__previous').exists()).toBe(false);
+    expect(panel.find('.rm-chart__heading').exists()).toBe(false);
     // Every metric option carries a tinted icon; 'all' has a neutral layers
     // glyph without a chart color.
     const options = panel.findAll('.base-segmented__option');
@@ -210,13 +222,29 @@ describe('AnalyticsPage', () => {
     const { wrapper } = await mountPage(true, hourRows({ 21: 30, 22: 12 }));
     expect(wrapper.text()).toContain(t('analytics.activity.pattern'));
     expect(wrapper.text()).toContain(t('analytics.activity.patternHint'));
+    const names = wrapper.findAll('.rm-chart [role="slider"]').map((plot) => plot.attributes('aria-label'));
+    expect(names).toEqual([
+      t('analytics.activity.title') + ' · ' + t('analytics.metrics.chats'),
+      t('analytics.activity.pattern') + ' · ' + t('analytics.metrics.chats'),
+      t('analytics.activity.weekdayPattern') + ' · ' + t('analytics.metrics.chats'),
+    ]);
+    const chart = wrapper.get('.activity-panel__pattern .rm-chart');
+    expect(chart.findAll('rect')).toHaveLength(24);
+    expect(chart.findAll('.rm-chart__ticks span').map((tick) => tick.text())).toEqual(['00:00', '06:00', '12:00', '18:00', '23:00']);
+    const plot = chart.get('[role="slider"]');
+    await plot.trigger('keydown', { key: 'End' });
+    await plot.trigger('keydown', { key: 'ArrowLeft' });
+    expect(plot.attributes('aria-valuetext')).toContain('22:00');
+    expect(plot.get('[role="tooltip"] b').text()).toBe('12');
   });
 
   it('shows the weekday pattern for multi-day spans', async () => {
     const { wrapper } = await mountPage();
     expect(wrapper.text()).toContain(t('analytics.activity.weekdayPattern'));
     expect(wrapper.text()).toContain(t('analytics.activity.weekdayPatternHint'));
-    expect(wrapper.findComponent(AnalyticsWeekdayChart).find('svg').exists()).toBe(true);
+    const chart = wrapper.getComponent(AnalyticsWeekdayChart);
+    expect(chart.findAll('rect')).toHaveLength(7);
+    expect(chart.findAll('.rm-chart__ticks span')).toHaveLength(7);
   });
 
   it('hides the hour-of-day pattern when no hourly data exists', async () => {
@@ -249,6 +277,6 @@ describe('AnalyticsPage', () => {
   it('explains when there is no data', async () => {
     const { wrapper } = await mountPage(false);
     expect(wrapper.text()).toContain(t('analytics.empty.title'));
-    expect(wrapper.find('.kpi-strip').exists()).toBe(false);
+    expect(wrapper.find('[data-guide="analytics-metrics"]').exists()).toBe(false);
   });
 });

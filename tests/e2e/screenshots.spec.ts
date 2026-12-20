@@ -143,6 +143,7 @@ test('light theme inline frame', async ({ page }) => {
   await installPluginUiOverride(page);
   await routePluginFixture(page);
   await openApp(page, undefined, { fonts: true });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await freezeClock(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
   const frame = page.frameLocator(SEL.pluginFrame);

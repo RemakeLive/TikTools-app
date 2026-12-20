@@ -166,4 +166,36 @@ describe('CloudAccountEditor', () => {
     wrapper.unmount();
   });
 
+  it('submits the shared email and one-time-code inputs with Enter', async () => {
+    const status: AccountStatus = { origin: 'https://cloud.example', state: ACCOUNT_STATE.signedOut, persistence: 'keychain' };
+    const operationId = '0123456789abcdef0123456789abcdef';
+    const { client, calls } = createFakeControlClient((method) => {
+      if (method === RPC.cloudStatus) return status;
+      if (method === RPC.cloudRestore) throw new ControlCallError('unavailable', 'no saved cloud session', { reason: 'no-saved-session' });
+      if (method === RPC.cloudLoginReserve) return { operationId };
+      if (method === 'cloud.login.code.send') return { delivered: 1, requiresOauth: false };
+      if (method === 'cloud.login.code.submit') return status;
+      throw new Error(`unexpected ${method}`);
+    });
+    const wrapper = mountWithPlugins(CloudAccountEditor, { global: { plugins: storePlugins(client) } });
+    await flushPromises();
+    await defined(wrapper.findAll('button').find((button) => button.text() === t('account.signInWithCode'))).trigger('click');
+    const email = wrapper.get('input[type="email"]');
+    expect(email.attributes('aria-label')).toBe(t('account.emailPlaceholder'));
+    await email.setValue('user@example.com');
+    await email.trigger('keyup', { key: 'Enter' });
+    await flushPromises();
+    expect(calls).toContainEqual({ method: 'cloud.login.code.send', params: { operationId, email: 'user@example.com' } });
+
+    const code = wrapper.get('input[autocomplete="one-time-code"]');
+    expect(code.attributes('aria-label')).toBe(t('account.codePlaceholder'));
+    expect(code.attributes('inputmode')).toBe('numeric');
+    expect(code.attributes('maxlength')).toBe('6');
+    await code.setValue('012345');
+    await code.trigger('keyup', { key: 'Enter' });
+    await flushPromises();
+    expect(calls).toContainEqual({ method: 'cloud.login.code.submit', params: { operationId, code: '012345' } });
+    wrapper.unmount();
+  });
+
 });

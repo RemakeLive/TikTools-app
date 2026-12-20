@@ -148,7 +148,7 @@ describe('BaseJsonView tree mode', () => {
     expect(wrapper.find('pre').exists()).toBe(true);
   });
 
-  it('retains expanded nodes when the tree is unmounted for code or invalid source', async () => {
+  it('preserves expansion across views but starts a new document with only its root expanded', async () => {
     const wrapper = mountWithPlugins(BaseJsonView, { props: { source: '{"nested":{"value":7}}', mode: 'tree', switchable: true } });
     const nested = () => defined(wrapper.findAll('.base-json__toggle').find((button) => button.text().includes('"nested"')));
     await nested().trigger('click');
@@ -159,7 +159,8 @@ describe('BaseJsonView tree mode', () => {
     await wrapper.setProps({ source: 'invalid JSON' });
     expect(wrapper.get('pre').text()).toBe('invalid JSON');
     await wrapper.setProps({ source: '{"nested":{"value":8}}' });
-    expect(nested().attributes('aria-expanded')).toBe('true');
+    expect(nested().attributes('aria-expanded')).toBe('false');
+    await nested().trigger('click');
     expect(wrapper.text()).toContain('"value": 8');
   });
 
@@ -178,7 +179,7 @@ describe('BaseJsonView tree mode', () => {
 
   it('shows a notice when a huge array is cut', async () => {
     const wrapper = mountWithPlugins(BaseJsonView, { props: { value: Array.from({ length: 3000 }, (_, index) => index), mode: 'tree' } });
-    expect(wrapper.text()).toContain('500 more entries not shown');
+    expect(wrapper.text()).toContain(t('jsonView.moreItems', { count: 2500 }));
     expect(wrapper.text()).toContain('only the first part is shown');
   });
 });

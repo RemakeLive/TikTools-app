@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import type { TutorialCatalogScreen } from '../../model/tutorial-catalog-types.ts';
 
@@ -13,6 +14,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ navigate: [screen: 'catalog' | 'category'] }>();
 const { t } = useI18n();
 
+// These navigate an in-dialog wizard, so Breadcrumb's href links do not fit.
 const steps = computed(() => [
   { screen: 'catalog' as const, label: t('guides.catalog.screens.catalog'), enabled: true },
   { screen: 'category' as const, label: props.categoryLabel || t('guides.catalog.screens.category'), enabled: props.screen !== 'catalog' && Boolean(props.categoryLabel) },
@@ -37,7 +39,7 @@ function navigate(screen: 'catalog' | 'category' | 'detail'): void {
         :key="item.screen"
       >
         <li>
-          <button
+          <BaseButton
             v-if="index < activeIndex && item.enabled"
             type="button"
             @click="navigate(item.screen)"
@@ -53,7 +55,7 @@ function navigate(screen: 'catalog' | 'category' | 'detail'): void {
               class="tutorial-catalog__wizard-count"
               :title="t('guides.catalog.guides', props.categoryCount)"
             >{{ props.categoryCount }}</span>
-          </button>
+          </BaseButton>
           <span
             v-else
             :aria-current="index === activeIndex ? 'step' : undefined"

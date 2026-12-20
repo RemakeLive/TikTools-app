@@ -1,0 +1,8 @@
+/* Inline feedback takes its spacing and color from the surrounding form. */
+.base-alert--inline { padding: 0; border: 0; border-radius: 0; color: inherit; }
+.base-alert--inline .base-alert__title { font: inherit; }
+/* A list placeholder should fit its row without reserving a full panel. */
+.base-empty-state--inline { display: block; flex-direction: row; min-height: 0; padding: 0; text-align: inherit; }
+.base-empty-state--inline .base-empty-state__title { color: inherit; font: inherit; }
+
+.base-empty-state--inline .base-empty-state__icon { display: inline-flex; color: inherit; }

@@ -1,34 +1,20 @@
 <script setup lang="ts">
-defineProps<{ label: string; count?: string }>();
+import { CollectionToolbar } from '@remakelive/ui';
+
+const Controls = CollectionToolbar;
+const props = defineProps<{ label: string; count?: string }>();
 </script>
 
 <template>
-  <div
-    class="collection-toolbar"
-    role="group"
-    :aria-label="label"
-  >
-    <div
-      v-if="$slots.search"
-      class="collection-toolbar__search"
-    >
+  <Controls v-bind="props">
+    <template v-if="$slots.search" #search>
       <slot name="search" />
-    </div>
-    <div
-      v-if="$slots.default"
-      class="collection-toolbar__filters"
-    >
+    </template>
+    <template v-if="$slots.default" #default>
       <slot />
-    </div>
-    <span
-      v-if="count"
-      class="collection-toolbar__count"
-    >{{ count }}</span>
-    <div
-      v-if="$slots.actions"
-      class="collection-toolbar__actions"
-    >
+    </template>
+    <template v-if="$slots.actions" #actions>
       <slot name="actions" />
-    </div>
-  </div>
+    </template>
+  </Controls>
 </template>

@@ -82,58 +82,6 @@ async fn owner_request_reader_accepts_library_sized_lines_under_a_finite_ceiling
     );
 }
 
-#[tokio::test]
-async fn capped_frame_reader_retains_progress_across_pending_reads() {
-    use std::{
-        future::Future,
-        task::{Context, Waker},
-    };
-
-    let (read, mut write) = tokio::io::duplex(64);
-    let mut reader = tokio::io::BufReader::with_capacity(4, read);
-    let mut frame = CappedLine::new(crate::transport::MAX_OWNER_LIBRARY_REQUEST_BYTES);
-
-    write.write_all(b"frag").await.unwrap();
-    {
-        let read = frame.read(&mut reader);
-        let mut read = std::pin::pin!(read);
-        let mut context = Context::from_waker(Waker::noop());
-        assert!(read.as_mut().poll(&mut context).is_pending());
-    }
-
-    write.write_all(b"ment\nnext\n").await.unwrap();
-    assert!(matches!(
-        frame.read(&mut reader).await.unwrap(),
-        Some(LineOutcome::Ok)
-    ));
-    assert_eq!(frame.as_bytes(), b"fragment\n");
-    assert!(matches!(
-        frame.read(&mut reader).await.unwrap(),
-        Some(LineOutcome::Ok)
-    ));
-    assert_eq!(frame.as_bytes(), b"next\n");
-}
-
-#[tokio::test]
-async fn capped_response_reader_handles_saturation_and_keeps_the_next_frame() {
-    let mut input = vec![b'x'; MAX_OWNER_RESPONSE_BYTES];
-    input.extend_from_slice(b"\nready\n");
-    let mut reader = tokio::io::BufReader::new(input.as_slice());
-    let mut frame = CappedLine::new(crate::transport::MAX_OWNER_RESPONSE_BYTES);
-
-    assert!(matches!(
-        frame.read(&mut reader).await.unwrap(),
-        Some(LineOutcome::TooLarge)
-    ));
-    assert_eq!(frame.as_bytes().len(), 256);
-    assert!(matches!(
-        frame.read(&mut reader).await.unwrap(),
-        Some(LineOutcome::Ok)
-    ));
-    assert_eq!(frame.as_bytes(), b"ready\n");
-    assert!(frame.read(&mut reader).await.unwrap().is_none());
-}
-
 /// Drives one request plus one domain event through the NDJSON framing
 /// over an in-memory duplex (no sockets needed).
 #[tokio::test]

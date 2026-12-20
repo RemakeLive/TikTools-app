@@ -1,29 +1,18 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, type Component } from 'vue';
+import { MetricStrip, type MetricItem } from '@remakelive/ui/charts';
+import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsDayRow, AnalyticsTotals } from '@shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
-import { fillDaySeries, metricColor, analyticsMetrics, type AnalyticsMetric } from '../lib/analytics-metrics.ts';
-import { analyticsDelta, type Delta } from '../lib/analytics-delta.ts';
-import { formatDayLabel } from '../lib/analytics-range.ts';
-import { buildLineGeometry } from '../lib/chart-geometry.ts';
-import { useHoverPreview } from '../lib/use-hover-preview.ts';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
 import IconHeart from '@/shared/ui/icon/icons/IconHeart.vue';
 import IconDiamond from '@/shared/ui/icon/icons/IconDiamond.vue';
 import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
+import { analyticsDelta } from '../lib/analytics-delta.ts';
+import { analyticsMetrics, fillDaySeries, metricColor, type AnalyticsMetric } from '../lib/analytics-metrics.ts';
+import { formatDayLabel } from '../lib/analytics-range.ts';
 
-// The Teleport makes this a fragment root, so attrs must land explicitly —
-// data-guide carries the tour target and falling through silently drops it.
-defineOptions({ inheritAttrs: false });
-
-/**
- * Summary KPI cards: value and delta against the previous same-length period.
- * No inline charts — the single miniature lives in the preview that hovering
- * (fine pointers) or tapping (touch) floats over the card, so a metric's
- * shape never renders twice on the page.
- */
 const props = defineProps<{
   totals: AnalyticsTotals;
   previousTotals: AnalyticsTotals | null;
@@ -33,6 +22,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+const formatValue = (value: number) => formatCount(value, locale.value);
 const icons: Record<AnalyticsMetric, Component> = {
   chats: IconChat,
   gifts: IconCoins,
@@ -40,145 +30,47 @@ const icons: Record<AnalyticsMetric, Component> = {
   diamonds: IconDiamond,
   peakViewers: IconEye,
 };
-const previewBox = { width: 264, height: 96, pad: 8 };
 
-function deltaOf(metric: AnalyticsMetric): Delta {
-  const before = props.previousTotals ? (props.previousTotals[metric] ?? 0) : null;
-  return analyticsDelta(props.totals[metric] ?? 0, before, t('analytics.kpi.new'));
-}
-
-function seriesOf(metric: AnalyticsMetric): number[] {
-  return fillDaySeries(props.days, props.startDay, props.endDay, metric);
-}
-
-const cards = computed(() =>
-  analyticsMetrics.map((metric) => ({
-    metric,
-    label: t(`analytics.metrics.${metric}`),
-    value: formatCount(props.totals[metric] ?? 0, locale.value),
-    delta: deltaOf(metric),
-    empty: (props.totals[metric] ?? 0) === 0,
-  })),
-);
-
-// Hover-driven on fine pointers, tap-toggled on touch.
-const floatingElement = useTemplateRef<HTMLElement>('floatingElement');
-const {
-  activeKey: previewMetric,
-  open: previewOpen,
-  floatingStyle,
-  collectCard,
-  onEnter,
-  onLeave,
-  onTap,
-} = useHoverPreview<AnalyticsMetric>(floatingElement);
-
-const preview = computed(() => {
-  const metric = previewMetric.value;
-  if (!metric) return null;
-  const series = seriesOf(metric);
-  const geometry = buildLineGeometry(series, previewBox);
-  const active = series.filter((value) => value > 0);
-  const peakIndex = series.indexOf(Math.max(...series));
-  const peak = Math.max(...series);
+const cards = computed(() => analyticsMetrics.map((metric): MetricItem & { icon: Component } => {
+  const value = props.totals[metric] ?? 0;
+  const previous = props.previousTotals ? (props.previousTotals[metric] ?? 0) : undefined;
+  const delta = analyticsDelta(value, previous ?? null, t('analytics.kpi.new'));
+  const values = fillDaySeries(props.days, props.startDay, props.endDay, metric);
+  const peak = values.reduce((highest, sample) => Math.max(highest, sample), 0);
+  const peakDay = props.startDay + values.indexOf(peak);
   return {
-    metric,
     label: t(`analytics.metrics.${metric}`),
-    total: formatCount(props.totals[metric] ?? 0, locale.value),
-    delta: deltaOf(metric),
-    line: geometry.line,
-    area: geometry.area,
-    average: formatCount(Math.round((props.totals[metric] ?? 0) / Math.max(1, series.length)), locale.value),
-    bestDay: peak > 0 && peakIndex >= 0 ? `${formatDayLabel(props.startDay + peakIndex, locale.value)} · ${formatCount(peak, locale.value)}` : '—',
-    idle: active.length === 0,
+    icon: icons[metric],
+    color: metricColor[metric],
+    value,
+    previous,
+    values,
+    delta: { text: delta.text, direction: delta.tone === 'up' ? 1 : delta.tone === 'down' ? -1 : 0 },
+    summary: {
+      // Use the host aggregate. A period's peak viewers cannot be summed across days.
+      average: formatValue(value / Math.max(1, values.length)),
+      peak: peak > 0 ? `${formatDayLabel(peakDay, locale.value)} · ${formatValue(peak)}` : '—',
+    },
   };
-});
+}));
 </script>
 
 <template>
-  <div
-    v-bind="$attrs"
-    class="kpi-strip"
-    role="list"
-    :aria-label="t('analytics.metricPicker')"
+  <MetricStrip
+    compact
+    :items="cards"
+    :label="t('analytics.metricPicker')"
+    :format-value="formatValue"
+    :average-label="t('analytics.kpi.average')"
+    :peak-label="t('analytics.insights.bestDay')"
+    :compare-label="t('analytics.kpi.vsPrevious')"
   >
-    <div
-      v-for="card in cards"
-      :key="card.metric"
-      :ref="(element) => collectCard(card.metric, element)"
-      class="kpi-strip__card"
-      :class="{ 'kpi-strip__card--empty': card.empty, 'kpi-strip__card--previewing': previewMetric === card.metric }"
-      role="listitem"
-      :style="{ '--metric-color': metricColor[card.metric] }"
-      @pointerenter="onEnter(card.metric)"
-      @pointerleave="onLeave"
-      @click="onTap(card.metric)"
-    >
-      <span class="kpi-strip__head">
-        <component
-          :is="icons[card.metric]"
-          :size="14"
-        />
-        <span class="kpi-strip__label">{{ card.label }}</span>
-      </span>
-      <span
-        v-if="card.delta.text"
-        class="kpi-strip__delta"
-        :class="`kpi-strip__delta--${card.delta.tone}`"
-        :title="t('analytics.kpi.vsPrevious')"
-      >{{ card.delta.text }}</span>
-      <span class="kpi-strip__value">{{ card.value }}</span>
-    </div>
-  </div>
-
-  <Teleport to="body">
-    <div
-      v-if="preview && previewOpen"
-      ref="floatingElement"
-      class="kpi-preview"
-      :style="[floatingStyle, { '--metric-color': metricColor[preview.metric] }]"
-      role="tooltip"
-    >
-      <div class="kpi-preview__head">
-        <component
-          :is="icons[preview.metric]"
-          :size="14"
-        />
-        <span class="kpi-preview__label">{{ preview.label }}</span>
-        <span class="kpi-preview__total">{{ preview.total }}</span>
-        <span
-          v-if="preview.delta.text"
-          class="kpi-strip__delta"
-          :class="`kpi-strip__delta--${preview.delta.tone}`"
-        >{{ preview.delta.text }}</span>
-      </div>
-      <svg
-        class="kpi-preview__chart"
-        :viewBox="`0 0 ${previewBox.width} ${previewBox.height}`"
-        role="img"
-        :aria-label="`${preview.label}: ${preview.total}`"
-      >
-        <path
-          v-if="preview.area"
-          class="kpi-preview__area"
-          :d="preview.area"
-        />
-        <path
-          v-if="preview.line"
-          class="kpi-preview__line"
-          :d="preview.line"
-        />
-      </svg>
-      <dl class="kpi-preview__stats">
-        <div>
-          <dt>{{ t('analytics.kpi.average') }}</dt>
-          <dd>{{ preview.average }}</dd>
-        </div>
-        <div>
-          <dt>{{ t('analytics.insights.bestDay') }}</dt>
-          <dd>{{ preview.bestDay }}</dd>
-        </div>
-      </dl>
-    </div>
-  </Teleport>
+    <template #icon="{ index }">
+      <component
+        :is="cards[index]?.icon"
+        :style="{ color: cards[index]?.color }"
+        :size="14"
+      />
+    </template>
+  </MetricStrip>
 </template>

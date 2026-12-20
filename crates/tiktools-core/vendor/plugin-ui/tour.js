@@ -1,5 +1,5 @@
 // src/tour/css.generated.ts
-var css_generated_default = "/* Tour-only styles; all selectors are scoped to the tour elements. */\n.ui-tour-overlay { position: fixed; inset: 0; z-index: 2147483000; }\n.ui-tour-hole { position: absolute; border-radius: 8px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 55%); transition: all 200ms; }\n.ui-tour-popover { position: absolute; box-sizing: border-box; display: flex; max-width: 19rem; flex-direction: column; gap: 8px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 15%); background: #17171f; padding: 16px; color: white; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%); font-family: sans-serif; }\n.ui-tour-progress { font-size: 11px; color: #8b8b96; }\n.ui-tour-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 20px; }\n.ui-tour-body { margin: 0; font-size: 14px; line-height: 20px; color: #c8c8d2; }\n.ui-tour-row { margin-top: 8px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }\n.ui-tour-button { cursor: pointer; border-radius: 6px; border: 1px solid rgb(255 255 255 / 15%); background: #262631; padding: 4px 12px; font: 500 14px/20px sans-serif; color: white; }\n.ui-tour-button:hover { background: #343442; }\n.ui-tour-button-primary { border-color: transparent; background: #2563eb; }\n.ui-tour-button-primary:hover { background: #3b82f6; }\n.ui-tour-button:disabled { cursor: not-allowed; opacity: .5; }\n.ui-tour-close { align-self: flex-end; cursor: pointer; border: 0; background: transparent; color: inherit; font: inherit; }\n@media (prefers-reduced-motion: reduce) { .ui-tour-hole { transition: none; } }\n";
+var css_generated_default = "/* Tour-only styles; all selectors are scoped to the tour elements. */\n.ui-tour-overlay { position: fixed; inset: 0; z-index: 2147483000; }\n.ui-tour-hole { position: absolute; border-radius: 8px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 55%); transition: all 200ms; }\n.ui-tour-popover { position: absolute; box-sizing: border-box; display: flex; max-width: 19rem; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow: auto; flex-direction: column; gap: 8px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 15%); background: #17171f; padding: 16px; color: white; overflow-wrap: anywhere; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%); font-family: sans-serif; }\n.ui-tour-progress { font-size: 11px; color: #8b8b96; }\n.ui-tour-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 20px; }\n.ui-tour-body { min-height: 0; overflow: auto; margin: 0; font-size: 14px; line-height: 20px; color: #c8c8d2; overflow-wrap: anywhere; }\n.ui-tour-body:not(:empty) { min-height: 1lh; }\n.ui-tour-title, .ui-tour-progress, .ui-tour-close { flex-shrink: 0; }\n.ui-tour-row { flex-shrink: 0; flex-wrap: wrap; margin-top: 8px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }\n.ui-tour-button { cursor: pointer; border-radius: 6px; border: 1px solid rgb(255 255 255 / 15%); background: #262631; padding: 4px 12px; font: 500 14px/20px sans-serif; color: white; }\n.ui-tour-button:hover { background: #343442; }\n.ui-tour-button-primary { border-color: transparent; background: #2563eb; }\n.ui-tour-button-primary:hover { background: #3b82f6; }\n.ui-tour-button:disabled { cursor: not-allowed; opacity: .5; }\n.ui-tour-close { align-self: flex-end; cursor: pointer; border: 0; background: transparent; color: inherit; font: inherit; }\n@media (prefers-reduced-motion: reduce) { .ui-tour-hole { transition: none; } }\n";
 
 // src/tour/styles.ts
 var OVERLAY_CLASSES = "ui-tour-overlay";
@@ -12,21 +12,71 @@ var BODY_CLASSES = "ui-tour-body";
 var ROW_CLASSES = "ui-tour-row";
 var BUTTON_CLASSES = "ui-tour-button";
 var PRIMARY_BUTTON_CLASSES = `${BUTTON_CLASSES} ui-tour-button-primary`;
-function ensureTourStyles() {
+function ensureTourStyles(nonce) {
   if (document.getElementById("tour-engine-styles")) return;
   const style = document.createElement("style");
   style.id = "tour-engine-styles";
+  if (nonce !== void 0) style.nonce = nonce;
   style.textContent = css_generated_default;
   document.head.append(style);
 }
 
 // src/tour/dom.ts
+function composedParent(el) {
+  const root = el.getRootNode();
+  return el.assignedSlot ?? el.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+}
+function hasBlockingModal(root, invoker) {
+  const dialogs = root.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]');
+  for (const dialog of Array.from(dialogs)) {
+    let containsInvoker = false;
+    for (let el = invoker; el; el = composedParent(el)) {
+      if (el === dialog) {
+        containsInvoker = true;
+        break;
+      }
+    }
+    if (containsInvoker) continue;
+    let hidden = false;
+    for (let el = dialog; el; el = composedParent(el)) {
+      if (el.matches('[hidden], [inert], [aria-hidden="true"], dialog:not([open])')) {
+        hidden = true;
+        break;
+      }
+      if (typeof dialog.checkVisibility !== "function") {
+        const style = window.getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden") {
+          hidden = true;
+          break;
+        }
+      }
+    }
+    if (hidden || typeof dialog.checkVisibility === "function" && !dialog.checkVisibility({ checkVisibilityCSS: true })) continue;
+    if (dialog.getAttribute("aria-modal") === "true") return true;
+    try {
+      if (typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("selector(:modal)") && dialog.matches(":modal")) return true;
+    } catch {
+    }
+  }
+  for (const el of Array.from(root.querySelectorAll("*"))) {
+    if (el.shadowRoot && hasBlockingModal(el.shadowRoot, invoker)) return true;
+  }
+  return false;
+}
 function isTextControl(element) {
-  return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
+  return element instanceof HTMLTextAreaElement || element instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit", "reset", "image", "hidden"].includes(element.type);
 }
 function editableTarget(target) {
   if (!(target instanceof HTMLElement)) return false;
-  return isTextControl(target) || target instanceof HTMLSelectElement || target.isContentEditable;
+  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.isContentEditable;
+}
+function focusableControl(element) {
+  if (element.matches(":disabled") || element.closest('[hidden], [inert], [aria-hidden="true"]') || element instanceof HTMLInputElement && element.type === "hidden") return false;
+  for (let parent = element; parent; parent = parent.parentElement) {
+    const style = window.getComputedStyle(parent);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+  }
+  return true;
 }
 function setNativeValue(control, value) {
   const prototype = control instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : control instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
@@ -48,7 +98,7 @@ function performAction(element, action) {
     element.click();
     return;
   }
-  if (action.type === "input" && isTextControl(element)) {
+  if (action.type === "input" && isTextControl(element) && element.type !== "file") {
     const value = action.append === true ? `${element.value}${action.value}` : action.value;
     setNativeValue(element, value);
     element.dispatchEvent(new Event("input", { bubbles: true }));
@@ -59,7 +109,7 @@ function performAction(element, action) {
     dispatchInputAndChange(element);
     return;
   }
-  if (action.type === "check" && element instanceof HTMLInputElement) {
+  if (action.type === "check" && element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type)) {
     element.checked = action.checked;
     dispatchInputAndChange(element);
   }
@@ -77,7 +127,7 @@ function completionMatches(element, completion) {
   if (completion.type === "select" && element instanceof HTMLSelectElement) {
     return completion.value === void 0 || element.value === completion.value;
   }
-  if (completion.type === "check" && element instanceof HTMLInputElement) {
+  if (completion.type === "check" && element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type)) {
     return completion.checked === void 0 || element.checked === completion.checked;
   }
   return false;
@@ -101,26 +151,29 @@ function visibleTarget(element) {
   }
   return true;
 }
-function waitDelay() {
-  return new Promise((resolve) => setTimeout(resolve, 40));
-}
 
 // src/tour/start.ts
 var tourIds = 0;
+var activeTours = /* @__PURE__ */ new WeakMap();
 function startTour(steps, labels, options = {}) {
   const tourId = ++tourIds;
   let index = 0;
-  let closed = false;
-  let moving = false;
+  let phase = "idle";
+  const previous = activeTours.get(document);
+  let focused = document.activeElement;
+  while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
+  const invoker = previous ? previous.invoker : focused instanceof HTMLElement && focused.isConnected ? focused : null;
   let interactionAdvanced = false;
   let token = 0;
   let poller;
   let performTimer;
+  let waitTimer;
+  let resolveWait;
   let resizeObserver = null;
   let currentElement = null;
   let currentStep = null;
   const listeners = [];
-  if (options.injectStyles !== false) ensureTourStyles();
+  if (options.injectStyles !== false) ensureTourStyles(options.nonce);
   const overlay = document.createElement("div");
   overlay.className = OVERLAY_CLASSES;
   overlay.style.margin = "0";
@@ -154,6 +207,11 @@ function startTour(steps, labels, options = {}) {
     }
   }
   function clearStepArtifacts() {
+    if (waitTimer !== void 0) clearTimeout(waitTimer);
+    waitTimer = void 0;
+    const wake = resolveWait;
+    resolveWait = void 0;
+    wake?.();
     if (poller !== void 0) clearInterval(poller);
     poller = void 0;
     if (performTimer !== void 0) clearTimeout(performTimer);
@@ -162,7 +220,26 @@ function startTour(steps, labels, options = {}) {
     resizeObserver = null;
     removeListenerRegistrations();
     currentElement?.classList.remove(ACTIVE_CLASSES);
+    currentElement = null;
+    currentStep = null;
+    overlay.style.visibility = "hidden";
+    overlay.style.pointerEvents = "none";
+    pop.replaceChildren();
+    pop.removeAttribute("aria-modal");
     interactionAdvanced = false;
+  }
+  function live(version) {
+    return phase !== "closed" && token === version;
+  }
+  function waitDelay() {
+    return new Promise((resolve) => {
+      resolveWait = resolve;
+      waitTimer = setTimeout(() => {
+        waitTimer = void 0;
+        resolveWait = void 0;
+        resolve();
+      }, 40);
+    });
   }
   async function applyNavigate(step, context) {
     if (typeof step.navigate === "function") {
@@ -184,9 +261,12 @@ function startTour(steps, labels, options = {}) {
   async function waitForTarget(step, version) {
     const timeout = step.timeoutMs ?? options.defaultTimeoutMs ?? 2e3;
     const started = Date.now();
-    while (!closed && token === version) {
+    while (live(version)) {
       const element = resolveTarget(step.selector);
-      if (element && visibleTarget(element) && additionalWaitReady(step)) return element;
+      if (!live(version)) return null;
+      const ready = element && visibleTarget(element) && additionalWaitReady(step);
+      if (!live(version)) return null;
+      if (ready) return element;
       if (Date.now() - started >= timeout) return null;
       await waitDelay();
     }
@@ -195,43 +275,43 @@ function startTour(steps, labels, options = {}) {
   function missingStepDirection(direction) {
     index += direction === "backward" ? -1 : 1;
   }
-  async function showStep(direction) {
-    const version = ++token;
-    clearStepArtifacts();
-    currentElement = null;
-    currentStep = null;
-    while (!closed && token === version) {
-      const step = steps[index];
-      if (!step) {
-        close(true);
-        return;
-      }
-      const context = { direction, index, step };
-      try {
-        await applyNavigate(step, context);
-        if (closed || token !== version) return;
-        await step.prepare?.(context);
-        if (closed || token !== version) return;
-        const element = await waitForTarget(step, version);
-        if (closed || token !== version) return;
-        if (element) {
-          render(element, step);
+  async function showStep(direction, version) {
+    try {
+      while (live(version)) {
+        const step = steps[index];
+        if (!step) {
+          close(true);
           return;
         }
-      } catch (error) {
-        fail(error);
-        return;
+        const context = { direction, index, step };
+        await applyNavigate(step, context);
+        if (!live(version)) return;
+        await step.prepare?.(context);
+        if (!live(version)) return;
+        const element = await waitForTarget(step, version);
+        if (!live(version)) return;
+        if (element) {
+          render(element, step, version);
+          return;
+        }
+        const recovery = options.onTargetMissing?.(step, index);
+        if (!live(version)) return;
+        if (recovery === false) {
+          phase = "recovery";
+          return;
+        }
+        if (step.onMissing === "stop") {
+          close(false);
+          return;
+        }
+        missingStepDirection(direction);
+        if (index < 0) {
+          close(false);
+          return;
+        }
       }
-      if (options.onTargetMissing?.(step, index) === false) return;
-      if (step.onMissing === "stop") {
-        close(false);
-        return;
-      }
-      missingStepDirection(direction);
-      if (index < 0) {
-        close(false);
-        return;
-      }
+    } catch (error) {
+      if (live(version)) fail(error);
     }
   }
   function listen(element, type, listener) {
@@ -239,15 +319,17 @@ function startTour(steps, labels, options = {}) {
     listeners.push({ element, type, listener });
   }
   function forwardFromInteraction() {
-    if (interactionAdvanced || closed) return;
+    if (interactionAdvanced || phase !== "rendered") return;
     interactionAdvanced = true;
-    go(1);
+    if (options.controlled) forward();
+    else go(1);
   }
   function setupCompletion(element, step) {
     const completion = effectiveCompletion(step);
     if (completion) {
-      const listener = () => {
-        if (completionMatches(element, completion)) forwardFromInteraction();
+      const listener = (event) => {
+        const target = event.target instanceof Element ? event.target : element;
+        if (!overlay.contains(target) && completionMatches(target, completion)) forwardFromInteraction();
       };
       for (const type of completionEvents(completion)) listen(element, type, listener);
     }
@@ -260,7 +342,7 @@ function startTour(steps, labels, options = {}) {
             forwardFromInteraction();
           }
         } catch (error) {
-          fail(error);
+          if (phase === "rendered") fail(error);
         }
       }, 100);
     }
@@ -269,7 +351,18 @@ function startTour(steps, labels, options = {}) {
     const mode = step.focus ?? (effectiveCompletion(step) ? "target" : "popover");
     if (mode === "none") return;
     if (mode === "target" && element instanceof HTMLElement) {
-      element.focus({ preventScroll: true });
+      const completion = effectiveCompletion(step);
+      const selector = 'button, a[href], input, select, textarea, [tabindex], [contenteditable="true"]';
+      const eligible = (candidate) => {
+        if (overlay.contains(candidate) || !focusableControl(candidate)) return false;
+        if (candidate.tabIndex < 0 && !candidate.hasAttribute("tabindex") && !candidate.isContentEditable) return false;
+        if (completion?.type === "input") return isTextControl(candidate);
+        if (completion?.type === "select") return candidate instanceof HTMLSelectElement;
+        if (completion?.type === "check") return candidate instanceof HTMLInputElement && ["checkbox", "radio"].includes(candidate.type);
+        return true;
+      };
+      const target = [element, ...Array.from(element.querySelectorAll(selector))].find(eligible);
+      target?.focus({ preventScroll: true });
       return;
     }
     if (mode === "popover") {
@@ -277,15 +370,18 @@ function startTour(steps, labels, options = {}) {
       pop.focus({ preventScroll: true });
     }
   }
-  function render(element, step) {
-    if (closed) return;
+  function render(element, step, version) {
+    if (!live(version)) return;
     currentElement?.classList.remove(ACTIVE_CLASSES);
     currentElement = element;
     currentStep = step;
     element.classList.add(ACTIVE_CLASSES);
     syncOverlayHost(element);
+    if (!live(version)) return;
     overlay.style.visibility = "visible";
-    element.scrollIntoView({ block: "nearest", behavior: options.smoothScroll === false ? "auto" : "smooth" });
+    const smooth = options.smoothScroll ?? !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    element.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "instant" });
+    if (!live(version)) return;
     pop.innerHTML = "";
     const titleId = `tiktools-tour-title-${tourId}-${index}`;
     if (options.showClose === true) {
@@ -295,10 +391,13 @@ function startTour(steps, labels, options = {}) {
       closeButton.textContent = "\xD7";
       closeButton.setAttribute("aria-label", options.closeText ?? labels.skip);
       closeButton.title = options.closeText ?? labels.skip;
-      closeButton.onclick = () => requestClose();
+      closeButton.onclick = () => {
+        if (live(version) && phase === "rendered") requestClose();
+      };
       pop.append(closeButton);
     }
     const progressText = step.progressText ?? options.formatProgress?.(index, steps.length) ?? `${index + 1} / ${steps.length}`;
+    if (!live(version)) return;
     if (options.progress !== false && progressText) {
       const progress = document.createElement("span");
       progress.className = PROGRESS_CLASSES;
@@ -310,51 +409,82 @@ function startTour(steps, labels, options = {}) {
     title.className = TITLE_CLASSES;
     if (step.titleHtml !== void 0) title.innerHTML = step.titleHtml;
     else title.textContent = step.title;
+    if (!live(version)) return;
     const body = document.createElement("div");
+    body.id = `${titleId}-body`;
     body.className = BODY_CLASSES;
     if (step.bodyHtml !== void 0) body.innerHTML = step.bodyHtml;
     else body.textContent = step.body;
+    if (!live(version)) return;
     pop.setAttribute("aria-labelledby", titleId);
+    pop.setAttribute("aria-describedby", body.id);
     const row = document.createElement("div");
     row.className = ROW_CLASSES;
     const skip = document.createElement("button");
     skip.type = "button";
     skip.className = BUTTON_CLASSES;
     skip.textContent = labels.skip;
-    skip.onclick = () => stop();
+    skip.onclick = () => {
+      if (live(version) && phase === "rendered") stop();
+    };
     const back = document.createElement("button");
     back.type = "button";
     back.className = `${BUTTON_CLASSES} ui-tour-back`;
     back.textContent = labels.back;
     back.disabled = index === 0;
-    back.onclick = () => backward();
+    back.onclick = () => {
+      if (live(version) && phase === "rendered") backward();
+    };
     if (!options.controlled) row.append(skip);
     if (options.showBack !== false) row.append(back);
     const handsOff = blocksManualAdvance(step);
-    overlay.style.pointerEvents = handsOff ? "none" : "auto";
+    const focus = step.focus ?? (effectiveCompletion(step) ? "target" : "popover");
+    const modal = !handsOff && focus === "popover" && step.perform?.type !== "focus";
+    if (modal) pop.setAttribute("aria-modal", "true");
+    else pop.removeAttribute("aria-modal");
+    overlay.style.pointerEvents = modal ? "auto" : "none";
     pop.style.pointerEvents = "auto";
     if (!handsOff && options.showNext !== false) {
       const next = document.createElement("button");
       next.type = "button";
       next.className = `${PRIMARY_BUTTON_CLASSES} ui-tour-next`;
       next.textContent = index === steps.length - 1 ? labels.done : labels.next;
-      next.onclick = () => forward();
+      next.onclick = () => {
+        if (live(version) && phase === "rendered") forward();
+      };
       row.append(next);
     }
     pop.append(title, body, row);
+    if (!live(version)) return;
+    pop.scrollTop = 0;
+    body.scrollTop = 0;
+    phase = "rendered";
     setupCompletion(element, step);
     if (step.perform) {
       performTimer = setTimeout(() => {
-        if (!closed && currentElement === element && step.perform) performAction(element, step.perform);
+        try {
+          if (live(version) && phase === "rendered" && currentElement === element && step.perform) performAction(element, step.perform);
+        } catch (error) {
+          if (live(version)) fail(error);
+        }
       }, step.performDelayMs ?? options.performDelayMs ?? 150);
     }
     if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(() => layout());
+      resizeObserver = new ResizeObserver(() => {
+        try {
+          layout();
+        } catch (error) {
+          if (live(version)) fail(error);
+        }
+      });
       resizeObserver.observe(element);
+      resizeObserver.observe(pop);
     }
     layout();
+    if (!live(version)) return;
     focusTarget(element, step);
-    options.onStep?.(index, step);
+    if (!live(version)) return;
+    invoke(() => options.onStep?.(index, step));
   }
   function popoverCoordinates(placement, rect, width, height, align) {
     const horizontal = align === "start" ? rect.left : align === "end" ? rect.right - width : rect.left + rect.width / 2 - width / 2;
@@ -384,7 +514,7 @@ function startTour(steps, labels, options = {}) {
     return horizontal * vertical;
   }
   function layout() {
-    if (closed || !currentElement || !currentStep) return;
+    if (phase !== "rendered" || !currentElement || !currentStep) return;
     const rect = currentElement.getBoundingClientRect();
     const pad = 6;
     hole.style.top = `${rect.top - pad}px`;
@@ -413,48 +543,81 @@ function startTour(steps, labels, options = {}) {
     pop.style.top = `${coordinates.top}px`;
   }
   function forward() {
+    if (phase !== "rendered") return;
     if (!options.controlled) {
       go(1);
       return;
     }
-    if (index === steps.length - 1) (options.onDoneClick ?? options.onNextClick)?.();
-    else options.onNextClick?.();
+    invoke(index === steps.length - 1 ? options.onDoneClick ?? options.onNextClick : options.onNextClick);
   }
   function backward() {
+    if (phase !== "rendered" || index === 0) return;
     if (!options.controlled) {
       go(-1);
       return;
     }
-    options.onBackClick?.();
+    invoke(options.onBackClick);
   }
   function requestClose() {
+    if (phase !== "rendered") return;
     if (!options.controlled) {
       stop();
       return;
     }
-    if (options.onCloseClick) options.onCloseClick();
+    if (options.onCloseClick) invoke(options.onCloseClick);
     else stop();
   }
-  function moveTo(nextIndex) {
-    if (moving || closed || nextIndex < 0 || nextIndex >= steps.length) return;
-    const direction = nextIndex < index ? "backward" : "forward";
-    moving = true;
+  function invoke(callback) {
+    if (!callback || phase !== "rendered") return;
+    const version = token;
+    try {
+      Promise.resolve(callback()).catch((error) => {
+        if (live(version)) fail(error);
+      });
+    } catch (error) {
+      if (live(version)) fail(error);
+    }
+  }
+  function begin(nextIndex, direction) {
+    const version = ++token;
+    phase = "moving";
+    clearStepArtifacts();
+    if (!live(version)) return;
     index = nextIndex;
-    void showStep(direction).finally(() => {
-      moving = false;
-    });
+    void showStep(direction, version);
+  }
+  function moveTo(nextIndex) {
+    if (phase === "closed" || !Number.isInteger(nextIndex) || nextIndex < 0 || nextIndex >= steps.length) return;
+    const direction = nextIndex < index ? "backward" : "forward";
+    begin(nextIndex, direction);
   }
   function go(delta) {
-    if (moving || closed) return;
+    if (phase !== "rendered") return;
     if (delta < 0 && index === 0) return;
-    moving = true;
-    index += delta;
-    void showStep(delta < 0 ? "backward" : "forward").finally(() => {
-      moving = false;
-    });
+    begin(index + delta, delta < 0 ? "backward" : "forward");
+  }
+  function trapTab(event) {
+    if (event.key !== "Tab" || pop.getAttribute("aria-modal") !== "true") return;
+    const focusable = Array.from(pop.querySelectorAll(
+      'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]'
+    )).filter((element) => element.tabIndex >= 0 && focusableControl(element)).sort((left, right) => (left.tabIndex || Number.MAX_SAFE_INTEGER) - (right.tabIndex || Number.MAX_SAFE_INTEGER));
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!first || !last) {
+      event.preventDefault();
+      pop.focus();
+    } else if (event.shiftKey && (document.activeElement === first || !pop.contains(document.activeElement) || document.activeElement === pop)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !pop.contains(document.activeElement) || document.activeElement === pop)) {
+      event.preventDefault();
+      first.focus();
+    }
   }
   function keyboard(event) {
-    if (closed || options.keyboard === false) return;
+    if (phase !== "rendered") return;
+    trapTab(event);
+    if (options.keyboard === false) return;
     if (event.key === "Escape") {
       event.preventDefault();
       requestClose();
@@ -480,12 +643,14 @@ function startTour(steps, labels, options = {}) {
     if (settled) return;
     settled = true;
     settleFinished(completed);
-    options.onFinish?.(completed);
+    try {
+      void Promise.resolve(options.onFinish?.(completed)).catch(() => {
+      });
+    } catch {
+    }
   }
   function cleanup() {
     clearStepArtifacts();
-    currentElement = null;
-    currentStep = null;
     token += 1;
     window.removeEventListener("resize", layout);
     window.removeEventListener("scroll", layout, true);
@@ -493,15 +658,26 @@ function startTour(steps, labels, options = {}) {
     overlay.remove();
   }
   function close(completed) {
-    if (closed) return;
-    closed = true;
+    if (phase === "closed") return;
+    phase = "closed";
     cleanup();
+    if (activeTours.get(document)?.handle === handle) activeTours.delete(document);
+    const blocked = invoker?.isConnected && hasBlockingModal(document, invoker);
+    if (!blocked && invoker?.isConnected && !invoker.matches(":disabled") && !invoker.closest("[hidden], [inert], dialog:not([open])")) {
+      try {
+        invoker.focus({ preventScroll: true });
+      } catch {
+      }
+    }
     settle(completed);
   }
   function fail(error) {
+    if (phase === "closed") return;
     try {
-      if (options.onError) options.onError(error);
+      if (options.onError) void Promise.resolve(options.onError(error)).catch(() => {
+      });
       else console.error(error);
+    } catch {
     } finally {
       close(false);
     }
@@ -515,15 +691,9 @@ function startTour(steps, labels, options = {}) {
   window.addEventListener("resize", layout);
   window.addEventListener("scroll", layout, true);
   window.addEventListener("keydown", keyboard, true);
-  if (options.autoStart !== false) {
-    moving = true;
-    void showStep("forward").finally(() => {
-      moving = false;
-    });
-  }
-  return {
+  const handle = {
     stop,
-    active: () => !closed,
+    active: () => phase !== "closed",
     current: () => index,
     next: forward,
     back: backward,
@@ -532,6 +702,13 @@ function startTour(steps, labels, options = {}) {
     refresh: layout,
     element: () => currentElement
   };
+  activeTours.set(document, { handle, invoker });
+  previous?.handle.stop();
+  if (activeTours.get(document)?.handle === handle) {
+    if (steps.length === 0) close(true);
+    else if (options.autoStart !== false) begin(0, "forward");
+  }
+  return handle;
 }
 export {
   startTour

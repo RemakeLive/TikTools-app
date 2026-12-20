@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { JsonValue, SyncAdapter, SyncChange } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import { ROOT_FIELD } from '@/entities/cloud-sync/lib/sync-merge.ts';
@@ -11,6 +12,7 @@ import type { ChangeReviewItem, ChangeReviewStatus } from '@/features/review-sha
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
+import BaseRadio from '@/shared/ui/radio/BaseRadio.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconGitMerge from '@/shared/ui/icon/icons/IconGitMerge.vue';
 import IconUndo from '@/shared/ui/icon/icons/IconUndo.vue';
@@ -25,6 +27,7 @@ import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
  */
 const props = defineProps<{ adapter: SyncAdapter; panel: SyncPanelState; diff: SyncDiffState }>();
 const { t } = useI18n();
+const conflictRadioId = useId();
 const caps = props.adapter.capabilities;
 const panel = props.panel;
 const diff = props.diff;
@@ -129,20 +132,20 @@ function actionsOf(change: SyncChange): { apply: boolean; withdraw: boolean; res
 
       <template #detail="{ item }">
         <template v-if="byId.get(item.id)">
-          <div
+          <BaseAlert
             v-if="byId.get(item.id)!.notice"
             class="sync-panel__keys"
-            role="status"
-          >
-            {{ byId.get(item.id)!.notice }}
-          </div>
-          <div
+            inline
+            tone="info"
+            :title="byId.get(item.id)!.notice ?? ''"
+          />
+          <BaseAlert
             v-if="byId.get(item.id)!.valuesHidden"
             class="sync-panel__keys"
-            role="status"
-          >
-            {{ t('syncChanges.variableValuesHidden') }}
-          </div>
+            inline
+            tone="info"
+            :title="t('syncChanges.variableValuesHidden')"
+          />
           <div
             v-else-if="byId.get(item.id)!.changedKeys"
             class="sync-panel__keys"
@@ -188,7 +191,7 @@ function actionsOf(change: SyncChange): { apply: boolean; withdraw: boolean; res
           >
             <span class="sync-panel__muted">{{ conflict.merge ? t('syncChanges.conflictHelp') : t('syncChanges.conflictBoth') }}</span>
             <div
-              v-for="field in conflict.fields"
+              v-for="(field, fieldIndex) in conflict.fields"
               :key="field.key"
               class="sync-panel__field"
             >
@@ -196,21 +199,21 @@ function actionsOf(change: SyncChange): { apply: boolean; withdraw: boolean; res
               <div
                 class="sync-panel__choices"
                 role="radiogroup"
-                :aria-label="field.key"
+                :aria-label="field.key === ROOT_FIELD ? t('syncChanges.rootField') : field.key"
               >
-                <button
+                <BaseRadio
                   v-for="side in (['base', 'local', 'cloud'] as const)"
                   :key="side"
                   class="sync-panel__choice"
-                  type="button"
-                  role="radio"
-                  :aria-checked="picks[field.key] === side"
+                  :name="`${conflictRadioId}-${fieldIndex}`"
+                  :value="side"
+                  :model-value="picks[field.key]"
                   :title="t(`syncChanges.${side === 'cloud' ? 'cloudHint' : `${side}Hint`}`)"
-                  @click="picks = { ...picks, [field.key]: side }"
+                  @update:model-value="$event && (picks = { ...picks, [field.key]: $event })"
                 >
                   <span class="sync-panel__muted">{{ t(`syncChanges.${side === 'cloud' ? 'cloudSide' : side}`) }}</span>
                   <span class="sync-panel__mono sync-panel__preview">{{ preview(field[side]) }}</span>
-                </button>
+                </BaseRadio>
               </div>
             </div>
             <div class="sync-panel__actions">

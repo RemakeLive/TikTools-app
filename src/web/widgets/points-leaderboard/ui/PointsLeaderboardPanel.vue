@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { storeToRefs } from 'pinia';
 import { computed, markRaw, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -102,13 +103,12 @@ function resetAll(): void {
         <IconRefresh />
       </BaseIconButton>
     </template>
-    <p
+    <BaseAlert
       v-if="error"
       class="points-leaderboard__error"
-      role="alert"
-    >
-      {{ error }}
-    </p>
+      inline
+      :title="error"
+    />
     <BaseContextMenu
       :items="viewerMenu"
       :disabled="!selected"

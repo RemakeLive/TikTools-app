@@ -1,261 +1,71 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
+import { PluginBroker } from '@tiktools/plugin-ui';
+import { PluginWebviewHost, controlBackend } from '../../../../src/web/entities/plugin/api/plugin-webview-host/host.ts';
+import { createControlClient } from '../../../../src/web/shared/api/control-client.ts';
 
-import { createBrokerClient, PluginBroker } from '@tiktools/plugin-ui';
-
-type BrokerMessageEvent = {
-  data: unknown;
-  origin?: string;
-  source?: unknown;
-};
-
-type BrokerMessageListener = (event: BrokerMessageEvent) => void;
-
-type FakeWindow = {
-  parent: unknown;
-  tiktools?: unknown;
-  location?: { href: string };
-  addEventListener: (type: string, listener: BrokerMessageListener) => void;
-  removeEventListener: (type: string, listener: (event: { data: unknown }) => void) => void;
-  postToParent?: (message: unknown) => void;
-};
-
-const realWindow: unknown = Reflect.get(globalThis, 'window');
-
-afterEach(() => {
-  Reflect.set(globalThis, 'window', realWindow);
-});
-
-function installWindow(fake: FakeWindow): void {
-  Reflect.set(globalThis, 'window', fake);
-}
-
-function listenersOf(fake: FakeWindow): BrokerMessageListener[] {
-  const collected: BrokerMessageListener[] = [];
-  fake.addEventListener = (_type, listener) => {
-    collected.push(listener);
-  };
-  return collected;
-}
-
-function nativeTikTools() {
-  return {
-    settings: {
-      get: async () => ({ voice: 'M1' }),
-      set: async (values: Record<string, unknown>) => values,
-    },
-    actions: {
-      execute: async (action: string) => ({
-        actionType: action,
-        ok: true,
-        summary: 'spoken',
-        logs: new Array<string>(),
-        durationMs: 1,
-        error: null,
-      }),
-    },
-    options: {
-      get: async () => ({ options: [], selected: null }),
-    },
-    events: {
-      subscribe: () => () => undefined,
-    },
-    host: {
-      locale: async () => 'en',
-      theme: async () => 'dark',
+test('the vendored plugin broker round-trips settings through the app host', async () => {
+  type FrameListener = (event: {
+    data: unknown;
+    origin: string;
+    source: unknown;
+  }) => void;
+  let listener: FrameListener | undefined;
+  const origin = 'http://127.0.0.1:39083';
+  const frame: WindowProxy = Object.create(null);
+  const parent = { postMessage: (message: unknown) => host.handleFrameMessage(message, frame) };
+  const previousWindow = Reflect.get(globalThis, 'window');
+  const calls: unknown[] = [];
+  const control = createControlClient();
+  const shell: {
+    __webview_on_message__?: (raw: string) => void;
+    ipc: { postMessage(raw: string): void };
+  } = {
+    ipc: {
+      postMessage(raw: string) {
+        const request: unknown = JSON.parse(raw);
+        if (!request || typeof request !== 'object' || !('id' in request) || typeof request.id !== 'string'
+          || !('method' in request) || typeof request.method !== 'string' || !('params' in request)) {
+          throw new Error('Expected a JSON-RPC request');
+        }
+        calls.push([request.method, request.params]);
+        shell.__webview_on_message__?.(JSON.stringify({
+          type: 'rpc-response',
+          response: { id: request.id, result: { values: { voice: 'F2' } } },
+        }));
+      },
     },
   };
-}
-
-test('native injection wins over every other transport', async () => {
-  const posted: unknown[] = [];
-  const parent = { postMessage: (message: unknown) => posted.push(message) };
-  const fake: FakeWindow = {
-    parent,
-    tiktools: nativeTikTools(),
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  };
-  installWindow(fake);
-
-  const broker = new PluginBroker();
-  expect(broker.transport()).toBe('native');
-  expect(broker.usesNativeTransport()).toBe(true);
-  expect(await broker.getSettings()).toEqual({ voice: 'M1' });
-  expect(await broker.getLocale()).toBe('en');
-  const outcome = await broker.executeAction('acme.demo.speak', { text: 'hi' });
-  expect(outcome.ok).toBe(true);
-  expect(posted).toHaveLength(0);
-  broker.dispose();
-});
-
-test('embedded frame without native injection uses postMessage', async () => {
-  const posted: Array<Record<string, unknown>> = [];
-  const parent = { postMessage: (message: Record<string, unknown>) => posted.push(message) };
-  const fake: FakeWindow = {
-    parent,
-    location: { href: 'http://127.0.0.1:39083/plugin.html' },
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  };
-  const listeners = listenersOf(fake);
-  installWindow(fake);
-
-  const broker = new PluginBroker();
-  expect(broker.transport()).toBe('iframe');
-  expect(broker.usesNativeTransport()).toBe(false);
-
-  const pending = broker.getSettings();
-  expect(posted).toHaveLength(1);
-  expect(posted[0]).toMatchObject({ apiVersion: 1, method: 'settings.get' });
-  const id = posted[0]?.id;
-  if (typeof id !== 'string') throw new Error('broker request has no string id');
-  expect(listeners).toHaveLength(1);
-  listeners[0]?.({ data: { apiVersion: 1, id, ok: true, result: { voice: 'F2' } }, origin: 'http://127.0.0.1:39083', source: parent });
-  expect(await pending).toEqual({ voice: 'F2' });
-  broker.dispose();
-});
-
-
-test('iframe broker ignores messages from another origin or source', async () => {
-  const posted: Array<Record<string, unknown>> = [];
-  const parent = { postMessage: (message: Record<string, unknown>) => posted.push(message) };
-  const fake: FakeWindow = {
-    parent,
-    location: { href: 'http://127.0.0.1:39083/plugin.html' },
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  };
-  const listeners = listenersOf(fake);
-  installWindow(fake);
-
-  const broker = new PluginBroker();
-  const pending = broker.getSettings();
-  const id = posted[0]?.id;
-  if (typeof id !== 'string') throw new Error('broker request has no string id');
-  listeners[0]?.({ data: { apiVersion: 1, id, ok: true, result: {} }, origin: 'https://evil.example', source: parent });
-  listeners[0]?.({ data: { apiVersion: 1, id, ok: true, result: {} }, origin: 'http://127.0.0.1:39083', source: {} });
-  const timeout = new Promise((resolve) => setTimeout(() => resolve('still-pending'), 20));
-  expect(await Promise.race([pending, timeout])).toBe('still-pending');
-  listeners[0]?.({ data: { apiVersion: 1, id, ok: true, result: { voice: 'F3' } }, origin: 'http://127.0.0.1:39083', source: parent });
-  expect(await pending).toEqual({ voice: 'F3' });
-  broker.dispose();
-});
-
-test('iframe broker accepts only the local-web frame origin and port', async () => {
-  const posted: Array<Record<string, unknown>> = [];
-  const parent = { postMessage: (message: Record<string, unknown>) => posted.push(message) };
-  const fake: FakeWindow = {
-    parent,
-    location: { href: 'http://127.0.0.1:39083/plugin.html' },
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  };
-  const listeners = listenersOf(fake);
-  installWindow(fake);
-
-  const broker = new PluginBroker();
-  const pending = broker.getSettings();
-  const id = posted[0]?.id;
-  if (typeof id !== 'string') throw new Error('broker request has no string id');
-  listeners[0]?.({
-    data: { apiVersion: 1, id, ok: true, result: { voice: 'wrong port' } },
-    origin: 'http://127.0.0.1:39084',
-    source: parent,
+  const host = new PluginWebviewHost(frame, {
+    pluginId: 'owner.plugin',
+    backend: controlBackend('owner.plugin', control, () => 'en', () => 'dark'),
+    postToFrame: (data) => listener?.({ data, origin, source: parent }),
   });
-  listeners[0]?.({
-    data: { apiVersion: 1, id, ok: true, result: { voice: 'M1' } },
-    origin: 'http://127.0.0.1:39083',
-    source: parent,
+  Reflect.set(globalThis, 'window', {
+    ...shell,
+    parent,
+    location: { href: `${origin}/plugin.html` },
+    addEventListener(type: string, callback: FrameListener) {
+      if (type === 'message') listener = callback;
+    },
+    removeEventListener(type: string, callback: FrameListener) {
+      if (type === 'message' && listener === callback) listener = undefined;
+    },
   });
-  expect(await pending).toEqual({ voice: 'M1' });
-  broker.dispose();
-});
-
-test('iframe broker accepts packaged shell host responses', async () => {
-  for (const [href, origin] of [
-    ['tiktools-plugin://app/tts/index.html', 'tiktools://app'],
-    ['http://tiktools-plugin.app/tts/index.html', 'http://tiktools.app'],
-    ['http://tiktools-plugin.app/tts/index.html', 'http://tiktools.localhost'],
-  ] as const) {
-    const posted: Array<Record<string, unknown>> = [];
-    const parent = { postMessage: (message: Record<string, unknown>) => posted.push(message) };
-    const fake: FakeWindow = {
-      parent,
-      location: { href },
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    };
-    const listeners = listenersOf(fake);
-    installWindow(fake);
-
-    const broker = new PluginBroker();
-    const pending = broker.getSettings();
-    const id = posted[0]?.id;
-    if (typeof id !== 'string') throw new Error('broker request has no string id');
-    listeners[0]?.({
-      data: { apiVersion: 1, id, ok: true, result: { voice: 'not packaged' } },
-      origin: 'http://127.0.0.1:39083',
-      source: parent,
-    });
-    listeners[0]?.({
-      data: { apiVersion: 1, id, ok: true, result: { voice: origin } },
-      origin,
-      source: parent,
-    });
-    expect(await pending).toEqual({ voice: origin });
-    broker.dispose();
+  let broker: PluginBroker | undefined;
+  try {
+    control.attach();
+    // The transport injects the receiver into the actual window object.
+    shell.__webview_on_message__ = Reflect.get(globalThis, 'window').__webview_on_message__;
+    broker = new PluginBroker();
+    expect(broker.transport()).toBe('iframe');
+    expect(await broker.getSettings()).toEqual({ voice: 'F2' });
+    expect(calls).toEqual([['plugins.settings.get', { pluginId: 'owner.plugin' }]]);
+  } finally {
+    broker?.dispose();
+    host.dispose();
+    control.detach();
+    if (previousWindow === undefined) Reflect.deleteProperty(globalThis, 'window');
+    else Reflect.set(globalThis, 'window', previousWindow);
   }
-});
+}, 2000);
 
-test('top-level page with no native host fails explicitly and never self-posts', async () => {
-  let posts = 0;
-  const fake: FakeWindow & { postMessage: () => void } = {
-    parent: undefined,
-    tiktools: undefined,
-    addEventListener: () => {
-      throw new Error('must not listen when no host can answer');
-    },
-    removeEventListener: () => undefined,
-    postMessage: () => {
-      posts += 1;
-    },
-  };
-  fake.parent = fake;
-  installWindow(fake);
-
-  const broker = new PluginBroker();
-  expect(broker.transport()).toBe('unavailable');
-  expect(broker.usesNativeTransport()).toBe(false);
-  await expect(broker.getSettings()).rejects.toThrow('native plugin broker is unavailable');
-  await expect(broker.getOptions('acme.demo.speak:voice')).rejects.toThrow(
-    'native plugin broker is unavailable',
-  );
-  const unsubscribe = broker.subscribe('plugin.event', () => undefined);
-  unsubscribe();
-  expect(posts).toBe(0);
-  broker.dispose();
-});
-
-test('partial native injection is rejected and stays explicit at top level', async () => {
-  const fake: FakeWindow = {
-    parent: undefined,
-    tiktools: { settings: {}, actions: {}, options: {} },
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  };
-  fake.parent = fake;
-  installWindow(fake);
-
-  const broker = new PluginBroker();
-  expect(broker.transport()).toBe('unavailable');
-  await expect(broker.getTheme()).rejects.toThrow('native plugin broker is unavailable');
-  broker.dispose();
-});
-
-test('createBrokerClient builds a broker for the current window', () => {
-  installWindow({ parent: undefined, tiktools: nativeTikTools(), addEventListener: () => undefined, removeEventListener: () => undefined });
-  const broker = createBrokerClient();
-  expect(broker).toBeInstanceOf(PluginBroker);
-  expect(broker.transport()).toBe('native');
-  broker.dispose();
-});

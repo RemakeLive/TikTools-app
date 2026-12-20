@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 
@@ -30,8 +31,8 @@ const emit = defineEmits<{ select: [id: string]; create: [] }>();
         v-for="item in items"
         :key="item.id"
       >
-        <button
-          type="button"
+        <BaseButton
+          variant="ghost"
           class="entity-list__item"
           :class="{ 'entity-list__item--active': item.id === selected }"
           :data-item="item.id"
@@ -39,14 +40,15 @@ const emit = defineEmits<{ select: [id: string]; create: [] }>();
         >
           <strong>{{ item.title }}</strong>
           <span>{{ item.subtitle }}</span>
-        </button>
+        </BaseButton>
       </li>
     </ul>
-    <p
+    <BaseEmptyState
       v-else
       class="entity-list__empty"
-    >
-      {{ emptyLabel }}
-    </p>
+      inline
+      role="none"
+      :title="emptyLabel"
+    />
   </BasePanel>
 </template>

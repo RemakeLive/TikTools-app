@@ -3,18 +3,16 @@ import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.
 import { computed, markRaw, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
-import ConnectionIndicator from '@/entities/connection/ui/ConnectionIndicator.vue';
+import LiveConnectionFrame from '@/entities/connection/ui/LiveConnectionFrame.vue';
 import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
-import IconDice from '@/shared/ui/icon/icons/IconDice.vue';
 import IconHistory from '@/shared/ui/icon/icons/IconHistory.vue';
 import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
-import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BasePasswordField from '@/shared/ui/text-field/BasePasswordField.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import type { ConnectionStatus } from '@/types.ts';
@@ -22,7 +20,6 @@ import type { ConnectionStatus } from '@/types.ts';
 const props = defineProps<{
   packageError?: string;
   status: ConnectionStatus;
-  creator: string;
   recents: readonly string[];
   error: string;
   reconnectAttempt?: number | null;
@@ -44,7 +41,6 @@ const emit = defineEmits<{
   connect: [];
   disconnect: [];
   reconnect: [];
-  'pick-random': [];
   'stop-monitor': [];
   'select-recent': [handle: string];
 }>();
@@ -73,30 +69,20 @@ function onRecent(action: MenuAction): void {
 </script>
 
 <template>
-  <BasePanel :title="t('connections.live.title')">
-    <template
-      v-if="$slots.platforms"
-      #status
-    >
-      <slot name="platforms" />
-    </template>
-    <template #actions>
+  <LiveConnectionFrame
+    :status="status"
+    :reconnect-attempt="reconnectAttempt"
+    :reconnect-delay-ms="reconnectDelayMs"
+    :max-reconnect-attempts="maxReconnectAttempts"
+  >
+    <template #tools>
       <GuideButton
         tour="connection"
         :task-state="() => ({ 'connection.connected': status === 'connected' })"
       />
-      <DiagnosticStatusAction
-        v-if="error"
-        :label="t('diagnostics.connectionFailed')"
-        source="live"
-      />
-      <ConnectionIndicator
-        v-else
-        :status="status"
-        :reconnect-attempt="reconnectAttempt"
-        :reconnect-delay-ms="reconnectDelayMs"
-        :max-reconnect-attempts="maxReconnectAttempts"
-      />
+    </template>
+    <template v-if="error" #status>
+      <DiagnosticStatusAction :label="t('diagnostics.connectionFailed')" source="live" />
     </template>
     <BaseAlert
       v-if="packageError"
@@ -135,14 +121,6 @@ function onRecent(action: MenuAction): void {
             <IconHistory />
           </BaseIconButton>
         </span>
-        <BaseIconButton
-          :label="t('connections.live.pickRandom')"
-          variant="default"
-          :disabled="locked"
-          @click="emit('pick-random')"
-        >
-          <IconDice />
-        </BaseIconButton>
       </span>
       <BaseSwitch
         v-model="useCookie"
@@ -174,24 +152,23 @@ function onRecent(action: MenuAction): void {
       >
         {{ t('connections.live.openFeedAfterConnect') }}
       </BaseSwitch>
-      <p
+      <BaseAlert
         v-if="monitorEnabled"
-        role="status"
-      >
-        {{ t('connections.monitor.status', { phase: t(`connections.monitor.phases.${monitorPhase || 'waiting'}`) }) }}
-      </p>
+        inline
+        tone="info"
+        :title="t('connections.monitor.status', { phase: t(`connections.monitor.phases.${monitorPhase || 'waiting'}`) })"
+      />
       <DiagnosticStatusAction
         v-if="monitorError"
         :label="t('diagnostics.monitorFailed')"
         source="monitor"
       />
-      <p
+      <BaseAlert
         v-if="error && !handle.trim()"
         class="live-connect__error"
-        role="alert"
-      >
-        {{ t('connection.handleRequired') }}
-      </p>
+        inline
+        :title="t('connection.handleRequired')"
+      />
     </form>
     <BaseMenu
       v-model:open="recentsOpen"
@@ -201,7 +178,6 @@ function onRecent(action: MenuAction): void {
       @select="onRecent"
     />
     <template #footer>
-      <span class="live-connect__spacer" />
       <BaseButton
         v-if="monitorEnabled"
         variant="danger"
@@ -244,5 +220,5 @@ function onRecent(action: MenuAction): void {
         </BaseButton>
       </template>
     </template>
-  </BasePanel>
+  </LiveConnectionFrame>
 </template>

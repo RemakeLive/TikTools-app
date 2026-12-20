@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "ddb401111b5a331d0287ef8df8b3b32e02041529cb45317e48f8a75e82053217"
-translationRevision: "2fc0bcb9ee42e133aab1745a5b9c20122c5c5aec888982aa78ff9d4d72790802"
+sourceRevision: "8bebbe4d66a66caee61f00ca5291dce763d55f45c0bb546f55c4b760a2225d27"
+translationRevision: "d903d6a3305c5032b497a47834105e65e90d397f883f7d91d27534c1b1e458b6"
 order: 230
 ---
 
@@ -16,7 +16,7 @@ order: 230
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Prepara un cambio que otra persona pueda revisar y verificar. Lee [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md), los `AGENTS.md` aplicables y [preparación](setup.md) antes de editar. Usa Bun 1.4.4, Rust 1.95 o posterior cuando corresponda, archivos de bloqueo existentes y una rama basada en el destino previsto.
+Prepara un cambio que otra persona pueda revisar y verificar. Lee [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md), los `AGENTS.md` aplicables y [preparación](setup.md) antes de editar. Usa Bun 1.4.5, Rust 1.95 o posterior cuando corresponda, archivos de bloqueo existentes y una rama basada en el destino previsto.
 
 ## Definir e implementar el cambio {#define-and-implement-the-change}
 

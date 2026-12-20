@@ -7,6 +7,7 @@
 | --- | --- | --- | --- |
 | `tone` | `'error' &#124; 'warning' &#124; 'info' &#124; 'ok'` | Opcional | `'error'` |
 | `title` | `string` | Obligatoria | `—` |
+| `inline` | `boolean` | Opcional | `false` |
 | `compact` | `boolean` | Opcional | `false` |
 
 Eventos propios (los atributos de control nativo se reenvían según el componente):
@@ -26,6 +27,7 @@ Slots: `default`.
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |
 | `title` | `string` | Obligatoria | `—` |
+| `inline` | `boolean` | Opcional | `false` |
 | `description` | `string` | Opcional | `undefined` |
 
 Eventos propios (los atributos de control nativo se reenvían según el componente):

@@ -21,11 +21,11 @@
   @apply grid w-full max-w-[1280px] grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] items-start gap-[var(--space-5)];
 }
 
-.ui-plugin-banner {
+.base-alert.ui-plugin-banner {
   @apply m-0 flex flex-none items-center gap-[var(--space-3)] rounded-[var(--radius-sm)] border border-solid border-[var(--color-border)] px-[var(--space-4)] py-[var(--space-3)];
 }
 
-.ui-plugin-banner-error {
+.base-alert.ui-plugin-banner-error {
   @apply border-[var(--color-danger)] text-[var(--color-danger-hover)];
 }
 

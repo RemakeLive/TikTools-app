@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue';
+import { TextField } from '@remakelive/ui';
+import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
+import { useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
-import IconEyeOff from '@/shared/ui/icon/icons/IconEyeOff.vue';
-import { useSplitAttrs } from '@/shared/lib/use-split-attrs.ts';
 import type { ControlSize } from '../types.ts';
 
 defineOptions({ inheritAttrs: false });
@@ -21,12 +20,13 @@ const props = withDefaults(
   { type: 'text', placeholder: undefined, size: 'md' },
 );
 
+const visual = designEnabled
+  ? useDesignProps(props, { size: ['sm', 'md'], placeholder: 'text' })
+  : props;
+
 const model = defineModel<string>({ default: '' });
-const { rootAttrs, controlAttrs } = useSplitAttrs();
 const input = useTemplateRef('input');
 const { t } = useI18n();
-const revealed = ref(false);
-const inputType = computed(() => (props.type === 'password' && revealed.value ? 'text' : props.type));
 
 defineExpose({
   focus: () => input.value?.focus(),
@@ -35,41 +35,25 @@ defineExpose({
 </script>
 
 <template>
-  <span
-    v-bind="rootAttrs"
-    class="base-text-field"
-    :class="[`base-text-field--${size}`, { 'base-text-field--invalid': invalid, 'base-text-field--disabled': disabled }]"
+  <TextField
+    ref="input"
+    v-bind="$attrs"
+    v-model="model"
+    :type="type"
+    :placeholder="visual.placeholder"
+    :size="visual.size"
+    :disabled="disabled"
+    :readonly="readonly"
+    :invalid="invalid"
+    :revealable="revealable"
+    :show-label="t('common.showValue')"
+    :hide-label="t('common.hideValue')"
   >
-    <span
-      v-if="$slots.prefix"
-      class="base-text-field__adornment"
-    ><slot name="prefix" /></span>
-    <input
-      ref="input"
-      v-bind="controlAttrs"
-      v-model="model"
-      class="base-text-field__input"
-      :type="inputType"
-      :placeholder="placeholder"
-      :disabled="disabled"
-      :readonly="readonly"
-      :aria-invalid="invalid || undefined"
-    >
-    <span
-      v-if="$slots.suffix"
-      class="base-text-field__adornment"
-    ><slot name="suffix" /></span>
-    <button
-      v-if="revealable && type === 'password'"
-      class="base-text-field__reveal"
-      type="button"
-      :aria-label="revealed ? t('common.hideValue') : t('common.showValue')"
-      :aria-pressed="revealed"
-      :disabled="disabled"
-      @click="revealed = !revealed"
-    >
-      <IconEyeOff v-if="revealed" />
-      <IconEye v-else />
-    </button>
-  </span>
+    <template v-if="$slots.prefix" #prefix>
+      <slot name="prefix" />
+    </template>
+    <template v-if="$slots.suffix" #suffix>
+      <slot name="suffix" />
+    </template>
+  </TextField>
 </template>

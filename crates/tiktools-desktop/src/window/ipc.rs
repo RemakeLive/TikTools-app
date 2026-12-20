@@ -46,6 +46,11 @@ fn manage_provider(
         return Ok(serde_json::Value::Null);
     }
 
+    if request["method"] == "ui.provider.remove" {
+        registry.remove(provider_id()?).map_err(provider_error)?;
+        return Ok(serde_json::Value::Null);
+    }
+
     let pins = super::provider_releases::catalog()?;
     if request["method"] == "ui.provider.catalog" {
         let mut items = registry.catalog().map_err(provider_error)?;
@@ -214,9 +219,9 @@ pub(crate) async fn handle_webview_ipc_message(
     proxy: &EventLoopProxy<DesktopEvent>,
     transport_failed: &AtomicBool,
     emitter: &crate::event::EventLoopEmitter,
-    admission: (u64, Arc<tokio::sync::OwnedSemaphorePermit>),
+    admission: (u64, u64, Arc<tokio::sync::OwnedSemaphorePermit>),
 ) {
-    let (generation, admission) = admission;
+    let (generation, sequence, admission) = admission;
     if emitter.generation.load(Ordering::Acquire) != generation {
         return;
     }
@@ -261,7 +266,12 @@ pub(crate) async fn handle_webview_ipc_message(
         InboundRoute::Control(value)
             if matches!(
                 value["method"].as_str(),
-                Some("ui.provider.install" | "ui.provider.enable" | "ui.provider.catalog")
+                Some(
+                    "ui.provider.install"
+                        | "ui.provider.enable"
+                        | "ui.provider.remove"
+                        | "ui.provider.catalog"
+                )
             ) =>
         {
             let id = tiktools_control_api::RpcId::extract(&value);
@@ -336,7 +346,14 @@ pub(crate) async fn handle_webview_ipc_message(
         InboundRoute::Legacy(value) if value["type"] == "shell-menu" && raw.len() <= 256 * 1024 => {
             let _ = proxy.send_event(DesktopEvent::Command(DesktopCommand::AdmittedCommand {
                 command: Box::new(DesktopCommand::ShellMenuModel {
+                    generation,
+                    sequence,
                     menus: value["menus"].clone(),
+                    theme: match value["theme"].as_str() {
+                        Some("light") => Some(crate::shell::AppTheme::Light),
+                        Some("dark") => Some(crate::shell::AppTheme::Dark),
+                        _ => None,
+                    },
                 }),
                 admission,
             }));

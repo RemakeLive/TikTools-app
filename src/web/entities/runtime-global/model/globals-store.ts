@@ -24,6 +24,21 @@ export const useGlobalsStore = defineStore('runtime-globals', () => {
     globals.value = Object.fromEntries(Object.entries(snapshot.variables).map(([name, variable]) => [name, variableText(variable)]));
   }
 
+  // Reserve the load before discovery settles so mounted editors share this request.
+  async function loadAfterDiscovery(discovery: Promise<boolean>, isDisposed: () => boolean): Promise<void> {
+    const ticket = ++generation;
+    loading.value = true;
+    // Hosts without discovery still support the legacy list. A stale rejection
+    // must obey the same generation check as a successful reply.
+    const current = await discovery.catch(() => true);
+    if (ticket !== generation) return;
+    if (!current || isDisposed()) {
+      loading.value = false;
+      return;
+    }
+    await load();
+  }
+
   async function loadTyped(): Promise<void> {
     if (!typedSupported.value) { await load(); return; }
     const ticket = ++generation;
@@ -93,5 +108,5 @@ export const useGlobalsStore = defineStore('runtime-globals', () => {
     }
   }
 
-  return { globals, variables, revision, typedSupported, loading, error, load, loadTyped, save, saveTyped };
+  return { globals, variables, revision, typedSupported, loading, error, load, loadTyped, loadAfterDiscovery, save, saveTyped };
 });

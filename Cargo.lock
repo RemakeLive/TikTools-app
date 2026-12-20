@@ -3333,7 +3333,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 [[package]]
 name = "remakelive-host"
 version = "0.1.1"
-source = "git+https://github.com/RemakeLive/host-runtime?rev=444e378ea460442941f56fab8feb906ed0457a06#444e378ea460442941f56fab8feb906ed0457a06"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=83b766b4d03272ce8bc73a838971760e4cdbb64f#83b766b4d03272ce8bc73a838971760e4cdbb64f"
 dependencies = [
  "axum",
  "futures-util",
@@ -3347,7 +3347,7 @@ dependencies = [
 [[package]]
 name = "remakelive-webview"
 version = "0.1.1"
-source = "git+https://github.com/RemakeLive/host-runtime?rev=444e378ea460442941f56fab8feb906ed0457a06#444e378ea460442941f56fab8feb906ed0457a06"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=83b766b4d03272ce8bc73a838971760e4cdbb64f#83b766b4d03272ce8bc73a838971760e4cdbb64f"
 dependencies = [
  "gtk",
  "raw-window-handle",
@@ -4542,7 +4542,7 @@ dependencies = [
 [[package]]
 name = "tiktools-live"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=2098603a0ea023f99934552c653148eba35bc901#2098603a0ea023f99934552c653148eba35bc901"
+source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=288e4158932da51e2a7095311a6b4e5df7b912b2#288e4158932da51e2a7095311a6b4e5df7b912b2"
 dependencies = [
  "schemars",
  "serde",
@@ -4680,7 +4680,7 @@ dependencies = [
 [[package]]
 name = "tiktools-provider-api"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=2098603a0ea023f99934552c653148eba35bc901#2098603a0ea023f99934552c653148eba35bc901"
+source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=288e4158932da51e2a7095311a6b4e5df7b912b2#288e4158932da51e2a7095311a6b4e5df7b912b2"
 dependencies = [
  "serde",
  "serde_json",
@@ -4731,7 +4731,7 @@ dependencies = [
 [[package]]
 name = "tiktools-provider-sdk"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=2098603a0ea023f99934552c653148eba35bc901#2098603a0ea023f99934552c653148eba35bc901"
+source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=288e4158932da51e2a7095311a6b4e5df7b912b2#288e4158932da51e2a7095311a6b4e5df7b912b2"
 dependencies = [
  "tiktools-provider-api",
  "tokio",
@@ -4740,8 +4740,10 @@ dependencies = [
 [[package]]
 name = "tiktools-provider-testkit"
 version = "4.7.0"
+source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=288e4158932da51e2a7095311a6b4e5df7b912b2#288e4158932da51e2a7095311a6b4e5df7b912b2"
 dependencies = [
  "tiktools-provider-api",
+ "tiktools-provider-sdk",
  "tokio",
 ]
 
@@ -4767,7 +4769,7 @@ dependencies = [
 [[package]]
 name = "tiktools-toolchain-contract"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-toolchain?rev=11f82ec31f54f45f7ac3c529fedf41060e6540f9#11f82ec31f54f45f7ac3c529fedf41060e6540f9"
+source = "git+https://github.com/RemakeLive/tiktools-toolchain?rev=a6240a55e34f78763828a7880db988505bcfe357#a6240a55e34f78763828a7880db988505bcfe357"
 dependencies = [
  "schemars",
  "serde",

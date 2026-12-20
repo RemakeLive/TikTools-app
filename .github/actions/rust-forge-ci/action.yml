@@ -2,7 +2,7 @@ name: Rust Forge CI setup
 description: Prepare the pinned Linux toolchain, native libraries and locked dependency inputs
 inputs:
   validation-tool:
-    description: Install the extra tool required by the lint or nextest job
+    description: Install the extra tools required by the lint job
     required: true
   environment:
     description: Linux setup for headless feature checks or full workspace checks
@@ -46,15 +46,9 @@ runs:
         set -euo pipefail
         case "$VALIDATION_TOOL" in
           lint) rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy ;;
-          nextest|cargo) rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal ;;
+          cargo) rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal ;;
           *) echo "::error::Unknown Rust validation tool"; exit 1 ;;
         esac
-
-    - name: Install Nextest when requested
-      if: inputs.validation-tool == 'nextest'
-      uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
-      with:
-        tool: cargo-nextest@0.9.136
 
     - uses: ./.github/actions/bun-ci
       if: inputs.environment == 'full'

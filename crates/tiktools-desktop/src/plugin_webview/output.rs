@@ -1,8 +1,34 @@
 #[cfg(test)]
-use super::{broker, Value};
-use super::{failure_reasons, PluginUiWindows, PluginWindowState};
+use super::Value;
+use super::{broker, failure_reasons, AppTheme, Arc, PluginUiWindows, PluginWindowState};
+use tiktools_plugin_api::sync::recover_mutex;
 
 impl PluginUiWindows {
+    #[cfg(target_os = "windows")]
+    pub(crate) fn app_theme(&self) -> AppTheme {
+        recover_mutex(&self.host_theme, "desktop host theme").unwrap_or(AppTheme::Dark)
+    }
+
+    pub(crate) fn set_host_theme(&mut self, theme: AppTheme) -> bool {
+        let previous = recover_mutex(&self.host_theme, "desktop host theme").replace(theme);
+        if previous == Some(theme) {
+            return false;
+        }
+        let topic = "host.theme";
+        let envelope: Arc<str> = serde_json::json!({
+            "apiVersion": broker::BROKER_API_VERSION, "event": topic, "data": theme.as_str(),
+        })
+        .to_string()
+        .into();
+        for window in self.windows.values_mut() {
+            window.sync_generation();
+            if window.state == PluginWindowState::Open && window.topics.contains(topic) {
+                window.output.push_critical(envelope.clone());
+            }
+        }
+        true
+    }
+
     /// Plugin event topics have no general loss/resync contract. Keep these
     /// reliable rather than silently treating arbitrary plugin events as feed.
     #[cfg(test)]

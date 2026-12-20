@@ -7,12 +7,12 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        artifact=forge-v0.2.1-x86_64-unknown-linux-gnu.tar.gz
+        artifact=forge-v0.2.3-x86_64-unknown-linux-gnu.tar.gz
         directory=$(mktemp -d "$RUNNER_TEMP/tiktools-forge.XXXXXXXX")
         cd "$directory"
         curl --fail --silent --show-error --location --max-time 120 \
-          "https://github.com/0xtlt/forge/releases/download/v0.2.1/$artifact" -o "$artifact"
-        echo "c0ef07cbb359d02af875eb5a8d3506b49740d61c0268fc78add5ac572efb0c6d  $artifact" | sha256sum --check
+          "https://github.com/0xtlt/forge/releases/download/v0.2.3/$artifact" -o "$artifact"
+        echo "6939a0acb84feeb51ce298de09a2f07b8b926da27bd9021d62ca0ac027f6b432  $artifact" | sha256sum --check
         tar -xzf "$artifact" ./bin/forge ./backend/librustc_codegen_forge.so
         bin/forge --forge-version
         echo "TIKTOOLS_FORGE_DIST=$directory" >> "$GITHUB_ENV"

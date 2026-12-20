@@ -120,6 +120,33 @@ describe('useAutomation fire event', () => {
     runMode: 'all' as const,
   };
 
+  test('keeps the newest event snapshot when an earlier test resolves late', async () => {
+    let finish!: (value: unknown) => void;
+    const pending = new Promise(resolve => { finish = resolve; });
+    const run = { eventName: event.trigger, eventSource: 'live', eventData: { repeatCount: 0 } };
+    const { client } = createFakeControlClient(method => method === 'automation.test' ? pending : { ...run, trigger: event.trigger, draftMatched: true });
+    const automation = useAutomation(client);
+    automation.handleTestEvent({ ...event, id: 'old' });
+    automation.handleFireEvent(event);
+    await flushPromises();
+    finish({ ...run, eventData: { repeatCount: 99 } });
+    await flushPromises();
+    expect(automation.behaviorTestRuns.value[0]).toMatchObject({ ...run, eventId: event.id });
+    automation.handleTestEvent({ ...event, id: 'new' });
+    await flushPromises();
+    expect(automation.behaviorTestRuns.value[0]?.eventId).toBe('new');
+    automation.behavior.value = { ...automation.behavior.value };
+    expect(automation.behaviorTestRuns.value[0]?.eventId).toBeUndefined();
+  });
+
+  test('does not attribute a different matching rule to the current draft', async () => {
+    const { client } = fired({ trigger: event.trigger, draftMatched: false, matched: 1, eventSource: 'live', status: 'ok' });
+    const automation = useAutomation(client);
+    automation.handleFireEvent(event);
+    await flushPromises();
+    expect(automation.behaviorTestRuns.value[0]?.eventId).toBeUndefined();
+  });
+
   test('fires the trigger and surfaces the outcome as a test-panel entry', async () => {
     const { client, calls } = fired({
       trigger: EVENT_KIND.tiktokGift,
@@ -141,6 +168,8 @@ describe('useAutomation fire event', () => {
     expect(automation.behaviorTestRuns.value).toHaveLength(1);
     expect(automation.behaviorTestRuns.value[0]).toMatchObject({
       status: 'ok',
+      eventId: event.id,
+      eventName: event.trigger,
       actionName: 'Galaxy gate',
       summary: 'Fired tiktok.gift: 2 events matched, actions executed.',
       eventSource: 'live',

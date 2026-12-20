@@ -28,9 +28,9 @@ test('shows the contextual entry once, including an older selection beyond the r
   for (let i = 0; i < 105; i++) diagnosticLog.record({ source: 'plugins', entityId: 'game', level: 'info', code: 'info', message: `message ${i}` });
   diagnosticView.selectedId.value = first.id;
   const wrapper = mountWithPlugins(DiagnosticsLog);
-  expect(wrapper.findAll('.logs__message').filter(row => row.text() === 'selected failure')).toHaveLength(1);
-  expect(wrapper.get('.logs__row--selected').text()).toContain('safe technical details');
-  expect(wrapper.get('.logs__row--selected button').attributes('aria-expanded')).toBe('true');
+  expect(wrapper.findAll('.log-viewer__message').filter(row => row.text() === 'selected failure')).toHaveLength(1);
+  expect(wrapper.get('.log-viewer__details').text()).toContain('safe technical details');
+  expect(wrapper.get('.log-viewer__row[aria-expanded="true"]').attributes('aria-expanded')).toBe('true');
 });
 test('changing source clears entity context so filters do not hide unrelated sources', async () => {
   diagnosticLog.record({ source: 'plugins', entityId: 'game', level: 'error', code: 'failed', message: 'plugin failure' });
@@ -41,7 +41,7 @@ test('changing source clears entity context so filters do not hide unrelated sou
   defined(wrapper.findAllComponents(BaseComboBox)[0]).vm.$emit('update:modelValue', 'sync');
   await flushPromises();
   expect(diagnosticView.entityId.value).toBe('');
-  expect(wrapper.findAll('.logs__message').map(row => row.text())).toEqual(['sync failure']);
+  expect(wrapper.findAll('.log-viewer__message').map(row => row.text())).toEqual(['sync failure']);
 });
 test('copies redacted selected details and clearing history preserves domain-independent empty state', async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);
@@ -84,9 +84,9 @@ test('filters collapse without losing state and copy scopes stay distinct', asyn
   expect(toggle.attributes('aria-expanded')).toBe('false');
   expect(document.activeElement).toBe(toggle.element);
   expect(wrapper.get('.logs__chip').text()).toContain('Plugins');
-  expect(wrapper.findAll('.logs__message')).toHaveLength(1);
+  expect(wrapper.findAll('.log-viewer__message')).toHaveLength(1);
   await wrapper.get('.logs__chip').trigger('click');
-  expect(wrapper.findAll('.logs__message')).toHaveLength(2);
+  expect(wrapper.findAll('.log-viewer__message')).toHaveLength(2);
 });
 test('does not repeat identical details but preserves the full export text', async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);
@@ -109,8 +109,11 @@ test('renders structured properties and a raw JSON view for the selected entry',
   diagnosticView.selectedId.value = entry.id;
   const wrapper = mountWithPlugins(DiagnosticsLog);
   expect(wrapper.get('.logs__fields').text()).toContain(ACCOUNT_STATE.signedIn);
+  await wrapper.get('input[type=search]').setValue(ACCOUNT_STATE.signedIn);
+  expect(wrapper.get('.log-viewer__message').text()).toBe('Cloud diagnostics');
   await defined(wrapper.findAll('button').find(button => button.text() === t('diagnostics.showRaw'))).trigger('click');
   expect(wrapper.get('.logs__raw').text()).toContain('account.status');
+  expect(wrapper.find(`.logs__raw button[aria-label="${t('jsonView.copy')}"]`).exists()).toBe(false);
 });
 
 test('level counts act as quick filters', async () => {
@@ -120,7 +123,8 @@ test('level counts act as quick filters', async () => {
   const errors = wrapper.get('.logs__level--error');
   expect(errors.text()).toContain('1');
   await errors.trigger('click');
-  expect(wrapper.findAll('.logs__message').map(row => row.text())).toEqual(['cloud failure']);
+  expect(wrapper.findAll('.log-viewer__message').map(row => row.text())).toEqual(['cloud failure']);
+  expect(wrapper.get('.logs__level--info').text()).toContain('1');
 });
 
 test('keeps clipboard fallback redacted when clipboard access fails', async () => {
@@ -130,6 +134,11 @@ test('keeps clipboard fallback redacted when clipboard access fails', async () =
   await wrapper.get('button[aria-label="Copy all"]').trigger('click');
   expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).not.toContain('private-secret');
   expect(wrapper.get('[role=status]').text()).toContain('Clipboard unavailable');
+  diagnosticLog.record({ source: 'sync', level: 'info', code: 'new', message: 'Later event' });
+  await flushPromises();
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).not.toContain('Later event');
+  await wrapper.get('input[type=search]').setValue('Later');
+  expect(wrapper.find('textarea').exists()).toBe(false);
 });
 
 test('offers only one visible reset when a selected entry is filtered out', async () => {
@@ -141,4 +150,31 @@ test('offers only one visible reset when a selected entry is filtered out', asyn
   expect(resets()).toHaveLength(1);
   await wrapper.get('.logs__filter-button').trigger('click');
   expect(resets()).toHaveLength(1);
+});
+
+test('does not restore a pending clipboard fallback after history was cleared', async () => {
+  const pending = Promise.withResolvers<void>();
+  vi.spyOn(navigator.clipboard, 'writeText').mockReturnValue(pending.promise);
+  diagnosticLog.record({ source: 'account', level: 'error', code: 'failed', message: 'Previous session' });
+  const wrapper = mountWithPlugins(DiagnosticsLog);
+  await wrapper.get('button[aria-label="Copy all"]').trigger('click');
+  diagnosticLog.clear();
+  pending.reject(new Error('unavailable'));
+  await flushPromises();
+  expect(wrapper.find('textarea').exists()).toBe(false);
+  expect(wrapper.text()).not.toContain('Previous session');
+});
+
+test('exposes severity toggles as pressed buttons and can remove the selected severity chip', async () => {
+  diagnosticLog.record({ source: 'plugins', level: 'error', code: 'one', message: 'plugin failure' });
+  diagnosticLog.record({ source: 'sync', level: 'info', code: 'two', message: 'sync complete' });
+  const wrapper = mountWithPlugins(DiagnosticsLog);
+  const error = wrapper.get('button.logs__level--error');
+  expect(error.attributes('aria-pressed')).toBe('false');
+  await error.trigger('click');
+  expect(error.attributes('aria-pressed')).toBe('true');
+  expect(wrapper.findAll('.log-viewer__message').map(row => row.text())).toEqual(['plugin failure']);
+  await wrapper.get('button.logs__chip').trigger('click');
+  expect(error.attributes('aria-pressed')).toBe('false');
+  expect(wrapper.findAll('.log-viewer__message')).toHaveLength(2);
 });

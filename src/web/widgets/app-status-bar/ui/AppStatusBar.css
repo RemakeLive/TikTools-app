@@ -13,13 +13,6 @@
   font-size: var(--font-size-sm);
 }
 
-.app-status-bar__segment {
-  padding-left: var(--space-5);
-  border-left: var(--border-width) solid var(--color-border);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .app-status-bar__spacer {
   flex: 1;
 }

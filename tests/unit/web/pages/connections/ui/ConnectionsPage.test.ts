@@ -10,7 +10,7 @@ import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { ConnectionStatus, LiveChannel } from '@/types.ts';
-import type { ProviderEntry } from '@/pages/connections/model/provider-manager.ts';
+import type { ProviderEntry } from '@/entities/connection/model/provider-manager.ts';
 import ConnectionsPage from '../../../../../../src/web/pages/connections/ui/ConnectionsPage.vue';
 import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
 
@@ -81,7 +81,7 @@ describe('ConnectionsPage', () => {
       await flushPromises();
       expect(connection.status).toBe('error');
       expect(feed.events.some(row => row.platform === platform)).toBe(true);
-      await wrapper.get('button[aria-label="Connect to a random LIVE"]').trigger('click');
+      connection.handlePickLive();
       await flushPromises();
       expect(calls.some(call => call.method === RPC.livePick)).toBe(true);
       expect(connection.status).toBe('error');
@@ -95,8 +95,8 @@ describe('ConnectionsPage', () => {
     }
   });
 
-  it('offers recent creators and a random room', async () => {
-    const { wrapper, connection, calls } = await mountPage();
+  it('connects to a creator selected from recents', async () => {
+    const { wrapper, calls } = await mountPage();
     await wrapper.get('button[aria-label="Recent creators"]').trigger('click');
     await nextTick();
     const items = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'));
@@ -104,11 +104,6 @@ describe('ConnectionsPage', () => {
     defined(items[1]).click();
     await flushPromises();
     expect(calls.find((call) => call.method === RPC.liveConnect)?.params).toMatchObject({ uniqueId: 'mango' });
-    connection.status = 'idle';
-    await nextTick();
-    await wrapper.get('button[aria-label="Connect to a random LIVE"]').trigger('click');
-    await flushPromises();
-    expect(calls.some((call) => call.method === RPC.livePick)).toBe(true);
   });
 
   it('reveals the cookie field on demand', async () => {
@@ -178,12 +173,12 @@ describe('ConnectionsPage', () => {
     };
     const { wrapper } = await mountPage('idle', [RPC.liveProviderList], [tiktok]);
     expect(wrapper.text()).not.toContain(t('providers.source.bundled'));
-    const add = wrapper.get('.connections-page__live .base-panel__header button[aria-haspopup="dialog"]');
+    const add = wrapper.get('.connections-platforms__manage');
     await add.trigger('click');
     await flushPromises();
     expect(wrapper.get('dialog').attributes('open')).toBeDefined();
     expect(wrapper.get('dialog').find('input').exists()).toBe(false);
-    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(2);
+    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(3);
     expect(wrapper.text().split(t('connections.live.title'))).toHaveLength(2);
     expect(wrapper.find('#live-handle').exists()).toBe(true);
   });
@@ -200,7 +195,8 @@ describe('ConnectionsPage', () => {
     expect(wrapper.text()).toContain('Twitch');
     expect(wrapper.text()).not.toContain(t('connections.live.title'));
     expect(wrapper.find('#live-handle').exists()).toBe(false);
-    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(1);
+    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(3);
+    expect(wrapper.get('.connections-page__explorer').text()).toContain(t('providers.discoveryFindChannel', { platform: 'Twitch' }));
   });
 
   it('shows the empty platform chooser when the host registry is empty', async () => {

@@ -27,7 +27,7 @@ function mountReview(props: Record<string, unknown> = {}) {
 
 async function expandCard(wrapper: ReturnType<typeof mountReview>, index: number) {
   const card = defined(wrapper.findAll('.change-review__card')[index]);
-  await card.get('.change-review__chevron').trigger('click');
+  await card.get('.change-review__toggle').trigger('click');
   await nextTick();
   return card;
 }
@@ -71,7 +71,7 @@ describe('AutomationEditorReview', () => {
     const wrapper = mountReview({ review: { current: { record: null, revision: '2' } } });
     await nextTick();
     const cards = wrapper.findAll('.change-review__card');
-    expect(defined(cards[1]).classes()).toContain('change-review__card--deleted');
+    expect(defined(cards[1]).get('.change-review__status').text()).toBe(t('changeReview.status.deleted'));
     expect(wrapper.text()).toContain(t('automations.conflict.recreateLead'));
   });
 });

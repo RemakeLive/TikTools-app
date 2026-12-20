@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import type { PluginStatus } from '@automation/behavior/types.ts';
-import type { JsonObject } from '@automation/types.ts';
 import { adaptLegacyPage, collectOptionSources, type PluginUiPage } from '@plugin-ui/index.ts';
 import { optionFields } from '@automation/plugins/declarative.ts';
 import { storeToRefs } from 'pinia';
@@ -21,7 +20,7 @@ import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
 import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
 import { createPluginScopedStyles } from '@/entities/plugin/lib/plugin-scoped-styles.ts';
-import { childNodes, formNodes } from '@/entities/plugin/lib/plugin-ui-runtime.ts';
+import { childNodes, createPluginFormDrafts, formNodes } from '@/entities/plugin/lib/plugin-ui-runtime.ts';
 import type { PluginUiContext } from '@/entities/plugin/model/plugin-ui-context.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -46,7 +45,7 @@ const uis = computed(() => automationStore.pluginUis);
 const localeStore = useLocaleStore();
 
 const local = ref<Record<string, string | number | boolean>>({});
-const drafts = ref<Record<string, JsonObject>>({});
+const drafts = shallowRef(createPluginFormDrafts());
 const windowOpen = ref(false);
 /// Bump to force the inline frame to remount and reload its document: the
 /// iframe has no navigation of its own and the plugin broker handshake dies
@@ -212,16 +211,7 @@ const context = computed<PluginUiContext>(() => {
       },
     },
     customNodes: {},
-    formDrafts: {
-      get: (key) => drafts.value[key],
-      set: (key, value) => {
-        drafts.value = { ...drafts.value, [key]: value };
-      },
-      keys: () => Object.keys(drafts.value),
-      clear: () => {
-        drafts.value = {};
-      },
-    },
+    formDrafts: drafts.value,
   };
 });
 
@@ -261,7 +251,7 @@ function reloadWindow(): void {
 watch(
   () => `${pluginId.value}:${page.value?.id ?? ''}`,
   () => {
-    drafts.value = {};
+    drafts.value = createPluginFormDrafts();
     local.value = {};
     windowOpen.value = false;
     requestSources();

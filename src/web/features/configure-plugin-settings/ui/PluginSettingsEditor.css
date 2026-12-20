@@ -10,7 +10,7 @@
   color: var(--color-text-subtle);
 }
 
-.plugin-settings__actions {
+.plugin-settings .schema-settings__footer {
   position: sticky;
   bottom: 0;
   z-index: 1;
@@ -25,16 +25,12 @@
   background: var(--color-bg-panel);
 }
 
-.plugin-settings__spacer {
-  flex: 1;
-}
-
-.plugin-settings__saved {
+.base-alert.plugin-settings__saved {
   color: var(--color-success);
   font-size: var(--font-size-sm);
 }
 
-.plugin-settings__test-result {
+.base-alert.plugin-settings__test-result {
   overflow: hidden;
   flex: 1;
   min-width: 0;
@@ -43,36 +39,18 @@
   white-space: nowrap;
 }
 
-.plugin-settings__test-result--ok {
+.base-alert.plugin-settings__test-result--ok {
   color: var(--color-success);
 }
 
-.plugin-settings__test-result--error {
+.base-alert.plugin-settings__test-result--error {
   color: var(--color-danger);
 }
-.plugin-settings__presets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: var(--space-3);
-  padding: 0;
-  border: none;
-  margin-inline: 0;
-  margin-block-end: 12px;
-}
-
-@media (width < 640px) {
-  .plugin-settings__presets {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.plugin-settings__presets legend {
-  flex-basis: 100%;
-  margin-block-end: 2px;
-}
-
 
 .plugin-settings__preset-card {
+  height: auto;
+  white-space: normal;
+  justify-content: flex-start;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -136,3 +114,7 @@
   line-height: var(--line-height-normal);
 }
 
+
+.plugin-settings__preset-card > .base-button__label {
+  display: contents;
+}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import BaseBackButton from '@/shared/ui/button/BaseBackButton.vue';
 import { computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -77,10 +78,10 @@ watch(key, load);
       v-if="latest"
       #status
     >
-      <span
+      <Badge
         v-tooltip="t('packages.remote.latest')"
         class="remote-details__chip remote-details__mono"
-      >{{ latest }}</span>
+      >{{ latest }}</Badge>
     </template>
     <template #actions>
       <BaseButton
@@ -110,13 +111,13 @@ watch(key, load);
           {{ error }}
         </p>
       </BaseAlert>
-      <p
+      <BaseAlert
         v-else-if="!document"
         class="remote-details__muted"
-        role="status"
-      >
-        {{ t('packages.review.loading') }}
-      </p>
+        inline
+        tone="info"
+        :title="t('packages.review.loading')"
+      />
       <template v-else>
         <BaseMarkdown
           v-if="document.description"
@@ -136,11 +137,11 @@ watch(key, load);
             {{ t('packages.remote.categories') }}
           </dt>
           <dd v-if="document.categories?.length">
-            <span
+            <Badge
               v-for="category in document.categories"
               :key="category"
               class="remote-details__chip"
-            >{{ t(`packages.categories.${category}`) }}</span>
+            >{{ t(`packages.categories.${category}`) }}</Badge>
           </dd>
           <dt v-if="document.homepage">
             {{ t('packages.remote.homepage') }}
@@ -172,15 +173,15 @@ watch(key, load);
             >
               <span class="remote-details__mono">{{ release.version }}</span>
               <span class="remote-details__muted">{{ release.channel }} · {{ formatDate(release.publishedAt * 1000, locale) }}</span>
-              <span class="remote-details__flag">{{ t(`packages.liveStatus.${view?.liveStatuses?.[release.version] ?? 'unknown'}`) }}</span>
-              <span
+              <Badge class="remote-details__flag">{{ t(`packages.liveStatus.${view?.liveStatuses?.[release.version] ?? 'unknown'}`) }}</Badge>
+              <Badge
                 v-if="release.yanked"
                 class="remote-details__flag"
-              >{{ t('packages.remote.yanked') }}</span>
-              <span
+              >{{ t('packages.remote.yanked') }}</Badge>
+              <Badge
                 v-if="release.advisory"
                 class="remote-details__flag"
-              >{{ t(`packages.advisory.${release.advisory.severity}`) }}</span>
+              >{{ t(`packages.advisory.${release.advisory.severity}`) }}</Badge>
               <BaseIconButton
                 :label="t('plugins.catalog.installPlugin', { name: release.version })"
                 variant="default"

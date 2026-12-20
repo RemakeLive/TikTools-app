@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { PackagePreview } from '@/entities/plugin-package/api/package-types.ts';
@@ -41,9 +42,8 @@ function accessLabel(value: string): string {
       <li
         v-for="value in [...preview.permissions, ...preview.capabilities]"
         :key="value"
-        class="install-dialog__chip"
       >
-        {{ accessLabel(value) }}
+        <Badge class="install-dialog__chip">{{ accessLabel(value) }}</Badge>
       </li>
     </ul>
     <ul

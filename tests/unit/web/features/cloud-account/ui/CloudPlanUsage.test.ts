@@ -54,6 +54,11 @@ describe('CloudPlanUsage', () => {
     // One bar per area, filled by whichever of count or space is closer to its limit.
     const bars = wrapper.findAll('progress');
     expect(bars).toHaveLength(4);
+    for (const bar of bars) {
+      const label = wrapper.get(`label[for="${bar.attributes('id')}"]`);
+      expect(label.text()).toContain(t('account.plan.of'));
+      expect(bar.attributes('max')).toBe('1');
+    }
     expect(Number(defined(bars[0]).attributes('value'))).toBeCloseTo(3 / 1000);
   });
 
@@ -65,6 +70,8 @@ describe('CloudPlanUsage', () => {
       await flushPromises();
       expect(wrapper.findAll('.cloud-plan__area')).toHaveLength(1);
       expect(wrapper.text()).toContain(t('account.plan.backups'));
+      const id = wrapper.get('progress').attributes('id');
+      expect(wrapper.get(`label[for="${id}"]`).text()).toContain(t('account.plan.backups'));
       await wrapper.get('button').trigger('click');
       expect(wrapper.findAll('.cloud-plan__area')).toHaveLength(4);
       expect(wrapper.get('button').attributes('aria-expanded')).toBe('true');

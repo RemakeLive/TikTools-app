@@ -38,12 +38,14 @@ it('keeps the selected owning profile when moving between automation record kind
   };
   const { wrapper } = await mountPage((method) => method === RPC.appStateGet ? catalogState : undefined);
   const selector = () => wrapper.get<HTMLSelectElement>('select[data-testid="automation-owner-scope"]');
+  expect(selector().attributes('aria-label')).toBe(itn('syncChanges.ownerProfile'));
   expect(selector().element.value).toBe('default');
   expect(wrapper.findAll('select[data-testid="automation-owner-scope"] option').map((option) => option.text())).toEqual(['Default', 'Stage']);
   await selector().setValue('stage');
   const tab = (name: string) => defined(wrapper.findAll('[role="tab"]').find((item) => item.text().startsWith(name)));
   await tab(t('automations.library.actions')).trigger('click');
   await flushPromises();
+  expect(selector().attributes('aria-label')).toBe(itn('syncChanges.ownerProfile'));
   expect(selector().element.value).toBe('stage');
 });
 

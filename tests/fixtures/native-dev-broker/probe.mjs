@@ -24,10 +24,11 @@ async function check() {
     if (!locales.every(values => values.join(',') === 'en,es')) {
       throw new Error('locale snapshot or live event missing');
     }
-    parent.postMessage({ type: 'native-dev-probe-passed' }, '*');
   } finally {
     brokers.forEach(broker => broker.dispose());
   }
+  // The frame's shared registry must release the host topic before success.
+  parent.postMessage({ type: 'native-dev-probe-passed' }, '*');
 }
 
 // Diagnose descriptor load only after the ordinary broker path had its

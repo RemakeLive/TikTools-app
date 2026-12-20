@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bdb3e1c2b91e4d0d6f43b7261c501d96a3600ad2bdec33c6d63b02fc1848441c"
-translationRevision: "1b198c53a1e36ba8cea2d99fedb2802d4ca0e0a1921970604ccd013f601e546d"
+sourceRevision: "beaa36a4ffb61a1fe0423c2a56e3241e1abfa83deee5495c08736873192194df"
+translationRevision: "c86c0db1409d00455e2cc5b7186e08f57472c52563c6f8dae0209c6634ccc5cd"
 order: 140
 ---
 
@@ -16,7 +16,7 @@ order: 140
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-ブラウザーで合成データを使い、実際のアプリ UI を調べます。Bun 1.4.4 とリポジトリのロック済みインストールを使います。明示的なデモ入口は Rust、アカウント、起動中ホストから独立しています。ランタイムとブラウザー受け入れ検査はこのリポジトリに含まれます。
+ブラウザーで合成データを使い、実際のアプリ UI を調べます。Bun 1.4.5 とリポジトリのロック済みインストールを使います。明示的なデモ入口は Rust、アカウント、起動中ホストから独立しています。ランタイムとブラウザー受け入れ検査はこのリポジトリに含まれます。
 
 ## ビルドと調査 {#build-and-inspect}
 

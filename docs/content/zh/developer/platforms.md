@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0e08317ffaf259e20367ca65b4d64e82f95845d683fc208e11aac15970652c1a"
-translationRevision: "de1d989a09138ab34f78cd1b4dfe06261296c1edde9ca79f783fdda6dc27606c"
+sourceRevision: "3dd819b2bbb407f7dae26e9ff91bf2c4b40df45b7aa7bbcdd456214fe4e20888"
+translationRevision: "5059575b33ed3e8a1762b23292d0f7317dc762813a1842c474d8abac31bc517c"
 order: 20
 ---
 
@@ -16,7 +16,7 @@ order: 20
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-选择匹配目标操作系统的构建。桌面开发需要 Bun 1.4.4、Rust 1.95 或更新版本，以及[环境设置](setup.md)中说明的平台 WebView 依赖。Termux 在 Android 私有主目录中直接构建 Rust CLI；Android 共享存储不适合可执行文件和 Unix 套接字。
+选择匹配目标操作系统的构建。桌面开发需要 Bun 1.4.5、Rust 1.95 或更新版本，以及[环境设置](setup.md)中说明的平台 WebView 依赖。Termux 在 Android 私有主目录中直接构建 Rust CLI；Android 共享存储不适合可执行文件和 Unix 套接字。
 
 ## 构建适合的宿主 {#build-the-appropriate-host}
 

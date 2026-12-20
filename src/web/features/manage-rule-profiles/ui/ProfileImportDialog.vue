@@ -11,10 +11,12 @@ import {
   type RuleProfile,
 } from '@/entities/rule-template/lib/rule-profiles.ts';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseImportDialog from '@/shared/ui/import-dialog/BaseImportDialog.vue';
 import type { ImportTab, StagedImportItem } from '@/shared/ui/import-dialog/import-types.ts';
 import IconUpload from '@/shared/ui/icon/icons/IconUpload.vue';
 import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';
+import { useSchemaDraft } from '@/shared/ui/schema-form/lib/use-schema-draft.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 
 const props = withDefaults(
@@ -35,8 +37,9 @@ const tabs = computed<ImportTab[]>(() => [{ value: 'manual', label: t('importDia
 const staged = ref<{ source: string; profile: RuleProfile } | null>(null);
 const problems = ref<string[]>([]);
 const values = ref<JsonObject>({});
+const { draftInvalid, formRevision, setDraftErrors, resetDraft } = useSchemaDraft();
 const candidate = ref<AppliedRuleTemplate[] | null>(null);
-watch(values, () => { if (!props.working) candidate.value = null; }, { deep: true });
+watch(values, () => { candidate.value = null; }, { deep: true, flush: 'sync' });
 
 const settings = computed(() => (staged.value ? profileParamSchema(staged.value.profile) : null));
 const messages = computed(() => [...problems.value, ...(props.error ? [props.error] : [])]);
@@ -66,36 +69,35 @@ const importLabel = computed(() =>
 
 watch(open, (value) => {
   if (!value) return;
-  staged.value = null;
-  problems.value = [];
+  clear();
   values.value = {};
 });
 
 function stage(text: string, source: string): void {
-  candidate.value = null;
+  clear();
   const parsed = parseRuleProfileImport(text);
   if (!parsed.profile) {
-    staged.value = null;
     problems.value = [t('automations.import.notProfile')];
     return;
   }
   staged.value = { source, profile: parsed.profile };
   values.value = { ...(profileParamSchema(parsed.profile)?.defaults ?? {}) };
-  problems.value = [];
 }
 
 function onError(message: string): void {
-  staged.value = null;
+  clear();
   problems.value = [message];
 }
 
 function clear(): void {
+  resetDraft();
   staged.value = null;
   candidate.value = null;
   problems.value = [];
 }
 
 function apply(): void {
+  if (draftInvalid.value) return;
   const pending = staged.value;
   if (!pending || props.working) {
     problems.value = [t('automations.import.empty')];
@@ -120,12 +122,10 @@ function apply(): void {
     :staged-source="staged?.source"
     :busy="working"
     :errors="messages"
-    :import-label="importLabel"
     :labels="labels"
     @content="stage"
     @error="onError"
     @clear="clear"
-    @import="apply"
   >
     <template #manual-lead>
       <p class="profile-import__lead">
@@ -139,10 +139,27 @@ function apply(): void {
         :description="t('automations.import.profileSettingsHint')"
       >
         <BaseSchemaForm
+          :key="formRevision"
           v-model="values"
           :schema="settings.schema"
+          @draft-errors="setDraftErrors"
         />
       </BaseGroupBox>
+    </template>
+    <template #footer>
+      <BaseButton
+        variant="primary"
+        :disabled="working || !staged || draftInvalid"
+        @click="apply"
+      >
+        {{ importLabel }}
+      </BaseButton>
+      <BaseButton
+        :disabled="working"
+        @click="open = false"
+      >
+        {{ labels.close }}
+      </BaseButton>
     </template>
   </BaseImportDialog>
 </template>

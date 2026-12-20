@@ -1,5 +1,1 @@
-export interface SchemaSuggestion {
-  value: string;
-  label: string;
-  detail?: string;
-}
+export { type SchemaSuggestion } from '@remakelive/ui/advanced';

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { BackupSummary } from '@/entities/cloud-account/api/account-types.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
 /**
  * A backup file the user picked. It can be kept in the account (uploaded as it
@@ -52,21 +54,18 @@ const text = computed(() => t('account.backup.summary', {
       </p>
       <label class="backup-file__field">
         <span>{{ t('account.backup.fileName') }}</span>
-        <input
+        <BaseTextField
           v-model="name"
-          class="backup-file__input"
-          type="text"
           maxlength="120"
           :placeholder="t('account.backup.namePlaceholder')"
-        >
+        />
       </label>
-      <p
+      <BaseAlert
         v-if="full"
         class="backup-file__warning"
-        role="alert"
-      >
-        {{ t('account.backup.full') }}
-      </p>
+        inline
+        :title="t('account.backup.full')"
+      />
       <p class="backup-file__note">
         {{ t('account.backup.excludes') }}
       </p>

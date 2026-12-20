@@ -6,6 +6,8 @@ import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
+import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
+import type { MenuAction } from '@/shared/ui/menu/menu-types.ts';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
 import IconFork from '@/shared/ui/icon/icons/IconFork.vue';
 import IconUndo from '@/shared/ui/icon/icons/IconUndo.vue';
@@ -34,11 +36,19 @@ const source = useSyncChanges(props.adapter, computed(() => !props.preparing));
 const panel = useSyncPanel(props.adapter, source);
 const auto = ref(props.adapter.autoSync?.get() ?? false);
 const menuOpen = ref(false);
+const menuAnchor = ref<HTMLElement | null>(null);
+
+function toggleMenu(event: MouseEvent): void {
+  if (!(event.currentTarget instanceof HTMLElement)) return;
+  menuAnchor.value = event.currentTarget;
+  menuAnchor.value.focus();
+  menuOpen.value = !menuOpen.value;
+}
 
 // Each time the panel opens it shows fresh data on the Changes view.
 watch(open, (isOpen) => {
-  if (!isOpen || props.preparing) return;
   menuOpen.value = false;
+  if (!isOpen || props.preparing) return;
   void panel.show('changes');
   void panel.refresh();
 });
@@ -51,32 +61,18 @@ const lastSync = computed(() => {
   return at == null ? t('syncChanges.neverSynced') : t('syncChanges.lastSync', { time: new Date(at * 1000).toLocaleString() });
 });
 const notice = computed(() => props.adapter.notice?.());
-const menuEntries = computed(() => [
+const menuEntries = computed<MenuAction[]>(() => [
   ...(caps.force ? [
-    { id: 'forcePush', label: t('syncChanges.forcePush'), icon: IconUpload, danger: true },
-    { id: 'forcePull', label: t('syncChanges.forcePull'), icon: IconDownload, danger: true },
+    { id: 'forcePush', label: t('syncChanges.forcePush'), icon: IconUpload, color: 'var(--color-text-danger)' },
+    { id: 'forcePull', label: t('syncChanges.forcePull'), icon: IconDownload, color: 'var(--color-text-danger)' },
   ] : []),
-  ...(caps.fork ? [{ id: 'fork', label: t('syncChanges.fork'), icon: IconFork, danger: false }] : []),
-  ...(caps.reset ? [{ id: 'resetAll', label: t('syncChanges.resetAll'), icon: IconUndo, danger: false }] : []),
+  ...(caps.fork ? [{ id: 'fork', label: t('syncChanges.fork'), icon: IconFork }] : []),
+  ...(caps.reset ? [{ id: 'resetAll', label: t('syncChanges.resetAll'), icon: IconUndo }] : []),
 ]);
 
-/** Escape closes the menu first; the dialog only closes when no menu is open. */
-function onMenuEscape(event: KeyboardEvent): void {
-  if (!menuOpen.value) return;
-  event.preventDefault();
-  event.stopPropagation();
-  menuOpen.value = false;
-}
-
-function onMenuFocusOut(event: FocusEvent): void {
-  const next = event.relatedTarget as Node | null;
-  if (next && !(event.currentTarget as HTMLElement).contains(next)) menuOpen.value = false;
-}
-
-function onMenu(id: string): void {
-  menuOpen.value = false;
+function onMenu({ id }: MenuAction): void {
   if (id === 'fork') void panel.fork();
-  else panel.ask({ kind: id as 'forcePush' | 'forcePull' | 'resetAll' });
+  else if (id === 'forcePush' || id === 'forcePull' || id === 'resetAll') panel.ask({ kind: id });
 }
 
 const confirmText = computed(() => {
@@ -147,8 +143,6 @@ const showConfirm = (pending: SyncConfirmation | null): boolean => pending !== n
         <span
           v-if="menuEntries.length"
           class="sync-panel__more"
-          @keydown.escape="onMenuEscape"
-          @focusout="onMenuFocusOut"
         >
           <BaseIconButton
             :label="t('syncChanges.more')"
@@ -157,32 +151,18 @@ const showConfirm = (pending: SyncConfirmation | null): boolean => pending !== n
             aria-haspopup="menu"
             :aria-expanded="menuOpen"
             :disabled="panel.busy.value"
-            @click="menuOpen = !menuOpen"
+            @click="toggleMenu"
           >
             <IconMoreVertical />
           </BaseIconButton>
-          <ul
-            v-if="menuOpen"
-            class="sync-panel__menu"
-            role="menu"
-          >
-            <li
-              v-for="entry in menuEntries"
-              :key="entry.id"
-              role="none"
-            >
-              <button
-                class="sync-panel__menu-item"
-                :class="{ 'sync-panel__menu-item--danger': entry.danger }"
-                type="button"
-                role="menuitem"
-                @click="onMenu(entry.id)"
-              >
-                <component :is="entry.icon" />
-                {{ entry.label }}
-              </button>
-            </li>
-          </ul>
+          <BaseMenu
+            v-model:open="menuOpen"
+            :anchor="menuAnchor"
+            :items="menuEntries"
+            placement="bottom-end"
+            focus-first
+            @select="onMenu"
+          />
         </span>
       </template>
     </template>

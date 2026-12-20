@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string | number">
-import { useSplitAttrs } from '@/shared/lib/use-split-attrs.ts';
+import { Radio } from '@remakelive/ui';
 
 defineOptions({ inheritAttrs: false });
 
@@ -9,26 +9,17 @@ defineProps<{
 }>();
 
 const model = defineModel<T>();
-const { rootAttrs, controlAttrs } = useSplitAttrs();
 </script>
 
 <template>
-  <label
-    v-bind="rootAttrs"
-    class="base-radio"
-    :class="{ 'base-radio--disabled': disabled }"
+  <Radio
+    v-bind="$attrs"
+    v-model="model"
+    :value="value"
+    :disabled="disabled"
   >
-    <input
-      v-bind="controlAttrs"
-      v-model="model"
-      class="base-radio__input"
-      type="radio"
-      :value="value"
-      :disabled="disabled"
-    >
-    <span
-      v-if="$slots.default"
-      class="base-radio__label"
-    ><slot /></span>
-  </label>
+    <template v-if="$slots.default" #default>
+      <slot />
+    </template>
+  </Radio>
 </template>

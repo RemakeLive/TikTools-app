@@ -10,6 +10,7 @@
 | `max` | `number` | Optional | `Infinity` |
 | `step` | `number` | Optional | `16` |
 | `sized` | `'start' &#124; 'end'` | Optional | `'start'` |
+| `handleLabel` | `string` | Optional | `undefined` |
 
 Own events (native control attributes are forwarded according to the component):
 
@@ -43,3 +44,28 @@ Models:
 - `size`: `number`, `{ default: 300 }`
 
 Slots: `master`, `detail-actions`, `detail`.
+
+### EditorWorkspace.vue
+
+[Source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/editor/EditorWorkspace.vue)
+
+| Property | Type | Presence | Default |
+| --- | --- | --- | --- |
+| `storageKey` | `string` | Required | `—` |
+| `sidebarResizeLabel` | `string` | Required | `—` |
+| `inspectorResizeLabel` | `string` | Required | `—` |
+| `initialLeftWidth` | `number` | Optional | `220` |
+| `initialRightWidth` | `number` | Optional | `340` |
+| `sidebarOpen` | `boolean` | Optional | `true` |
+| `centerOpen` | `boolean` | Optional | `true` |
+| `inspectorOpen` | `boolean` | Optional | `true` |
+
+Own events (native control attributes are forwarded according to the component):
+
+No own declared events.
+
+Models:
+
+No own v-model.
+
+Slots: `sidebar`, `canvas`, `inspector`, `canvas-toolbar`, `canvas-status`.

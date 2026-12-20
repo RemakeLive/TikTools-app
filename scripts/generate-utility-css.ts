@@ -23,6 +23,7 @@ const binary = standalone ?? cargoBinary;
 const pluginTypescript = join(pluginUiSource, 'utility.generated.ts');
 const hostPluginStylesheet = join(root, 'src/web/app/styles/plugin.generated.css');
 const guidedHelpStylesheet = join(root, 'src/web/app/styles/guided-help.generated.css');
+const devtoolsStylesheet = join(root, 'src/web/app/design-devtools/devtools.generated.css');
 const appStylesheet = join(root, 'src/web/app/styles/app.generated.css');
 const appGlobalStylesheet = join(root, 'src/web/app/styles/app-global.generated.css');
 const demoStylesheet = join(root, 'src/web/app/styles/demo.generated.css');
@@ -180,7 +181,7 @@ async function main(): Promise<void> {
     ...GUIDED_HELP_RECIPE_MODULES,
     ...UTILITY_CSS_NON_MODULE_STYLESHEETS,
   ]);
-  await assertModulesRegistered('app', registeredModules, [...APP_SCAN_ROOTS, 'src/web/app/layout']);
+  await assertModulesRegistered('app', registeredModules, [...APP_SCAN_ROOTS, 'src/web/app/layout', 'src/web/app/design-devtools']);
   await assertModulesRegistered('plugin', registeredModules, PLUGIN_SCAN_ROOTS);
   await assertModulesRegistered('guided-help', registeredModules, GUIDED_HELP_SCAN_ROOTS);
   const temporary = await mkdtemp(join(tmpdir(), 'tiktools-utilitycss-'));
@@ -211,6 +212,11 @@ async function main(): Promise<void> {
       // generating the same utility rules into two bundles.
       [...PLUGIN_SCAN_ROOTS, ...GUIDED_HELP_SCAN_ROOTS],
     );
+    // Match the host's compiler without adding inspector selectors to the production stylesheet.
+    const devtoolsCss = await compile(
+      join(temporary, 'devtools.css'),
+      ['src/web/app/design-devtools', 'node_modules/@remakelive/ui/packages/devtools'],
+    );
     const appGlobalCss = await compile(
       join(temporary, 'app-global.css'),
       ['src/web/app/main.ts'],
@@ -231,6 +237,7 @@ async function main(): Promise<void> {
     await writeChecked(hostPluginStylesheet, hostPluginSource(hostPluginCss));
     await writeChecked(guidedHelpStylesheet, hostPluginSource(guidedHelpCss));
     await writeChecked(appStylesheet, hostPluginSource(appCss));
+    await writeChecked(devtoolsStylesheet, hostPluginSource(devtoolsCss));
     await writeChecked(appGlobalStylesheet, hostPluginSource(appGlobalCss));
     await writeChecked(demoStylesheet, hostPluginSource(demoCss));
     if (checkMode) console.log('utilitycss generated artifacts are up to date');

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { BehaviorRun } from '@automation/behavior/types.ts';
@@ -25,12 +26,13 @@ function toggle(index: number): void {
     <h3 class="test-runs__title">
       {{ t('automations.test.title') }}
     </h3>
-    <p
+    <BaseEmptyState
       v-if="!runs.length"
       class="test-runs__empty"
-    >
-      {{ t('automations.test.empty') }}
-    </p>
+      inline
+      role="none"
+      :title="t('automations.test.empty')"
+    />
     <ul
       v-else
       class="test-runs__list"

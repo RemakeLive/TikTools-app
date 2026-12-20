@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import { Badge } from '@remakelive/ui';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ActionTypeDefinition, PluginStatus } from '@automation/behavior/types.ts';
@@ -88,12 +90,13 @@ function browsePlugins(): void {
       </template>
     </BaseTextField>
     <div class="type-picker__groups">
-      <p
+      <BaseEmptyState
         v-if="!groups.length"
         class="type-picker__empty"
-      >
-        {{ t('automations.picker.empty') }}
-      </p>
+        inline
+        role="none"
+        :title="t('automations.picker.empty')"
+      />
       <section
         v-for="group in groups"
         :key="group.id"
@@ -104,19 +107,19 @@ function browsePlugins(): void {
           <span class="type-picker__note">{{ group.note }}</span>
         </h3>
         <div class="type-picker__grid">
-          <button
+          <BaseButton
             v-for="type in group.types"
             :key="type.id"
             class="type-picker__card"
-            type="button"
+            variant="ghost"
             @click="pick(type)"
           >
             <span class="type-picker__title">
               {{ localizedText(type.title) }}
-              <span class="type-picker__tag">{{ type.tag }}</span>
+              <Badge class="type-picker__tag">{{ type.tag }}</Badge>
             </span>
             <span class="type-picker__description">{{ localizedText(type.description) }}</span>
-          </button>
+          </BaseButton>
         </div>
       </section>
       <div class="type-picker__missing">

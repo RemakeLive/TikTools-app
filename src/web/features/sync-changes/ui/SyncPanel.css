@@ -43,44 +43,6 @@
   position: relative;
 }
 
-.sync-panel__menu {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: var(--z-dropdown);
-  min-width: 320px;
-  margin: 0;
-  padding: var(--space-2);
-  border: var(--border-width) solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-overlay);
-  box-shadow: var(--shadow-popup);
-  list-style: none;
-}
-
-.sync-panel__menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  width: 100%;
-  height: var(--control-height-lg);
-  padding: 0 var(--space-4);
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sync-panel__menu-item:hover {
-  background: var(--color-bg-hover);
-}
-
-.sync-panel__menu-item--danger {
-  color: var(--color-text-danger);
-}
-
 .sync-panel__confirm {
   display: flex;
   flex-wrap: wrap;
@@ -214,6 +176,7 @@
   gap: var(--space-4);
   min-width: 0;
   min-height: inherit;
+  height: auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -223,6 +186,8 @@
   cursor: pointer;
   transform: none;
 }
+
+.sync-panel__pick > .base-button__label { display: contents; }
 
 .sync-panel__pick--stack {
   flex-direction: column;
@@ -340,9 +305,28 @@
   background: var(--color-bg-hover);
 }
 
-.sync-panel__choice[aria-checked='true'] {
+.sync-panel__choice:has(.base-radio__input:checked) {
   border-color: var(--color-border-selected);
   background: var(--color-bg-selected);
+}
+
+/* Visually replace the radio dot with the selectable card; keep the native input focusable. */
+.sync-panel__choice .base-radio__input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+}
+
+.sync-panel__choice .base-radio__label {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+}
+
+.sync-panel__choice:has(.base-radio__input:focus-visible) {
+  outline: var(--border-width) solid var(--color-border-focus);
 }
 
 .sync-panel__preview {

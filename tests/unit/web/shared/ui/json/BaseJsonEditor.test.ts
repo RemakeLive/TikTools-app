@@ -27,3 +27,15 @@ it('rejects arrays and renders the valid document in the preview', async () => {
   await preview.trigger('click');
   expect(wrapper.get('pre').text()).toContain('"a": 1');
 });
+
+it('preserves unsafe numeric IDs verbatim and blocks preview until they can be parsed exactly', async () => {
+  const source = '{"id":9007199254740993}';
+  const wrapper = mountWithPlugins(BaseJsonEditor, { props: { modelValue: source } });
+  const preview = defined(wrapper.findAll('button').find(button => button.text() === testMessage('en', 'jsonView.editor.preview')));
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe(source);
+  expect(wrapper.emitted('validation')?.at(-1)?.[0]).toEqual({ value: undefined, error: testMessage('en', 'jsonView.editor.numberRange') });
+  expect(preview.attributes('disabled')).toBeDefined();
+  await wrapper.get('textarea').setValue('{"id":"9007199254740993"}');
+  expect(preview.attributes('disabled')).toBeUndefined();
+  expect(wrapper.emitted('validation')?.at(-1)?.[0]).toEqual({ value: { id: '9007199254740993' }, error: '' });
+});

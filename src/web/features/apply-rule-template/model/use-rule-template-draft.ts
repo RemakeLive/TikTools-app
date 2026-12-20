@@ -5,6 +5,7 @@ import type { JsonObject } from '@automation/types.ts';
 import { isHttpUrl } from '@/entities/plugin/lib/connection-settings.ts';
 import { applyRuleTemplate, ruleParamDefaults, type RuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
+import { useSchemaDraft } from '@/shared/ui/schema-form/lib/use-schema-draft.ts';
 
 /** One candidate per unchanged draft, retained for a retry of an unconfirmed apply. */
 export function useRuleTemplateDraft(
@@ -17,12 +18,16 @@ export function useRuleTemplateDraft(
   const eventName = ref('');
   const actionNames = ref<string[]>([]);
   const params = ref<JsonObject>({});
+  const { draftInvalid, setDraftErrors, resetDraft } = useSchemaDraft();
   const error = ref('');
   const applying = ref(false);
   const candidate = ref<ReturnType<typeof applyRuleTemplate> | null>(null);
-  watch([eventName, actionNames, params], () => { if (!applying.value && !working()) candidate.value = null; }, { deep: true });
+  // A retry may reuse the submitted IDs only while the draft stays unchanged,
+  // including edits made before the host reports the previous attempt failed.
+  watch([eventName, actionNames, params], () => { candidate.value = null; }, { deep: true, flush: 'sync' });
 
   function configure(template: RuleTemplate): void {
+    resetDraft();
     candidate.value = null;
     selected.value = template;
     eventName.value = template.event.name;
@@ -52,7 +57,7 @@ export function useRuleTemplateDraft(
 
   function apply(): void {
     const template = selected.value;
-    if (!template || working() || applying.value) return;
+    if (!template || draftInvalid.value || working() || applying.value) return;
     let applied: ReturnType<typeof applyRuleTemplate>;
     try {
       error.value = validate(template);
@@ -64,5 +69,5 @@ export function useRuleTemplateDraft(
     submit(applied.actions, applied.event, (success) => { applying.value = false; if (success) { candidate.value = null; appliedSuccessfully(); } });
   }
 
-  return { selected, eventName, actionNames, params, error, configure, apply };
+  return { selected, eventName, actionNames, params, error, configure, apply, draftInvalid, setDraftErrors };
 }

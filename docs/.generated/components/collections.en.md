@@ -18,7 +18,7 @@ Models:
 
 - `selected`: `K &#124; null`, `{ default: null }`
 
-Slots: `default { item: item, selected: index === selectedIndex }`, `empty`.
+Slots: `default { item: item, selected: active }`, `empty`.
 
 ### BaseTable.vue
 
@@ -40,4 +40,4 @@ Models:
 - `selected`: `K &#124; null`, `{ default: null }`
 - `sort`: `TableSort &#124; null`, `{ default: null }`
 
-Slots: `cell-${column.key} { row: row, value: cellValue(row, column.key) }`, `empty`.
+Slots: `cell-${column.key} { row: row, value: value }`, `empty`.

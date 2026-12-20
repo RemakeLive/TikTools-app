@@ -23,6 +23,8 @@
 }
 
 .rule-templates__card {
+  height: auto;
+  white-space: normal;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
@@ -138,3 +140,7 @@
   color: var(--color-danger-hover);
 }
 
+
+.rule-templates__card > .base-button__label {
+  display: contents;
+}

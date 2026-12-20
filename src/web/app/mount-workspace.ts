@@ -4,6 +4,7 @@ import { createPinia, disposePinia } from 'pinia';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { controlClientKey } from '@/shared/api/use-control-client.ts';
 import { activateLocale, i18n, type Locale } from '@/shared/i18n/i18n.ts';
+import { installRemakeLocale } from '@/shared/i18n/remake-ui.ts';
 import App from './App.vue';
 import './styles/plugin.generated.css';
 import './styles/guided-help.generated.css';
@@ -20,7 +21,7 @@ export async function mountWorkspace(options: {
 }): Promise<VueApp> {
   const pinia = createPinia();
   const router = createAppRouter();
-  const app = createApp(App).use(pinia).use(i18n).use(router).use(MotionPlugin, { excludePresets: true }).provide(controlClientKey, options.client);
+  const app = createApp(App).use(pinia).use(i18n).use(installRemakeLocale).use(router).use(MotionPlugin, { excludePresets: true }).provide(controlClientKey, options.client);
   options.configure?.(app);
   app.onUnmount(() => { disposePinia(pinia); router.options.history.destroy(); });
   try {

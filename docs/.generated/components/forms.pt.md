@@ -21,7 +21,7 @@ Modelos:
 
 Sem v-model próprio.
 
-Slots: `default { control-attrs: { id: controlId, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined, 'aria-required': required &#124;&#124; undefined } }`.
+Slots: `default { control-attrs: controlAttrs }`.
 
 ### BaseFormGrid.vue
 
@@ -60,7 +60,7 @@ Slots: `default`.
 
 Eventos próprios (os atributos de controles nativos são repassados conforme o componente):
 
-Nenhum evento próprio declarado.
+- `draftErrors`: `[errors: SchemaDraftErrors]`
 
 Modelos:
 

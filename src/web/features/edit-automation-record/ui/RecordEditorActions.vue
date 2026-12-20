@@ -16,6 +16,7 @@ defineProps<{
   isNew: boolean;
   canSave: boolean;
   saveBlocked: boolean;
+  compareBlocked?: boolean;
 }>();
 const emit = defineEmits<{ compare: []; discard: []; save: []; delete: [] }>();
 const { t } = useAutomationText();
@@ -26,7 +27,7 @@ const { t } = useAutomationText();
     :label="t('automations.conflict.compare')"
     variant="default"
     size="sm"
-    :disabled="busy"
+    :disabled="busy || compareBlocked"
     @click="emit('compare')"
   >
     <IconGitMerge />

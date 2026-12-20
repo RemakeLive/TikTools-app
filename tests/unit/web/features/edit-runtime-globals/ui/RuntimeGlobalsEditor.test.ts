@@ -95,7 +95,10 @@ describe('RuntimeGlobalsEditor', () => {
     }, true);
     const rows = wrapper.findAll('[role="row"]').slice(1);
     expect(defined(rows[1]).get('input[aria-label="Value"]').attributes('type')).toBe('password');
-    await defined(rows[0]).get('select[aria-label="Type"]').setValue('number');
+    const type = defined(rows[0]).get('[role="combobox"][aria-label="Type"]');
+    await type.trigger('click');
+    await type.trigger('keydown', { key: 'ArrowDown' });
+    await type.trigger('keydown', { key: 'Enter' });
     await defined(rows[0]).get('input[aria-label="Value"]').setValue('46665');
     await saveButton(wrapper).trigger('click');
     await flushPromises();
@@ -136,7 +139,10 @@ describe('RuntimeGlobalsEditor', () => {
 
   it('blocks a wrong typed value before calling the host', async () => {
     const { wrapper, calls } = await mountEditor(() => ({ revision: 'a'.repeat(64), variables: { port: { type: 'text', value: 'not-number' } } }), true);
-    await wrapper.get('select[aria-label="Type"]').setValue('number');
+    const type = wrapper.get('[role="combobox"][aria-label="Type"]');
+    await type.trigger('click');
+    await type.trigger('keydown', { key: 'ArrowDown' });
+    await type.trigger('keydown', { key: 'Enter' });
     expect(wrapper.get('[role="alert"]').text()).toContain('Enter a finite number');
     expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
     expect(calls.some((call) => call.method === RPC.globalsTypedReplace)).toBe(false);

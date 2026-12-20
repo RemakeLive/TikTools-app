@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import { SchemaRenderer, type SchemaNode } from '@remakelive/ui/advanced';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { JsonObject } from '@automation/types.ts';
 import type { PluginUiNode } from '@plugin-ui/index.ts';
-import { toSettingValues } from '@shared/settings-values.ts';
 import { fieldOptionsFor } from '@/entities/plugin/lib/plugin-options.ts';
-import { readBinding, runAction, writeBinding, type BindingValue } from '@/entities/plugin/lib/plugin-ui-runtime.ts';
+import { canSaveForms, readBinding, runAction, saveFormDrafts, writeBinding } from '@/entities/plugin/lib/plugin-ui-runtime.ts';
 import type { PluginUiContext } from '@/entities/plugin/model/plugin-ui-context.ts';
 import type { PluginActionOutcome } from '@/entities/plugin/model/plugins-state.ts';
 import PluginConnectionEditor from '@/features/configure-plugin-connection/ui/PluginConnectionEditor.vue';
@@ -13,12 +14,10 @@ import PluginActionStatus from './PluginActionStatus.vue';
 import { PLUGIN_NODE_CLASSES } from './plugin-node-classes.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
-import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
-import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';
-import { withSchemaDefaults } from '@/shared/ui/schema-form/lib/schema-fields.ts';
-import BaseSlider from '@/shared/ui/slider/BaseSlider.vue';
+import { jsonEqual } from '@/shared/ui/json/json-diff.ts';
+import { portableHints, usePortableSchema } from '@/shared/ui/schema-form/lib/remake-schema.ts';
+import { scalarDefaultSchema, withSchemaDefaults } from '@/shared/ui/schema-form/lib/schema-fields.ts';
 
 defineOptions({ name: 'PluginUiNode' });
 
@@ -29,7 +28,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const id = useId();
+const adapter = usePortableSchema();
 
 type ActionFeedback = { busy: boolean; outcome?: PluginActionOutcome };
 const actionFeedback = ref<Record<string, ActionFeedback>>({});
@@ -38,8 +37,7 @@ const title = computed(() => {
   const node = props.node;
   return node.title ? localizedText(node.title) : node.label ? localizedText(node.label) : '';
 });
-const custom = computed(() => props.context.customNodes[(props.node as { type: string }).type]);
-const label = computed(() => (props.node.label ? localizedText(props.node.label) : ''));
+const custom = computed(() => props.context.customNodes[props.node.type]);
 const children = computed(() => (props.node.type === 'stack' || props.node.type === 'card' ? props.node.children : []));
 type ChildEntry = { node: PluginUiNode; index: number };
 type ChildItem = { key: string; buttons: boolean; node: ChildEntry; entries: ChildEntry[] };
@@ -75,39 +73,73 @@ function pluginNodeKey(value: unknown): string | undefined {
   return typeof key === 'string' && key !== '' ? key : undefined;
 }
 
-const bound = computed<BindingValue | undefined>(() => ('bind' in props.node ? readBinding(props.context, props.node.bind) : undefined));
-
-const formSchema = computed(() => (props.node.type === 'form' ? (props.node.schema ?? props.context.settings.state?.schema) : undefined));
-const formHints = computed(() => (props.node.type === 'form' ? (props.node.uiHints ?? props.context.settings.state?.uiHints) : undefined));
-const formValues = computed<JsonObject>({
-  get: () =>
-    withSchemaDefaults(props.context.formDrafts.get(props.nodeKey) ?? props.context.settings.state?.values ?? {}, formSchema.value),
-  set: (next) => props.context.formDrafts.set(props.nodeKey, next),
+const formSchema = computed(() => {
+  if (props.node.type !== 'form') return undefined;
+  const schema = props.node.schema ?? props.context.settings.state?.schema;
+  return schema && scalarDefaultSchema(schema);
 });
-const fieldOptions = computed(() => fieldOptionsFor(formHints.value, props.context.options.values));
+const formHints = computed(() => portableHints(props.node.type === 'form' ? props.node.uiHints ?? props.context.settings.state?.uiHints : undefined));
+const fieldOptions = computed(() => adapter.fieldOptions(fieldOptionsFor(formHints.value, props.context.options.values)));
+const stored = computed(() => withSchemaDefaults(props.context.settings.state?.values ?? {}, formSchema.value, formHints.value));
+const formValues = computed<JsonObject>({
+  get: () => ({ ...stored.value, ...props.context.formDrafts.values.get(props.nodeKey) }),
+  set(next) {
+    // Multiple forms can edit disjoint fields in the same settings document.
+    // Only retain changes, so a later form cannot overwrite a sibling's draft.
+    const changed = Object.entries(next).filter(([key, value]) => !jsonEqual(stored.value[key], value));
+    props.context.formDrafts.values.set(props.nodeKey, Object.fromEntries(changed));
+  },
+});
+const formDisabled = computed(() => !props.context.settings.state || props.context.formDrafts.saving
+  || props.context.settings.state.schema.readOnly === true || formSchema.value?.readOnly === true);
+
+function setFormValidity(valid: boolean): void {
+  const { invalid } = props.context.formDrafts;
+  if (valid) invalid.delete(props.nodeKey);
+  else invalid.add(props.nodeKey);
+}
+
+// Forget local state when a form disappears or this instance is rebound.
+watch([() => props.context.formDrafts, () => props.nodeKey, () => Boolean(formSchema.value)], ([drafts, key, hasForm], _, onCleanup) => {
+  if (!hasForm) return;
+  onCleanup(() => {
+    drafts.invalid.delete(key);
+    drafts.values.delete(key);
+  });
+}, { immediate: true });
 
 const selectOptions = computed(() => {
   const node = props.node;
   if (node.type !== 'select') return [];
   const fromSource = node.optionsFrom ? (props.context.options.values[node.optionsFrom] ?? []) : [];
-  if (fromSource.length) return fromSource.map((option) => ({ value: option.value, label: option.label }));
-  return (node.options ?? []).map((option) => ({ value: option.value, label: localizedText(option.label) }));
+  if (fromSource.length) return fromSource.map((option) => ({ value: option.value, label: option.label || option.value }));
+  return (node.options ?? []).map((option) => ({ value: option.value, label: localizedText(option.label) || option.value }));
 });
 const listOptions = computed(() => (props.node.type === 'list' ? (props.context.options.values[props.node.optionsFrom] ?? []) : []));
 const listError = computed(() => (props.node.type === 'list' ? props.context.options.errors[props.node.optionsFrom] : undefined));
-const rangeValue = computed(() => {
-  if (props.node.type !== 'range') return 0;
-  return typeof bound.value === 'number' ? bound.value : (props.node.min ?? 0);
+// The renderer binds literal names. Keep dotted plugin paths inside the
+// host resolver so source bindings cannot accidentally become writable.
+const controlValues = computed<JsonObject>({
+  get: () => ({ value: 'bind' in props.node ? readBinding(props.context, props.node.bind) : undefined }),
+  set({ value }) {
+    if (!('bind' in props.node)) return;
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      writeBinding(props.context, props.node.bind, value);
+    }
+  },
 });
-
-function write(value: BindingValue | undefined): void {
-  if (value !== undefined && 'bind' in props.node) writeBinding(props.context, props.node.bind, value);
-}
-
-function saveForm(): void {
-  const values = props.context.formDrafts.get(props.nodeKey) ?? props.context.settings.state?.values;
-  if (values) props.context.settings.save(toSettingValues(values));
-}
+const control = computed<SchemaNode | undefined>(() => {
+  const node = props.node;
+  if (node.type === 'separator') return { type: 'separator' };
+  if (!('bind' in node)) return undefined;
+  const label = (node.label && localizedText(node.label)) || title.value || node.bind;
+  const settings = node.bind.startsWith('settings.');
+  const disabled = node.bind.startsWith('source.') || (settings && !canSaveForms(props.context));
+  const base = { label, bind: 'value', disabled };
+  if (node.type === 'select') return { ...base, type: node.type, options: selectOptions.value };
+  if (node.type === 'range') return { ...base, type: node.type, min: node.min ?? 0, max: node.max ?? 1, step: node.step ?? 0.01 };
+  return { ...base, type: node.type };
+});
 
 function actionKey(node: PluginUiNode): string {
   if (node.type !== 'button') return '';
@@ -121,15 +153,15 @@ function feedbackFor(node: PluginUiNode): ActionFeedback | undefined {
 function isActionDisabled(node: PluginUiNode): boolean {
   if (node.type !== 'button') return false;
   if (feedbackFor(node)?.busy) return true;
+  if ((node.action.type === 'save-settings' || node.action.type === 'open-media-picker') && !canSaveForms(props.context)) return true;
   if (!node.disabledWhen) return false;
   const value = readBinding(props.context, node.disabledWhen.bind);
   return typeof value === 'string' && node.disabledWhen.values.includes(value);
 }
 
 async function pressNode(node: PluginUiNode): Promise<void> {
-  if (node.type !== 'button') return;
+  if (node.type !== 'button' || isActionDisabled(node)) return;
   const key = actionKey(node);
-  if (actionFeedback.value[key]?.busy) return;
   actionFeedback.value = { ...actionFeedback.value, [key]: { busy: true } };
   try {
     const outcome = await runAction(props.context, node.action);
@@ -137,10 +169,6 @@ async function pressNode(node: PluginUiNode): Promise<void> {
   } catch {
     actionFeedback.value = { ...actionFeedback.value, [key]: { busy: false } };
   }
-}
-
-function press(): void {
-  void pressNode(props.node);
 }
 
 function feedbackText(node: PluginUiNode): string {
@@ -156,9 +184,11 @@ function statusToneClass(tone: string | undefined): string {
   return '';
 }
 
-function actionLabel(node: PluginUiNode): string {
-  if (node.type !== 'button') return '';
-  return node.title ? localizedText(node.title) : node.label ? localizedText(node.label) : '';
+function actionSchema(node: PluginUiNode): SchemaNode {
+  if (node.type !== 'button') return { type: 'separator' };
+  const action = actionKey(node);
+  const label = (node.title && localizedText(node.title)) || (node.label && localizedText(node.label)) || action;
+  return { type: 'button', label, action, variant: node.variant, disabled: isActionDisabled(node) };
 }
 </script>
 
@@ -180,21 +210,20 @@ function actionLabel(node: PluginUiNode): string {
           v-for="entry in item.entries"
           :key="entry.index"
         >
-          <BaseButton
-            size="sm"
-            :variant="entry.node.type === 'button' ? (entry.node.variant ?? 'default') : 'default'"
-            :disabled="isActionDisabled(entry.node)"
+          <SchemaRenderer
+            :model-value="{}"
+            :schema="actionSchema(entry.node)"
             :data-plugin-node="entry.node.key"
-            @click="pressNode(entry.node)"
-          >
-            {{ actionLabel(entry.node) }}
-          </BaseButton>
-          <span
+            @action="pressNode(entry.node)"
+          />
+          <BaseAlert
             v-if="feedbackText(entry.node)"
             class="ui-plugin-node-action-feedback"
             :class="{ 'ui-plugin-node-action-feedback-error': feedbackFor(entry.node)?.outcome?.ok === false }"
-            role="status"
-          >{{ feedbackText(entry.node) }}</span>
+            inline
+            tone="info"
+            :title="feedbackText(entry.node)"
+          />
         </template>
       </div>
       <PluginUiNode
@@ -238,11 +267,12 @@ function actionLabel(node: PluginUiNode): string {
   >
     {{ localizedText(node.text) }}
   </p>
-  <hr
-    v-else-if="node.type === 'separator'"
-    class="ui-plugin-node-separator"
+  <SchemaRenderer
+    v-else-if="control"
+    v-model="controlValues"
+    :schema="control"
     :data-plugin-node="node.key"
-  >
+  />
   <section
     v-else-if="node.type === 'form'"
     class="ui-plugin-node-form"
@@ -255,19 +285,20 @@ function actionLabel(node: PluginUiNode): string {
       {{ title }}
     </h3>
     <template v-if="formSchema">
-      <BaseSchemaForm
+      <SchemaRenderer
         v-model="formValues"
-        :schema="formSchema"
-        :ui-hints="formHints"
-        :field-options="fieldOptions"
+        :schema="{ type: 'form', schema: formSchema, uiHints: formHints }"
+        :options="fieldOptions"
+        :disabled="formDisabled"
         :open-media-picker="context.media.pick"
+        @validity-change="setFormValidity"
       />
       <div class="ui-plugin-node-actions">
         <BaseButton
           variant="primary"
           size="sm"
-          :disabled="!context.settings.state"
-          @click="saveForm"
+          :disabled="formDisabled || !canSaveForms(context, nodeKey)"
+          @click="saveFormDrafts(context, nodeKey)"
         >
           {{ t('plugins.page.save') }}
         </BaseButton>
@@ -318,25 +349,11 @@ function actionLabel(node: PluginUiNode): string {
     >
       {{ listError }}
     </p>
-    <ul
-      v-if="listOptions.length"
-      class="ui-plugin-node-options"
-    >
-      <li
-        v-for="option in listOptions"
-        class="ui-plugin-node-option"
-        :key="option.value"
-      >
-        <span>{{ option.label }}</span>
-        <code class="ui-plugin-node-option-value">{{ option.value }}</code>
-      </li>
-    </ul>
-    <p
-      v-else-if="!listError"
-      class="ui-plugin-node-muted"
-    >
-      {{ t('plugins.page.listEmpty') }}
-    </p>
+    <SchemaRenderer
+      v-if="listOptions.length || !listError"
+      :model-value="{}"
+      :schema="{ type: 'list', options: listOptions }"
+    />
     <div class="ui-plugin-node-actions">
       <BaseButton
         size="sm"
@@ -347,68 +364,23 @@ function actionLabel(node: PluginUiNode): string {
     </div>
   </section>
   <div
-    v-else-if="node.type === 'select'"
-    class="ui-plugin-node-control"
-    :data-plugin-node="node.key"
-  >
-    <label
-      v-if="label"
-      class="ui-plugin-node-control-label"
-      :for="id"
-    >{{ label }}</label>
-    <BaseComboBox
-      :id="id"
-      :model-value="typeof bound === 'string' ? bound : undefined"
-      :options="selectOptions"
-      @update:model-value="write($event)"
-    />
-  </div>
-  <div
-    v-else-if="node.type === 'range'"
-    class="ui-plugin-node-control"
-    :data-plugin-node="node.key"
-  >
-    <label
-      v-if="label"
-      class="ui-plugin-node-control-label"
-      :for="id"
-    >{{ label }} <output>{{ rangeValue }}</output></label>
-    <BaseSlider
-      :id="id"
-      :model-value="rangeValue"
-      :min="node.min ?? 0"
-      :max="node.max ?? 1"
-      :step="node.step ?? 0.01"
-      @update:model-value="write($event)"
-    />
-  </div>
-  <BaseCheckbox
-    v-else-if="node.type === 'checkbox'"
-    :model-value="bound === true"
-    :data-plugin-node="node.key"
-    @update:model-value="write($event)"
-  >
-    {{ label }}
-  </BaseCheckbox>
-  <div
     v-else-if="node.type === 'button'"
     class="ui-plugin-node-actions"
     :data-plugin-node="node.key"
   >
-    <BaseButton
-      size="sm"
-      :variant="node.variant ?? 'default'"
-      :disabled="isActionDisabled(node)"
-      @click="press"
-    >
-      {{ title }}
-    </BaseButton>
-    <span
+    <SchemaRenderer
+      :model-value="{}"
+      :schema="actionSchema(node)"
+      @action="pressNode(node)"
+    />
+    <BaseAlert
       v-if="feedbackText(node)"
       class="ui-plugin-node-action-feedback"
       :class="{ 'ui-plugin-node-action-feedback-error': feedbackFor(node)?.outcome?.ok === false }"
-      role="status"
-    >{{ feedbackText(node) }}</span>
+      inline
+      tone="info"
+      :title="feedbackText(node)"
+    />
   </div>
   <component
     :is="custom"

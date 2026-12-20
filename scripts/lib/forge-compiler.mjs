@@ -1,26 +1,25 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { constants } from 'node:os';
 
-export const FORGE_VERSION = 'v0.2.1';
+export const FORGE_VERSION = 'v0.2.3';
 export const FORGE_TOOLCHAIN = '1.100.1';
 export const FORGE_HOST = 'x86_64-unknown-linux-gnu';
 export const FORGE_OUTPUT_ROOT = `.tiktools-forge/${FORGE_VERSION}`;
 const FORGE_RUSTC = 'rustc 1.100.1 (20ddd0171 2026-11-25)';
 const FORGE_RUSTC_COMMIT = '20ddd01716a87c0fcf06ae4752d85a4abc15bcdf';
-const FORGE_RELEASE = '349bab09df74';
-const NEXTEST = '0.9.136';
-const FORGE_EXECUTABLE_SHA = 'd5bceafc6241ecd22f8ab98c7bd3c149651abdbfacca2c007c6fb185c69fe889';
-const FORGE_BACKEND_SHA = '7d5f2d7e35aadc1d06e6db78969ba7bd88e4b29812ef2633f93bef17d98da7f7';
+const FORGE_RELEASE = '1a743bd24ca2';
+const FORGE_EXECUTABLE_SHA = 'bb52bfc71c3ca30bc12a1bed4f6556cf4663270287a8b492c971cf590df53904';
+const FORGE_BACKEND_SHA = '845ee72357717ac4d254c084e05ba32beffe93e4185012b01697194d9188ae1c';
 
 // GNU timeout manages the whole process group, including Cargo and rustc.
 // Leave five seconds for termination without exceeding ten minutes.
 const BUDGET_MS = 600_000;
 const KILL_AFTER_SECONDS = 5;
 const PRECHECK_TIMEOUT_MS = 5_000;
-const TARGET_CODE_COMMANDS = new Set(['build', 'test', 'run', 'nextest']);
+const TARGET_CODE_COMMANDS = new Set(['build', 'test', 'run']);
 const FORGE_FRONTEND_COMMANDS = new Set(['check', 'clippy']);
 const PINNED_FLAGS = new Set([
   '--config', '--manifest-path', '--target', '--target-dir', '--build-dir', '--jobs', '--power',
@@ -29,25 +28,6 @@ const PINNED_FLAGS = new Set([
   '--workspace-remap', '--target-dir-remap', '--build-dir-remap', '--rerun', '--unit-graph',
   '--extract-to', '--extract-overwrite', '--persist-extract-tempdir',
 ]);
-// Nextest sees the chosen Cargo executable only through CARGO. It invokes
-// "test --no-run" for real builds and "metadata" for workspace discovery.
-// Pass the verified path as data, never interpolate it as shell source.
-const NEXTEST_CARGO_SHIM = `#!/bin/sh
-set -eu
-color=
-case "\${1-}" in
-  --color=auto|--color=always|--color=never) color=$1; shift ;;
-esac
-case "\${1-}" in
-  test) shift; set -- test --no-llvm-fallback --no-store "$@" ;;
-  metadata|-V|-vV|--version) ;;
-  *) echo 'Unexpected Nextest Cargo command' >&2; exit 2 ;;
-esac
-if [ -n "$color" ]; then
-  set -- "$color" "$@"
-fi
-exec "$TIKTOOLS_FORGE_EXECUTABLE" "$TIKTOOLS_FORGE_TOOLCHAIN" "$@"
-`;
 const ENV_OVERRIDES = new Set([
   'CARGO', 'RUSTC', 'RUSTDOC', 'RUSTC_WRAPPER', 'RUSTC_WORKSPACE_WRAPPER',
   'CARGO_BUILD_TARGET', 'CARGO_BUILD_RUSTC', 'CARGO_BUILD_RUSTDOC',
@@ -66,11 +46,8 @@ export function forgeCargoKind(args) {
   const [command] = args;
   if (!TARGET_CODE_COMMANDS.has(command) && !FORGE_FRONTEND_COMMANDS.has(command)) {
     throw new Error(
-      'Forge supports build, test, run, check, clippy and nextest run here. Use the regular rust task for other Cargo commands.',
+      'Forge supports build, test, run, check, and clippy here. Use the regular rust task for other Cargo commands.',
     );
-  }
-  if (command === 'nextest' && args[1] !== 'run') {
-    throw new Error('the Forge Nextest bridge supports only nextest run');
   }
   // Leave test/libtest and application arguments untouched. Clippy also treats
   // everything after "--" as compiler arguments, so don't allow its own backend.
@@ -129,8 +106,14 @@ export function resolveForgeInvocation({
   if (!/^[123]$/u.test(jobs)) {
     throw new Error('TIKTOOLS_FORGE_BUILD_JOBS must be 1, 2 or 3');
   }
+  const useStore = environment.TIKTOOLS_FORGE_STORE === '1';
+  if (useStore && (args[0] !== 'test' || args[1] !== '--fast')) {
+    throw new Error('the experimental Forge store is supported only for test --fast');
+  }
+  const storeProbe = environment.TIKTOOLS_FORGE_STORE_PROBE === '1';
+  if (storeProbe && !useStore) throw new Error('the Forge store probe requires the experimental store');
   const isolated = workspaceDir(root, ...FORGE_OUTPUT_ROOT.split('/'));
-  const target = workspaceDir(isolated, 'target');
+  const target = workspaceDir(isolated, storeProbe ? 'probe-target' : 'target');
   const childEnvironment = Object.fromEntries(Object.entries(environment).filter(([key]) =>
     !key.startsWith('FORGE_') && !key.startsWith('__FORGE_') && !ENV_OVERRIDES.has(key),
   ));
@@ -139,7 +122,7 @@ export function resolveForgeInvocation({
     RUSTC_WRAPPER: '',
     RUSTC_WORKSPACE_WRAPPER: '',
     CARGO_TARGET_DIR: target,
-    CARGO_BUILD_BUILD_DIR: workspaceDir(isolated, 'build'),
+    CARGO_BUILD_BUILD_DIR: workspaceDir(isolated, storeProbe ? 'probe-build' : 'build'),
     CARGO_BUILD_JOBS: jobs,
     // Keep an unset Cargo network policy unset; Forge v0.2 defaults its
     // Cargo subprocess to offline when FORGE_OFFLINE is on.
@@ -157,13 +140,10 @@ export function resolveForgeInvocation({
     kind,
     executable,
     isolated,
-    nextest: args[0] === 'nextest',
     target,
     environment: childEnvironment,
     // Forge-only flags go before Cargo's test/run "--" separator.
-    args: args[0] === 'nextest'
-      ? args
-      : [`+${FORGE_TOOLCHAIN}`, args[0], '--no-llvm-fallback', '--no-store', ...args.slice(1)],
+    args: [`+${FORGE_TOOLCHAIN}`, args[0], '--no-llvm-fallback', ...(useStore ? [] : ['--no-store']), ...args.slice(1)],
   };
 }
 
@@ -189,34 +169,12 @@ export async function runForge(args, environment, root) {
   }
   validateForgeRustc(rust.stdout);
 
-  let command = resolved.executable;
-  let shimDir;
-  if (resolved.nextest) {
-    const nextest = spawnSync('cargo-nextest', ['nextest', '--version'], {
-      env: resolved.environment,
-      encoding: 'utf8',
-      timeout: PRECHECK_TIMEOUT_MS,
-    });
-    if (nextest.status !== 0 || !nextest.stdout.startsWith(`cargo-nextest ${NEXTEST} `)) {
-      throw new Error(`Forge nextest run needs preinstalled cargo-nextest ${NEXTEST}`);
-    }
-    command = 'cargo-nextest';
-    shimDir = mkdtempSync(join(resolved.isolated, 'nextest-'));
-    const shim = join(shimDir, 'cargo');
-    writeFileSync(shim, NEXTEST_CARGO_SHIM, { flag: 'wx', mode: 0o700 });
-    Object.assign(resolved.environment, {
-      CARGO: shim,
-      TIKTOOLS_FORGE_EXECUTABLE: resolved.executable,
-      TIKTOOLS_FORGE_TOOLCHAIN: `+${FORGE_TOOLCHAIN}`,
-    });
-  }
-
   const summary = resolved.kind === 'frontend' ? 'frontend only; no target codegen' : 'strict target codegen';
   console.error(`[cargo-with-linker] Forge ${FORGE_VERSION} (${FORGE_RELEASE}), Rust ${FORGE_TOOLCHAIN}: ${summary}`);
   console.error(`[cargo-with-linker] isolated output: ${resolved.target}; Cargo deadline: 10m`);
   const remainingSeconds = Math.floor((BUDGET_MS - (performance.now() - started)) / 1000);
   const child = spawn('timeout', [
-    `--kill-after=${KILL_AFTER_SECONDS}s`, `${remainingSeconds - KILL_AFTER_SECONDS}s`, command, ...resolved.args,
+    `--kill-after=${KILL_AFTER_SECONDS}s`, `${remainingSeconds - KILL_AFTER_SECONDS}s`, resolved.executable, ...resolved.args,
   ], {
     cwd: root,
     env: resolved.environment,
@@ -234,6 +192,5 @@ export async function runForge(args, environment, root) {
     return status;
   } finally {
     for (const [signal, handler] of signals) process.off(signal, handler);
-    if (shimDir) rmSync(shimDir, { recursive: true, force: true });
   }
 }

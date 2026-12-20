@@ -1,6 +1,9 @@
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { describe, expect, it } from 'vitest';
+import { enableAutoUnmount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
 import BaseTextField from '../../../../../../src/web/shared/ui/text-field/BaseTextField.vue';
+
+enableAutoUnmount(afterEach);
 
 describe('BaseTextField', () => {
   it('binds v-model to the input', async () => {
@@ -26,11 +29,38 @@ describe('BaseTextField', () => {
     expect(wrapper.classes()).toContain('base-text-field--invalid');
   });
 
-  it('toggles password visibility when revealable', async () => {
-    const wrapper = mountWithPlugins(BaseTextField, { props: { type: 'password', revealable: true } });
-    expect(wrapper.get('input').attributes('type')).toBe('password');
+  it('forwards adornment slots and exposes focus and select', () => {
+    const wrapper = mountWithPlugins(BaseTextField, {
+      attachTo: document.body,
+      props: { modelValue: 'Hello' },
+      slots: { prefix: 'Prefix', suffix: 'Suffix' },
+    });
+    const input = wrapper.get('input').element;
+    expect(wrapper.text()).toContain('Prefix');
+    expect(wrapper.text()).toContain('Suffix');
+    wrapper.vm.focus();
+    expect(document.activeElement).toBe(input);
+    wrapper.vm.select();
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(5);
+  });
+
+  it('reveals and re-masks passwords without changing their value', async () => {
+    const password = 'dummy-password';
+    const wrapper = mountWithPlugins(BaseTextField, {
+      props: { type: 'password', revealable: true, modelValue: password },
+    });
+    expect(wrapper.get('input').element.type).toBe('password');
+    expect(wrapper.get('input').element.value).toBe(password);
+
     await wrapper.get('button[aria-label="Show value"]').trigger('click');
-    expect(wrapper.get('input').attributes('type')).toBe('text');
-    expect(wrapper.find('button[aria-label="Hide value"]').exists()).toBe(true);
+    expect(wrapper.get('input').element.type).toBe('text');
+    expect(wrapper.get('input').element.value).toBe(password);
+
+    await wrapper.get('button[aria-label="Hide value"]').trigger('click');
+    expect(wrapper.get('input').element.type).toBe('password');
+    expect(wrapper.get('input').element.value).toBe(password);
+    expect(wrapper.find('button[aria-label="Show value"]').exists()).toBe(true);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
   });
 });

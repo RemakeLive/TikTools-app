@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ActionTypeDefinition, PluginStatus } from '@automation/behavior/types.ts';
@@ -59,11 +60,11 @@ const actionNames = computed(() =>
               v-if="!descriptor.permissions.length"
               class="plugin-details__none"
             >{{ t('plugins.details.none') }}</span>
-            <span
+            <Badge
               v-for="permission in descriptor.permissions"
               :key="permission"
               class="plugin-details__chip plugin-details__mono"
-            >{{ permission }}</span>
+            >{{ permission }}</Badge>
           </div>
         </BaseSection>
       </div>

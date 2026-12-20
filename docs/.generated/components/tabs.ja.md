@@ -18,7 +18,7 @@
 
 - `modelValue`: `T`, `{ required: true }`
 
-Slots: `bar`, `default { value: model }`.
+Slots: `bar`, `default { value: value }`.
 
 ### BaseToolbar.vue
 

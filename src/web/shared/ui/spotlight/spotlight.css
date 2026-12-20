@@ -1,22 +1,8 @@
-/* src/web/shared/ui/spotlight/spotlight.css. */
-.spotlight-overlay {
-  position: fixed;
-  z-index: 1100; /* above workspace chrome, below tooltips and driver popovers */
-  box-sizing: border-box;
-  border-radius: var(--radius-md);
-  box-shadow: 0 0 0 9999px rgb(0 0 0 / 55%);
-  outline: 2px solid var(--color-border-focus);
-  outline-offset: 2px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--duration-normal) ease;
+/* Demo highlights sit above workspace chrome and yield to guided tours. */
+html[data-demo] .rm-spotlight {
+  z-index: 1100;
 }
 
-.spotlight-overlay--visible {
-  opacity: 1;
+body:has(.ui-tour-popover) .rm-spotlight {
+  display: none;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .spotlight-overlay { transition: none; }
-}
-

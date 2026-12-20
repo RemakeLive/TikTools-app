@@ -10,9 +10,12 @@ import { createFakeControlClient } from '@/shared/lib/testing/fake-control-clien
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { controlClientKey } from '@/shared/api/use-control-client.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { createRequest, isLiveAction } from '../../../../support/automation.ts';
 import OwnerLibraryReview from '../../../../../../src/web/features/recover-owner-library/ui/OwnerLibraryReview.vue';
 import { ACTION_TYPE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
+
+const t = translator();
 
 enableAutoUnmount(afterEach);
 beforeEach(() => activateLocale('en'));
@@ -70,11 +73,11 @@ test('a lost graph reply retains its reviewed source and current comparison with
     mutation.entry.event.name = 'Newer local configuration';
     const records = f.review.get('[data-test="library-review-records"]');
     expect(records.findAll('.change-review__card')).toHaveLength(2);
-    for (const button of records.findAll('.change-review__chevron')) {
+    for (const button of records.findAll('.change-review__toggle')) {
       await button.trigger('click');
       await flushPromises();
     }
-    const codeTab = defined(records.findAll('[role="radio"]').find((radio) => radio.text() === 'Code'));
+    const codeTab = defined(records.findAll('[role="radio"]').find((radio) => radio.text() === t('changeReview.code')));
     await codeTab.trigger('click');
     await flushPromises();
     // Assert: the review shows the frozen source, never the configuration edited after the request
@@ -93,15 +96,16 @@ test('a lost graph reply retains its reviewed source and current comparison with
     const currentReview = f.review.get('[data-test="library-review-records"]');
     // The host already applied the frozen plan before the reply was lost, so
     // the re-read rows are unchanged and stay hidden until the eye toggle.
-    await currentReview.get('[aria-label="Show unchanged"]').trigger('click');
+    await currentReview.get(`[aria-label="${t('changeReview.showUnchanged')}"]`).trigger('click');
     await flushPromises();
     expect(currentReview.findAll('.change-review__card').length).toBeGreaterThan(0);
-    for (const button of currentReview.findAll('.change-review__chevron')) {
+    for (const button of currentReview.findAll('.change-review__toggle[aria-expanded="false"]')) {
       await button.trigger('click');
       await flushPromises();
     }
     const foundSource = currentReview.text();
     expect(foundSource).toContain('Frozen event');
+    expect(foundSource).toContain('private-source');
     // Assert: exactly one submission reached the host, and nothing was written to browser storage
     expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
     expect(storing).not.toHaveBeenCalled();
@@ -127,7 +131,7 @@ test('membership review names the exact saved action and requested profile', asy
   await flushPromises();
   const records = f.review.get('[data-test="library-review-records"]');
   expect(records.findAll('.change-review__card')).toHaveLength(1);
-  expect(records.get('strong').text()).toBe('Original saved action');
+  expect(records.get('.change-review__title strong').text()).toBe('Original saved action');
   expect(f.review.text()).toContain('Original selected profile');
   expect(f.journal.draft.value?.mutation).toMatchObject({ kind: 'action', id: 'saved-target', profileId: 'requested-profile' });
   expect(f.calls.some((call) => call.method === RPC.automationLibraryEnqueue)).toBe(false);
@@ -167,18 +171,17 @@ test('a profile switch reads entering rows as added and leaving rows as deleted'
   await flushPromises();
   // Leaving rows start behind the "only new profile items" filter; turn it
   // off so both directions of the difference are visible.
-  await f.review.get('[aria-label="Only new profile items"]').trigger('click');
+  await f.review.get(`[aria-label="${t('changeReview.onlyNew')}"]`).trigger('click');
   await flushPromises();
   // Assert: the difference between the profiles reads as one addition and
   // one removal instead of uniform orange modifications.
   const records = f.review.get('[data-test="library-review-records"]');
-  const added = records.findAll('.change-review__card--added');
-  const deleted = records.findAll('.change-review__card--deleted');
-  const modified = records.findAll('.change-review__card--modified');
-  expect(added.map((card) => card.text())).toEqual([expect.stringContaining('Only in target profile')]);
-  expect(deleted.map((card) => card.text())).toEqual([expect.stringContaining('Only in current profile')]);
-  expect(modified).toHaveLength(0);
-  expect(f.review.text()).toContain('+1');
+  const cards = records.findAll('.change-review__card');
+  expect(cards.map(card => [card.get('.change-review__title').text(), card.get('.change-review__status').text()])).toEqual([
+    [expect.stringContaining('Only in target profile'), t('changeReview.status.added')],
+    [expect.stringContaining('Only in current profile'), t('changeReview.status.deleted')],
+  ]);
+  expect(records.get('.change-review__totals .change-review__status--added strong').text()).toBe('1');
   f.journal.dismiss();
   await outcome;
 });

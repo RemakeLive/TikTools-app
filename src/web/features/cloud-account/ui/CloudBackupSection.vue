@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { BackupManifest, BackupSummary, StoredBackup } from '@/entities/cloud-account/api/account-types.ts';
@@ -264,27 +265,26 @@ async function remove(): Promise<void> {
         >
       </div>
     </BaseTabs>
-    <p
+    <BaseAlert
       v-if="account.backupError"
       class="backup-section__message backup-section__message--error"
-      role="alert"
-    >
-      {{ account.backupError }}
-    </p>
-    <p
+      inline
+      :title="account.backupError"
+    />
+    <BaseAlert
       v-else-if="full && mode === 'cloud'"
       class="backup-section__message backup-section__message--error"
-      role="status"
-    >
-      {{ t('account.backup.full') }}
-    </p>
-    <p
+      inline
+      tone="info"
+      :title="t('account.backup.full')"
+    />
+    <BaseAlert
       v-else-if="notice"
       class="backup-section__message backup-section__message--done"
-      role="status"
-    >
-      {{ notice }}
-    </p>
+      inline
+      tone="info"
+      :title="notice"
+    />
 
     <div
       v-if="mode === 'cloud'"

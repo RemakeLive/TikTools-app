@@ -60,6 +60,28 @@ fn install(
 }
 
 #[test]
+fn inventory_retains_removable_sources_when_packages_break() {
+    let temp = tempfile::tempdir().unwrap();
+    let registry = ProviderRegistry::new(temp.path().join("state"), None);
+    let local = temp.path().join("local");
+    fixture(&local, "1.0.0");
+    registry.link(&local).unwrap();
+    fs::remove_dir_all(&local).unwrap();
+    let entry = registry.list().unwrap().remove(0);
+    assert_eq!(entry.source, Some(ProviderSource::Local));
+    assert!(entry.error.is_some());
+    registry.remove(ID).unwrap();
+
+    install(&registry, "1.0.0", BINARY).unwrap();
+    fs::remove_dir_all(registry.releases(ID)).unwrap();
+    let entry = registry.list().unwrap().remove(0);
+    assert_eq!(entry.source, Some(ProviderSource::Installed));
+    assert!(entry.error.is_some());
+    registry.remove(ID).unwrap();
+    assert!(registry.list().unwrap().is_empty());
+}
+
+#[test]
 fn development_override_and_disabled_state_persist_across_instances() {
     let temp = tempfile::tempdir().unwrap();
     let state = temp.path().join("state");

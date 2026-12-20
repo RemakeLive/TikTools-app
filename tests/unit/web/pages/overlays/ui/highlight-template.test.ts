@@ -47,12 +47,4 @@ describe('highlight-template', () => {
     const tokens = tokenizeTemplate(source);
     expect(tokens.map((token) => token.text).join('')).toBe(source);
   });
-
-  it('splits the error range out of its token', () => {
-    const source = '<p>{{ badCall() }}</p>';
-    const start = source.indexOf('badCall');
-    const tokens = tokenizeTemplate(source, { start, end: start + 'badCall'.length });
-    expect(tokens).toContainEqual({ kind: 'tk-error', text: 'badCall' });
-    expect(tokens.filter((token) => token.kind === 'tk-interp').map((token) => token.text)).toEqual(['{{ ', '() }}']);
-  });
 });

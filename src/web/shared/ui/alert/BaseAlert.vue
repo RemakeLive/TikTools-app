@@ -1,32 +1,29 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { Alert } from '@remakelive/ui';
+import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
 
 const props = withDefaults(
   defineProps<{
     tone?: 'error' | 'warning' | 'info' | 'ok';
     title: string;
+    inline?: boolean;
     compact?: boolean;
   }>(),
   { tone: 'error', compact: false },
 );
 
-const role = computed(() => (props.tone === 'error' ? 'alert' : 'status'));
+const visual = designEnabled ? useDesignProps(props, { title: 'text' }) : props;
 </script>
 
 <template>
-  <div
-    class="base-alert"
-    :class="[`base-alert--${tone}`, { 'base-alert--compact': compact }]"
-    :role="role"
+  <Alert
+    :class="{ 'base-alert--inline': inline }"
+    :title="visual.title"
+    :tone="tone"
+    :compact="compact"
   >
-    <p class="base-alert__title">
-      {{ title }}
-    </p>
-    <div
-      v-if="$slots.default"
-      class="base-alert__body"
-    >
+    <template v-if="$slots.default" #default>
       <slot />
-    </div>
-  </div>
+    </template>
+  </Alert>
 </template>

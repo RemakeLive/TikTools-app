@@ -21,6 +21,7 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.base-alert.install-dialog__muted,
 .install-dialog__muted,
 .install-dialog__detail {
   margin: 0;

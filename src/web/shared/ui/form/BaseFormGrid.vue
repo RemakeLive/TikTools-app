@@ -1,5 +1,9 @@
+<script setup lang="ts">
+import { FormGrid } from '@remakelive/ui';
+</script>
+
 <template>
-  <div class="base-form-grid">
+  <FormGrid>
     <slot />
-  </div>
+  </FormGrid>
 </template>

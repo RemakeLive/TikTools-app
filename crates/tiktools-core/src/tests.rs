@@ -2311,7 +2311,12 @@ async fn enabled_event_subscriber_starts_with_host_runtime() {
     let (core, _, root) = core_with_fake_hotkeys(Arc::clone(&state));
     core.spawn_plugin_event_poll(&tokio::runtime::Handle::current());
     tokio::time::timeout(std::time::Duration::from_secs(3), async {
-        while !core.plugins.is_running("hotkeys") {
+        // is_running becomes true before startup releases the lifecycle lock.
+        // Shutdown must still reject an unresolved start, so wait for the worker
+        // to be observable under that lock before testing a clean shutdown.
+        while core.plugins.observe_worker("hotkeys").unwrap()
+            != tiktools_plugin_loader::PluginWorkerObservation::WorkerPresent
+        {
             tokio::task::yield_now().await;
         }
     })

@@ -66,8 +66,8 @@
 .explore-list__open {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--space-1);
+  height: auto;
+  align-items: stretch;
   min-width: 0;
   padding: var(--space-3) 0;
   border: 0;
@@ -77,7 +77,23 @@
   text-align: left;
 }
 
-button.explore-list__open {
+.explore-list__open > .base-button__label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+button.explore-list__open.base-button {
+  height: auto;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
 

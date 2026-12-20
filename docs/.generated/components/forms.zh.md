@@ -21,7 +21,7 @@
 
 没有组件自身的 v-model。
 
-Slots: `default { control-attrs: { id: controlId, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined, 'aria-required': required &#124;&#124; undefined } }`.
+Slots: `default { control-attrs: controlAttrs }`.
 
 ### BaseFormGrid.vue
 
@@ -60,7 +60,7 @@ Slots: `default`.
 
 组件自身的事件（原生控件属性按组件约定透传）:
 
-未声明组件自身的事件。
+- `draftErrors`: `[errors: SchemaDraftErrors]`
 
 模型:
 

@@ -79,15 +79,38 @@ impl DesktopApp {
         }
     }
 
+    #[cfg(target_os = "windows")]
+    pub(super) fn update_windows_menu(
+        &mut self,
+        menus: &serde_json::Value,
+        model_changed: bool,
+        theme_changed: bool,
+    ) {
+        if model_changed || self.windows_menu.is_none() {
+            self.rebuild_windows_menu(menus);
+        } else if theme_changed {
+            // Repaint the attached menu, so changing appearance cannot detach its controls.
+            if let (Some(window), Some(menu)) = (&self.window, &self.windows_menu) {
+                let theme = self.plugin_ui.app_theme().into();
+                if let Err(error) =
+                    crate::shell::set_native_menu_theme(window.winit_window(), menu, theme)
+                {
+                    tracing::warn!(%error, "could not change Windows shell menu theme");
+                }
+            }
+        }
+    }
+
     /// Replace the live Win32 menu bar. The old muda handle must detach before
     /// the new one initializes: dropping it after a successful attach would
     /// call `SetMenu(hwnd, null)` and remove the replacement with it.
     #[cfg(target_os = "windows")]
     pub(super) fn rebuild_windows_menu(&mut self, menus: &serde_json::Value) {
         self.windows_menu = None;
+        let theme = self.plugin_ui.app_theme().into();
         let Some((result, size)) = self.window.as_ref().map(|window| {
             let window = window.winit_window();
-            let result = crate::shell::rebuild_native_menu(window, menus);
+            let result = crate::shell::rebuild_native_menu(window, menus, theme);
             let size = window.inner_size();
             (result, size)
         }) else {

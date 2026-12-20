@@ -131,6 +131,31 @@ describe.each(['stacked', 'sections'] as const)('credentials and authorization i
     } });
   }
 
+  test('an invalid JSON draft blocks credentials and saving until the current document is valid', async () => {
+    vi.useFakeTimers();
+    try {
+      const wrapper = mountCredentials({ settings: {
+        schema: { properties: { ...settings.schema.properties, options: { type: 'object' } } },
+        values: { ...settings.values, options: {} },
+      } });
+      await wrapper.get('input').setValue('http://127.0.0.1:9001');
+      await wrapper.get('textarea').setValue('[');
+      const authorize = defined(wrapper.findAll('button').find(button => button.text() === t('plugins.connection.getToken')));
+      expect(authorize.attributes('disabled')).toBeDefined();
+      const testButton = wrapper.find('.connection-editor__actions button');
+      if (layout === 'stacked') expect(testButton.attributes('disabled')).toBeDefined();
+      vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+      expect(wrapper.emitted('save')).toBeUndefined();
+      await wrapper.get('textarea').setValue('{"size":1}');
+      vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+      expect(wrapper.emitted('save')).toEqual([
+        ['peak.game', { ...settings.values, serverUrl: 'http://127.0.0.1:9001', options: { size: 1 } }],
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('automatic discovery, folder, file and candidate selection report their mode and nothing else', async () => {
     const wrapper = mountCredentials();
     const buttons = wrapper.findAll('button');

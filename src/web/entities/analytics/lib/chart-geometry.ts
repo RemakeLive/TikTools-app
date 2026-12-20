@@ -4,19 +4,6 @@ export interface ChartBox {
   pad: number;
 }
 
-export interface ChartPoint {
-  x: number;
-  y: number;
-  value: number;
-}
-
-export interface LineGeometry {
-  line: string;
-  area: string;
-  points: ChartPoint[];
-  max: number;
-}
-
 export interface StackSegment {
   key: string;
   y: number;
@@ -37,23 +24,6 @@ function round(value: number): number {
 
 export function seriesMax(values: readonly number[]): number {
   return values.reduce((top, value) => Math.max(top, value), 0);
-}
-
-export function buildLineGeometry(values: readonly number[], box: ChartBox, explicitMax?: number): LineGeometry {
-  const max = explicitMax ?? seriesMax(values);
-  const innerWidth = Math.max(0, box.width - box.pad * 2);
-  const innerHeight = Math.max(0, box.height - box.pad * 2);
-  const base = round(box.pad + innerHeight);
-  const points = values.map((value, index) => ({
-    x: round(values.length <= 1 ? box.pad + innerWidth / 2 : box.pad + (innerWidth * index) / (values.length - 1)),
-    y: round(max > 0 ? box.pad + innerHeight - (innerHeight * value) / max : base),
-    value,
-  }));
-  const first = points[0];
-  const last = points.at(-1);
-  if (!first || !last) return { line: '', area: '', points, max };
-  const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x},${point.y}`).join(' ');
-  return { line, area: `${line} L${last.x},${base} L${first.x},${base} Z`, points, max };
 }
 
 export function buildStackedBars(

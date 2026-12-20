@@ -23,10 +23,8 @@
 }
 
 .leaderboard-table__badge {
+  --badge-color: var(--color-chart-3);
   padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-chart-3);
-  border-radius: var(--radius-sm);
-  color: var(--color-chart-3);
   font-size: var(--font-size-xs);
 }
 

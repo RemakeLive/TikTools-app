@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId } from 'vue';
-import type { ConditionMatchMode, EventFilter, FilterOperator } from '@automation/behavior/types.ts';
+import { ConditionBuilder, type ConditionRule } from '@remakelive/ui/advanced';
+import { computed, onBeforeUnmount, ref, toRaw, toRef, useId, watch } from 'vue';
+import type { ConditionMatchMode, EventFilter } from '@automation/behavior/types.ts';
 import { normalizeCapturedKey } from '@/entities/automation/lib/key-capture.ts';
 import {
   captureAlias,
-  filterValues,
   needsValue,
   newFilter,
-  withField,
-  withOperator,
 } from '@/entities/automation/lib/conditions.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
-import { toSimple, useConditionRows } from '../model/use-condition-rows.ts';
+import { editedFilter, toSimple, useConditionRows } from '../model/use-condition-rows.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
@@ -26,24 +24,25 @@ import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BaseSearchSelect from '@/shared/ui/search-select/BaseSearchSelect.vue';
 import type { SearchOption } from '@/shared/ui/search-select/search-option.ts';
-import BaseTagsInput from '@/shared/ui/tags-input/BaseTagsInput.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
-const CUSTOM = '__custom__';
-
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   trigger: string;
   gifts: readonly SearchOption[];
   viewers: readonly SearchOption[];
+  filters: EventFilter[];
+  anyOf?: EventFilter[][];
+  matchMode?: ConditionMatchMode;
+}>(), { anyOf: () => [], matchMode: 'and' });
+
+const emit = defineEmits<{
+  change: [patch: { filters: EventFilter[]; anyOf: undefined; matchMode?: ConditionMatchMode }];
 }>();
 
-const filters = defineModel<EventFilter[]>({ required: true });
-/** Legacy OR groups from older records; kept in the contract but not edited here. */
-const anyOf = defineModel<EventFilter[][]>('anyOf', { default: () => [] });
-const matchMode = defineModel<ConditionMatchMode>('matchMode', { default: 'and' });
-
 const { t } = useAutomationText();
-const { fields, conditions, rows, captureToken, conditionLabel } = useConditionRows(() => props.trigger, filters, anyOf, matchMode);
+const { choices, conditions, rows, rules, captureToken, conditionLabel } = useConditionRows(
+  () => props.trigger, toRef(props, 'filters'), toRef(props, 'anyOf'), toRef(props, 'matchMode'),
+);
 const id = useId();
 const recording = ref<number | null>(null);
 /** The footer icon toggles the optional capture view; values stay the default. */
@@ -58,36 +57,55 @@ const modeOptions = computed(() => [
   { value: 'and', label: t('automations.conditions.matchAll') },
   { value: 'or', label: t('automations.conditions.matchAny') },
 ]);
-const fieldOptions = computed(() => [
-  ...fields.value.map((field) => ({ value: field.path, label: field.label })),
-  { value: CUSTOM, label: t('automations.conditions.custom') },
-]);
-
 /** One action list for the kebab, right-click and touch long-press. */
 const rowMenu = computed<MenuEntry[]>(() => [
   { id: 'duplicate', label: t('automations.conditions.duplicate'), icon: IconCopy },
   { id: 'remove', label: t('automations.conditions.remove'), icon: IconTrash },
 ]);
 
-function write(next: readonly EventFilter[]): void {
-  filters.value = next.map(toSimple);
-  // Clearing a legacy group emits a second patch; only do it when one exists.
-  if (anyOf.value.length > 0) anyOf.value = [];
+// Projection and normalization both allocate new objects. Carry the runtime key
+// across edits, but give copies and replacement records their own identities.
+const filterIds = new WeakMap<EventFilter, number>();
+let nextId = 0;
+function filterId(filter: EventFilter): number {
+  const raw = toRaw(filter);
+  const existing = filterIds.get(raw);
+  if (existing !== undefined) return existing;
+  filterIds.set(raw, ++nextId);
+  return nextId;
+}
+
+const rowIds = computed(() => conditions.value.map(filterId));
+
+function rowKey(_rule: ConditionRule, index: number): number {
+  return rowIds.value[index] ?? -1;
+}
+
+function normalizeRow(filter: EventFilter): EventFilter {
+  const normalized = toSimple(filter);
+  filterIds.set(normalized, filterId(filter));
+  return normalized;
+}
+
+// Clear legacy groups and publish the edited rows together. Two successive model
+// events could otherwise reintroduce the old filters before the parent re-renders.
+function write(next: readonly EventFilter[], matchMode = props.matchMode): void {
+  emit('change', { filters: next.map(normalizeRow), anyOf: undefined, matchMode });
 }
 
 function replace(index: number, next: EventFilter): void {
+  const current = conditions.value[index];
+  if (!current) return;
+  filterIds.set(toRaw(next), filterId(current));
   write(conditions.value.map((filter, position) => (position === index ? next : filter)));
 }
 
-function setField(index: number, path: string | undefined): void {
+function updateRules(next: ConditionRule[]): void {
+  const index = next.findIndex((rule, position) => rule !== rules.value[position]);
   const filter = conditions.value[index];
-  if (path === undefined || filter === undefined) return;
-  replace(index, withField(props.trigger, filter, path === CUSTOM ? null : path));
-}
-
-function setOperator(index: number, operator: FilterOperator | undefined): void {
-  const filter = conditions.value[index];
-  if (operator && filter !== undefined) replace(index, withOperator(filter, operator));
+  const rule = next[index];
+  const previous = rules.value[index];
+  if (filter && rule && previous) replace(index, editedFilter(props.trigger, filter, rule, previous));
 }
 
 function setValue(index: number, value: string): void {
@@ -95,16 +113,10 @@ function setValue(index: number, value: string): void {
   if (filter !== undefined) replace(index, { ...filter, value });
 }
 
-function setList(index: number, values: string[]): void {
-  const filter = conditions.value[index];
-  if (filter !== undefined) replace(index, { ...filter, values, value: '' });
-}
-
 function setAlias(index: number, alias: string): void {
   const filter = conditions.value[index];
   if (filter !== undefined) replace(index, { ...filter, as: captureAlias(alias) });
 }
-
 
 function setPath(index: number, path: string): void {
   const filter = conditions.value[index];
@@ -113,9 +125,7 @@ function setPath(index: number, path: string): void {
 
 function setMode(value: string | undefined): void {
   if (value !== 'and' && value !== 'or') return;
-  const current = conditions.value.map(toSimple);
-  matchMode.value = value;
-  write(current);
+  write(conditions.value, value);
 }
 
 function add(): void {
@@ -136,7 +146,8 @@ function duplicate(index: number): void {
 
 /** The kebab feeds the same menu as right-click (desktop) and long-press (mobile). */
 function openRowMenu(event: MouseEvent): void {
-  const button = event.currentTarget as HTMLElement;
+  const button = event.currentTarget;
+  if (!(button instanceof HTMLElement)) return;
   const rect = button.getBoundingClientRect();
   button.dispatchEvent(
     new MouseEvent('contextmenu', {
@@ -148,18 +159,24 @@ function openRowMenu(event: MouseEvent): void {
   );
 }
 
-function onRowAction(action: MenuAction, index: number): void {
+const menuRow = ref<number>();
+function selectRow(event: MouseEvent | KeyboardEvent): void {
+  const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-condition-index]') : null;
+  menuRow.value = row ? rowIds.value[Number(row.dataset.conditionIndex)] : undefined;
+}
+
+function onRowAction(action: MenuAction): void {
+  if (menuRow.value === undefined) return;
+  const index = rowIds.value.indexOf(menuRow.value);
+  if (index < 0) return;
   if (action.id === 'duplicate') duplicate(index);
   else if (action.id === 'remove') remove(index);
 }
 
-function pickerFor(kind: string): readonly SearchOption[] {
-  return kind === 'gift' ? props.gifts : props.viewers;
-}
-
 function onRecordKey(event: KeyboardEvent): void {
-  const index = recording.value;
-  if (index === null) return;
+  if (recording.value === null) return;
+  const index = rowIds.value.indexOf(recording.value);
+  if (index < 0) return stopRecording();
   event.preventDefault();
   event.stopPropagation();
   if (event.key === 'Escape') {
@@ -175,12 +192,14 @@ function onRecordKey(event: KeyboardEvent): void {
 
 function startRecording(index: number): void {
   stopRecording();
-  recording.value = index;
+  const target = rowIds.value[index];
+  if (target === undefined) return;
+  recording.value = target;
   window.addEventListener('keydown', onRecordKey, true);
 }
 
 function isRecording(index: number): boolean {
-  return recording.value === index;
+  return recording.value === rowIds.value[index];
 }
 
 function stopRecording(): void {
@@ -188,143 +207,88 @@ function stopRecording(): void {
   window.removeEventListener('keydown', onRecordKey, true);
 }
 
-onBeforeUnmount(() => {
-  stopRecording();
+watch(rowIds, ids => {
+  if (recording.value !== null && !ids.includes(recording.value)) stopRecording();
 });
+onBeforeUnmount(stopRecording);
 </script>
 
 <template>
-  <div
+  <BaseContextMenu
     v-if="!capturesVisible"
-    class="conditions"
+    :items="rowMenu"
+    :disabled="!rows.length"
+    @open="selectRow"
+    @select="onRowAction"
   >
-    <div
-      v-if="rows.length"
-      class="conditions__grid"
-      role="table"
-      :aria-label="t('automations.event.conditions')"
+    <ConditionBuilder
+      :model-value="rules"
+      :fields="choices"
+      :get-row-key="rowKey"
+      :show-add="false"
+      :show-match-mode="false"
+      @update:model-value="updateRules"
     >
-      <div
-        class="conditions__head"
-        role="row"
-      >
-        <span />
-        <span role="columnheader">{{ t('automations.conditions.field') }}</span>
-        <span role="columnheader">{{ t('automations.conditions.operator') }}</span>
-        <span role="columnheader">{{ t('automations.conditions.value') }}</span>
-      </div>
-      <BaseContextMenu
-        v-for="row in rows"
-        :key="`${row.index}-${row.filter.path}`"
-        :items="rowMenu"
-        @select="onRowAction($event, row.index)"
-      >
-        <div
-          class="conditions__row"
-          role="row"
+      <template #value="{ index, id: controlId, error, describedBy, update }">
+        <BaseSearchSelect
+          v-if="rows[index]?.kind === 'gift' || rows[index]?.kind === 'user'"
+          :id="controlId"
+          :model-value="rows[index]?.filter.value ?? ''"
+          :options="rows[index]?.kind === 'gift' ? gifts : viewers"
+          :placeholder="rows[index]?.kind === 'gift' ? t('automations.pickers.giftSearch') : t('automations.pickers.viewerSearch')"
+          allow-custom
+          :invalid="Boolean(error)"
+          :aria-describedby="describedBy"
+          @update:model-value="update"
+        />
+        <span
+          v-else
+          class="conditions__option"
         >
+          <BaseComboBox
+            :id="controlId"
+            :model-value="rows[index]?.filter.value"
+            :options="rows[index]?.options ?? []"
+            size="sm"
+            :aria-describedby="describedBy"
+            :aria-invalid="Boolean(error) || undefined"
+            @update:model-value="update(String($event ?? ''))"
+          />
           <BaseIconButton
-            :label="t('automations.conditions.actions')"
+            :label="isRecording(index) ? t('automations.conditions.recording') : t('automations.conditions.record')"
             size="sm"
-            aria-haspopup="menu"
-            @click="openRowMenu($event)"
+            :pressed="isRecording(index)"
+            @click="isRecording(index) ? stopRecording() : startRecording(index)"
           >
-            <IconMoreVertical />
+            <IconRecord />
           </BaseIconButton>
-          <BaseComboBox
-            :model-value="row.known ? row.filter.path : CUSTOM"
-            :options="fieldOptions"
-            size="sm"
-            :aria-label="t('automations.conditions.field')"
-            @update:model-value="setField(row.index, $event)"
-          />
-          <BaseComboBox
-            :model-value="row.filter.operator"
-            :options="row.operators"
-            size="sm"
-            :aria-label="t('automations.conditions.operator')"
-            @update:model-value="setOperator(row.index, $event)"
-          />
-          <div class="conditions__value">
-            <span
-              v-if="!needsValue(row.filter.operator)"
-              class="conditions__fixed"
-            >{{ row.filter.operator === 'is-true' ? t('automations.conditions.yes') : t('automations.conditions.no') }}</span>
-            <BaseTagsInput
-              v-else-if="row.filter.operator === 'in'"
-              :model-value="filterValues(row.filter)"
-              :placeholder="t('automations.conditions.addValue')"
-              :aria-label="t('automations.conditions.value')"
-              @update:model-value="setList(row.index, $event)"
-            />
-            <BaseSearchSelect
-              v-else-if="row.kind === 'gift' || row.kind === 'user'"
-              :model-value="row.filter.value"
-              :options="pickerFor(row.kind)"
-              :placeholder="row.kind === 'gift' ? t('automations.pickers.giftSearch') : t('automations.pickers.viewerSearch')"
-              allow-custom
-              :invalid="row.missing"
-              :aria-label="t('automations.conditions.value')"
-              @update:model-value="setValue(row.index, $event)"
-            />
-            <span
-              v-else-if="row.options.length"
-              class="conditions__option"
-            >
-              <BaseComboBox
-                :model-value="row.filter.value"
-                :options="row.options"
-                size="sm"
-                :aria-label="t('automations.conditions.value')"
-                @update:model-value="setValue(row.index, String($event ?? ''))"
-              />
-              <BaseIconButton
-                :label="isRecording(row.index) ? t('automations.conditions.recording') : t('automations.conditions.record')"
-                size="sm"
-                :pressed="isRecording(row.index)"
-                @click="isRecording(row.index) ? stopRecording() : startRecording(row.index)"
-              >
-                <IconRecord />
-              </BaseIconButton>
-            </span>
-            <BaseTextField
-              v-else
-              :model-value="row.filter.value"
-              size="sm"
-              :invalid="row.missing || (row.kind === 'number' && row.filter.value.trim() !== '' && Number.isNaN(Number(row.filter.value)))"
-              :aria-label="t('automations.conditions.value')"
-              :inputmode="row.kind === 'number' ? 'decimal' : undefined"
-              @update:model-value="setValue(row.index, $event)"
-            />
-          </div>
-          <BaseTextField
-            v-if="!row.known"
-            :id="`${id}-path-${row.index}`"
-            class="conditions__path"
-            :model-value="row.filter.path"
-            size="sm"
-            :placeholder="t('automations.conditions.customPlaceholder')"
-            :aria-label="t('automations.conditions.customPath')"
-            spellcheck="false"
-            @update:model-value="setPath(row.index, $event)"
-          />
-          <p
-            v-if="row.missing"
-            class="conditions__missing"
-            role="status"
-          >
-            {{ t('automations.conditions.missing') }}
-          </p>
-        </div>
-      </BaseContextMenu>
-    </div>
-    <p
-      v-else
-      class="conditions__empty"
-    >
-      {{ t('automations.conditions.empty') }}
-    </p>
-  </div>
+        </span>
+      </template>
+      <template #actions>
+        <BaseIconButton
+          :label="t('automations.conditions.actions')"
+          size="sm"
+          aria-haspopup="menu"
+          @click="openRowMenu"
+        >
+          <IconMoreVertical />
+        </BaseIconButton>
+      </template>
+      <template #detail="{ index }">
+        <BaseTextField
+          v-if="!rows[index]?.known"
+          :id="`${id}-path-${index}`"
+          class="conditions__path"
+          :model-value="rows[index]?.filter.path"
+          size="sm"
+          :placeholder="t('automations.conditions.customPlaceholder')"
+          :aria-label="t('automations.conditions.customPath')"
+          spellcheck="false"
+          @update:model-value="setPath(index, $event)"
+        />
+      </template>
+    </ConditionBuilder>
+  </BaseContextMenu>
   <div
     v-else
     class="conditions__captures"

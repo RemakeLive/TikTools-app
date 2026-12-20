@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, markRaw, useTemplateRef, watch, type Component } from 'vue';
+import { computed, markRaw, onScopeDispose, ref, useTemplateRef, watch, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
 import { supportedLocales, type Locale } from '@/shared/i18n/i18n.ts';
 import { localeLabel } from '@/shared/i18n/locale-label.ts';
+import { currentAppTheme } from '@/shared/lib/app-theme.ts';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 import IconGlobe from '@/shared/ui/icon/icons/IconGlobe.vue';
 import IconMenu from '@/shared/ui/icon/icons/IconMenu.vue';
@@ -99,13 +100,22 @@ function serializeMenuEntry(entry: MenuEntry): WireMenuEntry {
   return wire;
 }
 
-watch(menus, (value) => {
-  if (!window.ipc) return;
-  window.ipc.postMessage(JSON.stringify({
-    type: 'shell-menu',
-    menus: value.map((menu) => ({ id: menu.id, label: menu.label, items: menu.items.map(serializeMenuEntry) })),
-  }));
-}, { immediate: true });
+const ipc = window.ipc;
+if (ipc) {
+  const root = document.documentElement;
+  const theme = ref(currentAppTheme());
+  const observer = new MutationObserver(() => { theme.value = currentAppTheme(); });
+  observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  onScopeDispose(() => observer.disconnect());
+
+  watch([menus, theme], ([value, appTheme]) => {
+    ipc.postMessage(JSON.stringify({
+      type: 'shell-menu',
+      theme: appTheme,
+      menus: value.map((menu) => ({ id: menu.id, label: menu.label, items: menu.items.map(serializeMenuEntry) })),
+    }));
+  }, { immediate: true });
+}
 
 function onSelect(action: MenuAction): void {
   const separator = action.id.indexOf(':');

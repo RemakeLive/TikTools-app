@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import type { SyncAdapter } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import type { SyncPanelState } from '../model/use-sync-panel.ts';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
@@ -27,7 +28,7 @@ const { t } = useI18n();
         :class="{ 'sync-panel__item--on': panel.operation.value?.id === entry.id }"
         role="listitem"
       >
-        <button
+        <BaseButton
           class="sync-panel__pick sync-panel__pick--stack"
           type="button"
           :aria-label="t('syncChanges.operation', { id: entry.id })"
@@ -38,7 +39,7 @@ const { t } = useI18n();
             {{ t(`syncChanges.operationKinds.${entry.kind}`) }}
             · {{ entry.device ? `${entry.device} · ` : '' }}{{ new Date(entry.at).toLocaleString() }}
           </span>
-        </button>
+        </BaseButton>
       </div>
       <BaseEmptyState
         v-if="!panel.operations.value.length && !panel.historyLoading.value"

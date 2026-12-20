@@ -29,17 +29,14 @@ so its in-src tests cannot move at all.
 bun run test                  # fast gate: bun units + Vitest
 bun run test <area> [filter]  # targeted: web|bun|rust|e2e ...
 bun run test rust <crate> [filter] [--features <list>]
-bun scripts/task.ts rust-test-sharded   # full Rust suite (cargo-nextest when installed)
+bun scripts/task.ts rust-test-sharded   # full Rust suite via the local sharded runner
 bun run lint                  # eslint over src + tests/unit + tests/bun
 bun scripts/task.ts docs check
 TIKTOOLS_SITE_PORT=4176 bun x --no-install playwright test --config playwright.site.config.ts
 ```
 
-Rust tests run under `cargo-nextest` when it is on PATH: every test gets its
-own process, so PID-scoped `TIKTOOLS_HOME` fixtures isolate themselves and the
-scheduler work-steals across `TIKTOOLS_RUST_TEST_POOL` workers (default 4).
-Without nextest the script falls back to the legacy shard runner
-(`TIKTOOLS_RUST_TEST_SHARDS=0` forces it); both keep doc tests serial. Unit
-tests that leave `TIKTOOLS_HOME` unset resolve to a per-process temp dir
-(`cfg(test)` fallback in `tiktools-core`'s `paths.rs`), never the real data
-root.
+The required Linux CI uses `forge test --fast` and runs doctests separately.
+For local platforms without Forge, the sharded runner keeps each shard in a
+separate process and uses serial test threads for targets with process-global
+state. Unit tests that leave `TIKTOOLS_HOME` unset use a per-process temp dir,
+never the real data root.

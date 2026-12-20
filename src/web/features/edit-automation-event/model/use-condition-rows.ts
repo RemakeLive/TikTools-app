@@ -1,19 +1,21 @@
 import { computed, type Ref } from 'vue';
-import type { ConditionMatchMode, EventFilter } from '@automation/behavior/types.ts';
+import type { ConditionField, ConditionOperator, ConditionRule } from '@remakelive/ui/advanced';
+import { operatorsFor, operatorsForPath } from '@automation/behavior/fields.ts';
+import type { ConditionMatchMode, EventFilter, FilterOperator } from '@automation/behavior/types.ts';
 import {
   captureAlias,
   conditionFields,
-  fieldKind,
   filterValues,
-  isFilterMissing,
-  isKnownField,
   needsValue,
   OPERATOR_CODE,
-  operatorsForFilter,
+  withField,
+  withOperator,
 } from '@/entities/automation/lib/conditions.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 
-/** Only one value per condition; `in` keeps its list because that is its meaning. */
+const CUSTOM = '__custom__';
+
+/** Only one value per condition; "in" keeps its list because that is its meaning. */
 export function toSimple(filter: EventFilter): EventFilter {
   const values = filterValues(filter);
   return {
@@ -25,49 +27,76 @@ export function toSimple(filter: EventFilter): EventFilter {
   };
 }
 
-/**
- * What the conditions table shows for an event trigger: the fields the trigger offers, the flat condition
- * list (a legacy record with only `anyOf` reads as one OR list), a descriptor per row, and the
- * `{{ match.alias }}` token and label a condition exposes.
- */
+function isOperator(value: string): value is FilterOperator {
+  return Object.hasOwn(OPERATOR_CODE, value);
+}
+
+/** Translate edits without replacing TikTools capture aliases or a custom path with the picker sentinel. */
+export function editedFilter(trigger: string, filter: EventFilter, rule: ConditionRule, previous: ConditionRule): EventFilter {
+  if (rule.field !== previous.field) return withField(trigger, filter, rule.field === CUSTOM ? null : rule.field);
+  if (!isOperator(rule.operator)) return filter;
+  if (rule.operator !== previous.operator) return withOperator(filter, rule.operator);
+  if (rule.operator === 'in' && Array.isArray(rule.value)) return { ...filter, values: rule.value, value: '' };
+  return typeof rule.value === 'string' ? { ...filter, value: rule.value, values: undefined } : filter;
+}
+
+/** Project trigger-specific fields and persisted filters onto the shared condition builder. */
 export function useConditionRows(
   trigger: () => string,
-  filters: Ref<EventFilter[]>,
-  anyOf: Ref<EventFilter[][]>,
-  matchMode: Ref<ConditionMatchMode>,
+  filters: Readonly<Ref<EventFilter[]>>,
+  anyOf: Readonly<Ref<EventFilter[][]>>,
+  matchMode: Readonly<Ref<ConditionMatchMode>>,
 ) {
-  const { locale, operatorName } = useAutomationText();
+  const { locale, operatorName, t } = useAutomationText();
   const fields = computed(() => conditionFields(trigger(), locale.value));
+  const byPath = computed(() => new Map(fields.value.map(field => [field.path, field])));
 
-  /** A legacy record with only `anyOf` is shown as a flat OR list. */
+  /** A legacy record with only anyOf is shown as a flat OR list. */
   const conditions = computed(() =>
     matchMode.value === 'or' && filters.value.length === 0 && anyOf.value.length > 0
       ? anyOf.value.flat()
       : filters.value,
   );
 
-  const rows = computed(() =>
-    conditions.value.map((filter, index) => {
-      const field = fields.value.find((entry) => entry.path === filter.path);
-      const kind = fieldKind(trigger(), filter.path);
-      const options = field?.options ?? [];
-      return {
-        index,
-        filter,
-        field,
-        kind,
-        options,
-        known: isKnownField(trigger(), filter.path),
-        operators: operatorsForFilter(trigger(), filter.path).map((operator) => ({
-          value: operator,
-          label: `${operatorName(operator)}  ${OPERATOR_CODE[operator]}`,
-        })),
-        missing: isFilterMissing(filter, options),
-      };
-    }),
-  );
+  function operator(value: FilterOperator): ConditionOperator {
+    return {
+      value,
+      label: `${operatorName(value)}  ${OPERATOR_CODE[value]}`,
+      input: value === 'in' ? 'list' : needsValue(value) ? 'single' : 'none',
+    };
+  }
 
-  /** The token that inserts this condition's captured value into an action. */
+  const choices = computed<ConditionField[]>(() => {
+    const result = fields.value.map((field): ConditionField => ({
+      value: field.path,
+      label: field.label,
+      kind: field.kind === 'number' || field.kind === 'boolean' ? field.kind : 'text',
+      options: field.options.length ? field.options : undefined,
+      customValue: field.kind === 'gift' || field.kind === 'user' || Boolean(field.options.length),
+      operators: operatorsFor(field.kind).map(operator),
+    }));
+    // A provider template can compare an unregistered numeric path, e.g. a moderation score.
+    const customOperators = new Set(operatorsForPath(trigger(), ''));
+    for (const filter of conditions.value) {
+      if (!byPath.value.has(filter.path) && isOperator(filter.operator)) customOperators.add(filter.operator);
+    }
+    result.push({
+      value: CUSTOM, label: t('automations.conditions.custom'), operators: Array.from(customOperators, operator),
+    });
+    return result;
+  });
+
+  const rows = computed(() => conditions.value.map((filter, index) => {
+    const field = byPath.value.get(filter.path);
+    return { index, filter, kind: field?.kind, options: field?.options ?? [], known: Boolean(field) };
+  }));
+
+  const rules = computed<ConditionRule[]>(() => rows.value.map(({ filter, known }) => ({
+    field: known ? filter.path : CUSTOM,
+    operator: filter.operator,
+    value: filter.operator === 'in' ? filterValues(filter) : needsValue(filter.operator) ? filter.value : undefined,
+  })));
+
   function captureToken(index: number): string {
     const alias = captureAlias(conditions.value[index]?.as) ?? String(index);
     return `{{ match.${alias} }}`;
@@ -79,5 +108,5 @@ export function useConditionRows(
     return `${index + 1}. ${filter.path} ${OPERATOR_CODE[filter.operator]} ${filterValues(filter).join(', ')}`;
   }
 
-  return { fields, conditions, rows, captureToken, conditionLabel };
+  return { choices, conditions, rows, rules, captureToken, conditionLabel };
 }

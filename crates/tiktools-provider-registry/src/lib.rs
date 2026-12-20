@@ -988,7 +988,19 @@ impl ProviderRegistry {
                 entry.source = Some(provider.source);
                 entry.manifest = Some(provider.manifest);
             }
-            Err(error) => entry.error = Some(error.to_string()),
+            Err(error) => {
+                // Keep broken packages manageable without treating them as resolved.
+                entry.source = selection.and_then(|selection| {
+                    if selection.linked.is_some() {
+                        Some(ProviderSource::Local)
+                    } else if selection.installed.is_some() && !selection.installed_bundled {
+                        Some(ProviderSource::Installed)
+                    } else {
+                        None
+                    }
+                });
+                entry.error = Some(error.to_string());
+            }
         }
         entry
     }

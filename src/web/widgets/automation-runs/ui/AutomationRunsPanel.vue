@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import BaseStatus from '@/shared/ui/status/BaseStatus.vue';
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import { Badge } from '@remakelive/ui';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { BehaviorRun } from '@automation/behavior/types.ts';
@@ -80,16 +83,12 @@ const rows = computed(() =>
       :row-key="(row) => row.id"
     >
       <template #cell-status="{ row }">
-        <span
+        <BaseStatus
           class="automation-runs__status"
           :class="`automation-runs__status--${row.status}`"
-        >
-          <span
-            class="automation-runs__dot"
-            aria-hidden="true"
-          />
-          {{ row.status === 'ok' ? t('automations.runs.ok') : t('automations.runs.error') }}
-        </span>
+          :tone="row.status === 'ok' ? 'success' : 'error'"
+          :label="row.status === 'ok' ? t('automations.runs.ok') : t('automations.runs.error')"
+        />
       </template>
       <template #cell-event="{ row }">
         {{ row.event }}
@@ -105,18 +104,21 @@ const rows = computed(() =>
       </template>
       <template #cell-action="{ row }">
         {{ row.action }}
-        <span
+        <Badge
           v-if="row.test"
           class="automation-runs__badge"
-        >{{ t('automations.runs.testBadge') }}</span>
+        >{{ t('automations.runs.testBadge') }}</Badge>
       </template>
       <template #cell-result="{ row }">
         <span class="automation-runs__result">{{ row.result }}</span>
       </template>
       <template #empty>
-        <p class="automation-runs__empty">
-          {{ t('automations.runs.empty') }}
-        </p>
+        <BaseEmptyState
+          class="automation-runs__empty"
+          inline
+          role="none"
+          :title="t('automations.runs.empty')"
+        />
       </template>
     </BaseTable>
     <RunEventDataView

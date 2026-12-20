@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
+  analyticsMetrics,
   formatHourLabel,
   HOURS_PER_DAY,
   type AnalyticsMetricSelection,
@@ -8,35 +11,35 @@ import {
 } from '../lib/analytics-metrics.ts';
 import AnalyticsSlotChart from './AnalyticsSlotChart.vue';
 
-defineProps<{
+const props = defineProps<{
   series: MetricSeries;
   metric: AnalyticsMetricSelection;
 }>();
 
-const box = { width: 720, height: 220, pad: 20 };
-const anchorFor = (hour: number) => (hour === 0 ? 'start' : hour === HOURS_PER_DAY - 1 ? 'end' : 'middle');
-const ticks = [0, 6, 12, 18, HOURS_PER_DAY - 1].map((hour) => ({ slot: hour, label: formatHourLabel(hour), anchor: anchorFor(hour) }) as const);
+const labels = Array.from({ length: HOURS_PER_DAY }, (_, hour) => formatHourLabel(hour));
+const ticks = [0, 6, 12, 18, HOURS_PER_DAY - 1];
 const { t } = useI18n();
+const hasActivity = computed(() => {
+  const metrics = props.metric === 'all' ? analyticsMetrics : [props.metric];
+  return metrics.some((metric) => props.series[metric].some((value) => value > 0));
+});
 </script>
 
 <template>
-  <AnalyticsSlotChart
-    :series="series"
-    :metric="metric"
-    :slot-count="HOURS_PER_DAY"
-    :box="box"
-    :bar-max-width="18"
-    :bar-ratio="0.62"
-    :ticks="ticks"
-    :slot-title="formatHourLabel"
-  >
-    <template #footer="{ max }">
-      <p
-        v-if="max === 0"
-        class="hourly-chart__empty"
-      >
-        {{ t('analytics.noHourlyData') }}
-      </p>
-    </template>
-  </AnalyticsSlotChart>
+  <div>
+    <AnalyticsSlotChart
+      :title="t('analytics.activity.pattern')"
+      :series="series"
+      :metric="metric"
+      :labels="labels"
+      :tick-indices="ticks"
+    />
+    <BaseEmptyState
+      v-if="!hasActivity"
+      class="hourly-chart__empty"
+      inline
+      role="none"
+      :title="t('analytics.noHourlyData')"
+    />
+  </div>
 </template>

@@ -10,31 +10,23 @@
  * so template source can never become live markup.
  */
 
-export interface HighlightToken {
-  /** CSS class for the token kind, or null for plain text. */
-  kind: string | null;
-  text: string;
-}
-
-export interface HighlightErrorRange {
-  start: number;
-  end: number;
-}
-
-interface OffsetToken extends HighlightToken {
-  start: number;
-  end: number;
-}
+import type { CodeEditorToken } from '@remakelive/ui/advanced';
 
 function isTagStart(source: string, index: number): boolean {
   const next = source[index + 1];
   return next !== undefined && (next === '/' || next === '!' || /[A-Za-z]/.test(next));
 }
 
-export function tokenizeTemplate(source: string, errorRange?: HighlightErrorRange): HighlightToken[] {
-  const tokens: OffsetToken[] = [];
+export function tokenizeTemplate(source: string): CodeEditorToken[] {
+  const tokens: CodeEditorToken[] = [];
   const emit = (kind: string | null, start: number, stop: number) => {
-    if (stop > start) tokens.push({ kind, text: source.slice(start, stop), start, end: stop });
+    if (stop <= start) return;
+    // Script punctuation arrives one character at a time. Merge adjacent runs
+    // so a long expression only produces a handful of DOM nodes.
+    const previous = tokens.at(-1);
+    const text = source.slice(start, stop);
+    if (previous && previous.kind === kind) previous.text += text;
+    else tokens.push({ kind, text });
   };
   let index = 0;
   while (index < source.length) {
@@ -74,50 +66,7 @@ export function tokenizeTemplate(source: string, errorRange?: HighlightErrorRang
     emit(null, index, stop);
     index = stop;
   }
-  const merged = mergeAdjacentTokens(tokens);
-  return errorRange
-    ? markError(merged, errorRange)
-    : merged.map((token) => ({ kind: token.kind, text: token.text }));
-}
-
-/**
- * Coalesces adjacent same-class tokens without changing the highlighted
- * text. Script scanning intentionally emits punctuation and whitespace one
- * character at a time; rendering that directly creates tens of thousands of
- * Vue nodes for a maximum-size document and can freeze the editor while
- * typing. Merging is lossless because token concatenation and classes are
- * unchanged.
- */
-function mergeAdjacentTokens(tokens: OffsetToken[]): OffsetToken[] {
-  const merged: OffsetToken[] = [];
-  for (const token of tokens) {
-    const previous = merged.at(-1);
-    if (previous && previous.kind === token.kind && previous.end === token.start) {
-      previous.text += token.text;
-      previous.end = token.end;
-    } else {
-      merged.push({ ...token });
-    }
-  }
-  return merged;
-}
-
-function markError(tokens: OffsetToken[], range: HighlightErrorRange): HighlightToken[] {
-  const marked: HighlightToken[] = [];
-  for (const token of tokens) {
-    if (token.end <= range.start || token.start >= range.end) {
-      marked.push({ kind: token.kind, text: token.text });
-      continue;
-    }
-    const pieces: Array<{ kind: string | null; from: number; to: number }> = [];
-    if (token.start < range.start) pieces.push({ kind: token.kind, from: token.start, to: range.start });
-    pieces.push({ kind: 'tk-error', from: Math.max(token.start, range.start), to: Math.min(token.end, range.end) });
-    if (token.end > range.end) pieces.push({ kind: token.kind, from: range.end, to: token.end });
-    for (const piece of pieces) {
-      marked.push({ kind: piece.kind, text: token.text.slice(piece.from - token.start, piece.to - token.start) });
-    }
-  }
-  return marked;
+  return tokens;
 }
 
 type Emit = (kind: string | null, start: number, stop: number) => void;
@@ -139,8 +88,7 @@ const SCRIPT_TYPES = new Set([
  * Minimal JS/TS scanner for `<script setup>` bodies: comments, strings
  * (template literals consumed whole), numbers, keywords and types are
  * classified; everything else stays plain. Hand-rolled on purpose —
- * the editor's token/offset invariants (lossless concatenation, error
- * ranges) are what a library highlighter (HTML-string output, extra
+ * the editor's token invariants (lossless concatenation) are what a library highlighter (HTML-string output, extra
  * bundle weight) cannot preserve here.
  */
 function tokenizeScriptBody(source: string, start: number, stop: number, emit: Emit): void {

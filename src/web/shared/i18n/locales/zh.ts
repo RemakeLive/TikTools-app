@@ -2,11 +2,13 @@ import providers from './providers.zh.ts';
 import settingsLayout from './settings-layout.zh.ts';
 import formsDesign from './forms-design.zh.ts';
 import designKit from './design-kit.zh.ts';
+import designDevtools from './design-devtools.zh.ts';
 import diagnostics from './diagnostics.zh.ts';
 import libraryRecovery from './library-recovery.zh.ts';
 import automationProposal from './automation-proposal.zh.ts';
 import automationApproval from './automation-approval.zh.ts';
 import definitionRecovery from './definition-recovery.zh.ts';
+import remakeUi from './remake-ui.zh.ts';
 import jsonView from './json-view.zh.ts';
 import changeReview from './change-review.zh.ts';
 import syncChanges from './sync-changes.zh.ts';
@@ -15,6 +17,7 @@ import importDialog from './import-dialog.zh.ts';
 export default {
   providers,
   
+  ...remakeUi,
   jsonView,
   changeReview,
   syncChanges,
@@ -23,6 +26,7 @@ export default {
   settingsLayout,
   formsDesign,
   designKit,
+  designDevtools,
   diagnostics,
   automationProposal,
   automationApproval,
@@ -641,9 +645,13 @@ export default {
     },
   },
   schemaForm: {
+    invalidArray: '请输入有效的 JSON 数组。',
+    invalidObject: '请输入有效的 JSON 对象。',
     advanced: "高级选项",
     browseMedia: "浏览…",
     changeMedia: "更改…",
+    unknownVariable: '未知变量',
+    noSample: '暂无示例',
     insertVariable: "插入变量",
     captureVariable: "条件捕获值",
     captureVariableHint: "仅在条件匹配时才会解析",

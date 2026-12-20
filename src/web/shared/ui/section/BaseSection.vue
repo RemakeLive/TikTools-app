@@ -1,31 +1,22 @@
 <script setup lang="ts">
-defineProps<{
+import { Section } from '@remakelive/ui';
+import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
+
+const props = defineProps<{
   title: string;
   description?: string;
 }>();
+
+const visual = designEnabled
+  ? useDesignProps(props, { title: 'text', description: 'text' })
+  : props;
 </script>
 
 <template>
-  <section class="base-section">
-    <header class="base-section__header">
-      <h3 class="base-section__title">
-        {{ title }}
-      </h3>
-      <span
-        v-if="$slots.actions"
-        class="base-section__actions"
-      >
-        <slot name="actions" />
-      </span>
-    </header>
-    <div class="base-section__body">
-      <p
-        v-if="description"
-        class="base-section__description"
-      >
-        {{ description }}
-      </p>
-      <slot />
-    </div>
-  </section>
+  <Section :title="visual.title" :description="visual.description">
+    <template v-if="$slots.actions" #actions>
+      <slot name="actions" />
+    </template>
+    <slot />
+  </Section>
 </template>

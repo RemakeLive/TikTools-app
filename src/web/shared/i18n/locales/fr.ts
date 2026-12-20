@@ -2,11 +2,13 @@ import providers from './providers.fr.ts';
 import settingsLayout from './settings-layout.fr.ts';
 import formsDesign from './forms-design.fr.ts';
 import designKit from './design-kit.fr.ts';
+import designDevtools from './design-devtools.fr.ts';
 import diagnostics from './diagnostics.fr.ts';
 import libraryRecovery from './library-recovery.fr.ts';
 import automationProposal from './automation-proposal.fr.ts';
 import automationApproval from './automation-approval.fr.ts';
 import definitionRecovery from './definition-recovery.fr.ts';
+import remakeUi from './remake-ui.fr.ts';
 import jsonView from './json-view.fr.ts';
 import changeReview from './change-review.fr.ts';
 import syncChanges from './sync-changes.fr.ts';
@@ -17,6 +19,7 @@ import type { MessageSchema } from '../i18n.ts';
 export default {
   providers,
   
+  ...remakeUi,
   jsonView,
   changeReview,
   syncChanges,
@@ -25,6 +28,7 @@ export default {
   settingsLayout,
   formsDesign,
   designKit,
+  designDevtools,
   diagnostics,
   automationProposal,
   automationApproval,
@@ -643,9 +647,13 @@ export default {
     },
   },
   schemaForm: {
+    invalidArray: 'Saisissez un tableau JSON valide.',
+    invalidObject: 'Saisissez un objet JSON valide.',
     advanced: 'Options avancées',
     browseMedia: 'Parcourir…',
     changeMedia: 'Changer…',
+    unknownVariable: 'Variable inconnue',
+    noSample: 'Aucun exemple',
     insertVariable: 'Insérer une variable',
     captureVariable: 'Capture de la condition',
     captureVariableHint: 'Résolu uniquement si la condition a correspondu',

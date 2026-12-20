@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
+import { routerKey } from 'vue-router';
 import type { LiveChannel } from '@/types.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useDiscoveryStore } from '@/entities/live-room/model/discovery-store.ts';
@@ -7,10 +8,12 @@ import LiveConnectPanel from '@/features/connect-live/ui/LiveConnectPanel.vue';
 import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPanel.vue';
 import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
 import PluginServersPanel from '@/widgets/plugin-servers/ui/PluginServersPanel.vue';
-import PlatformHeader from './PlatformHeader.vue';
-import { useProviderManager } from '../model/provider-manager.ts';
+import { useProviderManager } from '@/entities/connection/model/provider-manager.ts';
 import ProviderManagerPanel from './ProviderManagerPanel.vue';
 
+defineProps<{ preferredProvider?: string }>();
+
+const router = inject(routerKey, undefined);
 const connection = useConnectionStore();
 const providers = useProviderManager();
 const tiktokConnectAvailable = computed(() => providers.availableForTikTok('live.connect'));
@@ -58,6 +61,13 @@ const cookie = computed({
   set: (value: string) => connection.setCookie(value),
 });
 
+function syncProvider(id: string): void {
+  const route = router?.currentRoute.value;
+  if (route?.name === 'connections' && route.query.provider !== id) {
+    void router?.replace({ query: { ...route.query, provider: id } });
+  }
+}
+
 function connectRoom(room: LiveChannel): void {
   if (discovery.isStale()) {
     discovery.markStale();
@@ -90,18 +100,18 @@ usePersistentViewState('connections', () => ({
 
 <template>
   <div
-    class="connections-page"
+    class="connections-page flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--space-4)] overflow-y-auto p-[var(--space-4)]"
     data-guide-scope="connections"
   >
     <ProviderManagerPanel
       :manager="providers"
+      :preferred-provider="preferredProvider"
       :keep-tiktok="showTikTok"
       :has-controls="tiktokControlsVisible"
-      :has-explorer="tiktokDiscoveryAvailable"
+      @select-platform="syncProvider"
     >
-      <template #default="{ header, packageError }">
+      <template #default="{ packageError }">
         <LiveConnectPanel
-          v-if="tiktokControlsVisible"
           v-model:handle="handle"
           v-model:cookie="cookie"
           v-model:use-cookie="useCookie"
@@ -115,7 +125,6 @@ usePersistentViewState('connections', () => ({
           :monitor-phase="connection.monitorStatus?.phase"
           :monitor-busy="connection.monitorBusy"
           :monitor-error="connection.monitorError || connection.monitorStatus?.lastError || ''"
-          :creator="connection.activeCreator"
           :recents="connection.recents"
           :error="connection.error"
           :reconnect-attempt="connection.reconnectAttempt"
@@ -125,18 +134,11 @@ usePersistentViewState('connections', () => ({
           @connect="connect"
           @disconnect="connection.handleDisconnect()"
           @reconnect="connection.handleReconnect()"
-          @pick-random="connection.handlePickLive()"
           @select-recent="selectRecent"
-        >
-          <template
-            v-if="providers.available.value"
-            #platforms
-          >
-            <PlatformHeader v-bind="header" />
-          </template>
-        </LiveConnectPanel>
+        />
+      </template>
+      <template v-if="tiktokDiscoveryAvailable" #discover>
         <LiveExplorerPanel
-          v-if="tiktokDiscoveryAvailable"
           data-guide="connection-explorer"
           class="connections-page__explorer"
           :current-creator="connection.activeCreator"
@@ -147,7 +149,7 @@ usePersistentViewState('connections', () => ({
     <PluginServersPanel
       v-model:selected="selectedServer"
       data-guide="connection-plugins"
-      class="connections-page__servers"
+      class="connections-page__servers min-h-[16rem] min-w-0 flex-1"
     />
   </div>
 </template>

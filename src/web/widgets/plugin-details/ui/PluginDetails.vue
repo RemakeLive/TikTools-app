@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import { Badge } from '@remakelive/ui';
 import BaseBackButton from '@/shared/ui/button/BaseBackButton.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ActionTypeDefinition, LiveAction, PluginStatus } from '@automation/behavior/types.ts';
+import type { PluginSettingValues } from '@shared/messages.ts';
 import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
 import { pluginActionUsage } from '@/entities/plugin/lib/plugin-catalog.ts';
 import { findTestConnectionAction } from '@/entities/plugin/lib/plugin-test-action.ts';
@@ -94,6 +97,30 @@ function testConnection(): void {
   plugins.testConnection(id.value);
 }
 
+const saving = ref(false);
+const savedRevision = ref(0);
+let saveRequest = 0;
+
+watch(id, () => {
+  saveRequest += 1;
+  saving.value = false;
+  savedRevision.value = 0;
+});
+
+async function saveSettings(pluginId: string, values: PluginSettingValues): Promise<void> {
+  if (saving.value || pluginId !== id.value) return;
+  const requestId = ++saveRequest;
+  saving.value = true;
+  try {
+    const success = await plugins.saveSettings(pluginId, values);
+    // The server masks stored secrets. A successful response, not equality
+    // with the submitted password, marks the editor's new starting point.
+    if (success && requestId === saveRequest) savedRevision.value += 1;
+  } finally {
+    if (requestId === saveRequest) saving.value = false;
+  }
+}
+
 /** One-click self-check: the plugin's `*.test_connection` action run live, no automation needed. */
 const testActionId = computed(() => findTestConnectionAction(props.actionTypes, id.value));
 const testing = ref(false);
@@ -170,10 +197,10 @@ function uninstall(): void {
       />
     </template>
     <template #status>
-      <span
+      <Badge
         v-tooltip="t('plugins.details.version')"
         class="plugin-details__chip plugin-details__mono"
-      >{{ descriptor.version }}</span>
+      >{{ descriptor.version }}</Badge>
     </template>
     <template #actions>
       <BaseButton
@@ -190,11 +217,13 @@ function uninstall(): void {
           :disabled="enabledPending !== undefined"
           :aria-label="t('plugins.details.enabled')"
         />
-        <span
+        <BaseAlert
           v-if="enabledPending !== undefined"
           class="plugin-details__transition"
-          role="status"
-        >{{ enabledPending ? t('plugins.details.enabling') : t('plugins.details.disabling') }}</span>
+          inline
+          tone="info"
+          :title="enabledPending ? t('plugins.details.enabling') : t('plugins.details.disabling')"
+        />
         <span
           class="plugin-details__divider"
           aria-hidden="true"
@@ -258,6 +287,9 @@ function uninstall(): void {
             data-guide="plugin-settings"
           >
             <PluginSettingsEditor
+              :key="id"
+              :saving="saving"
+              :saved-revision="savedRevision"
               :plugin-id="id"
               :settings="plugins.settings.value[id]"
               :action-options="plugins.actionOptions.value"
@@ -267,7 +299,7 @@ function uninstall(): void {
               :test-result="testResult"
               @load-settings="plugins.loadSettings"
               @load-options="plugins.loadOptions"
-              @save="plugins.saveSettings"
+              @save="saveSettings"
               @test="runTestConnection"
             />
           </div>

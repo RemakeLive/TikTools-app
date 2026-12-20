@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "49a887faddb4bfe22dcc7cdecaa35acfd7bb27ca55b113c10c01ac50cbeb8486"
-translationRevision: "8bd3eca445bb0442860563ebde4a062b39c4556f061a78dfa3c32f95db4722c3"
+sourceRevision: "e8b5501f8900d5faea89359f7ce5617e58de1f3ff4b6b1b0fcd870d5d729b8a9"
+translationRevision: "3ad384fb4dc55a7718e88577b61e061d4d19f6e3c48276ea21c48c30bd357802"
 order: 250
 ---
 
@@ -16,7 +16,7 @@ order: 250
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Produce un paquete validado que devuelva un resumen de acción sin efectos. Usa el devkit `tiktools-plugin` correspondiente al repositorio y Bun 1.4.4 para TypeScript. Crea la muestra en otro directorio de desarrollo; es un ejemplo de autoría, no un cambio de dependencias de la aplicación.
+Produce un paquete validado que devuelva un resumen de acción sin efectos. Usa el devkit `tiktools-plugin` correspondiente al repositorio y Bun 1.4.5 para TypeScript. Crea la muestra en otro directorio de desarrollo; es un ejemplo de autoría, no un cambio de dependencias de la aplicación.
 
 ## Crear y validar {#scaffold-and-validate}
 

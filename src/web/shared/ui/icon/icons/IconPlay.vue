@@ -1,12 +1,5 @@
-<script setup lang="ts">
-import BaseIcon from '../BaseIcon.vue';
-</script>
+<script lang="ts">
+import { IconPlay } from '@remakelive/ui/icons';
 
-<template>
-  <BaseIcon>
-    <path
-      d="M5 3.25v9.5L12.5 8z"
-      fill="currentColor"
-    />
-  </BaseIcon>
-</template>
+export default IconPlay;
+</script>

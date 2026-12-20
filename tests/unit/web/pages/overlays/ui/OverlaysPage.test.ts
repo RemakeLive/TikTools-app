@@ -64,7 +64,7 @@ async function mountPage() {
     }
     if (method === 'widgets.documentsSave') {
       const template = String(params?.template ?? '');
-      const diagnostics = template.includes('badCall') ? [{ message: 'bad expression', line: 1, column: 3 }] : [];
+      const diagnostics = template.includes('badCall') ? [{ message: 'bad expression', line: 1, column: template.indexOf('badCall') + 1 }] : [];
       return { id: 'doc-1', diagnostics, updatedAt: 9 };
     }
     if (method === 'widgets.copyDocumentUrl') return { ok: true };
@@ -109,6 +109,21 @@ describe('OverlaysPage', () => {
     expect(wrapper.text()).toContain(t('overlays.editor.saved'));
   });
 
+  it('replaces a selection with a property and keeps the previous edit in undo history', async () => {
+    const { wrapper } = await mountPage();
+    await editTemplate(wrapper, '<p>label</p>');
+    const editor = wrapper.get<HTMLTextAreaElement>('textarea');
+    editor.element.setSelectionRange(3, 8);
+    await buttonByText(wrapper, '{{username}}').trigger('click');
+    expect(editor.element.value).toBe('<p>{{username}}</p>');
+    await editor.trigger('keydown', { key: 'z', ctrlKey: true });
+    await nextTick();
+    expect(editor.element.value).toBe('<p>label</p>');
+    expect([editor.element.selectionStart, editor.element.selectionEnd]).toEqual([3, 8]);
+    await editor.trigger('keydown', { key: 'z', ctrlKey: true });
+    expect(editor.element.value).toBe(giftDocument.template);
+  });
+
   it('shows template diagnostics returned by the host', async () => {
     const { wrapper } = await mountPage();
     await editTemplate(wrapper, '<template><p>{{ badCall() }}</p></template>');
@@ -116,6 +131,10 @@ describe('OverlaysPage', () => {
     await flushPromises();
     expect(wrapper.text()).toContain(t('overlays.documents.diagnostics'));
     expect(wrapper.text()).toContain('bad expression');
+    expect(wrapper.get('textarea').attributes('aria-invalid')).toBe('true');
+    expect(wrapper.get('.rm-code-editor__mark').text()).toBe('badCall');
+    expect(wrapper.findAll('.rm-json-token--tk-interp').map(part => part.text())).toEqual(['{{', '() }}']);
+    expect(wrapper.get('.rm-json-editor__highlight').text()).toBe(wrapper.get<HTMLTextAreaElement>('textarea').element.value);
   });
 
   it('copies the document url through the host', async () => {

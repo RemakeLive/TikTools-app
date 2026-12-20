@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { JsonObject } from '@automation/types.ts';
@@ -11,6 +12,7 @@ import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
 import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';
+import type { SchemaDraftErrors } from '@/shared/ui/schema-form/lib/use-schema-draft.ts';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 const props = withDefaults(
   defineProps<{
@@ -25,6 +27,7 @@ const props = withDefaults(
 const eventName = defineModel<string>('eventName', { required: true });
 const actionNames = defineModel<string[]>('actionNames', { required: true });
 const params = defineModel<JsonObject>('params', { required: true });
+const emit = defineEmits<{ draftErrors: [errors: SchemaDraftErrors] }>();
 const { t } = useI18n();
 
 /** Template params may point at a plugin option source (`optionsFrom` on the
@@ -97,15 +100,15 @@ onBeforeUnmount(() => {
       :schema="selected.params"
       :ui-hints="paramUiHints"
       :field-options="paramFieldOptions"
+      @draft-errors="emit('draftErrors', $event)"
     />
   </BaseGroupBox>
-  <p
+  <BaseAlert
     v-if="error"
     class="rule-templates__error"
-    role="alert"
-  >
-    {{ error }}
-  </p>
+    inline
+    :title="error"
+  />
   <p class="rule-templates__muted">
     {{ t('automations.templates.reviewHint') }}
   </p>

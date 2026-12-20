@@ -3,7 +3,7 @@ import { nextTick } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { MediaSelectionHandler, OpenMediaPicker } from '../../../../../../src/shared/messages.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
+import { Menu } from '@remakelive/ui/advanced';
 import type { SchemaFieldDescriptor } from '../../../../../../src/web/shared/ui/schema-form/lib/schema-fields.ts';
 import SchemaFieldControl from '../../../../../../src/web/shared/ui/schema-form/SchemaFieldControl.vue';
 import { defined } from '../../../../../shared/index.ts';
@@ -29,7 +29,7 @@ it('anchors variable suggestions to the control and inserts into the current tex
     suggestions: [{ value: 'event.user.uniqueId', label: 'Viewer name' }],
   } });
   await wrapper.get('button').trigger('click');
-  expect(wrapper.getComponent(BaseMenu).props('anchor')).toBeInstanceOf(HTMLElement);
+  expect(wrapper.getComponent(Menu).props('anchor')).toBeInstanceOf(HTMLElement);
   defined(document.querySelector<HTMLElement>('[role="menuitem"]')).click();
   await nextTick();
   expect(defined(wrapper.emitted('update')).at(-1)).toEqual(['Hello {{ event.user.uniqueId }}']);
@@ -38,7 +38,7 @@ it('anchors variable suggestions to the control and inserts into the current tex
   expect(defined(wrapper.emitted('update')).at(-1)).toEqual([['one', 'two']]);
 });
 
-it('retains media errors across control-kind changes, clears them on typing and preserves selected file metadata', async () => {
+it('scopes picker errors to the current media control, clears them on typing and preserves file metadata', async () => {
   let selected: MediaSelectionHandler | undefined;
   const picker = vi.fn<OpenMediaPicker>((_options, callback) => { selected = callback; });
   const media = field({ kind: 'media', media: { mode: 'file', kind: 'audio' } });
@@ -52,6 +52,18 @@ it('retains media errors across control-kind changes, clears them on typing and 
   expect(wrapper.get('[role="alert"]').text()).toBe('Unreadable file');
   await wrapper.setProps({ field: field() });
   await wrapper.setProps({ field: media });
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  await wrapper.get('button').trigger('click');
+  const previousPicker = selected;
+  await wrapper.setProps({ field: field() });
+  await wrapper.setProps({ field: media });
+  previousPicker?.(null, 'Late picker error');
+  await nextTick();
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  expect(wrapper.emitted('update')).toBeUndefined();
+  await wrapper.get('button').trigger('click');
+  selected?.(null, 'Unreadable file');
+  await nextTick();
   expect(wrapper.get('[role="alert"]').text()).toBe('Unreadable file');
   await wrapper.get('input').setValue('/manual.wav');
   expect(wrapper.find('[role="alert"]').exists()).toBe(false);
