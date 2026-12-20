@@ -49,12 +49,29 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 | `check-site.ts` | Bun | Validates links and assets of the assembled site |
 | `preview-site.ts` | Bun | Serves `dist/site` on loopback for preview (`TIKTOOLS_SITE_PORT`) |
 | `publish-site.ts` | Bun | Publishes the site and update feeds to the `gh-pages` branch with checked writes |
+| `capture-overlay-editor.ts` | Bun | Manually captures the local overlay editor before and after resizing its panes |
 | `record-intro.ts` | Bun | Records the demo showcase into the intro video, animation and poster |
 | `build-plugin.ts` | Bun | Builds and packs a plugin for a target (`.plugin` archive) |
 | `dev-plugins.ts` | Bun | Stages development plugins into `.dev-plugins` |
 | `collaboration-lab.ts` | Bun | Prepares an isolated host for manual two-PC HTTPS/WSS acceptance |
 | `profile-live-memory.ts` | Bun | Opt-in process-tree RSS sampler for LIVE memory profiling |
 | `run-live-webview-benchmark.ts` | Bun | Runs one isolated Wry/Vue synthetic case and records memory |
+
+## Capture The Overlay Editor
+
+Use this script for still images of the local template editor, including its
+resizable panes. It uses the Playwright fake host, so it needs no running
+desktop host or OBS instance. Use `record-intro.ts` instead for the public
+site's animated demo showcase.
+
+Install Chromium with `bun x playwright install chromium --only-shell`. Start
+Vite with `bun scripts/task.ts serve --port 42927 --strictPort`, then run
+`bun scripts/capture-overlay-editor.ts` in a second terminal.
+
+- `TIKTOOLS_CAPTURE_URL`: the running app's URL (default `http://127.0.0.1:42927`).
+- `TIKTOOLS_CAPTURE_OUT`: the output directory (default `tiktools-overlay-editor`
+  under the OS temporary directory). The script writes `01-local-editor.png`
+  and `02-local-editor-resized.png`.
 
 ## `lib/`
 
