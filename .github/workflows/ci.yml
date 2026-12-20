@@ -77,7 +77,12 @@ jobs:
       - name: Check conservative change selection
         run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-merge.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs tests/bun/scripts/forge-auto.test.mjs tests/bun/scripts/forge-compiler.test.mjs
       - name: Verify Rust CI dependency map
-        run: node scripts/generate-ci-rust-map.mjs --check
+        shell: bash
+        run: |
+          if ! rustup run "$RUSTUP_TOOLCHAIN" cargo --version >/dev/null 2>&1; then
+            rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          fi
+          node scripts/generate-ci-rust-map.mjs --check
       - name: Select validation domains
         id: scope
         env:

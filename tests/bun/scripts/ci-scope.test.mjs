@@ -42,13 +42,13 @@ test('native sources, build scripts, lockfiles and unknown paths preserve every 
 });
 test('a desktop-only change selects the leaf and its native gates', () => {
   assert.deepEqual(scopeForPaths(['crates/tiktools-desktop/src/main.rs']), {
-    ...scopeForPaths([]), rust: true, msrv: true, desktop: true, rustCrates: 'tiktools-desktop',
+    ...scopeForPaths([]), docs: true, rust: true, msrv: true, desktop: true, rustCrates: 'tiktools-desktop',
   });
 });
 
 test('core changes include every transitive workspace dependent', () => {
   assert.deepEqual(scopeForPaths(['crates/tiktools-core/src/lib.rs']), {
-    ...scopeForPaths([]), rust: true, rustVariants: true, msrv: true, desktop: true,
+    ...scopeForPaths([]), docs: true, rust: true, rustVariants: true, msrv: true, desktop: true,
     rustCrates: 'tiktools-cli,tiktools-client,tiktools-control-api,tiktools-core,tiktools-desktop,tiktools-provider-mock',
   });
 });
@@ -64,7 +64,7 @@ test('TLS changes include the installer and both native applications', () => {
 
 test('mixed frontend and Rust changes retain both scopes', () => {
   assert.deepEqual(scopeForPaths(['crates/tiktools-cli/src/main.rs', 'src/web/App.vue']), {
-    ...scopeForPaths([]), frontend: true, rust: true, rustVariants: true, msrv: true,
+    ...scopeForPaths([]), docs: true, frontend: true, rust: true, rustVariants: true, msrv: true,
     rustCrates: 'tiktools-cli',
   });
   assert.deepEqual(scopeForPaths(['crates/tiktools-cli/src/main.rs', 'unknown']), fullScope());
@@ -74,6 +74,17 @@ test('multiple crates union their reverse-dependency closures', () => {
   const scope = scopeForPaths(['crates/tiktools-client/src/lib.rs', 'crates/tiktools-desktop/src/main.rs']);
   assert.equal(scope.rustCrates, 'tiktools-cli,tiktools-client,tiktools-desktop');
   assert.equal(scope.desktop, true);
+});
+
+test('crate data and generated frontend resources retain the complete gates', () => {
+  for (const path of [
+    'crates/tiktools-core/vendor/plugin-ui/tour.js',
+    'crates/tiktools-core/vendor/broker.js',
+    'crates/tiktools-core/src/services/builtin-templates.json',
+    'crates/tiktools-core/Cargo.toml',
+  ]) {
+    assert.deepEqual(scopeForPaths([path]), fullScope(), path);
+  }
 });
 
 test('standalone provider source, lockfiles and packaging select host contract validation', () => {
@@ -186,15 +197,39 @@ test('the update verifier tests mixed with native, lockfile, release, workflow o
   }
 });
 
-test('the exception names the exact pair, not their directory', () => {
-  const neighbours = [
-    'tests/bun/scripts/bump-version.test.ts',
+test('unit and Bun changes select only frontend, including fixtures', () => {
+  const frontendOnly = { ...scopeForPaths([]), frontend: true };
+  for (const path of [
+    'tests/unit/web/foo.test.ts',
+    'tests/unit/web/fixture.json',
+    'tests/bun/packages/x.test.ts',
     'tests/bun/scripts/ci-scope.test.mjs',
-    'tests/bun/scripts/lib/example.ts',
     'tests/bun/scripts/generate-update-manifest.test.ts.snap',
-    'tests/bun/generate-update-manifest.test.ts',
-  ];
-  for (const path of neighbours) assert.deepEqual(scopeForPaths([path]), fullScope(), path);
+  ]) {
+    assert.deepEqual(scopeForPaths([path]), frontendOnly, path);
+  }
+  assert.equal(shouldCheckLiveFeed({
+    eventName: 'pull_request', changedPaths: ['tests/bun/scripts/ci-scope.test.mjs'],
+  }), true);
+  const coreScope = scopeForPaths(['crates/tiktools-core/src/lib.rs']);
+  assert.deepEqual(scopeForPaths(['tests/unit/a.ts', 'crates/tiktools-core/src/lib.rs']), {
+    ...coreScope, frontend: true,
+  });
+});
+
+test('native tooling and release test exceptions preserve every gate', () => {
+  for (const path of [
+    'tests/bun/scripts/bump-version.test.ts',
+    'tests/bun/scripts/cargo-with-linker.test.mjs',
+    'tests/bun/scripts/bounded-build.test.mjs',
+    'tests/bun/scripts/export-tiktok-provider.test.ts',
+    'tests/bun/scripts/forge-compiler.test.mjs',
+    'tests/bun/scripts/package-appimage-only.test.ts',
+    'tests/bun/scripts/lib/devkit-staging.integration.test.ts',
+    'tests/bun/scripts/lib/verify-installers.test.ts',
+  ]) {
+    assert.deepEqual(scopeForPaths([path]), fullScope(), path);
+  }
 });
 
 test('the update verifier tests keep every gate on invalid comparisons or an explicit full run', () => {
