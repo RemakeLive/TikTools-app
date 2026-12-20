@@ -9,9 +9,7 @@ test('all CI consumers invalidate browser assets when the pinned SDK changes', (
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   const job = name => ci.split(`\n  ${name}:\n`)[1]?.split(/\n  [\w-]+:\n/u)[0] ?? '';
   assert.ok(job('frontend-checks').includes('uses: ./.github/actions/web-assets'));
-  for (const lane of ['rust-lint', 'rust', 'rust-variants']) {
-    assert.ok(job(lane).includes('uses: ./.github/actions/rust-forge-ci'), lane);
-  }
+  assert.ok(job('rust').includes('uses: ./.github/actions/rust-forge-ci'));
   const rust = readFileSync('.github/actions/rust-forge-ci/action.yml', 'utf8');
   assert.ok(rust.includes('uses: ./.github/actions/web-assets'));
   const action = readFileSync('.github/actions/web-assets/action.yml', 'utf8');

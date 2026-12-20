@@ -232,12 +232,13 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  rust-lint:
-    name: Rust lint and contracts
+  rust:
+    name: Linux Rust and desktop (Forge)
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.rustVariants == 'true' || needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Consolidation favors runner minutes; retain a bound for the serial path.
+    timeout-minutes: 20
     env:
       # Hosted runners have more memory than the development desktop. Keep
       # concurrency bounded and omit debug tables for these CI-only builds.
@@ -252,41 +253,8 @@ jobs:
         with:
           validation-tool: lint
 
-      - name: Check generated contracts and dependencies
-        env:
-          TIKTOOLS_CI_FORGE: '1'
-        run: |
-          bun scripts/task.ts contracts --check
-          bun scripts/check-tiktok-signer-revision.ts
-
-      - name: Check Rust formatting
-        run: node scripts/cargo-with-linker.mjs fmt --all -- --check
-
-      - name: Run Rust Clippy with strict Forge
-        run: node scripts/cargo-with-linker.mjs --forge clippy --workspace --all-targets --all-features --locked -- -D warnings
-
-  rust:
-    name: Rust workspace Forge
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      # Hosted runners have more memory than the development desktop. Keep
-      # concurrency bounded and omit debug tables for these CI-only builds.
-      TIKTOOLS_FORGE_BUILD_JOBS: '3'
-      TIKTOOLS_FORGE_STORE: '1'
-      CARGO_PROFILE_DEV_DEBUG: '0'
-      CARGO_PROFILE_TEST_DEBUG: '0'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/rust-forge-ci
-        with:
-          validation-tool: cargo
-
       - name: Verify Linux test prerequisites
+        if: needs.changes.outputs.rust == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -296,9 +264,11 @@ jobs:
           test "$(command -v udevadm)" != ''
           echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
       - name: Verify the widget compiler before Forge
+        if: needs.changes.outputs.rust == 'true'
         run: bun scripts/install-tools.ts --toolchain-path
 
       - name: Restore compiled Forge units
+        if: needs.changes.outputs.rust == 'true'
         id: forge-store
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -310,15 +280,17 @@ jobs:
 
       # Includes providers/mock process, ingestion and shutdown contract tests.
       - name: Test Rust workspace with strict Forge
+        if: needs.changes.outputs.rust == 'true'
         shell: bash
         env:
+          TIKTOOLS_FORGE_STORE: '1'
           TIKTOOLS_CI_RUST_CRATES: ${{ needs.changes.outputs.rustCrates }}
         run: bash scripts/forge-pilot.sh ci
 
       # Reuse the workspace test profile and dependency graph.
       - name: Test Rust workspace doctests
+        if: needs.changes.outputs.rust == 'true'
         env:
-          TIKTOOLS_FORGE_STORE: '0'
           TIKTOOLS_CI_RUST_CRATES: ${{ needs.changes.outputs.rustCrates }}
         shell: bash
         run: |
@@ -333,15 +305,66 @@ jobs:
           fi
           node scripts/cargo-with-linker.mjs --forge test "${packages[@]}" --locked --doc -- --test-threads=1
 
+      - name: Check generated contracts and dependencies
+        if: needs.changes.outputs.rust == 'true'
+        env:
+          TIKTOOLS_CI_FORGE: '1'
+        run: |
+          bun scripts/task.ts contracts --check
+          bun scripts/check-tiktok-signer-revision.ts
+
+      - name: Check Rust formatting
+        if: needs.changes.outputs.rust == 'true'
+        run: node scripts/cargo-with-linker.mjs fmt --all -- --check
+
+      - name: Run Rust Clippy with strict Forge
+        if: needs.changes.outputs.rust == 'true'
+        run: node scripts/cargo-with-linker.mjs --forge clippy --workspace --all-targets --all-features --locked -- -D warnings
+
+      - name: Test optional local browser adapter
+        if: needs.changes.outputs.rustVariants == 'true'
+        run: node scripts/cargo-with-linker.mjs --forge test -p tiktools-cli --features local-web --locked
+
+      - name: Verify control surface end to end
+        if: needs.changes.outputs.rustVariants == 'true'
+        run: |
+          node scripts/cargo-with-linker.mjs --forge run -p tiktools-cli --locked --bin tiktools -- api verify --sandbox
+
+      - name: Build and link the Linux desktop with Forge
+        if: needs.changes.outputs.desktop == 'true'
+        run: node scripts/cargo-with-linker.mjs --forge build -p tiktools-desktop --locked
+
+      - name: Check native inline broker on WebKitGTK
+        if: needs.changes.outputs.desktop == 'true' && needs.changes.outputs.checkNativeDevBroker == 'true'
+        timeout-minutes: 10
+        shell: bash
+        env:
+          GDK_BACKEND: x11
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+        run: |
+          set -euo pipefail
+          command -v xvfb-run
+          command -v dbus-run-session
+          tmp=$(mktemp -d /tmp/tk-native-broker.XXXXXX)
+          trap 'rm -rf "$tmp"' EXIT
+          export TIKTOOLS_TEST_BUNDLED_PLUGIN_UI="$tmp/bundled.mjs"
+          bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser --outfile="$TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
+          dbus-run-session -- xvfb-run -a node scripts/cargo-with-linker.mjs --forge test \
+            -p tiktools-desktop --bin tiktools-desktop --locked \
+            window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent \
+            -- --exact --ignored --test-threads=1 --nocapture 2>&1 | tee "$tmp/result"
+          grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK' "$tmp/result"
+
       - name: Trim compiled Forge units
-        if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
+        if: needs.changes.outputs.rust == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/remake'
         shell: bash
         env:
           FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
         run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store gc --max-size 2G'
 
       - name: Save compiled Forge units
-        if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
+        if: needs.changes.outputs.rust == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/remake'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .tiktools-forge/v0.2.3/home/store
@@ -384,34 +407,6 @@ jobs:
         if: inputs.forge_warm
         shell: bash
         run: bash scripts/forge-pilot.sh warm
-
-  rust-variants:
-    name: Rust feature variants and control API
-    needs: changes
-    if: needs.changes.outputs.rustVariants == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      # Hosted runners have more memory than the development desktop. Keep
-      # concurrency bounded and omit debug tables for these CI-only builds.
-      TIKTOOLS_FORGE_BUILD_JOBS: '3'
-      CARGO_PROFILE_DEV_DEBUG: '0'
-      CARGO_PROFILE_TEST_DEBUG: '0'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/rust-forge-ci
-        with:
-          validation-tool: cargo
-          environment: headless
-
-      - name: Test optional local browser adapter
-        run: node scripts/cargo-with-linker.mjs --forge test -p tiktools-cli --features local-web --locked
-
-      - name: Verify control surface end to end
-        run: |
-          node scripts/cargo-with-linker.mjs --forge run -p tiktools-cli --locked --bin tiktools -- api verify --sandbox
 
   msrv:
     timeout-minutes: 60
@@ -493,24 +488,13 @@ jobs:
     timeout-minutes: 60
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
-    name: desktop (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-24.04
-          - windows-latest
+    name: desktop (windows-latest)
+    runs-on: windows-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Install Linux build dependencies
-        if: runner.os == 'Linux'
-        timeout-minutes: 30
-        uses: ./.github/actions/linux-deps
 
       - name: Use a short Cargo home on Windows
         if: runner.os == 'Windows'
@@ -564,13 +548,6 @@ jobs:
           restore-keys: |
             cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
-      - uses: ./.github/actions/forge
-        if: runner.os == 'Linux'
-
-      - name: Build and link the Linux desktop with Forge
-        if: runner.os == 'Linux'
-        run: node scripts/cargo-with-linker.mjs --forge build -p tiktools-desktop --locked
-
       # One unified release build compiles the shared dependency graph once for
       # both Windows binaries. The old path built the CLI in debug and the
       # desktop crate in release, paying for the same dependencies twice.
@@ -589,31 +566,6 @@ jobs:
       - name: Set up the pinned SDK for native broker smoke
         if: needs.changes.outputs.checkNativeDevBroker == 'true'
         uses: ./.github/actions/bun-ci
-
-      - name: Check native inline broker on WebKitGTK
-        if: runner.os == 'Linux' && needs.changes.outputs.checkNativeDevBroker == 'true'
-        timeout-minutes: 10
-        shell: bash
-        env:
-          TIKTOOLS_FORGE_BUILD_JOBS: '3'
-          CARGO_PROFILE_DEV_DEBUG: '0'
-          CARGO_PROFILE_TEST_DEBUG: '0'
-          GDK_BACKEND: x11
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
-        run: |
-          set -euo pipefail
-          command -v xvfb-run
-          command -v dbus-run-session
-          tmp=$(mktemp -d /tmp/tk-native-broker.XXXXXX)
-          trap 'rm -rf "$tmp"' EXIT
-          export TIKTOOLS_TEST_BUNDLED_PLUGIN_UI="$tmp/bundled.mjs"
-          bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser --outfile="$TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
-          dbus-run-session -- xvfb-run -a node scripts/cargo-with-linker.mjs --forge test \
-            -p tiktools-desktop --bin tiktools-desktop --locked \
-            window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent \
-            -- --exact --ignored --test-threads=1 --nocapture 2>&1 | tee "$tmp/result"
-          grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK' "$tmp/result"
 
       - name: Check native inline broker on WebView2
         if: runner.os == 'Windows' && needs.changes.outputs.checkNativeDevBroker == 'true'
@@ -652,7 +604,7 @@ jobs:
       (github.event_name != 'workflow_dispatch' || inputs.suite != 'forge-pilot') &&
       (!github.event.label.name ||
        (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci'))
-    needs: [changes, docs, frontend-checks, frontend, frontend-report, rust-lint, rust, rust-variants, msrv, desktop]
+    needs: [changes, docs, frontend-checks, frontend, frontend-report, rust, msrv, desktop]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
