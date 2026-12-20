@@ -115,10 +115,11 @@ only with evidence of maintenance, deprecation state, and measured time.
   native TypeScript 7 AST and asynchronous compiler API. The app, demo, widget
   and plugin testbed builds use the Vize Vite compiler, removing the classic
   compiler dependency tracked in #422.
-- The development inspector uses component source filenames. Remove the
-  temporary metadata hook in `vite.config.ts` after
-  [vize#15026](https://github.com/ubugeeei-prod/vize/issues/15026) (TikTools #425)
-  is resolved and the inspector browser tests pass.
+- The development inspector uses component source filenames. The Vize Vite
+  compiler is pinned to the [0.924.0 backport artifact](https://github.com/nglmercer/vize/releases/tag/tiktools-vite-plugin-0.924.0-15027.1)
+  carrying [vize#15027](https://github.com/ubugeeei-prod/vize/pull/15027) (TikTools #425).
+  Return to the published upstream package when it includes this fix and
+  the inspector browser tests pass.
 - Version policy: keep Vize, its Vite compiler plugin and TypeScript pinned exactly.
   Bump deliberately and run the frontend, docs and Remake UI fixture checks.
 - Report mapper regressions with minimized reproductions at

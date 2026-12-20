@@ -25,7 +25,7 @@
         "@types/bun": "1.5.0",
         "@types/node": "^26.6.12",
         "@types/qrcode": "1.5.6",
-        "@vizejs/vite-plugin": "0.924.0",
+        "@vizejs/vite-plugin": "https://github.com/nglmercer/vize/releases/download/tiktools-vite-plugin-0.924.0-15027.1/vizejs-vite-plugin-0.924.0-tiktools.15027.1.tgz",
         "@vue/test-utils": "^2.6.0",
         "chokidar": "6.0.1",
         "happy-dom": "^21.0.4",
@@ -339,7 +339,7 @@
 
     "@vizejs/unplugin": ["@vizejs/unplugin@0.924.0", "", { "dependencies": { "@vizejs/native": "0.924.0", "oxc-transform": "0.157.0", "unplugin": "3.7.0" }, "peerDependencies": { "webpack": "^4.46.0 || ^5.0.0" }, "optionalPeers": ["webpack"] }, "sha512-z/gD3jCoB1w5TdRdQLDxMWi7RPTAa58LsGOz4cqlkGA1fRum5cBsPN9t+TRxRAwXCtv8RttGvT0THyncE3A2Ng=="],
 
-    "@vizejs/vite-plugin": ["@vizejs/vite-plugin@0.924.0", "", { "dependencies": { "@rolldown/pluginutils": "1.0.1", "@vizejs/native": "0.924.0", "@vizejs/unplugin": "0.924.0", "jsonc-parser": "^3.3.1", "picomatch": "4.0.7", "tinyglobby": "0.2.17", "vize": "0.924.0" }, "peerDependencies": { "vite": "^7.3.0 || ^8.0.0", "vite-plus": ">=0.2.3" }, "optionalPeers": ["vite-plus"], "bin": { "vize-vp-task": "./dist/internal/vite-plus-task.mjs" } }, "sha512-ZPZnnLx6vhgaUSWf5kFTeIkysPCGQZhgN5K/bAkngtsMRcnekJHwSaGSvwuKu8AS2HHAm/a/ZtbbRZWpOrkgDQ=="],
+    "@vizejs/vite-plugin": ["@vizejs/vite-plugin@https://github.com/nglmercer/vize/releases/download/tiktools-vite-plugin-0.924.0-15027.1/vizejs-vite-plugin-0.924.0-tiktools.15027.1.tgz", { "dependencies": { "@rolldown/pluginutils": "1.0.1", "@vizejs/native": "0.924.0", "@vizejs/unplugin": "0.924.0", "jsonc-parser": "^3.3.1", "picomatch": "4.0.7", "tinyglobby": "0.2.17", "vize": "0.924.0" }, "peerDependencies": { "vite": "^7.3.0 || ^8.0.0", "vite-plus": ">=0.2.3" }, "optionalPeers": ["vite-plus"], "bin": { "vize-vp-task": "./dist/internal/vite-plus-task.mjs" } }, "sha512-0l8HtDsStHE4DMPedj0ibjk1lro8E3NC7wGTAiHaV6vgrwv/Y5EeEJJSI8ULMuo9SApxQYGiSRzbL66wY6dHoA=="],
 
     "@vue-macros/common": ["@vue-macros/common@3.1.4", "", { "dependencies": { "@vue/compiler-sfc": "^3.5.22", "ast-kit": "^2.1.2", "local-pkg": "^1.1.2", "magic-string-ast": "^1.0.2", "unplugin-utils": "^0.3.0" }, "peerDependencies": { "vue": "^2.7.0 || ^3.2.25" }, "optionalPeers": ["vue"] }, "sha512-/5Fv+6DgIcM9ajY05ZmKBv+LMX1M9A0X+IUwDRVdt67ciw8OV9bvG2r34p3RiEadlsQybjhKPRKNXDC8Bp23cw=="],
 

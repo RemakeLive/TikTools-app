@@ -1,26 +1,9 @@
-import { defineConfig, normalizePath, type Plugin, type ProxyOptions } from 'vite';
+import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 import vize from '@vizejs/vite-plugin';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const root = resolve(process.cwd(), 'src/web');
-
-function componentSourceMetadata(): Plugin {
-  const sourceRoot = normalizePath(root) + '/';
-  return {
-    name: 'tiktools-vize-component-source',
-    apply: 'serve',
-    enforce: 'post',
-    transform(code, id) {
-      if (!id.startsWith(sourceRoot) || !id.endsWith('.vue')) return;
-      // Remove once Vize supplies the inspector's source path (vize#15026, TikTools-app#425).
-      if (!code.includes('export default _sfc_main')) {
-        this.error('Vize component export changed; review the development source metadata hook.');
-      }
-      return { code: `${code}\n_sfc_main.__file ??= ${JSON.stringify(id)};\n`, map: null };
-    },
-  };
-}
 
 function localBrowserDevelopment(): Plugin {
   return {
@@ -55,7 +38,7 @@ const devOrigin = `http://127.0.0.1:${process.env.TIKTOOLS_WEB_PORT}`;
 
 export default defineConfig({
   root,
-  plugins: [vize(), componentSourceMetadata(), localBrowserDevelopment()],
+  plugins: [vize(), localBrowserDevelopment()],
   resolve: { tsconfigPaths: true },
   define: {
     __VUE_I18N_FULL_INSTALL__: true,
