@@ -13,8 +13,6 @@ members = [
     "crates/tiktools-provider-host",
     "crates/tiktools-provider-registry",
     "crates/tiktools-tls",
-    "crates/cloud-client",
-    "crates/cloud-contracts",
     "crates/tiktools-cloud-auth",
     "crates/tiktools-cloud-sync",
     "crates/tiktools-collaboration",
@@ -54,6 +52,7 @@ license = "MIT"
 rust-version = "1.100"
 
 [workspace.dependencies]
+cloud-client = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "8eacc62cce3ac7d479b8960025814122a6655682" }
 remakelive-host = { git = "https://github.com/RemakeLive/host-runtime", rev = "83b766b4d03272ce8bc73a838971760e4cdbb64f", default-features = false }
 remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev = "83b766b4d03272ce8bc73a838971760e4cdbb64f" }
 tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
