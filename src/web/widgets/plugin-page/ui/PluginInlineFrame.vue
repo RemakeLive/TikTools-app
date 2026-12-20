@@ -16,7 +16,7 @@ const { t } = useI18n();
 /**
  * Watches host-emitted topics for plugin frames. `host.locale` follows the
  * frontend locale store; `host.theme` observes the document theme attribute
- * so frames track the host even though the desktop app is dark-only today.
+ * so frames track changes to the app's theme.
  */
 function watchHost(topic: string, listener: (data: unknown) => void): () => void {
   if (topic === 'host.locale') {

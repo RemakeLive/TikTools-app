@@ -1,6 +1,7 @@
 export default {
   labels: { general: "常规", plugins: "插件", account: "账户与云端" },
   nav: { general: "语言与应用", plugins: "来源与更新", account: "会话与同步" },
+  appearance: { group: "外观", label: "主题", light: "浅色", dark: "深色" },
   plugins: "管理插件更新、安装来源和信任。",
 
   connectionSettings: "连接设置", credentials: "服务器授权",
