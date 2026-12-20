@@ -4567,34 +4567,28 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-installer"
 version = "4.7.0"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0c37839c6d4e6b4c284edae9a406be0ddaa4b11f#0c37839c6d4e6b4c284edae9a406be0ddaa4b11f"
 dependencies = [
- "base64",
- "flate2",
  "fs2",
  "libc",
  "schemars",
  "semver",
  "serde",
  "serde_json",
- "sha2 0.11.3",
- "tar",
  "tempfile",
  "thiserror 2.0.21",
  "tiktools-plugin-api",
  "tiktools-plugin-package",
  "tiktools-plugin-registry",
  "tiktools-plugin-sdk",
- "tiktools-route-stub",
- "tiktools-tls",
  "tokio",
  "tracing",
- "zip",
 ]
 
 [[package]]
 name = "tiktools-plugin-loader"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99#b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0c37839c6d4e6b4c284edae9a406be0ddaa4b11f#0c37839c6d4e6b4c284edae9a406be0ddaa4b11f"
 dependencies = [
  "getrandom 0.4.4",
  "libloading 0.9.1",
@@ -4617,7 +4611,7 @@ source = "git+https://github.com/RemakeLive/tiktools-plugin-sdk.git?rev=88363b3e
 [[package]]
 name = "tiktools-plugin-package"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99#b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0c37839c6d4e6b4c284edae9a406be0ddaa4b11f#0c37839c6d4e6b4c284edae9a406be0ddaa4b11f"
 dependencies = [
  "base64",
  "ring",
@@ -4632,7 +4626,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-registry"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99#b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0c37839c6d4e6b4c284edae9a406be0ddaa4b11f#0c37839c6d4e6b4c284edae9a406be0ddaa4b11f"
 dependencies = [
  "reqwest",
  "schemars",
