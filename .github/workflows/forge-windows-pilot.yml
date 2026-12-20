@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ${{ fromJSON(inputs.suite == 'ipc' && '["CargoIpc"]' || inputs.suite == 'workspace' && '["Workspace"]' || '["CargoLock","CargoPlugin","CargoDiscovery"]') }}
+        mode: ${{ fromJSON(inputs.suite == 'ipc' && '["CargoIpc"]' || inputs.suite == 'workspace' && '["Workspace"]' || '["CargoLock","CargoPlugin","CargoDiscovery","CargoSync"]') }}
     runs-on: windows-2022
     timeout-minutes: ${{ (matrix.mode == 'CargoIpc' || matrix.mode == 'Workspace') && 60 || 10 }}
     env:
