@@ -1,7 +1,7 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { localeNames } from '@/shared/i18n/supported-locales.ts';
-import LanguageSwitcher from '../../../../../../src/web/shared/ui/language-switcher/LanguageSwitcher.vue';
+import LanguageSwitcher from '@/shared/ui/language-switcher/LanguageSwitcher.vue';
 
 enableAutoUnmount(afterEach);
 

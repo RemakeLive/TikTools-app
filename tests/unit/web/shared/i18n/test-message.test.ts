@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { testMessage } from '../../../../../src/web/shared/i18n/test-message.ts';
-import english from '../../../../../src/web/shared/i18n/locales/en.ts';
-import spanish from '../../../../../src/web/shared/i18n/locales/es.ts';
+import { testMessage } from '@/shared/i18n/test-message.ts';
+import english from '@/shared/i18n/locales/en.ts';
+import spanish from '@/shared/i18n/locales/es.ts';
 
 test('resolves the same key in every locale from the real catalogs', () => {
   expect(testMessage('en', 'automations.conflict.base')).toBe(english.automations.conflict.base);

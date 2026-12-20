@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ProcessorStatusEntry, ProcessorStatusMetrics } from '../../../../../../src/shared/messages.ts';
-import { sampleEventForType } from '../../../../../../src/automation/event-registry.ts';
-import { processorMetricRows, processorPreviewEvent, processorStatusTone } from '../../../../../../src/web/entities/processor/lib/processors.ts';
-import { EVENT_KIND } from '../../../../../shared/index.ts';
+import type { ProcessorStatusEntry, ProcessorStatusMetrics } from '@shared/messages.ts';
+import { sampleEventForType } from '@automation/event-registry.ts';
+import { processorMetricRows, processorPreviewEvent, processorStatusTone } from '@/entities/processor/lib/processors.ts';
+import { EVENT_KIND } from '@tests/shared/index.ts';
 import { isRecord, propertyOf } from '../../../../support/json.ts';
 
 const metrics: ProcessorStatusMetrics = {

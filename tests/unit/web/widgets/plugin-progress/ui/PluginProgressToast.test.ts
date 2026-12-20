@@ -2,8 +2,8 @@ import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { translator } from '@/shared/i18n/test-message.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import PluginProgressToast from '../../../../../../src/web/widgets/plugin-progress/ui/PluginProgressToast.vue';
-import { PLUGIN_ID } from '../../../../../shared/index.ts';
+import PluginProgressToast from '@/widgets/plugin-progress/ui/PluginProgressToast.vue';
+import { PLUGIN_ID } from '@tests/shared/index.ts';
 
 const t = translator();
 const event = {

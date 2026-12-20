@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { advanceSnapshot, readSnapshot, snapshotRevision, writeSnapshot } from '../../../../../../src/web/entities/cloud-sync/lib/snapshot-store.ts';
+import { advanceSnapshot, readSnapshot, snapshotRevision, writeSnapshot } from '@/entities/cloud-sync/lib/snapshot-store.ts';
 
 describe('snapshot store', () => {
   beforeEach(() => localStorage.clear());

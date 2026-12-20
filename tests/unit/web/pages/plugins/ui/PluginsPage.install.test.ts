@@ -1,5 +1,5 @@
-import { describe, flushPromises, expect, it, t, mountPage, buttonByText, buttonByLabel, openTab, selectPlugin, detailsTitle } from '../../../../../../src/web/pages/plugins/ui/plugins-page-fixture.ts';
-import { PLUGIN_ID, RPC, defined } from '../../../../../shared/index.ts';
+import { describe, flushPromises, expect, it, t, mountPage, buttonByText, buttonByLabel, openTab, selectPlugin, detailsTitle } from '@/pages/plugins/ui/plugins-page-fixture.ts';
+import { PLUGIN_ID, RPC, defined } from '@tests/shared/index.ts';
 
 describe('PluginsPage install', () => {
   it('reviews a package file and requires sideload consent before installing', async () => {

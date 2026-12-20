@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { TopViewerPayload, ViewerRecord } from '@/types.ts';
-import { avatarColor, avatarInitials } from '../../../../../../src/web/entities/viewer/lib/avatar-color.ts';
-import { rankedViewers } from '../../../../../../src/web/entities/viewer/lib/top-viewers.ts';
-import { enrichViewer, sameHandle } from '../../../../../../src/web/entities/viewer/lib/viewer-profile.ts';
+import { avatarColor, avatarInitials } from '@/entities/viewer/lib/avatar-color.ts';
+import { rankedViewers } from '@/entities/viewer/lib/top-viewers.ts';
+import { enrichViewer, sameHandle } from '@/entities/viewer/lib/viewer-profile.ts';
 
 const record: ViewerRecord = {
   uniqueId: 'luna',

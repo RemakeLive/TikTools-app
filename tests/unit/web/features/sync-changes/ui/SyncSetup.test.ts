@@ -3,8 +3,8 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
-import SyncSetup from '../../../../../../src/web/features/sync-changes/ui/SyncSetup.vue';
-import { ACCOUNT_STATE, RPC, defined } from '../../../../../shared/index.ts';
+import SyncSetup from '@/features/sync-changes/ui/SyncSetup.vue';
+import { ACCOUNT_STATE, RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

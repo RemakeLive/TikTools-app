@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createApp } from 'vue';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
-import { useGlobalsStore } from '../../../../../../src/web/entities/runtime-global/model/globals-store.ts';
-import { RPC } from '../../../../../shared/index.ts';
+import { useGlobalsStore } from '@/entities/runtime-global/model/globals-store.ts';
+import { RPC } from '@tests/shared/index.ts';
 
 function setup(handler: Parameters<typeof createFakeControlClient>[0]) {
   const { client, calls } = createFakeControlClient(handler);

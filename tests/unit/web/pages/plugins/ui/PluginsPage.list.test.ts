@@ -17,8 +17,8 @@ import {
   detailsTitle,
   menuItems,
   menuItem,
-} from '../../../../../../src/web/pages/plugins/ui/plugins-page-fixture.ts';
-import { ACCOUNT_STATE, EVENT_KIND, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
+} from '@/pages/plugins/ui/plugins-page-fixture.ts';
+import { ACCOUNT_STATE, EVENT_KIND, RPC, STORAGE_KEY, defined } from '@tests/shared/index.ts';
 
 describe('PluginsPage list', () => {
   it('saves the current view on leaving and cannot overwrite a later view from a delayed callback', async () => {

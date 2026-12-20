@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseFileUpload from '../../../../../../src/web/shared/ui/file-upload/BaseFileUpload.vue';
+import BaseFileUpload from '@/shared/ui/file-upload/BaseFileUpload.vue';
 
 function mount(disabled = false) {
   return mountWithPlugins(BaseFileUpload, { props: { label: 'Drop image', hint: 'PNG only', accept: 'image/png,.png', maxBytes: 16, disabled } });

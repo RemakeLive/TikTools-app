@@ -2,10 +2,10 @@ import { expect, test } from 'vitest';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
-import type { RuleTemplate } from '../../../../../../src/web/entities/rule-template/lib/rule-templates.ts';
-import { libraryJournal } from '../../../../../../src/web/entities/rule-template/model/library-journal.ts';
-import { useRuleTemplatesStore } from '../../../../../../src/web/entities/rule-template/model/rule-templates-store.ts';
-import { ACTION_TYPE, EVENT_KIND, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
+import type { RuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
+import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
+import { useRuleTemplatesStore } from '@/entities/rule-template/model/rule-templates-store.ts';
+import { ACTION_TYPE, EVENT_KIND, LIBRARY_OPERATION, RPC, defined } from '@tests/shared/index.ts';
 
 
 function hostTemplateDocument(id: string): RuleTemplate {

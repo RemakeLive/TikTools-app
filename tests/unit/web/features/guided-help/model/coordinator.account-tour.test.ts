@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { tourCatalogs } from '@/features/guided-help/catalogs';
 import { mountGuideTargets } from '../support/dom.ts';
-import { RPC } from '../../../../../shared/index.ts';
+import { RPC } from '@tests/shared/index.ts';
 import { setup, useCoordinatorHooks, type StepCopy } from '../support/coordinator-harness.ts';
 
 useCoordinatorHooks();

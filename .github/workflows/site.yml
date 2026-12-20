@@ -76,7 +76,7 @@ jobs:
       - name: Refresh release snapshot from published releases
         run: bun scripts/refresh-docs-releases.ts || echo "::warning::release snapshot refresh failed; using the checked-in snapshot"
 
-      # site build runs check.ts and generate-references.ts --check before
+      # site build runs check.ts and generates reference fragments before
       # VizePress. Keep the separate docs typecheck from the docs check task.
       - name: Lint project conventions
         run: bun scripts/lint-custom.ts

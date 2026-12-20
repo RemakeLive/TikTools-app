@@ -1,9 +1,9 @@
 import { mountWithPlugins as mount } from '@/shared/lib/testing/mount.ts';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
-import { designFields } from '../../../../../src/web/shared/lib/design-props.ts';
-import BasePanel from '../../../../../src/web/shared/ui/panel/BasePanel.vue';
-import BaseTextField from '../../../../../src/web/shared/ui/text-field/BaseTextField.vue';
+import { designFields } from '@/shared/lib/design-props.ts';
+import BasePanel from '@/shared/ui/panel/BasePanel.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { defined } from '../../../../shared/index.ts';
 
 describe('visual previews', () => {

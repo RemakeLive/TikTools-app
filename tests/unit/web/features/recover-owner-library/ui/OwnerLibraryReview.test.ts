@@ -2,7 +2,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { App } from 'vue';
-import type { BehaviorSnapshot, LiveAction } from '../../../../../../src/automation/behavior/types.ts';
+import type { BehaviorSnapshot, LiveAction } from '@automation/behavior/types.ts';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import type { LibraryMutation } from '@/entities/rule-template/model/library-contracts.ts';
@@ -12,8 +12,8 @@ import { controlClientKey } from '@/shared/api/use-control-client.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { translator } from '@/shared/i18n/test-message.ts';
 import { createRequest, isLiveAction } from '../../../../support/automation.ts';
-import OwnerLibraryReview from '../../../../../../src/web/features/recover-owner-library/ui/OwnerLibraryReview.vue';
-import { ACTION_TYPE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
+import OwnerLibraryReview from '@/features/recover-owner-library/ui/OwnerLibraryReview.vue';
+import { ACTION_TYPE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

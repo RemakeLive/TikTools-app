@@ -1,14 +1,14 @@
 import { expect, test, vi } from 'vitest';
-import type { JsonValue } from '../../../../../../src/automation/types.ts';
+import type { JsonValue } from '@automation/types.ts';
 import {
   applyRuleTemplate,
   parseRuleTemplate,
   substituteRuleParams,
   type RuleTemplate,
-} from '../../../../../../src/web/entities/rule-template/lib/rule-templates.ts';
-import { instantiateProfile, type RuleProfile } from '../../../../../../src/web/entities/rule-template/model/rule-profiles-state.ts';
-import { TEMPLATE_AGGREGATE_BYTES, TEMPLATE_RECORD_BYTES } from '../../../../../../src/web/entities/rule-template/lib/bounded-expansion.ts';
-import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, defined } from '../../../../../shared/index.ts';
+} from '@/entities/rule-template/lib/rule-templates.ts';
+import { instantiateProfile, type RuleProfile } from '@/entities/rule-template/model/rule-profiles-state.ts';
+import { TEMPLATE_AGGREGATE_BYTES, TEMPLATE_RECORD_BYTES } from '@/entities/rule-template/lib/bounded-expansion.ts';
+import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, defined } from '@tests/shared/index.ts';
 import { isRecord } from '../../../../support/json.ts';
 
 function template(value: JsonValue, actions = 1): RuleTemplate {

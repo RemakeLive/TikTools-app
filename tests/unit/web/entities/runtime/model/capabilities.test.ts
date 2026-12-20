@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createCapabilityLedger, type DiscoverResult } from '../../../../../../src/web/entities/runtime/model/capabilities.ts';
-import { FIXTURE_ID, RPC, defined } from '../../../../../shared/index.ts';
+import { createCapabilityLedger, type DiscoverResult } from '@/entities/runtime/model/capabilities.ts';
+import { FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
 
 const methods = (...names: string[]) => ({ methods: names.map((name) => ({ name })) });
 

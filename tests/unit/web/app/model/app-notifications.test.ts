@@ -5,7 +5,7 @@ import {
   dismissAppNotification,
   notifyApp,
   runAppNotificationAction,
-} from '../../../../../src/web/app/model/app-notifications.ts';
+} from '@/app/model/app-notifications.ts';
 
 test('notifications stack newest first and cap the visible queue', () => {
   appNotificationItems.value = [];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PluginStatus } from '../../../../../../src/automation/behavior/types.ts';
-import { catalogPlugins, matchesPluginQuery, pluginActionUsage, pluginTags } from '../../../../../../src/web/entities/plugin/lib/plugin-catalog.ts';
-import { ACTION_TYPE } from '../../../../../shared/index.ts';
+import type { PluginStatus } from '@automation/behavior/types.ts';
+import { catalogPlugins, matchesPluginQuery, pluginActionUsage, pluginTags } from '@/entities/plugin/lib/plugin-catalog.ts';
+import { ACTION_TYPE } from '@tests/shared/index.ts';
 import { actionType, liveAction } from '../../../../support/automation.ts';
 import { propertyOf } from '../../../../support/json.ts';
 

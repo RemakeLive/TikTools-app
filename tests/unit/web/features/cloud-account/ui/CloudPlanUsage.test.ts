@@ -6,8 +6,8 @@ import { ControlCallError } from '@/shared/api/control-client.ts';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { FakeMediaQuery } from '../../../../support/media.ts';
-import CloudPlanUsage from '../../../../../../src/web/features/cloud-account/ui/CloudPlanUsage.vue';
-import { RPC, defined } from '../../../../../shared/index.ts';
+import CloudPlanUsage from '@/features/cloud-account/ui/CloudPlanUsage.vue';
+import { RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

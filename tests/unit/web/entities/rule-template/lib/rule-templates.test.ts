@@ -11,9 +11,9 @@ import {
   parseRuleTemplateList,
   ruleParamDefaults,
   substituteRuleParams,
-} from '../../../../../../src/web/entities/rule-template/lib/rule-templates.ts';
-import { supportedLocales } from '../../../../../../src/web/shared/i18n/supported-locales.ts';
-import { ACTION_TYPE, EVENT_KIND } from '../../../../../shared/index.ts';
+} from '@/entities/rule-template/lib/rule-templates.ts';
+import { supportedLocales } from '@/shared/i18n/supported-locales.ts';
+import { ACTION_TYPE, EVENT_KIND } from '@tests/shared/index.ts';
 import { isRecord, propertyOf } from '../../../../support/json.ts';
 
 const builtinDocuments: unknown[] = JSON.parse(
@@ -156,7 +156,7 @@ function templateMessageKeys(node: unknown): string[] {
 
 test.each(supportedLocales)('builtin template keys match the %s catalog without fallbacks or orphans', async (locale) => {
   const keys = new Set(templateMessageKeys(builtinDocuments));
-  const messages: unknown = (await import(`../../../../../../src/web/shared/i18n/locales/${locale}.ts`)).default;
+  const messages: unknown = (await import(`@/shared/i18n/locales/${locale}.ts`)).default;
   for (const key of keys) {
     const label = key.split('.').reduce(propertyOf, messages);
     expect(label, `${locale} missing ${key}`).toEqual(expect.stringMatching(/\S/));

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { SECRET_PLACEHOLDER } from '../../../../../../src/automation/plugins/declarative.ts';
+import { SECRET_PLACEHOLDER } from '@automation/plugins/declarative.ts';
 import { withSchemaDefaults } from '@/shared/ui/schema-form/lib/schema-fields.ts';
 import {
   connectionSummaryRows,
@@ -10,7 +10,7 @@ import {
   secretSettingKeys,
   settingsMatch,
   shouldShowSummary,
-} from '../../../../../../src/web/entities/plugin/lib/connection-settings.ts';
+} from '@/entities/plugin/lib/connection-settings.ts';
 
 const schema = {
   type: 'object',

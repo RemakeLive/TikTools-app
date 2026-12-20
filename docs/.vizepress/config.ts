@@ -76,6 +76,8 @@ export default defineConfig({
         '@shared': resolve(import.meta.dirname, '../../src/shared'),
         '@plugin-ui': resolve(import.meta.dirname, '../../src/plugin-ui'),
         '@widgets': resolve(import.meta.dirname, '../../src/widgets'),
+        '@tests': resolve(import.meta.dirname, '../../tests'),
+        '@repo': resolve(import.meta.dirname, '../..'),
       },
     },
     server: { proxy: demoDevProxy },

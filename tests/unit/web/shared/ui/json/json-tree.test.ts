@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildTree, expandableIds, ROOT_ID } from '../../../../../../src/web/shared/ui/json/json-tree.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { buildTree, expandableIds, ROOT_ID } from '@/shared/ui/json/json-tree.ts';
+import { defined } from '@tests/shared/index.ts';
 
 const value = { name: 'x', list: [1, { deep: true }], empty: {}, nothing: null };
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { downloadTextFile } from '../../../../../src/web/shared/lib/download-file.ts';
+import { downloadTextFile } from '@/shared/lib/download-file.ts';
 
 describe('downloadTextFile', () => {
   beforeEach(() => {

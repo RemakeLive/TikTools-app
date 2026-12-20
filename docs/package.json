@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vizepress dev .",
-    "build": "vizepress build .",
+    "dev": "bun scripts/generate-references.ts && vizepress dev .",
+    "build": "bun scripts/generate-references.ts && vizepress build .",
     "preview": "vizepress preview ."
   },
   "devDependencies": {

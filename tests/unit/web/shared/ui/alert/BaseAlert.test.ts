@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { designFields } from '@/shared/lib/design-props.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseAlert from '../../../../../../src/web/shared/ui/alert/BaseAlert.vue';
-import { defined } from '../../../../../shared/index.ts';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import { defined } from '@tests/shared/index.ts';
 
 describe('BaseAlert', () => {
   it('announces errors assertively and renders the title', () => {

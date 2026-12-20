@@ -2,10 +2,10 @@ import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { toElement } from '../../../../support/dom.ts';
-import BaseContextMenu from '../../../../../../src/web/shared/ui/menu/BaseContextMenu.vue';
-import BaseMenu from '../../../../../../src/web/shared/ui/menu/BaseMenu.vue';
-import type { MenuAction, MenuEntry } from '../../../../../../src/web/shared/ui/menu/menu-types.ts';
-import { defined } from '../../../../../shared/index.ts';
+import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
+import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
+import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

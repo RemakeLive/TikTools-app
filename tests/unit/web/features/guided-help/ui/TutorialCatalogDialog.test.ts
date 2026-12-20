@@ -8,7 +8,7 @@ import { startDynamicTour, startTour } from '@/features/guided-help/model/coordi
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { tutorialCard, tutorialCategories, tutorialEntries, tutorialSteps } from '@/features/guided-help/model/tutorial-catalog.ts';
 import TutorialCatalogDialog from '@/features/guided-help/ui/TutorialCatalogDialog.vue';
-import { ACTION_TYPE, PLUGIN_ID, defined } from '../../../../../shared/index.ts';
+import { ACTION_TYPE, PLUGIN_ID, defined } from '@tests/shared/index.ts';
 
 vi.mock('@/features/guided-help/model/coordinator.ts', () => ({ startTour: vi.fn(), startDynamicTour: vi.fn() }));
 

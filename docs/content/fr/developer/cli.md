@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
-translationRevision: "d030ca9a9daf417f5f276b6edd38051fc25002e04ee5784319a43a971186d0ae"
+sourceRevision: "4d8fb71c9205ed2d4589032f27af4a09de49aba9b0a60408a8952c5cf169b0ac"
+translationRevision: "6ce8f181c785b54336dd1f9ca3f53de15a3edf9485fa644800c25253ebd1f665"
 order: 75
 ---
 
@@ -48,4 +48,4 @@ bun docs/scripts/generate-references.ts --check
 bun docs/scripts/cli-coverage.ts
 ```
 
-Exécutez la régénération après avoir modifié tout parseur ou spécification de commande, puis examinez le diff du fragment dans le cadre du changement. Les agents consommant `help --json` devraient traiter la version 1 du schéma comme stable de manière additive : de nouveaux verbes, domaines ou champs peuvent apparaître sans préavis ; les clés existantes conservent leur signification.
+Exécutez la régénération après avoir modifié tout parseur ou spécification de commande, puis examinez le diff du contrat versionné et les références générées. Les vérifications, le développement et les compilations de la documentation génèrent les fragments Markdown localement. Les agents consommant `help --json` devraient traiter la version 1 du schéma comme stable de manière additive : de nouveaux verbes, domaines ou champs peuvent apparaître sans préavis ; les clés existantes conservent leur signification.

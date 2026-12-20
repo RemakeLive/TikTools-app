@@ -8,10 +8,10 @@ afterEach(() => {
 });
 
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import type { ViewerRecord } from '../../../../../../src/shared/messages.ts';
-import { defaultPointsConfig } from '../../../../../../src/web/entities/points/model/default-config.ts';
-import { createPointsState } from '../../../../../../src/web/entities/points/model/points-state.ts';
-import { RPC, TOPIC } from '../../../../../shared/index.ts';
+import type { ViewerRecord } from '@shared/messages.ts';
+import { defaultPointsConfig } from '@/entities/points/model/default-config.ts';
+import { createPointsState } from '@/entities/points/model/points-state.ts';
+import { RPC, TOPIC } from '@tests/shared/index.ts';
 import { viewerRecord } from '../../../../support/viewers.ts';
 
 const t = translator();

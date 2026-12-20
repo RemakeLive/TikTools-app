@@ -1,6 +1,6 @@
 import { resetResolutionPreference } from '@/features/review-shared/model/resolution-preference.ts';
 // Same host-owned catalog the real host stamps into every behavior snapshot.
-import hostTemplates from '../../../../../crates/tiktools-core/src/services/builtin-templates.json';
+import hostTemplates from '@repo/crates/tiktools-core/src/services/builtin-templates.json';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { enableAutoUnmount, flushPromises, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
@@ -17,7 +17,7 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import OwnerLibraryReview from '@/features/recover-owner-library/ui/OwnerLibraryReview.vue';
 import AutomationsPage from './AutomationsPage.vue';
 import { testMessage } from '@/shared/i18n/test-message.ts';
-import { TOPIC } from '../../../../../tests/shared/index.ts';
+import { TOPIC } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 const t = (key: string): string => testMessage('en', key);

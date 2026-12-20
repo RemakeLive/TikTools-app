@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, type App } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { createSessionRecovery, sessionRecoveryKey } from '@/shared/api/session-recovery.ts';
-import SessionRecoveryDialog from '../../../../../../src/web/shared/ui/dialog/SessionRecoveryDialog.vue';
-import { defined } from '../../../../../shared/index.ts';
+import SessionRecoveryDialog from '@/shared/ui/dialog/SessionRecoveryDialog.vue';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

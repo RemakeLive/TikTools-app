@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import CloudConnections from '../../../../../../src/web/features/cloud-integrations/ui/CloudConnections.vue';
-import { RPC, defined } from '../../../../../shared/index.ts';
+import CloudConnections from '@/features/cloud-integrations/ui/CloudConnections.vue';
+import { RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

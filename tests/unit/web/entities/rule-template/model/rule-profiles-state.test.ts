@@ -13,8 +13,8 @@ import {
   resolvedPacks,
   slugProfileId,
   useRuleProfiles,
-} from '../../../../../../src/web/entities/rule-template/model/rule-profiles-state.ts';
-import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, RPC, defined } from '../../../../../shared/index.ts';
+} from '@/entities/rule-template/model/rule-profiles-state.ts';
+import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, RPC, defined } from '@tests/shared/index.ts';
 import { liveAction, liveEvent } from '../../../../support/automation.ts';
 import { createAutomationHost } from '../../../../support/automation-host.ts';
 import { propertyOf } from '../../../../support/json.ts';

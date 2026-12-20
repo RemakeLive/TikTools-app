@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { PluginStatus } from '../../../../../../src/automation/behavior/types.ts';
+import type { PluginStatus } from '@automation/behavior/types.ts';
 import type { WorkspaceEntry, WorkspaceValue } from '@/entities/cloud-sync/api/workspace-changes.ts';
 import type { JsonValue } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { pluginStatus } from '../../../../support/automation.ts';
 import { propertyOf } from '../../../../support/json.ts';
-import { createPluginSyncAdapter } from '../../../../../../src/web/features/manage-plugins/model/plugin-sync-adapter.ts';
-import { RPC, defined } from '../../../../../shared/index.ts';
+import { createPluginSyncAdapter } from '@/features/manage-plugins/model/plugin-sync-adapter.ts';
+import { RPC, defined } from '@tests/shared/index.ts';
 
 const absent: WorkspaceValue = { state: 'absent', revision: null, value: null, version: null, enabled: null };
 const present = (version: string, enabled: boolean, revision = 1): WorkspaceValue => ({

@@ -6,8 +6,8 @@ import type { AccountStatus } from '@/entities/cloud-account/api/account-types.t
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import CloudAccountEditor from '../../../../../../src/web/features/cloud-account/ui/CloudAccountEditor.vue';
-import { ACCOUNT_STATE, FIXTURE_ID, RPC, defined } from '../../../../../shared/index.ts';
+import CloudAccountEditor from '@/features/cloud-account/ui/CloudAccountEditor.vue';
+import { ACCOUNT_STATE, FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

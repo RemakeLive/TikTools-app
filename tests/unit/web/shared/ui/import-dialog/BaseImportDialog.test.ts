@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import BaseFileDrop from '@/shared/ui/file-drop/BaseFileDrop.vue';
-import BaseImportDialog from '../../../../../../src/web/shared/ui/import-dialog/BaseImportDialog.vue';
-import type { ImportTab, StagedImportItem } from '../../../../../../src/web/shared/ui/import-dialog/import-types.ts';
-import { defined } from '../../../../../shared/index.ts';
+import BaseImportDialog from '@/shared/ui/import-dialog/BaseImportDialog.vue';
+import type { ImportTab, StagedImportItem } from '@/shared/ui/import-dialog/import-types.ts';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

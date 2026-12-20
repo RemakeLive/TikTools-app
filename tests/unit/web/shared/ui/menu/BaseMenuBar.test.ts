@@ -1,9 +1,9 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
-import BaseMenuBar from '../../../../../../src/web/shared/ui/menu/BaseMenuBar.vue';
-import type { MenuBarMenu } from '../../../../../../src/web/shared/ui/menu/menu-types.ts';
-import { defined } from '../../../../../shared/index.ts';
+import BaseMenuBar from '@/shared/ui/menu/BaseMenuBar.vue';
+import type { MenuBarMenu } from '@/shared/ui/menu/menu-types.ts';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

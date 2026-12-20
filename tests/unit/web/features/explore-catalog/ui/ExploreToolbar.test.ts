@@ -5,8 +5,8 @@ import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import ExploreToolbar from '../../../../../../src/web/features/explore-catalog/ui/ExploreToolbar.vue';
-import { FIXTURE_ID, RPC } from '../../../../../shared/index.ts';
+import ExploreToolbar from '@/features/explore-catalog/ui/ExploreToolbar.vue';
+import { FIXTURE_ID, RPC } from '@tests/shared/index.ts';
 
 const t = translator();
 

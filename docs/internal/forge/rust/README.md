@@ -2,17 +2,19 @@
 
 This inventory covers the workspace at `f09890f92ebd170797477bb4791c0b063377213b` and two successful Linux Rust CI jobs on December 12 UTC (December 11 in Lima). It records the behavior named by each Rust test, and links measured nextest cases to their source file and line. The focused review below follows [CI maintenance #159](https://github.com/RemakeLive/TikTools-app/issues/159) and [Rust audit #161](https://github.com/RemakeLive/TikTools-app/issues/161).
 
+The CSV snapshots are preserved at the immutable audit commit linked below. The parser and reproduction instructions remain in this checkout; run the parser with the recorded input logs to regenerate the tables.
+
 | Inventory | Contents |
 | --- | --- |
-| [crates.csv](crates.csv) | All 27 current workspace crates and the four historical crates moved to the SDK repository. Reports source counts, each run's measured count, summed case time, longest case, and proposed disposition. |
-| [files.csv](files.csv) | All 347 current files with test declarations or generated cases. Reports source counts, observations from each run, representative behavior names, and proposed disposition. |
-| [current-declarations.csv](current-declarations.csv) | All 2,649 individual source cases with their full behavior name and source line, including 178 expanded macro cases. Flags explicit ignores and matches from nextest and feature runs. |
-| [nextest-cases.csv](nextest-cases.csv) | All 5,455 historical case observations. Each row has the duration, result, nextest binary, exact historical declaration, and corresponding current source when present. |
-| [historical-files.csv](historical-files.csv) | Historical file-level rollups, including source files moved to the standalone SDK. |
-| [feature-cases.csv](feature-cases.csv), [feature-groups.csv](feature-groups.csv) | Additional observations and executable-level duration for the non-nextest `native-tiktok` and `local-web` tests. |
-| [doctests.csv](doctests.csv) | All five observed historical doctests per run. |
-| [support-files.csv](support-files.csv), [fixture-crates.csv](fixture-crates.csv) | Rust files under test paths without their own detected cases and the two separate native fixture crates. |
-| [samples.csv](samples.csv), [inventory.py](inventory.py) | Exact run and source IDs, and a parser to regenerate the CSVs. |
+| [crates.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/crates.csv) | All 27 current workspace crates and the four historical crates moved to the SDK repository. Reports source counts, each run's measured count, summed case time, longest case, and proposed disposition. |
+| [files.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/files.csv) | All 347 current files with test declarations or generated cases. Reports source counts, observations from each run, representative behavior names, and proposed disposition. |
+| [current-declarations.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/current-declarations.csv) | All 2,649 individual source cases with their full behavior name and source line, including 178 expanded macro cases. Flags explicit ignores and matches from nextest and feature runs. |
+| [nextest-cases.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/nextest-cases.csv) | All 5,455 historical case observations. Each row has the duration, result, nextest binary, exact historical declaration, and corresponding current source when present. |
+| [historical-files.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/historical-files.csv) | Historical file-level rollups, including source files moved to the standalone SDK. |
+| [feature-cases.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/feature-cases.csv), [feature-groups.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/feature-groups.csv) | Additional observations and executable-level duration for the non-nextest `native-tiktok` and `local-web` tests. |
+| [doctests.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/doctests.csv) | All five observed historical doctests per run. |
+| [support-files.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/support-files.csv), [fixture-crates.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/fixture-crates.csv) | Rust files under test paths without their own detected cases and the two separate native fixture crates. |
+| [samples.csv](https://github.com/RemakeLive/TikTools-app/blob/51b2e365523fe3e5df7d7811a460aa9ec88ac9dd/docs/internal/forge/rust/samples.csv), [inventory.py](inventory.py) | Exact run and source IDs, and a parser to regenerate the CSVs. |
 
 ## Measurements
 

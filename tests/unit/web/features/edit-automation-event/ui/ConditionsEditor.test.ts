@@ -1,14 +1,14 @@
-import { setPluginEventTypes } from '../../../../../../src/automation/event-registry.ts';
+import { setPluginEventTypes } from '@automation/event-registry.ts';
 import { pluginEventType, text } from '../../../../support/automation.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, expect, it } from 'vitest';
 import { nextTick } from 'vue';
-import type { EventFilter } from '../../../../../../src/automation/behavior/types.ts';
+import type { EventFilter } from '@automation/behavior/types.ts';
 import ConditionsEditor from '@/features/edit-automation-event/ui/ConditionsEditor.vue';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import BaseSearchSelect from '@/shared/ui/search-select/BaseSearchSelect.vue';
-import { defined, EVENT_KIND } from '../../../../../shared/index.ts';
+import { defined, EVENT_KIND } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 
