@@ -102,6 +102,10 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
 
+      - name: Test the Control API schema publisher
+        timeout-minutes: 1
+        run: bun test tests/shell/control-api-release.test.mjs
+
       - name: Verify release dispatch and publication tracking
         timeout-minutes: 1
         env:
