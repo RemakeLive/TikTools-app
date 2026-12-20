@@ -11,3 +11,5 @@ sha256sum --check SHA256SUMS.txt
 Replace `v4.7.0` with the matching application version. If there is no schema release for a particular tag, consult `docs/contracts/` at that tag if available. The provenance records the generator and source fingerprints for the checked-in snapshot.
 
 Maintainers: run **Control API schema release** from the default branch and enter the existing application tag. The workflow reads that tag, validates the schema against its provenance, and publishes a separate non-latest GitHub release. It never edits the application's desktop release or runs the app build.
+
+If publication stops after creating a draft, inspect the release in GitHub. If it is still an incomplete draft, have a maintainer remove only that draft, then rerun the workflow to upload and verify from the original application tag. Do not delete the application tag or change an existing published release.

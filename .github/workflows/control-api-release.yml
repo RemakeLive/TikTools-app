@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'RemakeLive/TikTools-app' && github.ref_name == github.event.repository.default_branch
+    if: github.repository == 'RemakeLive/TikTools-app' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -50,6 +50,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           release_tag="control-api-$APP_TAG"
+          existing_releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$release_tag\") | .html_url")
+          if [[ -n "$existing_releases" ]]; then
+            echo "A release or draft already exists for $release_tag; refusing to overwrite it." >&2
+            printf '%s\n' "$existing_releases" >&2
+            exit 1
+          fi
           source_sha=$(git rev-parse HEAD)
           refs=$(git ls-remote --tags origin "refs/tags/$release_tag" "refs/tags/$release_tag^{}")
           existing=$(awk '$2 ~ /\^\{\}$/ { peeled = $1 } { direct = $1 } END { print (peeled != "" ? peeled : direct) }' <<< "$refs")
