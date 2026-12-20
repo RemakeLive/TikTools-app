@@ -60,10 +60,10 @@ tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider
 tiktools-provider-api = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
 tiktools-provider-testkit = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
 tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
-tiktools-plugin-loader = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0c37839c6d4e6b4c284edae9a406be0ddaa4b11f", default-features = false }
-tiktools-plugin-registry = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0c37839c6d4e6b4c284edae9a406be0ddaa4b11f" }
-tiktools-plugin-package = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0c37839c6d4e6b4c284edae9a406be0ddaa4b11f" }
-tiktools-plugin-installer = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0c37839c6d4e6b4c284edae9a406be0ddaa4b11f" }
+tiktools-plugin-loader = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "7259eb977e9d5be1d2588019f3319b3fb2c8b982", default-features = false }
+tiktools-plugin-registry = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "7259eb977e9d5be1d2588019f3319b3fb2c8b982" }
+tiktools-plugin-package = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "7259eb977e9d5be1d2588019f3319b3fb2c8b982" }
+tiktools-plugin-installer = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "7259eb977e9d5be1d2588019f3319b3fb2c8b982" }
 tiktools-toolchain-contract = { git = "https://github.com/RemakeLive/tiktools-toolchain", rev = "a6240a55e34f78763828a7880db988505bcfe357" }
 tiktools-plugin-api = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-plugin-sdk = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
