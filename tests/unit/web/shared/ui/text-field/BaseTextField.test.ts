@@ -1,7 +1,7 @@
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import BaseTextField from '../../../../../../src/web/shared/ui/text-field/BaseTextField.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
 enableAutoUnmount(afterEach);
 

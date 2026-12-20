@@ -129,6 +129,9 @@ only with evidence of maintenance, deprecation state, and measured time.
 - Frontend checks run `scripts/lint-custom.ts` and the Vize typecheck.
 - The custom lint enforces project rules, including the disclosure primitive,
   test tokens and readability, assertion boundaries, and utility CSS recipes.
+- Imports with five or more parent directories use the configured aliases.
+  Use the domain aliases, `@tests/*` for test modules and `@repo/*` for
+  other repository paths.
 - TypeScript checks unused locals and parameters using the shared tsconfig.
   General-purpose style rules and Vue template lint rules are reviewed in code.
 - Run code reviews against the existing conventions, including keyed `v-for`,

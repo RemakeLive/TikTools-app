@@ -8,7 +8,7 @@ import { readTourProgress, writeTourProgress } from '@/features/guided-help/mode
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { rectList } from '../../../../support/dom.ts';
 import { mountGuideTargets } from '../support/dom.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { defined } from '@tests/shared/index.ts';
 import { driverFixture, own, setup, useCoordinatorHooks } from '../support/coordinator-harness.ts';
 
 useCoordinatorHooks();

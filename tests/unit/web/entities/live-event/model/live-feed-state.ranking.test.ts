@@ -1,5 +1,5 @@
-import { callbacks, createControl, describe, expect, it, createLiveFeedState } from '../../../../../../src/web/entities/live-event/model/testing/live-feed-fixture.ts';
-import { FIXTURE_ID, TOPIC } from '../../../../../shared/index.ts';
+import { callbacks, createControl, describe, expect, it, createLiveFeedState } from '@/entities/live-event/model/testing/live-feed-fixture.ts';
+import { FIXTURE_ID, TOPIC } from '@tests/shared/index.ts';
 
 describe('authoritative core likes ranking', () => {
   it('keeps the likes ranking independent of feed history, and rejects another room', () => {

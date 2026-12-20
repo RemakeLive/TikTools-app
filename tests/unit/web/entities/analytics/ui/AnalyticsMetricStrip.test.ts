@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount } from '@vue/test-utils';
-import type { AnalyticsTotals } from '../../../../../../src/shared/messages.ts';
-import AnalyticsMetricStrip from '../../../../../../src/web/entities/analytics/ui/AnalyticsMetricStrip.vue';
+import type { AnalyticsTotals } from '@shared/messages.ts';
+import AnalyticsMetricStrip from '@/entities/analytics/ui/AnalyticsMetricStrip.vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { formatDayLabel } from '@/entities/analytics/lib/analytics-range.ts';
 import { translator } from '@/shared/i18n/test-message.ts';

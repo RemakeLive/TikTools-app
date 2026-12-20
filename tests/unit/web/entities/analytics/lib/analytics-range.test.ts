@@ -7,9 +7,9 @@ import {
   isSingleDaySpan,
   resolveAnalyticsRange,
   systemDay,
-} from '../../../../../../src/web/entities/analytics/lib/analytics-range.ts';
+} from '@/entities/analytics/lib/analytics-range.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { defined } from '@tests/shared/index.ts';
 
 describe('analytics range', () => {
   it('resolves presets as inclusive spans ending today', () => {

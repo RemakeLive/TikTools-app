@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import PluginSettingsEditor from '@/features/configure-plugin-settings/ui/PluginSettingsEditor.vue';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { defined, PLUGIN_ID } from '../../../../../shared/index.ts';
+import { defined, PLUGIN_ID } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

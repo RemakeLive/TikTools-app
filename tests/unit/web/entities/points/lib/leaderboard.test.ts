@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ViewerRecord } from '../../../../../../src/shared/messages.ts';
-import { filterViewers, rankViewers, sortViewers } from '../../../../../../src/web/entities/points/lib/leaderboard.ts';
+import type { ViewerRecord } from '@shared/messages.ts';
+import { filterViewers, rankViewers, sortViewers } from '@/entities/points/lib/leaderboard.ts';
 import { viewerRecord } from '../../../../support/viewers.ts';
 
 function viewer(uniqueId: string, points: number, level: number, nickname?: string): ViewerRecord {

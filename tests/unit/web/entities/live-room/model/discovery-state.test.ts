@@ -5,8 +5,8 @@ import type { ControlClient, RpcParams } from '@/shared/api/control-client.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import type { LiveChannel } from '@/types.ts';
-import { createDiscoveryState } from '../../../../../../src/web/entities/live-room/model/discovery-state.ts';
-import { RPC } from '../../../../../shared/index.ts';
+import { createDiscoveryState } from '@/entities/live-room/model/discovery-state.ts';
+import { RPC } from '@tests/shared/index.ts';
 
 function stubControl(respond: (method: string, params?: RpcParams) => unknown): {
   control: ControlClient;

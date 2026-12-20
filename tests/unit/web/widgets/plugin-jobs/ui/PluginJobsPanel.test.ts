@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import PluginJobsPanel from '../../../../../../src/web/widgets/plugin-jobs/ui/PluginJobsPanel.vue';
-import { PLUGIN_ID } from '../../../../../shared/index.ts';
+import PluginJobsPanel from '@/widgets/plugin-jobs/ui/PluginJobsPanel.vue';
+import { PLUGIN_ID } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

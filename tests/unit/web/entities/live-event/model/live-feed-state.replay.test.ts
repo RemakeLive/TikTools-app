@@ -5,8 +5,8 @@ import {
   expect,
   it,
   createLiveFeedState,
-} from '../../../../../../src/web/entities/live-event/model/testing/live-feed-fixture.ts';
-import { TOPIC } from '../../../../../shared/index.ts';
+} from '@/entities/live-event/model/testing/live-feed-fixture.ts';
+import { TOPIC } from '@tests/shared/index.ts';
 
 it('hidden feed keeps accepting events and resumes without a marker when the journal is complete', async () => {
   const harness = createBackfillControl(() => ({

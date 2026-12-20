@@ -5,7 +5,7 @@ import { nextTick } from 'vue';
 import type { Locale } from '@/shared/i18n/i18n.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { expectElement } from '../../../../support/dom.ts';
-import LanguageSelect from '../../../../../../src/web/features/change-language/ui/LanguageSelect.vue';
+import LanguageSelect from '@/features/change-language/ui/LanguageSelect.vue';
 
 const t = translator();
 

@@ -4,7 +4,7 @@ import {
   gatewayTone,
   isWidgetKind,
   parseGatewayStatus,
-} from '../../../../../../src/web/entities/overlay/lib/overlay-host.ts';
+} from '@/entities/overlay/lib/overlay-host.ts';
 
 describe('overlay host', () => {
   it('passes valid gateway payloads through', () => {

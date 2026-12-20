@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import { ControlCallError, type RpcParams } from '@/shared/api/control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import { useConnection } from '../../../../../../src/web/entities/connection/model/connection-state.ts';
-import { getSavedUsername } from '../../../../../../src/web/entities/connection/lib/creator-preferences.ts';
-import { FIXTURE_ID, RPC, TOPIC } from '../../../../../shared/index.ts';
+import { useConnection } from '@/entities/connection/model/connection-state.ts';
+import { getSavedUsername } from '@/entities/connection/lib/creator-preferences.ts';
+import { FIXTURE_ID, RPC, TOPIC } from '@tests/shared/index.ts';
 
 type Answer = (method: string, params?: RpcParams) => unknown;
 

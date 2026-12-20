@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import type { HotkeyStatusData } from '../../../../../../src/shared/messages.ts';
-import { formatHotkeyChord, hotkeyListenerState, hotkeyNeedsSeatAccess } from '../../../../../../src/web/entities/automation/lib/hotkey-status.ts';
+import type { HotkeyStatusData } from '@shared/messages.ts';
+import { formatHotkeyChord, hotkeyListenerState, hotkeyNeedsSeatAccess } from '@/entities/automation/lib/hotkey-status.ts';
 
 function status(states: string[]): HotkeyStatusData {
   return {

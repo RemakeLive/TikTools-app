@@ -1,10 +1,10 @@
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
-import { designFields } from '../../../../../../src/web/shared/lib/design-props.ts';
-import BaseButton from '../../../../../../src/web/shared/ui/button/BaseButton.vue';
-import BaseIconButton from '../../../../../../src/web/shared/ui/button/BaseIconButton.vue';
-import { defined } from '../../../../../shared/index.ts';
+import { designFields } from '@/shared/lib/design-props.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
+import { defined } from '@tests/shared/index.ts';
 
 describe('BaseButton', () => {
   it('renders a non-submitting button with its label', () => {

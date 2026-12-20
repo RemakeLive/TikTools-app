@@ -6,12 +6,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-import type { HostMessage } from '../../../../../../src/shared/messages.ts';
+import type { HostMessage } from '@shared/messages.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import { useAutomation } from '../../../../../../src/web/entities/automation/model/automation-state.ts';
+import { useAutomation } from '@/entities/automation/model/automation-state.ts';
 import { libraryDefinitionDigest } from '@/entities/rule-template/model/library-contracts.ts';
-import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC } from '../../../../../shared/index.ts';
+import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC } from '@tests/shared/index.ts';
 
 const notStubbed = () => Promise.reject(new Error('not stubbed'));
 

@@ -1,12 +1,12 @@
 import { enableAutoUnmount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { MediaSelectionHandler, OpenMediaPicker } from '../../../../../../src/shared/messages.ts';
+import type { MediaSelectionHandler, OpenMediaPicker } from '@shared/messages.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { Menu } from '@remakelive/ui/advanced';
-import type { SchemaFieldDescriptor } from '../../../../../../src/web/shared/ui/schema-form/lib/schema-fields.ts';
-import SchemaFieldControl from '../../../../../../src/web/shared/ui/schema-form/SchemaFieldControl.vue';
-import { defined } from '../../../../../shared/index.ts';
+import type { SchemaFieldDescriptor } from '@/shared/ui/schema-form/lib/schema-fields.ts';
+import SchemaFieldControl from '@/shared/ui/schema-form/SchemaFieldControl.vue';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 const field = (patch: Partial<SchemaFieldDescriptor> = {}): SchemaFieldDescriptor => ({

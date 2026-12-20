@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { legacySettingsRedirect } from '../../../../../src/web/app/router/legacy-settings.ts';
+import { legacySettingsRedirect } from '@/app/router/legacy-settings.ts';
 
 describe('legacySettingsRedirect', () => {
   it('sends runtime variables to Automations and plugin updates to Plugins', () => {

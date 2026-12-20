@@ -1,19 +1,19 @@
 import { resetResolutionPreference } from '@/features/review-shared/model/resolution-preference.ts';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { LiveAction } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveAction } from '@automation/behavior/types.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { ownerMutationGate } from '@/shared/api/owner-mutation-gate.ts';
 import { useAutomationEditor } from '@/features/edit-automation-record/model/automation-editor.ts';
-import { nativeDefinitionHost } from '../../../../../../src/web/entities/automation/testing/native-definition-fixture.ts';
+import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import {
   parseDefinitionState,
   parseDefinitionSubmission,
   type DefinitionState,
   type DefinitionWrite,
-} from '../../../../../../src/web/entities/automation/model/definition-contracts.ts';
-import { definitionJournal } from '../../../../../../src/web/entities/automation/model/definition-journal.ts';
-import { ACTION_TYPE, ERROR_CODE, FIXTURE_ID, RPC, defined } from '../../../../../shared/index.ts';
+} from '@/entities/automation/model/definition-contracts.ts';
+import { definitionJournal } from '@/entities/automation/model/definition-journal.ts';
+import { ACTION_TYPE, ERROR_CODE, FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
 import { isLiveAction, toLiveAction } from '../../../../support/automation.ts';
 import { propertyOf } from '../../../../support/json.ts';
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ProcessorStatusEntry } from '../../../../../../src/shared/messages.ts';
-import { filterProcessors, processorKey } from '../../../../../../src/web/widgets/plugin-processors/lib/processor-rows.ts';
-import { EVENT_KIND, defined } from '../../../../../shared/index.ts';
+import type { ProcessorStatusEntry } from '@shared/messages.ts';
+import { filterProcessors, processorKey } from '@/widgets/plugin-processors/lib/processor-rows.ts';
+import { EVENT_KIND, defined } from '@tests/shared/index.ts';
 
 function entry(pluginId: string, processorId: string, eventTypes: string[], status: ProcessorStatusEntry['status'] = 'ready') {
   return {

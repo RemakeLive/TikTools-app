@@ -1,8 +1,8 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import BaseTable from '../../../../../../src/web/shared/ui/table/BaseTable.vue';
-import { nextSort, type TableSort } from '../../../../../../src/web/shared/ui/table/table-types.ts';
-import { defined } from '../../../../../shared/index.ts';
+import BaseTable from '@/shared/ui/table/BaseTable.vue';
+import { nextSort, type TableSort } from '@/shared/ui/table/table-types.ts';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRuntimeVariable, variableText, type RuntimeVariable } from '../../../../../../src/web/entities/runtime-global/lib/runtime-variable.ts';
+import { isRuntimeVariable, variableText, type RuntimeVariable } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import { variableFromRow } from '@/features/edit-runtime-globals/model/globals-draft.ts';
 
 describe('lossless native numeric variables', () => {

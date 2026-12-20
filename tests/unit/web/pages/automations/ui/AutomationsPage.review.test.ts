@@ -16,8 +16,8 @@ import {
   afterEach,
   beforeEach,
   resetResolutionPreference,
-} from '../../../../../../src/web/pages/automations/ui/automations-page-fixture.ts';
-import { ERROR_CODE, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
+} from '@/pages/automations/ui/automations-page-fixture.ts';
+import { ERROR_CODE, LIBRARY_OPERATION, RPC, defined } from '@tests/shared/index.ts';
 import { toElement } from '../../../../support/dom.ts';
 import { isRecord, propertyOf } from '../../../../support/json.ts';
 

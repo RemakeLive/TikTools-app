@@ -1,8 +1,8 @@
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { clearEmoteImageFailures } from '../../../../../../src/web/entities/live-event/lib/emote-failures.ts';
-import ChatRichText from '../../../../../../src/web/entities/live-event/ui/ChatRichText.vue';
+import { clearEmoteImageFailures } from '@/entities/live-event/lib/emote-failures.ts';
+import ChatRichText from '@/entities/live-event/ui/ChatRichText.vue';
 
 enableAutoUnmount(afterEach);
 beforeEach(clearEmoteImageFailures);

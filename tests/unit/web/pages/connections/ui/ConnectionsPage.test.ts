@@ -11,8 +11,8 @@ import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testin
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { ConnectionStatus, LiveChannel } from '@/types.ts';
 import type { ProviderEntry } from '@/entities/connection/model/provider-manager.ts';
-import ConnectionsPage from '../../../../../../src/web/pages/connections/ui/ConnectionsPage.vue';
-import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
+import ConnectionsPage from '@/pages/connections/ui/ConnectionsPage.vue';
+import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

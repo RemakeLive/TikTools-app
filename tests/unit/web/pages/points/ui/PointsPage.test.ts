@@ -3,15 +3,15 @@ import { viewerRecord } from '../../../../support/viewers.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
-import type { ViewerRecord } from '../../../../../../src/shared/messages.ts';
+import type { ViewerRecord } from '@shared/messages.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { defaultPointsConfig } from '@/entities/points/model/default-config.ts';
 import { usePointsStore } from '@/entities/points/model/points-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { ConnectionStatus } from '@/types.ts';
-import PointsPage from '../../../../../../src/web/pages/points/ui/PointsPage.vue';
-import { RPC, defined } from '../../../../../shared/index.ts';
+import PointsPage from '@/pages/points/ui/PointsPage.vue';
+import { RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

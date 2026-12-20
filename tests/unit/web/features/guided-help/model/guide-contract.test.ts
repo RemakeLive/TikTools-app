@@ -7,7 +7,7 @@ import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { tutorialEntries, tutorialTags } from '@/features/guided-help/model/tutorial-catalog.ts';
 import { tourCategory } from '@/features/guided-help/model/tutorial-taxonomy.ts';
 import { automationActionExampleAvailable } from '@/features/guided-help/model/tour-requirements.ts';
-import { ACCOUNT_STATE, ACTION_TYPE, defined } from '../../../../../shared/index.ts';
+import { ACCOUNT_STATE, ACTION_TYPE, defined } from '@tests/shared/index.ts';
 
 /** Account-only tours: they need a signed-in workspace, so they are never offered by the demo. */
 const ACCOUNT_TOUR_IDS = ['backup', 'backupRestore'] as const;

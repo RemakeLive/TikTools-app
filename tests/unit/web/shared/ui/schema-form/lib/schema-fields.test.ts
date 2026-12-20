@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { shallowReactive } from 'vue';
-import type { JsonObject } from '../../../../../../../src/automation/types.ts';
-import type { SchemaFieldControlProps } from '../../../../../../../src/web/shared/ui/schema-form/lib/schema-control-props.ts';
-import { portableField, portableHint } from '../../../../../../../src/web/shared/ui/schema-form/lib/remake-schema.ts';
-import { useSchemaFieldInput } from '../../../../../../../src/web/shared/ui/schema-form/lib/use-schema-field-input.ts';
+import type { JsonObject } from '@automation/types.ts';
+import type { SchemaFieldControlProps } from '@/shared/ui/schema-form/lib/schema-control-props.ts';
+import { portableField, portableHint } from '@/shared/ui/schema-form/lib/remake-schema.ts';
+import { useSchemaFieldInput } from '@/shared/ui/schema-form/lib/use-schema-field-input.ts';
 import {
   acceptsValue,
   applies,
@@ -15,7 +15,7 @@ import {
   stringList,
   textValue,
   withSchemaDefaults,
-} from '../../../../../../../src/web/shared/ui/schema-form/lib/schema-fields.ts';
+} from '@/shared/ui/schema-form/lib/schema-fields.ts';
 
 const localize = (value: unknown) => (typeof value === 'string' ? value : '');
 

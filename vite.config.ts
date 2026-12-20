@@ -46,6 +46,8 @@ export default defineConfig({
       '@shared': resolve(root, '../shared'),
       '@plugin-ui': resolve(root, '../plugin-ui'),
       '@widgets': resolve(root, '../widgets'),
+      '@tests': resolve(root, '../../tests'),
+      '@repo': resolve(root, '../..'),
     },
   },
   define: {

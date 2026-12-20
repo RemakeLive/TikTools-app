@@ -2,7 +2,7 @@ import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
-import type { UiEvent } from '../../../../../../src/shared/messages.ts';
+import type { UiEvent } from '@shared/messages.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import type { RpcParams } from '@/shared/api/control-client.ts';
@@ -12,8 +12,8 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { createPinia, setActivePinia } from 'pinia';
 import { rankingSnapshot } from '../../../entities/ranking/model/feed-rankings.test.ts';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
-import FeedPage from '../../../../../../src/web/pages/feed/ui/FeedPage.vue';
-import { RPC, TOPIC, defined } from '../../../../../shared/index.ts';
+import FeedPage from '@/pages/feed/ui/FeedPage.vue';
+import { RPC, TOPIC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

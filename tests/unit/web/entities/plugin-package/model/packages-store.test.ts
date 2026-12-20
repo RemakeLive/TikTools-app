@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { RpcParams } from '@/shared/api/control-client.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
-import type { JobSnapshot } from '../../../../../../src/web/entities/plugin-package/api/package-types.ts';
-import { usePackagesStore } from '../../../../../../src/web/entities/plugin-package/model/packages-store.ts';
-import { PLUGIN_ID, RPC } from '../../../../../shared/index.ts';
+import type { JobSnapshot } from '@/entities/plugin-package/api/package-types.ts';
+import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
+import { PLUGIN_ID, RPC } from '@tests/shared/index.ts';
 import { packagePreview } from '../../../../support/package-preview.ts';
 import { propertyOf } from '../../../../support/json.ts';
 

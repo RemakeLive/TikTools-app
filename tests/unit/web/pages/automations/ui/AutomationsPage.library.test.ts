@@ -14,9 +14,9 @@ import {
   afterEach,
   beforeEach,
   resetResolutionPreference,
-} from '../../../../../../src/web/pages/automations/ui/automations-page-fixture.ts';
-import { runGuideAction } from '../../../../../../src/web/features/guided-help/model/guide-actions.ts';
-import { ACTION_TYPE, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
+} from '@/pages/automations/ui/automations-page-fixture.ts';
+import { runGuideAction } from '@/features/guided-help/model/guide-actions.ts';
+import { ACTION_TYPE, RPC, STORAGE_KEY, defined } from '@tests/shared/index.ts';
 
 beforeEach(() => {
   localStorage.clear();

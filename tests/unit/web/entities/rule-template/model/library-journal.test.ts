@@ -1,22 +1,22 @@
 import { describe, expect, test, vi } from 'vitest';
-import type { LiveAction, LiveEvent } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { ControlCallError, type ResourceVersion } from '@/shared/api/control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { definitionJournal } from '@/entities/automation/model/definition-journal.ts';
-import { libraryJournal } from '../../../../../../src/web/entities/rule-template/model/library-journal.ts';
+import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import {
   libraryCommandHash,
   parseLibrarySnapshot,
   parseLibraryState,
   parseLibrarySubmission,
   type LibraryMutation,
-} from '../../../../../../src/web/entities/rule-template/model/library-contracts.ts';
-import { libraryPreview } from '../../../../../../src/web/entities/rule-template/model/library-preview.ts';
-import { useRuleProfiles } from '../../../../../../src/web/entities/rule-template/model/rule-profiles-state.ts';
-import { useRuleTemplates } from '../../../../../../src/web/entities/rule-template/model/rule-templates-state.ts';
-import { applyRuleTemplate, parseRuleTemplate } from '../../../../../../src/web/entities/rule-template/lib/rule-templates.ts';
-import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
+} from '@/entities/rule-template/model/library-contracts.ts';
+import { libraryPreview } from '@/entities/rule-template/model/library-preview.ts';
+import { useRuleProfiles } from '@/entities/rule-template/model/rule-profiles-state.ts';
+import { useRuleTemplates } from '@/entities/rule-template/model/rule-templates-state.ts';
+import { applyRuleTemplate, parseRuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
+import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, TOPIC, defined } from '@tests/shared/index.ts';
 import { createAutomationHost } from '../../../../support/automation-host.ts';
 import { liveAction, liveEvent } from '../../../../support/automation.ts';
 import { isRecord } from '../../../../support/json.ts';

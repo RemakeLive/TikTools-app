@@ -2,9 +2,9 @@
   "version": 1,
   "sourceCommit": "80c5cb1fbfa45eaeb1c086c71320a15e565d8541",
   "reviewedFromCommit": "b72370014ac0cdd4da01be43e7ad86d19d4c9d1c",
-  "purpose": "Historical provenance with byte-preserving local references and explicit Git-only retirements of obsolete plans and reports. Do not treat historical designs or dated tests as current acceptance claims.",
+  "purpose": "Historical provenance with byte-preserving local entry-point snapshots and explicit Git-only retirement of historical documents and visual evidence. Do not treat historical designs or dated tests as current acceptance claims.",
   "migrationMap": "../../migration-map.json",
-  "relativeLayout": "Retained local originals preserve their repository-relative paths and bytes. Removed plans and reports resolve through migration-map.json to the immutable source commit, including links from retained historical documents.",
+  "relativeLayout": "Retained root entry-point snapshots preserve their repository-relative paths and bytes. Retired documents and images resolve through migration-map.json to the immutable source commit.",
   "documents": [
     {
       "source": "CONTRIBUTING.md",
@@ -279,7 +279,12 @@
           "target": "#host-safe-endpoints",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/AGENT_API.md"
     },
     {
       "source": "docs/APP-PACKAGING.md",
@@ -293,7 +298,12 @@
           "target": "#desktop-packaging-in-development",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/APP-PACKAGING.md"
     },
     {
       "source": "docs/APP-UPDATER.md",
@@ -312,7 +322,12 @@
           "target": "#release-workflow-configuration",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/APP-UPDATER.md"
     },
     {
       "source": "docs/ARCHITECTURE.md",
@@ -374,7 +389,12 @@
           "target": "#platform-code",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ARCHITECTURE.md"
     },
     {
       "source": "docs/AUTOMATIONS.md",
@@ -428,7 +448,12 @@
           "target": "#testing",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/AUTOMATIONS.md"
     },
     {
       "source": "docs/BACKEND-LIKE-GOALS.md",
@@ -467,7 +492,12 @@
           "target": "#live-likes-leaderboard",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/BACKEND-LIKE-GOALS.md"
     },
     {
       "source": "docs/CLOUD-ACCOUNT.md",
@@ -506,7 +536,12 @@
           "target": "#validation-2026-11-03-local",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-ACCOUNT.md"
     },
     {
       "source": "docs/CLOUD-REGISTRY.md",
@@ -545,7 +580,12 @@
           "target": "#limitations",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-REGISTRY.md"
     },
     {
       "source": "docs/CLOUD-SYNC.md",
@@ -609,7 +649,12 @@
           "target": "#historical-v1-validation-2026-11-04-local",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-SYNC.md"
     },
     {
       "source": "docs/CLOUD-UNIFIED.md",
@@ -673,7 +718,12 @@
           "target": "#not-implemented",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-UNIFIED.md"
     },
     {
       "source": "docs/CLOUD-V2-DESKTOP.md",
@@ -799,7 +849,12 @@
           "target": "#required-acceptance-evidence",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-V2-DESKTOP.md"
     },
     {
       "source": "docs/CONTROL_API.md",
@@ -906,7 +961,12 @@
           "target": "#safety-rules",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CONTROL_API.md"
     },
     {
       "source": "docs/DECLARATIVE_PLUGINS.md",
@@ -1008,7 +1068,12 @@
           "target": "#automatic-connection-and-game-folder-setup",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/DECLARATIVE_PLUGINS.md"
     },
     {
       "source": "docs/DEPENDENCY-REFRESH.md",
@@ -1146,7 +1211,12 @@
           "target": "#branch-protection-recommendation",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/DEVELOPMENT.md"
     },
     {
       "source": "docs/EMOTES.md",
@@ -1180,7 +1250,12 @@
           "target": "#remaining-verification",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/EMOTES.md"
     },
     {
       "source": "docs/GETTING_STARTED.md",
@@ -1247,7 +1322,12 @@
           "target": "#release-package-layout",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/GETTING_STARTED.md"
     },
     {
       "source": "docs/HOTKEYS_LINUX.md",
@@ -1291,7 +1371,12 @@
           "target": "#known-limitations",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/HOTKEYS_LINUX.md"
     },
     {
       "source": "docs/LIVE-COLLABORATION-APPROVAL.md",
@@ -1447,7 +1532,12 @@
           "target": "#required-proof-before-release",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-APPROVAL.md"
     },
     {
       "source": "docs/LIVE-COLLABORATION-AUTOMATION.md",
@@ -1583,7 +1673,12 @@
           "target": "LIVE-COLLABORATION-VALIDATION.md",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-AUTOMATION.md"
     },
     {
       "source": "docs/LIVE-COLLABORATION-CLIENT-COMMANDS.md",
@@ -1657,7 +1752,12 @@
           "target": "#storage-and-bounds",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-CLIENT-COMMANDS.md"
     },
     {
       "source": "docs/LIVE-COLLABORATION-CLIENT.md",
@@ -1757,7 +1857,12 @@
           "target": "https://docs.rs/keyring/3.6.3/keyring/",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-CLIENT.md"
     },
     {
       "source": "docs/LIVE-COLLABORATION-OWNER.md",
@@ -1842,7 +1947,12 @@
           "target": "LIVE-COLLABORATION-SPEC.md",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-OWNER.md"
     },
     {
       "source": "docs/LIVE-COLLABORATION-POINTS.md",
@@ -1917,7 +2027,12 @@
           "target": "#bounded-native-display",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-POINTS.md"
     },
     {
       "source": "docs/LIVE-COLLABORATION-SPEC.md",
@@ -2119,7 +2234,12 @@
           "target": "../CONTRIBUTING.md",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-SPEC.md"
     },
     {
       "source": "docs/LIVE-COLLABORATION-TRANSPORT.md",
@@ -2211,7 +2331,12 @@
           "target": "LIVE-COLLABORATION.md",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-TRANSPORT.md"
     },
     {
       "source": "docs/LIVE-COLLABORATION-VALIDATION.md",
@@ -2633,7 +2758,12 @@
           "target": "#completion-evidence",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION.md"
     },
     {
       "source": "docs/LIVE-EVENT-RELIABILITY.md",
@@ -2667,7 +2797,12 @@
           "target": "#validation-and-limits",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-EVENT-RELIABILITY.md"
     },
     {
       "source": "docs/LIVE-EVENTS.md",
@@ -2701,7 +2836,12 @@
           "target": "#diagnostics-and-verification",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-EVENTS.md"
     },
     {
       "source": "docs/LIVE_PERFORMANCE.md",
@@ -2754,7 +2894,12 @@
           "target": "#_2026-10-13-reliability-branch-observations",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE_PERFORMANCE.md"
     },
     {
       "source": "docs/LIVE_WEBVIEW_PROJECTION.md",
@@ -2798,7 +2943,12 @@
           "target": "#outstanding-gates",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE_WEBVIEW_PROJECTION.md"
     },
     {
       "source": "docs/LOCAL_BROWSER_ADAPTER_PLAN.md",
@@ -2940,7 +3090,12 @@
           "target": "#runtime-boundaries",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/MEDIA.md"
     },
     {
       "source": "docs/NAPI-VM-MIGRATION-PLAN.md",
@@ -3094,7 +3249,12 @@
           "target": "#follow-ups",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/NAPI_VM_PLUGINS.md"
     },
     {
       "source": "docs/P2P-COLLABORATION-PLAN.md",
@@ -3430,7 +3590,12 @@
           "target": "#adding-a-test",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLAYWRIGHT.md"
     },
     {
       "source": "docs/PLUGINS.md",
@@ -3546,7 +3711,12 @@
           "target": "#target-aware-builds",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGINS.md"
     },
     {
       "source": "docs/PLUGIN_AUTHORING.md",
@@ -3617,7 +3787,12 @@
           "target": "#manifest-schema",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGIN_AUTHORING.md"
     },
     {
       "source": "docs/PLUGIN_PACKAGE_MANAGER_PLAN.md",
@@ -3833,7 +4008,12 @@
           "target": "#operating-a-static-registry",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGIN_REGISTRY_PROTOCOL.md"
     },
     {
       "source": "docs/PLUGIN_UI_ARCHITECTURE.md",
@@ -3912,7 +4092,12 @@
           "target": "#known-gaps",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGIN_UI_ARCHITECTURE.md"
     },
     {
       "source": "docs/RELEASE-4.2.1-rc.1.md",
@@ -3951,7 +4136,12 @@
           "target": "#validation",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.1-rc.1.md"
     },
     {
       "source": "docs/RELEASE-4.2.1-rc.2.md",
@@ -3984,7 +4174,12 @@
           "target": "SYNC-CHANGES-PLAN.md#421-rc1-reproduction",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.1-rc.2.md"
     },
     {
       "source": "docs/RELEASE-4.2.1-rc.3.md",
@@ -4017,7 +4212,12 @@
           "target": "SYNC-CHANGES-PLAN.md#421-rc1-reproduction",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.1-rc.3.md"
     },
     {
       "source": "docs/RELEASE-4.2.2.md",
@@ -4055,7 +4255,12 @@
           "target": "SYNC-CHANGES-PLAN.md#421-rc1-reproduction",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.2.md"
     },
     {
       "source": "docs/SONICBOOM-LIVE-TTS-VALIDATION.md",
@@ -4264,7 +4469,12 @@
           "target": "#minecraft-example",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TEMPLATES.md"
     },
     {
       "source": "docs/TERMUX.md",
@@ -4330,7 +4540,12 @@
           "target": "LOCAL_BROWSER_ADAPTER_VALIDATION.md",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TERMUX.md"
     },
     {
       "source": "docs/TERMUX_AGENT_WORKFLOW.md",
@@ -4348,7 +4563,12 @@
           "target": "TERMUX.md",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TERMUX_AGENT_WORKFLOW.md"
     },
     {
       "source": "docs/TERMUX_VALIDATION.md",
@@ -4469,7 +4689,12 @@
           "target": "#useful-checks",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TROUBLESHOOTING.md"
     },
     {
       "source": "docs/TWO-PC-ACCEPTANCE.md",
@@ -4523,7 +4748,12 @@
           "target": "#legacy-lab-stop-and-repeat",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TWO-PC-ACCEPTANCE.md"
     },
     {
       "source": "docs/UI_DIAGNOSTICS.md",
@@ -4537,7 +4767,12 @@
           "target": "#ui-diagnostics",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/UI_DIAGNOSTICS.md"
     },
     {
       "source": "docs/UI_KIT_USAGE.md",
@@ -4596,7 +4831,12 @@
           "target": "#composition-boundaries-for-complex-views",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/UI_KIT_USAGE.md"
     },
     {
       "source": "docs/USER_GUIDE.md",
@@ -4694,7 +4934,12 @@
           "target": "#what-persists",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/USER_GUIDE.md"
     },
     {
       "source": "docs/V2_PRODUCT_OUTBOX_STAGING.md",
@@ -4708,7 +4953,12 @@
           "target": "#v2-product-outbox-staging",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/V2_PRODUCT_OUTBOX_STAGING.md"
     },
     {
       "source": "docs/WIDGET_SDK.md",
@@ -4737,7 +4987,12 @@
           "target": "#why-the-previous-preview-was-blank",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/WIDGET_SDK.md"
     },
     {
       "source": "docs/aggregation/README.md",
@@ -4751,7 +5006,12 @@
           "target": "#rankings-and-competitions",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/aggregation/README.md"
     },
     {
       "source": "docs/perf-phase4.md",
@@ -5079,7 +5339,12 @@
           "target": "after-mobile.png",
           "kind": "image"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/README.md"
     },
     {
       "source": "docs/ui/tts-playback/README.md",
@@ -5110,7 +5375,12 @@
           "target": "after-unknown-duration.png",
           "kind": "image"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-playback/README.md"
     },
     {
       "source": "docs/ui/tts-redesign/README.md",
@@ -5145,7 +5415,12 @@
           "target": "after-mobile.png",
           "kind": "image"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/README.md"
     },
     {
       "source": "docs/universal-widgets.md",
@@ -5159,64 +5434,124 @@
           "target": "#universal-widgets-and-the-optional-obs-bridge",
           "kind": "link"
         }
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/universal-widgets.md"
     }
   ],
   "assets": [
     {
       "source": "docs/ui/tts-minimal/after-desktop.png",
       "sha256": "bc1ffd57f0b31da136b9974678850e763499c82f3f635f9aca74fa88f5af9840",
-      "bytes": 188630
+      "bytes": 188630,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/after-desktop.png"
     },
     {
       "source": "docs/ui/tts-minimal/after-mobile.png",
       "sha256": "f843064f80d0e19e3850add1ff7357f6fc64e043e2326c62b7f182bcdb6afa62",
-      "bytes": 71885
+      "bytes": 71885,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/after-mobile.png"
     },
     {
       "source": "docs/ui/tts-minimal/audio-bar.png",
       "sha256": "d1014a6cadd2f90d470fe39d819089f4fb8d8f27d29199cd23c41e52ec635b07",
-      "bytes": 5746
+      "bytes": 5746,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/audio-bar.png"
     },
     {
       "source": "docs/ui/tts-minimal/before-desktop.png",
       "sha256": "62cbe346139168c0f82256a9b0f5f8cc1523fcc45b0bb144b269311be716960b",
-      "bytes": 167653
+      "bytes": 167653,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/before-desktop.png"
     },
     {
       "source": "docs/ui/tts-playback/after-unknown-duration.png",
       "sha256": "50cd0e1c9052d13c1ae77e6dfc8172978710d9aeee0b539414f30f2e449e4fb9",
-      "bytes": 145517
+      "bytes": 145517,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-playback/after-unknown-duration.png"
     },
     {
       "source": "docs/ui/tts-playback/after.png",
       "sha256": "a23d10f1b4dd52718e332a16fb67777040987907ca21c72c4a0c85cd0e1211a6",
-      "bytes": 147298
+      "bytes": 147298,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-playback/after.png"
     },
     {
       "source": "docs/ui/tts-playback/before.png",
       "sha256": "9357c69a4d57324c3f0e1e650237a360f82f402ddd5b3071495a6993c255d702",
-      "bytes": 217435
+      "bytes": 217435,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-playback/before.png"
     },
     {
       "source": "docs/ui/tts-redesign/after-desktop.png",
       "sha256": "62cbe346139168c0f82256a9b0f5f8cc1523fcc45b0bb144b269311be716960b",
-      "bytes": 167653
+      "bytes": 167653,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/after-desktop.png"
     },
     {
       "source": "docs/ui/tts-redesign/after-fields-tooltip.png",
       "sha256": "108e3b1d641d9aef54bd18c4247293bd04a5a3dca134013cba4d1b371ab569f8",
-      "bytes": 145708
+      "bytes": 145708,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/after-fields-tooltip.png"
     },
     {
       "source": "docs/ui/tts-redesign/after-mobile.png",
       "sha256": "ff8276a4b2badff1d2fd0c58a30150250ae5b79510b5c8acca09342bc013d546",
-      "bytes": 77776
+      "bytes": 77776,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/after-mobile.png"
     },
     {
       "source": "docs/ui/tts-redesign/before-desktop.png",
       "sha256": "d9d78af75e252afe7b6ea5c5bc010dfe657baf640ab3c4399bf28778a54c67f3",
-      "bytes": 197060
+      "bytes": 197060,
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      },
+      "historicalUrl": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/before-desktop.png"
     }
   ]
 }

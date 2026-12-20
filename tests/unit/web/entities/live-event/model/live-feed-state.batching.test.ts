@@ -1,5 +1,5 @@
-import { callbacks, createControl, chatEvent, describe, expect, it, createLiveFeedState, likeEvent } from '../../../../../../src/web/entities/live-event/model/testing/live-feed-fixture.ts';
-import { FIXTURE_ID, RPC, TOPIC } from '../../../../../shared/index.ts';
+import { callbacks, createControl, chatEvent, describe, expect, it, createLiveFeedState, likeEvent } from '@/entities/live-event/model/testing/live-feed-fixture.ts';
+import { FIXTURE_ID, RPC, TOPIC } from '@tests/shared/index.ts';
 
 describe('live feed rendering', () => {
   it('renders every event immediately, capped at 100 per category', () => {

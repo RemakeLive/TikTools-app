@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { shallowRef } from 'vue';
 import type { PluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import PluginConnectionPane from '../../../../../../src/web/widgets/plugin-details/ui/PluginConnectionPane.vue';
+import PluginConnectionPane from '@/widgets/plugin-details/ui/PluginConnectionPane.vue';
 
 enableAutoUnmount(afterEach);
 

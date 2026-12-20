@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { activateLocale, i18n, supportedLocales, type Locale } from '../../../../../src/web/shared/i18n/i18n.ts';
-import { BUILTIN_EVENT_TYPES } from '../../../../../src/automation/contracts/events.ts';
-import { triggerMessageKey } from '../../../../../src/web/entities/automation/lib/automation-records.ts';
-import english from '../../../../../src/web/shared/i18n/locales/en.ts';
+import { activateLocale, i18n, supportedLocales, type Locale } from '@/shared/i18n/i18n.ts';
+import { BUILTIN_EVENT_TYPES } from '@automation/contracts/events.ts';
+import { triggerMessageKey } from '@/entities/automation/lib/automation-records.ts';
+import english from '@/shared/i18n/locales/en.ts';
 import { defined } from '../../../../shared/index.ts';
 
 type Tree = { [key: string]: string | Tree };
 
 const catalogs: Record<Locale, () => Promise<{ default: Tree }>> = {
-  en: () => import('../../../../../src/web/shared/i18n/locales/en.ts'),
-  es: () => import('../../../../../src/web/shared/i18n/locales/es.ts'),
-  pt: () => import('../../../../../src/web/shared/i18n/locales/pt.ts'),
-  fr: () => import('../../../../../src/web/shared/i18n/locales/fr.ts'),
-  zh: () => import('../../../../../src/web/shared/i18n/locales/zh.ts'),
-  ja: () => import('../../../../../src/web/shared/i18n/locales/ja.ts'),
+  en: () => import('@/shared/i18n/locales/en.ts'),
+  es: () => import('@/shared/i18n/locales/es.ts'),
+  pt: () => import('@/shared/i18n/locales/pt.ts'),
+  fr: () => import('@/shared/i18n/locales/fr.ts'),
+  zh: () => import('@/shared/i18n/locales/zh.ts'),
+  ja: () => import('@/shared/i18n/locales/ja.ts'),
 };
 
 function flatten(tree: Tree, prefix = ''): Map<string, string> {

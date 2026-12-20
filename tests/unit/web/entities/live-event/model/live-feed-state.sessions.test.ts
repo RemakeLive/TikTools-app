@@ -1,6 +1,6 @@
 import { useConnection } from '@/entities/connection/model/connection-state.ts';
-import { TOPIC } from '../../../../../shared/index.ts';
-import { callbacks, createControl, describe, expect, it, createLiveFeedState } from '../../../../../../src/web/entities/live-event/model/testing/live-feed-fixture.ts';
+import { TOPIC } from '@tests/shared/index.ts';
+import { callbacks, createControl, describe, expect, it, createLiveFeedState } from '@/entities/live-event/model/testing/live-feed-fixture.ts';
 
 describe('native sessions and independent providers', () => {
   it('restores an active room on status refresh without waiting for another connection event', async () => {
