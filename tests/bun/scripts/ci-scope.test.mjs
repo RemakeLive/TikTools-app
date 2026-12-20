@@ -292,10 +292,13 @@ test('native inline smoke follows broker changes, not unrelated PRs', () => {
 test('desktop lanes require explicit native inline fixture completion within a bounded step', () => {
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   assert.match(ci, /checkNativeDevBroker: \$\{\{ steps\.scope\.outputs\.checkNativeDevBroker \}\}/u);
-  const desktop = ci.split('\n  desktop:\n').at(-1).split('\n  result:\n')[0];
-  for (const [engine, os] of [['WebKitGTK', 'Linux'], ['WebView2', 'Windows']]) {
-    const step = desktop.split(`      - name: Check native inline broker on ${engine}`)[1].split('\n      - name: ')[0];
-    assert.ok(step.includes(`runner.os == '${os}' && needs.changes.outputs.checkNativeDevBroker == 'true'`));
+  const job = (name) => ci.split(`\n  ${name}:\n`)[1].split(/\n  [\w-]+:\n/u)[0];
+  for (const [engine, lane, gate] of [
+    ['WebKitGTK', 'rust', "needs.changes.outputs.desktop == 'true'"],
+    ['WebView2', 'desktop', "runner.os == 'Windows'"],
+  ]) {
+    const step = job(lane).split(`      - name: Check native inline broker on ${engine}`)[1].split('\n      - name: ')[0];
+    assert.ok(step.includes(`${gate} && needs.changes.outputs.checkNativeDevBroker == 'true'`));
     assert.ok(step.includes('timeout-minutes: 10'));
     assert.ok(step.includes('--exact --ignored --test-threads=1 --nocapture'));
     assert.ok(step.includes(`NATIVE_INLINE_BROKER_OK ${engine}`));
