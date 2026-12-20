@@ -18,10 +18,30 @@ const liveFeedCheckPaths = new Set([
   'tests/shell/verify-live-feed.sh',
 ]);
 
-// The frontend job runs tests/bun; these two never invoke Cargo or release tooling (#258).
-const frontendTestFixturePaths = new Set([
-  'tests/bun/scripts/generate-update-manifest.test.ts',
-  'tests/bun/scripts/update-verifier-laziness.test.ts',
+// Keep native and release tooling regressions on the complete gate set.
+const fullScopeTestPaths = new Set([
+  'tests/bun/scripts/bounded-build.test.mjs',
+  'tests/bun/scripts/bump-version.test.ts',
+  'tests/bun/scripts/cargo-with-linker.test.mjs',
+  'tests/bun/scripts/check-version.test.ts',
+  'tests/bun/scripts/export-tiktok-provider.test.ts',
+  'tests/bun/scripts/forge-auto.test.mjs',
+  'tests/bun/scripts/forge-compiler.test.mjs',
+  'tests/bun/scripts/package-appimage-only.test.ts',
+  'tests/bun/scripts/release-site-run.test.mjs',
+  'tests/bun/scripts/rust-test-sharded.test.ts',
+  'tests/bun/scripts/sign-provider-package.test.mjs',
+  'tests/bun/scripts/verify-tls-providers.test.mjs',
+  'tests/bun/scripts/lib/appimage-smoke.test.ts',
+  'tests/bun/scripts/lib/appimage-xkb.test.ts',
+  'tests/bun/scripts/lib/devkit-staging.integration.test.ts',
+  'tests/bun/scripts/lib/napi-vm.test.ts',
+  'tests/bun/scripts/lib/plugin-build.test.ts',
+  'tests/bun/scripts/lib/provider-packaging.test.ts',
+  'tests/bun/scripts/lib/provider-release.test.ts',
+  'tests/bun/scripts/lib/standalone-tools.test.ts',
+  'tests/bun/scripts/lib/test-shards.test.ts',
+  'tests/bun/scripts/lib/verify-installers.test.ts',
 ]);
 
 // This is a step in the selector job, not another validation domain.
@@ -67,9 +87,9 @@ export function scopeForPaths(paths) {
       scope.frontend = true;
       continue;
     }
-    if (frontendTestFixturePaths.has(path)
-        || /^(tests\/(unit|shared)\/.+\.ts|\.oxlintrc\.json)$/.test(path)
-        || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(site|e2e)\/)/.test(path)
+    if (fullScopeTestPaths.has(path)) return fullScope();
+    if (/^(tests\/shared\/.+\.ts|\.oxlintrc\.json)$/.test(path)
+        || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(site|e2e|unit|bun)\/)/.test(path)
         || /^(vite(?:\.[\w-]+)?\.config\.ts|vitest(?:\.[\w-]+)?\.config\.ts|playwright(?:\.[\w-]+)?\.config\.ts|tsconfig(?:\.[\w-]+)?\.json|eslint\.config\.[cm]?js)$/.test(path)) {
       scope.frontend = true;
       continue;
