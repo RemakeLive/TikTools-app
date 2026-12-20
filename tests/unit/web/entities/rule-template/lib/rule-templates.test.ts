@@ -12,9 +12,13 @@ import {
   ruleParamDefaults,
   substituteRuleParams,
 } from '../../../../../../src/web/entities/rule-template/lib/rule-templates.ts';
+import { supportedLocales } from '../../../../../../src/web/shared/i18n/supported-locales.ts';
 import { ACTION_TYPE, EVENT_KIND } from '../../../../../shared/index.ts';
-import { isRecord, propertyOf, type JsonRecord } from '../../../../support/json.ts';
+import { isRecord, propertyOf } from '../../../../support/json.ts';
 
+const builtinDocuments: unknown[] = JSON.parse(
+  readFileSync(join(process.cwd(), 'crates', 'tiktools-core', 'src', 'services', 'builtin-templates.json'), 'utf8'),
+);
 const MINIMAL = {
   templateVersion: 1,
   id: 'gift-log',
@@ -27,10 +31,7 @@ test('host templates parse, stay available on installed types, and round-trip', 
   // The host serves these documents in the snapshot from
   // crates/tiktools-core/src/services/builtin-templates.json; the frontend
   // never hardcodes its own copy anymore.
-  const documents: unknown[] = JSON.parse(
-    readFileSync(join(process.cwd(), 'crates', 'tiktools-core', 'src', 'services', 'builtin-templates.json'), 'utf8'),
-  );
-  const templates = snapshotRuleTemplates({ hostTemplates: documents });
+  const templates = snapshotRuleTemplates({ hostTemplates: builtinDocuments });
   expect(templates.length).toBeGreaterThanOrEqual(4);
   const available = new Set([ACTION_TYPE.coreFetch, 'core.points', 'core.points.subtract', 'audio.play', ACTION_TYPE.coreLog]);
   for (const template of templates) {
@@ -145,36 +146,25 @@ test('missing requirements name unavailable types and unknown triggers', () => {
   });
 });
 
-test('builtin param titles carry i18keys that resolve in every shipped locale', async () => {
-  // Param labels render through `localizedText` in the schema form, so a
-  // key missing from a locale would silently fall back to English. Pin
-  // full coverage for the host-supported locales instead.
-  const seen = new Map<string, string>();
-  const documents: unknown[] = JSON.parse(readFileSync(join(process.cwd(), 'crates', 'tiktools-core', 'src', 'services', 'builtin-templates.json'), 'utf8'));
-  for (const template of snapshotRuleTemplates({ hostTemplates: documents })) {
-    const properties = template.params?.['properties'];
-    if (!isRecord(properties)) continue;
-    for (const property of Object.values(properties)) {
-      const title = propertyOf(property, 'title');
-      const key = propertyOf(title, 'i18key');
-      const label = propertyOf(title, 'default');
-      if (typeof key === 'string' && key) seen.set(key, typeof label === 'string' ? label : '');
-    }
+function templateMessageKeys(node: unknown): string[] {
+  if (Array.isArray(node)) return node.flatMap(templateMessageKeys);
+  if (!isRecord(node)) return [];
+  const keys = Object.values(node).flatMap(templateMessageKeys);
+  if (typeof node['i18key'] === 'string') keys.push(node['i18key']);
+  return keys;
+}
+
+test.each(supportedLocales)('builtin template keys match the %s catalog without fallbacks or orphans', async (locale) => {
+  const keys = new Set(templateMessageKeys(builtinDocuments));
+  const messages: unknown = (await import(`../../../../../../src/web/shared/i18n/locales/${locale}.ts`)).default;
+  for (const key of keys) {
+    const label = key.split('.').reduce(propertyOf, messages);
+    expect(label, `${locale} missing ${key}`).toEqual(expect.stringMatching(/\S/));
   }
-  expect(seen.size).toBeGreaterThanOrEqual(6);
-  for (const locale of ['en', 'es', 'pt', 'fr', 'zh', 'ja']) {
-    const messages: unknown = (await import(`../../../../../../src/web/shared/i18n/locales/${locale}.ts`)).default;
-    if (!isRecord(messages)) throw new Error(`locale ${locale} did not export a message tree`);
-    const flat: Record<string, string> = {};
-    const walk = (node: JsonRecord, path: string[]) => {
-      for (const [k, v] of Object.entries(node)) {
-        if (typeof v === 'string') flat[[...path, k].join('.')] = v;
-        else if (isRecord(v)) walk(v, [...path, k]);
-      }
-    };
-    walk(messages, []);
-    for (const key of seen.keys()) {
-      expect(flat[key], `${locale} missing ${key}`).toBeTruthy();
-    }
-  }
+
+  const catalog = propertyOf(propertyOf(messages, 'automations'), 'builtinTemplates');
+  if (!isRecord(catalog)) throw new Error(`${locale} has no builtin template catalog`);
+  const prefix = 'automations.builtinTemplates.';
+  const expected = [...keys].filter((key) => key.startsWith(prefix)).sort();
+  expect(Object.keys(catalog).map((key) => prefix + key).sort()).toEqual(expected);
 });
