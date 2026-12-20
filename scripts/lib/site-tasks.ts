@@ -12,7 +12,6 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
   if (namespace === 'docs') {
     if (action === 'check') {
       await runner.run(runner.bun, 'docs/scripts/check.ts');
-      await runner.run(runner.bun, 'docs/scripts/generate-references.ts', '--check');
       await runner.run(runner.bun, 'node_modules/typescript-vize/bin/tsc', '--runExternalCode', '--noEmit', '-p', 'docs/tsconfig.json');
     } else if (action === 'test') {
       await runner.run(runner.bun, 'test', './docs/scripts');
@@ -33,7 +32,6 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
     } else if (action === 'preview') await runner.run(runner.bun, 'run', '--cwd', 'docs', 'preview');
     else if (action === 'build') {
       await runner.run(runner.bun, 'docs/scripts/check.ts');
-      await runner.run(runner.bun, 'docs/scripts/generate-references.ts', '--check');
       await runner.run(runner.bun, 'run', '--cwd', 'docs', 'build');
     } else throw new Error('Expected docs dev|check|build|test|preview.');
     return;

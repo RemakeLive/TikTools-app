@@ -2,7 +2,7 @@
 
 Status: proposal (billing not implemented). Date: 2026-11-21.
 
-To test backup/restore locally without deploying Railway, see `LOCAL-BACKUP-RESTORE-TESTING.md`.
+To test backup/restore locally without deploying Railway, see [the local backup/restore testing guide](LOCAL-BACKUP-RESTORE-TESTING.md).
 
 ## 0. Current state
 

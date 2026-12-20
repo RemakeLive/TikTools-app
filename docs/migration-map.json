@@ -1324,13 +1324,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/AGENT_API.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/AGENT_API.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/AGENT_API.md",
       "sourceSha256": "b8aeb68a010880816430736d7e86d535e4ee3b460e06ca5974f6e27b9e3f4a38",
       "notes": [
         "Current-source audit at 80c5cb1f: Typed SDK coverage is checked in tiktools-client/tests/parity.rs. Discovery and sandbox verification describe the answering host; remote methods still require current grants and capability checks.",
         "Code evidence: crates/tiktools-client/tests/parity.rs, crates/tiktools-cli/src/commands/api/verification.rs, crates/tiktools-control-api/src/context.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/APP-PACKAGING.md",
@@ -1379,13 +1383,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/APP-PACKAGING.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/APP-PACKAGING.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/APP-PACKAGING.md",
       "sourceSha256": "c541179e0ebeec43e3425380681f4455495dfe7feb9fd3a771197e377998c2cf",
       "notes": [
         "Current-source audit at 80c5cb1f: Packager.toml and package-release.ts stage the executable and web assets without bundled external plugins. Extraction checks do not prove real installation, upgrade or restart acceptance.",
         "Code evidence: Packager.toml, scripts/package-release.ts, scripts/package-installers.ts, scripts/lib/verify-installers.ts.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/APP-UPDATER.md",
@@ -1457,13 +1465,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/APP-UPDATER.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/APP-UPDATER.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/APP-UPDATER.md",
       "sourceSha256": "6f418e1a2632b4ee9868a4b86070e80d3859041581afdfaa144126e9fa1fc3ad",
       "notes": [
         "Current-source audit at 80c5cb1f: The updater authenticates manifests and packages. Installation handoffs depend on build gates and platform checks; a configured workflow is not evidence that a signed feed or 4.2.2 is published.",
         "Code evidence: crates/tiktools-app-update/src/check.rs, crates/tiktools-app-update/src/service.rs, crates/tiktools-desktop/src/window/lifecycle/app_update.rs, .github/workflows/release.yml.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ARCHITECTURE.md",
@@ -1784,13 +1796,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ARCHITECTURE.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/ARCHITECTURE.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ARCHITECTURE.md",
       "sourceSha256": "e3ce5a2b847c4a946b21aa228443b5d8fe6092267a98eb39c1bb8f5746bfb000",
       "notes": [
         "Current-source audit at 80c5cb1f: The Winit/Wry shell still owns desktop presentation around AppCore. Frontend IPC moved from src/web/platform to src/web/shared/api; plugin implementations live outside this app repository.",
         "Code evidence: crates/tiktools-desktop/src/app.rs, crates/tiktools-desktop/src/window/ipc.rs, crates/tiktools-core/src/lib.rs, src/web/shared/api/control-client.ts.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/AUTOMATIONS.md",
@@ -2063,13 +2079,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/AUTOMATIONS.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/AUTOMATIONS.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/AUTOMATIONS.md",
       "sourceSha256": "f7e8a7758d00c52e752fca7708dbae2330b09d52e5e916c45ebb9160adb48c7f",
       "notes": [
         "Current-source audit at 80c5cb1f: Saved actions, events and workflows execute in the Rust core; Vue renders descriptors. Scripts use QuickJS, while delegated execution has an additional closed approval policy.",
         "Code evidence: crates/tiktools-core/src/services/automation/mod.rs, crates/tiktools-core/src/services/script.rs, crates/tiktools-core/src/services/automation_approval_policy.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/BACKEND-LIKE-GOALS.md",
@@ -2275,13 +2295,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/BACKEND-LIKE-GOALS.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/BACKEND-LIKE-GOALS.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/BACKEND-LIKE-GOALS.md",
       "sourceSha256": "47c57befbd7d374002a13203c64336175202818debc43b094e878e7745ce88a6",
       "notes": [
         "Current-source audit at 80c5cb1f: live_events/totals.rs accumulates admitted LikeEvent.count increments, not the room total snapshot. Historical regression counts do not establish current LIVE throughput or losslessness.",
         "Code evidence: crates/tiktools-core/src/live_events/totals.rs, src/automation/behavior/like-goals.test.ts, src/web/entities/live-event/model/live-feed-state.test.ts.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/CLOUD-ACCOUNT.md",
@@ -2445,13 +2469,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-ACCOUNT.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/CLOUD-ACCOUNT.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-ACCOUNT.md",
       "sourceSha256": "8251930a8f77bc169b29d7f3f7883735f3714a920b0ea5125c601d3e931bed00",
       "notes": [
         "Current-source audit at 80c5cb1f: The current native account wrapper still uses CloudAuth and an OS token store, with no plaintext file fallback. The old PR number and vendored snapshot are provenance, not the current service contract.",
         "Code evidence: crates/tiktools-core/src/cloud_account.rs, crates/tiktools-cloud-auth/src/store.rs, crates/tiktools-control-api/src/modules/cloud.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/CLOUD-REGISTRY.md",
@@ -2629,13 +2657,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-REGISTRY.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/CLOUD-REGISTRY.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-REGISTRY.md",
       "sourceSha256": "bea6b1c5e3c2a9f99b9f6ab9a9d3806030283d970587d1a6240379d1adbb6371",
       "notes": [
         "Current-source audit at 80c5cb1f: The registry crate retains signed snapshot support, while the current Plugins catalog uses the Cloud catalog control routes. Generation protocol details do not guarantee an active public registry or a successful install.",
         "Code evidence: crates/tiktools-plugin-registry/src/cloud.rs, crates/tiktools-control-api/src/modules/registry.rs, crates/tiktools-core/src/control/cloud_catalog.rs, src/web/entities/catalog/api/catalog-api.ts.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/CLOUD-SYNC.md",
@@ -2901,13 +2933,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-SYNC.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/CLOUD-SYNC.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-SYNC.md",
       "sourceSha256": "d0fb3866deec17b2760cd8096b2e3d072dd6ec99f68e909ed3be8f62334e4460",
       "notes": [
         "Current-source audit at 80c5cb1f: The v1-focused narrative is superseded by explicit v2 section passes, reviewed Variables and eligible plugin application. Private outbox adapters retain unwired paths; neither describes complete two-device acceptance.",
         "Code evidence: crates/tiktools-core/src/control/cloud_sync/network.rs, crates/tiktools-core/src/cloud_sync/product_apply_worker.rs, crates/tiktools-core/src/cloud_sync/product_v2_outbox.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/CLOUD-UNIFIED.md",
@@ -3234,13 +3270,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-UNIFIED.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/CLOUD-UNIFIED.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-UNIFIED.md",
       "sourceSha256": "1b081aeff0c03d5af23cde92911e07e84e7c10ac671cf4a8d5941d43ffcf9d41",
       "notes": [
         "Current-source audit at 80c5cb1f: Cloud UI surfaces depend on rpc.discover and service capabilities. Teams, integrations and bundles have separate native modules; an announced client method does not prove backend deployment or unrestricted automation execution.",
         "Code evidence: src/web/entities/runtime/model/capabilities.ts, crates/tiktools-control-api/src/modules/teams.rs, crates/tiktools-control-api/src/modules/integrations.rs, crates/tiktools-core/src/cloud_bundles/capabilities.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/CLOUD-V2-DESKTOP.md",
@@ -3784,13 +3824,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-V2-DESKTOP.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/CLOUD-V2-DESKTOP.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CLOUD-V2-DESKTOP.md",
       "sourceSha256": "9cef83420668ed33eb028098055760b8041080fe6b1695978772d1972e5a35f7",
       "notes": [
         "Current-source audit at 80c5cb1f: The long acceptance specification mixes implemented coordinators with unfinished bridges. Current code includes explicit section sync and reviewed Variables; keep its normative gates and dated acceptance evidence internal.",
         "Code evidence: crates/tiktools-core/src/control/cloud_sync/network.rs, crates/tiktools-core/src/control/cloud_variable_review.rs, crates/tiktools-core/src/cloud_sync/product_v2_outbox.rs, crates/tiktools-cloud-sync/src/workspace.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/CONTROL_API.md",
@@ -4282,13 +4326,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CONTROL_API.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/CONTROL_API.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/CONTROL_API.md",
       "sourceSha256": "06971693a7d101c8f66649f47cd1d1b59fd2644e0c4525195dee16b0b45b578d",
       "notes": [
         "Current-source audit at 80c5cb1f: The registered Rust modules and typed-client parity are authoritative for methods. src/web/shared/api/control-client.ts replaces the old platform bridge; experimental remote mutations retain revision and durable-outcome boundaries.",
         "Code evidence: crates/tiktools-control-api/src/lib.rs, crates/tiktools-client/tests/parity.rs, src/web/shared/api/control-client.ts, crates/tiktools-control-api/src/context.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/DECLARATIVE_PLUGINS.md",
@@ -4809,13 +4857,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/DECLARATIVE_PLUGINS.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/DECLARATIVE_PLUGINS.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/DECLARATIVE_PLUGINS.md",
       "sourceSha256": "3e2a1eec26bcdaad3cbf874b73c802955b1853bcd315d2ac5ea3195866124f58",
       "notes": [
         "Current-source audit at 80c5cb1f: Schema v3 declarative manifests run through the host HTTP pipeline; v2 remains compatible. Use the external plugin repository for SonicBoom examples, and preserve request budgets, secret handling and destination policy.",
         "Code evidence: crates/tiktools-plugin-api/src/manifest/types.rs, crates/tiktools-plugin-loader/src/declarative.rs, crates/tiktools-core/src/services/declarative_http/execution.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/DEPENDENCY-REFRESH.md",
@@ -5467,13 +5519,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/DEVELOPMENT.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/DEVELOPMENT.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/DEVELOPMENT.md",
       "sourceSha256": "9c67bb814dac69dba3f426be0e028a78ef423d10d58d16ec9e536774d5447c97",
       "notes": [
         "Current-source audit at 80c5cb1f: Use the current task runner: start owns Vite plus Wry; dev uses the local-browser adapter. The bridge is shared/api and external plugin commands belong to their own checkout; obsolete SonicBoom build helpers are absent.",
         "Code evidence: scripts/task.ts, scripts/start-dev.ts, scripts/start-web-dev.ts, scripts/lib/external-plugins.ts, src/web/shared/api/control-client.ts.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/EMOTES.md",
@@ -5614,13 +5670,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/EMOTES.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/EMOTES.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/EMOTES.md",
       "sourceSha256": "eecedbc515f016fb604499abc7152af14ff9daddae8017b2fdbd8fb83b752801",
       "notes": [
         "Current-source audit at 80c5cb1f: Cargo.toml pins signer 26ae0954, superseding the document's 9b4f344d. src/shared/emotes/resolve.ts bounds metadata and accepts safe HTTPS images; synthetic fixtures do not settle real protocol offset units.",
         "Code evidence: Cargo.toml, src/shared/emotes/resolve.ts, crates/tiktools-core/tests/fixtures/live.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/GETTING_STARTED.md",
@@ -5944,13 +6004,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/GETTING_STARTED.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/GETTING_STARTED.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/GETTING_STARTED.md",
       "sourceSha256": "3b88cf98d9b67bf412c4e6860af543a634001d827bd9a5c326732534937b0c15",
       "notes": [
         "Current-source audit at 80c5cb1f: Binary users do not need the source toolchain. Source startup follows start-dev.ts and its owned Vite server; Windows MSVC/Perl and Linux GTK/WebKit dependencies apply to development, not every binary installation.",
         "Code evidence: scripts/start-dev.ts, scripts/cargo-with-linker.mjs, .github/workflows/ci.yml, Packager.toml.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/HOTKEYS_LINUX.md",
@@ -6169,13 +6233,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/HOTKEYS_LINUX.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/HOTKEYS_LINUX.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/HOTKEYS_LINUX.md",
       "sourceSha256": "e2b772ea9bcc2a01f2762bcc424d68092a03c1b565663cab4ca58c293706036e",
       "notes": [
         "Current-source audit at 80c5cb1f: Hotkeys are an external napi-vm-named plugin using the QuickJS Node-API host. The retired process-plugin portal paths and setup-linux-input.sh are not current app setup; native addons are trusted in-process code.",
         "Code evidence: scripts/lib/external-plugins.ts, crates/tiktools-plugin-loader/src/quickjs/napi/mod.rs, crates/tiktools-plugin-api/src/manifest/types.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-COLLABORATION-APPROVAL.md",
@@ -6734,13 +6802,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-APPROVAL.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/LIVE-COLLABORATION-APPROVAL.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-APPROVAL.md",
       "sourceSha256": "f9f511b5924940242f8261dc72dd5725ebdf3fe2d43d3987addc7f2f9e1532ba",
       "notes": [
         "Current-source audit at 80c5cb1f: The core policy admits bounded log/delay/points/HTTP/audio/emit/script closures and rejects plugin or unknown effects. Native approval recovery exists; the normative contract and missing full-product acceptance remain internal.",
         "Code evidence: crates/tiktools-core/src/services/automation_approval_policy.rs, crates/tiktools-control-api/src/modules/automation_approval.rs, crates/tiktools-core/src/automation_runtime/external_effects.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-COLLABORATION-AUTOMATION.md",
@@ -7344,13 +7416,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-AUTOMATION.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/LIVE-COLLABORATION-AUTOMATION.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-AUTOMATION.md",
       "sourceSha256": "591ad9f73e57e96c2a49c1b90d68f97aeea6b1d04c2b3573d87909bae900a42d",
       "notes": [
         "Current-source audit at 80c5cb1f: Owner library RPCs enforce LocalOwner and native command metadata; delegated approval is separately checked at execution. The long design includes future permissions and acceptance gates, not blanket remote save or activation support.",
         "Code evidence: crates/tiktools-control-api/src/modules/automation_library.rs, crates/tiktools-core/src/control/owner_library/runtime.rs, crates/tiktools-core/src/services/automation_approval_policy.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-COLLABORATION-CLIENT-COMMANDS.md",
@@ -7687,13 +7763,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-CLIENT-COMMANDS.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/LIVE-COLLABORATION-CLIENT-COMMANDS.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-CLIENT-COMMANDS.md",
       "sourceSha256": "ad39f861e7ce30441b7d10c96b21ec3df03558c6041cbf27ae75fc904fa6f03a",
       "notes": [
         "Current-source audit at 80c5cb1f: Native and browser controller journals are separate implementations. The browser workflow recovery code is bounded and identity-bound; neither reconnection nor a retained receipt authorizes replaying an unknown command as a new one.",
         "Code evidence: src/web/features/controller/model/browser-command-journal.ts, src/web/features/controller/model/browser-workflow-recovery.ts, src/web/features/controller/model/controller.ts, crates/tiktools-desktop/src.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-COLLABORATION-CLIENT.md",
@@ -8070,13 +8150,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-CLIENT.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/LIVE-COLLABORATION-CLIENT.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-CLIENT.md",
       "sourceSha256": "f440392a7a8588d8beaf040151278842a5c8bbd4b15df57bed41d2423f7a4831",
       "notes": [
         "Current-source audit at 80c5cb1f: Current controllers include scoped feed and competition summaries as well as workflow/points views. Native RTC and HTTPS transports coexist; the older read/disable-only overview is incomplete, and physical two-PC acceptance remains distinct.",
         "Code evidence: src/web/features/controller/ui/ControllerLiveFeed.vue, src/web/features/controller/ui/ControllerCompetitions.vue, crates/tiktools-client/src/remote, crates/tiktools-client/Cargo.toml.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-COLLABORATION-OWNER.md",
@@ -8425,13 +8509,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-OWNER.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/LIVE-COLLABORATION-OWNER.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-OWNER.md",
       "sourceSha256": "e95df5986a5c821a49cae1adebd51b7cc37ceae7407d1dcb5b901756b9e94896",
       "notes": [
         "Current-source audit at 80c5cb1f: Settings mounts Collaboration through the trusted owner UI and gates Teams by host discovery. Availability of remote-control in Cargo does not enable a public listener or waive local grant checks.",
         "Code evidence: src/web/pages/settings/ui/SettingsPage.vue, src/web/features/manage-collaboration/ui/CollaborationEditor.vue, crates/tiktools-desktop/Cargo.toml, crates/tiktools-control-api/src/modules/collaboration.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-COLLABORATION-POINTS.md",
@@ -8793,13 +8881,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-POINTS.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/LIVE-COLLABORATION-POINTS.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-POINTS.md",
       "sourceSha256": "7f2860b4bf4bd95389d668baeaa798ddd614074a416ba6cefd7c6d1a58102778",
       "notes": [
         "Current-source audit at 80c5cb1f: Points writes use ordered persistence and scoped remote control routes. Durable additive commands and their receipts must be distinguished from current viewer state; the dated implementation sequence is not a complete acceptance result.",
         "Code evidence: crates/tiktools-core/src/services/points/writer.rs, crates/tiktools-core/src/services/points/commands.rs, crates/tiktools-control-api/src/modules/points.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-COLLABORATION-SPEC.md",
@@ -9938,13 +10030,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-SPEC.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/LIVE-COLLABORATION-SPEC.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-SPEC.md",
       "sourceSha256": "d3b94f634f8ab6dea430dc3fa2c68d51e8ff05243d3aa0debadb3b0b7b81f1e9",
       "notes": [
         "Current-source audit at 80c5cb1f: MUST/SHOULD clauses define a target contract, not released behavior. Current authorization, remote gateway and RTC implementations cover only reviewed paths; retain the normative matrix in the archive.",
         "Code evidence: crates/tiktools-control-api/src/context.rs, crates/tiktools-remote/src/lib.rs, crates/tiktools-rtc/src/lib.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-COLLABORATION-TRANSPORT.md",
@@ -10333,13 +10429,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-TRANSPORT.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/LIVE-COLLABORATION-TRANSPORT.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION-TRANSPORT.md",
       "sourceSha256": "0da497e20040a6d2f51cf71993b8a08236b5ed9b2e4f0a15ffae05634e68b34c",
       "notes": [
         "Current-source audit at 80c5cb1f: The HTTPS/WSS gateway still shares the host ControlApi, but current code also contains local-browser and Rust RTC transports. Do not apply HTTPS certificate setup as a universal prerequisite for Cloud RTC pairing.",
         "Code evidence: crates/tiktools-remote/src/lib.rs, crates/tiktools-cli/src/web.rs, crates/tiktools-rtc/src/lib.rs, crates/tiktools-core/src/cloud_peer_host/rtc.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-COLLABORATION-VALIDATION.md",
@@ -12289,13 +12389,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/LIVE-COLLABORATION.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-COLLABORATION.md",
       "sourceSha256": "bc6db41c84cd94326604acfe31ff19d6d60883dc85b389de08725a872a37b515",
       "notes": [
         "Current-source audit at 80c5cb1f: The roadmap mixes implemented grants/controllers with later product goals. Current code has Rust RTC alongside the HTTPS gateway; Cloud configuration sync remains separate from authority to execute on a LIVE host.",
         "Code evidence: crates/tiktools-core/src/cloud_peer_host/rtc.rs, crates/tiktools-collaboration/src/lib.rs, crates/tiktools-remote/src/lib.rs, crates/tiktools-core/src/cloud_sync.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-EVENT-RELIABILITY.md",
@@ -12448,13 +12552,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-EVENT-RELIABILITY.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/LIVE-EVENT-RELIABILITY.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-EVENT-RELIABILITY.md",
       "sourceSha256": "ce1c87fa6134b636e1006d0a9ac82a62b78d772bceaf5bc994886f791411ee02",
       "notes": [
         "Current-source audit at 80c5cb1f: Ingress remains bounded at 2,048 items; replay dedup uses 4,096 entries and a 300-second TTL. These are overload policies, not lossless delivery guarantees, and the current signer pin is defined in Cargo.toml.",
         "Code evidence: crates/tiktools-core/src/live_events/ingress.rs, crates/tiktools-core/src/live_events/dedup.rs, Cargo.toml.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE-EVENTS.md",
@@ -12607,13 +12715,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-EVENTS.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/LIVE-EVENTS.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE-EVENTS.md",
       "sourceSha256": "b3abb32d74139f27934bbfd2682394ad4c62b2ed161451e6be1efe3047597bf4",
       "notes": [
         "Current-source audit at 80c5cb1f: The native monitor routes and separate presentation/event contracts remain. The document's signer 9b4f344d is obsolete; Cargo.toml pins 26ae0954, and the checked-in LIVE fixtures remain synthetic.",
         "Code evidence: crates/tiktools-control-api/src/modules/live.rs, crates/tiktools-core/src/live_events/publish.rs, Cargo.toml, crates/tiktools-core/tests/fixtures/live.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE_PERFORMANCE.md",
@@ -12866,13 +12978,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE_PERFORMANCE.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/LIVE_PERFORMANCE.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE_PERFORMANCE.md",
       "sourceSha256": "5635648a32fcdb13ad4f5c3e9f31cdc7aeb92a8423a46c8cec7f1281374fdc11",
       "notes": [
         "Current-source audit at 80c5cb1f: Historical debug-build throughput and container RSS figures are retained as evidence. Use profile-live-memory.ts and the current WebView benchmark for a new measurement; old counts are not current latency or memory promises.",
         "Code evidence: scripts/tools/profile-live-memory.ts, scripts/tools/run-live-webview-benchmark.ts, crates/tiktools-core/src/live_events/ingress.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LIVE_WEBVIEW_PROJECTION.md",
@@ -13096,13 +13212,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE_WEBVIEW_PROJECTION.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/LIVE_WEBVIEW_PROJECTION.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/LIVE_WEBVIEW_PROJECTION.md",
       "sourceSha256": "5bf8a51744eb952bebbf840142e68ffa2d111fbb3cbc5cd3424b18de4589692d",
       "notes": [
         "Current-source audit at 80c5cb1f: ui.projection remains a desktop IPC concern, with page revisions and a 512-event render journal. The shared control client accepts injected transports; browser clients must use their own backfill path rather than emulate desktop projection.",
         "Code evidence: crates/tiktools-desktop/src/window/projection.rs, crates/tiktools-desktop/src/window/ipc.rs, src/web/shared/api/control-client.ts, crates/tiktools-control-api/src/modules/live.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/LOCAL_BROWSER_ADAPTER_PLAN.md",
@@ -13756,13 +13876,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/MEDIA.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/MEDIA.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/MEDIA.md",
       "sourceSha256": "61200732d927f77634070a2272ee8c5c73c96b202877f87d207d1a6189f7dd2f",
       "notes": [
         "Current-source audit at 80c5cb1f: The core keeps serializable references and validates local media paths; the desktop supplies actual playback/picker behavior. Media APIs do not imply that headless Android has desktop audio or GUI capabilities.",
         "Code evidence: crates/tiktools-core/src/services/media.rs, crates/tiktools-core/src/media_operations.rs, crates/tiktools-control-api/src/modules/media.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/NAPI-VM-MIGRATION-PLAN.md",
@@ -14411,13 +14535,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/NAPI_VM_PLUGINS.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/NAPI_VM_PLUGINS.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/NAPI_VM_PLUGINS.md",
       "sourceSha256": "007ac1969246e54516fe0afdcde2926df11f986459d2e30a7e8566c6f0e3a5bf",
       "notes": [
         "Current-source audit at 80c5cb1f: Manifest runtime napi-vm is retained for compatibility, backed by QuickJS and the in-process Node-API shim. It is not a full Node.js/libuv environment; trusted native addons cross the JavaScript sandbox boundary.",
         "Code evidence: crates/tiktools-plugin-api/src/manifest/types.rs, crates/tiktools-plugin-loader/src/quickjs/runtime.rs, crates/tiktools-plugin-loader/src/quickjs/napi/mod.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/P2P-COLLABORATION-PLAN.md",
@@ -15867,13 +15995,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLAYWRIGHT.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/PLAYWRIGHT.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLAYWRIGHT.md",
       "sourceSha256": "674cd6f6e61004b578b8c1b765d94650dbff68015dba74e982780176ff6fd6ed",
       "notes": [
         "Current-source audit at 80c5cb1f: The main Playwright suite still uses tests/e2e and a fake host boundary. Plugin UI suites belong to the external plugin checkout; Chromium results do not establish native Wry, real account or production network behavior.",
         "Code evidence: playwright.config.ts, tests/e2e/fixtures/tiktools-host.ts, scripts/lib/external-plugins.ts.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/PLUGINS.md",
@@ -16499,13 +16631,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGINS.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/PLUGINS.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGINS.md",
       "sourceSha256": "000c3ddfb2249a0ce6d3ea235a926d88b675ddfc70715fd108a482fdfcc1e630",
       "notes": [
         "Current-source audit at 80c5cb1f: The host discovers runtime packages and does not bundle the external first-party examples. Native/process/declarative/QuickJS paths are present; wasm.rs currently returns an unavailable-runtime error rather than providing WASM execution.",
         "Code evidence: crates/tiktools-plugin-loader/src/discovery.rs, crates/tiktools-plugin-loader/src/wasm.rs, scripts/package-release.ts, crates/tiktools-plugin-api/src/manifest/types.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/PLUGIN_AUTHORING.md",
@@ -16856,13 +16992,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGIN_AUTHORING.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/PLUGIN_AUTHORING.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGIN_AUTHORING.md",
       "sourceSha256": "37f4f9969fbeb392a070a3d4e16ff677e2469f4bc9dcfb8dc2587734494d3197",
       "notes": [
         "Current-source audit at 80c5cb1f: tiktools-plugin-devkit still supplies process-rust/native-rust/napi-vm-ts/declarative/webview-ui templates. Use its validate/build/pack/sign/index flows; runtime compatibility and trusted-addon policy remain separate from successful scaffolding.",
         "Code evidence: crates/tiktools-plugin-devkit/src/scaffold.rs, crates/tiktools-plugin-devkit/src/bin/tiktools-plugin.rs, crates/tiktools-plugin-devkit/src/validate.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/PLUGIN_PACKAGE_MANAGER_PLAN.md",
@@ -18012,13 +18152,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGIN_REGISTRY_PROTOCOL.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/PLUGIN_REGISTRY_PROTOCOL.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGIN_REGISTRY_PROTOCOL.md",
       "sourceSha256": "efa6d7c5159c6b1d3df51cd134ec8944d26932389cc0cf5177edd0c6293f793f",
       "notes": [
         "Current-source audit at 80c5cb1f: The registry client and index writer still implement static signed metadata and package resolution. A protocol reference describes verification behavior, not a guarantee that any example registry URL is deployed or trusted.",
         "Code evidence: crates/tiktools-plugin-registry/src/client.rs, crates/tiktools-plugin-registry/src/resolver.rs, crates/tiktools-plugin-devkit/src/index_cmd.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/PLUGIN_UI_ARCHITECTURE.md",
@@ -18396,13 +18540,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGIN_UI_ARCHITECTURE.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/PLUGIN_UI_ARCHITECTURE.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/PLUGIN_UI_ARCHITECTURE.md",
       "sourceSha256": "24e313e617c811157feb163b90cbcac0c76883249dd47d9e5a9847dac2cdbf18",
       "notes": [
         "Current-source audit at 80c5cb1f: The native broker and packages/plugin-ui remain generic, while main UI rendering now lives under web widgets/shared layers. Old src/web/plugin-ui paths and in-repository SonicBoom ownership are superseded.",
         "Code evidence: crates/tiktools-desktop/src/plugin_webview/broker.rs, packages/plugin-ui/src/broker.ts, src/web/widgets/plugin-page/ui/PluginUiNode.vue, src/web/shared/ui.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/RELEASE-4.2.1-rc.1.md",
@@ -18599,13 +18747,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.1-rc.1.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/RELEASE-4.2.1-rc.1.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.1-rc.1.md",
       "sourceSha256": "557b7b0dceb291396c1164533d13603c1b06ea99c30d627e15ffe55de67bac28",
       "notes": [
         "Current-source audit at 80c5cb1f: The candidate records app/backend reproduction baselines and Linux artifact checks. Version files and workflow configuration describe source intent; asset publication and supported platforms must be verified independently.",
         "Code evidence: package.json, Cargo.toml, Packager.toml, .github/workflows/release.yml, crates/tiktools-core/src/control/cloud_variables.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/RELEASE-4.2.1-rc.2.md",
@@ -18763,13 +18915,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.1-rc.2.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/RELEASE-4.2.1-rc.2.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.1-rc.2.md",
       "sourceSha256": "3d96e3bdb75f7f499387ebf213801c212a24d9194b64c8a02f75571725d05d95",
       "notes": [
         "Current-source audit at 80c5cb1f: The candidate records a Changes-panel read-contention correction. Version files and workflow configuration describe source intent; asset publication and supported platforms must be verified independently.",
         "Code evidence: package.json, Cargo.toml, Packager.toml, .github/workflows/release.yml, crates/tiktools-core/src/control/cloud_variables.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/RELEASE-4.2.1-rc.3.md",
@@ -18927,13 +19083,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.1-rc.3.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/RELEASE-4.2.1-rc.3.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.1-rc.3.md",
       "sourceSha256": "d507bd8785ffdc265115d9f03139873a484f26e494021f2feab77e5350d935ab",
       "notes": [
         "Current-source audit at 80c5cb1f: The candidate records typed Variables and secret-safe local editing. Version files and workflow configuration describe source intent; asset publication and supported platforms must be verified independently.",
         "Code evidence: package.json, Cargo.toml, Packager.toml, .github/workflows/release.yml, crates/tiktools-core/src/control/cloud_variables.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/RELEASE-4.2.2.md",
@@ -19118,13 +19278,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.2.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/RELEASE-4.2.2.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/RELEASE-4.2.2.md",
       "sourceSha256": "c72d6a2ffe2e610e3984516d5bd5348361a0cd0bfd263d89df1a60986ba03d08",
       "notes": [
         "Current-source audit at 80c5cb1f: The source records reviewed Variables sync and a configured release workflow; it does not prove that the queued or failed workflow published artifacts. Version files and workflow configuration describe source intent; asset publication and supported platforms must be verified independently.",
         "Code evidence: package.json, Cargo.toml, Packager.toml, .github/workflows/release.yml, crates/tiktools-core/src/control/cloud_variables.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/SONICBOOM-LIVE-TTS-VALIDATION.md",
@@ -20073,13 +20237,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TEMPLATES.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/TEMPLATES.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TEMPLATES.md",
       "sourceSha256": "74b70ac7b0a1f8109d5e78ebed58f4db0b63e1ef87044a22211e96428c3ae369",
       "notes": [
         "Current-source audit at 80c5cb1f: The Rust template service and shared fixtures remain authoritative. The frontend moved from web/views/behavior/rule-templates.ts to entities/rule-template/lib; Owner library transactions add authority checks around compound imports.",
         "Code evidence: crates/tiktools-core/src/services/templates.rs, src/web/entities/rule-template/lib/rule-templates.ts, tests/fixtures/templates, crates/tiktools-control-api/src/modules/automation_library.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/TERMUX.md",
@@ -20399,13 +20567,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TERMUX.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/TERMUX.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TERMUX.md",
       "sourceSha256": "71a49f6792dc86ef2fa2b402f4692f80c74a0cdf50ae5e101db5ab13854aa9f1",
       "notes": [
         "Current-source audit at 80c5cb1f: The Android path builds tiktools-cli with platform capability limits; optional local-web supplies the browser adapter. A native private-home checkout remains required, and desktop GTK/Wry setup is not the Android workflow.",
         "Code evidence: crates/tiktools-cli/Cargo.toml, scripts/termux/check.sh, scripts/termux/doctor.sh, crates/tiktools-core/src/platform.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/TERMUX_AGENT_WORKFLOW.md",
@@ -20479,13 +20651,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TERMUX_AGENT_WORKFLOW.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/TERMUX_AGENT_WORKFLOW.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TERMUX_AGENT_WORKFLOW.md",
       "sourceSha256": "5890c1a3b4ee4963d72f7bb28d41f41b00b011399f268fd3f026b1d1a15a5872",
       "notes": [
         "Current-source audit at 80c5cb1f: The native Termux check and smoke scripts still exist. Agents should use the CLI and typed Control API with isolated paths; desktop launches or Linux cross-compilation do not establish Android device behavior.",
         "Code evidence: scripts/termux/check.sh, scripts/termux/smoke.sh, crates/tiktools-cli/src/commands/api/verification.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/TERMUX_VALIDATION.md",
@@ -21073,13 +21249,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TROUBLESHOOTING.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/TROUBLESHOOTING.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TROUBLESHOOTING.md",
       "sourceSha256": "e3c99baa1545981903e75d509a9a2c3a1956abf3d33cb8016a606f6354f826e0",
       "notes": [
         "Current-source audit at 80c5cb1f: Use the current owned start launcher for source development and session diagnostics for errors. platform.rs still owns platform-specific WebView setup; packaged web resources and external plugin setup require different recovery steps.",
         "Code evidence: scripts/start-dev.ts, crates/tiktools-desktop/src/platform.rs, src/web/shared/diagnostics/log.ts, scripts/package-release.ts.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/TWO-PC-ACCEPTANCE.md",
@@ -21357,13 +21537,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TWO-PC-ACCEPTANCE.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/TWO-PC-ACCEPTANCE.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/TWO-PC-ACCEPTANCE.md",
       "sourceSha256": "182a397b65012f9458feea3bccd6bca483fb9d685c352201bd4003394fe99170",
       "notes": [
         "Current-source audit at 80c5cb1f: The procedure depends on separately deployed backend migrations and real devices. Current RTC code and local collaboration labs are repeatable tools, not proof that the listed production/backend and physical LIVE gates have passed.",
         "Code evidence: scripts/collaboration-cloud-lab.py, scripts/collaboration-lab.py, crates/tiktools-rtc/src/lib.rs, crates/tiktools-client/tests/peer_cloud/rtc.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/UI_DIAGNOSTICS.md",
@@ -21412,13 +21596,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/UI_DIAGNOSTICS.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/UI_DIAGNOSTICS.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/UI_DIAGNOSTICS.md",
       "sourceSha256": "de73f9cd0135c75cbd5bc8d1bca40d93038c0d5c631ace409df2e1a6951df621",
       "notes": [
         "Current-source audit at 80c5cb1f: The shell collector writes to a bounded session log with redaction before retention. The current implementation is app/model/use-diagnostics.ts plus shared/diagnostics, not a persistent support upload or production telemetry collector.",
         "Code evidence: src/web/app/model/use-diagnostics.ts, src/web/shared/diagnostics/log.ts, src/web/shared/diagnostics/DiagnosticsPanel.vue.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/UI_KIT_USAGE.md",
@@ -21718,13 +21906,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/UI_KIT_USAGE.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/UI_KIT_USAGE.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/UI_KIT_USAGE.md",
       "sourceSha256": "e3963dc4d94b15a5ce3dee988a34d90d88beff0707a530380d5b002cea8bf865",
       "notes": [
         "Current-source audit at 80c5cb1f: The current shared UI primitives and app style tokens remain the source of truth. UI-kit sample data is demonstrative; feature composition, accessibility and four UI locales must be checked independently of old screenshots.",
         "Code evidence: src/web/shared/ui, src/web/app/styles/tokens.css, src/web/shared/i18n/i18n.ts.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/USER_GUIDE.md",
@@ -22410,13 +22602,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/USER_GUIDE.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/USER_GUIDE.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/USER_GUIDE.md",
       "sourceSha256": "efb00acec595ca0795d2649eff2911c6904bd164db24554a62ee387fe86c56ab",
       "notes": [
         "Current-source audit at 80c5cb1f: The current interface has dedicated pages and section-specific settings; the older dashboard-tab overview is incomplete. TikTok cookies remain sensitive connection input, and Cloud login is a separate account flow.",
         "Code evidence: src/web/pages/settings/ui/SettingsPage.vue, src/web/widgets/live-feed/ui/LiveFeedPanel.vue, crates/tiktools-control-api/src/modules/live.rs, crates/tiktools-core/src/cloud_account.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/V2_PRODUCT_OUTBOX_STAGING.md",
@@ -22469,13 +22665,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/V2_PRODUCT_OUTBOX_STAGING.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/V2_PRODUCT_OUTBOX_STAGING.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/V2_PRODUCT_OUTBOX_STAGING.md",
       "sourceSha256": "c4d50c7d3adda3d24fbeb04ef879b3dad4bc177ead2d104834dbffd07cbe46ee",
       "notes": [
         "Current-source audit at 80c5cb1f: product_v2_outbox.rs explicitly marks its staging adapter as unwired to product lifecycle/networking. Separately implemented eligible plugin application does not make that private bridge a complete synchronization feature.",
         "Code evidence: crates/tiktools-core/src/cloud_sync/product_v2_outbox.rs, crates/tiktools-core/src/cloud_sync/product_outbox.rs, crates/tiktools-core/src/cloud_sync/product_apply_worker.rs.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/WIDGET_SDK.md",
@@ -22593,13 +22793,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/WIDGET_SDK.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/WIDGET_SDK.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/WIDGET_SDK.md",
       "sourceSha256": "772eda68aab8b56d17c2b69a4a3f29a96ff3481afcc8ec353639cb84d3a81257",
       "notes": [
         "Current-source audit at 80c5cb1f: WidgetHost.vue still separates credential-free local preview samples from live gateway delivery and disposes controllers. Preview success does not prove OBS connectivity or delivery from the separately installed Event Gateway plugin.",
         "Code evidence: src/widgets/sdk/WidgetHost.vue, src/widgets/shared/widget-runtime.ts, scripts/lib/gateway-widgets.ts.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/aggregation/README.md",
@@ -22656,13 +22860,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/aggregation/README.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/aggregation/README.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/aggregation/README.md",
       "sourceSha256": "f1cca8bdf4e84868dc446034eb1ce3857fd164bce3c2876233741a5c6a66c10b",
       "notes": [
         "Current-source audit at 80c5cb1f: Native rankings.snapshot and competitions.summary routes exist. Coalesced ranking notifications require snapshot recovery after gaps; the engine and direct route do not imply complete navigation exposure or delegated winner execution.",
         "Code evidence: crates/tiktools-control-api/src/modules/rankings.rs, crates/tiktools-control-api/src/modules/competitions.rs, crates/tiktools-core/src/services/competitions.rs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/perf-phase4.md",
@@ -24349,13 +24557,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/README.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/ui/tts-minimal/README.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/README.md",
       "sourceSha256": "3c0f2c65d794aea12ab6b0d08d4cfc7ed75403a2fe42f0ae89a663d751b6ecc0",
       "notes": [
         "Current-source audit at 80c5cb1f: The desktop/mobile captures use a fake broker and synthetic queue duration; they record an earlier visual review. Original images and relative links are preserved in both locations; plugin implementation belongs to the separate plugin repository.",
         "Code evidence: scripts/lib/external-plugins.ts, packages/plugin-ui/src/broker.ts, scripts/package-release.ts.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-playback/README.md",
@@ -24454,13 +24666,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-playback/README.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/ui/tts-playback/README.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-playback/README.md",
       "sourceSha256": "edf8c94d035f9c9c7803f598025731b9c2adaa4c152a5024018c227cb5edc2fc",
       "notes": [
         "Current-source audit at 80c5cb1f: The statement that SonicBoom lives inside TikTools-app is obsolete; playback controls affect the external server queue. Original images and relative links are preserved in both locations; plugin implementation belongs to the separate plugin repository.",
         "Code evidence: scripts/lib/external-plugins.ts, packages/plugin-ui/src/broker.ts, scripts/package-release.ts.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-redesign/README.md",
@@ -24566,13 +24782,17 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/README.md"
       },
       "migrationStatus": "archived",
-      "archive": "docs/internal/archive/docs/ui/tts-redesign/README.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/README.md",
       "sourceSha256": "0ae49dd45a0de678c03ac0f01a2dec0d8e89191cffb375c4e5fee771d2f06353",
       "notes": [
         "Current-source audit at 80c5cb1f: The screenshots record an earlier plugin UI layout and cannot certify the currently installed external plugin. Original images and relative links are preserved in both locations; plugin implementation belongs to the separate plugin repository.",
         "Code evidence: scripts/lib/external-plugins.ts, packages/plugin-ui/src/broker.ts, scripts/package-release.ts.",
         "The exact original is archived, including normative requirements and dated evidence. Current guides summarize supported behavior; they do not republish the complete historical specification."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/universal-widgets.md",
@@ -24625,24 +24845,28 @@
         "sourceAtMigration": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/universal-widgets.md"
       },
       "migrationStatus": "migrated",
-      "archive": "docs/internal/archive/docs/universal-widgets.md",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/universal-widgets.md",
       "sourceSha256": "a3b145d387f77d0e2923ddff7b3714f3ab4f20d6b830c497108c9f9cba49e631",
       "notes": [
         "Current-source audit at 80c5cb1f: UniversalWidgetPanel still imports the vendored src/universal SDK, checked by check-universal.mjs. Portable preview is local; the optional OBS bridge and external gateway are separate runtime dependencies.",
         "Code evidence: src/widgets/sdk/UniversalWidgetPanel.vue, src/universal/vendor-lock.json, scripts/check-universal.mjs.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical document with current topic destinations recorded in the migration map; original bytes remain in the immutable source commit."
+      }
     }
   ],
   "assets": [
     {
       "source": "docs/ui/tts-minimal/after-desktop.png",
-      "archive": "docs/internal/archive/docs/ui/tts-minimal/after-desktop.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/after-desktop.png",
       "sourceSha256": "bc1ffd57f0b31da136b9974678850e763499c82f3f635f9aca74fa88f5af9840",
       "bytes": 188630,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-minimal/README.md"
         ],
@@ -24651,16 +24875,20 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-minimal/after-mobile.png",
-      "archive": "docs/internal/archive/docs/ui/tts-minimal/after-mobile.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/after-mobile.png",
       "sourceSha256": "f843064f80d0e19e3850add1ff7357f6fc64e043e2326c62b7f182bcdb6afa62",
       "bytes": 71885,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-minimal/README.md"
         ],
@@ -24669,16 +24897,20 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-minimal/audio-bar.png",
-      "archive": "docs/internal/archive/docs/ui/tts-minimal/audio-bar.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/audio-bar.png",
       "sourceSha256": "d1014a6cadd2f90d470fe39d819089f4fb8d8f27d29199cd23c41e52ec635b07",
       "bytes": 5746,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-minimal/README.md"
         ],
@@ -24687,16 +24919,20 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-minimal/before-desktop.png",
-      "archive": "docs/internal/archive/docs/ui/tts-minimal/before-desktop.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-minimal/before-desktop.png",
       "sourceSha256": "62cbe346139168c0f82256a9b0f5f8cc1523fcc45b0bb144b269311be716960b",
       "bytes": 167653,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-minimal/README.md"
         ],
@@ -24705,16 +24941,20 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-playback/after-unknown-duration.png",
-      "archive": "docs/internal/archive/docs/ui/tts-playback/after-unknown-duration.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-playback/after-unknown-duration.png",
       "sourceSha256": "50cd0e1c9052d13c1ae77e6dfc8172978710d9aeee0b539414f30f2e449e4fb9",
       "bytes": 145517,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-playback/README.md"
         ],
@@ -24723,16 +24963,20 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-playback/after.png",
-      "archive": "docs/internal/archive/docs/ui/tts-playback/after.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-playback/after.png",
       "sourceSha256": "a23d10f1b4dd52718e332a16fb67777040987907ca21c72c4a0c85cd0e1211a6",
       "bytes": 147298,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-playback/README.md"
         ],
@@ -24741,16 +24985,20 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-playback/before.png",
-      "archive": "docs/internal/archive/docs/ui/tts-playback/before.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-playback/before.png",
       "sourceSha256": "9357c69a4d57324c3f0e1e650237a360f82f402ddd5b3071495a6993c255d702",
       "bytes": 217435,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-playback/README.md"
         ],
@@ -24759,16 +25007,20 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-redesign/after-desktop.png",
-      "archive": "docs/internal/archive/docs/ui/tts-redesign/after-desktop.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/after-desktop.png",
       "sourceSha256": "62cbe346139168c0f82256a9b0f5f8cc1523fcc45b0bb144b269311be716960b",
       "bytes": 167653,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-redesign/README.md"
         ],
@@ -24777,16 +25029,20 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-redesign/after-fields-tooltip.png",
-      "archive": "docs/internal/archive/docs/ui/tts-redesign/after-fields-tooltip.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/after-fields-tooltip.png",
       "sourceSha256": "108e3b1d641d9aef54bd18c4247293bd04a5a3dca134013cba4d1b371ab569f8",
       "bytes": 145708,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-redesign/README.md"
         ],
@@ -24795,16 +25051,20 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-redesign/after-mobile.png",
-      "archive": "docs/internal/archive/docs/ui/tts-redesign/after-mobile.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/after-mobile.png",
       "sourceSha256": "ff8276a4b2badff1d2fd0c58a30150250ae5b79510b5c8acca09342bc013d546",
       "bytes": 77776,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-redesign/README.md"
         ],
@@ -24813,16 +25073,20 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     },
     {
       "source": "docs/ui/tts-redesign/before-desktop.png",
-      "archive": "docs/internal/archive/docs/ui/tts-redesign/before-desktop.png",
+      "archive": "https://github.com/nglmercer/TikTools-app/blob/80c5cb1fbfa45eaeb1c086c71320a15e565d8541/docs/ui/tts-redesign/before-desktop.png",
       "sourceSha256": "d9d78af75e252afe7b6ea5c5bc010dfe657baf640ab3c4399bf28778a54c67f3",
       "bytes": 197060,
       "originalPreserved": true,
       "linkTreatment": {
-        "kind": "archived-copy-only",
+        "kind": "archived-git-only",
         "referencedBy": [
           "docs/ui/tts-redesign/README.md"
         ],
@@ -24831,7 +25095,11 @@
       },
       "notes": [
         "Historical visual evidence with synthetic/fake-broker state, not a current product screenshot or LIVE acceptance claim."
-      ]
+      ],
+      "archiveRetention": {
+        "kind": "git-only",
+        "reason": "Historical visual evidence; original image bytes remain in the immutable source commit."
+      }
     }
   ],
   "legacySourcePolicy": {
@@ -24841,6 +25109,6 @@
     "activeSource": "docs/content/",
     "removedDocuments": 69,
     "removedDuplicateAssets": 11,
-    "historicalLinks": "Use archive paths or sourceAtMigration URLs; deleted unversioned GitHub blob paths are no longer retained as Markdown stubs."
+    "historicalLinks": "Use retained root archive paths and immutable source-commit URLs for Git-only documents and images; deleted unversioned paths are no longer retained as Markdown stubs."
   }
 }
