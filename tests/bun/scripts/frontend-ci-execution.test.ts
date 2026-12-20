@@ -24,7 +24,10 @@ async function measureLanes(mode: 'success' | 'lint-fails', args = ['--parallel'
     await writeFile(script, (await readFile(script, 'utf8')).replace('const bun = process.execPath;', "const bun = process.env.PROBE_BUN ?? '';"));
     const p = Bun.spawn([process.execPath, script, ...args], {
       cwd: root,
-      env: { ...process.env, GITHUB_ACTIONS: 'true', PROBE_ROOT: root, PROBE_MODE: mode, PROBE_BUN: stub, PROBE_BROWSER_ONLY: String(args.includes('--browser-only')) },
+      env: {
+        ...process.env, GITHUB_ACTIONS: 'true', PROBE_ROOT: root, PROBE_MODE: mode,
+        PROBE_BUN: stub, PROBE_BROWSER_ONLY: String(args.includes('--browser-only')),
+      },
       stdout: 'pipe', stderr: 'pipe',
     });
     const [code, stdout, stderr] = await Promise.all([
