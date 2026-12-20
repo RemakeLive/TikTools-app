@@ -33,10 +33,29 @@ test('readme and unrelated frontend changes skip documentation checks', () => {
 });
 
 test('real Vue, demo and browser tests keep the frontend gate', () => {
-  for (const path of ['src/web/app/main.ts', 'src/web/demo/main.ts', 'docs/examples/ButtonsExample.vue', 'tests/site/demo.spec.ts', 'vitest.config.ts', 'vite.demo.config.ts']) {
+  for (const path of ['src/web/app/main.ts', 'src/web/demo/main.ts', 'docs/examples/ButtonsExample.vue', 'tests/e2e/demo.spec.ts', 'vitest.config.ts', 'vite.demo.config.ts']) {
     const scope = scopeForPaths([path]); assert.equal(scope.frontend, true); assert.equal(scope.rust, false);
   }
 });
+test('site specs and their configuration use only the dedicated site workflow', () => {
+  for (const path of ['tests/site/demo.spec.ts', 'playwright.site.config.ts', '.github/workflows/site.yml']) {
+    assert.deepEqual(scopeForPaths([path]), scopeForPaths([]));
+  }
+  assert.deepEqual(scopeForPaths(['tests/site/demo.spec.ts', 'tests/e2e/demo.spec.ts']), {
+    ...scopeForPaths([]), frontend: true,
+  });
+  const site = readFileSync('.github/workflows/site.yml', 'utf8');
+  for (const trigger of ['schedule:', 'pull_request:', 'push:', 'workflow_dispatch:']) {
+    assert.ok(site.includes(trigger));
+  }
+  assert.ok(site.includes("'tests/site/**'"));
+  assert.match(site, /oxlint-vize .* --deny-warnings tests\/site/);
+  assert.match(site, /bun scripts\/lint-custom.ts/);
+  assert.ok(site.includes("inputs.publish && '-publish'"));
+  assert.ok(site.includes("cancel-in-progress: ${{ !inputs.publish }}"));
+  assert.match(readFileSync('playwright.config.ts', 'utf8'), /testDir: '\.\/tests\/e2e'/);
+});
+
 test('native sources, build scripts, lockfiles and unknown paths preserve every gate', () => {
   for (const path of ['crates/tiktools-core/src/lib.rs', 'Cargo.toml', 'Cargo.lock', 'bun.lock', 'package.json', 'scripts/task.ts', '.github/workflows/ci.yml', 'new-build-system.toml']) assert.deepEqual(scopeForPaths([path]), fullScope());
 });

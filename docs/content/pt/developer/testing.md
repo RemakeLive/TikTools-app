@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d957ccbff2ca14155f3e661023719bb99c2c2072805ac57f112b71a77859db01"
-translationRevision: "399178fd514d0e0361dcb760388f3d07753beb805a7aeb60dd2e7a1f516fa946"
+sourceRevision: "e4d52ddbc73dfc8332377d8382057ded9347e969aab39b142777702254fa619c"
+translationRevision: "3ed8b353f4f452b32b0da5a558d245480f661350a01ac24708ae513801b42292"
 order: 210
 ---
 
@@ -45,7 +45,7 @@ A CI compara o intervalo completo do push ou pull request. Caminhos de documenta
 
 Caches Rust são separados por papel, sistema operacional, ferramentas, lockfile e revisão de código. A CI mantém informações de depuração de tabelas de linhas e desativa sessões incrementais para reduzir o volume de cache. Testes seriais de SQLite/perfil continuam seriais até seus recursos compartilhados serem isolados independentemente. Não remova essa proteção para obter uma medição mais rápida.
 
-O fluxo do site é manual, portanto editar ou enviar documentação não inicia uma segunda compilação remota. A recuperação de lançamento também é manual: seu padrão verifica apenas Linux e não publica. As verificações de ambas as plataformas e uma escolha explícita de publicar são exigidas para a publicação de uma versão. Nunca dispare nem repita trabalho em executores pagos apenas para confirmar uma edição de Markdown.
+O fluxo do site é executado à noite, quando há alterações relevantes na documentação ou nos testes do site, e manualmente. A publicação do site exige uma execução manual. A recuperação de lançamento também é manual: seu padrão verifica apenas Linux e não publica. As verificações de ambas as plataformas e uma escolha explícita de publicar são exigidas para a publicação de uma versão. Nunca dispare nem repita trabalho em executores pagos apenas para confirmar uma edição de Markdown.
 
 ## Resultado esperado e status {#expected-result-and-status}
 
@@ -59,7 +59,7 @@ Se um filtro não corresponder a nada, corrija-o em vez de informar sucesso. Se 
 
 Instalar Bun não instala navegadores Playwright. Use o comando local bloqueado abaixo; Linux `--with-deps` também instala pacotes do sistema e exige privilégios OS. `playwright.config.ts` administra Vite e SPA com host falso, não Wry. Para testar a interface real do plugin, execute `bun scripts/test-plugin-frame.ts` manualmente com o catálogo opcional disponível. Suítes widget precisam de assets/configuração própria. Site usa `playwright.site.config.ts` e docs/demo montados: construa antes de `docs test`, que executa scripts, demo/ajuda, frontend produção e Chromium. Skip não é aceitação.
 
-`bun run ci` e workflow serializam Rust workspace com `-- --test-threads=1`. CI local não substitui matriz MSRV/OS. PR seleciona frontend/native/desktop/MSRV/plugin-runtime por caminhos; CodeQL só tag/manual e não há dependency-review versionado. Políticas externas podem variar. Execute docs/site localmente porque caminhos só-docs não disparam site manual. Use Bun estável 1.4.5; fixture unitária VizePress limitada e `docs check` valida o corpus completo.
+`bun run ci` e workflow serializam Rust workspace com `-- --test-threads=1`. CI local não substitui matriz MSRV/OS. PR seleciona frontend/native/desktop/MSRV por caminhos; CodeQL só tag/manual e não há dependency-review versionado. Políticas externas podem variar. Execute docs/site localmente antes de enviar alterações; os caminhos de documentação e testes do site também acionam o fluxo dedicado. Use Bun estável 1.4.5; fixture unitária VizePress limitada e `docs check` valida o corpus completo.
 
 ```sh
 bun x --no-install playwright install chromium
