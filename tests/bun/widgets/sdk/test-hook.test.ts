@@ -18,7 +18,7 @@ describe('widget test hook flag', () => {
     expect(resolveWidgetTestHookEnabled({ dev: false, testHookFlag: '0' })).toBe(false);
     expect(resolveWidgetTestHookEnabled({ dev: false, testHookFlag: '' })).toBe(false);
     expect(resolveWidgetTestHookEnabled({ dev: false, testHookFlag: false })).toBe(false);
-    // Bun has no Vite defines, so the live check must also default off.
+    // Bun may provide DEV, but only the widget Vite build can enable the hook.
     expect(isWidgetTestHookEnabled()).toBe(false);
   });
 

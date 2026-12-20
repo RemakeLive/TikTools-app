@@ -1,4 +1,5 @@
-import ts from 'typescript';
+import { API } from 'typescript-vize/async';
+import * as ts from 'typescript-vize/ast';
 import { parse } from 'vue/compiler-sfc';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -9,6 +10,7 @@ import { renderControlReference, type ReferenceMethod } from './control-referenc
 import { renderCliDomainFragment, renderCliReference, type CliHelp } from './cli-reference.ts';
 const root = resolve(import.meta.dirname, '../..');
 const check = process.argv.includes('--check');
+await using compiler = new API();
 async function output(path: string, value: string) {
   const target = resolve(root, path);
   if (check) { if (await readFile(target, 'utf8').catch(() => '') !== value) throw new Error(`Stale generated reference: ${path}`); }
@@ -21,7 +23,9 @@ for (const [family, definition] of Object.entries(componentFamilies)) {
     const path = name.startsWith('@') ? `src/web/${name.slice(1)}.vue` : `src/web/shared/ui/${name}.vue`;
     const source = await readFile(resolve(root, path), 'utf8');
     const { descriptor } = parse(source);
-    const script = ts.createSourceFile(path + '.ts', descriptor.scriptSetup?.content ?? descriptor.script?.content ?? '', ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const scriptText = descriptor.scriptSetup?.content ?? descriptor.script?.content ?? '';
+    await using parsed = await compiler.createSourceFile(path + '.ts', scriptText);
+    const script = parsed.sourceFile;
     const props: string[][] = [], events: string[][] = [], models: string[][] = [];
     const defaults = new Map<string, string>();
     function visit(node: ts.Node): void {
@@ -30,11 +34,21 @@ for (const [family, definition] of Object.entries(componentFamilies)) {
         if (macro === 'withDefaults' && node.arguments[1] && ts.isObjectLiteralExpression(node.arguments[1])) for (const item of node.arguments[1].properties) if (ts.isPropertyAssignment(item)) defaults.set(item.name.getText(script), item.initializer.getText(script));
         if (macro === 'defineProps' || macro === 'defineEmits') {
           const type = node.typeArguments?.[0];
-          if (type && ts.isTypeLiteralNode(type)) for (const member of type.members) if (ts.isPropertySignature(member) && member.name) (macro === 'defineProps' ? props : events).push([member.name.getText(script), member.type?.getText(script) ?? 'unknown', member.questionToken ? 'optional' : 'required']);
+          if (type && ts.isTypeLiteralNode(type)) {
+            const entries = macro === 'defineProps' ? props : events;
+            for (const member of type.members) {
+              if (!ts.isPropertySignatureDeclaration(member)) continue;
+              entries.push([
+                member.name.getText(script),
+                member.type?.getText(script) ?? 'unknown',
+                member.postfixToken?.kind === ts.SyntaxKind.QuestionToken ? 'optional' : 'required',
+              ]);
+            }
+          }
         }
         if (macro === 'defineModel') models.push([node.arguments[0] && ts.isStringLiteral(node.arguments[0]) ? node.arguments[0].text : 'modelValue', node.typeArguments?.[0]?.getText(script) ?? 'unknown', node.arguments.at(-1)?.getText(script) ?? '']);
       }
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     }
     visit(script);
     for (const prop of props) prop.push(defaults.get(prop[0]!) ?? (prop[2] === 'required' ? '—' : prop[1] === 'boolean' ? 'false' : 'undefined'));

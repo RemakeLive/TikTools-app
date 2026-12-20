@@ -10,7 +10,7 @@ import { closeSync, copyFileSync, openSync, readdirSync, readFileSync, statSync,
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
-import { enumOption, integerOption, parseCliArgs, requiredOption } from './lib/cli-args.ts';
+import { enumOption, integerOption, parseCliArgs, requiredOption } from '../lib/cli-args.ts';
 import {
   IS_WINDOWS,
   belongsToParentDefault,
@@ -20,9 +20,9 @@ import {
   sha256Hex,
   windowsProcessesDefault,
   windowsSnapshot,
-} from './lib/process-memory.ts';
+} from '../lib/process-memory.ts';
 
-const ROOT = join(import.meta.dir, '..');
+const ROOT = join(import.meta.dir, '../..');
 const CASES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J'] as const;
 const ROW_LIMITS = [0, 50, 100, 300] as const;
 

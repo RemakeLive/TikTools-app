@@ -2,7 +2,7 @@ import type { Locale } from '../web/shared/i18n/supported-locales';
 
 /**
  * Every user-visible string of the adapter's pairing page. The catalogs are
- * typed so a missing key or locale fails `vue-tsc` instead of rendering blank.
+ * typed so a missing key or locale fails typechecking instead of rendering blank.
  */
 const en = {
   documentTitle: 'TikTools pairing',

@@ -78,7 +78,7 @@ for (const [reason, mutate] of Object.entries({
 }
 
 test('web tests and site tooling skip native builds while mixed changes retain every gate', () => {
-  for (const path of ['tests/unit/web/page.test.ts', 'tests/shared/index.ts', '.oxlintrc.json', 'scripts/lib/site-tasks.ts']) {
+  for (const path of ['tests/unit/web/page.test.ts', 'tests/shared/index.ts', 'scripts/lint-custom.ts', 'scripts/lib/site-tasks.ts']) {
     assert.deepEqual(scopeForPaths([path]), { ...scopeForPaths([]), frontend: true, docs: path === 'scripts/lib/site-tasks.ts' });
     for (const other of ['Cargo.lock', 'bun.lock', 'crates/core/src/lib.rs', 'unknown.ts']) {
       assert.deepEqual(scopeForPaths([path, other]), fullScope());

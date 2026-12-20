@@ -46,10 +46,6 @@ async function checks(): Promise<void> {
   await checkRunner.run([
     bun, 'scripts/task.ts', (parallel || checksOnly) ? 'frontend-lint-after-ci-selector' : 'frontend-lint',
   ]);
-  // Compare the generic adapter probe with vue-tsc and the temporary mapper (#374).
-  if (process.platform === 'linux' && process.arch === 'x64' && process.env.GITHUB_ACTIONS === 'true') {
-    await checkRunner.run([bun, 'run', 'check:remake-ui']);
-  }
   for (const command of fastSuiteCommands({ bun })) {
     // Leave a CPU for browser/Vite while running the larger web unit suite.
     // No test filter or change to test isolation.

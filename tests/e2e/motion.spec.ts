@@ -47,9 +47,11 @@ test.describe('with motion', () => {
     });
 
     await test.step('the screens animated opacity through the screen transition classes', async () => {
-      const started = await transitionsStarted(page);
-      expect(started.some((entry) => entry.startsWith('opacity:') && entry.includes('screen-enter-active'))).toBe(true);
-      expect(started.some((entry) => entry.startsWith('opacity:') && entry.includes('screen-leave-active'))).toBe(true);
+      await expect.poll(async () => {
+        const started = await transitionsStarted(page);
+        return started.some((entry) => entry.startsWith('opacity:') && entry.includes('screen-enter-active'))
+          && started.some((entry) => entry.startsWith('opacity:') && entry.includes('screen-leave-active'));
+      }).toBe(true);
     });
     await assertNoUnhandledCalls(page);
   });

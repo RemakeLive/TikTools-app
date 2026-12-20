@@ -1,15 +1,15 @@
 /**
  * Read-only report of identifier-like string literals that tests repeat. It drives the shared-constants
- * refactor: `bun scripts/test-literals.ts [--threshold=4] [--dir=tests/unit] [--fail]`.
+ * refactor: `bun scripts/tools/test-literals.ts [--threshold=4] [--dir=tests/unit] [--fail]`.
  *
  * Counted: dotted method/topic/kind names ('cloud.status'), kebab/colon ids and status words.
  * Ignored: import specifiers, lines that already import from tests/shared, and ALLOWED below.
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import en from '../src/web/shared/i18n/locales/en.ts';
+import en from '../../src/web/shared/i18n/locales/en.ts';
 
-const root = resolve(import.meta.dirname, '..');
+const root = resolve(import.meta.dirname, '../..');
 const args = new Map(process.argv.slice(2).map((arg) => { const [key, value = 'true'] = arg.replace(/^--/, '').split('='); return [key, value] as const; }));
 const threshold = Number(args.get('threshold') ?? 5);
 const base = args.get('dir') ?? 'tests';

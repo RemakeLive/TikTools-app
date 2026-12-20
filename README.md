@@ -74,7 +74,7 @@ Then open [the docs](http://127.0.0.1:4173/TikTools-app/en/user/) or
 
 ## For developers
 
-Requirements: Bun 1.4.5, Rust 1.95+, platform toolchain per
+Requirements: Bun 1.5.0, Rust 1.95+, platform toolchain per
 [development setup](docs/content/en/developer/setup.md).
 
 ```sh

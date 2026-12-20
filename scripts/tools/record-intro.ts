@@ -10,10 +10,10 @@
 import { chromium } from '@playwright/test';
 import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { siteConfig } from './lib/site-config.ts';
-import { demoLocales } from '../src/web/demo/scenarios.ts';
+import { siteConfig } from '../lib/site-config.ts';
+import { demoLocales } from '../../src/web/demo/scenarios.ts';
 
-const root = resolve(import.meta.dirname, '..');
+const root = resolve(import.meta.dirname, '../..');
 const out = resolve(root, 'dist/intro-video');
 const locale = process.env.TIKTOOLS_INTRO_LOCALE ?? 'en';
 const theme = process.env.TIKTOOLS_INTRO_THEME ?? 'dark';

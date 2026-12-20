@@ -55,6 +55,7 @@ export function createWidgetViteConfig(widgetRoot: string, kind: string): UserCo
   return defineConfig({
     root: widgetRoot,
     base: './',
+    define: { __TIKTOOLS_WIDGET_VITE__: 'true' },
     plugins: [vue(), widgetRuntimeAssets()],
     build: {
       rollupOptions: {
