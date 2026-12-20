@@ -13,6 +13,8 @@ function dependencyResults(scope = fullScope()) {
     outputs[name] = String(selected);
     if (typeof selected === 'boolean' && name !== 'rustVariants') jobs[name] = { result: selected ? 'success' : 'skipped' };
   }
+  jobs['frontend-checks'] = { ...jobs.frontend };
+  jobs['frontend-report'] = { ...jobs.frontend };
   jobs['rust-lint'] = { ...jobs.rust };
   jobs['rust-variants'] = { result: scope.rustVariants ? 'success' : 'skipped' };
   return jobs;
@@ -37,6 +39,16 @@ test('accepts the frontend-only plan for the update verifier tests and rejects a
   const jobs = dependencyResults(scope);
   jobs.frontend.result = 'skipped';
   assert.throws(() => requireSelectedChecks(jobs), /frontend: expected success/);
+});
+
+test('a selected frontend plan requires successful unit checks and report merging', () => {
+  for (const lane of ['frontend-checks', 'frontend-report']) {
+    for (const state of ['failure', 'skipped', 'cancelled']) {
+      const jobs = dependencyResults(scopeForPaths(['tests/unit/web/page.test.ts']));
+      jobs[lane].result = state;
+      assert.throws(() => requireSelectedChecks(jobs), new RegExp(`${lane}: expected success`));
+    }
+  }
 });
 
 test('the desktop-only plan skips CLI variants and requires the Rust jobs', () => {

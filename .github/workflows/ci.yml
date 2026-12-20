@@ -131,18 +131,17 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: bun scripts/refresh-docs-releases.ts --check
 
-  frontend:
-    timeout-minutes: 10
+  frontend-checks:
+    name: Frontend lint and unit checks
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
-    name: frontend
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
       - uses: ./.github/actions/bun-ci
 
       - name: Install pinned Rust for provider metadata
@@ -154,25 +153,80 @@ jobs:
       - name: Check the embedded tour engine matches the pinned package
         run: bun scripts/build-plugin-ui-host-resources.ts --check-tour
 
-      - name: Check frontend and run browser specs
-        # Browser setup/build overlaps lint and unit tests on the same runner.
-        # The task waits for both lanes and fails on either failure.
-        run: bun scripts/frontend-ci.ts --parallel
-
-      - name: Retain browser-spec failure artifacts
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: app-e2e-test-results-${{ github.sha }}
-          path: test-results/
-          include-hidden-files: true
-          if-no-files-found: ignore
-          retention-days: 7
+      - name: Check frontend
+        run: bun scripts/frontend-ci.ts --checks-only
 
       # The Rust job also needs dist/web (browser-app embeds it at compile
       # time). Share it through the cache instead of an artifact so neither
       # job has to wait for the other; a miss simply builds it in both.
       - uses: ./.github/actions/web-assets
+
+  frontend:
+    timeout-minutes: 10
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    name: frontend (${{ matrix.shard }}/${{ strategy.job-total }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/bun-ci
+
+      - name: Run browser specs on this shard
+        run: bun scripts/frontend-ci.ts --browser-only --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Upload shard blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-e2e-blob-${{ matrix.shard }}
+          overwrite: true
+          path: blob-report/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Retain browser-spec failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-e2e-test-results-${{ github.sha }}-${{ matrix.shard }}
+          path: test-results/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  frontend-report:
+    name: Merge browser reports
+    needs: [changes, frontend]
+    if: always() && needs.changes.outputs.frontend == 'true' && (needs.frontend.result == 'success' || needs.frontend.result == 'failure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/bun-ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: app-e2e-blob-*
+          path: blob-reports
+          merge-multiple: true
+      - name: Merge HTML reports
+        run: bun x --no-install playwright merge-reports --reporter html ./blob-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-e2e-html-report
+          overwrite: true
+          path: playwright-report/
+          if-no-files-found: error
+          retention-days: 7
 
   rust-lint:
     name: Rust lint and contracts
@@ -594,7 +648,7 @@ jobs:
       (github.event_name != 'workflow_dispatch' || inputs.suite != 'forge-pilot') &&
       (!github.event.label.name ||
        (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.label.name == 'run-ci'))
-    needs: [changes, docs, frontend, rust-lint, rust, rust-variants, msrv, desktop]
+    needs: [changes, docs, frontend-checks, frontend, frontend-report, rust-lint, rust, rust-variants, msrv, desktop]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:

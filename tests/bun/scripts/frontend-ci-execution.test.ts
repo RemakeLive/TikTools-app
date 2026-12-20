@@ -4,7 +4,7 @@ import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-async function measureLanes(mode: 'success' | 'lint-fails') {
+async function measureLanes(mode: 'success' | 'lint-fails', args = ['--parallel']) {
   const root = await mkdtemp(join(tmpdir(), 'frontend-ci-lanes-'));
   try {
     const scripts = join(root, 'scripts');
@@ -22,9 +22,13 @@ async function measureLanes(mode: 'success' | 'lint-fails') {
     await writeFile(join(scripts, 'with-ubuntu-apt.sh'), '#!/bin/bash\nexec "$@"\n');
     const script = join(scripts, 'frontend-ci.ts');
     await writeFile(script, (await readFile(script, 'utf8')).replace('const bun = process.execPath;', "const bun = process.env.PROBE_BUN ?? '';"));
-    const p = Bun.spawn([process.execPath, script, '--parallel'], {
+    const p = Bun.spawn([process.execPath, script, ...args], {
       cwd: root,
-      env: { ...process.env, GITHUB_ACTIONS: 'true', PROBE_ROOT: root, PROBE_MODE: mode, PROBE_BUN: stub },
+      env: {
+        ...process.env, GITHUB_ACTIONS: 'true', PROBE_ROOT: root, PROBE_MODE: mode,
+        PROBE_BUN: stub, PROBE_BROWSER_ONLY: String(args.includes('--browser-only')),
+        PROBE_CHECKS_ONLY: String(args.includes('--checks-only')),
+      },
       stdout: 'pipe', stderr: 'pipe',
     });
     const [code, stdout, stderr] = await Promise.all([
@@ -64,4 +68,24 @@ test.skipIf(process.platform !== 'linux')('browser diagnostics still finish when
   expect(r.browserDone).toBe(true);
   expect(r.checks).toBe('');
   expect(r.stderr).toContain('exit 7');
+});
+
+test.skipIf(process.platform !== 'linux')('browser-only shard uploads a blob report without repeating unit checks', async () => {
+  const r = await measureLanes('success', ['--browser-only', '--shard=3/4']);
+  expect(r.code, r.stderr).toBe(0);
+  expect(r.browserDone).toBe(true);
+  expect(r.checks).toBe('');
+  const argv = r.argv.split('\n');
+  expect(argv).toContain('--shard=3/4');
+  expect(argv).toContain('--reporter=blob');
+  expect(argv).not.toContain('frontend-lint-after-ci-selector');
+});
+
+test.skipIf(process.platform !== 'linux')('checks-only runs every fast suite without starting a browser', async () => {
+  const r = await measureLanes('success', ['--checks-only']);
+  expect(r.code, r.stderr).toBe(0);
+  expect(r.browserDone).toBe(false);
+  expect(r.checks).toBe(process.arch === 'x64' ? 'remake-ui\nbun\nvitest\n' : 'bun\nvitest\n');
+  expect(r.argv).not.toContain('playwright');
+  expect(r.argv).not.toContain('--maxWorkers=2');
 });

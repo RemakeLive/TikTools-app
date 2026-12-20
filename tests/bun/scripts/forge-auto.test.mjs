@@ -37,7 +37,7 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.match(variants, /--forge test -p tiktools-cli --features local-web --locked/u);
   assert.match(variants, /--forge run .*--bin tiktools -- api verify --sandbox/u);
   assert.doesNotMatch(rust, /continue-on-error|rust-test-sharded|\.\/target\/debug\/tiktools/u);
-  assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend, rust-lint, rust, rust-variants, msrv, desktop\]/u);
+  assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend-checks, frontend, frontend-report, rust-lint, rust, rust-variants, msrv, desktop\]/u);
 });
 
 test('the host exercises the mock in its workspace without compiling standalone providers', () => {
