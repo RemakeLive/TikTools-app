@@ -956,8 +956,6 @@
     "crates/tiktools-provider-registry/src/manifest.rs": "5b4de2eeafd85eeff461923662bbbd6253c5f72ab3c46da2641ea06c9d591895",
     "crates/tiktools-provider-registry/src/tests.rs": "aaceb83555c5afcd2130963035b3509e72fa36b9f8bb84efb5eced9efd3c0e7b",
     "crates/tiktools-provider-registry/src/windows_fs.rs": "d255521b0159dcaef81ac7a3fc89572a4da3455ee1d9e0390c70fa78ba01b27e",
-    "crates/tiktools-provider-testkit/Cargo.toml": "8ab7bef96ed8e9b20efa82e9c310dc271d3890f6594b0b5e3c56888282d5f777",
-    "crates/tiktools-provider-testkit/src/lib.rs": "135af2958340343500f50ff5103e699b931038d510151298d6ff0cf274bddde2",
     "crates/tiktools-tls/Cargo.toml": "5347ce8fc66426a6b172dec1187ff8a58fa48df602c9c93e19c75aef31189a44",
     "crates/tiktools-tls/src/lib.rs": "e42ce5df18cd3711b73fd553439bf9b5e9fe07d7756952461d6c3812d99bc4f4",
     "git:remakelive-host": "fb13569c608699ed5a5e6358060a92d84bc7af597c8f19f54193efbcda8b2084",
@@ -968,8 +966,8 @@
     "git:tiktools-plugin-registry": "ace3883b7aefe6c109abbccc39459f3ff5ca1d653df9ed4c0c147be8fe0f7eb8",
     "git:tiktools-plugin-package": "ace3883b7aefe6c109abbccc39459f3ff5ca1d653df9ed4c0c147be8fe0f7eb8",
     "git:tiktools-toolchain-contract": "b96c27c2df8ea368756031b5b680d0ce78f23b2abb5f1b6b570bec2ed8d74b83",
-    "git:tiktools-live": "43355f3d73ca242b428de90eee49b01cd9c54a731dd9ab7e9110e7780cbfc8ec",
-    "git:tiktools-provider-api": "43355f3d73ca242b428de90eee49b01cd9c54a731dd9ab7e9110e7780cbfc8ec",
-    "git:tiktools-provider-sdk": "43355f3d73ca242b428de90eee49b01cd9c54a731dd9ab7e9110e7780cbfc8ec"
+    "git:tiktools-live": "955e02feb96a4684858b3fd894e68d0ecf924d138b99e6e559fa949ef5163b8f",
+    "git:tiktools-provider-api": "955e02feb96a4684858b3fd894e68d0ecf924d138b99e6e559fa949ef5163b8f",
+    "git:tiktools-provider-sdk": "955e02feb96a4684858b3fd894e68d0ecf924d138b99e6e559fa949ef5163b8f"
   }
 }
