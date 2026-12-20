@@ -6,11 +6,13 @@ import { createSonicBoomInline, supportsSonicBoomInline } from '@/entities/plugi
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import SonicBoomInline from '@/widgets/plugin-page/ui/SonicBoomInline.vue';
 
+import { PLUGIN_ID, RPC } from '../../../../shared/index.ts';
+
 enableAutoUnmount(afterEach);
 
 test('only the installed SonicBoom TTS page can select the first-party inline view', () => {
-  expect(supportsSonicBoomInline('sonicboom.server', 'tts')).toBe(true);
-  expect(supportsSonicBoomInline('sonicboom.server', 'connection')).toBe(false);
+  expect(supportsSonicBoomInline(PLUGIN_ID.sonicboomServer, 'tts')).toBe(true);
+  expect(supportsSonicBoomInline(PLUGIN_ID.sonicboomServer, 'connection')).toBe(false);
   expect(supportsSonicBoomInline('other.plugin', 'tts')).toBe(false);
 });
 
@@ -18,7 +20,7 @@ test('renders without an iframe and sends speech and playback through the scoped
   const signals: AbortSignal[] = [];
   const host = createFakeControlClient((method, params, options) => {
     if (options?.signal) signals.push(options.signal);
-    if (method === 'plugins.settings.get') {
+    if (method === RPC.pluginsSettingsGet) {
       return { values: { tts: { providerId: 'supertonic', defaultVoice: 'supertonic:M1', language: 'es' } } };
     }
     if (method === 'plugins.options') {
@@ -31,7 +33,7 @@ test('renders without an iframe and sends speech and playback through the scoped
     }
     throw new Error(method);
   });
-  const backend = controlBackend('sonicboom.server', host.client, () => 'en', () => 'dark');
+  const backend = controlBackend(PLUGIN_ID.sonicboomServer, host.client, () => 'en', () => 'dark');
   const wrapper = mount(SonicBoomInline, { props: { backend }, global: { plugins: [i18n] } });
   await flushPromises();
   expect(wrapper.find('iframe').exists()).toBe(false);
@@ -42,7 +44,7 @@ test('renders without an iframe and sends speech and playback through the scoped
   await flushPromises();
   expect(wrapper.get('[role="status"]').text()).toBe('Speech queued');
   expect(host.calls.find(call => call.method === 'plugins.action.execute')?.params).toEqual({
-    pluginId: 'sonicboom.server', actionType: 'sonicboom.server.speak', live: true,
+    pluginId: PLUGIN_ID.sonicboomServer, actionType: PLUGIN_ID.sonicboomServerSpeak, live: true,
     config: { text: 'Hola', provider: 'supertonic', voice: 'supertonic:M1', language: 'es', playNow: false },
   });
   for (const label of ['Pause', 'Resume', 'Skip', 'Stop']) {
@@ -51,7 +53,7 @@ test('renders without an iframe and sends speech and playback through the scoped
     await flushPromises();
   }
   expect(host.calls.filter(call => call.method === 'plugins.action.execute').map(call => call.params?.actionType)).toEqual([
-    'sonicboom.server.speak', 'sonicboom.server.pause', 'sonicboom.server.resume', 'sonicboom.server.skip', 'sonicboom.server.stop',
+    PLUGIN_ID.sonicboomServerSpeak, 'sonicboom.server.pause', 'sonicboom.server.resume', 'sonicboom.server.skip', 'sonicboom.server.stop',
   ]);
   expect(wrapper.get('[role="alert"]').text()).toBe('Server offline');
   wrapper.unmount();
@@ -61,7 +63,7 @@ test('renders without an iframe and sends speech and playback through the scoped
 
 test('does not treat malformed replies as successful playback', async () => {
   const host = createFakeControlClient(() => null);
-  const backend = controlBackend('sonicboom.server', host.client, () => 'en', () => 'dark');
+  const backend = controlBackend(PLUGIN_ID.sonicboomServer, host.client, () => 'en', () => 'dark');
   const sonic = createSonicBoomInline(backend, new AbortController().signal);
   await expect(sonic.playback('pause')).rejects.toThrow('Invalid response from SonicBoom');
   await expect(sonic.speak(' ', 'supertonic', 'supertonic:M1', 'es')).rejects.toThrow('enter text');

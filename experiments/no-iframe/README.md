@@ -25,13 +25,17 @@ Open the loopback URL printed by the server. Adjust the slider, switch tabs, and
 ## App integration and acceptance
 
 The TikTools **Text to Speech** page for the installed and enabled SonicBoom
-plugin also offers **Inline SonicBoom controls**. This is a host-owned Vue
+plugin also supports an opt-in host-rendered preview. This is a host-owned Vue
 implementation of a subset of the SonicBoom UI and does not use this
 standalone QuickJS fixture. It uses the same scoped control API as the
 original UI for provider and voice discovery and for the existing speak,
 pause, resume, skip, and stop actions. The original plugin view remains
-the default and can be restored without reloading the app. No credentials
-are changed by switching views.
+the default and its controls are unchanged. To open the host-rendered view
+in a test profile, open the installed SonicBoom TTS tab and append
+`?sonicboomUi=host` to the hash route
+(`#/plugins/sonicboom.server/tts?sonicboomUi=host`). Select **Original
+plugin view** to return without restarting the app. No credentials are
+changed by switching views.
 
 The focused UI tests assert scoped RPC parameters, payloads, failure handling,
 and cancellation on unmount. The Chromium test uses the app bundle and an

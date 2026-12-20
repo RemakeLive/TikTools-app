@@ -11,10 +11,14 @@ export function supportsSonicBoomInline(pluginId: string, pageId: string): boole
   return pluginId === PLUGIN && pageId === 'tts';
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function readOptions(values: unknown[]): Option[] {
   return values.flatMap((value) => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
-    const row = value as Record<string, unknown>;
+    if (!isRecord(value)) return [];
+    const row = value;
     return typeof row.value === 'string' && row.value.trim() && row.disabled !== true
       ? [{ value: row.value, label: typeof row.label === 'string' ? row.label : row.value }]
       : [];
@@ -26,7 +30,7 @@ function readOptions(values: unknown[]): Option[] {
 export function createSonicBoomInline(backend: BrokerBackend, signal: AbortSignal) {
   async function run(action: string, config: Record<string, unknown> = {}): Promise<void> {
     const result = await backend.executeAction(action, config, signal);
-    if (!result || typeof result !== 'object' || Array.isArray(result) || !('ok' in result)) {
+    if (!isRecord(result) || !Object.hasOwn(result, 'ok')) {
       throw new Error('Invalid response from SonicBoom');
     }
     if (result.ok !== true) {
@@ -37,8 +41,7 @@ export function createSonicBoomInline(backend: BrokerBackend, signal: AbortSigna
   return {
     async load() {
       const settings = await backend.getSettings(signal);
-      const tts = settings.tts && typeof settings.tts === 'object' && !Array.isArray(settings.tts)
-        ? settings.tts as Record<string, unknown> : {};
+      const tts = isRecord(settings.tts) ? settings.tts : {};
       const preferred = typeof tts.providerId === 'string' ? tts.providerId : '';
       const listing = await backend.getOptions(SOURCE + ':provider', true, undefined, signal);
       const providers = readOptions(listing.options);

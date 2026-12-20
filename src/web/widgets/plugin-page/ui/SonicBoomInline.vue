@@ -80,29 +80,29 @@ onBeforeUnmount(() => controller.abort());
 </script>
 
 <template>
-  <section class="sonicboom-inline" :aria-label="t(key + '.open')" :aria-busy="busy">
-    <p>{{ t(key + '.settings') }}</p>
-    <form @submit.prevent="speak">
-      <label>
+  <section class="ui-plugin-node-stack" :aria-label="t(key + '.open')" :aria-busy="busy">
+    <p class="ui-plugin-node-copy">{{ t(key + '.settings') }}</p>
+    <form class="ui-plugin-node-form" @submit.prevent="speak">
+      <label class="ui-plugin-node-stack">
         {{ t(key + '.provider') }}
         <select v-model="provider" :disabled="busy || !providers.length" @change="perform(() => loadVoices())">
           <option v-for="option in providers" :key="option.value" :value="option.value">{{ option.label }}</option>
         </select>
       </label>
-      <label>
+      <label class="ui-plugin-node-stack">
         {{ t(key + '.voice') }}
         <select v-model="voice" :disabled="busy || !voices.length">
           <option v-for="option in voices" :key="option.value" :value="option.value">{{ option.label }}</option>
         </select>
       </label>
-      <div class="sonicboom-inline__field">
+      <div class="ui-plugin-node-stack">
         <label :for="textId">{{ t(key + '.text') }}</label>
         <BaseTextArea :id="textId" v-model="text" :rows="3" :max-length="500" />
       </div>
       <BaseButton type="submit" :disabled="busy || !text.trim() || !provider || !voice">{{ t(key + '.play') }}</BaseButton>
       <BaseButton type="button" :disabled="busy" @click="refresh">{{ t(key + '.refresh') }}</BaseButton>
     </form>
-    <div class="sonicboom-inline__controls">
+    <div class="ui-plugin-node-actions">
       <BaseButton v-for="action in SONICBOOM_CONTROLS" :key="action" type="button" :disabled="busy" @click="playback(action)">
         {{ t(key + '.' + action) }}
       </BaseButton>
@@ -110,25 +110,3 @@ onBeforeUnmount(() => controller.abort());
     <p v-if="status" :role="failed ? 'alert' : 'status'">{{ status }}</p>
   </section>
 </template>
-
-<style scoped>
-.sonicboom-inline,
-.sonicboom-inline form {
-  display: grid;
-  gap: 0.75rem;
-}
-.sonicboom-inline {
-  max-width: 42rem;
-  padding: 1rem;
-}
-.sonicboom-inline label,
-.sonicboom-inline__field {
-  display: grid;
-  gap: 0.25rem;
-}
-.sonicboom-inline__controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-</style>

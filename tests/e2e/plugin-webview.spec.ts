@@ -1,4 +1,3 @@
-import {  } from '../../src/web/shared/testing/host-messages.ts';
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
@@ -123,7 +122,10 @@ test('SonicBoom can run host-rendered actions and return to its original plugin 
   await openApp(page);
   await openTts(page);
   await expect(page.locator('iframe.plugin-frame')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Inline SonicBoom controls' }).click();
+  await expect(page.getByRole('button', { name: 'Original plugin view' })).toHaveCount(0);
+  const preview = new URL(page.url());
+  preview.hash += '?sonicboomUi=host';
+  await page.goto(preview.href);
   await expect(page.locator('iframe.plugin-frame')).toHaveCount(0);
   const inline = page.getByRole('region', { name: 'Inline SonicBoom controls' });
   await inline.getByLabel('Text', { exact: true }).fill('Offline speech fixture');
@@ -137,6 +139,7 @@ test('SonicBoom can run host-rendered actions and return to its original plugin 
   await page.getByRole('button', { name: 'Original plugin view' }).click();
   await expect(page.locator('iframe.plugin-frame')).toHaveCount(1);
   await expect(inline).toHaveCount(0);
+  await expect(page).not.toHaveURL(/sonicboomUi/);
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });
