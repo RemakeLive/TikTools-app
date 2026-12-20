@@ -17,10 +17,19 @@ if [[ "$pass" == warm ]]; then
     fi
   done
 fi
+packages=(--workspace)
+if [[ "$pass" == ci && -n "${TIKTOOLS_CI_RUST_CRATES:-}" ]]; then
+  IFS=, read -ra names <<< "$TIKTOOLS_CI_RUST_CRATES"
+  packages=()
+  for name in "${names[@]}"; do
+    [[ "$name" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
+    packages+=(-p "$name")
+  done
+fi
 echo "Forge pilot pass: $pass"
 TIMEFORMAT='Forge build and test wall time: %3R s'
 status=0
-{ time node scripts/cargo-with-linker.mjs --forge test --fast --workspace --locked --test-threads 4 --no-fail-fast --junit "$junit"; } 2>&1 | tee "$log" || status=$?
+{ time node scripts/cargo-with-linker.mjs --forge test --fast "${packages[@]}" --locked --test-threads 4 --no-fail-fast --junit "$junit"; } 2>&1 | tee "$log" || status=$?
 python3 scripts/verify-forge-pilot.py "$junit" "$pass"
 if [[ "$pass" == warm ]]; then
   # Cargo still says "Compiling" when Forge restores units; use Forge's summary.

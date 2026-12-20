@@ -11,11 +11,12 @@ function dependencyResults(scope = fullScope()) {
   const jobs = { changes: { result: 'success', outputs } };
   for (const [name, selected] of Object.entries(scope)) {
     outputs[name] = String(selected);
-    jobs[name] = { result: selected ? 'success' : 'skipped' };
+    if (typeof selected === 'boolean' && name !== 'rustVariants') jobs[name] = { result: selected ? 'success' : 'skipped' };
   }
   jobs['frontend-checks'] = { ...jobs.frontend };
   jobs['frontend-report'] = { ...jobs.frontend };
-  for (const lane of ['rust-lint', 'rust-variants']) jobs[lane] = { ...jobs.rust };
+  jobs['rust-lint'] = { ...jobs.rust };
+  jobs['rust-variants'] = { result: scope.rustVariants ? 'success' : 'skipped' };
   return jobs;
 }
 
@@ -40,12 +41,21 @@ test('accepts the frontend-only plan for the update verifier tests and rejects a
   assert.throws(() => requireSelectedChecks(jobs), /frontend: expected success/);
 });
 
-test('a selected frontend plan also requires successful report merging', () => {
-  const jobs = dependencyResults(scopeForPaths(['tests/unit/web/page.test.ts']));
-  for (const state of ['failure', 'skipped', 'cancelled']) {
-    jobs['frontend-report'].result = state;
-    assert.throws(() => requireSelectedChecks(jobs), /frontend-report: expected success/);
+test('a selected frontend plan requires successful unit checks and report merging', () => {
+  for (const lane of ['frontend-checks', 'frontend-report']) {
+    for (const state of ['failure', 'skipped', 'cancelled']) {
+      const jobs = dependencyResults(scopeForPaths(['tests/unit/web/page.test.ts']));
+      jobs[lane].result = state;
+      assert.throws(() => requireSelectedChecks(jobs), new RegExp(`${lane}: expected success`));
+    }
   }
+});
+
+test('the desktop-only plan skips CLI variants and requires the Rust jobs', () => {
+  const jobs = dependencyResults(scopeForPaths(['crates/tiktools-desktop/src/main.rs']));
+  assert.doesNotThrow(() => requireSelectedChecks(jobs));
+  jobs['rust-variants'].result = 'success';
+  assert.throws(() => requireSelectedChecks(jobs), /rust-variants: expected skipped/);
 });
 
 test('fails when any selected Rust job is skipped, failed, cancelled or absent', () => {

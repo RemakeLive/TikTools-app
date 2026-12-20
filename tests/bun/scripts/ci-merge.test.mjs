@@ -48,6 +48,7 @@ for (const [reason, mutate] of Object.entries({
   'fork': ({ pr }) => { pr.head.repo = { full_name: 'other/repo' }; },
   'stale base': ({ pr }) => { pr.base.sha = 'e'.repeat(40); },
   'other tree': ({ input }) => { input.proof = proofFor({ ...input.merge, tree: '0'.repeat(40) }, selection); },
+  'changed Rust crate filter': ({ input }) => { input.proof = proofFor(input.merge, { ...selection, rustCrates: 'tiktools-cli' }); },
   'changed gates': ({ input }) => { input.proof = proofFor(input.merge, { ...selection, rust: false }); },
   'missing selection': ({ input }) => { input.proof = proofFor(input.merge, fullScope()); },
   'unrelated workflow': ({ run }) => { run.path = '.github/workflows/site.yml'; },

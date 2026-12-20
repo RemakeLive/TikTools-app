@@ -33,13 +33,84 @@ test('readme and unrelated frontend changes skip documentation checks', () => {
 });
 
 test('real Vue, demo and browser tests keep the frontend gate', () => {
-  for (const path of ['src/web/app/main.ts', 'src/web/demo/main.ts', 'docs/examples/ButtonsExample.vue', 'tests/site/demo.spec.ts', 'vitest.config.ts', 'vite.demo.config.ts']) {
+  for (const path of ['src/web/app/main.ts', 'src/web/demo/main.ts', 'docs/examples/ButtonsExample.vue', 'tests/e2e/demo.spec.ts', 'vitest.config.ts', 'vite.demo.config.ts']) {
     const scope = scopeForPaths([path]); assert.equal(scope.frontend, true); assert.equal(scope.rust, false);
   }
 });
-test('native sources, build scripts, lockfiles and unknown paths preserve every gate', () => {
-  for (const path of ['crates/tiktools-core/src/lib.rs', 'Cargo.toml', 'Cargo.lock', 'bun.lock', 'package.json', 'scripts/task.ts', '.github/workflows/ci.yml', 'new-build-system.toml']) assert.deepEqual(scopeForPaths([path]), fullScope());
+test('site specs and their configuration use only the dedicated site workflow', () => {
+  for (const path of ['tests/site/demo.spec.ts', 'playwright.site.config.ts', '.github/workflows/site.yml']) {
+    assert.deepEqual(scopeForPaths([path]), scopeForPaths([]));
+  }
+  assert.deepEqual(scopeForPaths(['tests/site/demo.spec.ts', 'tests/e2e/demo.spec.ts']), {
+    ...scopeForPaths([]), frontend: true,
+  });
+  const site = readFileSync('.github/workflows/site.yml', 'utf8');
+  for (const trigger of ['schedule:', 'pull_request:', 'push:', 'workflow_dispatch:']) {
+    assert.ok(site.includes(trigger));
+  }
+  assert.ok(site.includes("'tests/site/**'"));
+  assert.match(site, /oxlint-vize .* --deny-warnings tests\/site/);
+  assert.match(site, /bun scripts\/lint-custom.ts/);
+  assert.ok(site.includes("inputs.publish && '-publish'"));
+  assert.ok(site.includes("cancel-in-progress: ${{ !inputs.publish }}"));
+  assert.match(readFileSync('playwright.config.ts', 'utf8'), /testDir: '\.\/tests\/e2e'/);
 });
+
+test('native sources, build scripts, lockfiles and unknown paths preserve every gate', () => {
+  for (const path of ['crates/tiktools-core/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'bun.lock', 'package.json', 'scripts/task.ts', '.github/workflows/ci.yml', 'new-build-system.toml']) assert.deepEqual(scopeForPaths([path]), fullScope());
+});
+test('a desktop-only change selects the leaf and its native gates', () => {
+  assert.deepEqual(scopeForPaths(['crates/tiktools-desktop/src/main.rs']), {
+    ...scopeForPaths([]), docs: true, rust: true, msrv: true, desktop: true, rustCrates: 'tiktools-desktop',
+  });
+});
+
+test('core changes include every transitive workspace dependent', () => {
+  assert.deepEqual(scopeForPaths(['crates/tiktools-core/src/lib.rs']), {
+    ...scopeForPaths([]), docs: true, rust: true, rustVariants: true, msrv: true, desktop: true,
+    rustCrates: 'tiktools-cli,tiktools-client,tiktools-control-api,tiktools-core,tiktools-desktop,tiktools-provider-mock',
+  });
+});
+
+test('TLS changes include both native applications and local dependents', () => {
+  const scope = scopeForPaths(['crates/tiktools-tls/src/lib.rs']);
+  assert.equal(scope.rustCrates, [
+    'tiktools-cli', 'tiktools-client', 'tiktools-control-api', 'tiktools-desktop', 'tiktools-tls',
+  ].join(','));
+  assert.equal(scope.desktop, true);
+});
+
+test('mixed frontend and Rust changes retain both scopes', () => {
+  assert.deepEqual(scopeForPaths(['crates/tiktools-cli/src/main.rs', 'src/web/App.vue']), {
+    ...scopeForPaths([]), docs: true, frontend: true, rust: true, rustVariants: true, msrv: true,
+    rustCrates: 'tiktools-cli',
+  });
+  assert.deepEqual(scopeForPaths(['crates/tiktools-cli/src/main.rs', 'unknown']), fullScope());
+});
+
+test('multiple crates union their reverse-dependency closures', () => {
+  const scope = scopeForPaths(['crates/tiktools-client/src/lib.rs', 'crates/tiktools-desktop/src/main.rs']);
+  assert.equal(scope.rustCrates, 'tiktools-cli,tiktools-client,tiktools-desktop');
+  assert.equal(scope.desktop, true);
+});
+
+test('native message catalog changes retain frontend locale contract checks', () => {
+  assert.deepEqual(scopeForPaths(['crates/tiktools-core/src/services/catalog.rs']), {
+    ...scopeForPaths(['crates/tiktools-core/src/lib.rs']), frontend: true,
+  });
+});
+
+test('crate data and generated frontend resources retain the complete gates', () => {
+  for (const path of [
+    'crates/tiktools-core/vendor/plugin-ui/tour.js',
+    'crates/tiktools-core/vendor/broker.js',
+    'crates/tiktools-core/src/services/builtin-templates.json',
+    'crates/tiktools-core/Cargo.toml',
+  ]) {
+    assert.deepEqual(scopeForPaths([path]), fullScope(), path);
+  }
+});
+
 test('standalone provider source, lockfiles and packaging select host contract validation', () => {
   for (const path of [
     'providers/tiktok/src/main.rs', 'providers/tiktok/Cargo.lock', 'providers.lock',
@@ -136,7 +207,7 @@ test('the update verifier test pair alone selects only the frontend job', () => 
 
 test('the update verifier tests mixed with native, lockfile, release, workflow or unknown paths run every gate', () => {
   const companions = [
-    'crates/tiktools-core/src/lib.rs',
+    'crates/tiktools-core/Cargo.toml',
     'Cargo.lock',
     'bun.lock',
     'scripts/generate-update-manifest.ts',
@@ -164,7 +235,10 @@ test('unit and Bun changes select only frontend, including fixtures', () => {
   assert.equal(shouldCheckLiveFeed({
     eventName: 'pull_request', changedPaths: ['tests/bun/scripts/ci-scope.test.mjs'],
   }), true);
-  assert.deepEqual(scopeForPaths(['tests/unit/a.ts', 'crates/tiktools-core/src/lib.rs']), fullScope());
+  const coreScope = scopeForPaths(['crates/tiktools-core/src/lib.rs']);
+  assert.deepEqual(scopeForPaths(['tests/unit/a.ts', 'crates/tiktools-core/src/lib.rs']), {
+    ...coreScope, frontend: true,
+  });
 });
 
 test('native tooling and release test exceptions preserve every gate', () => {

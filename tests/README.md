@@ -23,6 +23,14 @@ it uses the crate's public API. Anything touching private fields/functions (or
 `pub(crate)` helpers) stays in `src/`. `tiktools-cli` is a binary-only crate,
 so its in-src tests cannot move at all.
 
+The extracted plugin runtime (loader, package, registry and installer) owns
+its crate tests in [tiktools-plugin-runtime](https://github.com/RemakeLive/tiktools-plugin-runtime).
+The independent [plugin SDK](https://github.com/RemakeLive/tiktools-plugin-sdk)
+owns Rust SDK and TypeScript SDK/UI package tests, while
+[tiktools-toolchain](https://github.com/RemakeLive/tiktools-toolchain) owns
+compiler, devkit and widget template coverage. App-specific integration and
+host UI behavior remain covered in this repository.
+
 ## Running
 
 ```sh
