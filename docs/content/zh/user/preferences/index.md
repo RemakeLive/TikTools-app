@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2f1eb4274c72d7c6044ad0919df58c76edf8f7b67c7f2ffda209838a4eadf170"
-translationRevision: "644df66098527360b8a9b19bcbf90edc339e48bef57ea2cb2a038805afb1294e"
+sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
+translationRevision: "b21b76b771fa81ce22f936fa7fc2b393b9bbbd8f017cdffc1b575bf9685773a3"
 order: 10
 ---
 
@@ -30,7 +30,7 @@ order: 10
 
 ## 使用支持的键盘操作 {#use-supported-keyboard-controls}
 
-使用 Tab 和 Shift+Tab 在常规控件间移动焦点，用 Enter/空格激活已聚焦的按钮。
+使用 Tab 和 Shift+Tab 在常规控件间移动焦点，用 Enter/空格激活已聚焦的按钮。在叠加层设计检查器中，Ctrl/Meta+Z 撤销，Ctrl/Meta+Shift+Z 或 Ctrl/Meta+Y 重做。文本输入框保留自身的撤销行为。这些是编辑器快捷键，不是全局自动化热键。
 
 如果其他控件尚未处理 Escape，它会关闭窄屏导航抽屉。对话框和编辑器可能自行处理 Escape，包括未保存变更提示。全局热键自动化需要兼容的已安装插件及其报告的后端能力。
 

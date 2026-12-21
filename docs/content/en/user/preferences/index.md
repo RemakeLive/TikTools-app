@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2f1eb4274c72d7c6044ad0919df58c76edf8f7b67c7f2ffda209838a4eadf170"
-translationRevision: "2f1eb4274c72d7c6044ad0919df58c76edf8f7b67c7f2ffda209838a4eadf170"
+sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
+translationRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
 order: 10
 ---
 
@@ -30,7 +30,7 @@ Automatic installation is experimental and disabled by the current release workf
 
 ## Use supported keyboard controls {#use-supported-keyboard-controls}
 
-Use Tab and Shift+Tab to move focus through ordinary controls and Enter/Space to activate focused buttons.
+Use Tab and Shift+Tab to move focus through ordinary controls and Enter/Space to activate focused buttons. In the overlay design inspector, Ctrl/Meta+Z undoes and Ctrl/Meta+Shift+Z or Ctrl/Meta+Y redoes. Text inputs retain their own undo behavior. These are editor shortcuts, not global automation hotkeys.
 
 Escape closes the narrow navigation drawer when another control has not consumed it. Dialogs and editors may handle Escape themselves, including an unsaved-change prompt. Global hotkey automation requires a compatible installed plugin and its reported backend capabilities.
 

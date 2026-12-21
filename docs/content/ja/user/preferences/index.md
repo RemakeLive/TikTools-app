@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2f1eb4274c72d7c6044ad0919df58c76edf8f7b67c7f2ffda209838a4eadf170"
-translationRevision: "ef6a12f39146319cb94955d0ef2d02367b625999e92df3dc3f757e74ddd1b58e"
+sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
+translationRevision: "7d4f75c824325b90afad6dd2713b4889994cbb660a48bb315491e548d896c555"
 order: 10
 ---
 
@@ -30,7 +30,7 @@ order: 10
 
 ## 対応するキーボード操作を使う {#use-supported-keyboard-controls}
 
-Tab と Shift+Tab で通常の操作欄間を移動し、Enter/Space でフォーカス中のボタンを実行します。
+Tab と Shift+Tab で通常の操作欄間を移動し、Enter/Space でフォーカス中のボタンを実行します。オーバーレイのデザインインスペクターでは Ctrl/Meta+Z で元に戻し、Ctrl/Meta+Shift+Z または Ctrl/Meta+Y でやり直します。テキスト入力は独自の取り消しを維持します。これは編集用で、全体の自動化ホットキーではありません。
 
 他の操作が処理していなければ Escape で狭幅のナビゲーションを閉じます。ダイアログやエディターは未保存確認などのため独自に Escape を扱う場合があります。グローバルホットキーの自動化には、互換プラグインと通知されたバックエンド機能が必要です。
 
