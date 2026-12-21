@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9e2ce8a6d2139599d1d9ce5afe82fc181154cf9d2689131eae52a8952a4351f4"
-translationRevision: "9edf51fc4b5a66a4a3469b840b6de4daad0c8dd022069a4bc1379010baac59cf"
+sourceRevision: "d5b47fc31e5d23919f854b212395e6c85cfc5e8d2260e0b0f5b845d63ee44d8e"
+translationRevision: "59fbc103825a187dc048d63d8a8099e49cb0ff2bbf0a0ca5a36af27991ed1e1a"
 ---
 
 # パネルとダイアログ {#panels-and-dialogs}
@@ -30,13 +30,13 @@ translationRevision: "9edf51fc4b5a66a4a3469b840b6de4daad0c8dd022069a4bc1379010ba
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/panels.ja.md-->
+<!--@include: @/../.generated/components/panels.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/panels.vue
+<<< @/../examples/panels.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

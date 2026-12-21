@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1c45cf6e9355092d95dc9f90025b2965e0a6a4cddb453fb25680192ab41e873c"
-translationRevision: "1c45cf6e9355092d95dc9f90025b2965e0a6a4cddb453fb25680192ab41e873c"
+sourceRevision: "4becc647da7925604346fe012278e5c5f1600a6210d3ce26f355a1a9e6a59d2e"
+translationRevision: "4becc647da7925604346fe012278e5c5f1600a6210d3ce26f355a1a9e6a59d2e"
 order: 30
 ---
 
@@ -52,8 +52,8 @@ Try it interactively before touching your real setup:
 
 Every operation in this guide is also available from the CLI — offline, scriptable and agent-friendly. Usage lines are parser syntax and stay in English in every locale.
 
-<!--@include: ../../../../.generated/cli-domain-ranking.en.md-->
+<!--@include: @/../.generated/cli-domain-ranking.en.md-->
 
-<!--@include: ../../../../.generated/cli-domain-competition.en.md-->
+<!--@include: @/../.generated/cli-domain-competition.en.md-->
 
 See the [full command reference](../../developer/cli.md) for conventions, JSON output and destructive-operation markers.

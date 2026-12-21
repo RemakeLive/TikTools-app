@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fa20b0faee8aad6fcf04c58fbc0932d3a99c78667e38bbf3f3be007cadf0fce9"
-translationRevision: "fa20b0faee8aad6fcf04c58fbc0932d3a99c78667e38bbf3f3be007cadf0fce9"
+sourceRevision: "942520dd613638e38f7fd0b02bd816631da4c47e1ecebe72cb62470ea35bb338"
+translationRevision: "942520dd613638e38f7fd0b02bd816631da4c47e1ecebe72cb62470ea35bb338"
 ---
 
 # Switches {#switches}
@@ -30,13 +30,13 @@ Change a boolean setting with an accessible switch. Separate draft changes from 
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/switches.en.md-->
+<!--@include: @/../.generated/components/switches.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/switches.vue
+<<< @/../examples/switches.vue
 
 ## Accessibility and recovery {#accessibility}
 

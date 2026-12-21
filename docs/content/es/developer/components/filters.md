@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f4689110b15bb50cfe3cf4b95b0e93982ec06a139895d5440761b8b047aff4ca"
-translationRevision: "557d1181caad61b6b059e11f41aa47939eba4763a59100c7eb48530d450a355d"
+sourceRevision: "8ee20d0f90aeecb3a4c1a337c7ddad2b75a7d0ec152d7f7c929f069d0cb8e79a"
+translationRevision: "f15245048902afddf7d2a64c6681c419046dd1362f9504e4d77c0d96ce09ad35"
 ---
 
 # Filtros y selección {#filters-and-selection}
@@ -30,13 +30,13 @@ Combina búsqueda, filtros, conteos y acciones en una barra adaptable. El filtra
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/filters.es.md-->
+<!--@include: @/../.generated/components/filters.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/filters.vue
+<<< @/../examples/filters.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

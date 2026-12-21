@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "57fc8b4820dc7176ec53095a0591af7b18ff6cf07931197ac568a7b39bb367be"
-translationRevision: "d860dfbdfc9d9ffba67fbbabf3311fc4b7cc8c6f18acb78a0f681b909882ae8c"
+sourceRevision: "dc5485abfced4bcc60c3560a33abcffeef65760daa6fa9467e4c963378dbbb74"
+translationRevision: "ffb2e87203336c310184c2fcd782b1e515bd87d6d9a32912ba4dbe987707c587"
 order: 50
 ---
 
@@ -57,7 +57,7 @@ Essayez interactivement avant de toucher à votre vraie configuration :
 
 Chaque opération de ce guide est aussi disponible depuis la CLI — hors ligne, scriptable et adaptée aux agents. Les lignes d'usage sont la syntaxe du parseur et restent en anglais dans toutes les langues.
 
-<!--@include: ../../../../.generated/cli-domain-template.fr.md-->
+<!--@include: @/../.generated/cli-domain-template.fr.md-->
 
 Consultez la [référence complète des commandes](../../developer/cli.md) pour les conventions, la sortie JSON et les marqueurs d’opérations destructives.
 

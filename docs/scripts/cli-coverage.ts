@@ -34,7 +34,10 @@ async function expandIncludes(path: string, source: string): Promise<string> {
   const matches = [...source.matchAll(pattern)];
   let expanded = source;
   for (const match of matches) {
-    const target = resolve(path, '..', match[1]!);
+    const reference = match[1]!;
+    const target = reference.startsWith('@/')
+      ? resolve(root, 'docs/content', reference.slice(2))
+      : resolve(path, '..', reference);
     const fragment = await readFile(target, 'utf8').catch(() => '');
     expanded = expanded.replace(match[0], fragment);
   }

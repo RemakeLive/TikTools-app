@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4d8fb71c9205ed2d4589032f27af4a09de49aba9b0a60408a8952c5cf169b0ac"
-translationRevision: "bf11a961550bb515f2cdcbb0b6befa8fe9155c0c449d5e1020ec0c14be7d544a"
+sourceRevision: "1c8cdaa1c06cbce0a046b8481c1e876215fa123c37165bc88f1e4d0352274eea"
+translationRevision: "9dfbdd8bf6a8ba9ec9323ec63dfdc65cc085091ad94a3b3d12c4e1e1c975b6fd"
 order: 75
 ---
 
@@ -36,7 +36,7 @@ Los errores de uso imprimen solo la forma relevante con una pista en lugar de la
 
 Generada desde la instantánea de ayuda CLI versionada en `docs/contracts/cli-help.json`; el binario sigue siendo la autoridad. Las líneas de uso son sintaxis del parser y permanecen en inglés en todas las locales; los resúmenes y convenciones provienen de los catálogos de traducción de la propia CLI, por lo que esta referencia no puede divergir de lo que `tiktools help` imprime en el mismo idioma. Los verbos marcados como destructivos mutan o destruyen estado; los scripts deberían confirmar antes de ejecutarlos.
 
-<!--@include: ../../../.generated/cli.es.md-->
+<!--@include: @/../.generated/cli.es.md-->
 
 ## Detalles de operación {#operational-details}
 

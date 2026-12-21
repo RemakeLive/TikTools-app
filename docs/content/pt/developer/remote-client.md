@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bf7ec29cb7f2d62e4f376ffa5ed22c815258937b6ccd34a4804a491803078f41"
-translationRevision: "f9da6b0da76ccd3fd5ead149e2a29440cb36c9835d797d0926b46b045d47d65a"
+sourceRevision: "cbcf45b2b944946dcf62755fb41941764046db049d7bcc9c9ad6aebe95c54dee"
+translationRevision: "ce10b7da84fb123c98b6c12053638f19ab1b07ae62e756af1c8f9d18d900a2ee"
 order: 90
 ---
 
@@ -71,6 +71,6 @@ O `event` local contém `{topic,data?}`; variantes unitárias podem omitir dados
 
 Cada operação deste guia também está disponível na CLI — offline, scriptável e apta para agentes. As linhas de uso são sintaxe do parser e permanecem em inglês em todos os idiomas.
 
-<!--@include: ../../../.generated/cli-domain-web.pt.md-->
+<!--@include: @/../.generated/cli-domain-web.pt.md-->
 
 Consulte a [referência completa de comandos](cli.md) para as convenções, a saída JSON e os marcadores de operações destrutivas.

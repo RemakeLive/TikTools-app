@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6341644dd3da8b4d7a5ef9a079a884908997a5a3f8f65618746cdb8d9db81ad8"
-translationRevision: "b72f85fd3bb630454480532eb5d0763fb2c835a1f113f5cb6beb7d0af5a9177d"
+sourceRevision: "210d1e04521c7ce452eb21b97b83e754750f2164e8b29104c40e709217696ad4"
+translationRevision: "f00ad5741a809c5c122381d7190cbc72b26fbbc5813d2850b1fa44401a75da8a"
 ---
 
 # Abas e barras de ferramentas {#tabs-and-toolbars}
@@ -30,13 +30,13 @@ Alterne entre visualizações relacionadas sem perder rascunhos. Dê rótulos ac
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/tabs.pt.md-->
+<!--@include: @/../.generated/components/tabs.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/tabs.vue
+<<< @/../examples/tabs.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

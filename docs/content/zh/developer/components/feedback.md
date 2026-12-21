@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f349a31abdf7624b102acaba5c27285a602d6f46f0fdcd7dac6a440754bb7f8e"
-translationRevision: "ab7143ac1da72a064a0aece837c27d623f84c35166d6fcf9bf769944eae87bc2"
+sourceRevision: "886c87e8e93a5548927a2500b6c37165e052b892ae434be20235e65e298b6dc9"
+translationRevision: "b140165c7632f3ea49b9a7f89f26974ad11c2fa4807d2831f428269a7a9e5c14"
 ---
 
 # 警告、空状态与状态提示 {#alerts-empty-states-and-status}
@@ -30,13 +30,13 @@ translationRevision: "ab7143ac1da72a064a0aece837c27d623f84c35166d6fcf9bf769944ea
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/feedback.zh.md-->
+<!--@include: @/../.generated/components/feedback.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/feedback.vue
+<<< @/../examples/feedback.vue
 
 ## 无障碍与恢复 {#accessibility}
 

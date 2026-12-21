@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "16f34fe8e35dc63115339e434b0952fff57fee75fd0295b3eb0e06495e9bf3b3"
-translationRevision: "16a164c9f970f77225b2bf1ee9b7a936d35ebc4140e30effd220db810f167575"
+sourceRevision: "4d3eb032ec5c3b560ddf275b095b409c797ac92b3bddb1e3264cdf7aaaa3813b"
+translationRevision: "2890ef0776c0c024b5c41e9c27b5b626686512ce6ba042c133e039eb84d281b5"
 order: 70
 ---
 
@@ -51,7 +51,7 @@ target/debug/tiktools api verify --sandbox
 
 以下内容从仓库内的发现快照生成；运行中的宿主仍是权威来源。
 
-<!--@include: ../../../.generated/control-api.zh.md-->
+<!--@include: @/../.generated/control-api.zh.md-->
 
 ## 运行细节 {#operational-details}
 
@@ -87,6 +87,6 @@ tiktools api event get rose --type gift --author mango --limit 10 --json
 
 本指南中的每个操作也可通过 CLI 使用——离线、可编写脚本、适合代理。用法行是解析器语法,在所有语言中保持英文。
 
-<!--@include: ../../../.generated/cli-domain-host.zh.md-->
+<!--@include: @/../.generated/cli-domain-host.zh.md-->
 
 查看[完整命令参考](cli.md)了解约定、JSON 输出和破坏性操作标记。

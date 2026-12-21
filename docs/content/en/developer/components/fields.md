@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bbf2a26d0d2b51d7eea5245dde57023be2a6a4203b1b348258c5e5206aecbbd3"
-translationRevision: "bbf2a26d0d2b51d7eea5245dde57023be2a6a4203b1b348258c5e5206aecbbd3"
+sourceRevision: "60930935a5adeaac90cd24c5119e993543216a93c03f2b9008ff7fa51df28733"
+translationRevision: "60930935a5adeaac90cd24c5119e993543216a93c03f2b9008ff7fa51df28733"
 ---
 
 # TextField and SpinBox {#textfield-and-spinbox}
@@ -30,13 +30,13 @@ Edit text and bounded numeric values. Put validation in the owning feature and c
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/fields.en.md-->
+<!--@include: @/../.generated/components/fields.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/fields.vue
+<<< @/../examples/fields.vue
 
 ## Accessibility and recovery {#accessibility}
 

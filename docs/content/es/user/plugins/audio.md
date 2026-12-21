@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "116cd7a6c7a48b62cb5ec92b41e8bc3869652ef552f920a92b97722c68779b9d"
-translationRevision: "18d5a891f129cb5a242500ff8906f2e4da349ba268f0143e54bfd3ae0c0227f6"
+sourceRevision: "e327ee28def9d35a42be726a1936cdb3d37ae38e32e4ce15a3f8fb4d389fa05a"
+translationRevision: "7307fe98160e6ba6098feab69d2c091fb1b64e5a5d20d0547bd8fb2859f3df7e"
 order: 20
 ---
 
@@ -42,7 +42,7 @@ El audio local está disponible cuando el host anuncia su capacidad. La voz depe
 
 Cada operación de esta guía también está disponible desde la CLI: sin conexión, scriptable y apta para agentes. Las líneas de uso son sintaxis del parser y permanecen en inglés en todos los idiomas.
 
-<!--@include: ../../../../.generated/cli-domain-media.es.md-->
+<!--@include: @/../.generated/cli-domain-media.es.md-->
 
 Consulta la [referencia completa de comandos](../../developer/cli.md) para las convenciones, la salida JSON y los marcadores de operaciones destructivas.
 

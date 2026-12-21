@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d061de3feeae9f8cfa6d7e1b5156c7e66795f7e46d64e31f4e2edd933465e52c"
-translationRevision: "0212e9be3d00ad9ef4b0857793c67906d0a90f04db5551fb6f9bb49677594d32"
+sourceRevision: "fc669a6d1db1d7f6a3ac39de732219897101dc42be2ee11d176c5541955fa066"
+translationRevision: "82f2729055ec66e788a01085f5207b1ff445b07b0481ac5bf6495f7092efad0d"
 ---
 
 # FloatingPanel 浮动面板 {#floatingpanel}
@@ -30,13 +30,13 @@ translationRevision: "0212e9be3d00ad9ef4b0857793c67906d0a90f04db5551fb6f9bb49677
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/floating.zh.md-->
+<!--@include: @/../.generated/components/floating.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/floating.vue
+<<< @/../examples/floating.vue
 
 ## 无障碍与恢复 {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
-translationRevision: "6b2790e9599bb09f688e7e327c9e01c9e427bcb170c9411272479220bd3cf475"
+sourceRevision: "c8fc4b4c4c14fea8203f19ef11942ad76b42b8db931c03978593dcc230f7c83b"
+translationRevision: "f89ea68fae11ad70bd681a647da6312a271054d0164ab9482ce7b465733507d0"
 order: 30
 ---
 
@@ -54,6 +54,6 @@ Si no aparece ventana, revisa `tiktools.log` nativo en `%LOCALAPPDATA%/TikTools/
 
 Cada operación de esta guía también está disponible desde la CLI: sin conexión, scriptable y apta para agentes. Las líneas de uso son sintaxis del parser y permanecen en inglés en todos los idiomas.
 
-<!--@include: ../../../../.generated/cli-domain-system.es.md-->
+<!--@include: @/../.generated/cli-domain-system.es.md-->
 
 Consulta la [referencia completa de comandos](../../developer/cli.md) para las convenciones, la salida JSON y los marcadores de operaciones destructivas.

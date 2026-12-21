@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a2669421fbbd7518680451321a7764827d1f6fc5334b7aa875dbf1eaf5293f54"
-translationRevision: "8cb288c2a9912bb85098fd6e461ed57236e9188de73b031918ac6225945dbb17"
+sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
+translationRevision: "c8a9c990e476dc487f310c7654eeebc72315053e5e9d2678e3302e36756fa0fa"
 ---
 
 # Patrones de overlays {#overlay-patterns}
@@ -30,13 +30,13 @@ Inspecciona el diálogo existente de biblioteca, previews animados locales, esta
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/overlay-patterns.es.md-->
+<!--@include: @/../.generated/components/overlay-patterns.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/overlay-patterns.vue
+<<< @/../examples/overlay-patterns.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

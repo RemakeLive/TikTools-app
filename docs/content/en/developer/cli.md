@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4d8fb71c9205ed2d4589032f27af4a09de49aba9b0a60408a8952c5cf169b0ac"
-translationRevision: "4d8fb71c9205ed2d4589032f27af4a09de49aba9b0a60408a8952c5cf169b0ac"
+sourceRevision: "1c8cdaa1c06cbce0a046b8481c1e876215fa123c37165bc88f1e4d0352274eea"
+translationRevision: "1c8cdaa1c06cbce0a046b8481c1e876215fa123c37165bc88f1e4d0352274eea"
 order: 75
 ---
 
@@ -36,7 +36,7 @@ Usage errors print only the relevant form with a hint instead of the full page, 
 
 Generated from the checked-in CLI help snapshot in `docs/contracts/cli-help.json`; the binary remains authoritative. Usage lines are parser syntax and stay in English in every locale; summaries and conventions come from the CLI's own translation catalogs, so this reference cannot diverge from what `tiktools help` prints in the same language. Verbs marked destructive mutate or destroy state; scripts should confirm before executing them.
 
-<!--@include: ../../../.generated/cli.en.md-->
+<!--@include: @/../.generated/cli.en.md-->
 
 ## Operational details {#operational-details}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6341644dd3da8b4d7a5ef9a079a884908997a5a3f8f65618746cdb8d9db81ad8"
-translationRevision: "5d8ffb57e09d4ab865b312137a956f74b006f5fd039101f92f1e88b48b779970"
+sourceRevision: "210d1e04521c7ce452eb21b97b83e754750f2164e8b29104c40e709217696ad4"
+translationRevision: "08fa18481beb448a64a910a5c0e0a0bd5e49be9144dbd752fcf2240af41068b5"
 ---
 
 # Onglets et barres d’outils {#tabs-and-toolbars}
@@ -30,13 +30,13 @@ Passez d’une vue liée à une autre sans perdre les brouillons. Donnez des lib
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/tabs.fr.md-->
+<!--@include: @/../.generated/components/tabs.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/tabs.vue
+<<< @/../examples/tabs.vue
 
 ## Accessibilité et récupération {#accessibility}
 

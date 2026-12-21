@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6dc5181ece21f73c6569b5d8e54c896c6df86390333a5240ef0696257e5e56d5"
-translationRevision: "78809152b190b1a621f89080e5eecafecb526f4c847adb633c25c4cbda006978"
+sourceRevision: "0610c74fd725a7899e85733925f1594c286bc5d0cc2b936f595f0338316242cf"
+translationRevision: "ea49cd5ef030324dd3d9c83364d975c765ff8d145d259b998db0f47b37c2eb9c"
 ---
 
 # ComboBox y SearchSelect {#combobox-and-searchselect}
@@ -30,13 +30,13 @@ Elige un valor estable entre opciones etiquetadas. SearchSelect busca etiquetas 
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/selects.es.md-->
+<!--@include: @/../.generated/components/selects.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/selects.vue
+<<< @/../examples/selects.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

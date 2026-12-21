@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f349a31abdf7624b102acaba5c27285a602d6f46f0fdcd7dac6a440754bb7f8e"
-translationRevision: "f349a31abdf7624b102acaba5c27285a602d6f46f0fdcd7dac6a440754bb7f8e"
+sourceRevision: "886c87e8e93a5548927a2500b6c37165e052b892ae434be20235e65e298b6dc9"
+translationRevision: "886c87e8e93a5548927a2500b6c37165e052b892ae434be20235e65e298b6dc9"
 ---
 
 # Alerts, empty states and status {#alerts-empty-states-and-status}
@@ -30,13 +30,13 @@ Show failures and progress in the surface where work happens. Provide a recovery
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/feedback.en.md-->
+<!--@include: @/../.generated/components/feedback.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/feedback.vue
+<<< @/../examples/feedback.vue
 
 ## Accessibility and recovery {#accessibility}
 

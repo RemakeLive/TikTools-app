@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0d2900f8be78c415674d80b76f48d296eaef1e0bbfe0d5e3754c5f6f904bdc38"
-translationRevision: "9b0aba99d2e1b14cff7bfd06e7f512ce2e380a604c012a61c40dcf623b60d680"
+sourceRevision: "71a0252be3d72e7d53569a189a467c3dd385772ce50693b20a0a66993286a40c"
+translationRevision: "f2581b00aa2011a2067f4a0acbb0d379d51672e29ce79aa203f7f1773626c332"
 ---
 
 # Importación y revisión {#import-and-review}
@@ -30,13 +30,13 @@ Lee un archivo o texto acotado, prepara registros y solicita importación explí
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/import-review.es.md-->
+<!--@include: @/../.generated/components/import-review.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/import-review.vue
+<<< @/../examples/import-review.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9a9cbc72991ae221165d8b84e5601a68116d34de7e7e02c44d73642f6ea75911"
-translationRevision: "41725ae874b15b2ecc4e80473d9d1402a446c7969d7f312af026d37f5b2f89c7"
+sourceRevision: "663e199bc373a0ca9c8383932e723e00063d5194ef186f4d092d0eb3b3f58e52"
+translationRevision: "dbe8f229ab26171ac0eaef07b29ca317431655b61a58ef6cc63378454c2fdfec"
 ---
 
 # Splitter y MasterDetail {#splitter-and-masterdetail}
@@ -30,13 +30,13 @@ Mantén montadas colección y detalle al redimensionar. En pantallas estrechas u
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/layouts.es.md-->
+<!--@include: @/../.generated/components/layouts.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/layouts.vue
+<<< @/../examples/layouts.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

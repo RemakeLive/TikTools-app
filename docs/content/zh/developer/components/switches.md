@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fa20b0faee8aad6fcf04c58fbc0932d3a99c78667e38bbf3f3be007cadf0fce9"
-translationRevision: "f11df5b80c19c6dec930371e56ec6b1ca7bd66ffb4abdbe6a4f1c1aec8181cfe"
+sourceRevision: "942520dd613638e38f7fd0b02bd816631da4c47e1ecebe72cb62470ea35bb338"
+translationRevision: "3abb8b21cfd294d0b03db1c741d7e4f19527713991a92a19d4dbfb2c50e54c33"
 ---
 
 # 开关 {#switches}
@@ -30,13 +30,13 @@ translationRevision: "f11df5b80c19c6dec930371e56ec6b1ca7bd66ffb4abdbe6a4f1c1aec8
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/switches.zh.md-->
+<!--@include: @/../.generated/components/switches.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/switches.vue
+<<< @/../examples/switches.vue
 
 ## 无障碍与恢复 {#accessibility}
 

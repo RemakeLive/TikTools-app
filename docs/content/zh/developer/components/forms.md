@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45f58248a1b11283e61965ea97ddca26e664ef977cbe2115a601d3a029abab05"
-translationRevision: "8771fa42ddee98119c9c2ad1eb1060e440bab919b874ffce907c9d6716456f6f"
+sourceRevision: "9162e790fe71544fde20d5c907fc82c96c373d71a9290fc3ed0fec31cb6fa525"
+translationRevision: "4dda568e68ee4ab6251d82f53652dd9726af3ea39f1d808af88835c39e061149"
 ---
 
 # 表单 {#forms}
@@ -30,13 +30,13 @@ translationRevision: "8771fa42ddee98119c9c2ad1eb1060e440bab919b874ffce907c9d6716
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/forms.zh.md-->
+<!--@include: @/../.generated/components/forms.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/forms.vue
+<<< @/../examples/forms.vue
 
 ## 无障碍与恢复 {#accessibility}
 

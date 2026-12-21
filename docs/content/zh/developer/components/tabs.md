@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6341644dd3da8b4d7a5ef9a079a884908997a5a3f8f65618746cdb8d9db81ad8"
-translationRevision: "66c27b40dca7a30d333416c8de9c211accaf0567796ee8b1c96895394a191f8b"
+sourceRevision: "210d1e04521c7ce452eb21b97b83e754750f2164e8b29104c40e709217696ad4"
+translationRevision: "c762ed499a58a73985f818e26136e5c010ac6add16c9a2d612cb231d54108159"
 ---
 
 # 标签页与工具栏 {#tabs-and-toolbars}
@@ -30,13 +30,13 @@ translationRevision: "66c27b40dca7a30d333416c8de9c211accaf0567796ee8b1c96895394a
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/tabs.zh.md-->
+<!--@include: @/../.generated/components/tabs.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/tabs.vue
+<<< @/../examples/tabs.vue
 
 ## 无障碍与恢复 {#accessibility}
 

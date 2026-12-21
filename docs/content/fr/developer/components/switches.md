@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fa20b0faee8aad6fcf04c58fbc0932d3a99c78667e38bbf3f3be007cadf0fce9"
-translationRevision: "66ada1d3106c993b218344bded9dd86b642f782fcb5b64e9a4b6ac0953325941"
+sourceRevision: "942520dd613638e38f7fd0b02bd816631da4c47e1ecebe72cb62470ea35bb338"
+translationRevision: "c124741099abba844ebe0a0f7ff760721beb6d9611b9f3883eeb5645dc6d16bb"
 ---
 
 # Interrupteurs {#switches}
@@ -30,13 +30,13 @@ Modifiez un paramètre booléen avec un interrupteur accessible. Séparez les ch
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/switches.fr.md-->
+<!--@include: @/../.generated/components/switches.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/switches.vue
+<<< @/../examples/switches.vue
 
 ## Accessibilité et récupération {#accessibility}
 

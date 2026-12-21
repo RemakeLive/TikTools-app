@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1c45cf6e9355092d95dc9f90025b2965e0a6a4cddb453fb25680192ab41e873c"
-translationRevision: "ef1de0d2b918562f925dae4aed9094a146d2c1c8d657f0c168902a87d2031fa4"
+sourceRevision: "4becc647da7925604346fe012278e5c5f1600a6210d3ce26f355a1a9e6a59d2e"
+translationRevision: "5a64b0cf3c912a27b6711bb3413ac11d950c52cc3d250c4d06f907c5f3846b60"
 order: 30
 ---
 
@@ -52,8 +52,8 @@ Pruébalo interactivamente antes de tocar tu configuración real:
 
 Cada operación de esta guía también está disponible desde la CLI: sin conexión, scriptable y apta para agentes. Las líneas de uso son sintaxis del parser y permanecen en inglés en todos los idiomas.
 
-<!--@include: ../../../../.generated/cli-domain-ranking.es.md-->
+<!--@include: @/../.generated/cli-domain-ranking.es.md-->
 
-<!--@include: ../../../../.generated/cli-domain-competition.es.md-->
+<!--@include: @/../.generated/cli-domain-competition.es.md-->
 
 Consulta la [referencia completa de comandos](../../developer/cli.md) para las convenciones, la salida JSON y los marcadores de operaciones destructivas.

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45424c522635bc6271707b05d18c8d206878efbb9f9657dab9a9e69f3876832e"
-translationRevision: "04ccbd751ddae7d69e36c3f91aef8d3cba85960d32dae3b77f7c930c4224c577"
+sourceRevision: "520eb15ec5be1c036af75348be17c4f28638e275b24afcdd6856179a533a4600"
+translationRevision: "b9641932d2df5c6b3601e747e849e63e9d1e555530a9bf383060510cbcce2ef3"
 ---
 
 # リストとテーブル {#lists-and-tables}
@@ -30,13 +30,13 @@ translationRevision: "04ccbd751ddae7d69e36c3f91aef8d3cba85960d32dae3b77f7c930c42
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/collections.ja.md-->
+<!--@include: @/../.generated/components/collections.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/collections.vue
+<<< @/../examples/collections.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

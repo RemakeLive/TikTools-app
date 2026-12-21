@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6dc5181ece21f73c6569b5d8e54c896c6df86390333a5240ef0696257e5e56d5"
-translationRevision: "6dc5181ece21f73c6569b5d8e54c896c6df86390333a5240ef0696257e5e56d5"
+sourceRevision: "0610c74fd725a7899e85733925f1594c286bc5d0cc2b936f595f0338316242cf"
+translationRevision: "0610c74fd725a7899e85733925f1594c286bc5d0cc2b936f595f0338316242cf"
 ---
 
 # ComboBox and SearchSelect {#combobox-and-searchselect}
@@ -30,13 +30,13 @@ Choose a stable value from labelled options. SearchSelect searches labels and va
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/selects.en.md-->
+<!--@include: @/../.generated/components/selects.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/selects.vue
+<<< @/../examples/selects.vue
 
 ## Accessibility and recovery {#accessibility}
 

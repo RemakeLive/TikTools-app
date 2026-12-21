@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f349a31abdf7624b102acaba5c27285a602d6f46f0fdcd7dac6a440754bb7f8e"
-translationRevision: "4eb1f347c42cd8f44f97b9c9595ca018ec2f995a519b5e4d6e363e7931d53911"
+sourceRevision: "886c87e8e93a5548927a2500b6c37165e052b892ae434be20235e65e298b6dc9"
+translationRevision: "877ca0ea33c6f8d58a6c847432b32b94baab6ba94a668ab212808c58a39d2cb6"
 ---
 
 # Alertas, vacíos y estados {#alerts-empty-states-and-status}
@@ -30,13 +30,13 @@ Muestra fallos y progreso en la superficie de trabajo. Ofrece recuperación y ev
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/feedback.es.md-->
+<!--@include: @/../.generated/components/feedback.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/feedback.vue
+<<< @/../examples/feedback.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

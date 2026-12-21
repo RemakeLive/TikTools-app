@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f349a31abdf7624b102acaba5c27285a602d6f46f0fdcd7dac6a440754bb7f8e"
-translationRevision: "aad9cd2e36d82d499cdd9e2e626f9ecd919b41ad102f0c7330e7d301ecf92397"
+sourceRevision: "886c87e8e93a5548927a2500b6c37165e052b892ae434be20235e65e298b6dc9"
+translationRevision: "7afa0a7b97acea24e96ee9cf51d4dabf966f27f12437991b1396e09a8fd33ae0"
 ---
 
 # 通知・空の状態・ステータス {#alerts-empty-states-and-status}
@@ -30,13 +30,13 @@ translationRevision: "aad9cd2e36d82d499cdd9e2e626f9ecd919b41ad102f0c7330e7d301ec
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/feedback.ja.md-->
+<!--@include: @/../.generated/components/feedback.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/feedback.vue
+<<< @/../examples/feedback.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

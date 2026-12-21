@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6341644dd3da8b4d7a5ef9a079a884908997a5a3f8f65618746cdb8d9db81ad8"
-translationRevision: "6341644dd3da8b4d7a5ef9a079a884908997a5a3f8f65618746cdb8d9db81ad8"
+sourceRevision: "210d1e04521c7ce452eb21b97b83e754750f2164e8b29104c40e709217696ad4"
+translationRevision: "210d1e04521c7ce452eb21b97b83e754750f2164e8b29104c40e709217696ad4"
 ---
 
 # Tabs and toolbars {#tabs-and-toolbars}
@@ -30,13 +30,13 @@ Switch between related views without losing drafts. Give tab groups accessible l
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/tabs.en.md-->
+<!--@include: @/../.generated/components/tabs.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/tabs.vue
+<<< @/../examples/tabs.vue
 
 ## Accessibility and recovery {#accessibility}
 

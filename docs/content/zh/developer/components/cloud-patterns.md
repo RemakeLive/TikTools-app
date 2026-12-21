@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a5be0a16c34204ad89125df5c698b0334738b85226c6938f9b1be57aab0ff869"
-translationRevision: "f0db667bf6229c378ef731185c7e56c1d6541bfab02e806936514ff1a4274f82"
+sourceRevision: "b271928ad92f04f5f13a47d54a758807795770d641fef7f4d07f5a2fb9ad9d73"
+translationRevision: "31a2c0cb0b2313f0b151641ae581c22e5feee2e42522d45e6d56276c82fefa47"
 ---
 
 # Cloud 审查模式 {#cloud-review-patterns}
@@ -30,13 +30,13 @@ translationRevision: "f0db667bf6229c378ef731185c7e56c1d6541bfab02e806936514ff1a4
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/cloud-patterns.zh.md-->
+<!--@include: @/../.generated/components/cloud-patterns.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/cloud-patterns.vue
+<<< @/../examples/cloud-patterns.vue
 
 ## 无障碍与恢复 {#accessibility}
 

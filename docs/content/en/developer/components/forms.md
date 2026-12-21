@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45f58248a1b11283e61965ea97ddca26e664ef977cbe2115a601d3a029abab05"
-translationRevision: "45f58248a1b11283e61965ea97ddca26e664ef977cbe2115a601d3a029abab05"
+sourceRevision: "9162e790fe71544fde20d5c907fc82c96c373d71a9290fc3ed0fec31cb6fa525"
+translationRevision: "9162e790fe71544fde20d5c907fc82c96c373d71a9290fc3ed0fec31cb6fa525"
 ---
 
 # Forms {#forms}
@@ -30,13 +30,13 @@ Associate labels, hints and errors with their actual control. Form rows support 
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/forms.en.md-->
+<!--@include: @/../.generated/components/forms.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/forms.vue
+<<< @/../examples/forms.vue
 
 ## Accessibility and recovery {#accessibility}
 

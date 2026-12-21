@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6bd6b2393d91b43b3b626c73dd976fcc9e255e07be11050c798bec7d71cfcdfe"
-translationRevision: "6bd6b2393d91b43b3b626c73dd976fcc9e255e07be11050c798bec7d71cfcdfe"
+sourceRevision: "65594f9ed1dc918f7400ed539395e19971db09f2f10aa6bb5eef5e4da49f77ee"
+translationRevision: "65594f9ed1dc918f7400ed539395e19971db09f2f10aa6bb5eef5e4da49f77ee"
 order: 10
 ---
 
@@ -46,7 +46,7 @@ Try it interactively before touching your real setup:
 
 Every operation in this guide is also available from the CLI — offline, scriptable and agent-friendly. Usage lines are parser syntax and stay in English in every locale.
 
-<!--@include: ../../../../.generated/cli-domain-live.en.md-->
+<!--@include: @/../.generated/cli-domain-live.en.md-->
 
 See the [full command reference](../../developer/cli.md) for conventions, JSON output and destructive-operation markers.
 

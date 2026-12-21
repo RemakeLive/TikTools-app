@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1c45cf6e9355092d95dc9f90025b2965e0a6a4cddb453fb25680192ab41e873c"
-translationRevision: "62a33f021f41b45102866afaa423702348436a09e0a026f1536c0929eec74158"
+sourceRevision: "4becc647da7925604346fe012278e5c5f1600a6210d3ce26f355a1a9e6a59d2e"
+translationRevision: "269ebcdb1188cd7adfdf961c0c224678bb8fe3da339dd330e2596bb0c6b903e0"
 order: 30
 ---
 
@@ -52,8 +52,8 @@ Points 表は 100 人を取得し、その行だけを検索・並べ替えま�
 
 このガイドのすべての操作はCLIからも利用できます——オフライン、スクリプト可能、エージェント対応。使用法の行はパーサー構文であり、すべての言語で英語のままです。
 
-<!--@include: ../../../../.generated/cli-domain-ranking.ja.md-->
+<!--@include: @/../.generated/cli-domain-ranking.ja.md-->
 
-<!--@include: ../../../../.generated/cli-domain-competition.ja.md-->
+<!--@include: @/../.generated/cli-domain-competition.ja.md-->
 
 規約、JSON出力、破壊的操作のマーカーについては[完全なコマンドリファレンス](../../developer/cli.md)を参照してください。

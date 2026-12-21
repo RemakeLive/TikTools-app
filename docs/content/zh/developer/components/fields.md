@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bbf2a26d0d2b51d7eea5245dde57023be2a6a4203b1b348258c5e5206aecbbd3"
-translationRevision: "03be7282c56d3f0e39f63b46ee5ebcfc8e4dff90f8898a39ec8e9d4b2eed8172"
+sourceRevision: "60930935a5adeaac90cd24c5119e993543216a93c03f2b9008ff7fa51df28733"
+translationRevision: "d3b2a50edea9b253e154973b09dacfba54d7448920b375baa1ce671bddb7e842"
 ---
 
 # TextField 与 SpinBox {#textfield-and-spinbox}
@@ -30,13 +30,13 @@ translationRevision: "03be7282c56d3f0e39f63b46ee5ebcfc8e4dff90f8898a39ec8e9d4b2e
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/fields.zh.md-->
+<!--@include: @/../.generated/components/fields.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/fields.vue
+<<< @/../examples/fields.vue
 
 ## 无障碍与恢复 {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6dc5181ece21f73c6569b5d8e54c896c6df86390333a5240ef0696257e5e56d5"
-translationRevision: "0a29ebaa13f24f77044a4df8c7bbcd772b7ba9cb20bb3c6cfa03c716b8eb79f1"
+sourceRevision: "0610c74fd725a7899e85733925f1594c286bc5d0cc2b936f595f0338316242cf"
+translationRevision: "2e9fa46854cfecafccf5be58d18dd9e2bd2859d9aec83f2490ae2dd7a68a2765"
 ---
 
 # ComboBox 与 SearchSelect {#combobox-and-searchselect}
@@ -30,13 +30,13 @@ translationRevision: "0a29ebaa13f24f77044a4df8c7bbcd772b7ba9cb20bb3c6cfa03c716b8
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/selects.zh.md-->
+<!--@include: @/../.generated/components/selects.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/selects.vue
+<<< @/../examples/selects.vue
 
 ## 无障碍与恢复 {#accessibility}
 

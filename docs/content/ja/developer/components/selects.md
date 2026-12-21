@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6dc5181ece21f73c6569b5d8e54c896c6df86390333a5240ef0696257e5e56d5"
-translationRevision: "4995a9bb8d2aec3d9dec37cd40ad64a4f23eb264d773c2aa2882f4b997679d20"
+sourceRevision: "0610c74fd725a7899e85733925f1594c286bc5d0cc2b936f595f0338316242cf"
+translationRevision: "22257c59c22eda632aab3426c2596d8b155f003081264238d84614d2e1418712"
 ---
 
 # ComboBox と SearchSelect {#combobox-and-searchselect}
@@ -30,13 +30,13 @@ translationRevision: "4995a9bb8d2aec3d9dec37cd40ad64a4f23eb264d773c2aa2882f4b997
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/selects.ja.md-->
+<!--@include: @/../.generated/components/selects.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/selects.vue
+<<< @/../examples/selects.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "5b0e511f4fa03dad427affc989231e8c9c028a849cf9f48942f09a8fcddead93"
-translationRevision: "67f056a1657856cc56485eba0f18de1bcec5c3da338f00865a347bb27452a72b"
+sourceRevision: "ea16b84d37e8c2b72e9ac4bad76dc803ca7e8235e556abbfc1dd3a601c5c9226"
+translationRevision: "3988004c52c206a77446555f4d232fed92e2057d573e504a5ce42f84c05c2b08"
 order: 280
 ---
 
@@ -62,8 +62,8 @@ bun -e 'const r = await Bun.file("verification.json").json(); if (r.signature?.s
 
 このガイドのすべての操作はCLIからも利用できます——オフライン、スクリプト可能、エージェント対応。使用法の行はパーサー構文であり、すべての言語で英語のままです。
 
-<!--@include: ../../../../.generated/cli-domain-publisher.ja.md-->
+<!--@include: @/../.generated/cli-domain-publisher.ja.md-->
 
-<!--@include: ../../../../.generated/cli-domain-registry.ja.md-->
+<!--@include: @/../.generated/cli-domain-registry.ja.md-->
 
 規約、JSON出力、破壊的操作のマーカーについては[完全なコマンドリファレンス](../cli.md)を参照してください。

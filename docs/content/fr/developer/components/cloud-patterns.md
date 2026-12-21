@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a5be0a16c34204ad89125df5c698b0334738b85226c6938f9b1be57aab0ff869"
-translationRevision: "d2b7cb1ef8caeaba6566e10e42d96bce6474a60075c9526223c84167bb470168"
+sourceRevision: "b271928ad92f04f5f13a47d54a758807795770d641fef7f4d07f5a2fb9ad9d73"
+translationRevision: "10d624270661e43bfe7ce6219b604954314a52f9713b9ed457ab0db319d435d6"
 ---
 
 # Modèles d’examen Cloud {#cloud-review-patterns}
@@ -30,13 +30,13 @@ Examinez les valeurs locales et distantes avant une opération explicite. Les vr
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/cloud-patterns.fr.md-->
+<!--@include: @/../.generated/components/cloud-patterns.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/cloud-patterns.vue
+<<< @/../examples/cloud-patterns.vue
 
 ## Accessibilité et récupération {#accessibility}
 

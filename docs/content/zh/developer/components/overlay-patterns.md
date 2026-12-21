@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a2669421fbbd7518680451321a7764827d1f6fc5334b7aa875dbf1eaf5293f54"
-translationRevision: "77eebfc99defb6002eb8a085b3e6b54120cb7dd128a0f39e0a88591d1760443f"
+sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
+translationRevision: "1410a3c6a26cc43970ac683518d5743ac9a6c1a25c22fbfed83dda205546fbb6"
 ---
 
 # 叠加层模式 {#overlay-patterns}
@@ -30,13 +30,13 @@ translationRevision: "77eebfc99defb6002eb8a085b3e6b54120cb7dd128a0f39e0a88591d17
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/overlay-patterns.zh.md-->
+<!--@include: @/../.generated/components/overlay-patterns.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/overlay-patterns.vue
+<<< @/../examples/overlay-patterns.vue
 
 ## 无障碍与恢复 {#accessibility}
 

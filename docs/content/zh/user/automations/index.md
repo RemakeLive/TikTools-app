@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4b3afb8ff9602033e4ffeba505da980bc2a9d617796853f59645c0f40eaf53ad"
-translationRevision: "f72362421b6a21ef29d2a1b8165f728946e703620acf2fbc57982688607fd2eb"
+sourceRevision: "2565d1d3b568f1fd423125ca576d52154f852d84f990300dd889e964518fd97d"
+translationRevision: "ab83fd93140185ced8ffdaf941d0966bda01f02444209fc1a860e03324183858"
 order: 10
 ---
 
@@ -53,9 +53,9 @@ order: 10
 
 本指南中的每个操作也可通过 CLI 使用——离线、可编写脚本、适合代理。用法行是解析器语法,在所有语言中保持英文。
 
-<!--@include: ../../../../.generated/cli-domain-automation.zh.md-->
+<!--@include: @/../.generated/cli-domain-automation.zh.md-->
 
-<!--@include: ../../../../.generated/cli-domain-workflow.zh.md-->
+<!--@include: @/../.generated/cli-domain-workflow.zh.md-->
 
 查看[完整命令参考](../../developer/cli.md)了解约定、JSON 输出和破坏性操作标记。
 

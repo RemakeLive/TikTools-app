@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4b3afb8ff9602033e4ffeba505da980bc2a9d617796853f59645c0f40eaf53ad"
-translationRevision: "86883982c8b04da84950756859c6bb51ee159858e85e082b4c78c37a6ae8c2f5"
+sourceRevision: "2565d1d3b568f1fd423125ca576d52154f852d84f990300dd889e964518fd97d"
+translationRevision: "d83d6da478170834f84ccccb0275aee54163183d71c473b9a4786348a2756319"
 order: 10
 ---
 
@@ -53,9 +53,9 @@ Experimente interativamente antes de tocar na sua configuração real:
 
 Cada operação deste guia também está disponível na CLI — offline, scriptável e apta para agentes. As linhas de uso são sintaxe do parser e permanecem em inglês em todos os idiomas.
 
-<!--@include: ../../../../.generated/cli-domain-automation.pt.md-->
+<!--@include: @/../.generated/cli-domain-automation.pt.md-->
 
-<!--@include: ../../../../.generated/cli-domain-workflow.pt.md-->
+<!--@include: @/../.generated/cli-domain-workflow.pt.md-->
 
 Consulte a [referência completa de comandos](../../developer/cli.md) para as convenções, a saída JSON e os marcadores de operações destrutivas.
 

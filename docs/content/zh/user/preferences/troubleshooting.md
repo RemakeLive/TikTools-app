@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
-translationRevision: "88034669b8098dfae6b202f70e841c493b52d1ebc4d74c69688aba0615110cdd"
+sourceRevision: "c8fc4b4c4c14fea8203f19ef11942ad76b42b8db931c03978593dcc230f7c83b"
+translationRevision: "4442e0501886cf3de09a5377ceda9cb1d22cacaa8828b4ef7f7e5580265d4faf"
 order: 30
 ---
 
@@ -54,6 +54,6 @@ Diagnostics 是内存中的界面日志，上限为 2,000 条或 2 MiB；五秒�
 
 本指南中的每个操作也可通过 CLI 使用——离线、可编写脚本、适合代理。用法行是解析器语法,在所有语言中保持英文。
 
-<!--@include: ../../../../.generated/cli-domain-system.zh.md-->
+<!--@include: @/../.generated/cli-domain-system.zh.md-->
 
 查看[完整命令参考](../../developer/cli.md)了解约定、JSON 输出和破坏性操作标记。

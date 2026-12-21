@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bbf2a26d0d2b51d7eea5245dde57023be2a6a4203b1b348258c5e5206aecbbd3"
-translationRevision: "0ac7070dd12c23db864623e01955b572b0dca4d0b17fc44bb21123ceb4f9eb69"
+sourceRevision: "60930935a5adeaac90cd24c5119e993543216a93c03f2b9008ff7fa51df28733"
+translationRevision: "2330d7d6ac3a50bff1bed4dcbab3b408f6f2e1af62cafe0cd5ff77d912b36532"
 ---
 
 # TextField y SpinBox {#textfield-and-spinbox}
@@ -30,13 +30,13 @@ Edita texto y valores numéricos acotados. Valida en la funcionalidad responsabl
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/fields.es.md-->
+<!--@include: @/../.generated/components/fields.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/fields.vue
+<<< @/../examples/fields.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9e2ce8a6d2139599d1d9ce5afe82fc181154cf9d2689131eae52a8952a4351f4"
-translationRevision: "42976e5481df799219989cd5c1dee0626cd81f521b2e8e0e8da9026d71c0b2fa"
+sourceRevision: "d5b47fc31e5d23919f854b212395e6c85cfc5e8d2260e0b0f5b845d63ee44d8e"
+translationRevision: "4ce2116e7530022016899f539ec6fae2a814a29390aaab2dadc37638eccd7bb7"
 ---
 
 # Panneaux et boîtes de dialogue {#panels-and-dialogs}
@@ -30,13 +30,13 @@ Utilisez un panneau pour du contenu lié et une boîte de dialogue pour une tâc
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/panels.fr.md-->
+<!--@include: @/../.generated/components/panels.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/panels.vue
+<<< @/../examples/panels.vue
 
 ## Accessibilité et récupération {#accessibility}
 

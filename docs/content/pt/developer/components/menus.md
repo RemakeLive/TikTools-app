@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "eee7ff4f52d7c40a3493110a8f3ad26becec74679798d185951589e6b3f829eb"
-translationRevision: "26ee8df4eff94f1bd25d4fb8582474656044f8969d0b3dd8b48988328395568e"
+sourceRevision: "e3a552e2450f01bb1953d87ae56672ea04507fb482394a9b76f1beca29689424"
+translationRevision: "9b5c976d069c98dc26aa025de923c499829be88b0a56e9b8e338690532d42961"
 ---
 
 # Menus {#menus}
@@ -30,13 +30,13 @@ Agrupe comandos secundários em um menu ancorado. Mantenha o acionador disponív
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/menus.pt.md-->
+<!--@include: @/../.generated/components/menus.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/menus.vue
+<<< @/../examples/menus.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

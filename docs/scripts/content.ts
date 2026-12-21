@@ -92,6 +92,10 @@ export function metadataErrors(articles: readonly Article[]): string[] {
     if (article.headings.filter((heading) => heading.level === 'h1').length !== 1) errors.push(`${path}: expected one main heading`);
     if (articleWordCount(article.body, docLocales.includes(data.locale as typeof docLocales[number]) ? String(data.locale) : 'en') < 40) errors.push(`${path}: insufficient article content`);
     if (/\bTODO\b|Coming soon|Próximamente/.test(article.body)) errors.push(`${path}: unfinished public content`);
+    const prose = article.body.replace(/```[\s\S]*?```/g, '');
+    if (/^ {0,3}(?:<!--\s*@include:|<<<)\s*(?:\.\.\/){3,}/m.test(prose)) {
+      errors.push(`${path}: use VizePress content-root paths (@/...) for deeply nested includes and snippets`);
+    }
     const identity = `${data.docId}:${data.locale}`;
     if (seen.has(identity)) errors.push(`${path}: duplicate document identity ${identity}`);
     seen.add(identity);

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "eee7ff4f52d7c40a3493110a8f3ad26becec74679798d185951589e6b3f829eb"
-translationRevision: "eee7ff4f52d7c40a3493110a8f3ad26becec74679798d185951589e6b3f829eb"
+sourceRevision: "e3a552e2450f01bb1953d87ae56672ea04507fb482394a9b76f1beca29689424"
+translationRevision: "e3a552e2450f01bb1953d87ae56672ea04507fb482394a9b76f1beca29689424"
 ---
 
 # Menus {#menus}
@@ -30,13 +30,13 @@ Group secondary commands in an anchored menu. Keep the trigger available and res
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/menus.en.md-->
+<!--@include: @/../.generated/components/menus.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/menus.vue
+<<< @/../examples/menus.vue
 
 ## Accessibility and recovery {#accessibility}
 

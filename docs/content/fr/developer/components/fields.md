@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bbf2a26d0d2b51d7eea5245dde57023be2a6a4203b1b348258c5e5206aecbbd3"
-translationRevision: "f9ae21cb47a685cfced9fd9b735b629a68440d939d3b12b9da24019cc0024232"
+sourceRevision: "60930935a5adeaac90cd24c5119e993543216a93c03f2b9008ff7fa51df28733"
+translationRevision: "2e48ce63243742c01a5331d37d3824875f9264c038ef6a65053a75db3100da7b"
 ---
 
 # TextField et SpinBox {#textfield-and-spinbox}
@@ -30,13 +30,13 @@ Modifiez du texte et des valeurs numériques bornées. Placez la validation dans
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/fields.fr.md-->
+<!--@include: @/../.generated/components/fields.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/fields.vue
+<<< @/../examples/fields.vue
 
 ## Accessibilité et récupération {#accessibility}
 

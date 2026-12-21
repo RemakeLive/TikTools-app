@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6341644dd3da8b4d7a5ef9a079a884908997a5a3f8f65618746cdb8d9db81ad8"
-translationRevision: "e1fbc90cfe383dee06916dac98592b48848e26f0650431fba6603bba72f5e8ef"
+sourceRevision: "210d1e04521c7ce452eb21b97b83e754750f2164e8b29104c40e709217696ad4"
+translationRevision: "7e7444d7b0c66f353eaf5951edb6f62cea8497c1ad739253c884da6bc24ea1a6"
 ---
 
 # タブとツールバー {#tabs-and-toolbars}
@@ -30,13 +30,13 @@ translationRevision: "e1fbc90cfe383dee06916dac98592b48848e26f0650431fba6603bba72
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/tabs.ja.md-->
+<!--@include: @/../.generated/components/tabs.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/tabs.vue
+<<< @/../examples/tabs.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

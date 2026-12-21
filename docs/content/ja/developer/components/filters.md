@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f4689110b15bb50cfe3cf4b95b0e93982ec06a139895d5440761b8b047aff4ca"
-translationRevision: "c8f50c7a56cee4d0067f1a722cf655ed7d367f92e6bedb6ed184b711312eecb7"
+sourceRevision: "8ee20d0f90aeecb3a4c1a337c7ddad2b75a7d0ec152d7f7c929f069d0cb8e79a"
+translationRevision: "eec526158d919bd7b2b2be753a4d4d728167cda366bc04dbe2c912b639630dd7"
 ---
 
 # フィルターと選択 {#filters-and-selection}
@@ -30,13 +30,13 @@ translationRevision: "c8f50c7a56cee4d0067f1a722cf655ed7d367f92e6bedb6ed184b71131
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/filters.ja.md-->
+<!--@include: @/../.generated/components/filters.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/filters.vue
+<<< @/../examples/filters.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

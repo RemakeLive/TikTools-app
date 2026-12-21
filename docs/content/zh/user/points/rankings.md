@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1c45cf6e9355092d95dc9f90025b2965e0a6a4cddb453fb25680192ab41e873c"
-translationRevision: "447a776409112cc39aca6a49c8f68a797eb76d702e66cf8774a0e72a6c364e3e"
+sourceRevision: "4becc647da7925604346fe012278e5c5f1600a6210d3ce26f355a1a9e6a59d2e"
+translationRevision: "d6777f3036476a7f2352cbadb98450a681cb0ecc327833595b92420282e136e0"
 order: 30
 ---
 
@@ -52,8 +52,8 @@ Points 表格请求 100 位观众，只对收到的行搜索和排序。刷新�
 
 本指南中的每个操作也可通过 CLI 使用——离线、可编写脚本、适合代理。用法行是解析器语法,在所有语言中保持英文。
 
-<!--@include: ../../../../.generated/cli-domain-ranking.zh.md-->
+<!--@include: @/../.generated/cli-domain-ranking.zh.md-->
 
-<!--@include: ../../../../.generated/cli-domain-competition.zh.md-->
+<!--@include: @/../.generated/cli-domain-competition.zh.md-->
 
 查看[完整命令参考](../../developer/cli.md)了解约定、JSON 输出和破坏性操作标记。

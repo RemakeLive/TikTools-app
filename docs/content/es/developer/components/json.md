@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f9d8877d583d78c94a8a46a2beb25bc623dd606706f219eef87285c0a249d6a8"
-translationRevision: "2b5f16a335dbc91bb73a9474ce0c9cfd2d5dbe186d1848e324687b7804455c73"
+sourceRevision: "131e96d568a29ee80d2d140e2a7141e453991f57e526ce2d30a3521aa7394451"
+translationRevision: "fbe577a32e9a5848aa9d33ea100c2b03f1d0f6f774f36c27828be631597a2aa1"
 ---
 
 # Vista y diff JSON {#json-view-and-diff}
@@ -30,13 +30,13 @@ Inspecciona JSON acotado como código o árbol y compara cambios. Los valores se
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/json.es.md-->
+<!--@include: @/../.generated/components/json.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/json.vue
+<<< @/../examples/json.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

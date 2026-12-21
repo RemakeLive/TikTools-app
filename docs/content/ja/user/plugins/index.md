@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "246a3f2c83ff7f630106422ad5d597148417ea3a4e930a1dbefa9b96d1591fea"
-translationRevision: "40f23a371b4e2b1f365a6b9cad86dc1446cae46260e99e5b8a0dc6be94f3ed5b"
+sourceRevision: "959f11c42a4314bc8e09730f5fe56cc762f9e826e268f8f761c404b7d8250430"
+translationRevision: "7c9995aeea10397f82bdb2fa558ed80de7a867dcdc43796182e4849f5a3435a5"
 order: 10
 ---
 
@@ -79,11 +79,11 @@ Webhook には [Cloud へのサインイン](../cloud/account.md) が必要で�
 
 このガイドのすべての操作はCLIからも利用できます——オフライン、スクリプト可能、エージェント対応。使用法の行はパーサー構文であり、すべての言語で英語のままです。
 
-<!--@include: ../../../../.generated/cli-domain-plugin.ja.md-->
+<!--@include: @/../.generated/cli-domain-plugin.ja.md-->
 
-<!--@include: ../../../../.generated/cli-domain-registry.ja.md-->
+<!--@include: @/../.generated/cli-domain-registry.ja.md-->
 
-<!--@include: ../../../../.generated/cli-domain-processor.ja.md-->
+<!--@include: @/../.generated/cli-domain-processor.ja.md-->
 
 規約、JSON出力、破壊的操作のマーカーについては[完全なコマンドリファレンス](../../developer/cli.md)を参照してください。
 

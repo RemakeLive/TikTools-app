@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0143551027872078a3000e0395efd04acfe5c7817443614ce6abeb3d33226f7e"
-translationRevision: "a41fea98559ade19ad6a903827a4b8ccf26011dc9ca86643dd99cd92c64d51e8"
+sourceRevision: "cd58c77152bd9211486ac02f2a74c8d41807cf7bcde218f5fafc24c8c87e8162"
+translationRevision: "f1fe782eb114bfab55c72dc86cd60b3bbbe3b72ef983d752f1f5a4a1d0dbb660"
 ---
 
 # Botones y acciones {#buttons-and-actions}
@@ -32,13 +32,13 @@ Expón una acción con nombre accesible claro. Usa primary para la tarea actual 
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/buttons.es.md-->
+<!--@include: @/../.generated/components/buttons.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/buttons.vue
+<<< @/../examples/buttons.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

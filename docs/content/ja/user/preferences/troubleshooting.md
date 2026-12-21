@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
-translationRevision: "828c91fb74b0935eb2c5f74ec48e9ef440816e026af21c467673fb9ed26f1823"
+sourceRevision: "c8fc4b4c4c14fea8203f19ef11942ad76b42b8db931c03978593dcc230f7c83b"
+translationRevision: "ddea00cb30a8cfaa4817552661da12076fbcbadfd54dbc6c272195e1386718b1"
 order: 30
 ---
 
@@ -54,6 +54,6 @@ Diagnostics は UI のメモリ内ログで、上限は 2,000 件または 2 MiB
 
 このガイドのすべての操作はCLIからも利用できます——オフライン、スクリプト可能、エージェント対応。使用法の行はパーサー構文であり、すべての言語で英語のままです。
 
-<!--@include: ../../../../.generated/cli-domain-system.ja.md-->
+<!--@include: @/../.generated/cli-domain-system.ja.md-->
 
 規約、JSON出力、破壊的操作のマーカーについては[完全なコマンドリファレンス](../../developer/cli.md)を参照してください。

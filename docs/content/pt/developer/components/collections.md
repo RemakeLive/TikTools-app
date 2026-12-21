@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45424c522635bc6271707b05d18c8d206878efbb9f9657dab9a9e69f3876832e"
-translationRevision: "2bad64a7f3d8fe37ae39daa981fe951ffad3333e2934704285fb78a1fdb75b6b"
+sourceRevision: "520eb15ec5be1c036af75348be17c4f28638e275b24afcdd6856179a533a4600"
+translationRevision: "e6477d0412e6e3d5d0946b563a61b65031ff8c7dd06f5682331f0dacf0e65e66"
 ---
 
 # Listas e tabelas {#lists-and-tables}
@@ -30,13 +30,13 @@ Selecione chaves estáveis e ative registros com o teclado ou ponteiro. A ordena
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/collections.pt.md-->
+<!--@include: @/../.generated/components/collections.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/collections.vue
+<<< @/../examples/collections.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

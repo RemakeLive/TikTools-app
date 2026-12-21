@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bf7ec29cb7f2d62e4f376ffa5ed22c815258937b6ccd34a4804a491803078f41"
-translationRevision: "4f6e52eb677c80fe4451e73961c2b261dcdea6d3e711e62aaf41097133dc360e"
+sourceRevision: "cbcf45b2b944946dcf62755fb41941764046db049d7bcc9c9ad6aebe95c54dee"
+translationRevision: "94f2324913011684d0bd8ec0f011549ebb06cf8643933480ffaab00fc8b97596"
 order: 90
 ---
 
@@ -71,6 +71,6 @@ tiktools plugin tiktools.remote-control stop
 
 本指南中的每个操作也可通过 CLI 使用——离线、可编写脚本、适合代理。用法行是解析器语法,在所有语言中保持英文。
 
-<!--@include: ../../../.generated/cli-domain-web.zh.md-->
+<!--@include: @/../.generated/cli-domain-web.zh.md-->
 
 查看[完整命令参考](cli.md)了解约定、JSON 输出和破坏性操作标记。

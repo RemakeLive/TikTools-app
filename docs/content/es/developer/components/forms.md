@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45f58248a1b11283e61965ea97ddca26e664ef977cbe2115a601d3a029abab05"
-translationRevision: "c72fb4fbd4db7dcd7ed98117e1582566931de7380c03d3dbdb53217c3a5d5678"
+sourceRevision: "9162e790fe71544fde20d5c907fc82c96c373d71a9290fc3ed0fec31cb6fa525"
+translationRevision: "4c2f670983b2b9bfaf368b740b90435beb78bb47f6bc46ce314ff2967ea1fd8e"
 ---
 
 # Formularios {#forms}
@@ -30,13 +30,13 @@ Asocia etiquetas, ayudas y errores al control real. Las filas admiten asociació
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/forms.es.md-->
+<!--@include: @/../.generated/components/forms.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/forms.vue
+<<< @/../examples/forms.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

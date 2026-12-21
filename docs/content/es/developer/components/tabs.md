@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6341644dd3da8b4d7a5ef9a079a884908997a5a3f8f65618746cdb8d9db81ad8"
-translationRevision: "a5283afd2e5632b7ac114f014d60b461b03f2ec16c54d5a3b18a91042fe6c4f0"
+sourceRevision: "210d1e04521c7ce452eb21b97b83e754750f2164e8b29104c40e709217696ad4"
+translationRevision: "b865bbca5ecf1635495053e18c3705d34541d60834d9388909ecae58fa6a0d14"
 ---
 
 # Pestañas y barras {#tabs-and-toolbars}
@@ -30,13 +30,13 @@ Cambia entre vistas relacionadas sin perder borradores. Etiqueta los grupos de p
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/tabs.es.md-->
+<!--@include: @/../.generated/components/tabs.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/tabs.vue
+<<< @/../examples/tabs.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

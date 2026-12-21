@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7a5005919428a41f471ef978adcefa865ab0ffb09f8d80cff8fee2b0464773ef"
-translationRevision: "7a5005919428a41f471ef978adcefa865ab0ffb09f8d80cff8fee2b0464773ef"
+sourceRevision: "37d3128b4a65ab73c26a62da63d734036da53d24df8e32ddfeeada3db156e32c"
+translationRevision: "37d3128b4a65ab73c26a62da63d734036da53d24df8e32ddfeeada3db156e32c"
 order: 10
 ---
 
@@ -69,7 +69,7 @@ Positive manual adjustments use the saved subscriber bonus: +100 with a 50% bonu
 
 Every operation in this guide is also available from the CLI — offline, scriptable and agent-friendly. Usage lines are parser syntax and stay in English in every locale.
 
-<!--@include: ../../../../.generated/cli-domain-points.en.md-->
+<!--@include: @/../.generated/cli-domain-points.en.md-->
 
 See the [full command reference](../../developer/cli.md) for conventions, JSON output and destructive-operation markers.
 

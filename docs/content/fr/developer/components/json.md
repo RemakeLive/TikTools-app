@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f9d8877d583d78c94a8a46a2beb25bc623dd606706f219eef87285c0a249d6a8"
-translationRevision: "68f02c99743c8c56c62788363018b1cb71d2b7b8e07e31977a9fbcb6bcdfc75f"
+sourceRevision: "131e96d568a29ee80d2d140e2a7141e453991f57e526ce2d30a3521aa7394451"
+translationRevision: "a9d3c43019cb18dfdb97371b5e099f61ceecb8474dc66f0a202cc75875e934c4"
 ---
 
 # Vue JSON et différences {#json-view-and-diff}
@@ -30,13 +30,13 @@ Examinez du JSON borné sous forme de code ou d’arbre et comparez les changeme
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/json.fr.md-->
+<!--@include: @/../.generated/components/json.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/json.vue
+<<< @/../examples/json.vue
 
 ## Accessibilité et récupération {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9a9cbc72991ae221165d8b84e5601a68116d34de7e7e02c44d73642f6ea75911"
-translationRevision: "f952907233de8466d49e1bb8823e60968f2c01bb9363d6b78a4a0754ec845a83"
+sourceRevision: "663e199bc373a0ca9c8383932e723e00063d5194ef186f4d092d0eb3b3f58e52"
+translationRevision: "78293e2b678ed39f2b1c8d052dbdf1a098d08d26e72ec84d083223dad9675059"
 ---
 
 # Splitter と MasterDetail {#splitter-and-masterdetail}
@@ -30,13 +30,13 @@ translationRevision: "f952907233de8466d49e1bb8823e60968f2c01bb9363d6b78a4a0754ec
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/layouts.ja.md-->
+<!--@include: @/../.generated/components/layouts.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/layouts.vue
+<<< @/../examples/layouts.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

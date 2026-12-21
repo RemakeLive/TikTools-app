@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a5be0a16c34204ad89125df5c698b0334738b85226c6938f9b1be57aab0ff869"
-translationRevision: "146ebbbf0995b2ab5a28a53db94bff9e9288c2f5b29509710a879722e6dc4eb9"
+sourceRevision: "b271928ad92f04f5f13a47d54a758807795770d641fef7f4d07f5a2fb9ad9d73"
+translationRevision: "73fdcad1fbc63010ded5bde754d4780cccc654a5117375ef5010c06aa4459bee"
 ---
 
 # Cloud の変更確認パターン {#cloud-review-patterns}
@@ -30,13 +30,13 @@ translationRevision: "146ebbbf0995b2ab5a28a53db94bff9e9288c2f5b29509710a879722e6
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/cloud-patterns.ja.md-->
+<!--@include: @/../.generated/components/cloud-patterns.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/cloud-patterns.vue
+<<< @/../examples/cloud-patterns.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

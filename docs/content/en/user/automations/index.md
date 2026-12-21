@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4b3afb8ff9602033e4ffeba505da980bc2a9d617796853f59645c0f40eaf53ad"
-translationRevision: "4b3afb8ff9602033e4ffeba505da980bc2a9d617796853f59645c0f40eaf53ad"
+sourceRevision: "2565d1d3b568f1fd423125ca576d52154f852d84f990300dd889e964518fd97d"
+translationRevision: "2565d1d3b568f1fd423125ca576d52154f852d84f990300dd889e964518fd97d"
 order: 10
 ---
 
@@ -53,9 +53,9 @@ Try it interactively before touching your real setup:
 
 Every operation in this guide is also available from the CLI — offline, scriptable and agent-friendly. Usage lines are parser syntax and stay in English in every locale.
 
-<!--@include: ../../../../.generated/cli-domain-automation.en.md-->
+<!--@include: @/../.generated/cli-domain-automation.en.md-->
 
-<!--@include: ../../../../.generated/cli-domain-workflow.en.md-->
+<!--@include: @/../.generated/cli-domain-workflow.en.md-->
 
 See the [full command reference](../../developer/cli.md) for conventions, JSON output and destructive-operation markers.
 

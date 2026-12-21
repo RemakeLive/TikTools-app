@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45f58248a1b11283e61965ea97ddca26e664ef977cbe2115a601d3a029abab05"
-translationRevision: "0c0f6abd63e5df29ca248266d6a96a432e456f6cb625aab253202c2f4c9cb4ba"
+sourceRevision: "9162e790fe71544fde20d5c907fc82c96c373d71a9290fc3ed0fec31cb6fa525"
+translationRevision: "8a1d27b851fcce174184768f7ab64f6db1ffa20409bd78fa42fe905cea27b540"
 ---
 
 # Formulaires {#forms}
@@ -30,13 +30,13 @@ Associez libellés, indications et erreurs à leur véritable commande. Les lign
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/forms.fr.md-->
+<!--@include: @/../.generated/components/forms.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/forms.vue
+<<< @/../examples/forms.vue
 
 ## Accessibilité et récupération {#accessibility}
 

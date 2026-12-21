@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "246a3f2c83ff7f630106422ad5d597148417ea3a4e930a1dbefa9b96d1591fea"
-translationRevision: "03ae2cc6aac2b05ce0f699ceba440337cc7315a94e2c21acd0ce67daf6ba841b"
+sourceRevision: "959f11c42a4314bc8e09730f5fe56cc762f9e826e268f8f761c404b7d8250430"
+translationRevision: "f1b742b5cf613efb5b8e56a6ca8db01f8ee820b19491b636790837ec77637b2b"
 order: 10
 ---
 
@@ -79,11 +79,11 @@ Para uma falha de instalação, leia o erro da tarefa para problemas de compatib
 
 Cada operação deste guia também está disponível na CLI — offline, scriptável e apta para agentes. As linhas de uso são sintaxe do parser e permanecem em inglês em todos os idiomas.
 
-<!--@include: ../../../../.generated/cli-domain-plugin.pt.md-->
+<!--@include: @/../.generated/cli-domain-plugin.pt.md-->
 
-<!--@include: ../../../../.generated/cli-domain-registry.pt.md-->
+<!--@include: @/../.generated/cli-domain-registry.pt.md-->
 
-<!--@include: ../../../../.generated/cli-domain-processor.pt.md-->
+<!--@include: @/../.generated/cli-domain-processor.pt.md-->
 
 Consulte a [referência completa de comandos](../../developer/cli.md) para as convenções, a saída JSON e os marcadores de operações destrutivas.
 

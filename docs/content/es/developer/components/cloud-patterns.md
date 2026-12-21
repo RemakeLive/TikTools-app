@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a5be0a16c34204ad89125df5c698b0334738b85226c6938f9b1be57aab0ff869"
-translationRevision: "afa41188a7304aff5cd2d39eef7c4561ffd1e32dfb7b2b9ade4c92f2277e3ea0"
+sourceRevision: "b271928ad92f04f5f13a47d54a758807795770d641fef7f4d07f5a2fb9ad9d73"
+translationRevision: "2ed4be94241e0c873eb79ea47065741387df104778bf1b746702827cb3601684"
 ---
 
 # Patrones de revisión Cloud {#cloud-review-patterns}
@@ -30,13 +30,13 @@ Revisa valores locales y remotos antes de una operación explícita. Los adaptad
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/cloud-patterns.es.md-->
+<!--@include: @/../.generated/components/cloud-patterns.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/cloud-patterns.vue
+<<< @/../examples/cloud-patterns.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

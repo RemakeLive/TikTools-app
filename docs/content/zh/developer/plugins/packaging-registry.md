@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "5b0e511f4fa03dad427affc989231e8c9c028a849cf9f48942f09a8fcddead93"
-translationRevision: "3a8f9f3900e91b6076727a7df87ed642303841ccaa60d65f747451bbe87a0cd4"
+sourceRevision: "ea16b84d37e8c2b72e9ac4bad76dc803ca7e8235e556abbfc1dd3a601c5c9226"
+translationRevision: "fd9b73e6f71b948ccd316eda52a0f91e73ae5005ac15f904cce59f0bd8b989aa"
 order: 280
 ---
 
@@ -62,8 +62,8 @@ bun -e 'const r = await Bun.file("verification.json").json(); if (r.signature?.s
 
 本指南中的每个操作也可通过 CLI 使用——离线、可编写脚本、适合代理。用法行是解析器语法,在所有语言中保持英文。
 
-<!--@include: ../../../../.generated/cli-domain-publisher.zh.md-->
+<!--@include: @/../.generated/cli-domain-publisher.zh.md-->
 
-<!--@include: ../../../../.generated/cli-domain-registry.zh.md-->
+<!--@include: @/../.generated/cli-domain-registry.zh.md-->
 
 查看[完整命令参考](../cli.md)了解约定、JSON 输出和破坏性操作标记。

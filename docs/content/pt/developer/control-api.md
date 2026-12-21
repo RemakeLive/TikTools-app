@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "16f34fe8e35dc63115339e434b0952fff57fee75fd0295b3eb0e06495e9bf3b3"
-translationRevision: "268f472c733171fcd2c179a2162017eaa98bf2f409cd066c0d7a562d2c9955a4"
+sourceRevision: "4d3eb032ec5c3b560ddf275b095b409c797ac92b3bddb1e3264cdf7aaaa3813b"
+translationRevision: "8ee8ab85ea44eca79e7c56ef54053d7ab9e7b1c1e2343f0018b11487b4fadf14"
 order: 70
 ---
 
@@ -51,7 +51,7 @@ Em `method_not_found`, compare descoberta e versões de cliente/host. Em `revisi
 
 Gerada a partir do instantâneo de descoberta versionado; o host em execução continua sendo a autoridade.
 
-<!--@include: ../../../.generated/control-api.pt.md-->
+<!--@include: @/../.generated/control-api.pt.md-->
 
 ## Detalhes de operação {#operational-details}
 
@@ -87,6 +87,6 @@ tiktools api event get rose --type gift --author mango --limit 10 --json
 
 Cada operação deste guia também está disponível na CLI — offline, scriptável e apta para agentes. As linhas de uso são sintaxe do parser e permanecem em inglês em todos os idiomas.
 
-<!--@include: ../../../.generated/cli-domain-host.pt.md-->
+<!--@include: @/../.generated/cli-domain-host.pt.md-->
 
 Consulte a [referência completa de comandos](cli.md) para as convenções, a saída JSON e os marcadores de operações destrutivas.

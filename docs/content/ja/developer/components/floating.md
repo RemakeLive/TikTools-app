@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d061de3feeae9f8cfa6d7e1b5156c7e66795f7e46d64e31f4e2edd933465e52c"
-translationRevision: "b82a7f6a00bdb73692a62b662e12cc54e35afef15a3f8e0bbb5e83810b3e8cf6"
+sourceRevision: "fc669a6d1db1d7f6a3ac39de732219897101dc42be2ee11d176c5541955fa066"
+translationRevision: "f1800bedc084d2ca57d7232900088a7072274d9ce2beb556c8abb078c2f74cb7"
 ---
 
 # FloatingPanel の使い方 {#floatingpanel}
@@ -30,13 +30,13 @@ translationRevision: "b82a7f6a00bdb73692a62b662e12cc54e35afef15a3f8e0bbb5e83810b
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/floating.ja.md-->
+<!--@include: @/../.generated/components/floating.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/floating.vue
+<<< @/../examples/floating.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

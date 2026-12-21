@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45f58248a1b11283e61965ea97ddca26e664ef977cbe2115a601d3a029abab05"
-translationRevision: "52d84516dd29d1f4955184ca16f648bd9dd38a458356b0ee6d6ca5f73ae10877"
+sourceRevision: "9162e790fe71544fde20d5c907fc82c96c373d71a9290fc3ed0fec31cb6fa525"
+translationRevision: "60fa47c97d81547f950d163b59dedf318ddafe636ddbc92254225f8975ae9bd0"
 ---
 
 # Formulários {#forms}
@@ -30,13 +30,13 @@ Associe rótulos, dicas e erros ao controle real. As linhas de formulário permi
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/forms.pt.md-->
+<!--@include: @/../.generated/components/forms.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/forms.vue
+<<< @/../examples/forms.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

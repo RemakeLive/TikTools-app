@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f9d8877d583d78c94a8a46a2beb25bc623dd606706f219eef87285c0a249d6a8"
-translationRevision: "1c1b0ea5a05ac8b5bfca8c86cff5e232e6ecd2ecb65b2a6dc4c127451f148669"
+sourceRevision: "131e96d568a29ee80d2d140e2a7141e453991f57e526ce2d30a3521aa7394451"
+translationRevision: "57b62e7601ca0df81f12f44d5e85da059559aafc6ba66dc33c928385015e509b"
 ---
 
 # Visualização e comparação de JSON {#json-view-and-diff}
@@ -30,13 +30,13 @@ Inspecione JSON de tamanho limitado como código ou árvore e compare alteraçõ
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/json.pt.md-->
+<!--@include: @/../.generated/components/json.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/json.vue
+<<< @/../examples/json.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

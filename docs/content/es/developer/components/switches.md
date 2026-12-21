@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fa20b0faee8aad6fcf04c58fbc0932d3a99c78667e38bbf3f3be007cadf0fce9"
-translationRevision: "c5a2946c037ec5138903ad4ef1ce93724ec29811611bc18a3760e2052b234f41"
+sourceRevision: "942520dd613638e38f7fd0b02bd816631da4c47e1ecebe72cb62470ea35bb338"
+translationRevision: "30f0018426843435935dd65014d6b495323595b9a01c1be1903fb9d66ad5ace5"
 ---
 
 # Interruptores {#switches}
@@ -30,13 +30,13 @@ Cambia una preferencia booleana mediante un interruptor accesible. Separa el bor
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/switches.es.md-->
+<!--@include: @/../.generated/components/switches.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/switches.vue
+<<< @/../examples/switches.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

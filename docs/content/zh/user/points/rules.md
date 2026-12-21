@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7a5005919428a41f471ef978adcefa865ab0ffb09f8d80cff8fee2b0464773ef"
-translationRevision: "d802729440fd1938e4726f60f45b5e4485a7d951d58d13ba00ab3d15f8f02772"
+sourceRevision: "37d3128b4a65ab73c26a62da63d734036da53d24df8e32ddfeeada3db156e32c"
+translationRevision: "bd21f6878daf359fa5a2603cdaade16880d6c5797818fc2de1691bf8fa385ede"
 order: 10
 ---
 
@@ -69,7 +69,7 @@ order: 10
 
 本指南中的每个操作也可通过 CLI 使用——离线、可编写脚本、适合代理。用法行是解析器语法,在所有语言中保持英文。
 
-<!--@include: ../../../../.generated/cli-domain-points.zh.md-->
+<!--@include: @/../.generated/cli-domain-points.zh.md-->
 
 查看[完整命令参考](../../developer/cli.md)了解约定、JSON 输出和破坏性操作标记。
 

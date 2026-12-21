@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7a5005919428a41f471ef978adcefa865ab0ffb09f8d80cff8fee2b0464773ef"
-translationRevision: "b4d80db51c4c9ed014b57ba48dde47249e9b0fa5395b53316cd68b4dcbb44b5c"
+sourceRevision: "37d3128b4a65ab73c26a62da63d734036da53d24df8e32ddfeeada3db156e32c"
+translationRevision: "9ec41573c6789c3440914bbb9ccde13bcd96d2d463141872d44e6a0b267b5972"
 order: 10
 ---
 
@@ -69,7 +69,7 @@ Les ajustements manuels positifs appliquent le bonus d’abonné enregistré : +
 
 Chaque opération de ce guide est aussi disponible depuis la CLI — hors ligne, scriptable et adaptée aux agents. Les lignes d'usage sont la syntaxe du parseur et restent en anglais dans toutes les langues.
 
-<!--@include: ../../../../.generated/cli-domain-points.fr.md-->
+<!--@include: @/../.generated/cli-domain-points.fr.md-->
 
 Consultez la [référence complète des commandes](../../developer/cli.md) pour les conventions, la sortie JSON et les marqueurs d’opérations destructives.
 

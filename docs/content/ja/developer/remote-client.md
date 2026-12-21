@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bf7ec29cb7f2d62e4f376ffa5ed22c815258937b6ccd34a4804a491803078f41"
-translationRevision: "afe04220f618a2422aa6166b09f4f26068c7c7b33acf7479d7924ba6ca760ce4"
+sourceRevision: "cbcf45b2b944946dcf62755fb41941764046db049d7bcc9c9ad6aebe95c54dee"
+translationRevision: "fded54f22fbb43b01523afa63c9d2fbbfd3d414f0a04c2d3b24fe88a4c84e068"
 order: 90
 ---
 
@@ -71,6 +71,6 @@ tiktools plugin tiktools.remote-control stop
 
 このガイドのすべての操作はCLIからも利用できます——オフライン、スクリプト可能、エージェント対応。使用法の行はパーサー構文であり、すべての言語で英語のままです。
 
-<!--@include: ../../../.generated/cli-domain-web.ja.md-->
+<!--@include: @/../.generated/cli-domain-web.ja.md-->
 
 規約、JSON出力、破壊的操作のマーカーについては[完全なコマンドリファレンス](cli.md)を参照してください。
