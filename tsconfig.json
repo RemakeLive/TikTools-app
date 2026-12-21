@@ -18,6 +18,7 @@
     "noEmit": true,
     "paths": {
       "@/*": ["./src/web/*"],
+      "@demo/*": ["./src/web/demo/*"],
       "@automation/*": ["./src/automation/*"],
       "@shared/*": ["./src/shared/*"],
       "@plugin-ui/*": ["./src/plugin-ui/*"],

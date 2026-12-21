@@ -1,5 +1,5 @@
 import { docLocales } from '../locales.ts';
-import { demoTutorialIds } from '../../src/web/demo/tours.ts';
+import { demoTutorialIds } from '@demo/tours.ts';
 
 export function tourCoverageErrors(embedded: ReadonlyMap<string, ReadonlySet<string>>): string[] {
   const errors: string[] = [];

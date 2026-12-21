@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { BehaviorSnapshot, LiveAction } from '@automation/behavior/types.ts';
 import { callWithMeta } from '@/shared/api/control-client.ts';
-import { createDemoTransport, demoMethod, objectParams } from '@/demo/runtime/transport.ts';
+import { createDemoTransport, demoMethod, objectParams } from '@demo/runtime/transport.ts';
 import { createDemoFixture } from '../support/host.ts';
 import { propertyOf } from '../../support/json.ts';
 import { ACTION_TYPE, ERROR_CODE, RPC, defined } from '../../../shared/index.ts';

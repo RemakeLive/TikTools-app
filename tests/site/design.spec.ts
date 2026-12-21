@@ -6,7 +6,7 @@ import {
 import { defined } from '../shared/index.ts';
 import { docCopy } from '../../docs/locales.ts';
 import { experienceCopy } from '../../docs/experience/copy.ts';
-import { showcaseSteps } from '../../src/web/demo/showcase/script.ts';
+import { showcaseSteps } from '@demo/showcase/script.ts';
 
 /** Width between the desktop and phone checks of the demo toolbar. */
 const INTERMEDIATE_WIDTH = 1058;

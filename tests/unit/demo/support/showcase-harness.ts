@@ -1,5 +1,5 @@
-import { createShowcaseDirector, type ShowcaseEnv, type ShowcaseState } from '@/demo/showcase/director.ts';
-import { showcaseSteps, type ShowcaseStep } from '@/demo/showcase/script.ts';
+import { createShowcaseDirector, type ShowcaseEnv, type ShowcaseState } from '@demo/showcase/director.ts';
+import { showcaseSteps, type ShowcaseStep } from '@demo/showcase/script.ts';
 
 /**
  * A hand-driven clock: every sleep waits until the test releases it.

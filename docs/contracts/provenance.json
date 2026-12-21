@@ -141,7 +141,7 @@
     "crates/tiktools-client/tests/owner_library.rs": "85392bc003082963d7e5a1b69416fbc83d516e07a033413b2e9280fa1adf4eb8",
     "crates/tiktools-client/tests/parity.rs": "fcf29601898a46a6674e12882203e214b192ad1dd614ad6fee20c25dbd902ff7",
     "crates/tiktools-client/tests/support/mod.rs": "effedc96f154704025ffe1ee05e24310540440331c2e3e0277bbb3487fdc854d",
-    "crates/tiktools-cloud-auth/Cargo.toml": "b7952260e24fe8bc05ba7aaab91fa1534b848a04c8783f9b4ca905ed10c280f6",
+    "crates/tiktools-cloud-auth/Cargo.toml": "2f0423285a32bdf7dc9c405ad97c13e4e46662f735034c12fed25d36ba263f6e",
     "crates/tiktools-cloud-auth/src/account.rs": "6870c8b102f38c80a429a088918c4c96e646b02466ef9b44cba60e181ec2c0ee",
     "crates/tiktools-cloud-auth/src/account/tests.rs": "5250ae45b3ef3fd3948d22610def3cf72ab3ccd71f53cb795da1c6e9009c0203",
     "crates/tiktools-cloud-auth/src/auth_tests.rs": "12cbd24ef915d12718e72a56e25afee1611b8e8d8d45e1fc5ba084ce221451a7",

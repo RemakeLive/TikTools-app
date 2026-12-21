@@ -2,8 +2,8 @@ import { access } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { contentRoot, metadataErrors, readArticles } from './content.ts';
 import { migrationErrors } from './migration.ts';
-import { parseDemoOptions } from '../../src/web/demo/scenarios.ts';
-import { demoTourScenarios, type DemoTourId } from '../../src/web/demo/tours.ts';
+import { parseDemoOptions } from '@demo/scenarios.ts';
+import { demoTourScenarios, type DemoTourId } from '@demo/tours.ts';
 import { tourCoverageErrors } from './tour-coverage.ts';
 import { checkControlContract } from './control-contract.ts';
 

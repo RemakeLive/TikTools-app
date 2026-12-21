@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import DemoFrame from './DemoFrame.vue';
-import { demoTourScenarios, type DemoTourId } from '@/demo/tours.ts';
+import { demoTourScenarios, type DemoTourId } from '@demo/tours.ts';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 
 /**

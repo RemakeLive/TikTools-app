@@ -2,8 +2,8 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   demoLocales, demoTestId, demoUrl, eventCountText, expectFirstChatMessage, expectSettled, instanceId, selector, t, trackOutbound, trackPageErrors, viewport,
 } from './support/index.ts';
-import { DEMO_STORAGE_PREFIX, demoTiming } from '../../src/web/demo/contract.ts';
-import { scenarios } from '../../src/web/demo/scenarios.ts';
+import { DEMO_STORAGE_PREFIX, demoTiming } from '@demo/contract.ts';
+import { scenarios } from '@demo/scenarios.ts';
 import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 import { experienceCopy } from '../../docs/experience/copy.ts';
 import { defined } from '../shared/index.ts';

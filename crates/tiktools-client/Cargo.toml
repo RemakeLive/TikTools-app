@@ -7,6 +7,10 @@ rust-version.workspace = true
 repository.workspace = true
 homepage.workspace = true
 description = "Typed Rust SDK over the TikTools control API (direct, IPC and optional HTTPS/WSS)"
+publish = false
+readme = "README.md"
+keywords = ["sdk", "automation", "json-rpc"]
+categories = ["api-bindings"]
 
 [features]
 # Full Cloud surface (account, sync, publisher) for hosts built with the

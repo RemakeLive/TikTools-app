@@ -1,5 +1,5 @@
 import { docLocales } from '../../../docs/locales.ts';
-import { demoLocales } from '../../../src/web/demo/scenarios.ts';
+import { demoLocales } from '@demo/scenarios.ts';
 
 export { docLocales, demoLocales };
 /** Locales whose scripts need dedicated font and wrapping checks. */

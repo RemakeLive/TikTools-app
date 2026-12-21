@@ -18,7 +18,7 @@ http = []
 
 test('package links, descriptions, comments and key ordering do not invalidate references', () => {
   const edited = source
-    .replace('homepage.workspace = true\ndescription = "Old text"', 'repository = "https://example.com/repo"\nhomepage = "https://example.com"\ndescription = "New text"')
+    .replace('homepage.workspace = true\ndescription = "Old text"', 'repository = "https://example.com/repo"\nhomepage = "https://example.com"\ndescription = "New text"\npublish = false')
     .replace('[features]\ndefault = ["http"]\nhttp = []', '[features]\n# A comment\nhttp = []\ndefault = ["http"]')
     .replaceAll('\n', '\r\n');
   expect(fingerprint(edited)).toBe(fingerprint(source));

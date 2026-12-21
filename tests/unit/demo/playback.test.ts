@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createDemoPlayback, type PlaybackState } from '../../../src/web/demo/playback.ts';
-import { demoTourScenarios, demoTourUrl, isDemoTour } from '../../../src/web/demo/tours.ts';
-import { demoParam } from '../../../src/web/demo/contract.ts';
+import { createDemoPlayback, type PlaybackState } from '@demo/playback.ts';
+import { demoTourScenarios, demoTourUrl, isDemoTour } from '@demo/tours.ts';
+import { demoParam } from '@demo/contract.ts';
 import { createDemoFixture } from './support/host.ts';
 import { RPC } from '../../shared/index.ts';
 

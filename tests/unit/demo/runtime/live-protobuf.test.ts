@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ackFrame, decodeBatchHint, decodePushFrame, enterRoomFrame, heartbeatFrame } from '@/demo/runtime/live-protobuf.ts';
+import { ackFrame, decodeBatchHint, decodePushFrame, enterRoomFrame, heartbeatFrame } from '@demo/runtime/live-protobuf.ts';
 
 function hex(value: Uint8Array): string {
   return [...value].map((byte) => byte.toString(16).padStart(2, '0')).join('');

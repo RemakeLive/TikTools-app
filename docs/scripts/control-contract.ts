@@ -6,7 +6,7 @@ const root = resolve(import.meta.dirname, '../..');
 export const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 // Cargo publishes these fields as package metadata; the RPC and CLI generators
 // do not read them. Keep feature/dependency/target and all other data in scope.
-const presentationMetadata = ['repository', 'homepage', 'documentation', 'description', 'authors', 'readme', 'keywords', 'categories'];
+const presentationMetadata = ['repository', 'homepage', 'documentation', 'description', 'authors', 'readme', 'keywords', 'categories', 'publish'];
 
 function sortToml(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortToml);

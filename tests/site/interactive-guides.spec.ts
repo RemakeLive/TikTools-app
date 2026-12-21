@@ -7,7 +7,7 @@ import {
 import { defined } from '../shared/index.ts';
 import { docCopy } from '../../docs/locales.ts';
 import { experienceCopy } from '../../docs/experience/copy.ts';
-import { showcaseSteps } from '../../src/web/demo/showcase/script.ts';
+import { showcaseSteps } from '@demo/showcase/script.ts';
 import snapshot from '../../docs/experience/releases.json' with { type: 'json' };
 
 /** Connection examples are checked in a narrow embed. */

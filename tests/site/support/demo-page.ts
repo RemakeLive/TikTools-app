@@ -1,6 +1,6 @@
 import { expect, type Frame, type FrameLocator, type Page } from '@playwright/test';
-import { demoLimits } from '../../../src/web/demo/contract.ts';
-import { demoTestId } from '../../../src/web/demo/test-ids.ts';
+import { demoLimits } from '@demo/contract.ts';
+import { demoTestId } from '@demo/test-ids.ts';
 import { FIRST_CHAT_MESSAGE } from './constants.ts';
 import { selector } from './selectors.ts';
 import { defined } from '../../shared/index.ts';

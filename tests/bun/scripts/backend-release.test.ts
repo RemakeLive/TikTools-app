@@ -1,0 +1,111 @@
+import { expect, test } from 'bun:test';
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile, copyFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { repositoryPath } from '@tests/shared/repository-path.ts';
+import { stageSdk } from '@repo/scripts/package-backend-release.ts';
+import { releaseAssetNames, sha256Artifact, writeReleaseChecksums } from '@repo/scripts/lib/release-assets.ts';
+
+const version = '4.7.0';
+const sourceCommit = 'a'.repeat(40);
+
+test.each([true, false])('checksums cover exactly the release asset inventory (backend=%s)', async backend => {
+  const directory = await mkdtemp(join(tmpdir(), 'release-assets-'));
+  try {
+    const assets = releaseAssetNames(version, backend);
+    expect(assets).toHaveLength(backend ? 9 : 5);
+    for (const asset of assets) {
+      await writeFile(join(directory, asset), asset);
+    }
+    await writeReleaseChecksums(directory, version, backend);
+    const sums = await readFile(join(directory, 'SHA256SUMS.txt'), 'utf8');
+    const expected = await Promise.all(assets.map(async asset => `${await sha256Artifact(join(directory, asset))}  ${asset}\n`));
+    expect(sums).toBe(expected.join(''));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('release checksum generation rejects missing and extra assets and empty archives', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'release-assets-'));
+  try {
+    const assets = releaseAssetNames(version, true);
+    const first = assets[0];
+    if (!first) throw new Error('Expected release assets');
+    for (const asset of assets.slice(1)) {
+      await writeFile(join(directory, asset), asset);
+    }
+    await expect(writeReleaseChecksums(directory, version, true)).rejects.toThrow('inventory mismatch');
+    await writeFile(join(directory, first), '');
+    await expect(writeReleaseChecksums(directory, version, true)).rejects.toThrow('Invalid release artifact');
+    await writeFile(join(directory, first), first);
+    await writeFile(join(directory, 'unexpected.txt'), 'unexpected');
+    await expect(writeReleaseChecksums(directory, version, true)).rejects.toThrow('inventory mismatch');
+    expect(await readdir(directory)).not.toContain('SHA256SUMS.txt');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('staged SDK includes byte-exact pinned plugin distributions and generated contract files', async () => {
+  const destination = await mkdtemp(join(tmpdir(), 'release-sdk-'));
+  try {
+    await stageSdk(repositoryPath('.'), destination, version, sourceCommit);
+    const manifest: { applicationVersion: string; sourceCommit: string; sha256: Record<string, string> } =
+      JSON.parse(await readFile(join(destination, 'release-provenance.json'), 'utf8'));
+    expect(manifest.applicationVersion).toBe(version);
+    expect(manifest.sourceCommit).toBe(sourceCommit);
+    expect(await readdir(join(destination, 'src/automation/contracts/generated'))).toHaveLength(6);
+    const generatedJson = join(destination, 'src/automation/contracts/generated/json-value.ts');
+    const sharedJson = '../../../shared/json.ts';
+    expect(await readFile(generatedJson, 'utf8')).toContain(sharedJson);
+    expect(await readFile(resolve(dirname(generatedJson), sharedJson), 'utf8'))
+      .toBe(await readFile(repositoryPath('src/shared/json.ts'), 'utf8'));
+    expect((await readdir(join(destination, 'control-api'))).sort()).toEqual(['cli-help.json', 'control-api.json', 'provenance.json']);
+    expect(Object.keys(manifest.sha256)).toHaveLength(16);
+    for (const [file, hash] of Object.entries(manifest.sha256)) {
+      expect(await sha256Artifact(join(destination, file)), file).toBe(hash);
+    }
+  } finally {
+    await rm(destination, { recursive: true, force: true });
+  }
+});
+
+test('SDK rejects a pinned package archive with the wrong bytes before staging', async () => {
+  const source = await mkdtemp(join(tmpdir(), 'release-sdk-source-'));
+  const vendor = 'vendor/tiktools-plugin-sdk';
+  try {
+    const destination = join(source, 'staged');
+    const vendorPath = join(source, vendor);
+    await mkdir(vendorPath, { recursive: true });
+    await copyFile(repositoryPath(join(vendor, 'provenance.json')), join(vendorPath, 'provenance.json'));
+    const provenance: { packages: Record<string, { file: string }> } =
+      JSON.parse(await readFile(join(vendorPath, 'provenance.json'), 'utf8'));
+    for (const entry of Object.values(provenance.packages)) {
+      await writeFile(join(vendorPath, entry.file), 'wrong package bytes');
+    }
+    await expect(stageSdk(source, destination, version, sourceCommit)).rejects.toThrow('archive verification failed');
+    expect(await readdir(source)).toEqual(['vendor']);
+  } finally {
+    await rm(source, { recursive: true, force: true });
+  }
+});
+
+test('the registry sparse index returns only the checksum for the requested version', async () => {
+  const { publishedChecksum } = await import('@repo/scripts/publish-backend-crates.ts');
+  const checksum = 'b'.repeat(64);
+  const name = 'tiktools-aggregation';
+  const request = async (url: string) => {
+    expect(url).toBe('https://index.crates.io/ti/kt/tiktools-aggregation');
+    return new Response([
+      JSON.stringify({ vers: '4.6.0', cksum: 'c'.repeat(64) }),
+      JSON.stringify({ vers: version, cksum: checksum }),
+    ].join('\n'));
+  };
+  expect(await publishedChecksum(name, version, request)).toBe(checksum);
+  expect(await publishedChecksum(name, '4.8.0', request)).toBeUndefined();
+  expect(await publishedChecksum(name, version, async () => new Response(null, { status: 404 }))).toBeUndefined();
+  await expect(publishedChecksum(name, version, async () => new Response(null, { status: 503 }))).rejects.toThrow('Registry lookup failed');
+  const invalid = async () => new Response(JSON.stringify({ vers: version, cksum: 'invalid' }));
+  await expect(publishedChecksum(name, version, invalid)).rejects.toThrow('Invalid registry checksum');
+});

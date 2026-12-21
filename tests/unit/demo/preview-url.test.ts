@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { demoPreviewUrl } from '../../../src/web/demo/preview-url.ts';
-import { demoParam, FLAG_ON } from '../../../src/web/demo/contract.ts';
+import { demoPreviewUrl } from '@demo/preview-url.ts';
+import { demoParam, FLAG_ON } from '@demo/contract.ts';
 
 it('builds a same-origin framed preview for the tour scenario and route', () => {
   const value = new URL(demoPreviewUrl('connection', 'en'));
