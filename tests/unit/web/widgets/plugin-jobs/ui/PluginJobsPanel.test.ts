@@ -61,8 +61,9 @@ describe('PluginJobsPanel', () => {
 
   it('keeps a failed job readable until it is dismissed with its icon button', async () => {
     const { wrapper } = await mountJobs([failed]);
-    const strip = wrapper.get('[role="alert"]');
-    expect(strip.text()).toContain('Package rejected');
+    const strip = wrapper.get('li.plugin-jobs__item');
+    expect(strip.attributes('role')).toBeUndefined();
+    expect(strip.get('[role="alert"]').text()).toContain('Package rejected');
     expect(strip.find('progress').exists()).toBe(false);
     await strip.get('button[aria-label="Close"]').trigger('click');
     expect(wrapper.find('.plugin-jobs').exists()).toBe(false);

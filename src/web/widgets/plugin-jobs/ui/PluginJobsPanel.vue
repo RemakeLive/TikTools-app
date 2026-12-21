@@ -68,7 +68,6 @@ function dismiss(id: string): void {
       :value="jobPercent(job)"
       :progress-label="t(`packages.jobs.stage.${job.stage}`)"
       :status="status(job)"
-      :role="job.error ? 'alert' : 'status'"
     >
       <template #icon><IconDownload class="plugin-jobs__icon" /></template>
       <template #actions>

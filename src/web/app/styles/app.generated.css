@@ -1397,7 +1397,10 @@ button.rm-catalog-row__open:focus-visible::after {
 
 /* Direct flex items can stack above the open button without repositioning nested controls. */
 .rm-catalog-row__actions,
-.rm-catalog-row :is(.rm-catalog-row__leading, .rm-catalog-row__metadata) > :is(label, button, input, a, select, [tabindex]) {
+.rm-catalog-row :is(.rm-catalog-row__leading, .rm-catalog-row__metadata) > :is(
+  label, button, input, a, select, textarea, [tabindex],
+  :has(button, input, a, select, textarea, [tabindex])
+) {
   z-index: 1;
 }
 
