@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e8b5501f8900d5faea89359f7ce5617e58de1f3ff4b6b1b0fcd870d5d729b8a9"
-translationRevision: "e8b5501f8900d5faea89359f7ce5617e58de1f3ff4b6b1b0fcd870d5d729b8a9"
+sourceRevision: "15687d225406b5fe2ce9918a010ddd3bfaf984f518805d63f5dd516ddf32ac1a"
+translationRevision: "15687d225406b5fe2ce9918a010ddd3bfaf984f518805d63f5dd516ddf32ac1a"
 order: 250
 ---
 
@@ -16,7 +16,7 @@ order: 250
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Produce a validated package that returns a harmless action summary. Use the repository's matching `tiktools-plugin` devkit and Bun 1.4.5 for TypeScript authoring. Create this sample in a separate development directory; it is an authoring example, not an application dependency change.
+Produce a validated package that returns a harmless action summary. Use the repository's matching `tiktools-plugin` devkit and Bun 1.5.0 for TypeScript authoring. Create this sample in a separate development directory; it is an authoring example, not an application dependency change.
 
 ## Scaffold and validate {#scaffold-and-validate}
 

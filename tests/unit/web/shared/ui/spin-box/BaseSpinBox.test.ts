@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseSpinBox from '../../../../../../src/web/shared/ui/spin-box/BaseSpinBox.vue';
-import { defined } from '../../../../../shared/index.ts';
+import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
+import { defined } from '@tests/shared/index.ts';
 
 function mountSpinBox(props: Record<string, unknown> = {}) {
   const wrapper = mountWithPlugins(BaseSpinBox, {

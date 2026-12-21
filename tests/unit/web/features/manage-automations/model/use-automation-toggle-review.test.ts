@@ -3,8 +3,8 @@ import { computed, ref } from 'vue';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import type { AutomationHost, AutomationRecordVersion } from '@/entities/automation/model/record-versions.ts';
 import { liveEvent } from '../../../../support/automation.ts';
-import { useAutomationToggleReview } from '../../../../../../src/web/features/manage-automations/model/use-automation-toggle-review.ts';
-import { ERROR_CODE, FIXTURE_ID } from '../../../../../shared/index.ts';
+import { useAutomationToggleReview } from '@/features/manage-automations/model/use-automation-toggle-review.ts';
+import { ERROR_CODE, FIXTURE_ID } from '@tests/shared/index.ts';
 
 type ToggleControls = Parameters<typeof useAutomationToggleReview>[0]['controls'];
 

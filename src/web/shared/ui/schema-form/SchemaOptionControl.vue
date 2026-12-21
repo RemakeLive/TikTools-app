@@ -2,7 +2,7 @@
 import { SchemaOptionControl } from '@remakelive/ui/advanced';
 import { computed } from 'vue';
 import { usePortableSchema } from './lib/remake-schema.ts';
-import { type JsonValue } from '../../../../automation/types.ts';
+import { type JsonValue } from '@automation/types.ts';
 import { type SchemaFieldControlProps } from './lib/schema-control-props.ts';
 
 const props = defineProps<Pick<SchemaFieldControlProps, 'field' | 'value' | 'controlId' | 'invalid' | 'disabled' | 'icon'>>();

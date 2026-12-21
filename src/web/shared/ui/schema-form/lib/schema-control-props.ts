@@ -1,6 +1,6 @@
 import type { Component } from 'vue';
-import type { JsonArray, JsonObject } from '../../../../../automation/types.ts';
-import type { OpenMediaPicker } from '../../../../../shared/messages.ts';
+import type { JsonArray, JsonObject } from '@automation/types.ts';
+import type { OpenMediaPicker } from '@shared/messages.ts';
 import type { SchemaFieldDescriptor } from './schema-fields.ts';
 import type { SchemaSuggestion } from './schema-suggestion.ts';
 

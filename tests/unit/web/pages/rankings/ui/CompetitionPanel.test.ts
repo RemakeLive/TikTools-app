@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { RankingDefinition } from '@/entities/ranking/types.ts';
-import CompetitionPanel from '../../../../../../src/web/pages/rankings/ui/CompetitionPanel.vue';
+import CompetitionPanel from '@/pages/rankings/ui/CompetitionPanel.vue';
 import { comboOptionLabels, pickOption } from '../../../../support/form.ts';
-import { EVENT_KIND, RPC, defined } from '../../../../../shared/index.ts';
+import { EVENT_KIND, RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

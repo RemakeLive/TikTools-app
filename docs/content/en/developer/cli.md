@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
-translationRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
+sourceRevision: "4d8fb71c9205ed2d4589032f27af4a09de49aba9b0a60408a8952c5cf169b0ac"
+translationRevision: "4d8fb71c9205ed2d4589032f27af4a09de49aba9b0a60408a8952c5cf169b0ac"
 order: 75
 ---
 
@@ -48,4 +48,4 @@ bun docs/scripts/generate-references.ts --check
 bun docs/scripts/cli-coverage.ts
 ```
 
-Run the regeneration after changing any command parser or spec, then review the fragment diff as part of the change. Agents consuming `help --json` should treat schema version 1 as additive-stable: new verbs, domains or fields may appear without notice, existing keys keep their meaning.
+Run the regeneration after changing any command parser or spec, then review the committed contract diff and generated references. Documentation checks, development, and builds generate the Markdown fragments locally. Agents consuming `help --json` should treat schema version 1 as additive-stable: new verbs, domains or fields may appear without notice, existing keys keep their meaning.

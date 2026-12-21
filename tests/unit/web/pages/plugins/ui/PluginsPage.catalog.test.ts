@@ -14,9 +14,9 @@ import {
   detailsTitle,
   menuItem,
   REGISTRY_HOST,
-} from '../../../../../../src/web/pages/plugins/ui/plugins-page-fixture.ts';
+} from '@/pages/plugins/ui/plugins-page-fixture.ts';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
-import { FIXTURE_ID, PLUGIN_ID, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
+import { FIXTURE_ID, PLUGIN_ID, RPC, STORAGE_KEY, defined } from '@tests/shared/index.ts';
 
 const VIEW_STATE_WRITE_MS = 200;
 const SEARCH_DEBOUNCE_MS = 300;

@@ -8,8 +8,8 @@ import {
   resolutionMode,
   RESOLUTION_MODE_KEY,
   setResolutionMode,
-} from '../../../../../../src/web/features/review-shared/model/resolution-preference.ts';
-import { RPC } from '../../../../../shared/index.ts';
+} from '@/features/review-shared/model/resolution-preference.ts';
+import { RPC } from '@tests/shared/index.ts';
 
 afterEach(() => resetResolutionPreference());
 

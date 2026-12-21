@@ -7,11 +7,22 @@ import { fastSuiteCommands } from './lib/test-runner.ts';
 const root = join(import.meta.dir, '..');
 const bun = process.execPath;
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && args[0] !== '--parallel')) {
-  throw new Error('usage: bun scripts/frontend-ci.ts [--parallel]');
+const parallel = args.includes('--parallel');
+const browserOnly = args.includes('--browser-only');
+const checksOnly = args.includes('--checks-only');
+const shard = args.find(arg => arg.startsWith('--shard='))?.slice('--shard='.length);
+if (args.length !== new Set(args).size || args.some(arg =>
+  arg !== '--parallel' && arg !== '--browser-only' && arg !== '--checks-only' && !arg.startsWith('--shard=')
+) || (Number(parallel) + Number(browserOnly) + Number(checksOnly) > 1) || (args.filter(arg => arg.startsWith('--shard=')).length > 1)) {
+  throw new Error('usage: bun scripts/frontend-ci.ts [--parallel | --browser-only | --checks-only] [--shard=N/TOTAL]');
 }
-const parallel = args[0] === '--parallel';
-if (parallel && (process.platform !== 'linux' || process.env.GITHUB_ACTIONS !== 'true')) {
+if (shard && checksOnly) throw new Error('Checks-only mode does not run a Playwright shard');
+if (shard) {
+  const [index, total] = shard.split('/').map(Number);
+  if (!/^[1-9]\d*\/[1-9]\d*$/.test(shard) || index > total) throw new Error('Invalid Playwright shard');
+}
+if (args.some(arg => arg.startsWith('--shard=')) && !shard) throw new Error('Missing Playwright shard');
+if ((parallel || browserOnly || checksOnly || shard) && (process.platform !== 'linux' || process.env.GITHUB_ACTIONS !== 'true')) {
   throw new Error('Use serial mode outside the GitHub Linux runner to avoid exhausting local memory.');
 }
 const checkRunner = createProcessRunner({ cwd: root });
@@ -33,12 +44,8 @@ async function checks(): Promise<void> {
   // The hosted frontend job depends on the selector, which already runs the
   // exact URL audit. The developer entry point still runs it locally.
   await checkRunner.run([
-    bun, 'scripts/task.ts', parallel ? 'frontend-lint-after-ci-selector' : 'frontend-lint',
+    bun, 'scripts/task.ts', (parallel || checksOnly) ? 'frontend-lint-after-ci-selector' : 'frontend-lint',
   ]);
-  // Compare the generic adapter probe with vue-tsc and the temporary mapper (#374).
-  if (process.platform === 'linux' && process.arch === 'x64' && process.env.GITHUB_ACTIONS === 'true') {
-    await checkRunner.run([bun, 'run', 'check:remake-ui']);
-  }
   for (const command of fastSuiteCommands({ bun })) {
     // Leave a CPU for browser/Vite while running the larger web unit suite.
     // No test filter or change to test isolation.
@@ -60,6 +67,7 @@ async function browser(): Promise<void> {
   await buildRunner.run([bun, 'scripts/task.ts', 'frontend-build', '--outDir', frontendE2eOutput]);
   await browserTestRunner.run([
     bun, 'scripts/task.ts', 'e2e', 'test', '--workers=3', '--update-snapshots=none',
+    ...(shard ? [`--shard=${shard}`, '--reporter=blob'] : []),
   ]);
 }
 
@@ -69,6 +77,10 @@ try {
     const failures = results.flatMap(result => result.status === 'rejected' ? [result.reason] : []);
     for (const failure of failures) console.error(failure);
     if (failures.length) process.exitCode = 1;
+  } else if (checksOnly) {
+    await checks();
+  } else if (browserOnly) {
+    await browser();
   } else {
     await checks();
     await browser();

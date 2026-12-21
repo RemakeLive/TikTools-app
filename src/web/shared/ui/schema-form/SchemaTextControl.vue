@@ -2,7 +2,7 @@
 import { SchemaTextControl } from '@remakelive/ui/advanced';
 import { computed, type Ref } from 'vue';
 import { usePortableSchema } from './lib/remake-schema.ts';
-import { type JsonValue } from '../../../../automation/types.ts';
+import { type JsonValue } from '@automation/types.ts';
 import { type MenuAction, type MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import { type SchemaFieldControlProps } from './lib/schema-control-props.ts';
 

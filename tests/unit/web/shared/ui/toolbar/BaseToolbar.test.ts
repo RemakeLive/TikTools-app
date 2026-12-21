@@ -1,8 +1,8 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import BaseSplitter from '../../../../../../src/web/shared/ui/splitter/BaseSplitter.vue';
-import BaseToolbar from '../../../../../../src/web/shared/ui/toolbar/BaseToolbar.vue';
-import { defined } from '../../../../../shared/index.ts';
+import BaseSplitter from '@/shared/ui/splitter/BaseSplitter.vue';
+import BaseToolbar from '@/shared/ui/toolbar/BaseToolbar.vue';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

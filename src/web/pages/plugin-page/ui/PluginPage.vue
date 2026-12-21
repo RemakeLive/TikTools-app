@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
-import type { PluginStatus } from '../../../../automation/behavior/types.ts';
-import { adaptLegacyPage, collectOptionSources, type PluginUiPage } from '../../../../plugin-ui/index.ts';
-import { optionFields } from '../../../../automation/plugins/declarative.ts';
+import { useRoute } from 'vue-router';
+import type { PluginStatus } from '@automation/behavior/types.ts';
+import { adaptLegacyPage, collectOptionSources, type PluginUiPage } from '@plugin-ui/index.ts';
+import { optionFields } from '@automation/plugins/declarative.ts';
 import { storeToRefs } from 'pinia';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import {
@@ -30,14 +30,11 @@ import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import PluginInlineFrame from '@/widgets/plugin-page/ui/PluginInlineFrame.vue';
-import SonicBoomInline from '@/widgets/plugin-page/ui/SonicBoomInline.vue';
-import { supportsSonicBoomInline } from '@/entities/plugin/lib/sonicboom-inline.ts';
 import PluginUiNode from '@/widgets/plugin-page/ui/PluginUiNode.vue';
 import { PLUGIN_PAGE_CLASSES } from './plugin-page-classes.ts';
 
 const { t } = useI18n();
 const route = useRoute();
-const router = useRouter();
 const control = useControlClient();
 const plugins = usePluginControls();
 const pluginsStore = usePluginsStore();
@@ -106,12 +103,6 @@ const webviewPage = computed(() => {
   if (!ui.value || ui.value.mode !== 'webview') return undefined;
   return typedPage.value;
 });
-// Explicit preview opt-in: the stable plugin route keeps its original controls.
-const sonicBoomPreview = computed(() => route.query.sonicboomUi === 'host');
-const canShowSonicBoomInline = computed(() =>
-  sonicBoomPreview.value && Boolean(webviewPage.value) && plugin.value?.enabled === true
-    && supportsSonicBoomInline(pluginId.value, routePageId.value),
-);
 const frameSrc = computed(() =>
   ui.value?.entry && webviewPage.value ? pluginUiUrl(pluginId.value, ui.value.entry, webviewPage.value.id) : null,
 );
@@ -244,11 +235,6 @@ function requestSources(): void {
   }
 }
 
-function returnToOriginal(): void {
-  const { sonicboomUi: _preview, ...query } = route.query;
-  void router.replace({ path: route.path, query, hash: route.hash });
-}
-
 function openWindow(): void {
   if (page.value) windowOpen.value = openPluginUi(pluginId.value, page.value.id);
 }
@@ -282,19 +268,12 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
       :class="PLUGIN_PAGE_CLASSES.panelFill"
       :title="title"
       :subtitle="pluginName"
-      :flush="Boolean(frameSrc) && !canShowSonicBoomInline"
+      :flush="Boolean(frameSrc)"
     >
       <template
-        v-if="webviewPage && (frameSrc || desktop || canShowSonicBoomInline)"
+        v-if="webviewPage && (frameSrc || desktop)"
         #actions
       >
-        <BaseButton
-          v-if="canShowSonicBoomInline"
-          size="sm"
-          @click="returnToOriginal"
-        >
-          {{ t('plugins.page.sonicBoomInline.original') }}
-        </BaseButton>
         <BaseButton
           v-if="desktop"
           size="sm"
@@ -334,11 +313,6 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
           <IconPuzzle :size="28" />
         </template>
       </BaseEmptyState>
-      <SonicBoomInline
-        v-else-if="canShowSonicBoomInline && backend"
-        :key="`${pluginId}:${routePageId}:${frameReload}`"
-        :backend="backend.backend"
-      />
       <PluginInlineFrame
         v-else-if="frameSrc && backend && !pluginDisabled"
         :key="`${pluginId}:${frameSrc}:${frameReload}`"

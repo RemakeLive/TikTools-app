@@ -1,7 +1,7 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import BaseList from '../../../../../../src/web/shared/ui/list/BaseList.vue';
-import { defined } from '../../../../../shared/index.ts';
+import BaseList from '@/shared/ui/list/BaseList.vue';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

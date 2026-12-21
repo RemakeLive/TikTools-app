@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
-import { MAX_IMAGE_BYTES, useBundlesStore } from '../../../../../../src/web/entities/cloud-bundles/model/bundles-store.ts';
-import { FIXTURE_ID, RPC } from '../../../../../shared/index.ts';
+import { MAX_IMAGE_BYTES, useBundlesStore } from '@/entities/cloud-bundles/model/bundles-store.ts';
+import { FIXTURE_ID, RPC } from '@tests/shared/index.ts';
 
 const id = '3f2c9a1e-8b7d-4c6e-9a0b-1d2e3f4a5b6c';
 

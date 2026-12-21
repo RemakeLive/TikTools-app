@@ -1,5 +1,5 @@
 import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
-import vue from '@vitejs/plugin-vue';
+import vize from '@vizejs/vite-plugin';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
@@ -38,10 +38,8 @@ const devOrigin = `http://127.0.0.1:${process.env.TIKTOOLS_WEB_PORT}`;
 
 export default defineConfig({
   root,
-  plugins: [vue(), localBrowserDevelopment()],
-  resolve: {
-    alias: { '@': root },
-  },
+  plugins: [vize(), localBrowserDevelopment()],
+  resolve: { tsconfigPaths: true },
   define: {
     __VUE_I18N_FULL_INSTALL__: true,
     __VUE_I18N_LEGACY_API__: false,

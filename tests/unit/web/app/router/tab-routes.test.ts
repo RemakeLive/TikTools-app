@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { routes } from '../../../../../src/web/app/router/routes.ts';
-import { builtinTabPaths, tabFromRoute, tabLocation } from '../../../../../src/web/app/router/tab-routes.ts';
+import { routes } from '@/app/router/routes.ts';
+import { builtinTabPaths, tabFromRoute, tabLocation } from '@/app/router/tab-routes.ts';
 import type { BuiltinAppTab } from '@/types.ts';
 
 const isBuiltinTab = (tab: string): tab is BuiltinAppTab => Object.hasOwn(builtinTabPaths, tab);

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "8bebbe4d66a66caee61f00ca5291dce763d55f45c0bb546f55c4b760a2225d27"
-translationRevision: "c2ab21718fb1f273ee5f2ef319f53c04966470d2e39e45f1b41a3ebfa621db22"
+sourceRevision: "3d83628b5cea3dc942342b8cbaea8f47df753f66ceec839fb33e61aca2dbd98a"
+translationRevision: "f1fa4bc50cc1726227584894df99aff31d2a958e8d52f883243dcf86c6f544db"
 order: 230
 ---
 
@@ -16,7 +16,7 @@ order: 230
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Préparer une modification qu’un autre contributeur peut examiner et vérifier. Lisez le [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md) du dépôt, les fichiers `AGENTS.md` applicables et la [configuration](setup.md) avant de modifier. Utilisez Bun 1.4.5, Rust 1.95 ou ultérieur si nécessaire, les fichiers de verrouillage du dépôt et une branche basée sur la cible prévue.
+Préparer une modification qu’un autre contributeur peut examiner et vérifier. Lisez le [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md) du dépôt, les fichiers `AGENTS.md` applicables et la [configuration](setup.md) avant de modifier. Utilisez Bun 1.5.0, Rust 1.95 ou ultérieur si nécessaire, les fichiers de verrouillage du dépôt et une branche basée sur la cible prévue.
 
 ## Définir et implémenter le changement {#define-and-implement-the-change}
 

@@ -1,11 +1,11 @@
 # Scripts
 
-Every script here is TypeScript (plus a few plain `.mjs` helpers). There are no shell or
-PowerShell scripts in this repository except the AppImage linuxdeploy plugin described below.
+Most scripts use TypeScript with Bun. Node-based CI tooling uses plain JavaScript modules; platform-specific Linux automation uses shell scripts.
 
 ## Runtimes
 
 - **Bun** runs `scripts/*.ts` (the task runner `task.ts`, packaging, release and site helpers).
+- **Node** runs the dependency-free CI selector, Cargo wrapper, release helpers and their JavaScript tests, including jobs that run before Bun setup. Keep those helpers as `.mjs` so they can run without workspace packages or a transpiler.
 - **Node 22.18 or newer** runs the Termux scripts and the Windows PE checker. Node runs
   these files directly with native type stripping, so they need no build step. Termux
   ships Node, not Bun.
@@ -13,11 +13,26 @@ PowerShell scripts in this repository except the AppImage linuxdeploy plugin des
 Most scripts are not run directly: use `bun scripts/task.ts <task>` (see `bun scripts/task.ts tasks`),
 which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `ci` and `test`.
 
+Frontend lint combines `lint-custom.ts` with the Vize content mapper on TypeScript 7.1.
+The frontend, demo and widget builds use the Vize Vite plugin. The root
+TypeScript configuration is the source of truth for Vite module aliases.
+Run `bun scripts/task.ts frontend-typecheck:vize` for types alone or
+`bun scripts/task.ts docs check` for documentation checks and native Vue typechecking.
+
 ## Top-level scripts
 
 | Script | Runtime | Purpose |
 | --- | --- | --- |
 | `task.ts` | Bun | Task runner: build, test, lint, CI, site, release and plugin tasks |
+| `audit-upstream-urls.ts` | Bun | Checks canonical upstream URLs and their allowlist |
+| `frontend-ci.ts` | Bun | Runs frontend checks and the built-app browser suite |
+| `ci-merge.mjs` | Node | Reuses successful CI for the exact tested PR merge |
+| `generate-ci-rust-map.mjs` | Node | Generates the workspace reverse dependency map used for CI scope |
+| `generate-utility-css.ts` | Bun | Compiles and checks generated utility CSS bundles |
+| `build-plugin-ui-host-resources.ts` | Bun | Builds embedded plugin UI browser resources |
+| `install-tools.ts` | Bun | Installs the pinned standalone developer tools |
+| `refresh-provider-releases.ts` | Bun | Refreshes pinned standalone provider releases |
+| `test-plugin-frame.ts` | Bun | Runs the external plugin UI inside a local browser fixture |
 | `start-dev.ts` | Bun | Desktop dev loop: allocates a Vite port, then launches the desktop host against it |
 | `start-web-dev.ts` | Bun | Headless dev loop: a control host plus the Vite server for browser work |
 | `start-packaged.ts` | Bun | Builds `dist/web` and launches the desktop host through the packaged-asset path |
@@ -25,12 +40,13 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 | `serve-widgets.ts` | Bun | Static loopback server for the built OBS widgets (Playwright and manual checks) |
 | `cargo-with-linker.mjs` | Node/Bun | Cargo wrapper for platform linkers/caches and explicit `--forge` experiments |
 | `rust-test-sharded.ts` | Bun | Builds once and runs Rust tests in parallel processes |
-| `lint-custom.ts` | Bun | Project lint rules oxlint cannot express (`<details>` ban, test token and readability rules) |
-| `test-literals.ts` | Bun | Read-only report of identifier literals that unit tests repeat |
+| `lint-custom.ts` | Bun | Project-specific lint rules (`<details>` ban, test token and readability rules) |
 | `generate-contracts.ts` | Bun | Generates the TypeScript automation event contracts (`bun scripts/task.ts contracts`) |
-| `check-universal.mjs` | Node | Verifies the vendored Universal SDK hashes in `src/universal/vendor-lock.json` |
 | `check-tiktok-signer-revision.ts` | Bun | Checks that Cargo pins the expected TikTok signer crates and revision |
 | `ci-scope.mjs` | Node | Decides which CI gates a change needs from its changed paths |
+| `ci-result.mjs` | Node | Verifies results of the selected CI gates |
+| `ensure-cargo-packager.mjs` | Node | Installs the pinned release packager when needed |
+| `verify-tls-providers.mjs` | Node | Checks native TLS provider feature graphs |
 | `check-version.ts` | Bun | Validates that Cargo, `package.json`, the tag and the binary agree on one version |
 | `bump-version.ts` | Bun | Bumps the version across every manifest |
 | `release-cut.ts` | Bun | Cuts a release: bump, regenerate docs provenance, verify, commit, push and tag |
@@ -49,12 +65,38 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 | `check-site.ts` | Bun | Validates links and assets of the assembled site |
 | `preview-site.ts` | Bun | Serves `dist/site` on loopback for preview (`TIKTOOLS_SITE_PORT`) |
 | `publish-site.ts` | Bun | Publishes the site and update feeds to the `gh-pages` branch with checked writes |
-| `record-intro.ts` | Bun | Records the demo showcase into the intro video, animation and poster |
 | `build-plugin.ts` | Bun | Builds and packs a plugin for a target (`.plugin` archive) |
 | `dev-plugins.ts` | Bun | Stages development plugins into `.dev-plugins` |
+
+## `tools/`
+
+Opt-in diagnostics, capture and development utilities. Run direct scripts from the checkout root.
+
+| Script | Runtime | Purpose |
+| --- | --- | --- |
+| `test-literals.ts` | Bun | Read-only report of identifier literals that unit tests repeat |
+| `capture-overlay-editor.ts` | Bun | Manually captures the local overlay editor before and after resizing its panes |
+| `record-intro.ts` | Bun | Records the demo showcase into the intro video, animation and poster |
 | `collaboration-lab.ts` | Bun | Prepares an isolated host for manual two-PC HTTPS/WSS acceptance |
 | `profile-live-memory.ts` | Bun | Opt-in process-tree RSS sampler for LIVE memory profiling |
 | `run-live-webview-benchmark.ts` | Bun | Runs one isolated Wry/Vue synthetic case and records memory |
+| `plugin-tour-testbed.ts` | Bun | Starts a plugin guided-tour browser testbed (`bun scripts/task.ts plugin-tour-testbed`) |
+
+## Capture The Overlay Editor
+
+Use this script for still images of the local template editor, including its
+resizable panes. It uses the Playwright fake host, so it needs no running
+desktop host or OBS instance. Use `bun scripts/task.ts site record-intro` for the public
+site's animated demo showcase.
+
+Install Chromium with `bun x playwright install chromium --only-shell`. Start
+Vite with `bun scripts/task.ts serve --port 42927 --strictPort`, then run
+`bun scripts/tools/capture-overlay-editor.ts` in a second terminal.
+
+- `TIKTOOLS_CAPTURE_URL`: the running app's URL (default `http://127.0.0.1:42927`).
+- `TIKTOOLS_CAPTURE_OUT`: the output directory (default `tiktools-overlay-editor`
+  under the OS temporary directory). The script writes `01-local-editor.png`
+  and `02-local-editor-resized.png`.
 
 ## `lib/`
 
@@ -62,6 +104,20 @@ Helpers imported by the scripts above (never run directly).
 
 | Module | Purpose |
 | --- | --- |
+| `checkout-provider.ts` | Checks out the standalone provider for local builds |
+| `contracts/catalog.ts` | Reads the exported automation event catalog |
+| `contracts/sampling.ts` | Generates sample values from JSON Schema |
+| `contracts/schema.ts` | Shared automation contract schema helpers |
+| `dev-control.ts` | Local control socket client for development scripts |
+| `dev-plugin-sources.ts` | Locates and stages development plugin sources |
+| `dev-ui-watch.ts` | Rebuilds development plugin UI when source files change |
+| `devkit.ts` | Resolves the pinned plugin devkit and its artifact protocol |
+| `frontend-e2e-path.ts` | Defines the separate browser-test build directory |
+| `plugin-web-sdk.ts` | Resolves installed plugin UI and SDK browser packages |
+| `provider-packaging.ts` | Builds and stages provider artifacts for packaging |
+| `provider-release.ts` | Downloads and verifies pinned provider releases |
+| `standalone-tools.ts` | Verifies and resolves standalone development tools |
+| `utility-css-bundles.ts` | Ordered recipe manifests for utility CSS builds |
 | `appimage-process.ts` | Starts and owns an AppImage wrapper process and its WebKit descendants |
 | `appimage-smoke.ts` | Argument parsing and launch modes for the AppImage smoke test |
 | `build-provenance.ts` | Git-derived provenance (commit, dirty state) for docs and demo builds |
@@ -70,6 +126,8 @@ Helpers imported by the scripts above (never run directly).
 | `dev-launch.ts` | Dev host constants, free-port allocation and readiness waits |
 | `dev-orchestrator.ts` | Shared development startup ownership, plugin staging and child-process cleanup |
 | `external-plugins.ts` | Locates the optional `plugins-example-tiktools` checkout |
+| `bounded-build.mjs` | Runs a native build with a time budget |
+| `release-site-run.mjs` | Resolves the site deployment associated with a release |
 | `forge-compiler.mjs` | [Strict Forge compiler experiment](../docs/internal/forge/compiler-backend.md) with separate output and a time budget |
 | `fs-artifacts.ts` | Artifact walking, hashing, checked writes and scoped temporary directories |
 | `git-tools.ts` | Shared Git revision, dirty-state and GitHub remote helpers |
@@ -114,6 +172,14 @@ Run with Node from the checkout root.
 | `termux/common.ts` | Node | Helpers shared by the Termux scripts (not run directly) | imported by the Termux scripts |
 
 `termux/web-smoke.mjs` is a separate JavaScript check for the local web pairing page.
+
+## Linux shell entry points
+
+- `install-linux-deps.sh`: installs native build dependencies in Linux CI.
+- `with-ubuntu-apt.sh`: wraps Ubuntu dependency installation for CI.
+- `verify-live-feed.sh`: verifies the published feed during release and recovery.
+- `forge-pilot.sh`: runs and measures the CI Forge pilot.
+- `verify-forge-pilot.py`: checks the measured Forge pilot results against the recorded CI baseline (Python).
 
 ## Other
 

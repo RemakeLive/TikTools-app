@@ -3,9 +3,9 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import RankingsPage from '../../../../../../src/web/pages/rankings/ui/RankingsPage.vue';
+import RankingsPage from '@/pages/rankings/ui/RankingsPage.vue';
 import { fieldByLabel, pickOption, setNumber } from '../../../../support/form.ts';
-import { EVENT_KIND, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
+import { EVENT_KIND, RPC, TOPIC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ConditionBuilder, type ConditionRule } from '@remakelive/ui/advanced';
 import { computed, onBeforeUnmount, ref, toRaw, toRef, useId, watch } from 'vue';
-import type { ConditionMatchMode, EventFilter } from '../../../../automation/behavior/types.ts';
+import type { ConditionMatchMode, EventFilter } from '@automation/behavior/types.ts';
 import { normalizeCapturedKey } from '@/entities/automation/lib/key-capture.ts';
 import {
   captureAlias,

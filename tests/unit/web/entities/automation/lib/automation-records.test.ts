@@ -1,6 +1,6 @@
 import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
-import type { LiveAction } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveAction } from '@automation/behavior/types.ts';
 import {
   actionNames,
   availableActionTypeIds,
@@ -17,8 +17,8 @@ import {
   triggerLabel,
   triggerMessageKey,
   triggerOptions,
-} from '../../../../../../src/web/entities/automation/lib/automation-records.ts';
-import { ACTION_TYPE, EVENT_KIND, defined } from '../../../../../shared/index.ts';
+} from '@/entities/automation/lib/automation-records.ts';
+import { ACTION_TYPE, EVENT_KIND, defined } from '@tests/shared/index.ts';
 import { propertyOf } from '../../../../support/json.ts';
 import { actionType, behaviorRun, liveAction, liveEvent, pluginEventType, pluginStatus, text } from '../../../../support/automation.ts';
 

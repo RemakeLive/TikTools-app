@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import { useSyncStore } from '@/entities/cloud-sync/model/sync-store.ts';
-import { useCapabilityStore } from '../../../../../../src/web/entities/runtime/model/capabilities-store.ts';
-import { FIXTURE_ID, RPC } from '../../../../../shared/index.ts';
+import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
+import { FIXTURE_ID, RPC } from '@tests/shared/index.ts';
 import { signedOutStatus } from '../../../../support/cloud-host.ts';
 
 function host(announced: string[]) {

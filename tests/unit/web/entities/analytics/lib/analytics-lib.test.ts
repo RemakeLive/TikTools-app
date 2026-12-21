@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { AnalyticsTopViewer } from '../../../../../../src/shared/messages.ts';
-import { analyticsDelta } from '../../../../../../src/web/entities/analytics/lib/analytics-delta.ts';
-import { buildStackedBars } from '../../../../../../src/web/entities/analytics/lib/chart-geometry.ts';
-import { filterContributors, rankContributors, sortContributors } from '../../../../../../src/web/entities/analytics/lib/contributors.ts';
-import { defined } from '../../../../../shared/index.ts';
+import type { AnalyticsTopViewer } from '@shared/messages.ts';
+import { analyticsDelta } from '@/entities/analytics/lib/analytics-delta.ts';
+import { buildStackedBars } from '@/entities/analytics/lib/chart-geometry.ts';
+import { filterContributors, rankContributors, sortContributors } from '@/entities/analytics/lib/contributors.ts';
+import { defined } from '@tests/shared/index.ts';
 import { analyticsTopViewer } from '../../../../support/viewers.ts';
 
 // Merged by entity: these lib tests share no state, and one isolated

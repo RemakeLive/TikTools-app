@@ -1,4 +1,4 @@
-import vue from '@vitejs/plugin-vue';
+import vize from '@vizejs/vite-plugin';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -55,7 +55,8 @@ export function createWidgetViteConfig(widgetRoot: string, kind: string): UserCo
   return defineConfig({
     root: widgetRoot,
     base: './',
-    plugins: [vue(), widgetRuntimeAssets()],
+    define: { __TIKTOOLS_WIDGET_VITE__: 'true' },
+    plugins: [vize(), widgetRuntimeAssets()],
     build: {
       rollupOptions: {
         // Template and runtime code must share ONE Vue instance: the

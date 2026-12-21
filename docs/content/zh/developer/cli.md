@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
-translationRevision: "e20afd4b11b1247d88cca150a3a2833ae79db8785e3e0212d6657989393eb65a"
+sourceRevision: "4d8fb71c9205ed2d4589032f27af4a09de49aba9b0a60408a8952c5cf169b0ac"
+translationRevision: "99554ff7a58f3fcf6f0bfda7a28713f00524a2e9589c92ad9aa8f31046108692"
 order: 75
 ---
 
@@ -48,4 +48,4 @@ bun docs/scripts/generate-references.ts --check
 bun docs/scripts/cli-coverage.ts
 ```
 
-在更改任何命令解析器或规范后运行重新生成，并将片段 diff 的检查作为更改的一部分。使用 `help --json` 的代理应将架构版本 1 视为加法稳定：新的动词、领域或字段可能会在没有通知的情况下出现；现有键保持其含义不变。
+在更改任何命令解析器或规范后运行重新生成，并检查版本控制中的契约差异及生成的参考资料。文档检查、开发和构建会在本地生成 Markdown 片段。使用 `help --json` 的代理应将架构版本 1 视为加法稳定：新的动词、领域或字段可能会在没有通知的情况下出现；现有键保持其含义不变。

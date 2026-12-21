@@ -11,9 +11,11 @@ function dependencyResults(scope = fullScope()) {
   const jobs = { changes: { result: 'success', outputs } };
   for (const [name, selected] of Object.entries(scope)) {
     outputs[name] = String(selected);
-    jobs[name] = { result: selected ? 'success' : 'skipped' };
+    if (typeof selected === 'boolean' && name !== 'rustVariants') jobs[name] = { result: selected ? 'success' : 'skipped' };
   }
-  for (const lane of ['rust-lint', 'rust-variants']) jobs[lane] = { ...jobs.rust };
+  jobs['frontend-checks'] = { ...jobs.frontend };
+  jobs['frontend-report'] = { ...jobs.frontend };
+  jobs.rust = { result: scope.rust || scope.rustVariants || scope.desktop ? 'success' : 'skipped' };
   return jobs;
 }
 
@@ -38,8 +40,28 @@ test('accepts the frontend-only plan for the update verifier tests and rejects a
   assert.throws(() => requireSelectedChecks(jobs), /frontend: expected success/);
 });
 
-test('fails when any selected Rust job is skipped, failed, cancelled or absent', () => {
-  for (const lane of ['rust-lint', 'rust', 'rust-variants']) {
+test('a selected frontend plan requires successful unit checks and report merging', () => {
+  for (const lane of ['frontend-checks', 'frontend-report']) {
+    for (const state of ['failure', 'skipped', 'cancelled']) {
+      const jobs = dependencyResults(scopeForPaths(['tests/unit/web/page.test.ts']));
+      jobs[lane].result = state;
+      assert.throws(() => requireSelectedChecks(jobs), new RegExp(`${lane}: expected success`));
+    }
+  }
+});
+
+test('every Linux trigger requires the unified job, independently of the Windows lane', () => {
+  for (const flag of ['rust', 'rustVariants', 'desktop']) {
+    const flags = Object.fromEntries(Object.keys(fullScope()).map(key => [key, key === flag]));
+    const jobs = dependencyResults(flags);
+    assert.doesNotThrow(() => requireSelectedChecks(jobs), flag);
+    jobs.rust.result = 'skipped';
+    assert.throws(() => requireSelectedChecks(jobs), /rust: expected success/, flag);
+  }
+});
+
+test('fails when a selected native job is skipped, failed, cancelled or absent', () => {
+  for (const lane of ['rust', 'msrv', 'desktop']) {
     for (const state of ['skipped', 'failure', 'cancelled', undefined]) {
       const jobs = dependencyResults();
       if (state) jobs[lane].result = state;
@@ -69,8 +91,10 @@ test('fails closed when selector results or outputs are invalid', () => {
   assert.throws(() => requireSelectedChecks(jobs), /changes: expected success/);
   jobs.changes.result = 'success';
   for (const output of [undefined, '', 'yes', true]) {
-    jobs.changes.outputs.desktop = output;
-    assert.throws(() => requireSelectedChecks(jobs), /invalid selection output desktop/);
+    for (const flag of ['rust', 'rustVariants', 'desktop']) {
+      jobs.changes.outputs = { ...dependencyResults().changes.outputs, [flag]: output };
+      assert.throws(() => requireSelectedChecks(jobs), new RegExp(`invalid selection output ${flag}`));
+    }
   }
 });
 

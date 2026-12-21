@@ -9,8 +9,8 @@ import { nativeDefinitionHost } from '@/entities/automation/testing/native-defin
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import { createRequest } from '../../../../support/automation.ts';
 import { fieldByLabel, pickOption } from '../../../../support/form.ts';
-import CloudLibrary from '../../../../../../src/web/features/cloud-library/ui/CloudLibrary.vue';
-import { ACCOUNT_STATE, ACTION_TYPE, EVENT_KIND, RPC, defined } from '../../../../../shared/index.ts';
+import CloudLibrary from '@/features/cloud-library/ui/CloudLibrary.vue';
+import { ACCOUNT_STATE, ACTION_TYPE, EVENT_KIND, RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

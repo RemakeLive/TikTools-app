@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "beaa36a4ffb61a1fe0423c2a56e3241e1abfa83deee5495c08736873192194df"
-translationRevision: "00e502391f3734d7f271f6db0615724aa7d89e21fbdbe51d268e3558204eb947"
+sourceRevision: "e7a5ebafb53332405e957b5250279958eaae2643f70b47f7e37921c32b36a41d"
+translationRevision: "8c56431bc549cc9b42d9521936b3174e49daf0b42dbd344e9a3a4f84f7af2373"
 order: 140
 ---
 
@@ -16,7 +16,7 @@ order: 140
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-在浏览器中使用合成数据探索真实应用 UI。使用 Bun 1.4.5 及仓库锁定安装。明确的演示入口独立于 Rust、账户和运行中宿主。其运行时与浏览器验收检查属于本仓库。
+在浏览器中使用合成数据探索真实应用 UI。使用 Bun 1.5.0 及仓库锁定安装。明确的演示入口独立于 Rust、账户和运行中宿主。其运行时与浏览器验收检查属于本仓库。
 
 ## 构建与检查 {#build-and-inspect}
 

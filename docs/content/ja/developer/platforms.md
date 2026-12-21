@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3dd819b2bbb407f7dae26e9ff91bf2c4b40df45b7aa7bbcdd456214fe4e20888"
-translationRevision: "284799e7651eb05c7ebb085d9aa56b509dab61cabe0b0ad8d985a43c93cf810d"
+sourceRevision: "1140b1d8dd6046d38dfbe820aab4e24ae93ef34655f070481759ba49c5721869"
+translationRevision: "98915a90313b19a7f9a49b5fb28aa0c7740c2055b14f431bcb21b548b7d02af4"
 order: 20
 ---
 
@@ -16,7 +16,7 @@ order: 20
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-対象 OS に合うビルドを選びます。デスクトップ開発には Bun 1.4.5、Rust 1.95 以降と[セットアップ](setup.md) の WebView 依存関係が必要です。Termux は Android 専用ホームで Rust CLI を直接ビルドします。共有ストレージは実行ファイルや Unix ソケットに不適切です。
+対象 OS に合うビルドを選びます。デスクトップ開発には Bun 1.5.0、Rust 1.95 以降と[セットアップ](setup.md) の WebView 依存関係が必要です。Termux は Android 専用ホームで Rust CLI を直接ビルドします。共有ストレージは実行ファイルや Unix ソケットに不適切です。
 
 ## 適切なホストをビルドする {#build-the-appropriate-host}
 

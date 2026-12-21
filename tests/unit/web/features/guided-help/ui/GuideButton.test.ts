@@ -1,12 +1,12 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import GuideButton from '../../../../../../src/web/features/guided-help/ui/GuideButton.vue';
+import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
-import { tourCatalogs } from '../../../../../../src/web/features/guided-help/catalogs';
+import { tourCatalogs } from '@/features/guided-help/catalogs';
 import { rectList } from '../../../../support/dom.ts';
 import { mountGuideScope, mountGuideTargets, removeGuideFixtures } from '../support/dom.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { defined } from '@tests/shared/index.ts';
 
 type TestConfig = Record<string, unknown> & {
   onDestroyed?: () => void;
@@ -33,7 +33,7 @@ const fake = vi.hoisted(() => {
     config: () => config,
   };
 });
-vi.mock('../../../../../../src/web/features/guided-help/model/tour-driver.ts', () => ({ createTourDriver: fake.driver }));
+vi.mock('@/features/guided-help/model/tour-driver.ts', () => ({ createTourDriver: fake.driver }));
 enableAutoUnmount(afterEach);
 beforeEach(() => {
   vi.clearAllMocks();

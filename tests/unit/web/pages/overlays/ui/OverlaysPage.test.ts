@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import OverlaysPage from '../../../../../../src/web/pages/overlays/ui/OverlaysPage.vue';
-import { RPC, defined } from '../../../../../shared/index.ts';
+import OverlaysPage from '@/pages/overlays/ui/OverlaysPage.vue';
+import { RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

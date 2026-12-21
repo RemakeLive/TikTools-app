@@ -12,7 +12,7 @@ owners' work. User installation belongs in the
 
 ## Supported toolchain
 
-- Bun 1.4.5, pinned by `package.json`, and Node.js compatible with the locked
+- Bun 1.5.0, pinned by `package.json`, and Node.js compatible with the locked
   Vite toolchain.
 - Rust 1.95.0 or newer. The workspace MSRV is 1.95; CI uses Rust 1.99.1.
 - Windows: MSVC Build Tools, WebView2 and native Strawberry Perl for vendored
@@ -228,6 +228,11 @@ a source revision or publication claim. Keep `TIKTOOLS_SITE_BASE` consistent
 across docs, demo and assembly; see
 [the demo development guide](docs/content/en/developer/demo.md).
 
+Documentation reference fragments in `docs/.generated/` are generated locally
+from the committed contracts and component source before checks, development
+and builds. Review changes to the source contracts and generated references.
+The generator supports `--check` for inspecting an existing local output.
+
 The demo must use fictional fixtures and remain usable without native IPC,
 real accounts, production requests or effectful plugin execution. Keep demo
 behavior behind its explicit transport/bootstrap boundary. Do not introduce
@@ -236,15 +241,15 @@ demo-only business rules into the production core.
 `docs/inventory.json` is the migration baseline. Every original document and heading must retain a recorded destination in
 `docs/migration-map.json`. Retired Markdown stubs and duplicate images have
 been removed from the active tree; use current guides or versioned originals.
-Preserve retained reference documents and images byte-for-byte in
-`docs/internal/archive/<original-repository-path>`. Obsolete implementation plans,
-agent progress logs and dated test reports may be removed from that archive:
-record an explicit `archiveRetention` of `git-only`, a reason and an immutable
-source-commit URL in the migration map, and record the same retirement in archive
-provenance. Keep the baseline inventory and current topic destinations intact.
-Historical links from retained originals resolve through that map; do not edit
-the original bytes or recreate retired copies. The archive remains outside
-public content and search.
+Keep the historical root entry-point snapshots byte-for-byte in
+`docs/internal/archive/`. Retired historical documents and images use
+`archiveRetention: git-only`, a reason and an immutable source-commit URL in
+the migration map. The archive provenance summary links to the canonical
+inventory, map and immutable historical link decisions. Keep the baseline inventory and
+current topic destinations intact. The migration check also rejects restored
+legacy or archive copies of retired artifacts. Historical links from the
+retained originals resolve via the map. The archive remains outside public
+content and search.
 
 The site and release-feed workflows share the exported `reapplyWithCas`
 contract in `scripts/publish-site.ts`: fetch the current head on every attempt,

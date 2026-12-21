@@ -1,6 +1,6 @@
 # Demo gift artwork
 
-`rose.png` is original fictional gift artwork generated with the built-in `image_gen` tool on 2026-11-13. It is bundled locally with the public demo; it is not an official TikTok gift image. The original transparent PNG is preserved. `rose-128.png` is a 128 px derivative of it that the demo actually loads (the gift is drawn at 18-22 px), made with `ffmpeg -i rose.png -vf scale=128:128:flags=lanczos rose-128.png`.
+The [original rose artwork](https://github.com/RemakeLive/TikTools-app/blob/4187ef2c6b592ef17166c7a29b1beb3416fe5327/src/web/demo/assets/rose.png) was generated with the built-in image generation tool on 2026-11-13. It is fictional and is not an official gift image. The public demo loads only the local 128 px derivative, `rose-128.png`, drawn at 18–22 px. The original transparent PNG remains available in immutable Git history. Regenerate the derivative with `ffmpeg -i rose.png -vf scale=128:128:flags=lanczos rose-128.png`.
 
 Generation prompt:
 

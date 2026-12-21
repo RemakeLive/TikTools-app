@@ -1,7 +1,7 @@
 import { translator } from '@/shared/i18n/test-message.ts';
 import { mount } from '@vue/test-utils';
 import { expect, test } from 'vitest';
-import SettingsRow from '../../../../../../src/web/shared/ui/settings-row/SettingsRow.vue';
+import SettingsRow from '@/shared/ui/settings-row/SettingsRow.vue';
 
 const t = translator();
 

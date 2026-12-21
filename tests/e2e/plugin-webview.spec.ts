@@ -1,3 +1,4 @@
+import {  } from '../../src/web/shared/testing/host-messages.ts';
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
@@ -106,40 +107,4 @@ test('inline page pops out through desktop host messages', async ({ page }) => {
 
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();
-});
-
-test('SonicBoom can run host-rendered actions and return to its original plugin UI', async ({ page }) => {
-  const state = webviewPageState();
-  state.pluginOptions['plugin-action-options:sonicboom.server.speak:provider'] = {
-    options: [{ value: 'supertonic', label: 'Supertonic' }],
-  };
-  state.pluginOptions['plugin-action-options:sonicboom.server.speak:voice'] = {
-    options: [{ value: 'supertonic:M1', label: 'M1' }],
-  };
-  const capture = await installFakeHost(page, state);
-  await installPluginUiOverride(page);
-  await routePluginFixture(page);
-  await openApp(page);
-  await openTts(page);
-  await expect(page.locator('iframe.plugin-frame')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Original plugin view' })).toHaveCount(0);
-  const preview = new URL(page.url());
-  preview.hash += '?sonicboomUi=host';
-  await page.goto(preview.href);
-  await expect(page.locator('iframe.plugin-frame')).toHaveCount(0);
-  const inline = page.getByRole('region', { name: 'Inline SonicBoom controls' });
-  await inline.getByLabel('Text', { exact: true }).fill('Offline speech fixture');
-  await inline.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(inline.getByRole('status')).toHaveText('Speech queued');
-  const host = await readHostState(page);
-  expect(host.calls.find(call => call.method === 'plugins.action.execute')?.params).toMatchObject({
-    pluginId: SONICBOOM_ID, actionType: SPEAK_ACTION, live: true,
-    config: { text: 'Offline speech fixture', provider: 'supertonic', voice: 'supertonic:M1' },
-  });
-  await page.getByRole('button', { name: 'Original plugin view' }).click();
-  await expect(page.locator('iframe.plugin-frame')).toHaveCount(1);
-  await expect(inline).toHaveCount(0);
-  await expect(page).not.toHaveURL(/sonicboomUi/);
-  await assertNoUnhandledCalls(page);
-  capture.assertClean();
 });

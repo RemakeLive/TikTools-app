@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
-import { isValidLabel, useIntegrationsStore } from '../../../../../../src/web/entities/cloud-integrations/model/integrations-store.ts';
-import { ACCOUNT_STATE, FIXTURE_ID, RPC } from '../../../../../shared/index.ts';
+import { isValidLabel, useIntegrationsStore } from '@/entities/cloud-integrations/model/integrations-store.ts';
+import { ACCOUNT_STATE, FIXTURE_ID, RPC } from '@tests/shared/index.ts';
 
 const id = '3f2c9a1e-8b7d-4c6e-9a0b-1d2e3f4a5b6c';
 const secret = 'b'.repeat(64);

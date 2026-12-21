@@ -2,7 +2,7 @@
 import { DailyChart, type ChartSeries } from '@remakelive/ui/charts';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { AnalyticsDayRow } from '../../../../shared/messages.ts';
+import type { AnalyticsDayRow } from '@shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
 import { analyticsMetrics, fillDaySeries, metricColor, type AnalyticsMetricSelection } from '../lib/analytics-metrics.ts';
 import { formatDayDate, formatDayLabel, type AnalyticsDaySpan } from '../lib/analytics-range.ts';

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { createSessionRecovery } from '../../../../../src/web/shared/api/session-recovery.ts';
+import { createSessionRecovery } from '@/shared/api/session-recovery.ts';
 
 afterEach(() => vi.useRealTimers());
 

@@ -6,8 +6,8 @@ import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.
 import { useGlobalsStore } from '@/entities/runtime-global/model/globals-store.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import RuntimeGlobalsEditor from '../../../../../../src/web/features/edit-runtime-globals/ui/RuntimeGlobalsEditor.vue';
-import { RPC, defined } from '../../../../../shared/index.ts';
+import RuntimeGlobalsEditor from '@/features/edit-runtime-globals/ui/RuntimeGlobalsEditor.vue';
+import { RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

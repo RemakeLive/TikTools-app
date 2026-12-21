@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "8bebbe4d66a66caee61f00ca5291dce763d55f45c0bb546f55c4b760a2225d27"
-translationRevision: "213d52aeca42b0e013d961c276419aa5dd1bb137f350ef6353483144f0829032"
+sourceRevision: "3d83628b5cea3dc942342b8cbaea8f47df753f66ceec839fb33e61aca2dbd98a"
+translationRevision: "f305032040b074dcd3b6cde99cef53a49e0b407f0fca185b7a39ef2f7c02b5d2"
 order: 230
 ---
 
@@ -16,7 +16,7 @@ order: 230
 
 ## Objetivo e pré-requisitos {#goal-and-prerequisites}
 
-Prepare uma alteração que outro contribuidor possa revisar e verificar. Leia o [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md) do repositório, os arquivos `AGENTS.md` aplicáveis e a [configuração](setup.md) antes de editar. Use Bun 1.4.5, Rust 1.95 ou mais recente quando necessário, lockfiles versionados e uma branch baseada no destino pretendido.
+Prepare uma alteração que outro contribuidor possa revisar e verificar. Leia o [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md) do repositório, os arquivos `AGENTS.md` aplicáveis e a [configuração](setup.md) antes de editar. Use Bun 1.5.0, Rust 1.95 ou mais recente quando necessário, lockfiles versionados e uma branch baseada no destino pretendido.
 
 ## Defina e implemente a alteração {#define-and-implement-the-change}
 

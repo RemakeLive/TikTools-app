@@ -12,38 +12,38 @@ const ci = workflow('ci');
 
 test('required Linux checks keep strict Forge and existing coverage', () => {
   const rust = job(ci, 'rust');
-  const lint = job(ci, 'rust-lint');
-  const variants = job(ci, 'rust-variants');
-  for (const lane of [lint, rust, variants]) {
-    assert.match(lane, /if: needs.changes.outputs.rust == 'true'/u);
-    assert.match(lane, /timeout-minutes: 10/u);
-    assert.match(lane, /TIKTOOLS_FORGE_BUILD_JOBS: '3'/u);
-    assert.match(lane, /uses: \.\/\.github\/actions\/rust-forge-ci/u);
-    assert.doesNotMatch(lane, /continue-on-error/u);
-  }
+  assert.equal(job(ci, 'rust-lint'), undefined);
+  assert.equal(job(ci, 'rust-variants'), undefined);
+  assert.match(rust, /if: needs.changes.outputs.rust == 'true' \|\| needs.changes.outputs.rustVariants == 'true' \|\| needs.changes.outputs.desktop == 'true'/u);
+  assert.match(rust, /timeout-minutes: 20/u);
+  assert.match(rust, /TIKTOOLS_FORGE_BUILD_JOBS: '3'/u);
+  assert.equal(rust.match(/uses: \.\/\.github\/actions\/rust-forge-ci/gu).length, 1);
+  assert.match(rust, /validation-tool: lint/u);
+  assert.equal(rust.match(/TIKTOOLS_FORGE_STORE: '1'/gu).length, 1);
+  assert.match(rust, /Test Rust workspace with strict Forge[\s\S]*?env:\s+TIKTOOLS_FORGE_STORE: '1'\s+TIKTOOLS_CI_RUST_CRATES/u);
+  assert.doesNotMatch(rust, /continue-on-error/u);
   const setup = readFileSync('.github/actions/rust-forge-ci/action.yml', 'utf8');
   assert.match(setup, /actions\/cache\/restore@/u);
   assert.match(setup, /if: inputs.validation-tool == 'lint' && steps.cargo-inputs.outputs.cache-hit != 'true'/u);
   assert.doesNotMatch(setup, /^[ ]+target\s*$/mu);
-  assert.match(lint, /--forge clippy --workspace --all-targets --all-features/u);
-  assert.doesNotMatch(rust, /clippy|--exclude/u);
+  assert.match(rust, /--forge clippy --workspace --all-targets --all-features/u);
+  assert.doesNotMatch(rust, /--exclude/u);
   assert.match(rust, /scripts\/forge-pilot\.sh ci/u);
   assert.doesNotMatch(rust + setup, /cargo-nextest|--forge nextest/u);
   assert.match(rust, /Save compiled Forge units[\s\S]*?github\.event_name == 'push' && github\.ref == 'refs\/heads\/remake'/u);
-  assert.match(rust, /--forge test --workspace --locked --doc/u);
+  assert.match(rust, /--forge test "\$\{packages\[@\]\}" --locked --doc/u);
   assert.match(readFileSync('scripts/verify-forge-pilot.py', 'utf8'), /::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
-  assert.doesNotMatch(variants, /--doc|--forge test -p tiktools-core/u);
-  assert.match(variants, /--forge test -p tiktools-cli --features local-web --locked/u);
-  assert.match(variants, /--forge run .*--bin tiktools -- api verify --sandbox/u);
+  assert.match(rust, /Test optional local browser adapter\s+if: needs.changes.outputs.rustVariants == 'true'\s+run: .*--forge test -p tiktools-cli --features local-web --locked/u);
+  assert.match(rust, /--forge run .*--bin tiktools -- api verify --sandbox/u);
   assert.doesNotMatch(rust, /continue-on-error|rust-test-sharded|\.\/target\/debug\/tiktools/u);
-  assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend, rust-lint, rust, rust-variants, msrv, desktop\]/u);
+  assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend-checks, frontend, frontend-report, rust, msrv, desktop\]/u);
 });
 
 test('the host exercises the mock in its workspace without compiling standalone providers', () => {
   assert.equal(job(ci, 'live-provider'), undefined);
   assert.doesNotMatch(ci, /export-tiktok-provider|--manifest-path providers\/(?:tiktok|twitch)/u);
   assert.match(readFileSync('Cargo.toml', 'utf8'), /"providers\/mock"/u);
-  assert.match(readFileSync('scripts/forge-pilot.sh', 'utf8'), /--forge test --fast --workspace --locked/u);
+  assert.match(readFileSync('scripts/forge-pilot.sh', 'utf8'), /--forge test --fast "\$\{packages\[@\]\}" --locked/u);
 });
 
 test('the Linux test runner pilot is opt-in and independent of required CI', () => {
@@ -54,7 +54,7 @@ test('the Linux test runner pilot is opt-in and independent of required CI', () 
   assert.match(pilot, /scripts\/forge-pilot\.sh cold/u);
   assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/forge-pilot\.sh warm/u);
   const runner = readFileSync('scripts/forge-pilot.sh', 'utf8');
-  assert.match(runner, /--forge test --fast --workspace --locked/u);
+  assert.match(runner, /--forge test --fast "\$\{packages\[@\]\}" --locked/u);
   assert.match(runner, /verify-forge-pilot\.py/u);
   assert.doesNotMatch(pilot, /\s+needs:|continue-on-error|cargo-nextest|--forge nextest/u);
   assert.match(job(ci, 'changes'), /inputs.suite != 'forge-pilot'/u);
@@ -62,11 +62,8 @@ test('the Linux test runner pilot is opt-in and independent of required CI', () 
   assert.doesNotMatch(job(ci, 'result').match(/needs:.*$/mu)[0], /forge-pilot/u);
 });
 
-test('only the Rust variants lane opts into headless prerequisites', () => {
-  assert.match(job(ci, 'rust-variants'), /validation-tool: cargo\s+environment: headless/u);
-  for (const name of ['rust-lint', 'rust']) {
-    assert.doesNotMatch(job(ci, name), /environment: headless/u);
-  }
+test('the unified lane uses full Linux prerequisites', () => {
+  assert.doesNotMatch(job(ci, 'rust'), /environment: headless/u);
   const setup = readFileSync('.github/actions/rust-forge-ci/action.yml', 'utf8');
   assert.match(setup, /environment:\s+description: .*\s+default: full/u);
   assert.match(setup, /if: inputs.environment == 'headless'[\s\S]*?pkg-config --exists dbus-1/u);
@@ -78,7 +75,12 @@ test('only the Rust variants lane opts into headless prerequisites', () => {
 test('Linux desktop jobs use Forge without changing Windows builds', () => {
   assert.doesNotMatch(ci, /plugin-runtime:|tiktools-plugin-loader/u);
   const desktop = job(ci, 'desktop');
-  assert.match(desktop, /if: runner.os == 'Linux'\s+run: .*--forge build -p tiktools-desktop --locked/u);
+  const rust = job(ci, 'rust');
+  assert.match(rust, /if: needs.changes.outputs.desktop == 'true'\s+run: .*--forge build -p tiktools-desktop --locked/u);
+  assert.match(rust, /Check native inline broker on WebKitGTK\s+if: needs.changes.outputs.desktop == 'true' && needs.changes.outputs.checkNativeDevBroker == 'true'/u);
+  assert.match(rust, /grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK'/u);
+  assert.doesNotMatch(desktop, /WebKitGTK|--forge/u);
+  assert.match(desktop, /runs-on: windows-latest/u);
   assert.match(desktop, /check-windows-pe\.ts target\/release\/tiktools-desktop\.exe/u);
   assert.doesNotMatch(job(ci, 'msrv'), /--forge|uses: \.\/\.github\/actions\/forge/u);
 });

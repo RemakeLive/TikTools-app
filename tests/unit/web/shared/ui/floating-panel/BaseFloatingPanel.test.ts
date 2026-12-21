@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseFloatingPanel from '../../../../../../src/web/shared/ui/floating-panel/BaseFloatingPanel.vue';
+import BaseFloatingPanel from '@/shared/ui/floating-panel/BaseFloatingPanel.vue';
 enableAutoUnmount(afterEach);
 afterEach(() => {
   vi.restoreAllMocks();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidBundleResponse, parseAsset, parsePreflight, toBase64 } from '../../../../../../src/web/entities/cloud-bundles/api/bundles-api.ts';
+import { InvalidBundleResponse, parseAsset, parsePreflight, toBase64 } from '@/entities/cloud-bundles/api/bundles-api.ts';
 
 describe('bundle response parsing', () => {
   it('keeps the preflight items and refuses a report that does not use client apply', () => {

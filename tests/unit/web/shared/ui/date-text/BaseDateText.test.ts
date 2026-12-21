@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import BaseDateText from '../../../../../../src/web/shared/ui/date-text/BaseDateText.vue';
+import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 
 const DAY = 86_400;

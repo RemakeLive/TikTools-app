@@ -10,7 +10,7 @@ const motionState = await vi.hoisted(async () => {
 });
 vi.mock('@vueuse/motion', () => ({ useReducedMotion: () => motionState.reduced }));
 
-import { useFeedMotion } from '../../../../../../src/web/entities/live-event/lib/feed-motion.ts';
+import { useFeedMotion } from '@/entities/live-event/lib/feed-motion.ts';
 
 function event(id: number, receivedAt: number): DisplayEvent {
   return displayEvent({ id, receivedAt, author: `user${id}` });

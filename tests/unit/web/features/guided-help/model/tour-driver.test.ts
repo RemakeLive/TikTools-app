@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { createTourDriver } from '../../../../../../src/web/features/guided-help/model/tour-driver.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { createTourDriver } from '@/features/guided-help/model/tour-driver.ts';
+import { defined } from '@tests/shared/index.ts';
 import { expectElement } from '../../../../support/dom.ts';
 import { rectList } from '../../../../support/dom.ts';
 

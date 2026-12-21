@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ControlCallError } from '@/shared/api/control-client.ts';
-import type { JobSnapshot } from '../../../../../../src/web/entities/plugin-package/api/package-types.ts';
-import { asInstallError, installErrorOf, installFailure, reviewFromError } from '../../../../../../src/web/entities/plugin-package/lib/install-error.ts';
+import type { JobSnapshot } from '@/entities/plugin-package/api/package-types.ts';
+import { asInstallError, installErrorOf, installFailure, reviewFromError } from '@/entities/plugin-package/lib/install-error.ts';
 import {
   isActiveJob,
   jobPercent,
@@ -9,8 +9,8 @@ import {
   parseRemoteSelection,
   remoteSelection,
   shortDigest,
-} from '../../../../../../src/web/entities/plugin-package/lib/package-format.ts';
-import { PLUGIN_ID } from '../../../../../shared/index.ts';
+} from '@/entities/plugin-package/lib/package-format.ts';
+import { PLUGIN_ID } from '@tests/shared/index.ts';
 import { packagePreview } from '../../../../support/package-preview.ts';
 
 function job(overrides: Partial<JobSnapshot>): JobSnapshot {

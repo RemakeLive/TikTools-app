@@ -8,9 +8,9 @@ import {
   jsonEqual,
   segmentLine,
   wordRanges,
-} from '../../../../../../src/web/shared/ui/json/json-diff.ts';
-import { tokenizeJson } from '../../../../../../src/web/shared/ui/json/json-tokens.ts';
-import { defined } from '../../../../../shared/index.ts';
+} from '@/shared/ui/json/json-diff.ts';
+import { tokenizeJson } from '@/shared/ui/json/json-tokens.ts';
+import { defined } from '@tests/shared/index.ts';
 
 /** Replays an edit script to make sure it really turns `before` into `after`. */
 function apply(before: string[], after: string[], ops: string[]): string[] {

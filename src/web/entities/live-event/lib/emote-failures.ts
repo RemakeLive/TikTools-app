@@ -5,4 +5,4 @@ export {
   emoteImageFailureCount,
   hasEmoteImageFailed,
   markEmoteImageFailed,
-} from '../../../../shared/emotes/emote-failures.ts';
+} from '@shared/emotes/emote-failures.ts';

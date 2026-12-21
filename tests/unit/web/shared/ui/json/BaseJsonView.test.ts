@@ -2,8 +2,8 @@ import { translator } from '@/shared/i18n/test-message.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import BaseJsonView from '../../../../../../src/web/shared/ui/json/BaseJsonView.vue';
-import { defined } from '../../../../../shared/index.ts';
+import BaseJsonView from '@/shared/ui/json/BaseJsonView.vue';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

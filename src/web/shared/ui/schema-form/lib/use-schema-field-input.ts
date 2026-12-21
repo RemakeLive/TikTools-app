@@ -1,5 +1,5 @@
 import { computed, shallowReactive } from 'vue';
-import type { JsonValue } from '../../../../../automation/types.ts';
+import type { JsonValue } from '@automation/types.ts';
 import type { SchemaFieldControlProps } from './schema-control-props.ts';
 import { portableField, schemaUi } from './remake-schema.ts';
 

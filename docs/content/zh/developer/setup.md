@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "276edc2e5609d4a0d19f266d76f442f8a9bb17f4edfd88d2812909b64c733af3"
-translationRevision: "cbbe73d8d42089b66aac163571c948b8e3329e0281103d6e7c5a0f9ce4291ec5"
+sourceRevision: "fce9c48b2536cf4f4eb965f99fe52c9889e4360b9d41befbd32104131262cac2"
+translationRevision: "75162c4f78b56f35fc5e0b8989fa3dfcdf8ac883b7e68d9d2720d03b53fe9f78"
 order: 10
 ---
 
@@ -16,7 +16,7 @@ order: 10
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-从当前 `remake` 源码构建，同时不改变用户已安装的配置。使用 `package.json` 指定的 Bun 1.4.5、Rust 1.95 或更新版本，以及兼容锁定 Vite 的 Node：`^20.19.0 || >=22.12.0`。CI 当前使用 Rust 1.99.1。源码编译与[二进制安装](../user/installation.md)是不同流程。
+从当前 `remake` 源码构建，同时不改变用户已安装的配置。使用 `package.json` 指定的 Bun 1.5.0、Rust 1.95 或更新版本，以及兼容锁定 Vite 的 Node：`^20.19.0 || >=22.12.0`。CI 当前使用 Rust 1.99.1。源码编译与[二进制安装](../user/installation.md)是不同流程。
 
 ## 平台设置 {#platform-setup}
 

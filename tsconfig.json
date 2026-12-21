@@ -17,7 +17,13 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "paths": {
-      "@/*": ["./src/web/*"]
+      "@/*": ["./src/web/*"],
+      "@automation/*": ["./src/automation/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@plugin-ui/*": ["./src/plugin-ui/*"],
+      "@widgets/*": ["./src/widgets/*"],
+      "@tests/*": ["./tests/*"],
+      "@repo/*": ["./*"]
     },
 
     // Best practices
@@ -32,5 +38,17 @@
     "noUnusedParameters": true,
     "noPropertyAccessFromIndexSignature": false
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts", "vitest.config.ts", "playwright.config.ts", "tests/**/*.ts"]
+  "contentMappers": [{ "package": "vize", "extensions": [".vue"] }],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.vue",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "tests/**/*.ts",
+    "tests/fixtures/remake-ui/models.mts",
+    "tests/fixtures/remake-ui/Compact.vue",
+    "tests/fixtures/remake-ui/List.vue",
+    "tests/fixtures/remake-ui/Radio.vue"
+  ]
 }

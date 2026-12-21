@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e8b5501f8900d5faea89359f7ce5617e58de1f3ff4b6b1b0fcd870d5d729b8a9"
-translationRevision: "287ecfe61dd384dc1e7670b0e0440f454135bce97cdd2b9b55a83a0c36f1d96e"
+sourceRevision: "15687d225406b5fe2ce9918a010ddd3bfaf984f518805d63f5dd516ddf32ac1a"
+translationRevision: "dfa362d39bc257dc0f53c20d7b526ebfebfa30aa60f7f921e16e57f70e434fe3"
 order: 250
 ---
 
@@ -16,7 +16,7 @@ order: 250
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Produire un paquet validé renvoyant un résumé d’action sans danger. Utilisez le kit `tiktools-plugin` correspondant au dépôt et Bun 1.4.5 pour la création TypeScript. Créez cet exemple dans un répertoire de développement distinct ; c’est un exemple de création, pas une modification des dépendances applicatives.
+Produire un paquet validé renvoyant un résumé d’action sans danger. Utilisez le kit `tiktools-plugin` correspondant au dépôt et Bun 1.5.0 pour la création TypeScript. Créez cet exemple dans un répertoire de développement distinct ; c’est un exemple de création, pas une modification des dépendances applicatives.
 
 ## Générer et valider {#scaffold-and-validate}
 

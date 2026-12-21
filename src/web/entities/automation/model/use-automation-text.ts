@@ -1,5 +1,5 @@
 import { useI18n } from 'vue-i18n';
-import type { EventFilter, FilterOperator, LiveAction, LiveEvent, PluginEventType } from '../../../../automation/behavior/types.ts';
+import type { EventFilter, FilterOperator, LiveAction, LiveEvent, PluginEventType } from '@automation/behavior/types.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import { actionNames, triggerLabel, triggerMessageKey, triggerOptions } from '../lib/automation-records.ts';
 import { conditionFields, describeFilter } from '../lib/conditions.ts';

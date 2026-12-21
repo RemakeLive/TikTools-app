@@ -3,8 +3,8 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { AUTOSAVE_DEBOUNCE_MS } from '@/entities/plugin/lib/connection-settings.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import PluginConnectionEditor from '../../../../../../src/web/features/configure-plugin-connection/ui/PluginConnectionEditor.vue';
-import { PLUGIN_ID, defined } from '../../../../../shared/index.ts';
+import PluginConnectionEditor from '@/features/configure-plugin-connection/ui/PluginConnectionEditor.vue';
+import { PLUGIN_ID, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
-translationRevision: "a4c3ffd64a27c926af82ee0f9cb2d9544f595880f2d3e98b12b051be10bac040"
+sourceRevision: "99e3aeda47e267535b143909f8d759a62447ec750c2c89660153cf1cfb83da56"
+translationRevision: "9ffd5fc9fc88b82a7602f3ebb663a006db673878bfb47e0798460db721a21ab4"
 order: 220
 ---
 
@@ -40,6 +40,8 @@ bun scripts/refresh-docs-releases.ts
 Cette commande lit les versions publiées via l’API GitHub, conserve les fichiers effectivement téléversés et enregistre la date de vérification affichée sur les cartes. Les compilations utilisent l’instantané versionné hors ligne ; elles ne récupèrent pas les données de version sur GitHub. Examinez les modifications de l’instantané, notamment les noms de fichiers par plateforme, les canaux et les URL de téléchargement, avant de le commiter. Une étiquette de code source seule ne doit pas créer de lien d’installateur, et l’instantané n’active ni ne valide l’installation par le système de mise à jour.
 
 Rafraîchissez-le à chaque publication, à côté de la vérification de version. Le job CI `docs` exécute `bun scripts/refresh-docs-releases.ts --check`, qui échoue lorsque la version publiée la plus récente manque dans l’instantané ou lorsque l’API GitHub est illisible.
+
+Utilisez `RemakeLive/TikTools-app` dans les liens des notes de version publiques, même anciennes, pour ne pas dépendre des redirections de GitHub après un transfert. Conservez les tags, les chemins et les archives historiques.
 
 ## Examiner la confiance du système de mise à jour {#review-updater-trust}
 

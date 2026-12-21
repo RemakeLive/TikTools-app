@@ -9,8 +9,8 @@ import { checkControlContract } from './control-contract.ts';
 
 const args = process.argv.slice(2);
 if (args.some((arg) => arg !== '--content-only')) throw new Error('usage: bun docs/scripts/check.ts [--content-only]');
-const articles = await readArticles();
 await checkControlContract();
+const articles = await readArticles();
 const errors = metadataErrors(articles);
 const byPath = new Map(articles.map((article) => [article.path, article]));
 const embeddedTours = new Map<string, Set<string>>();
@@ -38,9 +38,9 @@ for (const article of articles) {
   for (const link of article.links) {
     if (/^(https?:|mailto:)/.test(link.target)) {
       externalLinks += 1;
-      // The repository moved nglmercer -> memelser -> RemakeLive. Evergreen articles must link the current owner; versioned release notes stay historical.
+      // All public articles, including versioned release notes, use the current owner.
       const staleOwnerLink = /(?:github\.com\/(?:nglmercer|memelser)\/TikTools-app|(?:nglmercer|memelser)\.github\.io\/TikTools-app)/.test(link.target);
-      if (staleOwnerLink && !/(^|\/)releases\/4\./.test(article.relativePath)) errors.push(`${article.relativePath}: link points to a previous TikTools-app owner: ${link.target}`);
+      if (staleOwnerLink) errors.push(`${article.relativePath}: link points to a previous TikTools-app owner: ${link.target}`);
       continue;
     }
     if (link.target.startsWith('/demo/')) { try { parseDemoOptions(new URL(link.target, 'https://site.invalid').search); } catch { errors.push(`${article.relativePath}: invalid demo URL`); } continue; }

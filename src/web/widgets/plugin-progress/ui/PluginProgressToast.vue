@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ProgressToast, type ProgressToastState } from '@remakelive/ui/advanced';
 import { useI18n } from 'vue-i18n';
-import type { HostMessage } from '../../../../shared/messages.ts';
+import type { HostMessage } from '@shared/messages.ts';
 
 type PluginProgress = Extract<HostMessage, { type: 'plugin-progress' }>;
 

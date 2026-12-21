@@ -4,13 +4,13 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { testMessage } from '@/shared/i18n/test-message.ts';
 import { toElement } from '../../../../support/dom.ts';
-import { startDynamicTour, startTour } from '../../../../../../src/web/features/guided-help/model/coordinator.ts';
-import { tourRegistry } from '../../../../../../src/web/features/guided-help/model/registry.ts';
-import { tutorialCard, tutorialCategories, tutorialEntries, tutorialSteps } from '../../../../../../src/web/features/guided-help/model/tutorial-catalog.ts';
-import TutorialCatalogDialog from '../../../../../../src/web/features/guided-help/ui/TutorialCatalogDialog.vue';
-import { ACTION_TYPE, PLUGIN_ID, defined } from '../../../../../shared/index.ts';
+import { startDynamicTour, startTour } from '@/features/guided-help/model/coordinator.ts';
+import { tourRegistry } from '@/features/guided-help/model/registry.ts';
+import { tutorialCard, tutorialCategories, tutorialEntries, tutorialSteps } from '@/features/guided-help/model/tutorial-catalog.ts';
+import TutorialCatalogDialog from '@/features/guided-help/ui/TutorialCatalogDialog.vue';
+import { ACTION_TYPE, PLUGIN_ID, defined } from '@tests/shared/index.ts';
 
-vi.mock('../../../../../../src/web/features/guided-help/model/coordinator.ts', () => ({ startTour: vi.fn(), startDynamicTour: vi.fn() }));
+vi.mock('@/features/guided-help/model/coordinator.ts', () => ({ startTour: vi.fn(), startDynamicTour: vi.fn() }));
 
 beforeEach(async () => {
   await activateLocale('en');

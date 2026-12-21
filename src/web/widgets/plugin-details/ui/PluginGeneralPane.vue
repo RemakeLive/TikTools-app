@@ -2,7 +2,7 @@
 import { Badge } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ActionTypeDefinition, PluginStatus } from '../../../../automation/behavior/types.ts';
+import type { ActionTypeDefinition, PluginStatus } from '@automation/behavior/types.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import BaseMarkdown from '@/shared/ui/markdown/BaseMarkdown.vue';
 import BaseSection from '@/shared/ui/section/BaseSection.vue';

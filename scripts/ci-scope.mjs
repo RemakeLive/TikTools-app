@@ -3,7 +3,9 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const fullScope = () => ({ docs: true, frontend: true, rust: true, msrv: true, desktop: true });
+const rustMap = JSON.parse(readFileSync(new URL('./ci-rust-map.json', import.meta.url), 'utf8'));
+
+export const fullScope = () => ({ docs: true, frontend: true, rust: true, rustVariants: true, msrv: true, desktop: true });
 const emptyScope = () => Object.fromEntries(Object.keys(fullScope()).map((key) => [key, false]));
 const isComparisonPath = (path) => typeof path === 'string' && path.length > 0 && !path.includes('..') && !path.includes('\\');
 
@@ -18,10 +20,30 @@ const liveFeedCheckPaths = new Set([
   'tests/shell/verify-live-feed.sh',
 ]);
 
-// The frontend job runs tests/bun; these two never invoke Cargo or release tooling (#258).
-const frontendTestFixturePaths = new Set([
-  'tests/bun/scripts/generate-update-manifest.test.ts',
-  'tests/bun/scripts/update-verifier-laziness.test.ts',
+// Keep native and release tooling regressions on the complete gate set.
+const fullScopeTestPaths = new Set([
+  'tests/bun/scripts/bounded-build.test.mjs',
+  'tests/bun/scripts/bump-version.test.ts',
+  'tests/bun/scripts/cargo-with-linker.test.mjs',
+  'tests/bun/scripts/check-version.test.ts',
+  'tests/bun/scripts/export-tiktok-provider.test.ts',
+  'tests/bun/scripts/forge-auto.test.mjs',
+  'tests/bun/scripts/forge-compiler.test.mjs',
+  'tests/bun/scripts/package-appimage-only.test.ts',
+  'tests/bun/scripts/release-site-run.test.mjs',
+  'tests/bun/scripts/rust-test-sharded.test.ts',
+  'tests/bun/scripts/sign-provider-package.test.mjs',
+  'tests/bun/scripts/verify-tls-providers.test.mjs',
+  'tests/bun/scripts/lib/appimage-smoke.test.ts',
+  'tests/bun/scripts/lib/appimage-xkb.test.ts',
+  'tests/bun/scripts/lib/devkit-staging.integration.test.ts',
+  'tests/bun/scripts/lib/napi-vm.test.ts',
+  'tests/bun/scripts/lib/plugin-build.test.ts',
+  'tests/bun/scripts/lib/provider-packaging.test.ts',
+  'tests/bun/scripts/lib/provider-release.test.ts',
+  'tests/bun/scripts/lib/standalone-tools.test.ts',
+  'tests/bun/scripts/lib/test-shards.test.ts',
+  'tests/bun/scripts/lib/verify-installers.test.ts',
 ]);
 
 // This is a step in the selector job, not another validation domain.
@@ -52,29 +74,52 @@ export function shouldCheckNativeDevBroker({ eventName, forceFull = false, suite
 }
 
 /** Unknown paths and failed comparisons run every existing gate. Native suites
- * remain complete and serial; only changes proven to be frontend/docs can omit them. */
+ * remain complete and serial; only changes with known focused coverage can omit them. */
 export function scopeForPaths(paths) {
   const scope = emptyScope();
+  const affected = new Set();
   for (const path of paths) {
     if (!isComparisonPath(path)) return fullScope();
     if (/^(docs\/|src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\/)/.test(path)) scope.docs = true;
     if (path.startsWith('docs/examples/')) { scope.frontend = true; continue; }
     if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)) continue;
-    if (path === '.github/workflows/site.yml') continue; // Explicit manual site gate.
+    // Site specs run in the dedicated documentation and demo workflow.
+    if (path === '.github/workflows/site.yml' || path === 'playwright.site.config.ts' || path.startsWith('tests/site/')) continue;
+    // The selector runs the publisher's focused tests regardless of scope (#410).
+    if (path === '.github/workflows/control-api-release.yml' || path === 'tests/shell/control-api-release.test.mjs') continue;
     if (path === 'tests/shell/verify-live-feed.sh') continue; // Covered in the selector job.
     if (path === 'scripts/lib/site-tasks.ts') {
       scope.docs = true;
       scope.frontend = true;
       continue;
     }
-    if (frontendTestFixturePaths.has(path)
-        || /^(tests\/(unit|shared)\/.+\.ts|\.oxlintrc\.json)$/.test(path)
-        || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(site|e2e)\/)/.test(path)
-        || /^(vite(?:\.[\w-]+)?\.config\.ts|vitest(?:\.[\w-]+)?\.config\.ts|playwright(?:\.[\w-]+)?\.config\.ts|tsconfig(?:\.[\w-]+)?\.json|eslint\.config\.[cm]?js)$/.test(path)) {
+    if (fullScopeTestPaths.has(path)) return fullScope();
+    if (/^(tests\/shared\/.+\.ts|scripts\/lint-custom\.ts)$/.test(path)
+        || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(e2e|unit|bun)\/)/.test(path)
+        || /^(vite(?:\.[\w-]+)?\.config\.ts|vitest(?:\.[\w-]+)?\.config\.ts|playwright(?:\.[\w-]+)?\.config\.ts|tsconfig(?:\.[\w-]+)?\.json)$/.test(path)) {
       scope.frontend = true;
       continue;
     }
+    const crate = path.match(/^(crates\/[^/]+)\/(.+)$/);
+    // Rust sources are covered by the reverse graph. Other crate files can
+    // contain shared frontend resources, fixtures or manifest/build inputs.
+    if (crate && Object.hasOwn(rustMap, crate[1]) && crate[2].endsWith('.rs')) {
+      // The frontend locale contract reads this native message catalog.
+      if (path === 'crates/tiktools-core/src/services/catalog.rs') scope.frontend = true;
+      for (const name of rustMap[crate[1]]) affected.add(name);
+      continue;
+    }
     return fullScope();
+  }
+  if (affected.size) {
+    // The documentation reference provenance tracks Rust source hashes.
+    scope.docs = true;
+    scope.rust = true;
+    scope.rustVariants = affected.has('tiktools-cli');
+    scope.desktop = affected.has('tiktools-desktop');
+    // MSRV explicitly tests CLI and client as well as checking the desktop.
+    scope.msrv = scope.desktop || scope.rustVariants;
+    scope.rustCrates = [...affected].sort().join(',');
   }
   return scope;
 }
@@ -119,6 +164,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const changedPaths = comparePaths(eventComparison(eventName, event, process.env.GITHUB_SHA));
   const selection = { eventName, forceFull: process.env.CI_FORCE_FULL === 'true', suite: process.env.CI_SUITE, changedPaths };
   const outputs = {
+    rustCrates: '',
     ...selectScope(selection),
     checkLiveFeed: shouldCheckLiveFeed(selection),
     checkNativeDevBroker: shouldCheckNativeDevBroker(selection),
@@ -130,10 +176,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (eventName === 'pull_request' && merge && merge.head === event.pull_request.head.sha &&
         merge.base === event.pull_request.base.sha) outputs.proof = proof;
     if (eventName === 'push' && (outputs.rust || outputs.frontend || outputs.desktop || outputs.msrv)) {
-      const run = verifiedRun({ event, sha, merge, proof });
+      const run = verifiedRun({
+        event, sha, merge, proof,
+        report: (reason) => console.log(`Retaining selected CI checks: ${reason}`),
+      });
       if (run) {
         // Keep the docs release-snapshot check and all selector checks fresh.
-        Object.assign(outputs, { frontend: false, rust: false, msrv: false, desktop: false });
+        Object.assign(outputs, { frontend: false, rust: false, rustVariants: false, msrv: false, desktop: false });
         console.log(`Reusing validated merge from https://github.com/RemakeLive/TikTools-app/actions/runs/${run}`);
       }
     }

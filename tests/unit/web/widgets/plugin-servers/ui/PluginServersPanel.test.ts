@@ -6,8 +6,8 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import PluginServersPanel from '../../../../../../src/web/widgets/plugin-servers/ui/PluginServersPanel.vue';
-import { FIXTURE_ID, RPC, defined } from '../../../../../shared/index.ts';
+import PluginServersPanel from '@/widgets/plugin-servers/ui/PluginServersPanel.vue';
+import { FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

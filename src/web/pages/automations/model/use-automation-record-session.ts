@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
-import type { ActionTypeDefinition, LiveAction, LiveEvent } from '../../../../automation/behavior/types.ts';
+import type { ActionTypeDefinition, LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import type { AutomationControls } from '@/features/manage-automations/model/use-automation-controls.ts';
 import { useAutomationToggleReview } from '@/features/manage-automations/model/use-automation-toggle-review.ts';
 import { useUnsavedSelectionGuard } from '@/features/manage-automations/model/use-unsaved-selection-guard.ts';

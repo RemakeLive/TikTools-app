@@ -68,7 +68,10 @@ export default defineConfig({
     return [['link', { rel: 'canonical', href: url }], ...docLocales.map((lang): ['link', Record<string, string>] => ['link', { rel: 'alternate', hreflang: lang, href: new URL(tail === undefined ? `${lang}/` : `${lang}/${tail}`, site.url).href }]), ['link', { rel: 'alternate', hreflang: 'x-default', href: new URL(tail === undefined ? 'en/' : `en/${tail}`, site.url).href }]];
   },
   vite: {
-    resolve: { dedupe: ['vue'], alias: { '@': resolve(import.meta.dirname, '../../src/web') } },
+    resolve: {
+      dedupe: ['vue'],
+      tsconfigPaths: true,
+    },
     server: { proxy: demoDevProxy },
     build: {
       rolldownOptions: {

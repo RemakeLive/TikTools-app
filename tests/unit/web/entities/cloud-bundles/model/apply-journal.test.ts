@@ -8,8 +8,8 @@ import {
   serializeJournal,
   setEntry,
   summarize,
-} from '../../../../../../src/web/entities/cloud-bundles/model/apply-journal.ts';
-import { defined } from '../../../../../shared/index.ts';
+} from '@/entities/cloud-bundles/model/apply-journal.ts';
+import { defined } from '@tests/shared/index.ts';
 
 const id = '3f2c9a1e-8b7d-4c6e-9a0b-1d2e3f4a5b6c';
 const ready = [

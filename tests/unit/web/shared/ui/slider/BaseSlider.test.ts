@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import BaseSlider from '../../../../../../src/web/shared/ui/slider/BaseSlider.vue';
+import BaseSlider from '@/shared/ui/slider/BaseSlider.vue';
 
 describe('BaseSlider', () => {
   it('emits numeric values and tracks the filled portion', async () => {

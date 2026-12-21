@@ -3,9 +3,9 @@ import { pathToFileURL } from 'node:url';
 const outputByJob = {
   docs: 'docs',
   frontend: 'frontend',
-  'rust-lint': 'rust',
-  rust: 'rust',
-  'rust-variants': 'rust',
+  'frontend-checks': 'frontend',
+  'frontend-report': 'frontend',
+  rust: ['rust', 'rustVariants', 'desktop'],
   msrv: 'msrv',
   desktop: 'desktop',
 };
@@ -23,11 +23,14 @@ export function requireSelectedChecks(jobs) {
     }
   }
   for (const [name, output] of Object.entries(outputByJob)) {
-    const selected = jobs.changes.outputs?.[output];
-    if (selected !== 'true' && selected !== 'false') {
-      throw new Error(`changes: invalid selection output ${output}: ${selected ?? 'missing'}`);
-    }
-    const expected = selected === 'true' ? 'success' : 'skipped';
+    const selections = [output].flat().map((flag) => {
+      const value = jobs.changes.outputs?.[flag];
+      if (value !== 'true' && value !== 'false') {
+        throw new Error(`changes: invalid selection output ${flag}: ${value ?? 'missing'}`);
+      }
+      return value;
+    });
+    const expected = selections.includes('true') ? 'success' : 'skipped';
     const actual = jobs[name]?.result;
     if (actual !== expected) {
       throw new Error(`${name}: expected ${expected}, got ${actual ?? 'missing'}`);

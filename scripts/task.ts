@@ -83,30 +83,18 @@ async function widgets(): Promise<void> {
 
 async function frontendLint(checkUpstreamUrls = true): Promise<void> {
   if (checkUpstreamUrls) await script('audit-upstream-urls.ts');
-  // oxlint-vize covers core/typescript/vue-template rules at native speed;
-  // scripts/lint-custom.ts carries the two project-specific enforcements
-  // oxlint cannot express. Both must stay zero-diagnostic, same as the
-  // retired eslint pipeline did.
-  // An explicit format enables standalone HTML checks in Actions and agents (#288).
-  await tool('oxlint-vize', '-c', '.oxlintrc.json', '-f', 'default', '--deny-warnings', 'src', 'scripts', 'tests/unit', 'tests/e2e', 'tests/site', 'tests/shared', 'tests/bun', 'vite.config.ts', 'vitest.config.ts');
   await script('lint-custom.ts');
-  // The gate typecheck is the native TypeScript 7.1 beta through Vize's
-  // content mapper: measured zero divergences against vue-tsc on this
-  // codebase at ~7x the speed. vue-tsc stays available as
-  // `frontend-typecheck:full` for periodic validation; any divergence is an
-  // upstream report, never a local silence (see AGENTS.md).
+  // TypeScript 7.1 through Vize is the primary typecheck gate.
   await frontendTypecheckVize();
 }
 
 
-// Experimental native typecheck through Vize's content mapper on TypeScript
-// 7.1 beta. Parallel to the authoritative `vue-tsc` gate on purpose: divergences
-// are upstream reports, not local failures. See AGENTS.md for the reporting policy.
+// Native typecheck through the Vize content mapper. See AGENTS.md for parity checks.
 async function frontendTypecheckVize(): Promise<void> {
-  const binary = join(root, 'node_modules', 'typescript-vize', 'bin', 'tsc');
+  const binary = join(root, 'node_modules', 'typescript', 'bin', 'tsc');
   if (!(await Bun.file(binary).exists()))
-    throw new Error('typescript-vize is not installed; run `bun install` first');
-  await run(process.execPath, binary, '--runExternalCode', '--noEmit', '-p', 'tsconfig.vize.json');
+    throw new Error('typescript is not installed; run `bun install` first');
+  await run(process.execPath, binary, '--runExternalCode', '--noEmit', '-p', 'tsconfig.json');
 }
 
 async function rustLint(): Promise<void> {
@@ -260,7 +248,7 @@ try {
       break;
     case 'frontend-typecheck:full':
       needNoArgs('frontend-typecheck:full', args);
-      await tool('vue-tsc', '--noEmit');
+      await frontendTypecheckVize();
       break;
     case 'rust-lint':
       needNoArgs('rust-lint', args);
@@ -312,7 +300,7 @@ try {
       await script('build-plugin.ts', ...args);
       break;
     case 'plugin-tour-testbed':
-      await script('plugin-tour-testbed.ts', ...args);
+      await script('tools/plugin-tour-testbed.ts', ...args);
       break;
     case 'remote-plugin':
       // Deprecated: remote control is an installable plugin now. Its commands

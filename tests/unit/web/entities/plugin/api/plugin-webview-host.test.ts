@@ -18,8 +18,8 @@ import {
   type BrokerEvent,
   type BrokerOkResponse,
   type BrokerResponse,
-} from '../../../../../../src/web/entities/plugin/api/plugin-webview-host.ts';
-import { PLUGIN_ID, RPC, TOPIC } from '../../../../../shared/index.ts';
+} from '@/entities/plugin/api/plugin-webview-host.ts';
+import { PLUGIN_ID, RPC, TOPIC } from '@tests/shared/index.ts';
 
 type Posted = BrokerResponse | BrokerEvent | undefined;
 

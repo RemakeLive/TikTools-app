@@ -2,7 +2,7 @@
 import { Badge } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { PluginStatus } from '../../../../automation/behavior/types.ts';
+import type { PluginStatus } from '@automation/behavior/types.ts';
 import { usePluginsStore } from '@/entities/plugin/model/plugins-store.ts';
 import type { PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import type { PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';

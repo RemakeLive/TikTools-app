@@ -1,4 +1,4 @@
-import { GUIDE_SCOPE_ATTR, GUIDE_TARGET_ATTR } from '../../../../../../src/web/features/guided-help/model/guide-dom.ts';
+import { GUIDE_SCOPE_ATTR, GUIDE_TARGET_ATTR } from '@/features/guided-help/model/guide-dom.ts';
 
 /** Marks mounted fixtures so every suite can remove them in afterEach. */
 const FIXTURE_MARKER = 'data-test-guide';

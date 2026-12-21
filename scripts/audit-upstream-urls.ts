@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 // The repository moved nglmercer -> memelser -> RemakeLive. Canonical links
 // must use RemakeLive; the previous owners stay trusted only where the data
 // is historical by construction (pinned migration snapshots, archive docs,
-// versioned release notes) or is checked in as a historical feed fixture.
+// historical feed fixtures). Public release notes use the current owner.
 const PATTERNS = [
   /github\.com\/(?:nglmercer|memelser)\/TikTools-app/gi,
   /(?:nglmercer|memelser)\.github\.io\/TikTools-app/gi,
@@ -16,7 +16,6 @@ const PATTERNS = [
 const ALLOWLIST_EXACT = new Set([
   'docs/migration-map.json',
   'docs/inventory.json',
-  'docs/internal/archive/PROVENANCE.json',
   'docs/scripts/migration.ts',
   'docs/scripts/migration.test.ts',
   'tests/rust/tiktools-app-update/manifest.rs',
@@ -27,7 +26,6 @@ const ALLOWLIST_EXACT = new Set([
 
 export function classifyPath(relativePath: string): string {
   if (ALLOWLIST_EXACT.has(relativePath)) return 'allowlist-exact';
-  if (/^docs\/content\/[^/]+\/releases\/4\./.test(relativePath)) return 'allowlist-versioned-notes';
   if (relativePath.startsWith('docs/internal/archive/')) return 'allowlist-archive';
   return 'violation';
 }

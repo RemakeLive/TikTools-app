@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d957ccbff2ca14155f3e661023719bb99c2c2072805ac57f112b71a77859db01"
-translationRevision: "d957ccbff2ca14155f3e661023719bb99c2c2072805ac57f112b71a77859db01"
+sourceRevision: "9d0243816404041983afcdbd02143ad2858b6b113f86d9a960e4c6f3f6a31fe0"
+translationRevision: "9d0243816404041983afcdbd02143ad2858b6b113f86d9a960e4c6f3f6a31fe0"
 order: 210
 ---
 
@@ -16,7 +16,7 @@ order: 210
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Choose checks that can establish the behavior changed. Use Bun 1.4.5, a lockfile-clean install and Rust only for affected native boundaries. Keep tests isolated from production hosts, credentials and accounts. A successful browser fixture is useful evidence for its boundary, not for every integration beneath it.
+Choose checks that can establish the behavior changed. Use Bun 1.5.0, a lockfile-clean install and Rust only for affected native boundaries. Keep tests isolated from production hosts, credentials and accounts. A successful browser fixture is useful evidence for its boundary, not for every integration beneath it.
 
 ## Choose a focused suite {#choose-a-focused-suite}
 
@@ -45,7 +45,7 @@ CI compares the complete push or pull-request range. Reviewed documentation path
 
 Rust caches are separated by role, OS, toolchain, lockfile and source revision. CI retains line-table debug information and disables incremental sessions to reduce cache volume. Serial SQLite/profile tests remain serial until their shared resources are independently isolated. Do not remove that guard to obtain a faster timing.
 
-The site workflow is manual, so editing or pushing documentation does not start a second remote build. Release recovery is also manual: its default checks only Linux and does not publish. Both platform gates and an explicit publish choice are required for release publication. Never dispatch or repeat paid-runner work merely to confirm a Markdown edit.
+The site workflow runs nightly, on relevant documentation and site-test changes, and on manual dispatch. Site publication requires a manual dispatch. Release recovery is also manual: its default checks only Linux and does not publish. Both platform gates and an explicit publish choice are required for release publication. Never dispatch or repeat paid-runner work merely to confirm a Markdown edit.
 
 ## Expected result and status {#expected-result-and-status}
 
@@ -59,7 +59,7 @@ If a filter matches nothing, fix the filter instead of reporting success. If a f
 
 A fresh Bun install does not install Playwright browsers. Use the locked local Playwright command below; Linux `--with-deps` also installs system packages and needs the corresponding OS privileges. Main `playwright.config.ts` owns a Vite dev server and fake-host SPA tests, not Wry. Run the real plugin UI manually with `bun scripts/test-plugin-frame.ts` from the app checkout with the optional catalog available. Widget browser suites need built widgets and their own configuration. Site tests use `playwright.site.config.ts` and an assembled docs/demo site; build it before the official `docs test`, which runs docs-script tests, demo/help tests, a production frontend build and Chromium. Never report a skipped fixture as acceptance.
 
-`bun run ci` and the workflow both serialize workspace Rust tests using `-- --test-threads=1`. Local CI still omits separate MSRV/OS matrix evidence. PR CI selects frontend/native/desktop/MSRV/plugin-runtime jobs by changed paths; CodeQL is tag/manual only and no dependency-review workflow is versioned here. External branch-policy checks may differ. Docs/site checks must be run locally because ordinary docs-only paths do not launch the manual site workflow. Use stable Bun 1.4.5 for the official gate; the VizePress parser unit fixture is bounded while `docs check` validates the entire corpus.
+`bun run ci` and the workflow both serialize workspace Rust tests using `-- --test-threads=1`. Local CI still omits separate MSRV/OS matrix evidence. PR CI selects frontend/native/desktop/MSRV jobs by changed paths; CodeQL is tag/manual only and no dependency-review workflow is versioned here. External branch-policy checks may differ. Run docs/site checks locally before pushing; relevant documentation and site-test paths also launch the dedicated site workflow. Use stable Bun 1.5.0 for the official gate; the VizePress parser unit fixture is bounded while `docs check` validates the entire corpus.
 
 ```sh
 bun x --no-install playwright install chromium

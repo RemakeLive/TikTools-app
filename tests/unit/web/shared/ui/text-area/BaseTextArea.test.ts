@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseTextArea from '../../../../../../src/web/shared/ui/text-area/BaseTextArea.vue';
+import BaseTextArea from '@/shared/ui/text-area/BaseTextArea.vue';
 
 describe('BaseTextArea', () => {
   it('keeps label and accessibility attributes on the editable control', () => {

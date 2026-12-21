@@ -8,7 +8,7 @@ import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { diagnosticLog } from '@/shared/diagnostics/log.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { useDiagnostics } from '../../../../../src/web/app/model/use-diagnostics.ts';
+import { useDiagnostics } from '@/app/model/use-diagnostics.ts';
 import { ACCOUNT_STATE, defined } from '../../../../shared/index.ts';
 
 enableAutoUnmount(afterEach);

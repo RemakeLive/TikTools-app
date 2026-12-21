@@ -27,7 +27,7 @@ Object.defineProperty(globalThis, 'localStorage', {
   },
 });
 
-import { debounce, loadViewState, saveViewState } from '../../../../../src/web/shared/lib/view-state.ts';
+import { debounce, loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
 import { STORAGE_KEY } from '../../../../shared/index.ts';
 
 const KEY = STORAGE_KEY.viewState;

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
-translationRevision: "847b69488542c73d8bf1798a25221d63b7ee12450d76886072ac10f634f69c72"
+sourceRevision: "99e3aeda47e267535b143909f8d759a62447ec750c2c89660153cf1cfb83da56"
+translationRevision: "99e3aeda47e267535b143909f8d759a62447ec750c2c89660153cf1cfb83da56"
 order: 220
 ---
 
@@ -39,6 +39,8 @@ bun scripts/refresh-docs-releases.ts
 This command reads published releases from the GitHub API, retains actual uploaded assets and records the verification date shown on the cards. Builds use the checked-in snapshot offline; they do not fetch GitHub release data. Review the changed snapshot, including platform filenames, release channels and download URLs, before committing it. A source tag alone must not create an installer link, and the snapshot does not enable or verify updater installation.
 
 Refresh it as part of cutting a release, next to the version check. The `docs` CI job runs `bun scripts/refresh-docs-releases.ts --check`, which fails when the newest published release is missing from the snapshot or when the GitHub API cannot be read.
+
+Use `RemakeLive/TikTools-app` in public release-note links, including older notes, so they do not rely on GitHub transfer redirects. Keep tags, paths and historical records unchanged.
 
 ## Review updater trust {#review-updater-trust}
 

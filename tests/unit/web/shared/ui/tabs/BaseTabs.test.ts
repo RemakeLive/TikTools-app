@@ -1,8 +1,8 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
-import BaseTabs from '../../../../../../src/web/shared/ui/tabs/BaseTabs.vue';
-import { defined } from '../../../../../shared/index.ts';
+import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

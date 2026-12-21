@@ -297,7 +297,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 [[package]]
 name = "better-auth"
 version = "0.1.0"
-source = "git+https://github.com/RemakeLive/better-auth-rs.git?rev=a2bfb5d#a2bfb5d8a06e28cfb9bd09c40925a0470078586c"
+source = "git+https://github.com/nglmercer/better-auth-rs.git?rev=a2bfb5d#a2bfb5d8a06e28cfb9bd09c40925a0470078586c"
 dependencies = [
  "base64",
  "better-auth-core",
@@ -314,7 +314,7 @@ dependencies = [
 [[package]]
 name = "better-auth-core"
 version = "0.1.0"
-source = "git+https://github.com/RemakeLive/better-auth-rs.git?rev=a2bfb5d#a2bfb5d8a06e28cfb9bd09c40925a0470078586c"
+source = "git+https://github.com/nglmercer/better-auth-rs.git?rev=a2bfb5d#a2bfb5d8a06e28cfb9bd09c40925a0470078586c"
 dependencies = [
  "async-trait",
  "http",
@@ -563,6 +563,7 @@ dependencies = [
 [[package]]
 name = "cloud-client"
 version = "0.1.0"
+source = "git+https://github.com/RemakeLive/RemakeBackend.git?rev=8eacc62cce3ac7d479b8960025814122a6655682#8eacc62cce3ac7d479b8960025814122a6655682"
 dependencies = [
  "apple-native-keyring-store",
  "base64",
@@ -591,6 +592,7 @@ dependencies = [
 [[package]]
 name = "cloud-contracts"
 version = "0.1.0"
+source = "git+https://github.com/RemakeLive/RemakeBackend.git?rev=8eacc62cce3ac7d479b8960025814122a6655682#8eacc62cce3ac7d479b8960025814122a6655682"
 dependencies = [
  "semver",
  "serde",
@@ -4339,6 +4341,7 @@ name = "tiktools-cloud-sync"
 version = "4.7.0"
 dependencies = [
  "cloud-client",
+ "cloud-contracts",
  "fs2",
  "getrandom 0.4.4",
  "libc",
@@ -4567,34 +4570,28 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-installer"
 version = "4.7.0"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
 dependencies = [
- "base64",
- "flate2",
  "fs2",
  "libc",
  "schemars",
  "semver",
  "serde",
  "serde_json",
- "sha2 0.11.3",
- "tar",
  "tempfile",
  "thiserror 2.0.21",
  "tiktools-plugin-api",
  "tiktools-plugin-package",
  "tiktools-plugin-registry",
  "tiktools-plugin-sdk",
- "tiktools-route-stub",
- "tiktools-tls",
  "tokio",
  "tracing",
- "zip",
 ]
 
 [[package]]
 name = "tiktools-plugin-loader"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99#b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
 dependencies = [
  "getrandom 0.4.4",
  "libloading 0.9.1",
@@ -4617,7 +4614,7 @@ source = "git+https://github.com/RemakeLive/tiktools-plugin-sdk.git?rev=88363b3e
 [[package]]
 name = "tiktools-plugin-package"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99#b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
 dependencies = [
  "base64",
  "ring",
@@ -4632,7 +4629,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-registry"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99#b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
 dependencies = [
  "reqwest",
  "schemars",

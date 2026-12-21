@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { suggestBackupName } from '../../../../../../src/web/entities/cloud-account/lib/backup-name.ts';
+import { suggestBackupName } from '@/entities/cloud-account/lib/backup-name.ts';
 
 it('builds a sortable local-time name and never exceeds the 120 character limit', () => {
   expect(suggestBackupName('Backup', new Date(2026, 10, 21, 2, 5))).toBe('Backup 2026-11-21 02:05');

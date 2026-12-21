@@ -6,9 +6,9 @@ import type { SyncStatus } from '@/entities/cloud-sync/api/sync-types.ts';
 import type { SyncAdapter } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { allCapabilities, fakeAdapter } from '../../../../../../src/web/features/sync-changes/testing/fake-adapter.ts';
-import SyncButton from '../../../../../../src/web/features/sync-changes/ui/SyncButton.vue';
-import { ACCOUNT_STATE, RPC } from '../../../../../shared/index.ts';
+import { allCapabilities, fakeAdapter } from '@/features/sync-changes/testing/fake-adapter.ts';
+import SyncButton from '@/features/sync-changes/ui/SyncButton.vue';
+import { ACCOUNT_STATE, RPC } from '@tests/shared/index.ts';
 
 const t = translator();
 

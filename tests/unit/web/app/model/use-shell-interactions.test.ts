@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { useShellInteractions } from '../../../../../src/web/app/model/use-shell-interactions.ts';
+import { useShellInteractions } from '@/app/model/use-shell-interactions.ts';
 
 const mediaListeners = new Set<(event: { matches: boolean }) => void>();
 beforeEach(() => {
