@@ -1395,10 +1395,9 @@ button.rm-catalog-row__open:focus-visible::after {
   max-width: 100%;
 }
 
-/* Only actual controls sit above the open button's full-row hit area. */
+/* Direct flex items can stack above the open button without repositioning nested controls. */
 .rm-catalog-row__actions,
-.rm-catalog-row :is(.rm-catalog-row__leading, .rm-catalog-row__metadata) :is(label, button, input, a, select, [tabindex]) {
-  position: relative;
+.rm-catalog-row :is(.rm-catalog-row__leading, .rm-catalog-row__metadata) > :is(label, button, input, a, select, [tabindex]) {
   z-index: 1;
 }
 
