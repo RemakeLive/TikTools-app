@@ -55,6 +55,24 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   const reconnectDelayMs = ref<number | null>(null);
   let revision = 0;
   let statusRefresh = 0;
+  // The connected topic has no request ID. Direct requests can match a
+  // creator, but only the Pick LIVE reply identifies the selected creator.
+  let pending: { revision: number; target?: string; openFeed: boolean } | undefined;
+  const beginRequest = (target?: string): number => {
+    revision += 1;
+    pending = { revision, target, openFeed: openFeedAfterConnect.value };
+    return revision;
+  };
+  const matchesTarget = (target: string, creator?: string | null) =>
+    normalizeUsername(creator ?? '').toLowerCase() === target.toLowerCase();
+  const finishRequest = (request: number, connected: boolean, creator?: string | null) => {
+    if (pending?.revision !== request) return;
+    const { target, openFeed } = pending;
+    pending = undefined;
+    if (!connected || !openFeed || !openFeedAfterConnect.value || !creator) return;
+    if (target && !matchesTarget(target, creator)) return;
+    callbacks.goFeed();
+  };
   const unsubscribers: Array<() => void> = [];
   const subscribe: ControlClient['onTopic'] = (topic, handler) => {
     const unsubscribe = control.onTopic(topic, handler);
@@ -95,11 +113,15 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     clearReconnect();
   });
   subscribe<{ uniqueId?: string | null }>('live.connected', (data) => {
-    revision += 1;
+    if (pending?.revision === revision) {
+      if (!pending.target || !matchesTarget(pending.target, data.uniqueId)) return;
+    }
+    const request = revision++;
     status.value = 'connected';
     error.value = '';
     clearReconnect();
     if (data.uniqueId) noteCreatorSeen(normalizeUsername(data.uniqueId), false);
+    finishRequest(request, true, data.uniqueId);
   });
   subscribe('live.disconnected', () => {
     revision += 1;
@@ -112,16 +134,19 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     sessionCookie: string,
     roomId?: string,
   ): Promise<void> => {
-    const requestRevision = ++revision;
+    const requestRevision = beginRequest(target);
     try {
       const result = await control.call<LiveStatusResult>('live.connect', {
         uniqueId: target,
         sessionCookie,
         ...(roomId ? { roomId } : {}),
       });
-      if (requestRevision === revision && !result.connected) status.value = 'disconnected';
+      if (requestRevision !== revision) return;
+      if (!result.connected) status.value = 'disconnected';
+      finishRequest(requestRevision, result.connected, result.uniqueId);
     } catch (failure) {
       if (requestRevision !== revision) return;
+      finishRequest(requestRevision, false);
       status.value = 'error';
       error.value = errorMessage(failure);
     }
@@ -135,7 +160,6 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     uniqueId.value = target;
     saveUsername(target);
     recents.value = addRecentUsername(target);
-    if (openFeedAfterConnect.value) callbacks.goFeed();
   };
 
   const resolveTarget = (userToConnect?: string): string => {
@@ -158,6 +182,8 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     const target = resolveTarget(userToConnect);
     if (!target) return '';
     prepareConnection(target);
+    pending = undefined;
+    if (openFeedAfterConnect.value) callbacks.goFeed();
     clearReconnect();
     return target;
   };
@@ -167,26 +193,30 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   };
 
   const handlePickLive = (): void => {
-    const requestRevision = ++revision;
+    const requestRevision = beginRequest();
     error.value = '';
     status.value = 'connecting';
     clearReconnect();
     const previousCreator = activeCreatorRef.value;
     activeCreator.value = callbacks.translate('connection.searchingRooms');
-    if (openFeedAfterConnect.value) callbacks.goFeed();
     void control
       .call<LiveStatusResult>('live.pick', { sessionCookie: cookie.value.trim() })
       .then((result) => {
-        if (requestRevision !== revision) return;
-        if (!result.connected) {
+        if (requestRevision !== revision || pending?.revision !== requestRevision) return;
+        const picked = normalizeUsername(result.uniqueId ?? '');
+        if (result.connected && picked) {
+          revision += 1;
+          status.value = 'connected';
+          noteCreatorSeen(picked, false);
+        } else {
           status.value = 'disconnected';
           activeCreator.value = previousCreator;
-        } else if (result.uniqueId) {
-          uniqueId.value = normalizeUsername(result.uniqueId);
         }
+        finishRequest(requestRevision, result.connected, picked);
       })
       .catch((failure: unknown) => {
-        if (requestRevision !== revision) return;
+        if (requestRevision !== revision || pending?.revision !== requestRevision) return;
+        finishRequest(requestRevision, false);
         status.value = 'error';
         error.value = errorMessage(failure);
         activeCreator.value = previousCreator;

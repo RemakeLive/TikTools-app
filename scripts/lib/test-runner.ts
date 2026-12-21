@@ -16,6 +16,7 @@ export const TEST_USAGE =
   'Areas: rust <crate> [filter], web [filter], bun <area> [filter], plugin <name> [filter], e2e [filter].\n' +
   'Bun/plugin filters match test names; web/e2e filters match files; rust filters match test paths.\n' +
   'Options: --features <list> (rust only), --watch (web only), --changed (default/web/bun/plugin).\n' +
+  'For e2e, put wrapper flags before Playwright options. The first Playwright option or -- starts verbatim forwarding.\n' +
   'Examples: bun run test | bun run test rust tiktools-core batched_likes | bun run test web live-batch | bun run test e2e.';
 
 export const FAST_BUN_ROOTS = ['tests/bun'];
@@ -132,7 +133,7 @@ export function parseTestArgs(args: string[]): ParsedTestRequest {
   let watch = false;
   let changed = false;
   const positionals: string[] = [];
-  const e2ePassthrough: string[] = [];
+  let e2ePassthrough: string[] = [];
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
@@ -146,10 +147,10 @@ export function parseTestArgs(args: string[]): ParsedTestRequest {
       features = parseFeatureList(next);
     } else if (arg.startsWith('--features=')) {
       features = parseFeatureList(arg.slice('--features='.length));
-    } else if (arg.startsWith('--') && positionals[0] !== 'e2e') {
-      fail(`unsupported flag: ${JSON.stringify(arg)}`);
-    } else if (positionals[0] === 'e2e' && arg.startsWith('--')) {
-      e2ePassthrough.push(arg);
+    } else if (positionals[0] === 'e2e' && arg.startsWith('-')) {
+      // Even a wrapper flag can be a literal Playwright value after this boundary.
+      e2ePassthrough = args.slice(arg === '--' ? i + 1 : i);
+      break;
     } else if (arg.startsWith('-')) {
       fail(`unsupported flag: ${JSON.stringify(arg)}`);
     } else {
@@ -166,7 +167,7 @@ export function parseTestArgs(args: string[]): ParsedTestRequest {
 
   const [area, second, third, ...rest] = positionals;
   if (!SUPPORTED_AREAS.has(area!)) fail(`unknown test area: ${JSON.stringify(area)}`);
-  if (rest.length > 0) fail(`too many arguments: ${JSON.stringify(positionals)}`);
+  if (area !== 'e2e' && rest.length > 0) fail(`too many arguments: ${JSON.stringify(positionals)}`);
 
   if (features !== undefined && area !== 'rust') fail('`--features` only applies to `rust <crate>`');
   if (watch && area !== 'web') fail('`--watch` only applies to `web [filter]`');
@@ -199,20 +200,12 @@ export function parseTestArgs(args: string[]): ParsedTestRequest {
       return { area: 'plugin', plugin: second, filter: third, watch: false, changed };
     }
     case 'e2e': {
-      // Extra positionals beyond one filter are playwright passthrough only
-      // when they look like flags is too clever; keep one optional filter and
-      // let `--`-style args collected above pass through verbatim.
-      void e2ePassthrough;
-      const extraFromPositionals: string[] = [];
-      // `third` here would be a second positional (rest already rejected
-      // longer lists, so third is at most one extra positional).
-      if (second !== undefined) assertSafeToken(second, 'filter');
-      if (third !== undefined) assertSafeToken(third, 'filter');
-      if (third !== undefined) extraFromPositionals.push(third);
+      const filters = positionals.slice(1);
+      for (const filter of filters) assertSafeToken(filter, 'filter');
       return {
         area: 'e2e',
-        filter: second,
-        extraArgs: [...extraFromPositionals, ...e2ePassthrough],
+        filter: filters[0],
+        extraArgs: [...filters.slice(1), ...e2ePassthrough],
         watch: false,
         changed: false,
       };

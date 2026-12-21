@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { normalizeVersion, readWorkspaceVersion } from './bump-version.ts';
+import { checkedWorkspacePackages, normalizeVersion, readWorkspaceMembers, readWorkspaceVersion } from './bump-version.ts';
 
 const repositoryRoot = resolve(import.meta.dir, '../..');
 
@@ -26,7 +26,13 @@ async function main(): Promise<void> {
     throw new Error('expected no arguments, --binary or --source <directory>');
   }
   const manifests = source ?? repositoryRoot;
-  const cargo = readWorkspaceVersion(await readFile(resolve(manifests, 'Cargo.toml'), 'utf8'));
+  const manifest = await readFile(resolve(manifests, 'Cargo.toml'), 'utf8');
+  const cargo = readWorkspaceVersion(manifest);
+  // Feed snapshots and historical binary checks can have only the release manifests.
+  if (!args.length) {
+    const lock = await readFile(resolve(manifests, 'Cargo.lock'), 'utf8');
+    await checkedWorkspacePackages(manifests, readWorkspaceMembers(manifest), lock, cargo);
+  }
   const packageJson = JSON.parse(await readFile(resolve(manifests, 'package.json'), 'utf8')) as { version?: unknown };
   const packager = await readFile(resolve(manifests, 'Packager.toml'), 'utf8');
   const packagerVersion = packager.match(/^version\s*=\s*"([^"]+)"\s*$/m)?.[1];

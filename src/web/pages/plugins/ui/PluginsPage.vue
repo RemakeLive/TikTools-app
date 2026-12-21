@@ -272,6 +272,8 @@ watch(activeView, () => { processorSelected.value = null; });
       :title="packages.updatesError"
       compact
     />
+    <BaseAlert v-if="packages.receiptsError" :title="packages.receiptsError" compact />
+    <BaseAlert v-if="packages.jobsError" :title="packages.jobsError" compact />
     <PluginJobsPanel />
 
     <!-- One navigation area: the catalog or processors, or the open item with a way back. -->

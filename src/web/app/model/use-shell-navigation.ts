@@ -6,7 +6,7 @@ import { localizedText } from '@/shared/i18n/i18n.ts';
 import { pluginIcon } from '@/shared/ui/icon/plugin-icon-registry.ts';
 import type { AppTab, BuiltinAppTab } from '@/types.ts';
 import type { NavigationItem, NavigationSection } from '@/widgets/app-navigation/model/navigation-types.ts';
-import { tabFromRoute, tabLocation } from '../router/tab-routes.ts';
+import { pluginPageRouteName, tabFromRoute, tabLocation } from '../router/tab-routes.ts';
 import IconChart from '@/shared/ui/icon/icons/IconChart.vue';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
@@ -21,6 +21,7 @@ export function useShellNavigation(
   pluginPages: Readonly<Ref<PluginNavigationPage[]>>,
   navigation: { activeTab: Readonly<Ref<AppTab>>; open: (tab: AppTab) => void },
   drawerOpen: Ref<boolean>,
+  snapshotReady: Readonly<Ref<boolean>>,
 ) {
   const { t } = useI18n();
   const route = useRoute();
@@ -81,6 +82,15 @@ export function useShellNavigation(
     (tab) => {
       drawerOpen.value = false;
       if (tab) navigation.open(tab);
+    },
+    { immediate: true },
+  );
+
+  // Rejected bookmarks have no active tab for the missing-page watcher to recover.
+  watch(
+    () => snapshotReady.value && route.name === pluginPageRouteName && routeTab.value === null,
+    (rejected) => {
+      if (rejected) void router.replace(tabLocation('plugins'));
     },
     { immediate: true },
   );
