@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import { mergePluginNavigationPages, mergePluginPages, parsePluginNavId, pluginNavId } from '@automation/plugins/declarative.ts';
+import { PLUGIN_ID } from '@tests/shared/index.ts';
 import { routes } from '@/app/router/routes.ts';
 import { builtinTabPaths, tabFromRoute, tabLocation } from '@/app/router/tab-routes.ts';
 import type { BuiltinAppTab } from '@/types.ts';
@@ -25,6 +27,42 @@ describe('tab routes', () => {
     const resolved = router.resolve(tabLocation('plugin:sonicboom:voices'));
     expect(resolved.path).toBe('/plugins/sonicboom/voices');
     expect(tabFromRoute(resolved)).toBe('plugin:sonicboom:voices');
+  });
+
+  it('projects only routable legacy pages and preserves historical plugin links', () => {
+    const router = createTestRouter();
+    const legacy = {
+      pluginId: PLUGIN_ID.sonicboomServer,
+      id: 'tts',
+      title: { default: 'Voices' },
+      sections: [{ kind: 'form' }],
+    };
+    const pages = mergePluginPages([
+      { ...legacy, pluginId: 'a:b' },
+      { ...legacy, id: 'a/b' },
+      { ...legacy, pluginId: 'a/b' },
+      { ...legacy, id: 'a:b' },
+      legacy,
+      { ...legacy, pluginId: 'my-plugin', id: 'settings_v2' },
+    ]);
+    expect(pages).toHaveLength(2);
+    const navigation = mergePluginNavigationPages(pages, []);
+    const paths = navigation.map(({ pluginId, id }) => {
+      const tab = pluginNavId(pluginId, id);
+      const route = router.resolve(tabLocation(tab));
+      expect(tabFromRoute(route)).toBe(tab);
+      return route.path;
+    });
+    expect(paths).toEqual(['/plugins/sonicboom.server/tts', '/plugins/my-plugin/settings_v2']);
+  });
+
+  it.each(['a:b', 'a/b'])('rejects ambiguous route segments %s in either position', (invalid) => {
+    const router = createTestRouter();
+    const encoded = encodeURIComponent(invalid);
+    expect(tabFromRoute(router.resolve('/plugins/' + encoded + '/voices'))).toBeNull();
+    expect(tabFromRoute(router.resolve('/plugins/sonicboom/' + encoded))).toBeNull();
+    expect(parsePluginNavId(pluginNavId(invalid, 'voices'))).toBeUndefined();
+    expect(parsePluginNavId(pluginNavId('sonicboom', invalid))).toBeUndefined();
   });
 
   it('falls back to the feed for unknown tabs', () => {

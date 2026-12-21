@@ -66,6 +66,47 @@ describe('packages store', () => {
     expect(store.receipts[PLUGIN_ID.repoGame]).toBeDefined();
   });
 
+  it.each([2, 3])('keeps completion at time %i over a delayed running notification at time 2', async (updatedAt) => {
+    const pending = Promise.withResolvers<unknown>();
+    const { store, emitTopic } = harness((method) => {
+      if (method === 'plugins.jobs.list') return pending.promise;
+      return { receipts: [], updates: [] };
+    });
+    const loading = store.initialize();
+    const running = job({ updatedAt: 2, status: 'running', stage: 'download' });
+    const completed = job({ updatedAt, status: 'succeeded', stage: 'done' });
+    const newer = job({ id: 'newer', createdAt: 2, updatedAt: 2 });
+    emitTopic('plugin.job', { job: running });
+    pending.resolve({ jobs: [newer, completed] });
+    await loading;
+    expect(store.jobs).toEqual([newer, completed]);
+    emitTopic('plugin.job', { job: running });
+    expect(store.jobs).toEqual([newer, completed]);
+    expect(store.activeJobs).toEqual([newer]);
+  });
+
+  it('preserves later progress and stages within one installer clock tick', async () => {
+    const pending = Promise.withResolvers<unknown>();
+    const { store, emitTopic } = harness((method) => {
+      if (method === 'plugins.jobs.list') return pending.promise;
+      return { receipts: [], updates: [] };
+    });
+    const loading = store.initialize();
+    const download = job({ status: 'running', stage: 'download', progress: { done: 25 } });
+    const verify = job({ status: 'running', stage: 'verify' });
+    emitTopic('plugin.job', { job: download });
+    pending.resolve({ jobs: [{ ...download, progress: { done: 10 } }] });
+    await loading;
+    expect(store.jobs).toEqual([download]);
+    emitTopic('plugin.job', { job: verify });
+    emitTopic('plugin.job', { job: download });
+    expect(store.jobs).toEqual([verify]);
+    const failed = job({ status: 'failed', stage: 'verify' });
+    emitTopic('plugin.job', { job: failed });
+    emitTopic('plugin.job', { job: verify });
+    expect(store.jobs).toEqual([failed]);
+  });
+
   it('ignores older list requests that settle after a later refresh', async () => {
     const pending = Promise.withResolvers<unknown>();
     let stale = true;

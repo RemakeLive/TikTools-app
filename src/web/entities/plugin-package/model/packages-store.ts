@@ -8,6 +8,7 @@ import type {
   InstallError,
   InstallReceipt,
   JobSnapshot,
+  JobStage,
   PackagePreview,
   PackageSpecInput,
   PluginVersions,
@@ -20,6 +21,27 @@ import { createPackageRegistryState } from './package-registry-state.ts';
 import { createPackageUpdateReport } from './package-update-report.ts';
 
 const MAX_JOBS = 50;
+const JOB_STAGES: JobStage[] = ['queued', 'resolve', 'download', 'verify', 'extract', 'activate', 'cleanup', 'done'];
+
+function jobPhase(job: JobSnapshot): number {
+  if (job.status === 'queued') return 0;
+  if (job.status === 'running') return 1;
+  return 2;
+}
+
+// The installer timestamps in whole seconds. Failures and cancellations retain
+// their last stage, and progress resets when the installer changes stages.
+function compareJobState(a: JobSnapshot, b: JobSnapshot): number {
+  return a.updatedAt - b.updatedAt
+    || jobPhase(a) - jobPhase(b)
+    || JOB_STAGES.indexOf(a.stage) - JOB_STAGES.indexOf(b.stage)
+    || (a.progress?.done ?? 0) - (b.progress?.done ?? 0);
+}
+
+function newestJobs(jobs: JobSnapshot[]): JobSnapshot[] {
+  // JobRegistry.list returns reverse creation order, even for updates to old jobs.
+  return jobs.sort((a, b) => b.createdAt - a.createdAt).slice(0, MAX_JOBS);
+}
 
 export type ReviewMode = 'install' | 'update';
 
@@ -73,8 +95,13 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
   const activeJobs = computed(() => jobs.value.filter(isActiveJob));
 
   function upsertJob(job: JobSnapshot): void {
-    const rest = jobs.value.filter((entry) => entry.id !== job.id);
-    jobs.value = [job, ...rest].slice(0, MAX_JOBS);
+    const next = [...jobs.value];
+    const index = next.findIndex((entry) => entry.id === job.id);
+    const current = next[index];
+    if (current && compareJobState(job, current) < 0) return;
+    if (current) next[index] = job;
+    else next.unshift(job);
+    jobs.value = newestJobs(next);
     if (job.status === 'succeeded') {
       void automation.refresh();
       void loadReceipts();
@@ -154,10 +181,18 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
     try {
       const result = await client.call<{ jobs: JobSnapshot[] }>('plugins.jobs.list', {});
       if (request !== jobsRequest) return;
-      // Upserts replace snapshots, so keep only jobs touched during this load ahead of the list.
-      const changed = jobs.value.filter((job) => !previous.has(job));
-      const ids = new Set(changed.map((job) => job.id));
-      jobs.value = [...changed, ...result.jobs.filter((job) => !ids.has(job.id))].slice(0, MAX_JOBS);
+      const listed = new Map(result.jobs.map((job) => [job.id, job]));
+      const added: JobSnapshot[] = [];
+      for (const job of jobs.value) {
+        const snapshot = listed.get(job.id);
+        if (snapshot) {
+          if (compareJobState(job, snapshot) > 0) listed.set(job.id, job);
+        } else if (!previous.has(job)) {
+          // Only keep unlisted jobs that arrived during this request.
+          added.push(job);
+        }
+      }
+      jobs.value = newestJobs([...added, ...listed.values()]);
       jobsError.value = '';
     } catch (failure) {
       if (request === jobsRequest) jobsError.value = errorMessage(failure);

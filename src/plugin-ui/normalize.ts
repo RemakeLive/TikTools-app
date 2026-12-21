@@ -291,7 +291,7 @@ export function normalizePage(value: JsonValue): PluginUiPage | undefined {
 const PLUGIN_ID_PATTERN = /^[a-z][a-z0-9._-]{1,127}$/;
 
 /** Mirrors `is_valid_plugin_id` (Rust is canonical). */
-function isValidPluginId(value: unknown): value is string {
+export function isValidPluginId(value: unknown): value is string {
   return typeof value === 'string' && PLUGIN_ID_PATTERN.test(value);
 }
 

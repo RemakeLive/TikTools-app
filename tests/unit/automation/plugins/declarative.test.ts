@@ -168,7 +168,10 @@ test('typed ui-only pages join navigation without duplicating legacy entries', (
       },
     ],
   };
-  const merged = mergePluginNavigationPages([legacy], [ui]);
+  const merged = mergePluginNavigationPages(
+    [{ ...legacy, id: 'a:b' }, legacy],
+    [{ ...ui, pluginId: 'a/b' }, { ...ui, pages: [...ui.pages, { id: 'a/b', title }] }],
+  );
   expect(merged.map((page) => page.id)).toEqual(['tts', 'main']);
   expect(merged[0]).toMatchObject({ pluginId: PLUGIN_ID.sonicboomServer, connectionOnly: false });
   expect(merged[1]).toMatchObject({ pluginId: PLUGIN_ID.sonicboomServer, connectionOnly: false });
