@@ -6,6 +6,18 @@ export const DEV_HOST = '127.0.0.1';
 export const IPC_NAME = 'tiktools-control';
 export const DESKTOP_BINARY = 'tiktools-desktop';
 
+export function checkViteDependencies(root: string): void {
+  const missing = ['vite', '@vizejs/vite-plugin'].filter(name => {
+    try {
+      Bun.resolveSync(name, root);
+      return false;
+    } catch {
+      return true;
+    }
+  });
+  if (missing.length) throw new Error(`Cannot resolve ${missing.join(', ')}. Run bun install --frozen-lockfile before starting development.`);
+}
+
 export function devUrl(port: number): string {
   return `http://${DEV_HOST}:${port}`;
 }

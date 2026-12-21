@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readWorkspaceVersion } from '../../../scripts/release/bump-version.ts';
@@ -37,4 +37,41 @@ describe('release version validation', () => {
     } finally { await rm(dir, { recursive: true, force: true }); }
   });
 
+});
+
+test('release CLIs reject stale local pins before writing, even with a matching external crate', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'tiktools-lock-'));
+  try {
+    const scripts = join(root, 'scripts/release');
+    await mkdir(scripts, { recursive: true });
+    for (const file of ['bump-version.ts', 'check-version.ts']) {
+      await copyFile(resolve(import.meta.dir, '../../../scripts/release', file), join(scripts, file));
+    }
+    const run = (name: string, ...args: string[]) => Bun.spawnSync([process.execPath, join(scripts, name + '.ts'), ...args], {
+      cwd: root, env: { ...process.env, RELEASE_TAG: 'v1.0.0' },
+    });
+    const manifests = {
+      'Cargo.toml': '[workspace]\nmembers = ["member"]\n[workspace.package]\nversion = "1.0.0"\n',
+      'package.json': '{"version":"1.0.0"}',
+      'Packager.toml': 'version = "1.0.0"\n',
+    };
+    for (const [file, text] of Object.entries(manifests)) await writeFile(join(root, file), text);
+    expect(run('check-version', '--source', root).exitCode).toBe(0);
+    await mkdir(join(root, 'member'));
+    await writeFile(join(root, 'member/Cargo.toml'), '[package]\nname = "demo"\nversion.workspace = true\n');
+    const external = '[[package]]\nname = "demo"\nversion = "1.0.0"\nsource = "registry+external"\n';
+    const lock = join(root, 'Cargo.lock');
+    for (const local of ['', '[[package]]\nname = "demo"\nversion = "0.9.0"\n']) {
+      await writeFile(lock, external + local);
+      for (const result of [run('bump-version', '1.1.0'), run('check-version')]) {
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr.toString()).toMatch(/Cargo.lock.*demo/);
+      }
+      for (const [file, text] of Object.entries(manifests)) expect(await readFile(join(root, file), 'utf8')).toBe(text);
+      expect(await readFile(lock, 'utf8')).toBe(external + local);
+    }
+    await writeFile(lock, external + '[[package]]\r\nname = "demo"\r\nversion = "1.0.0"\r\n');
+    expect(run('bump-version', '1.1.0').exitCode).toBe(0);
+    expect(await readFile(lock, 'utf8')).toBe(external + '[[package]]\r\nname = "demo"\r\nversion = "1.1.0"\r\n');
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

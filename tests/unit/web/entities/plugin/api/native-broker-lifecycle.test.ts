@@ -115,3 +115,20 @@ test('document calls retain their native outcome until response or disposal', as
   await expect(pending).rejects.toThrow('closed');
   expect(window.__tiktools_broker_diagnostics__().pending).toBe(0);
 });
+
+test('native saturation settles a document call after a client timeout frees a pending slot', async () => {
+  const { window, timers, requests } = harness(true);
+  const older = Array.from({ length: 128 }, () => window.tiktools.settings.get().catch((error: Error) => error.message));
+  const [timer, timeout] = defined([...timers.entries()][0]);
+  timers.delete(timer);
+  timeout();
+  expect(await older[0]).toContain('timed out');
+  const save = window.tiktools.overlaysV1.documentsSave({ template: 'test' });
+  expect(requests).toHaveLength(129);
+  window.__tiktools_broker_push__({ apiVersion: 1, id: defined(requests[128]).id, ok: false, error: 'plugin broker busy' });
+  await expect(save).rejects.toThrow('plugin broker busy');
+  expect(window.__tiktools_broker_diagnostics__().pending).toBe(127);
+  window.__tiktools_broker_dispose__();
+  await Promise.all(older);
+  expect(window.__tiktools_broker_diagnostics__().pending).toBe(0);
+});

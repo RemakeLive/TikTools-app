@@ -1443,6 +1443,8 @@ export default {
     messages: {
       pickerTitle: "TikToolsプラグインを選択",
       tokenImported: "APIトークンをインポートして保存しました。",
+      tokenSaved: "APIトークンを保存しました。",
+      provisionFailed: "APIトークンを取得できませんでした。",
     },
     progress: {
       downloading: "ダウンロード中",

@@ -91,6 +91,32 @@ export function usesWorkspaceVersion(memberCargoToml: string): boolean {
   return /^\s*version\.workspace\s*=\s*true\s*$/m.test(section);
 }
 
+/** Only local, version-inheriting members participate in the app release. */
+export async function checkedWorkspacePackages(root: string, members: string[], lock: string, version: string): Promise<string[]> {
+  const packageNames: string[] = [];
+  for (const member of members) {
+    const memberToml = await readFile(resolve(root, member, 'Cargo.toml'), 'utf8').catch(() => {
+      throw new Error(`cannot read workspace member manifest at ${member}/Cargo.toml`);
+    });
+    try {
+      // Members with an independent version (no version.workspace) keep it.
+      if (usesWorkspaceVersion(memberToml)) packageNames.push(readPackageName(memberToml));
+    } catch (error) {
+      throw new Error(`${member}/Cargo.toml: ${(error as Error).message}`);
+    }
+  }
+
+  const parsed = Bun.TOML.parse(lock);
+  if (!('package' in parsed) || !Array.isArray(parsed.package)) throw new Error('Invalid Cargo.lock package list');
+  const local = parsed.package.filter(pkg => pkg.source === undefined);
+  const stale = packageNames.filter(name => {
+    const matches = local.filter(pkg => pkg.name === name);
+    return matches.length !== 1 || matches[0].version !== version;
+  });
+  if (stale.length) throw new Error(`Expected one local Cargo.lock entry at ${version} for: ${stale.join(', ')}. Refresh Cargo.lock before releasing.`);
+  return packageNames;
+}
+
 export interface CargoLockUpdate {
   text: string;
   updated: string[];
@@ -112,7 +138,7 @@ export function setCargoLockVersions(
   const missing: string[] = [];
   for (const name of packageNames) {
     const pattern = new RegExp(
-      `(?<=name = "${escapeRegExp(name)}"\\nversion = ")${escapeRegExp(oldVersion)}(?=")(?!"\\r?\\nsource = )`,
+      `(?<=name = "${escapeRegExp(name)}"\\r?\\nversion = ")${escapeRegExp(oldVersion)}(?=")(?!"\\r?\\nsource = )`,
       'g',
     );
     const next = text.replace(pattern, newVersion);
@@ -212,6 +238,7 @@ async function main(): Promise<void> {
   } catch (error) {
     fail((error as Error).message);
   }
+  const packageNames = await checkedWorkspacePackages(repositoryRoot, members, cargoLock, current);
   if (current === version) {
     console.log(`Already at version ${version}; nothing to do.`);
     return;
@@ -222,20 +249,8 @@ async function main(): Promise<void> {
     fail((error as Error).message);
   }
 
-  const packageNames: string[] = [];
-  for (const member of members) {
-    const memberToml = await readFile(resolve(repositoryRoot, member, 'Cargo.toml'), 'utf8').catch(() => {
-      fail(`cannot read workspace member manifest at ${member}/Cargo.toml`);
-    });
-    try {
-      // Members with an independent version (no version.workspace) keep it.
-      if (usesWorkspaceVersion(memberToml)) packageNames.push(readPackageName(memberToml));
-    } catch (error) {
-      fail(`${member}/Cargo.toml: ${(error as Error).message}`);
-    }
-  }
-
   const lockUpdate = setCargoLockVersions(cargoLock, packageNames, current, version);
+  if (lockUpdate.missing.length) fail(`Could not update Cargo.lock for: ${lockUpdate.missing.join(', ')}`);
   const nextPackager = packagerText.replace(/^(version\s*=\s*")[^"]+("\s*)$/m, `$1${version}$2`);
   if (nextPackager === packagerText) fail('Packager.toml has no version or already has the requested version');
   let nextCargoToml: string;
@@ -263,12 +278,6 @@ async function main(): Promise<void> {
   for (const entry of standalone) {
     console.log(`Updated ${entry.path} (${entry.updated.join(', ')}).`);
   }
-  if (lockUpdate.missing.length > 0) {
-    console.warn(
-      `Warning: no Cargo.lock entry at ${current} for: ${lockUpdate.missing.join(', ')}. ` +
-        'Run a cargo command to refresh the lockfile if needed.',
-    );
-  }
   // The bump touches every crate Cargo.toml, and the docs contract provenance
   // hashes those sources — without regenerating it, the post-release site
   // deploy fails its staleness check.
@@ -276,5 +285,5 @@ async function main(): Promise<void> {
 }
 
 if (import.meta.main) {
-  await main();
+  await main().catch(error => fail((error as Error).message));
 }

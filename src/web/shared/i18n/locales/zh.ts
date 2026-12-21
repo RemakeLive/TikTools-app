@@ -1443,6 +1443,8 @@ export default {
     messages: {
       pickerTitle: "选择 TikTools 插件",
       tokenImported: "API 令牌已导入并保存。",
+      tokenSaved: "API 令牌已保存。",
+      provisionFailed: "无法获取 API 令牌。",
     },
     progress: {
       downloading: "正在下载",

@@ -10,10 +10,10 @@ import { packagePreview } from '@tests/unit/support/package-preview.ts';
 import { propertyOf } from '@tests/unit/support/json.ts';
 
 function harness(handler: (method: string, params: RpcParams | undefined) => unknown) {
-  const { client, calls, emitTopic } = createFakeControlClient(handler);
+  const { client, calls, emitTopic, emitGap } = createFakeControlClient(handler);
   const stores = createStoreHarness(client);
   const store = stores.use(() => usePackagesStore());
-  return { store, calls, emitTopic };
+  return { store, calls, emitTopic, emitGap };
 }
 
 function job(overrides: Partial<JobSnapshot>): JobSnapshot {
@@ -23,6 +23,199 @@ function job(overrides: Partial<JobSnapshot>): JobSnapshot {
 const preview = packagePreview();
 
 describe('packages store', () => {
+  it('retains package data on failure and clears each error on recovery', async () => {
+    const receipt = { id: PLUGIN_ID.acmeTts, version: '1.0.0' };
+    let offline = false;
+    const { store } = harness(() => {
+      if (offline) throw new Error('offline');
+      return { receipts: [receipt], jobs: [job({})] };
+    });
+    await Promise.all([store.loadReceipts(), store.loadJobs()]);
+    offline = true;
+    await Promise.all([store.loadReceipts(), store.loadJobs()]);
+    expect(store.receipts[receipt.id]).toEqual(receipt);
+    expect(store.jobs).toEqual([job({})]);
+    expect(store.receiptsError).toBe('offline');
+    expect(store.jobsError).toBe('offline');
+
+    offline = false;
+    await store.loadJobs();
+    expect(store.jobsError).toBe('');
+    expect(store.receiptsError).toBe('offline');
+    await store.loadReceipts();
+    expect(store.receiptsError).toBe('');
+  });
+
+  it.each([0, 3])('reconciles missed completions on reconnect or gap (lost %i)', async (lost) => {
+    let offline = false;
+    let current = job({ status: 'running', stage: 'activate' });
+    const { store, emitGap, calls } = harness((method) => {
+      if (offline) throw new Error('offline');
+      if (method === 'plugins.jobs.list') return { jobs: [current] };
+      const version = current.status === 'succeeded' ? '2.0.0' : '1.0.0';
+      return { receipts: [{ id: PLUGIN_ID.acmeTts, version }], updates: [] };
+    });
+    await store.initialize();
+    offline = true;
+    await store.loadJobs();
+    expect(store.activeJobs).toEqual([current]);
+    expect(store.jobsError).toBe('offline');
+
+    offline = false;
+    current = job({ status: 'succeeded', stage: 'done' });
+    emitGap(lost);
+    await flushPromises();
+    expect(store.activeJobs).toEqual([]);
+    expect(store.jobs).toEqual([current]);
+    expect(store.jobsError).toBe('');
+    expect(store.receipts[PLUGIN_ID.acmeTts]?.version).toBe('2.0.0');
+    store.$dispose();
+    const count = calls.length;
+    emitGap(lost);
+    expect(calls).toHaveLength(count);
+  });
+
+  it.each([true, false])('reconciles an older policy reply when a reinstall read is pending: %s', async (pending) => {
+    const policy = Promise.withResolvers<unknown>();
+    const refresh = Promise.withResolvers<unknown>();
+    const old = { id: PLUGIN_ID.acmeTts, version: '1.0.0', updatedAt: 1, policy: { pinned: true } };
+    const installed = { ...old, version: '2.0.0', policy: { pinned: false } };
+    let reads = 0;
+    const { store, emitTopic } = harness((method) => {
+      if (method === 'plugins.packages.policy') return policy.promise;
+      if (method !== 'plugins.packages.receipts') return { jobs: [], updates: [] };
+      reads += 1;
+      if (reads === 1) return { receipts: [{ ...old, policy: { pinned: false } }] };
+      if (reads === 2) return refresh.promise;
+      return { receipts: [installed] };
+    });
+    await store.initialize();
+    const saving = store.setPolicy(old.id, old.policy);
+    emitTopic('plugin.job', { job: job({ status: 'succeeded', stage: 'done' }) });
+    if (!pending) {
+      refresh.resolve({ receipts: [installed] });
+      await flushPromises();
+    }
+    policy.resolve({ receipt: old });
+    await flushPromises();
+    refresh.resolve({ receipts: [installed] });
+    await saving;
+    await flushPromises();
+    expect(store.receipts[old.id]).toEqual(installed);
+  });
+
+  it('keeps job notifications and policy changes while loading unrelated history', async () => {
+    const pending = Promise.withResolvers<unknown>();
+    const receipt = { id: PLUGIN_ID.acmeTts, policy: { pinned: true } };
+    const { store, emitTopic } = harness((method) => {
+      if (method === 'plugins.packages.policy') return { receipt };
+      if (method === RPC.pluginsUpdatesList) return { updates: [] };
+      return pending.promise;
+    });
+    const loading = store.initialize();
+    const running = job({ status: 'running' });
+    const other = job({ id: 'other-job' });
+    emitTopic('plugin.job', { job: running });
+    await store.setPolicy(receipt.id, receipt.policy);
+    pending.resolve({ jobs: [job({}), other], receipts: [{ id: receipt.id }, { id: PLUGIN_ID.repoGame }] });
+    await loading;
+    expect(store.jobs).toEqual([running, other]);
+    expect(store.receipts[receipt.id]).toEqual(receipt);
+    expect(store.receipts[PLUGIN_ID.repoGame]).toBeDefined();
+  });
+
+  it.each([2, 3])('keeps completion at time %i over a delayed running notification at time 2', async (updatedAt) => {
+    const pending = Promise.withResolvers<unknown>();
+    const { store, emitTopic } = harness((method) => {
+      if (method === 'plugins.jobs.list') return pending.promise;
+      return { receipts: [], updates: [] };
+    });
+    const loading = store.initialize();
+    const running = job({ updatedAt: 2, status: 'running', stage: 'download' });
+    const completed = job({ updatedAt, status: 'succeeded', stage: 'done' });
+    const newer = job({ id: 'newer', createdAt: 2, updatedAt: 2 });
+    emitTopic('plugin.job', { job: running });
+    pending.resolve({ jobs: [newer, completed] });
+    await loading;
+    expect(store.jobs).toEqual([newer, completed]);
+    emitTopic('plugin.job', { job: running });
+    expect(store.jobs).toEqual([newer, completed]);
+    expect(store.activeJobs).toEqual([newer]);
+  });
+
+  it('preserves later progress and stages within one installer clock tick', async () => {
+    const pending = Promise.withResolvers<unknown>();
+    const { store, emitTopic } = harness((method) => {
+      if (method === 'plugins.jobs.list') return pending.promise;
+      return { receipts: [], updates: [] };
+    });
+    const loading = store.initialize();
+    const download = job({ status: 'running', stage: 'download', progress: { done: 25 } });
+    const verify = job({ status: 'running', stage: 'verify' });
+    emitTopic('plugin.job', { job: download });
+    pending.resolve({ jobs: [{ ...download, progress: { done: 10 } }] });
+    await loading;
+    expect(store.jobs).toEqual([download]);
+    emitTopic('plugin.job', { job: verify });
+    emitTopic('plugin.job', { job: download });
+    expect(store.jobs).toEqual([verify]);
+    const failed = job({ status: 'failed', stage: 'verify' });
+    emitTopic('plugin.job', { job: failed });
+    emitTopic('plugin.job', { job: verify });
+    expect(store.jobs).toEqual([failed]);
+  });
+
+  it('orders same-second installer events by creation sequence even when the older event arrives last', async () => {
+    const { store, emitTopic } = harness(() => ({ jobs: [], receipts: [], updates: [] }));
+    await store.initialize();
+    const newer = job({ id: 'job-1-10' });
+    const older = job({ id: 'job-1-9' });
+    emitTopic('plugin.job', { job: newer });
+    emitTopic('plugin.job', { job: older });
+    expect(store.jobs).toEqual([newer, older]);
+  });
+
+  it('keeps the newest 50 jobs when a delayed same-second event races the host list', async () => {
+    const pending = Promise.withResolvers<unknown>();
+    const { store, emitTopic } = harness((method) => {
+      if (method === 'plugins.jobs.list') return pending.promise;
+      return { receipts: [], updates: [] };
+    });
+    const loading = store.initialize();
+    const listed = Array.from({ length: 50 }, (_, index) => job({ id: 'job-1-' + (51 - index) }));
+    emitTopic('plugin.job', { job: job({ id: 'job-1-1' }) });
+    pending.resolve({ jobs: listed });
+    await loading;
+    expect(store.jobs).toEqual(listed);
+
+    const latest = job({ id: 'job-1-52' });
+    emitTopic('plugin.job', { job: latest });
+    emitTopic('plugin.job', { job: job({ id: 'job-1-2' }) });
+    expect(store.jobs).toEqual([latest, ...listed.slice(0, -1)]);
+  });
+
+  it('preserves host order for opaque IDs and IDs whose timestamp disagrees with creation time', async () => {
+    const jobs = [job({ id: 'other-1-2' }), job({ id: 'job-9-7' }), job({ id: 'job-9-8' })];
+    const { store, emitTopic } = harness(() => ({ jobs, receipts: [], updates: [] }));
+    await store.initialize();
+    const updated = job({ id: 'job-9-8', status: 'running', stage: 'verify' });
+    emitTopic('plugin.job', { job: updated });
+    expect(store.jobs).toEqual([jobs[0], jobs[1], updated]);
+  });
+
+  it('ignores older list requests that settle after a later refresh', async () => {
+    const pending = Promise.withResolvers<unknown>();
+    let stale = true;
+    const { store } = harness(() => stale ? pending.promise : { receipts: [], jobs: [] });
+    const first = Promise.all([store.loadReceipts(), store.loadJobs()]);
+    stale = false;
+    await Promise.all([store.loadReceipts(), store.loadJobs()]);
+    pending.resolve({ receipts: [{ id: PLUGIN_ID.acmeTts }], jobs: [job({})] });
+    await first;
+    expect(store.jobs).toEqual([]);
+    expect(store.receipts).toEqual({});
+  });
+
   it('updates only releases with a currently verified Cloud status', async () => {
     const { store, calls } = harness((method) => {
       if (method === RPC.pluginsUpdatesList) return { checkedAt: 1, updates: [

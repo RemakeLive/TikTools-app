@@ -1445,6 +1445,8 @@ export default {
     messages: {
       pickerTitle: 'Sélectionnez un plugin TikTools',
       tokenImported: 'Jeton d’API importé et enregistré.',
+      tokenSaved: 'Jeton d’API enregistré.',
+      provisionFailed: 'Impossible d’obtenir le jeton d’API.',
     },
     progress: {
       downloading: 'Téléchargement',

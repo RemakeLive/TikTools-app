@@ -57,12 +57,12 @@ async function verifyDestination(path: string): Promise<boolean> {
 }
 
 /** Export a relocatable workspace with only the TikTok provider and its path dependencies. */
-export async function exportTikTokProvider(destination: string, signer?: string): Promise<void> {
+export async function exportTikTokProvider(destination: string, signer?: string, checkoutTimeoutMs?: number): Promise<void> {
   const path = resolve(destination);
   await verifyDestination(path);
   const temporary = await mkdtemp(join(dirname(path), '.tiktools-provider-export-'));
   try {
-    checkoutProvider(app, temporary);
+    checkoutProvider(app, temporary, checkoutTimeoutMs);
     await rm(join(temporary, '.git'), { recursive: true });
     for (const fixture of ['gift', 'chat-inline-emote', 'emote-chat', 'deep-gift']) {
       const host = await readFile(join(app, 'crates/tiktools-core/tests/fixtures/live', fixture + '.json'));

@@ -106,7 +106,8 @@ impl PluginUiWindows {
         let ipc_runtime = runtime.clone();
         let ipc_control = control.clone();
         let host_theme = self.host_theme.clone();
-        let ipc_slots = Arc::new(tokio::sync::Semaphore::new(128));
+        let ipc_slots = Arc::new(tokio::sync::Semaphore::new(super::admission::CAPACITY));
+        let busy = Arc::new(super::Mutex::new(super::BusyReplies::default()));
         let handler_slots = Arc::clone(&ipc_slots);
         let generation = Arc::new(AtomicU64::new(
             NEXT_PAGE_GENERATION.fetch_add(1, Ordering::AcqRel),
@@ -204,11 +205,12 @@ impl PluginUiWindows {
                     tracing::warn!(plugin = %ipc_plugin, "plugin broker request exceeds size limit");
                     return;
                 }
-                let Ok(permit) = Arc::clone(&handler_slots).try_acquire_owned() else {
-                    tracing::warn!(plugin = %ipc_plugin, "plugin broker admission full or closed");
-                    return;
-                };
                 let generation = handler_generation.load(Ordering::Acquire);
+                let Some(permit) = super::BusyReplies::admit(&handler_slots, &busy, generation, request.body(), |busy| {
+                    let _ = ipc_proxy.send_event(DesktopEvent::Command(DesktopCommand::PluginUiBusy {
+                        window_id: ipc_window_id, owner, plugin_id: ipc_plugin.clone(), page_id: ipc_page.clone(), busy,
+                    }));
+                }) else { return; };
                 let task_generation = handler_generation.clone();
                 let mut cancelled = shutdown_receiver.clone();
                 let raw = request.body().clone();
