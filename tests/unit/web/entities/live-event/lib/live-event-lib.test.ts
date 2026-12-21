@@ -5,9 +5,9 @@ import {
   emoteImageFailureCount,
   hasEmoteImageFailed,
   markEmoteImageFailed,
-} from '../../../../../../src/web/entities/live-event/lib/emote-failures.ts';
-import { EPHEMERAL_EVENT_MS, isEphemeralEvent, visibleEphemeralEvents } from '../../../../../../src/web/entities/live-event/lib/event-ephemeral.ts';
-import { createFeedHistory } from '../../../../../../src/web/entities/live-event/lib/feed-history.ts';
+} from '@/entities/live-event/lib/emote-failures.ts';
+import { EPHEMERAL_EVENT_MS, isEphemeralEvent, visibleEphemeralEvents } from '@/entities/live-event/lib/event-ephemeral.ts';
+import { createFeedHistory } from '@/entities/live-event/lib/feed-history.ts';
 import { displayEvent } from '../../../../support/display-event.ts';
 
 // Merged by entity (see analytics-lib.test.ts): ephemeral window, feed

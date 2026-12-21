@@ -1,6 +1,6 @@
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { describe, expect, it } from 'vitest';
-import BasePasswordField from '../../../../../../src/web/shared/ui/text-field/BasePasswordField.vue';
+import BasePasswordField from '@/shared/ui/text-field/BasePasswordField.vue';
 
 describe('BasePasswordField', () => {
   it('binds v-model and starts hidden', async () => {

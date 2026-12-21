@@ -1,11 +1,11 @@
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, expect, it } from 'vitest';
 import { nextTick } from 'vue';
-import type { LiveAction, LiveEvent } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import AutomationLibrary from '../../../../../../src/web/widgets/automation-library/ui/AutomationLibrary.vue';
-import { ACTION_TYPE, EVENT_KIND, defined } from '../../../../../shared/index.ts';
+import AutomationLibrary from '@/widgets/automation-library/ui/AutomationLibrary.vue';
+import { ACTION_TYPE, EVENT_KIND, defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

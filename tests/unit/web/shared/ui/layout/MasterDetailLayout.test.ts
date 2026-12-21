@@ -2,7 +2,7 @@ import { defineComponent, ref } from 'vue';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, expect, test } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import MasterDetailLayout from '../../../../../../src/web/shared/ui/layout/MasterDetailLayout.vue';
+import MasterDetailLayout from '@/shared/ui/layout/MasterDetailLayout.vue';
 enableAutoUnmount(afterEach);
 const Draft = defineComponent({ setup: () => ({ value: ref('original') }), template: '<input v-model="value" aria-label="Draft">' });
 test('keeps collection and draft instances when resizing or returning to the list', async () => {

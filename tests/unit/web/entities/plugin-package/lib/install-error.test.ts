@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { InstallError } from '../../../../../../src/web/entities/plugin-package/api/package-types.ts';
-import { isPackagePreview, reviewFromError } from '../../../../../../src/web/entities/plugin-package/lib/install-error.ts';
+import type { InstallError } from '@/entities/plugin-package/api/package-types.ts';
+import { isPackagePreview, reviewFromError } from '@/entities/plugin-package/lib/install-error.ts';
 import { packagePreview } from '../../../../support/package-preview.ts';
 
 const preview = packagePreview();

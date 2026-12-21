@@ -1,7 +1,7 @@
 import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, expect, test } from 'vitest';
-import type { LiveAction, LiveEvent } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { actionType, text } from '../../../../support/automation.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
@@ -9,9 +9,9 @@ import BaseFileDrop from '@/shared/ui/file-drop/BaseFileDrop.vue';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { parseRuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';
-import type { RuleTemplateTab } from '../../../../../../src/web/features/apply-rule-template/model/template-tab.ts';
-import RuleTemplateDialog from '../../../../../../src/web/features/apply-rule-template/ui/RuleTemplateDialog.vue';
-import { ACTION_TYPE, EVENT_KIND, defined } from '../../../../../shared/index.ts';
+import type { RuleTemplateTab } from '@/features/apply-rule-template/model/template-tab.ts';
+import RuleTemplateDialog from '@/features/apply-rule-template/ui/RuleTemplateDialog.vue';
+import { ACTION_TYPE, EVENT_KIND, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

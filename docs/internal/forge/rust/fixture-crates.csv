@@ -1,3 +1,0 @@
-parent_package,fixture_path
-tiktools-plugin-loader,crates/tiktools-plugin-loader/tests/fixtures/musl-probe
-tiktools-plugin-loader,crates/tiktools-plugin-loader/tests/fixtures/native-tsfn

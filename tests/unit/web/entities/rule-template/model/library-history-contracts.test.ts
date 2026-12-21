@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { liveAction } from '../../../../support/automation.ts';
-import { FIXTURE_ID } from '../../../../../shared/index.ts';
+import { FIXTURE_ID } from '@tests/shared/index.ts';
 import { parseLibraryHistoryPage, parseLibraryProfileReviewState, type LibraryHistoryQuery, type LibraryProfileReview } from '@/entities/rule-template/model/library-contracts.ts';
 
 const query: LibraryHistoryQuery = {

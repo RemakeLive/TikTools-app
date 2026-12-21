@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
-translationRevision: "e2a73d07992419bc825a7c9df97a9f329f173402ebf46fa0e57141c6ceaaf763"
+sourceRevision: "4d8fb71c9205ed2d4589032f27af4a09de49aba9b0a60408a8952c5cf169b0ac"
+translationRevision: "05cd54b6b7235fc6b99f180fa1a4befee461fc41d92b21dd53550eebcd0981a6"
 order: 75
 ---
 
@@ -48,4 +48,4 @@ bun docs/scripts/generate-references.ts --check
 bun docs/scripts/cli-coverage.ts
 ```
 
-コマンドパーサーまたは仕様を変更した後に再生成を実行し、変更の一部としてフラグメントの diff を確認してください。`help --json` を消費するエージェントは、スキーマバージョン 1 を加法的に安定しているものとして扱うべきです。新しい動詞、ドメイン、フィールドが予告なく現れることがありますが、既存のキーはその意味を保持します。
+コマンドパーサーまたは仕様を変更した後に再生成を実行し、バージョン管理された契約の diff と生成されたリファレンスを確認してください。ドキュメントのチェック、開発、ビルドでは Markdown フラグメントをローカルで生成します。`help --json` を消費するエージェントは、スキーマバージョン 1 を加法的に安定しているものとして扱うべきです。新しい動詞、ドメイン、フィールドが予告なく現れることがありますが、既存のキーはその意味を保持します。

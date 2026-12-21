@@ -1,12 +1,12 @@
 import { enableAutoUnmount, flushPromises, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { allCapabilities, fakeAdapter } from '../../../../../../src/web/features/sync-changes/testing/fake-adapter.ts';
+import { allCapabilities, fakeAdapter } from '@/features/sync-changes/testing/fake-adapter.ts';
 import { defineSyncAdapter, type SyncAdapter, type SyncCapabilities, type SyncChange } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { translator } from '@/shared/i18n/test-message.ts';
-import SyncPanel from '../../../../../../src/web/features/sync-changes/ui/SyncPanel.vue';
-import { defined } from '../../../../../shared/index.ts';
+import SyncPanel from '@/features/sync-changes/ui/SyncPanel.vue';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

@@ -7,9 +7,9 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
-import type { NavigationSection } from '../../../../../../src/web/widgets/app-navigation/model/navigation-types.ts';
-import AppNavigation from '../../../../../../src/web/widgets/app-navigation/ui/AppNavigation.vue';
-import { defined } from '../../../../../shared/index.ts';
+import type { NavigationSection } from '@/widgets/app-navigation/model/navigation-types.ts';
+import AppNavigation from '@/widgets/app-navigation/ui/AppNavigation.vue';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

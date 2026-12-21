@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidIntegrationResponse, parseConnectResult, parseConnections, parseEvents } from '../../../../../../src/web/entities/cloud-integrations/api/integrations-api.ts';
+import { InvalidIntegrationResponse, parseConnectResult, parseConnections, parseEvents } from '@/entities/cloud-integrations/api/integrations-api.ts';
 
 const id = '3f2c9a1e-8b7d-4c6e-9a0b-1d2e3f4a5b6c';
 const secret = 'a'.repeat(64);

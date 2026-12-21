@@ -3,9 +3,9 @@ import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, expect, test } from 'vitest';
 import { translator } from '@/shared/i18n/test-message.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import type { V2ConflictReview, V2ConflictTarget } from '../../../../../../src/web/features/cloud-sync/model/recovery-contracts.ts';
-import type { SyncV2Conflicts } from '../../../../../../src/web/features/cloud-sync/model/use-sync-v2-conflicts.ts';
-import SyncV2ConflictReview from '../../../../../../src/web/features/cloud-sync/ui/SyncV2ConflictReview.vue';
+import type { V2ConflictReview, V2ConflictTarget } from '@/features/cloud-sync/model/recovery-contracts.ts';
+import type { SyncV2Conflicts } from '@/features/cloud-sync/model/use-sync-v2-conflicts.ts';
+import SyncV2ConflictReview from '@/features/cloud-sync/ui/SyncV2ConflictReview.vue';
 
 const t = translator();
 

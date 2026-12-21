@@ -1,8 +1,8 @@
 import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import AppStatusBar from '../../../../../../src/web/widgets/app-status-bar/ui/AppStatusBar.vue';
-import { defined } from '../../../../../shared/index.ts';
+import AppStatusBar from '@/widgets/app-status-bar/ui/AppStatusBar.vue';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

@@ -3,11 +3,11 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import type { UpdateStatus } from '../../../../../../src/web/features/app-updater/api/updater-types.ts';
-import { useAppUpdaterStore } from '../../../../../../src/web/features/app-updater/model/updater-store.ts';
-import AppUpdater from '../../../../../../src/web/features/app-updater/ui/AppUpdater.vue';
+import type { UpdateStatus } from '@/features/app-updater/api/updater-types.ts';
+import { useAppUpdaterStore } from '@/features/app-updater/model/updater-store.ts';
+import AppUpdater from '@/features/app-updater/ui/AppUpdater.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
-import { RPC, defined } from '../../../../../shared/index.ts';
+import { RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

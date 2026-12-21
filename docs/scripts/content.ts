@@ -3,6 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
 import { createMarkdownRenderer } from '@remakelive/vizepress';
 import { docLocales, localizedDocumentPath } from '../locales.ts';
+import { generateReferences } from './generate-references.ts';
 
 export const contentRoot = resolve(import.meta.dirname, '../content');
 export const contentHash = (body: string) => createHash('sha256').update(body.trim()).digest('hex');
@@ -39,6 +40,7 @@ export interface ArticleStructure { paragraphs: number; listItems: number; table
 const structureLabels: Record<keyof ArticleStructure, string> = { paragraphs: 'paragraphs', listItems: 'list items', tableRows: 'table rows', codeFences: 'code fences', components: 'components' };
 
 export async function readArticles(paths?: readonly string[]): Promise<Article[]> {
+  await generateReferences();
   const md = await createMarkdownRenderer(contentRoot);
   const result: Article[] = [];
   for (const path of paths ?? await markdownFiles(contentRoot)) {

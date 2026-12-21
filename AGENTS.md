@@ -107,15 +107,20 @@ only with evidence of maintenance, deprecation state, and measured time.
 ## Vize typecheck (upstream collaboration)
 
 - `bun scripts/task.ts frontend-typecheck:vize` is the frontend typecheck
-  through Vize's content mapper on TypeScript 7.1 (`tsconfig.vize.json`).
+  through Vize's content mapper on TypeScript 7.1 (`tsconfig.json`).
   This includes the Remake UI generic re-export fixtures (#374).
   `frontend-typecheck:full` remains an alias for this check.
 - Documentation uses the same mapper in `docs/tsconfig.json`.
   The documentation reference generator and alias contract test use the
-  native TypeScript 7 AST and asynchronous compiler API. Keep the classic
-  `typescript` package for Vue SFC compilation until upstream resolves
-  [vuejs/core#15997](https://github.com/vuejs/core/issues/15997) (TikTools #422).
-- Version policy: keep Vize and the native TypeScript alias pinned exactly.
+  native TypeScript 7 AST and asynchronous compiler API. The app, demo, widget
+  and plugin testbed builds use the Vize Vite compiler, removing the classic
+  compiler dependency tracked in #422.
+- The development inspector uses component source filenames. The Vize Vite
+  compiler is pinned to the [0.924.0 backport artifact](https://github.com/nglmercer/vize/releases/tag/tiktools-vite-plugin-0.924.0-15027.1)
+  carrying [vize#15027](https://github.com/ubugeeei-prod/vize/pull/15027) (TikTools #425).
+  Return to the published upstream package when it includes this fix and
+  the inspector browser tests pass.
+- Version policy: keep Vize, its Vite compiler plugin and TypeScript pinned exactly.
   Bump deliberately and run the frontend, docs and Remake UI fixture checks.
 - Report mapper regressions with minimized reproductions at
   https://github.com/ubugeeei-prod/vize/issues and native TypeScript regressions
@@ -129,6 +134,10 @@ only with evidence of maintenance, deprecation state, and measured time.
 - Frontend checks run `scripts/lint-custom.ts` and the Vize typecheck.
 - The custom lint enforces project rules, including the disclosure primitive,
   test tokens and readability, assertion boundaries, and utility CSS recipes.
+- Imports with five or more parent directories use the configured aliases.
+  The aliases are declared in the root tsconfig and resolved by Vite
+  through `resolve.tsconfigPaths`. Use the domain aliases, `@tests/*` for test
+  modules and `@repo/*` for other repository paths.
 - TypeScript checks unused locals and parameters using the shared tsconfig.
   General-purpose style rules and Vue template lint rules are reviewed in code.
 - Run code reviews against the existing conventions, including keyed `v-for`,

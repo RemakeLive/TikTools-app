@@ -70,13 +70,7 @@ export default defineConfig({
   vite: {
     resolve: {
       dedupe: ['vue'],
-      alias: {
-        '@': resolve(import.meta.dirname, '../../src/web'),
-        '@automation': resolve(import.meta.dirname, '../../src/automation'),
-        '@shared': resolve(import.meta.dirname, '../../src/shared'),
-        '@plugin-ui': resolve(import.meta.dirname, '../../src/plugin-ui'),
-        '@widgets': resolve(import.meta.dirname, '../../src/widgets'),
-      },
+      tsconfigPaths: true,
     },
     server: { proxy: demoDevProxy },
     build: {

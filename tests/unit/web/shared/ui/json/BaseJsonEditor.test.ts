@@ -2,8 +2,8 @@ import { testMessage } from '@/shared/i18n/test-message.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, expect, it } from 'vitest';
-import BaseJsonEditor from '../../../../../../src/web/shared/ui/json/BaseJsonEditor.vue';
-import { defined } from '../../../../../shared/index.ts';
+import BaseJsonEditor from '@/shared/ui/json/BaseJsonEditor.vue';
+import { defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

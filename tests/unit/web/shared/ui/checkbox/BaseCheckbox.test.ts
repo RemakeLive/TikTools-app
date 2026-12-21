@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import BaseRadio from '../../../../../../src/web/shared/ui/radio/BaseRadio.vue';
-import BaseCheckbox from '../../../../../../src/web/shared/ui/checkbox/BaseCheckbox.vue';
+import BaseRadio from '@/shared/ui/radio/BaseRadio.vue';
+import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 
 describe('BaseCheckbox', () => {
   it('toggles v-model and shows the check mark', async () => {

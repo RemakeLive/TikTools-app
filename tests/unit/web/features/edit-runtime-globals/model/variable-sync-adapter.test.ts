@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import { createVariableSyncAdapter, type VariableComparison } from '../../../../../../src/web/features/edit-runtime-globals/model/variable-sync-adapter.ts';
-import { RPC, defined } from '../../../../../shared/index.ts';
+import { createVariableSyncAdapter, type VariableComparison } from '@/features/edit-runtime-globals/model/variable-sync-adapter.ts';
+import { RPC, defined } from '@tests/shared/index.ts';
 
 function row(partial: Partial<VariableComparison> = {}): VariableComparison {
   return {

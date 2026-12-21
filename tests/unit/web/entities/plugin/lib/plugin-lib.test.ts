@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { PluginStatus } from '../../../../../../src/automation/behavior/types.ts';
+import type { PluginStatus } from '@automation/behavior/types.ts';
 import { isMenuAction } from '@/shared/ui/menu/menu-types.ts';
-import { pluginMenu } from '../../../../../../src/web/entities/plugin/lib/plugin-menu.ts';
-import { findTestConnectionAction } from '../../../../../../src/web/entities/plugin/lib/plugin-test-action.ts';
+import { pluginMenu } from '@/entities/plugin/lib/plugin-menu.ts';
+import { findTestConnectionAction } from '@/entities/plugin/lib/plugin-test-action.ts';
 import { actionType } from '../../../../support/automation.ts';
 
 // Merged by entity (see analytics-lib.test.ts).

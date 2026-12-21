@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import type { BehaviorSnapshot } from '../../../../../../src/automation/behavior/types.ts';
+import type { BehaviorSnapshot } from '@automation/behavior/types.ts';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
@@ -9,9 +9,9 @@ import {
   importLibraryDocument,
   readLibraryDocument,
   type LibraryImportEnvironment,
-} from '../../../../../../src/web/entities/cloud-bundles/lib/library-import.ts';
+} from '@/entities/cloud-bundles/lib/library-import.ts';
 import { propertyOf } from '../../../../support/json.ts';
-import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC } from '../../../../../shared/index.ts';
+import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC } from '@tests/shared/index.ts';
 
 const id = '00000000-0000-4000-8000-000000000001';
 const sha256 = 'a'.repeat(64);

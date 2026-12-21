@@ -33,7 +33,7 @@ test('readme and unrelated frontend changes skip documentation checks', () => {
 });
 
 test('real Vue, demo and browser tests keep the frontend gate', () => {
-  for (const path of ['src/web/app/main.ts', 'src/web/demo/main.ts', 'docs/examples/ButtonsExample.vue', 'tests/e2e/demo.spec.ts', 'vitest.config.ts', 'vite.demo.config.ts']) {
+  for (const path of ['src/web/app/main.ts', 'src/web/demo/main.ts', 'docs/examples/ButtonsExample.vue', 'tests/e2e/demo.spec.ts', 'vitest.config.ts', 'src/web/demo/vite.config.ts']) {
     const scope = scopeForPaths([path]); assert.equal(scope.frontend, true); assert.equal(scope.rust, false);
   }
 });

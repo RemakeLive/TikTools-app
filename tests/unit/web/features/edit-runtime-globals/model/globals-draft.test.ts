@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nextTick, ref } from 'vue';
-import { globalsFromRows, rowsFromGlobals, useGlobalsDraft, validateGlobalRows } from '../../../../../../src/web/features/edit-runtime-globals/model/globals-draft.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { globalsFromRows, rowsFromGlobals, useGlobalsDraft, validateGlobalRows } from '@/features/edit-runtime-globals/model/globals-draft.ts';
+import { defined } from '@tests/shared/index.ts';
 
 describe('globals draft rows', () => {
   it('builds sorted rows and converts them back ignoring empty keys', () => {

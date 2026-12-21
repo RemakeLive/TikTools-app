@@ -1,9 +1,9 @@
 import { HOST_MESSAGES } from '@/shared/testing/host-messages.ts';
 import { flushPromises } from '@vue/test-utils';
 import { expect, test } from 'vitest';
-import { usePlugins } from '../../../../../../src/web/entities/plugin/model/plugins-state.ts';
+import { usePlugins } from '@/entities/plugin/model/plugins-state.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
-import { PLUGIN_ID, RPC } from '../../../../../shared/index.ts';
+import { PLUGIN_ID, RPC } from '@tests/shared/index.ts';
 
 function harness(result: Promise<unknown>) {
   const { client, calls } = createFakeControlClient((method) => {

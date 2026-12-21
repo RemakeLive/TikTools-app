@@ -18,8 +18,26 @@ async function fixture() {
   await writeFile(join(root, 'docs/internal/archive/docs/old.png'), image);
   await writeFile(join(root, 'docs/content/en/user/index.md'), '# Current guide\n');
   const entry = { source: 'docs/OLD.md', destinations: ['docs/content/en/user/index.md'], archive: 'docs/internal/archive/docs/OLD.md', archiveRetention: undefined as { kind: 'git-only'; reason: string } | undefined, sourceSha256: hash(original), audience: 'user', status: 'available', migrationStatus: 'migrated', linkTreatment: { kind: 'archived-source-removed', legacyPathPreserved: false, anchorDestinations: { 'original-guide': ['docs/content/en/user/index.md'] } } };
-  await writeFile(join(root, 'docs/inventory.json'), JSON.stringify({ sourceCommit, documents: [{ source: entry.source, sha256: hash(original), anchors: ['original-guide'] }], assets: [{ source: 'docs/old.png', sha256: hash(image) }] }));
-  const migration = { sourceCommit, entries: [entry], assets: [{ source: 'docs/old.png', sourceSha256: hash(image), archive: 'docs/internal/archive/docs/old.png', linkTreatment: { kind: 'archived-copy-only', legacySourceRemoved: true } }] };
+  await writeFile(join(root, 'docs/inventory.json'), JSON.stringify({ sourceCommit, documents: [{ source: entry.source, sha256: hash(original), anchors: ['original-guide'], links: [{ target: '#original-guide', kind: 'link' }] }], assets: [{ source: 'docs/old.png', sha256: hash(image) }] }));
+  const asset: {
+    source: string;
+    sourceSha256: string;
+    archive: string;
+    archiveRetention?: { kind: 'git-only'; reason: string };
+    linkTreatment: { kind: string; legacySourceRemoved: boolean };
+  } = {
+    source: 'docs/old.png',
+    sourceSha256: hash(image),
+    archive: 'docs/internal/archive/docs/old.png',
+    linkTreatment: { kind: 'archived-copy-only', legacySourceRemoved: true },
+  };
+  const historicalLinkDecisions = {
+    commit: 'b'.repeat(40),
+    path: 'docs/migration-map.json',
+    url: `https://github.com/RemakeLive/TikTools-app/blob/${'b'.repeat(40)}/docs/migration-map.json`,
+    count: 1,
+  };
+  const migration = { sourceCommit, entries: [entry], assets: [asset], historicalLinkDecisions };
   const save = () => writeFile(join(root, 'docs/migration-map.json'), JSON.stringify(migration));
   await save(); return { root, migration, save };
 }
@@ -92,4 +110,51 @@ test('the removal policy cannot silently retire maintained repository entry poin
   const inventory = JSON.parse(await Bun.file(join(root, 'docs/inventory.json')).text()); inventory.documents[0].source = entry.source;
   await writeFile(join(root, 'docs/inventory.json'), JSON.stringify(inventory)); await save();
   expect((await migrationErrors(root)).join('\n')).toContain('Invalid removed-source policy');
+});
+
+test('Git-only image retirement preserves coverage without a local image copy', async () => {
+  const { root, migration, save } = await fixture();
+  const [asset] = migration.assets;
+  if (!asset) throw new Error('Missing asset fixture');
+  asset.archive = `https://github.com/nglmercer/TikTools-app/blob/${migration.sourceCommit}/${asset.source}`;
+  asset.archiveRetention = { kind: 'git-only', reason: 'Historical image retained in source commit.' };
+  asset.linkTreatment.kind = 'archived-git-only';
+  await rm(join(root, 'docs/internal/archive/docs/old.png'));
+  await save();
+  expect(await migrationErrors(root)).toEqual([]);
+
+  await writeFile(join(root, 'docs/internal/archive/docs/old.png'), 'restored');
+  await writeFile(join(root, asset.source), 'restored');
+  const errors = (await migrationErrors(root)).join('\n');
+  expect(errors).toContain('Retired asset archive was restored');
+  expect(errors).toContain('Retired legacy asset was restored');
+});
+
+test('Git-only images require the immutable source URL and explicit retirement policy', async () => {
+  const { root, migration, save } = await fixture();
+  const [asset] = migration.assets;
+  if (!asset) throw new Error('Missing asset fixture');
+  asset.archiveRetention = { kind: 'git-only', reason: 'Historical image' };
+  asset.archive = `https://github.com/nglmercer/TikTools-app/blob/main/${asset.source}`;
+  asset.linkTreatment.kind = 'archived-git-only';
+  await rm(join(root, 'docs/internal/archive/docs/old.png'));
+  await save();
+  expect((await migrationErrors(root)).join('\n')).toContain('Invalid Git-only asset retirement');
+
+  asset.archive = `https://github.com/nglmercer/TikTools-app/blob/${migration.sourceCommit}/${asset.source}`;
+  asset.archiveRetention.reason = '';
+  await save();
+  expect((await migrationErrors(root)).join('\n')).toContain('Invalid Git-only asset retirement');
+});
+
+test('historical link decisions must reference the immutable audit and cover the inventory', async () => {
+  const { root, migration, save } = await fixture();
+  migration.historicalLinkDecisions.count = 0;
+  await save();
+  expect((await migrationErrors(root)).join('\n')).toContain('Missing or invalid immutable historical link decisions');
+
+  migration.historicalLinkDecisions.count = 1;
+  migration.historicalLinkDecisions.url = 'https://github.com/RemakeLive/TikTools-app/blob/remake/docs/migration-map.json';
+  await save();
+  expect((await migrationErrors(root)).join('\n')).toContain('Missing or invalid immutable historical link decisions');
 });

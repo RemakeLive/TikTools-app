@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { EVENT_KIND, FIXTURE_ID } from '../../../../../shared/index.ts';
+import { EVENT_KIND, FIXTURE_ID } from '@tests/shared/index.ts';
 import {
   sourceKey,
   toRankingDefinition,
   validateRanking,
   type RankingDraft,
-} from '../../../../../../src/web/pages/rankings/lib/ranking-draft.ts';
+} from '@/pages/rankings/lib/ranking-draft.ts';
 
 const like = { source: EVENT_KIND.tiktokLike, metric: 'like.count', weight: 1, enabled: true };
 const gift = { source: EVENT_KIND.tiktokGift, metric: 'coins', weight: 1, enabled: true };

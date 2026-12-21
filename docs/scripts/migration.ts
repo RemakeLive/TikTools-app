@@ -2,9 +2,12 @@ import { readFile, access, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve, relative } from 'node:path';
 import { createMarkdownRenderer } from '@remakelive/vizepress';
-interface Original { source: string; sha256: string; anchors?: string[] }
-interface Entry { source: string; destinations: string[]; archive: string; archiveRetention?: { kind: 'git-only'; reason: string }; sourceSha256: string; audience: string; status: string; migrationStatus: string; linkTreatment: { kind: string; legacyPathPreserved?: boolean; anchors?: string[]; anchorDestinations?: Record<string, string[]> } }
-interface Migration { sourceCommit: string; entries: Entry[]; assets: Array<{ source: string; archive: string; sourceSha256: string; linkTreatment: { kind: string; legacySourceRemoved?: boolean } }> }
+interface Original { source: string; sha256: string; anchors?: string[]; links?: Array<{ target: string; kind: string }> }
+interface ArchiveRetention { kind: 'git-only'; reason: string }
+interface Entry { source: string; destinations: string[]; archive: string; archiveRetention?: ArchiveRetention; sourceSha256: string; audience: string; status: string; migrationStatus: string; linkTreatment: { kind: string; legacyPathPreserved?: boolean; anchors?: string[]; anchorDestinations?: Record<string, string[]> } }
+interface AssetEntry { source: string; archive: string; sourceSha256: string; archiveRetention?: ArchiveRetention; linkTreatment: { kind: string; legacySourceRemoved?: boolean } }
+interface HistoricalLinkDecisions { commit: string; path: string; url: string; count: number }
+interface Migration { sourceCommit: string; entries: Entry[]; assets: AssetEntry[]; historicalLinkDecisions?: HistoricalLinkDecisions }
 /** Validate coverage, retained historical bytes and explicit Git-only retirements. */
 export async function migrationErrors(root: string): Promise<string[]> {
   const errors: string[] = [];
@@ -12,6 +15,14 @@ export async function migrationErrors(root: string): Promise<string[]> {
   const inventory = JSON.parse(await readFile(resolve(root, 'docs/inventory.json'), 'utf8')) as { sourceCommit: string; documents: Original[]; assets: Original[] };
   const migration = JSON.parse(await readFile(resolve(root, 'docs/migration-map.json'), 'utf8')) as Migration;
   if (migration.sourceCommit !== inventory.sourceCommit) errors.push('Migration provenance commit changed.');
+  const originalLinkCount = inventory.documents.reduce((total, document) => total + (document.links?.length ?? 0), 0);
+  const history = migration.historicalLinkDecisions;
+  if (originalLinkCount > 0 &&
+      (!history || !/^[a-f0-9]{40}$/.test(history.commit) || history.path !== 'docs/migration-map.json' ||
+       history.url !== `https://github.com/RemakeLive/TikTools-app/blob/${history.commit}/${history.path}` ||
+       history.count !== originalLinkCount)) {
+    errors.push('Missing or invalid immutable historical link decisions.');
+  }
   const entries = new Map(migration.entries.map((entry) => [entry.source, entry]));
   if (entries.size !== migration.entries.length) errors.push('Duplicate migration sources.');
   async function legacyDocuments(directory: string): Promise<void> {
@@ -71,6 +82,17 @@ export async function migrationErrors(root: string): Promise<string[]> {
   for (const asset of inventory.assets) {
     const entry = migration.assets.find((entry) => entry.source === asset.source);
     if (!entry || entry.sourceSha256 !== asset.sha256) { errors.push(`Unmapped asset: ${asset.source}`); continue; }
+    if (entry.archiveRetention) {
+      const historicalUrl = `https://github.com/nglmercer/TikTools-app/blob/${inventory.sourceCommit}/${asset.source}`;
+      if (entry.archiveRetention.kind !== 'git-only' || !entry.archiveRetention.reason?.trim() ||
+          entry.archive !== historicalUrl || !asset.source.startsWith('docs/') ||
+          entry.linkTreatment.kind !== 'archived-git-only' || !entry.linkTreatment.legacySourceRemoved) {
+        errors.push(`Invalid Git-only asset retirement: ${asset.source}`);
+      }
+      try { await access(safePath(`docs/internal/archive/${asset.source}`)); errors.push(`Retired asset archive was restored: ${asset.source}`); } catch { /* Original bytes remain in Git history. */ }
+      try { await access(safePath(asset.source)); errors.push(`Retired legacy asset was restored: ${asset.source}`); } catch { /* Original bytes remain in Git history. */ }
+      continue;
+    }
     if (entry.linkTreatment.legacySourceRemoved) {
       if (entry.linkTreatment.kind !== 'archived-copy-only') errors.push(`Invalid removed-asset policy: ${entry.source}`);
       try { await access(safePath(entry.source)); errors.push(`Retired legacy asset was restored: ${entry.source}`); } catch { /* Preserve only the byte-checked archived copy. */ }

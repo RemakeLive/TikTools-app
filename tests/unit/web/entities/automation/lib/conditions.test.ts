@@ -1,6 +1,6 @@
 import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
-import type { EventFilter } from '../../../../../../src/automation/behavior/types.ts';
+import type { EventFilter } from '@automation/behavior/types.ts';
 import {
   conditionFields,
   describeFilter,
@@ -10,8 +10,8 @@ import {
   withField,
   withOperator,
   withValues,
-} from '../../../../../../src/web/entities/automation/lib/conditions.ts';
-import { EVENT_KIND } from '../../../../../shared/index.ts';
+} from '@/entities/automation/lib/conditions.ts';
+import { EVENT_KIND } from '@tests/shared/index.ts';
 
 const t = translator();
 

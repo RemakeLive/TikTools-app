@@ -1,9 +1,9 @@
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { describe, expect, it } from 'vitest';
-import { designFields } from '../../../../../../src/web/shared/lib/design-props.ts';
-import BaseEmptyState from '../../../../../../src/web/shared/ui/empty-state/BaseEmptyState.vue';
-import { defined } from '../../../../../shared/index.ts';
+import { designFields } from '@/shared/lib/design-props.ts';
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import { defined } from '@tests/shared/index.ts';
 
 describe('BaseEmptyState', () => {
   it('previews the title without changing the prop and restores the latest value', async () => {

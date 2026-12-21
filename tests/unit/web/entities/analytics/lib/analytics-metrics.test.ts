@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyticsTopViewer as viewer } from '../../../../support/viewers.ts';
-import type { AnalyticsDayRow, AnalyticsHourRow, AnalyticsTotals } from '../../../../../../src/shared/messages.ts';
+import type { AnalyticsDayRow, AnalyticsHourRow, AnalyticsTotals } from '@shared/messages.ts';
 import {
   dayRowsToWeekdaySeries,
   fillDaySeries,
@@ -9,7 +9,7 @@ import {
   hourRowsToSeries,
   isAnalyticsMetric,
   viewersToHourlySeries,
-} from '../../../../../../src/web/entities/analytics/lib/analytics-metrics.ts';
+} from '@/entities/analytics/lib/analytics-metrics.ts';
 
 const zero: AnalyticsTotals = {
   chats: 0,

@@ -5,8 +5,8 @@ import type { PackagePreview } from '@/entities/plugin-package/api/package-types
 import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import InstallPluginDialog from '../../../../../../src/web/features/install-plugin/ui/InstallPluginDialog.vue';
-import { defined } from '../../../../../shared/index.ts';
+import InstallPluginDialog from '@/features/install-plugin/ui/InstallPluginDialog.vue';
+import { defined } from '@tests/shared/index.ts';
 
 const t = translator();
 

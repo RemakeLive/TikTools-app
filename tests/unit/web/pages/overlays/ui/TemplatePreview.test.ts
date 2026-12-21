@@ -2,7 +2,7 @@ import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import TemplatePreview from '../../../../../../src/web/pages/overlays/ui/TemplatePreview.vue';
+import TemplatePreview from '@/pages/overlays/ui/TemplatePreview.vue';
 
 enableAutoUnmount(afterEach);
 

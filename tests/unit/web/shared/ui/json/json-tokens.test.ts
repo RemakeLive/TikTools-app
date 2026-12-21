@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { linesText, plainTextLines, prettyJson, tokenizeJson, tokenizeJsonSource } from '../../../../../../src/web/shared/ui/json/json-tokens.ts';
-import { expectPrettyJson } from '../../../../../../src/web/shared/ui/json/json-test-helpers.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { linesText, plainTextLines, prettyJson, tokenizeJson, tokenizeJsonSource } from '@/shared/ui/json/json-tokens.ts';
+import { expectPrettyJson } from '@/shared/ui/json/json-test-helpers.ts';
+import { defined } from '@tests/shared/index.ts';
 
 const sample = {
   name: 'Gift alert',

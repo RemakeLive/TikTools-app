@@ -20,6 +20,9 @@ data/*.db-wal
 test-results/
 playwright-report/
 playwright/.cache/
+# Reference fragments are generated from committed contracts and source.
+/docs/.generated/
+
 # Previous renderer caches can remain in existing worktrees.
 /docs/.vitepress/cache/
 /docs/.vitepress/.temp/

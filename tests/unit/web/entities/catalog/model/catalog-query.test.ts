@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeFilterCount, createCatalogSearch, DEFAULT_CATALOG_FILTERS, filtersToQuery, normalizeQuery, queryKey } from '../../../../../../src/web/entities/catalog/model/catalog-query.ts';
+import { activeFilterCount, createCatalogSearch, DEFAULT_CATALOG_FILTERS, filtersToQuery, normalizeQuery, queryKey } from '@/entities/catalog/model/catalog-query.ts';
 import { propertyOf } from '../../../../support/json.ts';
 
 describe('catalog query', () => {

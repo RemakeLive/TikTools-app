@@ -7,7 +7,7 @@ recipes, theme tokens and inspector labels, then runs the regular Vize typecheck
 
 Vize 0.898.0 lost generic model keys in `models.mts` ([upstream report](https://github.com/ubugueeei-prod/vize/issues/14943)).
 Vize 0.924.0 passes all four generic model checks with the official mapper.
-The fixture files are now part of `tsconfig.vize.json`, so every frontend
+The fixture files are now part of `tsconfig.json`, so every frontend
 typecheck exercises the regression on platforms supported by Vize.
 Keep the typed application adapters until a separate cleanup has verified
 their call sites, and keep the explicit `ariaLabel` binding for CompactSelect

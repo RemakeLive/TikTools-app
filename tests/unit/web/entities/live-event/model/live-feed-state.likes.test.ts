@@ -1,5 +1,5 @@
-import { callbacks, createControl, chatEvent, likeEvent, describe, expect, it, vi, createLiveFeedState } from '../../../../../../src/web/entities/live-event/model/testing/live-feed-fixture.ts';
-import { TOPIC, defined } from '../../../../../shared/index.ts';
+import { callbacks, createControl, chatEvent, likeEvent, describe, expect, it, vi, createLiveFeedState } from '@/entities/live-event/model/testing/live-feed-fixture.ts';
+import { TOPIC, defined } from '@tests/shared/index.ts';
 
 describe('like events in the feed', () => {
   it('keeps every like packet as its own row with its own total', () => {

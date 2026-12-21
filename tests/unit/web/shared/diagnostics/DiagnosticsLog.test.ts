@@ -3,8 +3,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
-import DiagnosticsLog from '../../../../../src/web/shared/diagnostics/DiagnosticsLog.vue';
-import { diagnosticLog, diagnosticView } from '../../../../../src/web/shared/diagnostics/log.ts';
+import DiagnosticsLog from '@/shared/diagnostics/DiagnosticsLog.vue';
+import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
 import { ACCOUNT_STATE, defined } from '../../../../shared/index.ts';
 
 const t = translator();

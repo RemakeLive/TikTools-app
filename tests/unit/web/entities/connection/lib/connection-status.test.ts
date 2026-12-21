@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connectionStatusLabel, connectionTone, isConnectionBusy } from '../../../../../../src/web/entities/connection/lib/connection-status.ts';
+import { connectionStatusLabel, connectionTone, isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
 
 describe('connection status', () => {
   it('maps statuses to visual tones', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { profileReviewItems, type ChangeReviewItem } from '../../../../../../src/web/features/review-shared/model/change-review.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { profileReviewItems, type ChangeReviewItem } from '@/features/review-shared/model/change-review.ts';
+import { defined } from '@tests/shared/index.ts';
 
 describe('profileReviewItems', () => {
   const entering: ChangeReviewItem = { id: 'incoming', title: 'Active', status: 'added', after: { enabled: true } };

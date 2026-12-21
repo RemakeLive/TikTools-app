@@ -3,7 +3,7 @@ import { devkitBinary } from '../lib/devkit.ts';
 import { mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serveStaticFiles } from '../lib/static-server.ts';
-import vue from '@vitejs/plugin-vue';
+import vize from '@vizejs/vite-plugin';
 import { build } from 'vite';
 
 const root = join(import.meta.dir, '../..');
@@ -108,7 +108,7 @@ async function buildHarness(): Promise<void> {
     root: workRoot,
     publicDir: false,
     logLevel: 'warn',
-    plugins: [vue()],
+    plugins: [vize()],
     build: {
       outDir: distDir,
       emptyOutDir: true,

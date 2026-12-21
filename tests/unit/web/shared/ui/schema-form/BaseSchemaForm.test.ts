@@ -3,9 +3,9 @@ import { activateLocale, i18n } from '@/shared/i18n/i18n.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
-import type { JsonObject } from '../../../../../../src/automation/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseSchemaForm from '../../../../../../src/web/shared/ui/schema-form/BaseSchemaForm.vue';
+import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';
 
 const t = translator();
 

@@ -6,8 +6,8 @@ afterEach(() => {
 });
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { usePlugins } from '@/entities/plugin/model/plugins-state.ts';
-import { useAutomation } from '../../../../../../src/web/entities/automation/model/automation-state.ts';
-import { RPC, TOPIC } from '../../../../../shared/index.ts';
+import { useAutomation } from '@/entities/automation/model/automation-state.ts';
+import { RPC, TOPIC } from '@tests/shared/index.ts';
 
 function harness() {
   let finish!: (value: unknown) => void;

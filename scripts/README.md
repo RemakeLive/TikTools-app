@@ -14,6 +14,8 @@ Most scripts are not run directly: use `bun scripts/task.ts <task>` (see `bun sc
 which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `ci` and `test`.
 
 Frontend lint combines `lint-custom.ts` with the Vize content mapper on TypeScript 7.1.
+The frontend, demo and widget builds use the Vize Vite plugin. The root
+TypeScript configuration is the source of truth for Vite module aliases.
 Run `bun scripts/task.ts frontend-typecheck:vize` for types alone or
 `bun scripts/task.ts docs check` for documentation checks and native Vue typechecking.
 

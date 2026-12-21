@@ -1,8 +1,8 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toElement } from '../../../../support/dom.ts';
-import BaseComboBox from '../../../../../../src/web/shared/ui/combo-box/BaseComboBox.vue';
-import { defined } from '../../../../../shared/index.ts';
+import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
+import { defined } from '@tests/shared/index.ts';
 
 const options = [
   { value: 'fade', label: 'Fade' },

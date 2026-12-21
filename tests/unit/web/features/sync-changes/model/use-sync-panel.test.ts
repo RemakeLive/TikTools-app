@@ -2,10 +2,10 @@ import { effectScope } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { SyncCapabilities } from '@/entities/cloud-sync/api/sync-adapter.ts';
-import { allCapabilities, fakeAdapter } from '../../../../../../src/web/features/sync-changes/testing/fake-adapter.ts';
-import { useSyncChanges } from '../../../../../../src/web/features/sync-changes/model/use-sync-changes.ts';
-import { useSyncPanel } from '../../../../../../src/web/features/sync-changes/model/use-sync-panel.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { allCapabilities, fakeAdapter } from '@/features/sync-changes/testing/fake-adapter.ts';
+import { useSyncChanges } from '@/features/sync-changes/model/use-sync-changes.ts';
+import { useSyncPanel } from '@/features/sync-changes/model/use-sync-panel.ts';
+import { defined } from '@tests/shared/index.ts';
 
 async function panel(capabilities: Partial<SyncCapabilities>) {
   const { adapter, spies } = fakeAdapter(capabilities);

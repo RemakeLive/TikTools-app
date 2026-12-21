@@ -4,8 +4,8 @@ import { usePackagesStore } from '@/entities/plugin-package/model/packages-store
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import PluginVersionsPane from '../../../../../../src/web/widgets/plugin-details/ui/PluginVersionsPane.vue';
-import { RPC } from '../../../../../shared/index.ts';
+import PluginVersionsPane from '@/widgets/plugin-details/ui/PluginVersionsPane.vue';
+import { RPC } from '@tests/shared/index.ts';
 import { packagePreview } from '../../../../support/package-preview.ts';
 
 enableAutoUnmount(afterEach);

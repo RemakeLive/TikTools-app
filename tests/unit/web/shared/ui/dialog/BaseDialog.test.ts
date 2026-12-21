@@ -3,7 +3,7 @@ import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import BaseDialog from '../../../../../../src/web/shared/ui/dialog/BaseDialog.vue';
+import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 
 enableAutoUnmount(afterEach);
 

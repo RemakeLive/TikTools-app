@@ -12,8 +12,7 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
   if (namespace === 'docs') {
     if (action === 'check') {
       await runner.run(runner.bun, 'docs/scripts/check.ts');
-      await runner.run(runner.bun, 'docs/scripts/generate-references.ts', '--check');
-      await runner.run(runner.bun, 'node_modules/typescript-vize/bin/tsc', '--runExternalCode', '--noEmit', '-p', 'docs/tsconfig.json');
+      await runner.run(runner.bun, 'node_modules/typescript/bin/tsc', '--runExternalCode', '--noEmit', '-p', 'docs/tsconfig.json');
     } else if (action === 'test') {
       await runner.run(runner.bun, 'test', './docs/scripts');
       await runner.tool('vitest', 'run', 'tests/unit/demo', 'tests/unit/web/features/guided-help');
@@ -28,19 +27,18 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
       // iframes that fail with ECONNREFUSED on the proxy target port.
       await Promise.all([
         runner.run(runner.bun, 'run', '--cwd', 'docs', 'dev'),
-        runner.tool('vite', '--config', 'vite.demo.config.ts'),
+        runner.tool('vite', '--config', 'src/web/demo/vite.config.ts'),
       ]);
     } else if (action === 'preview') await runner.run(runner.bun, 'run', '--cwd', 'docs', 'preview');
     else if (action === 'build') {
       await runner.run(runner.bun, 'docs/scripts/check.ts');
-      await runner.run(runner.bun, 'docs/scripts/generate-references.ts', '--check');
       await runner.run(runner.bun, 'run', '--cwd', 'docs', 'build');
     } else throw new Error('Expected docs dev|check|build|test|preview.');
     return;
   }
   if (namespace === 'demo') {
-    if (action === 'dev') await runner.tool('vite', '--config', 'vite.demo.config.ts');
-    else if (action === 'build') await runner.tool('vite', 'build', '--config', 'vite.demo.config.ts');
+    if (action === 'dev') await runner.tool('vite', '--config', 'src/web/demo/vite.config.ts');
+    else if (action === 'build') await runner.tool('vite', 'build', '--config', 'src/web/demo/vite.config.ts');
     else throw new Error('Expected demo dev|build.');
     return;
   }

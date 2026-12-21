@@ -9,8 +9,8 @@ import { checkControlContract } from './control-contract.ts';
 
 const args = process.argv.slice(2);
 if (args.some((arg) => arg !== '--content-only')) throw new Error('usage: bun docs/scripts/check.ts [--content-only]');
-const articles = await readArticles();
 await checkControlContract();
+const articles = await readArticles();
 const errors = metadataErrors(articles);
 const byPath = new Map(articles.map((article) => [article.path, article]));
 const embeddedTours = new Map<string, Set<string>>();

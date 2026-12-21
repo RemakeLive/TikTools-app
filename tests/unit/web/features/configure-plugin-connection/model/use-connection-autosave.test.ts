@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
-import type { PluginConnectionState } from '../../../../../../src/automation/plugins/declarative.ts';
-import type { PluginSettingValues } from '../../../../../../src/shared/messages.ts';
+import type { PluginConnectionState } from '@automation/plugins/declarative.ts';
+import type { PluginSettingValues } from '@shared/messages.ts';
 import { AUTOSAVE_CONFIRM_TIMEOUT_MS, AUTOSAVE_DEBOUNCE_MS } from '@/entities/plugin/lib/connection-settings.ts';
 import type { PluginSettingsState } from '@/types.ts';
-import { useConnectionAutosave } from '../../../../../../src/web/features/configure-plugin-connection/model/use-connection-autosave.ts';
-import { defined } from '../../../../../shared/index.ts';
+import { useConnectionAutosave } from '@/features/configure-plugin-connection/model/use-connection-autosave.ts';
+import { defined } from '@tests/shared/index.ts';
 
 const schema = {
   properties: {
