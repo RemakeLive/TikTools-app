@@ -299,7 +299,21 @@ test('desktop lanes require explicit native inline fixture completion within a b
     const step = job(lane).split(`      - name: Check native inline broker on ${engine}`)[1].split('\n      - name: ')[0];
     assert.ok(step.includes(`${gate} && needs.changes.outputs.checkNativeDevBroker == 'true'`));
     assert.ok(step.includes('timeout-minutes: 10'));
-    assert.ok(step.includes('--exact --ignored --test-threads=1 --nocapture'));
-    assert.ok(step.includes(`NATIVE_INLINE_BROKER_OK ${engine}`));
+    assert.doesNotMatch(step, /continue-on-error/u);
+    if (engine === 'WebKitGTK') {
+      assert.match(step, /--forge test[\s\S]*--exact --ignored --test-threads=1 --nocapture/u);
+      assert.match(step, /grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK'/u);
+      continue;
+    }
+    assert.match(step, /run: \.\/scripts\/forge-windows-pilot\.ps1 -Mode WebView\s*$/u);
+    const script = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+    const webview = script.match(/^if \(\$Mode -eq 'WebView'\) \{\r?\n([\s\S]*?)^\}\r?$/mu)?.[1];
+    assert.ok(webview, 'isolated WebView mode must exist');
+    assert.match(script, /\$strict = @\('--no-llvm-fallback', '--no-store', '--unwind'\)/u);
+    assert.match(webview, /Run-Native \$forge \(@\('test'\) \+ \$strict/u);
+    assert.match(webview, /inline_broker_accepts_the_owned_native_dev_parent/u);
+    assert.match(webview, /'--exact', '--ignored', '--test-threads=1', '--nocapture'/u);
+    assert.match(webview, /if \(-not \(\$lines -cmatch 'NATIVE_INLINE_BROKER_OK WebView2'\)\) \{ throw /u);
+    assert.doesNotMatch(webview, /Run-Native cargo|--llvm/u);
   }
 });
