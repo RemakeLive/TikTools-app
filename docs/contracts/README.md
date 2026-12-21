@@ -13,3 +13,22 @@ Replace `v4.7.0` with the matching application version. If there is no schema re
 Maintainers: run **Control API schema release** from the default branch and enter the existing application tag. The workflow reads that tag, validates the schema against its provenance, and publishes a separate non-latest GitHub release. It never edits the application's desktop release or runs the app build.
 
 If publication stops after creating a draft, inspect the release in GitHub. If it is still an incomplete draft, have a maintainer remove only that draft, then rerun the workflow to upload and verify from the original application tag. Do not delete the application tag or change an existing published release.
+
+## Updating references in a pull request
+
+Changes to descriptive Cargo metadata (such as repository and homepage links)
+do not require a new snapshot. For a real Rust or feature change, download the
+`rpc-cli-reference-patch` artifact from the PR's CI run when it is available.
+On the same revision in your PR branch, apply and commit it:
+
+```sh
+git apply --check rpc-cli-reference.patch
+git apply rpc-cli-reference.patch
+git add docs/contracts/{control-api,cli-help,provenance}.json
+git commit -m "Refresh the RPC and CLI references"
+```
+
+CI never writes to contributor branches. The patch comes from the tested merge
+tree; if applying it fails after the base or PR changes, update your branch and
+use the new run's patch. To regenerate locally instead, run
+`bun docs/scripts/regenerate-control.ts`.
