@@ -20,7 +20,10 @@ const liveFeedCheckPaths = new Set([
   'tests/shell/verify-live-feed.sh',
 ]);
 
-// Keep native and release tooling regressions on the complete gate set.
+// Keep native integration and release tooling regressions on the complete gate
+// set. The Bun library unit tests run in frontend-checks (fastSuiteCommands),
+// including the AppImage/DEB fixtures and simulated native build targets. Their
+// production script inputs still use the full fallback.
 const fullScopeTestPaths = new Set([
   'tests/bun/scripts/bounded-build.test.mjs',
   'tests/bun/scripts/bump-version.test.ts',
@@ -34,16 +37,15 @@ const fullScopeTestPaths = new Set([
   'tests/bun/scripts/rust-test-sharded.test.ts',
   'tests/bun/scripts/sign-provider-package.test.mjs',
   'tests/bun/scripts/verify-tls-providers.test.mjs',
-  'tests/bun/scripts/lib/appimage-smoke.test.ts',
-  'tests/bun/scripts/lib/appimage-xkb.test.ts',
   'tests/bun/scripts/lib/devkit-staging.integration.test.ts',
-  'tests/bun/scripts/lib/napi-vm.test.ts',
-  'tests/bun/scripts/lib/plugin-build.test.ts',
-  'tests/bun/scripts/lib/provider-packaging.test.ts',
-  'tests/bun/scripts/lib/provider-release.test.ts',
-  'tests/bun/scripts/lib/standalone-tools.test.ts',
-  'tests/bun/scripts/lib/test-shards.test.ts',
-  'tests/bun/scripts/lib/verify-installers.test.ts',
+]);
+
+const repositoryDocumentationPaths = new Set([
+  'AGENTS.md',
+  'scripts/README.md',
+  'tests/README.md',
+  'tests/fixtures/remake-ui/README.md',
+  'assets/intro.webp', // README showcase image; not a packaged asset.
 ]);
 
 // This is a step in the selector job, not another validation domain.
@@ -83,19 +85,21 @@ export function scopeForPaths(paths) {
     if (!isComparisonPath(path)) return fullScope();
     if (/^(docs\/|src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\/)/.test(path)) scope.docs = true;
     if (path.startsWith('docs/examples/')) { scope.frontend = true; continue; }
-    if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)) continue;
+    if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)
+        || repositoryDocumentationPaths.has(path)) continue;
     // Site specs run in the dedicated documentation and demo workflow.
     if (path === '.github/workflows/site.yml' || path === 'playwright.site.config.ts' || path.startsWith('tests/site/')) continue;
     // The selector runs the publisher's focused tests regardless of scope (#410).
     if (path === '.github/workflows/control-api-release.yml' || path === 'tests/shell/control-api-release.test.mjs') continue;
     if (path === 'tests/shell/verify-live-feed.sh') continue; // Covered in the selector job.
+    if (path === 'scripts/audit-upstream-urls.ts') continue; // Executed unconditionally in the selector job.
     if (path === 'scripts/lib/site-tasks.ts') {
       scope.docs = true;
       scope.frontend = true;
       continue;
     }
     if (fullScopeTestPaths.has(path)) return fullScope();
-    if (/^(tests\/shared\/.+\.ts|scripts\/lint-custom\.ts)$/.test(path)
+    if (/^(tests\/shared\/.+\.ts|scripts\/(lint-custom|lib\/import-aliases|tools\/record-intro)\.ts)$/.test(path)
         || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(e2e|unit|bun)\/)/.test(path)
         || /^(vite(?:\.[\w-]+)?\.config\.ts|vitest(?:\.[\w-]+)?\.config\.ts|playwright(?:\.[\w-]+)?\.config\.ts|tsconfig(?:\.[\w-]+)?\.json)$/.test(path)) {
       scope.frontend = true;

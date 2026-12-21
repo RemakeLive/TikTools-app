@@ -32,6 +32,32 @@ test('readme and unrelated frontend changes skip documentation checks', () => {
   assert.equal(scopeForPaths(['README.md', 'src/web/app/main.ts']).docs, false);
 });
 
+const repositoryDocumentationPaths = [
+  'AGENTS.md',
+  'scripts/README.md',
+  'tests/README.md',
+  'tests/fixtures/remake-ui/README.md',
+  'assets/intro.webp',
+];
+
+test('repository readmes and the README showcase image use the selector without native jobs', () => {
+  for (const path of repositoryDocumentationPaths) {
+    assert.deepEqual(scopeForPaths([path]), scopeForPaths([]), path);
+  }
+  for (const path of ['assets/tiktools-icon.png', 'tests/fixtures/remake-ui/Compact.vue', 'new-build-guide.md']) {
+    assert.deepEqual(scopeForPaths([path]), fullScope(), path);
+  }
+});
+
+test('the alias lint helper and demo recording tool select frontend, and the URL audit runs in the selector', () => {
+  const frontendOnly = { ...scopeForPaths([]), frontend: true };
+  for (const path of ['scripts/lib/import-aliases.ts', 'scripts/tools/record-intro.ts']) {
+    assert.deepEqual(scopeForPaths([path]), frontendOnly, path);
+  }
+  assert.deepEqual(scopeForPaths(['scripts/audit-upstream-urls.ts']), scopeForPaths([]));
+  assert.match(readFileSync('.github/workflows/ci.yml', 'utf8'), /run: bun scripts\/audit-upstream-urls\.ts/);
+});
+
 test('real Vue, demo and browser tests keep the frontend gate', () => {
   for (const path of ['src/web/app/main.ts', 'src/web/demo/main.ts', 'docs/examples/ButtonsExample.vue', 'tests/e2e/demo.spec.ts', 'vitest.config.ts', 'src/web/demo/vite.config.ts']) {
     const scope = scopeForPaths([path]); assert.equal(scope.frontend, true); assert.equal(scope.rust, false);
@@ -250,18 +276,79 @@ test('unit and Bun changes select only frontend, including fixtures', () => {
   });
 });
 
-test('native tooling and release test exceptions preserve every gate', () => {
+test('native integration and release orchestration test exceptions preserve every gate', () => {
   for (const path of [
     'tests/bun/scripts/bump-version.test.ts',
     'tests/bun/scripts/cargo-with-linker.test.mjs',
     'tests/bun/scripts/bounded-build.test.mjs',
+    'tests/bun/scripts/check-version.test.ts',
     'tests/bun/scripts/export-tiktok-provider.test.ts',
+    'tests/bun/scripts/forge-auto.test.mjs',
     'tests/bun/scripts/forge-compiler.test.mjs',
     'tests/bun/scripts/package-appimage-only.test.ts',
+    'tests/bun/scripts/release-site-run.test.mjs',
+    'tests/bun/scripts/rust-test-sharded.test.ts',
+    'tests/bun/scripts/sign-provider-package.test.mjs',
+    'tests/bun/scripts/verify-tls-providers.test.mjs',
     'tests/bun/scripts/lib/devkit-staging.integration.test.ts',
-    'tests/bun/scripts/lib/verify-installers.test.ts',
   ]) {
     assert.deepEqual(scopeForPaths([path]), fullScope(), path);
+  }
+});
+
+const bunLibraryTestPaths = [
+  'tests/bun/scripts/lib/appimage-smoke.test.ts',
+  'tests/bun/scripts/lib/appimage-xkb.test.ts',
+  'tests/bun/scripts/lib/napi-vm.test.ts',
+  'tests/bun/scripts/lib/plugin-build.test.ts',
+  'tests/bun/scripts/lib/provider-packaging.test.ts',
+  'tests/bun/scripts/lib/provider-release.test.ts',
+  'tests/bun/scripts/lib/standalone-tools.test.ts',
+  'tests/bun/scripts/lib/test-shards.test.ts',
+  'tests/bun/scripts/lib/verify-installers.test.ts',
+];
+
+test('Bun library tests are executed by the existing frontend-checks job', () => {
+  const frontendOnly = { ...scopeForPaths([]), frontend: true };
+  for (const path of bunLibraryTestPaths) assert.deepEqual(scopeForPaths([path]), frontendOnly, path);
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const checks = workflow.split('\n  frontend-checks:\n')[1].split('\n  frontend:\n')[0];
+  assert.match(checks, /run: bun scripts\/frontend-ci\.ts --checks-only/);
+  assert.match(readFileSync('scripts/frontend-ci.ts', 'utf8'), /for \(const command of fastSuiteCommands\(\{ bun \}\)\)/);
+  assert.match(readFileSync('scripts/lib/test-runner.ts', 'utf8'), /FAST_BUN_ROOTS = \['tests\/bun'\]/);
+});
+
+test('an import-alias migration like #432 selects frontend and docs without native jobs', () => {
+  const paths = [
+    'AGENTS.md',
+    'scripts/README.md',
+    'tests/README.md',
+    ...bunLibraryTestPaths,
+    'scripts/lib/import-aliases.ts',
+    'scripts/lint-custom.ts',
+    'tests/shared/repository-path.ts',
+    'tests/unit/automation/behavior/filter-corpus.test.ts',
+    'src/web/demo/catalog/ComponentCatalog.vue',
+    'docs/.vizepress/theme/components/DemoFrame.vue',
+  ];
+  const frontendAndDocs = { ...scopeForPaths([]), frontend: true, docs: true };
+  assert.deepEqual(selectScope({ eventName: 'pull_request', changedPaths: paths }), frontendAndDocs);
+  const native = 'crates/tiktools-desktop/src/main.rs';
+  assert.deepEqual(scopeForPaths([...paths, native]), { ...scopeForPaths([native]), frontend: true });
+  for (const path of [
+    'scripts/lib/napi-vm.ts',
+    'scripts/lib/provider-packaging.ts',
+    'scripts/lib/verify-installers.ts',
+    'scripts/lib/test-shards.ts',
+    'scripts/tools/plugin-tour-testbed.ts',
+    'scripts/task.ts',
+    'package.json',
+    'bun.lock',
+    '.gitattributes',
+    '.gitignore',
+    'unknown.md',
+  ]) {
+    assert.deepEqual(scopeForPaths([...paths, path]), fullScope(), path);
   }
 });
 

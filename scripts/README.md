@@ -19,6 +19,13 @@ TypeScript configuration is the source of truth for Vite module aliases.
 Run `bun scripts/task.ts frontend-typecheck:vize` for types alone or
 `bun scripts/task.ts docs check` for documentation checks and native Vue typechecking.
 
+`ci-scope.mjs` selects CI domains from the compared paths. For a change confined
+to Bun library tests (including installer and provider packaging fixtures),
+`frontend-checks` runs the existing Bun suite without building the native host.
+Production build and release scripts, native integration and cross-platform
+tooling test exceptions, shared lockfiles and unknown paths retain the full
+fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
+
 ## Top-level scripts
 
 | Script | Runtime | Purpose |
