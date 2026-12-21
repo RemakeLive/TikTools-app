@@ -140,7 +140,7 @@ test('mergePluginUis drops invalid descriptors and dedupes by plugin', () => {
     pages: [{ id: 'tts', title: text }],
   };
   expect(mergePluginUis(undefined)).toEqual([]);
-  const merged = mergePluginUis([valid, valid, { mode: 'nope' }, null]);
+  const merged = mergePluginUis([valid, valid, { ...valid, pluginId: 'a:b' }, { mode: 'nope' }, null]);
   expect(merged).toHaveLength(1);
   expect(merged[0]?.pluginId).toBe(PLUGIN_ID.sonicboomServer);
 });

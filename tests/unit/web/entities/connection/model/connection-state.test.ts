@@ -2,7 +2,8 @@ import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import { ControlCallError, type RpcParams } from '@/shared/api/control-client.ts';
-import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
+import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
+import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { useConnection } from '@/entities/connection/model/connection-state.ts';
 import { getSavedUsername } from '@/entities/connection/lib/creator-preferences.ts';
 import { FIXTURE_ID, RPC, TOPIC } from '@tests/shared/index.ts';
@@ -24,6 +25,24 @@ const callbacks = {
 describe('useConnection monitored connection', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
+
+  test('disposing the store releases creator changes and ignores pending refreshes', async () => {
+    const creator = { uniqueId: 'late-creator' };
+    const control = createFakeControlClient(() => ({ creator, creators: [creator] }));
+    const store = createStoreHarness(control.client).use(() => useConnectionStore());
+    control.emitTopic('creator.changed', {});
+    expect(control.calls.map(({ method }) => method)).toEqual(['creators.get', 'creators.recent']);
+
+    store.dispose();
+    store.dispose();
+    control.emitTopic('creator.changed', {});
+    await flushPromises();
+    expect(control.calls).toHaveLength(2);
+    expect(control.listenerCount()).toBe(0);
+    expect(store.activeCreatorRecord).toBeNull();
+    expect(store.recentCreators).toEqual([]);
+    expect(getSavedUsername()).toBe('');
+  });
 
   test('persists the creator and applies the feed preference without calling live.connect', () => {
     const control = stubControl();

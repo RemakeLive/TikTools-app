@@ -1439,6 +1439,8 @@ export default {
     messages: {
       pickerTitle: 'Selecciona un plugin de TikTools',
       tokenImported: 'Token de API importado y guardado.',
+      tokenSaved: 'Token de API guardado.',
+      provisionFailed: 'No se pudo obtener el token de API.',
     },
     progress: {
       downloading: 'Descargando',

@@ -23,6 +23,62 @@ function job(overrides: Partial<JobSnapshot>): JobSnapshot {
 const preview = packagePreview();
 
 describe('packages store', () => {
+  it('retains package data on failure and clears each error on recovery', async () => {
+    const receipt = { id: PLUGIN_ID.acmeTts, version: '1.0.0' };
+    let offline = false;
+    const { store } = harness(() => {
+      if (offline) throw new Error('offline');
+      return { receipts: [receipt], jobs: [job({})] };
+    });
+    await Promise.all([store.loadReceipts(), store.loadJobs()]);
+    offline = true;
+    await Promise.all([store.loadReceipts(), store.loadJobs()]);
+    expect(store.receipts[receipt.id]).toEqual(receipt);
+    expect(store.jobs).toEqual([job({})]);
+    expect(store.receiptsError).toBe('offline');
+    expect(store.jobsError).toBe('offline');
+
+    offline = false;
+    await store.loadJobs();
+    expect(store.jobsError).toBe('');
+    expect(store.receiptsError).toBe('offline');
+    await store.loadReceipts();
+    expect(store.receiptsError).toBe('');
+  });
+
+  it('keeps job notifications and policy changes while loading unrelated history', async () => {
+    const pending = Promise.withResolvers<unknown>();
+    const receipt = { id: PLUGIN_ID.acmeTts, policy: { pinned: true } };
+    const { store, emitTopic } = harness((method) => {
+      if (method === 'plugins.packages.policy') return { receipt };
+      if (method === RPC.pluginsUpdatesList) return { updates: [] };
+      return pending.promise;
+    });
+    const loading = store.initialize();
+    const running = job({ status: 'running' });
+    const other = job({ id: 'other-job' });
+    emitTopic('plugin.job', { job: running });
+    await store.setPolicy(receipt.id, receipt.policy);
+    pending.resolve({ jobs: [job({}), other], receipts: [{ id: receipt.id }, { id: PLUGIN_ID.repoGame }] });
+    await loading;
+    expect(store.jobs).toEqual([running, other]);
+    expect(store.receipts[receipt.id]).toEqual(receipt);
+    expect(store.receipts[PLUGIN_ID.repoGame]).toBeDefined();
+  });
+
+  it('ignores older list requests that settle after a later refresh', async () => {
+    const pending = Promise.withResolvers<unknown>();
+    let stale = true;
+    const { store } = harness(() => stale ? pending.promise : { receipts: [], jobs: [] });
+    const first = Promise.all([store.loadReceipts(), store.loadJobs()]);
+    stale = false;
+    await Promise.all([store.loadReceipts(), store.loadJobs()]);
+    pending.resolve({ receipts: [{ id: PLUGIN_ID.acmeTts }], jobs: [job({})] });
+    await first;
+    expect(store.jobs).toEqual([]);
+    expect(store.receipts).toEqual({});
+  });
+
   it('updates only releases with a currently verified Cloud status', async () => {
     const { store, calls } = harness((method) => {
       if (method === RPC.pluginsUpdatesList) return { checkedAt: 1, updates: [

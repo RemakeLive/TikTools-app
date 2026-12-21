@@ -1,3 +1,4 @@
+import { testMessage } from '@/shared/i18n/test-message.ts';
 import { HOST_MESSAGES } from '@/shared/testing/host-messages.ts';
 import { flushPromises } from '@vue/test-utils';
 import { expect, test } from 'vitest';
@@ -5,16 +6,28 @@ import { usePlugins } from '@/entities/plugin/model/plugins-state.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { PLUGIN_ID, RPC } from '@tests/shared/index.ts';
 
-function harness(result: Promise<unknown>) {
+function harness(result: Promise<unknown>, translate = (key: string) => key) {
   const { client, calls } = createFakeControlClient((method) => {
-    if (method === RPC.pluginsTokenImport) return result;
+    if (method === RPC.pluginsTokenImport || method === 'plugins.token.provision') return result;
     return method === RPC.pluginsSettingsGet
       ? { pluginId: PLUGIN_ID.repoGame, schema: {}, values: { apiToken: '••••••••' } }
       : { pluginId: PLUGIN_ID.repoGame, ok: true, latencyMs: 1 };
   });
-  const plugins = usePlugins(client, { translate: (key) => key, refreshBehavior: async () => {}, reportError() {} });
+  const plugins = usePlugins(client, { translate, refreshBehavior: async () => {}, reportError() {} });
   return { plugins, calls };
 }
+
+test.each([
+  { ok: true, key: 'plugins.messages.tokenSaved' },
+  { ok: false, key: 'plugins.messages.provisionFailed' },
+])('translates advanced provisioning result $key', async ({ ok, key }) => {
+  const result = Promise.resolve({ pluginId: PLUGIN_ID.repoGame, ok });
+  const { plugins } = harness(result, (name) => testMessage('es', name));
+  plugins.handleProvisionPluginToken(PLUGIN_ID.repoGame, '', '');
+  await flushPromises();
+  expect(plugins.pluginProvision.value[PLUGIN_ID.repoGame]?.message).toBe(testMessage('es', key));
+  plugins.dispose();
+});
 
 test('token import sends only plugin ID and refreshes masked settings and connection', async () => {
   const { plugins, calls } = harness(Promise.resolve({ pluginId: PLUGIN_ID.repoGame, ok: true }));

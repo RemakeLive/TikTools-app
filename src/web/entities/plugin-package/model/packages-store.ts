@@ -55,6 +55,10 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
 
   const jobs = shallowRef<JobSnapshot[]>([]);
   const receipts = ref<Record<string, InstallReceipt>>({});
+  const receiptsError = ref('');
+  const jobsError = ref('');
+  let receiptsRequest = 0;
+  let jobsRequest = 0;
   const versions = ref<Record<string, PluginVersions>>({});
   const versionsError = ref<Record<string, string>>({});
   const review = ref<ReviewState>(closedReview());
@@ -127,20 +131,36 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
   }
 
   async function loadReceipts(): Promise<void> {
+    const request = ++receiptsRequest;
+    const previous = receipts.value;
     try {
       const result = await client.call<{ receipts: InstallReceipt[] }>('plugins.packages.receipts', {});
-      receipts.value = Object.fromEntries(result.receipts.map((receipt) => [receipt.id, receipt]));
-    } catch {
-      receipts.value = {};
+      if (request !== receiptsRequest) return;
+      const next = Object.fromEntries(result.receipts.map((receipt) => [receipt.id, receipt]));
+      // setPolicy replaces individual receipts while this snapshot is in flight.
+      for (const [id, receipt] of Object.entries(receipts.value)) {
+        if (receipt !== previous[id]) next[id] = receipt;
+      }
+      receipts.value = next;
+      receiptsError.value = '';
+    } catch (failure) {
+      if (request === receiptsRequest) receiptsError.value = errorMessage(failure);
     }
   }
 
   async function loadJobs(): Promise<void> {
+    const request = ++jobsRequest;
+    const previous = new Set(jobs.value);
     try {
       const result = await client.call<{ jobs: JobSnapshot[] }>('plugins.jobs.list', {});
-      jobs.value = result.jobs.slice(0, MAX_JOBS);
-    } catch {
-      jobs.value = [];
+      if (request !== jobsRequest) return;
+      // Upserts replace snapshots, so keep only jobs touched during this load ahead of the list.
+      const changed = jobs.value.filter((job) => !previous.has(job));
+      const ids = new Set(changed.map((job) => job.id));
+      jobs.value = [...changed, ...result.jobs.filter((job) => !ids.has(job.id))].slice(0, MAX_JOBS);
+      jobsError.value = '';
+    } catch (failure) {
+      if (request === jobsRequest) jobsError.value = errorMessage(failure);
     }
   }
 
@@ -270,8 +290,10 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
   return {
     ...registry,
     jobs,
+    jobsError,
     activeJobs,
     receipts,
+    receiptsError,
     updates,
     updateCount,
     checkingUpdates,

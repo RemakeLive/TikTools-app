@@ -327,8 +327,8 @@ export function usePlugins(control: ControlClient, callbacks: PluginsCallbacks) 
             working: false,
             ok: result.ok,
             message: result.ok
-              ? 'API token saved.'
-              : (result.error ?? 'Provisioning failed.'),
+              ? callbacks.translate('plugins.messages.tokenSaved')
+              : (result.error || callbacks.translate('plugins.messages.provisionFailed')),
           },
         };
         if (result.ok) {
