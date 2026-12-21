@@ -3,6 +3,11 @@
 //! A validated manifest is not proof that an update is authentic. The updater
 //! must verify the package signature before allowing an installation.
 
+#![warn(clippy::unwrap_used)]
+// Unit-test fixtures deliberately panic when setup or an assertion fails.
+// The normal library build is checked separately by Clippy.
+#![cfg_attr(test, allow(clippy::unwrap_used))]
+
 mod channel;
 mod check;
 mod download;

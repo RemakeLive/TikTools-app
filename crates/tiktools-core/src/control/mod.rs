@@ -118,6 +118,7 @@ mod workflows;
 #[cfg(all(test, feature = "persistence"))]
 pub(crate) mod approval_test_support;
 #[cfg(any(test, feature = "test-support"))]
+#[allow(clippy::unwrap_used)] // Shared fixtures compiled by external integration tests.
 pub mod test_support;
 
 pub use crate::input_access::InputAccessResult;
