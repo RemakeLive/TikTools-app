@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a1ce0d4977fc89177e1c4edeabbbd335f97665cfe0effe67175c68e268aee0b2"
-translationRevision: "a1ce0d4977fc89177e1c4edeabbbd335f97665cfe0effe67175c68e268aee0b2"
+sourceRevision: "4c930fb75433509fc50dd5fd92807ad68feaade389d16082dc9edb554de4e493"
+translationRevision: "4c930fb75433509fc50dd5fd92807ad68feaade389d16082dc9edb554de4e493"
 order: 0
 ---
 
@@ -22,7 +22,7 @@ TikTools connects a Windows or Linux desktop to a TikTok LIVE, displays its even
 2. [Connect to a LIVE](first-live.md), starting without a TikTok cookie when the room permits guest access.
 3. Use **Live feed** to inspect events. **Points** keeps viewer totals; **Analytics** shows statistics. **Automations** connects triggers to configured actions.
 4. Install optional integrations from **Plugins**. External plugin packages are distributed separately from the application.
-5. Use **Gateway → Widgets** to prepare a Browser Source for OBS. For OBS, review **Overlays** (`tiktools.event-gateway`) in **Plugins**. Installation is optional. Skipping the recommendation leaves the application unchanged.
+5. Use **Gateway → Widgets** to prepare a Browser Source for OBS. For live output, review **Overlays** (`tiktools.event-gateway`) in **Plugins**. Installation is optional. Skipping the recommendation leaves the application unchanged.
 
 ## Available and experimental features {#available-and-experimental-features}
 
