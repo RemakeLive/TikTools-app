@@ -1,4 +1,5 @@
 import type { RouteLocationNormalizedLoaded, RouteLocationRaw, RouteLocationResolved } from 'vue-router';
+import { isValidPluginId } from '@plugin-ui/normalize.ts';
 import { parsePluginNavId, pluginNavId } from '../../../automation/plugins/declarative.ts';
 import type { AppTab, BuiltinAppTab } from '@/types.ts';
 
@@ -37,7 +38,7 @@ type TabRoute = Pick<RouteLocationNormalizedLoaded | RouteLocationResolved, 'nam
 export function tabFromRoute(route: TabRoute): AppTab | null {
   if (route.name === pluginPageRouteName) {
     const { pluginId, pageId } = route.params;
-    if (typeof pluginId === 'string' && typeof pageId === 'string') return pluginNavId(pluginId, pageId);
+    if (isValidPluginId(pluginId) && isValidPluginId(pageId)) return pluginNavId(pluginId, pageId);
     return null;
   }
   return route.meta.tab ?? null;

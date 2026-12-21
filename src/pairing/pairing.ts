@@ -14,6 +14,7 @@ export interface PairingEnvironment {
 type Kind = 'error' | 'info' | 'success';
 
 interface RenewBody {
+  readonly ok?: boolean;
   readonly error?: string;
   readonly retryAfterSeconds?: unknown;
 }
@@ -22,6 +23,12 @@ interface RenewBody {
 const JOIN_FRAGMENT = /#pair=([0-9]{6})(?:&|$)/;
 const RENEW_COOLDOWN_SECONDS = 30;
 const MAX_COOLDOWN_SECONDS = 300;
+
+function retrySeconds(value: unknown): number {
+  const seconds = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return 0;
+  return Math.min(MAX_COOLDOWN_SECONDS, Math.ceil(seconds));
+}
 
 export function resolveLocale(languages: readonly string[]): Locale {
   for (const language of languages) {
@@ -63,10 +70,9 @@ export function mountPairing(doc: Document, env: PairingEnvironment): void {
   const cooldown = (seconds: number) => {
     clearTimeout(retryTimer);
     renew.disabled = true;
-    const bounded = Math.min(MAX_COOLDOWN_SECONDS, Math.max(1, seconds));
     retryTimer = setTimeout(() => {
       renew.disabled = false;
-    }, bounded * 1000);
+    }, seconds * 1000);
   };
 
   const submitCode = async (code: string) => {
@@ -91,27 +97,33 @@ export function mountPairing(doc: Document, env: PairingEnvironment): void {
     renew.disabled = true;
     input.value = '';
     show(t('requesting'), 'info');
+    let response: Response;
     try {
-      const response = await env.fetch('/__local/pair/renew', { method: 'POST' });
-      const body = (await response.json()) as RenewBody;
-      if (response.ok) {
-        show(t('newCodePrinted'), 'success');
-        cooldown(RENEW_COOLDOWN_SECONDS);
-      } else if (body.error === 'cooldown') {
-        const seconds = Number(body.retryAfterSeconds) || RENEW_COOLDOWN_SECONDS;
-        show(t('waitSeconds', { seconds }), 'info');
-        cooldown(seconds);
-      } else if (body.error === 'pairing_locked') {
-        show(t('lockedOut'));
-      } else if (body.error === 'already_paired') {
-        show(t('alreadyPaired'));
-      } else {
-        renew.disabled = false;
-        show(t('renewFailed'));
-      }
+      response = await env.fetch('/__local/pair/renew', { method: 'POST' });
     } catch {
       renew.disabled = false;
       show(t('adapterUnavailable'));
+      return;
+    }
+
+    // The adapter can return an empty 403 or a plain-text 500.
+    const body: RenewBody | null = await response.json().catch(() => null);
+    const headerDelay = retrySeconds(response.headers.get('Retry-After'));
+    const delay = Math.max(headerDelay, retrySeconds(body?.retryAfterSeconds));
+    if (response.ok && body?.ok === true) {
+      show(t('newCodePrinted'), 'success');
+      cooldown(Math.max(RENEW_COOLDOWN_SECONDS, delay));
+    } else if (body?.error === 'pairing_locked') {
+      show(t('lockedOut'));
+    } else if (body?.error === 'already_paired') {
+      show(t('alreadyPaired'));
+    } else if (body?.error === 'cooldown' || (response.status === 429 && headerDelay)) {
+      const seconds = delay || RENEW_COOLDOWN_SECONDS;
+      show(t('waitSeconds', { seconds }), 'info');
+      cooldown(seconds);
+    } else {
+      show(t('renewFailed'));
+      cooldown(Math.max(RENEW_COOLDOWN_SECONDS, delay));
     }
   };
 

@@ -76,6 +76,31 @@ describe('parseTestArgs dispatch', () => {
     expect(parseTestArgs(['plugin', 'sonicboom'])).toMatchObject({ area: 'plugin', plugin: 'sonicboom' });
   });
 
+  test('keeps spaced Playwright values and options in their original order', () => {
+    for (const options of [['--workers', '3'], ['--workers=3'], ['--headed', '--grep', 'two words', '--project', 'chromium']]) {
+      for (const filters of [[], ['feed.spec.ts']]) {
+        const request = parseTestArgs(['e2e', ...filters, ...options]);
+        expect(request).toMatchObject({ area: 'e2e', filter: filters[0], extraArgs: options });
+        expect(buildTestCommands(request, {})[0]?.slice(3)).toEqual(['playwright', 'test', ...filters, ...options]);
+      }
+    }
+  });
+
+  test('stops parsing wrapper flags at the first Playwright option or separator', () => {
+    for (const args of [
+      ['--grep', '--watch', '--workers', '3'],
+      ['-g', '--features', 'feed.spec.ts'],
+      ['a.spec.ts', 'b.spec.ts', 'c.spec.ts', '-j', '3', '--grep', '--changed'],
+    ]) {
+      const request = parseTestArgs(['e2e', ...args]);
+      expect(buildTestCommands(request, {})[0]?.slice(5)).toEqual(args);
+    }
+    const literal = parseTestArgs(['e2e', 'feed.spec.ts', '--', '--watch', '--features=x']);
+    expect(buildTestCommands(literal, {})[0]?.slice(5)).toEqual(['feed.spec.ts', '--watch', '--features=x']);
+    expect(() => parseTestArgs(['e2e', 'feed.spec.ts', '--watch'])).toThrow(/--watch/);
+    expect(() => parseTestArgs(['--changed', 'e2e', '-j', '3'])).toThrow(/--changed/);
+  });
+
   test('e2e with optional filter', () => {
     expect(parseTestArgs(['e2e'])).toMatchObject({ area: 'e2e' });
     expect(parseTestArgs(['e2e', 'feed.spec.ts'])).toMatchObject({ area: 'e2e', filter: 'feed.spec.ts' });
