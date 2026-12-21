@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
 description = "Typed Rust SDK over the TikTools control API (direct, IPC and optional HTTPS/WSS)"
 
 [features]

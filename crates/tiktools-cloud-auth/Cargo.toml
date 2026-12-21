@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
 description = "Optional Cloud account for TikTools Desktop: system-browser login, OS keychain tokens, session restore"
 publish = false
 
