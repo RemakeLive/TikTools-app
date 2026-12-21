@@ -65,7 +65,7 @@
 ## Verification
 
 - Rust: `cargo test -p tiktools-core`, `cargo test -p tiktools-contracts`, `cargo clippy`
-- Web: `bun scripts/task.ts frontend-lint` (oxlint-vize + lint-custom + vue-tsc), `bun scripts/task.ts test web <filter>`
+- Web: `bun scripts/task.ts frontend-lint` (lint-custom + Vize typecheck), `bun scripts/task.ts test web <filter>`
 - Contracts: `bun run check`
 
 ## CI maintenance: feedback loop for actions and toolkits
@@ -104,50 +104,35 @@ only with evidence of maintenance, deprecation state, and measured time.
 - Record measured durations when you change a workflow. A slower or equal
   result is not an optimization, however modern the replacement looks.
 
-## Experimental Vize typecheck (upstream collaboration)
+## Vize typecheck (upstream collaboration)
 
-- `bun scripts/task.ts frontend-typecheck:vize` typechecks `.vue` files through
-  [Vize](https://github.com/ubugeeei-prod/vize)'s content mapper on TypeScript
-  7.1 beta (`tsconfig.vize.json`, aliased package `typescript-vize` — the main
-  `typescript` dependency stays on the line `vue-tsc` needs).
-- **The Vize typecheck is the gate** inside `frontend-lint` (inverted after
-  measuring zero divergences against vue-tsc across the whole codebase).
-  `bun scripts/task.ts frontend-typecheck:full` keeps the vue-tsc run
-  available — run it periodically (weekly, before releases) and any
-  divergence is an upstream report, never a local silence.
-- Measured on this machine: ~5 s vs ~37 s for `vue-tsc` (7x+).
-- **Reporting policy — this is a collaboration with upstream, not just a tool:**
-  - Every failure or divergence from `vue-tsc` must be reported: minimize a
-    repro, then open an issue at https://github.com/ubugeeei-prod/vize/issues
-    (or microsoft/typescript-go when the divergence is TS6-vs-TS7 behavior,
-    visible because it also reproduces without any `.vue` file involved).
-  - After opening the issue, evaluate whether it warrants a PR: if the fix is
-    small and clearly understood, implement it upstream and link the PR from
-    the issue; if not, say so in the issue and move on.
-  - Never silence a divergence locally (no `// @ts-ignore`, no config
-    exclusions) without linking the upstream issue in a comment.
-- Version policy: `vize` and `typescript-vize` are pinned exact. Bump them
-  deliberately every couple of weeks as part of the collaboration — never
-  float. Before adopting a bump, run both typecheckers and diff the output.
+- `bun scripts/task.ts frontend-typecheck:vize` is the frontend typecheck
+  through Vize's content mapper on TypeScript 7.1 (`tsconfig.vize.json`).
+  This includes the Remake UI generic re-export fixtures (#374).
+  `frontend-typecheck:full` remains an alias for this check.
+- Documentation uses the same mapper in `docs/tsconfig.json`.
+  The documentation reference generator and alias contract test use the
+  native TypeScript 7 AST and asynchronous compiler API. Keep the classic
+  `typescript` package for Vue SFC compilation until upstream resolves
+  [vuejs/core#15997](https://github.com/vuejs/core/issues/15997) (TikTools #422).
+- Version policy: keep Vize and the native TypeScript alias pinned exactly.
+  Bump deliberately and run the frontend, docs and Remake UI fixture checks.
+- Report mapper regressions with minimized reproductions at
+  https://github.com/ubugeeei-prod/vize/issues and native TypeScript regressions
+  at https://github.com/microsoft/typescript-go/issues.
+  Evaluate each report for an upstream PR and implement small, understood fixes.
+  Link the upstream issue in any temporary workaround. Never silence a
+  regression with an untracked exclusion or ignore comment.
 
-## Linting: oxlint + vize (eslint retired)
+## Linting
 
-- Linting runs through `oxlint-vize` (oxlint 1.x + oxlint-plugin-vize native Vue
-  template rules) configured in `.oxlintrc.json`; eslint, typescript-eslint,
-  eslint-plugin-vue and vue-eslint-parser were removed entirely.
-- `scripts/lint-custom.ts` carries the two project-specific enforcements
-  oxlint cannot express (no `<details>`/`<summary>` in templates — use
-  BaseDisclosure; no hardcoded locale ternaries in tests — use testMessage).
-  Retire it if upstream gains equivalent rule support.
-- Keep the explicit default output format so Actions and agents lint HTML.
-  Check the Vize HTML file count after updating the bridge (#288). Upstream
-  resolved multi-target and override handling in vize#13652 and vize#14747.
-- Same collaboration policy as the typecheck: every oxlint/vize divergence or
-  false positive gets an upstream issue, then an evaluation of whether it
-  warrants a PR. Never silence one locally without linking the issue.
-- Version matrix is pinned exact: oxlint + oxlint-plugin-vize + vize. The
-  bridge validates specific oxlint versions — bump them together, never
-  independently, and rerun the full lint before adopting.
+- Frontend checks run `scripts/lint-custom.ts` and the Vize typecheck.
+- The custom lint enforces project rules, including the disclosure primitive,
+  test tokens and readability, assertion boundaries, and utility CSS recipes.
+- TypeScript checks unused locals and parameters using the shared tsconfig.
+  General-purpose style rules and Vue template lint rules are reviewed in code.
+- Run code reviews against the existing conventions, including keyed `v-for`,
+  safe template rendering, and the test assertion guidance below.
 
 ## Intro video (demo showcase)
 
@@ -184,9 +169,11 @@ only with evidence of maintenance, deprecation state, and measured time.
   hidden and menu actions arrive as pushes. Drive them with
   `emitPush(page, { type: 'shell-menu-action', id: 'locale:es' | 'toggle-sidebar' | ... })`.
 - The fake host script that runs in the page lives in `fixtures/host-init.js` (loaded with
-  `page.addInitScript({ path })`), so oxlint and the editor see it. A stray brace still breaks every spec at once
+  `page.addInitScript({ path })`), so the editor can see it. A stray brace still breaks every spec at once
   (the symptom is a 30 s `waitForFrontend` timeout): check it with `node --check tests/e2e/fixtures/host-init.js`.
-- Run the suite with `bunx playwright test` (about 2.5 minutes, one worker, shared dev server).
+- Run the development suite with `bunx playwright test`. Screenshot baselines
+  use the diagnostics-enabled production build in the built-app lane. See
+  `tests/README.md` for the local screenshot command.
 
 ## Shared test tokens
 
@@ -205,7 +192,7 @@ only with evidence of maintenance, deprecation state, and measured time.
 - Named pauses and limits: `PAUSE_MS`, `TEST_BUDGET_MS` (`tests/e2e/support/timeouts.ts`) and `LIMIT`
   (`tests/shared/limits.ts`, pinned to production by the token test). A real-time `waitForTimeout` needs a
   named entry that says what it waits for.
-- `bun scripts/test-literals.ts [--dir=tests/unit] [--threshold=5] [--fail]` lists what is still repeated. i18n keys,
+- `bun scripts/tools/test-literals.ts [--dir=tests/unit] [--threshold=5] [--fail]` lists what is still repeated. i18n keys,
   DOM attribute names and the fixture data it names are ignored on purpose.
 
 
@@ -221,8 +208,7 @@ only with evidence of maintenance, deprecation state, and measured time.
 - Titles say the behavior and the condition ("empties the feed when Clear feed is pressed"), not
   "works" or "is idempotent".
 - Declare helpers such as `const t = ...` after the imports.
-- Tests and test fixtures (`tests/**`, `src/**/testing/**`) contain no type assertions and no non-null `!`: oxlint's
-  `consistent-type-assertions` (style `never`) fails `frontend-lint`; only `as const` is allowed. Instead of
+- Tests and test fixtures (`tests/**`, `src/**/testing/**`) use no type assertions or non-null `!` in new code. Only `as const` is allowed by convention. Instead of
   `value as Foo`:
   - annotate (`const data: Foo = JSON.parse(text)`) or use `satisfies`;
   - build complete objects with the builders in `tests/unit/support` (`liveEvent`, `liveAction`, `actionType`,

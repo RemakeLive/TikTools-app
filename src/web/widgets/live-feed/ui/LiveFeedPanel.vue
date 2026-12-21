@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import { storeToRefs } from 'pinia';
 import { computed, markRaw, onActivated, ref, shallowRef, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -262,7 +263,7 @@ function onMenu(action: MenuAction): void {
     </div>
 
     <template #footer>
-      <span class="live-feed__count">{{ t('feed.count', { count: filtered.length }, filtered.length) }}</span>
+      <Badge class="live-feed__count">{{ t('feed.count', { count: filtered.length }, filtered.length) }}</Badge>
       <span
         v-if="rendered.windowed"
         v-tooltip="t('feed.windowedHint')"

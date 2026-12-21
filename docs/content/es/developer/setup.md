@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "276edc2e5609d4a0d19f266d76f442f8a9bb17f4edfd88d2812909b64c733af3"
-translationRevision: "d6c8a5f1eb8a638b5aa553b89aa4908d3bdcd1b5f30d721341ac369fe4fb8e6e"
+sourceRevision: "fce9c48b2536cf4f4eb965f99fe52c9889e4360b9d41befbd32104131262cac2"
+translationRevision: "4c197a94fb16d9683fdaeacd04336f85a078aa7022a60c79589bb39d16856701"
 order: 10
 ---
 
@@ -16,7 +16,7 @@ order: 10
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Compilar el código actual de `remake` sin modificar el perfil instalado del usuario. Utiliza Bun 1.4.5, indicado en `package.json`, Rust 1.95 o posterior y un Node compatible con el Vite del lockfile: `^20.19.0 || >=22.12.0`. CI usa actualmente Rust 1.99.1. Compilar es distinto de [instalar un binario](../user/installation.md).
+Compilar el código actual de `remake` sin modificar el perfil instalado del usuario. Utiliza Bun 1.5.0, indicado en `package.json`, Rust 1.95 o posterior y un Node compatible con el Vite del lockfile: `^20.19.0 || >=22.12.0`. CI usa actualmente Rust 1.99.1. Compilar es distinto de [instalar un binario](../user/installation.md).
 
 ## Preparación por plataforma {#platform-setup}
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
@@ -81,9 +82,11 @@ onUnmounted(() => { generation++; protocol.reset(); });
       {{ t('syncChanges.prepare') }}
     </BaseButton>
     <template v-if="migrationPreview">
-      <p role="status">
-        {{ t('sync.v2.previewResult', migrationPreview) }}
-      </p>
+      <BaseAlert
+        inline
+        tone="info"
+        :title="t('sync.v2.previewResult', migrationPreview)"
+      />
       <p>{{ t('sync.v2.migrateWarning') }}</p>
       <BaseButton
         :disabled="!protocolReady || v2Busy || !migrationPreview.migrationAvailable"
@@ -105,12 +108,11 @@ onUnmounted(() => { generation++; protocol.reset(); });
         {{ t('syncChanges.inventoryReview') }}
       </BaseButton>
       <template v-if="inventory">
-        <p
+        <BaseEmptyState
           v-if="!inventory.plugins.length"
-          role="status"
-        >
-          {{ t('syncChanges.inventoryEmpty') }}
-        </p>
+          inline
+          :title="t('syncChanges.inventoryEmpty')"
+        />
         <template v-else>
           <ul>
             <li

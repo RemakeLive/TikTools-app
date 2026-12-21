@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ViewerRecord } from '../../../../shared/messages.ts';
+import type { ViewerRecord } from '@shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
 import BaseTable from '@/shared/ui/table/BaseTable.vue';
 import type { TableSort } from '@/shared/ui/table/table-types.ts';
@@ -56,10 +57,10 @@ defineExpose({ count: computed(() => rows.value.length) });
           v-if="row.nickname"
           class="leaderboard-table__nickname"
         >{{ row.nickname }}</span>
-        <span
+        <Badge
           v-if="row.isSubscriber"
           class="leaderboard-table__badge"
-        >{{ t('points.leaderboard.subscriber') }}</span>
+        >{{ t('points.leaderboard.subscriber') }}</Badge>
       </span>
     </template>
     <template #cell-level="{ row }">

@@ -1,6 +1,6 @@
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
-import type { JsonObject } from '../../../../automation/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import { usePluginsStore } from '@/entities/plugin/model/plugins-store.ts';
 import { useRuleProfilesStore } from '@/entities/rule-template/model/rule-profiles-store.ts';
@@ -20,7 +20,7 @@ export function useAutomationControls() {
   const templateRefs = storeToRefs(templates);
   const profileRefs = storeToRefs(profiles);
   const liveFeed = useLiveFeedStore();
-  const { globals } = storeToRefs(useGlobalsStore());
+  const { globals, variables } = storeToRefs(useGlobalsStore());
 
   return {
     snapshot: computed(() => automation.behavior),
@@ -35,6 +35,7 @@ export function useAutomationControls() {
     setRecordEnabled: automation.setRecordEnabled,
     gifts: computed(() => liveFeed.giftCatalog),
     globals,
+    globalTypes: computed(() => Object.fromEntries(Object.entries(variables.value).map(([key, variable]) => [key, variable.type]))),
     hotkeyStatus: computed(() => automation.hotkeyStatus),
     lastHotkeyEvent: computed(() => automation.lastHotkeyEvent),
     hotkeyAccessPending: state.hotkeyAccessPending,

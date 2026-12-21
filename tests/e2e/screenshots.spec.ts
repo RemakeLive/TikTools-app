@@ -1,4 +1,3 @@
-const te = (key: string): string => testMessage('es', key);
 import { testMessage, translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
@@ -19,6 +18,10 @@ import { SEL, PLUGIN_TITLE } from './support/selectors.ts';
 import { WAIT_MS } from './support/timeouts.ts';
 
 const t = translator();
+const te = (key: string): string => testMessage('es', key);
+
+// The snapshots are captured against the CI diagnostics build (#420).
+test.skip(process.env.TIKTOOLS_E2E_BUILT_APP !== '1', 'Visual baselines use the built app.');
 
 /**
  * Deterministic screenshot coverage. Every visual test first asserts
@@ -143,6 +146,7 @@ test('light theme inline frame', async ({ page }) => {
   await installPluginUiOverride(page);
   await routePluginFixture(page);
   await openApp(page, undefined, { fonts: true });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await freezeClock(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
   const frame = page.frameLocator(SEL.pluginFrame);

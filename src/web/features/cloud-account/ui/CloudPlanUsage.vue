@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Progress } from '@remakelive/ui';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
@@ -139,11 +141,11 @@ watch(
         >
           <span class="cloud-plan__label">{{ area.title }}</span>
           <span class="cloud-plan__value">{{ area.items.text }}</span>
-          <progress
+          <Progress
             class="cloud-plan__bar"
             :value="area.ratio"
-            max="1"
-            :aria-label="`${area.title} · ${area.items.text} · ${area.storage.text}`"
+            :max="1"
+            :label="`${area.title} · ${area.items.text} · ${area.storage.text}`"
           />
           <span class="cloud-plan__storage">{{ area.storage.text }}</span>
         </li>
@@ -154,21 +156,21 @@ watch(
       >
         <span class="cloud-plan__label">{{ tightest.title }}</span>
         <span class="cloud-plan__value">{{ tightest.items.text }}</span>
-        <progress
+        <Progress
           class="cloud-plan__bar"
           :value="tightest.ratio"
-          max="1"
-          :aria-label="`${tightest.title} · ${tightest.items.text}`"
+          :max="1"
+          :label="`${tightest.title} · ${tightest.items.text}`"
         />
       </div>
     </template>
-    <p
+    <BaseAlert
       v-else-if="account.planError"
       class="cloud-plan__message"
-      role="status"
-    >
-      {{ t('account.plan.unavailable') }}
-    </p>
+      inline
+      tone="info"
+      :title="t('account.plan.unavailable')"
+    />
     <p
       v-else
       class="cloud-plan__message"

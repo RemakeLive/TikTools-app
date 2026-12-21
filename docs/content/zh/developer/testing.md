@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d957ccbff2ca14155f3e661023719bb99c2c2072805ac57f112b71a77859db01"
-translationRevision: "987d7e131a5849e3328cc947b349d702471d53a5c7a61573b844ce24a91b1609"
+sourceRevision: "9d0243816404041983afcdbd02143ad2858b6b113f86d9a960e4c6f3f6a31fe0"
+translationRevision: "91291c97ec8a012748389d585bbe883b5cd50102ecaf5d46c1f77d1c56ea09dc"
 order: 210
 ---
 
@@ -16,7 +16,7 @@ order: 210
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-选择能够证明所改行为的检查。使用 Bun 1.4.5 和遵循锁文件的干净安装，仅在受影响的原生边界使用 Rust。测试与生产宿主、凭据和账户隔离。浏览器夹具通过可为其边界提供有用证据，但不能证明其下每项集成都正常。
+选择能够证明所改行为的检查。使用 Bun 1.5.0 和遵循锁文件的干净安装，仅在受影响的原生边界使用 Rust。测试与生产宿主、凭据和账户隔离。浏览器夹具通过可为其边界提供有用证据，但不能证明其下每项集成都正常。
 
 ## 选择针对性套件 {#choose-a-focused-suite}
 
@@ -45,7 +45,7 @@ CI 比较完整推送或拉取请求范围。经过审查的文档路径会省�
 
 Rust 缓存按角色、操作系统、工具链、锁文件及源码修订分隔。CI 保留行表调试信息并禁用增量会话，以减少缓存体积。SQLite/配置测试在共享资源被独立隔离前，继续串行运行。不要为了获得更快计时而移除该保护。
 
-网站工作流程为手动触发，因此编辑或推送文档不会启动第二次远程构建。发布恢复也为手动：默认只检查 Linux，不发布。发布需要同时满足平台门控和明确的发布选择。不要仅为确认 Markdown 编辑而调度或重复付费运行器工作。
+网站工作流程每晚运行，在相关文档或网站测试变更时运行，也可手动触发。网站发布需要手动触发。发布恢复也为手动：默认只检查 Linux，不发布。发布需要同时满足平台门控和明确的发布选择。不要仅为确认 Markdown 编辑而调度或重复付费运行器工作。
 
 ## 预期结果与状态 {#expected-result-and-status}
 
@@ -59,7 +59,7 @@ Rust 缓存按角色、操作系统、工具链、锁文件及源码修订分隔
 
 安装 Bun 依赖不会安装 Playwright 浏览器。使用下方锁定的本地命令；Linux 的 `--with-deps` 还安装系统包，需要相应 OS 权限。主 `playwright.config.ts` 管理 Vite 和假宿主 SPA 测试，不驱动 Wry。如需测试真实插件 UI，请准备可选的插件仓库并手动运行 `bun scripts/test-plugin-frame.ts`。Widget 浏览器测试需要自己的资源/配置。站点测试使用 `playwright.site.config.ts` 和已组装 docs/demo，应先构建再运行正式 `docs test`；后者运行文档脚本、demo/帮助、生产前端构建及 Chromium。跳过用例不算验收。
 
-`bun run ci` 与 workflow 都用 `-- --test-threads=1` 串行运行 Rust workspace。本地 CI 不代替 MSRV/OS 矩阵。PR 根据路径选择 frontend/native/desktop/MSRV/plugin-runtime；CodeQL 仅 tag/手动触发，本仓库未配置 dependency-review workflow，外部策略可能不同。普通纯文档路径不会启动手动站点 workflow，因此应本地执行。正式 gate 使用稳定 Bun 1.4.5；VizePress 单元测试限定 fixture，`docs check` 验证整个语料。
+`bun run ci` 与 workflow 都用 `-- --test-threads=1` 串行运行 Rust workspace。本地 CI 不代替 MSRV/OS 矩阵。PR 根据路径选择 frontend/native/desktop/MSRV；CodeQL 仅 tag/手动触发，本仓库未配置 dependency-review workflow，外部策略可能不同。推送前应在本地运行文档和网站检查；相关文档和网站测试路径也会触发专用工作流程。正式 gate 使用稳定 Bun 1.5.0；VizePress 单元测试限定 fixture，`docs check` 验证整个语料。
 
 ```sh
 bun x --no-install playwright install chromium

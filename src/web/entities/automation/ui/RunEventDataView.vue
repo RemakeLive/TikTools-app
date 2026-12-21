@@ -2,7 +2,7 @@
 import { JsonRecordInspector, uiLocaleKey, useUiLocale, type JsonInspectorRecord } from '@remakelive/ui/advanced';
 import { computed, provide, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { BehaviorRun } from '../../../../automation/behavior/types.ts';
+import type { BehaviorRun } from '@automation/behavior/types.ts';
 
 const props = defineProps<{
   runs: readonly BehaviorRun[];

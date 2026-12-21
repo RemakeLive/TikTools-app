@@ -20,8 +20,8 @@
 }
 
 /* src/web/app/layout/app-shell.css. */
-.diagnostic-launcher { flex:none; min-height:var(--control-height-md); padding:var(--space-2) var(--space-5); border-radius:var(--radius-md); color:var(--color-text); background:var(--color-bg-panel); border:var(--border-width) solid var(--color-border); cursor:pointer; }
-.diagnostic-launcher:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:2px; }
+.diagnostic-launcher.base-button { flex:none; height:auto; font:inherit; min-height:var(--control-height-md); padding:var(--space-2) var(--space-5); border-radius:var(--radius-md); color:var(--color-text); background:var(--color-bg-panel); border:var(--border-width) solid var(--color-border); cursor:pointer; }
+.diagnostic-launcher.base-button:focus-visible { outline:2px solid var(--color-border-focus); outline-offset:2px; box-shadow:none; }
 .app-layout {
   display: flex;
   flex-direction: column;
@@ -1120,6 +1120,14 @@
   line-height: var(--line-height-normal);
 }
 
+/* Inline feedback takes its spacing and color from the surrounding form. */
+.base-alert--inline { padding: 0; border: 0; border-radius: 0; color: inherit; }
+.base-alert--inline .base-alert__title { font: inherit; }
+/* A list placeholder should fit its row without reserving a full panel. */
+.base-empty-state--inline { display: block; flex-direction: row; min-height: 0; padding: 0; text-align: inherit; }
+.base-empty-state--inline .base-empty-state__title { color: inherit; font: inherit; }
+
+.base-empty-state--inline .base-empty-state__icon { display: inline-flex; color: inherit; }
 /* src/web/shared/ui/file-drop/BaseFileDrop.vue. */
 .base-file-drop {
   display: flex;
@@ -4417,6 +4425,71 @@ button.rm-metrics__card { cursor: pointer; }
   color: var(--color-text-danger);
   font-size: var(--font-size-sm);
 }
+
+.rm-template { position: relative; min-width: 0; }
+.rm-template > .base-text-field,
+.rm-template > .base-text-area { width: 100%; }
+.rm-template__mirror {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  margin: 0;
+  border: 0;
+  pointer-events: none;
+  user-select: none;
+  color: transparent;
+  background: transparent;
+}
+.rm-template__mirror mark {
+  color: transparent;
+  background: color-mix(in srgb, var(--color-accent) 17%, transparent);
+  border-radius: var(--radius-sm);
+}
+.rm-template__mirror mark.is-unknown {
+  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+  box-shadow: inset 0 -1px var(--color-warning);
+}
+.rm-template__popup {
+  z-index: var(--z-dropdown);
+  inset: auto;
+  max-width: min(32rem, 92vw);
+  max-height: min(16rem, 40vh);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: var(--space-2);
+  margin: 0;
+  background: var(--color-bg-overlay);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-popup);
+}
+.rm-template__popup[role="status"] { padding: var(--space-3) var(--space-4); }
+.rm-template__popup [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  min-height: 36px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.rm-template__popup [role="option"] code {
+  display: block;
+  font-size: var(--font-size-sm);
+  font-family: var(--font-family-mono);
+  opacity: .84;
+}
+.rm-template__popup [role="option"] span:last-child {
+  max-width: 14em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rm-template__popup [role="option"]:hover { background: var(--color-bg-hover); }
+.rm-template__popup [aria-selected="true"] { background: var(--color-bg-selected); color: var(--color-text-on-accent); }
 /* src/web/shared/ui/json/json.css. */
 /* Syntax colours shared by BaseJsonView and BaseJsonDiff; values come from the theme tokens. */
 .json-token--key { color: var(--color-json-key); }
@@ -4846,6 +4919,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .event-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
 .event-card__author,
 .event-card__content {
+  height: auto;
+  white-space: normal;
+  justify-content: flex-start;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -4863,6 +4939,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .event-card__author:hover { text-decoration: underline; }
 .event-card__content { font-size: var(--font-size-md); overflow-wrap: anywhere; }
 .event-card__content:hover { color: var(--color-text-muted); }
+.event-card__author:is(:hover, :active),
+.event-card__content:is(:hover, :active) { background: transparent; }
 .event-card__author:focus-visible,
 .event-card__content:focus-visible { box-shadow: var(--focus-ring); }
 /* The timestamp is an overlay so showing it never shifts the card contents. */
@@ -4900,6 +4978,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
   .event-card__time { transition: none; }
 }
 
+/* Preserve the feed’s direct-child alignment and its own text overflow rules. */
+.event-card__author > .base-button__label,
+.event-card__content > .base-button__label { display: contents; }
 /* src/web/entities/live-event/ui/EventDetails.vue. */
 .event-details {
   display: flex;
@@ -5028,6 +5109,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 
 .event-row__author,
 .event-row__content {
+  height: auto;
+  white-space: normal;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -5058,6 +5141,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
   white-space: nowrap;
 }
 
+.event-row__author:is(:hover, :active),
+.event-row__content:is(:hover, :active) { background: transparent; }
+
 .event-row__author:hover .event-row__name {
   text-decoration: underline;
 }
@@ -5081,6 +5167,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
   object-fit: contain;
 }
 
+/* Preserve the feed’s direct-child alignment and its own text overflow rules. */
+.event-row__author > .base-button__label,
+.event-row__content > .base-button__label { display: contents; }
 /* src/web/entities/points/ui/LeaderboardTable.vue. */
 .leaderboard-table__rank {
   color: var(--color-text-subtle);
@@ -5106,10 +5195,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .leaderboard-table__badge {
+  --badge-color: var(--color-chart-3);
   padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-chart-3);
-  border-radius: var(--radius-sm);
-  color: var(--color-chart-3);
   font-size: var(--font-size-xs);
 }
 
@@ -5178,11 +5265,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .viewer-profile__badge {
+  --badge-color: var(--color-chart-3);
   align-self: flex-start;
   padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--color-chart-3);
-  border-radius: var(--radius-sm);
-  color: var(--color-chart-3);
   font-size: var(--font-size-sm);
 }
 
@@ -5254,7 +5339,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
   list-style: none;
 }
 
-.viewer-rank__row {
+.viewer-rank__row.base-button {
+  justify-content: stretch;
   display: grid;
   grid-template-columns: 20px auto minmax(0, 1fr) auto;
   align-items: center;
@@ -5266,8 +5352,9 @@ body:has(.ui-tour-popover) .rm-spotlight {
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text);
-  font-family: var(--font-family);
+  font: inherit;
   font-size: var(--font-size-md);
+  white-space: normal;
   text-align: left;
   cursor: pointer;
   outline: none;
@@ -5317,6 +5404,10 @@ body:has(.ui-tour-popover) .rm-spotlight {
   color: var(--color-text-subtle);
 }
 
+
+.viewer-rank__row > .base-button__label {
+  display: contents;
+}
 /* src/web/widgets/analytics-activity/ui/AnalyticsActivityPanel.vue. */
 .activity-panel__pattern {
   margin-top: var(--space-4);
@@ -5617,7 +5708,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
   gap: var(--space-2);
 }
 
-.automation-runs__dot {
+.automation-runs__status .base-status__mark {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -5628,7 +5719,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
   color: var(--color-danger-hover);
 }
 
-.automation-runs__status--error .automation-runs__dot {
+.automation-runs__status--error .base-status__mark {
   background: var(--color-danger);
 }
 
@@ -5756,6 +5847,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .feed-inspector__message {
+  height: auto;
+  white-space: normal;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -5795,6 +5888,10 @@ body:has(.ui-tour-popover) .rm-spotlight {
   font-size: var(--font-size-xs);
 }
 
+
+.feed-inspector__message > .base-button__label {
+  display: contents;
+}
 /* src/web/widgets/live-feed/ui/LiveFeedPanel.vue. */
 .live-feed {
   position: relative;
@@ -5969,12 +6066,12 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .logs__filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); border: var(--border-width) solid var(--color-border-subtle); background: var(--color-bg-app); }
 .logs__filter { display: grid; gap: var(--space-2); color: var(--color-text-muted); }
 .logs__filter-actions { grid-column: 1 / -1; justify-content: space-between; }
-.logs__chip { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); max-width: 100%; overflow-wrap: anywhere; border: var(--border-width) solid var(--color-border); background: var(--color-bg-panel-header); color: var(--color-text); font: inherit; cursor: pointer; }
+.logs__chip { height: auto; white-space: normal; display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); max-width: 100%; overflow-wrap: anywhere; border: var(--border-width) solid var(--color-border); background: var(--color-bg-panel-header); color: var(--color-text); font: inherit; cursor: pointer; }
 .logs__chip svg { flex: none; }
 .logs__chip:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
 .logs__summary { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) 0; font-size: var(--font-size-sm); color: var(--color-text-muted); }
 .logs__levels { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.logs__level { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: var(--space-1) var(--space-2); border: var(--border-width) solid var(--color-border-subtle); background: var(--color-bg-field); color: var(--color-text); font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
+.logs__level { height: auto; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: var(--space-1) var(--space-2); border: var(--border-width) solid var(--color-border-subtle); background: var(--color-bg-field); color: var(--color-text); font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
 .logs__level:hover { background: var(--color-bg-hover); }
 .logs__level--active { border-color: var(--color-border-selected); background: var(--color-bg-panel-header); }
 .logs__level:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 1px; }
@@ -6000,6 +6097,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .logs textarea:focus-visible { outline: 2px solid var(--color-border-focus); }
 @media (width < 600px) { .logs__search { flex-basis: 100%; } .logs__filters { grid-template-columns: minmax(0, 1fr); } .logs__chip { min-height: 44px; } .logs__fields { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } .logs__fields dd { margin-bottom: var(--space-2); } }
 
+.logs__chip > .base-button__label,
+.logs__level > .base-button__label { display: contents; }
 /* src/web/shared/diagnostics/DiagnosticsPanel.vue. */
 .diagnostic-panel { box-shadow: none; border-radius: 0; }
 
@@ -6046,6 +6145,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 }
 
 .rule-templates__card {
+  height: auto;
+  white-space: normal;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
@@ -6161,6 +6262,10 @@ body:has(.ui-tour-popover) .rm-spotlight {
   color: var(--color-danger-hover);
 }
 
+
+.rule-templates__card > .base-button__label {
+  display: contents;
+}
 /* src/web/features/cloud-account/ui/CloudAccountEditor.vue. */
 /* Two columns once there is room (summary left, backups right); one column below that. */
 .cloud-workspace { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
@@ -6254,11 +6359,6 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .cloud-account__code {
   flex: 1;
   min-width: 0;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-field);
-  color: var(--color-text);
   font-family: var(--font-family-mono);
   letter-spacing: 0.1em;
 }
@@ -6289,7 +6389,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .account-summary__name { overflow: hidden; font-size: var(--font-size-md); text-overflow: ellipsis; white-space: nowrap; }
 .account-summary__handle { overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
 .account-summary__status { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
-.account-summary__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-success); }
+.account-summary__status .base-status { color: inherit; gap: var(--space-2); }
+.account-summary__status .base-status__mark { width: 7px; height: 7px; border-radius: 50%; background: var(--color-success); }
 .account-summary__plan { padding: 0 var(--space-2); background: var(--color-bg-control); color: var(--color-text); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
 @container (width < 600px) {
   .account-summary .base-icon-button { width: 44px; height: 44px; }
@@ -6408,10 +6509,13 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .cloud-plan__areas > .cloud-plan__area:last-child { border-bottom: 0; }
 .cloud-plan__label { overflow: hidden; font-weight: var(--font-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .cloud-plan__value { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cloud-plan__bar { grid-column: 1 / -1; width: 100%; height: 4px; border: 0; appearance: none; background: var(--color-bg-control); accent-color: var(--color-accent, #6366f1); }
-.cloud-plan__bar::-webkit-progress-bar { background: var(--color-bg-control); }
-.cloud-plan__bar::-webkit-progress-value { background: var(--color-accent, #6366f1); }
-.cloud-plan__bar::-moz-progress-bar { background: var(--color-accent, #6366f1); }
+.cloud-plan__bar { grid-column: 1 / -1; display: flex; min-width: 0; }
+/* The visible labels span two grid rows. Keep the combined label for assistive technology. */
+.cloud-plan__bar label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cloud-plan__bar progress { width: 100%; height: 4px; border: 0; appearance: none; background: var(--color-bg-control); accent-color: var(--color-accent, #6366f1); }
+.cloud-plan__bar progress::-webkit-progress-bar { background: var(--color-bg-control); }
+.cloud-plan__bar progress::-webkit-progress-value { background: var(--color-accent, #6366f1); }
+.cloud-plan__bar progress::-moz-progress-bar { background: var(--color-accent, #6366f1); }
 .cloud-plan__storage { grid-column: 1 / -1; color: var(--color-text-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
 .cloud-plan__message { margin: 0; padding: var(--space-4); color: var(--color-text-muted); }
 @container (340px <= width) {
@@ -6445,7 +6549,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 /* src/web/features/cloud-bundles/ui/CloudImageUpload.vue. */
 .cloud-image-upload { display:grid; gap:var(--space-5); }
 .cloud-image-upload__footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:var(--space-5); }
-.cloud-image-upload__footer span { flex:1; overflow-wrap:anywhere; color:var(--color-text-muted); font-size:var(--font-size-sm); }
+.cloud-image-upload__footer .base-alert { flex:1; overflow-wrap:anywhere; color:var(--color-text-muted); font-size:var(--font-size-sm); }
 
 /* src/web/features/cloud-integrations/ui/CloudConnections.vue. */
 .cloud-connections { display:grid; gap:var(--space-3); min-width:0; }
@@ -6476,8 +6580,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .cloud-library__list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:var(--space-3); margin:var(--space-4) 0; padding:0; list-style:none; }
 .cloud-library__list li { display:flex; flex-direction:column; gap:var(--space-3); padding:var(--space-4); border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-bg-app); overflow-wrap:anywhere; }
 .cloud-library__list li:hover, .cloud-library__list .cloud-library__card--selected { border-color:var(--color-accent); }
-.cloud-library__list li > button { padding:0; border:0; background:transparent; color:var(--color-text); font-weight:var(--font-weight-semibold); text-align:left; cursor:pointer; }
-.cloud-library__list li > button::after { content:' ↗'; color:var(--color-text-subtle); }
+.cloud-library__list li > button { height:auto; justify-content:flex-start; white-space:normal; padding:0; border:0; background:transparent; color:var(--color-text); font-weight:var(--font-weight-semibold); text-align:left; cursor:pointer; }
+.cloud-library__list li > button::after { margin-inline-start:calc(-1 * var(--space-2)); content:' ↗'; color:var(--color-text-subtle); }
 .cloud-library__list li > span { color:var(--color-text-muted); font-size:var(--font-size-sm); }
 .cloud-library__detail { margin-top:var(--space-4); padding:var(--space-4); border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-bg-app); overflow-wrap:anywhere; }
 .cloud-library__pages { display:flex; justify-content:flex-end; gap:var(--space-2); }
@@ -7021,8 +7125,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .explore-list__open {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--space-1);
+  height: auto;
+  align-items: stretch;
   min-width: 0;
   padding: var(--space-3) 0;
   border: 0;
@@ -7032,7 +7136,23 @@ body:has(.ui-tour-popover) .rm-spotlight {
   text-align: left;
 }
 
-button.explore-list__open {
+.explore-list__open > .base-button__label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+button.explore-list__open.base-button {
+  height: auto;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
 
@@ -7377,63 +7497,12 @@ button.explore-list__open:focus-visible {
 
 .profile-panel__option--active .profile-panel__stats,
 .profile-panel__option--active .profile-panel__kebab {
-  color: var(--color-profile-active-muted);
-}
-
-.profile-panel__option-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-weight: var(--font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profile-panel__option-meta {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.profile-panel__stats {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.profile-panel__stat {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.profile-panel__kebab {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-height-sm);
-  height: var(--control-height-sm);
-  padding: 0;
-  border: var(--border-width) solid transparent;
   border-radius: var(--radius-sm);
-  outline: none;
-  background: transparent;
   color: var(--color-text-muted);
-  cursor: pointer;
 }
 
-.profile-panel__kebab:hover {
-  background: var(--color-bg-hover);
+.profile-panel__kebab:hover:not(:disabled) {
   color: var(--color-text);
-}
-
-.profile-panel__kebab:focus-visible {
-  border-color: var(--color-border-focus);
-  box-shadow: var(--focus-ring);
 }
 
 .profile-panel__empty {
@@ -7625,6 +7694,8 @@ button.explore-list__open:focus-visible {
 }
 
 .type-picker__card {
+  height: auto;
+  white-space: normal;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -7689,6 +7760,10 @@ button.explore-list__open:focus-visible {
   color: var(--color-text);
 }
 
+
+.type-picker__card > .base-button__label {
+  display: contents;
+}
 /* src/web/features/recover-owner-library/ui/OwnerLibraryReview.vue. */
 .library-changes .base-dialog__body { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .library-changes__operation { margin: 0; }
@@ -7824,44 +7899,6 @@ button.explore-list__open:focus-visible {
   position: relative;
 }
 
-.sync-panel__menu {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: var(--z-dropdown);
-  min-width: 320px;
-  margin: 0;
-  padding: var(--space-2);
-  border: var(--border-width) solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-overlay);
-  box-shadow: var(--shadow-popup);
-  list-style: none;
-}
-
-.sync-panel__menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  width: 100%;
-  height: var(--control-height-lg);
-  padding: 0 var(--space-4);
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sync-panel__menu-item:hover {
-  background: var(--color-bg-hover);
-}
-
-.sync-panel__menu-item--danger {
-  color: var(--color-text-danger);
-}
-
 .sync-panel__confirm {
   display: flex;
   flex-wrap: wrap;
@@ -7995,6 +8032,7 @@ button.explore-list__open:focus-visible {
   gap: var(--space-4);
   min-width: 0;
   min-height: inherit;
+  height: auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -8004,6 +8042,8 @@ button.explore-list__open:focus-visible {
   cursor: pointer;
   transform: none;
 }
+
+.sync-panel__pick > .base-button__label { display: contents; }
 
 .sync-panel__pick--stack {
   flex-direction: column;
@@ -8121,9 +8161,28 @@ button.explore-list__open:focus-visible {
   background: var(--color-bg-hover);
 }
 
-.sync-panel__choice[aria-checked='true'] {
+.sync-panel__choice:has(.base-radio__input:checked) {
   border-color: var(--color-border-selected);
   background: var(--color-bg-selected);
+}
+
+/* Visually replace the radio dot with the selectable card; keep the native input focusable. */
+.sync-panel__choice .base-radio__input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+}
+
+.sync-panel__choice .base-radio__label {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+}
+
+.sync-panel__choice:has(.base-radio__input:focus-visible) {
+  outline: var(--border-width) solid var(--color-border-focus);
 }
 
 .sync-panel__preview {
@@ -8628,6 +8687,15 @@ button.explore-list__open:focus-visible {
 .widget-template .rm-json-token--tk-number {
   color: #fdba74;
 }
+/* Keep document actions laid out as rows over the shared Button primitive. */
+.overlay-document__action {
+  height: auto;
+  justify-content: flex-start;
+}
+
+.overlay-document__action > .base-button__label {
+  display: contents;
+}
 /* src/web/pages/overlays/ui/TemplatePreview.vue. */
 .widget-preview {
   display: flex;
@@ -8675,14 +8743,14 @@ button.explore-list__open:focus-visible {
   font-size: var(--font-size-xs);
 }
 
-.widget-preview__status-dot {
+.widget-preview__status .base-status__mark {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--color-text-success);
 }
 
-.widget-preview__status--dirty .widget-preview__status-dot {
+.widget-preview__status--dirty .base-status__mark {
   background: var(--color-text-warning);
 }
 
@@ -8758,12 +8826,16 @@ button.explore-list__open:focus-visible {
 
 /* src/web/pages/rankings/ui/EntityList.vue. */
 .entity-list { list-style: none; margin: 0; padding: var(--space-1); display: grid; gap: 2px; }
-.entity-list__item { display: grid; gap: 2px; width: 100%; text-align: left; padding: var(--space-2) var(--space-3); color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer; }
+.entity-list__item { height: auto; justify-content: stretch; display: grid; gap: 2px; width: 100%; text-align: left; padding: var(--space-2) var(--space-3); color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer; }
 .entity-list__item:hover { background: var(--color-bg-control); }
 .entity-list__item--active { background: var(--color-bg-control); border-color: var(--color-accent, #3b82f6); }
-.entity-list__item span { font-size: 12px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entity-list__item > .base-button__label > span { font-size: 12px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entity-list__empty { margin: 0; padding: var(--space-3); color: var(--color-text-muted); }
 
+
+.entity-list__item > .base-button__label {
+  display: contents;
+}
 /* src/web/pages/rankings/ui/FieldRow.vue. */
 .field-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
 .field-row > :where(.base-form-row) { flex: 1; min-width: min(140px, 100%); }

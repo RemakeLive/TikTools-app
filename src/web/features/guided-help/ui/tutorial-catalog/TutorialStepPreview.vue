@@ -10,6 +10,7 @@ const props = defineProps<{
   steps: readonly TutorialStepText[];
 }>();
 const activeStep = defineModel<number>({ required: true });
+// Pagination represents pages and cannot expose each named, current wizard step.
 const numbers = ref<HTMLElement | null>(null);
 const { t } = useI18n();
 
@@ -74,7 +75,7 @@ async function onNumbersKeydown(event: KeyboardEvent): Promise<void> {
         :aria-label="t('guides.catalog.stepPreview')"
         @keydown="onNumbersKeydown"
       >
-        <button
+        <BaseButton
           v-for="(step, index) in steps"
           :key="step.id"
           type="button"
@@ -82,7 +83,7 @@ async function onNumbersKeydown(event: KeyboardEvent): Promise<void> {
           :aria-label="`${index + 1}. ${step.title}`"
           :title="`${index + 1}. ${step.title}`"
           @click="select(index)"
-        >{{ index + 1 }}</button>
+        >{{ index + 1 }}</BaseButton>
       </div>
       <BaseButton
         variant="ghost"

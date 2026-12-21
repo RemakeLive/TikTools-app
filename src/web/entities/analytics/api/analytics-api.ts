@@ -1,4 +1,4 @@
-import type { AnalyticsSummaryData } from '../../../../shared/messages.ts';
+import type { AnalyticsSummaryData } from '@shared/messages.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 
 export interface AnalyticsSummaryRequest {

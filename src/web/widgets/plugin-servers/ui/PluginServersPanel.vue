@@ -2,7 +2,7 @@
 import { computed, type ComputedRef, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import type { PluginConnectionState } from '../../../../automation/plugins/declarative.ts';
+import type { PluginConnectionState } from '@automation/plugins/declarative.ts';
 import { connectionStatusText } from '@/entities/plugin/lib/connection-status.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import CloudConnections from '@/features/cloud-integrations/ui/CloudConnections.vue';
@@ -186,13 +186,13 @@ function statusText(connection: PluginConnectionState | undefined): string {
         :key="server.id"
         class="plugin-servers__item"
       >
-        <button
+        <BaseButton
+          variant="ghost"
           class="plugin-servers__open"
-          type="button"
           @click="selected = server.id"
         >
           <span class="plugin-servers__name">{{ server.name }}</span>
-        </button>
+        </BaseButton>
         <span class="plugin-servers__status">
           <DiagnosticStatusAction
             v-if="server.connection && !server.connection.ok"

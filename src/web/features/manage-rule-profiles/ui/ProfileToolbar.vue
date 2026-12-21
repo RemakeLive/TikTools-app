@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DEFAULT_PROFILE_ID, type ProfilePack } from '@/entities/rule-template/lib/rule-profiles.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
@@ -366,15 +368,16 @@ const peekMembers = computed(() => {
                   <span class="profile-panel__stat"><IconZap :size="12" /><span>{{ pack.eventIds.length }}</span></span>
                   <span class="profile-panel__stat"><IconPlay :size="12" /><span>{{ pack.actionIds.length }}</span></span>
                 </span>
-                <button
+                <BaseIconButton
                   class="profile-panel__kebab"
-                  type="button"
-                  :aria-label="t('automations.library.rowActions', { name: packName(pack) })"
+                  size="sm"
+                  :disabled="disabled"
+                  :label="t('automations.library.rowActions', { name: packName(pack) })"
                   aria-haspopup="menu"
                   @click.stop="onKebab(pack, $event)"
                 >
                   <IconMoreVertical :size="14" />
-                </button>
+                </BaseIconButton>
               </span>
             </li>
             <li
@@ -469,12 +472,13 @@ const peekMembers = computed(() => {
             </li>
           </ul>
         </section>
-        <p
+        <BaseEmptyState
           v-if="!peeked.eventIds.length && !peeked.actionIds.length"
           class="profile-peek__empty"
-        >
-          {{ t('automations.profile.emptyMembers') }}
-        </p>
+          inline
+          role="none"
+          :title="t('automations.profile.emptyMembers')"
+        />
       </div>
     </Teleport>
     <BaseDialog

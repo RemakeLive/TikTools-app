@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { storeToRefs } from 'pinia';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -319,13 +321,12 @@ onBeforeUnmount(() => {
               </template>{{ t('overlays.documents.new') }}
             </BaseButton>
           </div>
-          <p
+          <BaseAlert
             v-if="documentsError"
-            role="alert"
             class="m-0 px-[var(--space-3)] pb-[var(--space-3)] text-[length:var(--font-size-sm)] text-[var(--color-danger-hover)]"
-          >
-            {{ documentsError }}
-          </p>
+            inline
+            :title="documentsError"
+          />
           <BaseContextMenu
             :items="rowMenu"
             @open="onDocContextOpen"
@@ -340,9 +341,9 @@ onBeforeUnmount(() => {
               :key="doc.id"
               :data-row-id="doc.id"
             >
-              <button
-                type="button"
-                class="flex min-h-[40px] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border border-solid border-transparent bg-transparent px-[var(--space-3)] py-[var(--space-2)] text-left text-[var(--color-text)] [font:inherit] hover:bg-[var(--color-bg-overlay)] aria-[current=true]:border-[var(--color-border-selected)] aria-[current=true]:bg-[var(--color-bg-overlay)]"
+              <BaseButton
+                variant="ghost"
+                class="overlay-document__action flex min-h-[40px] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border border-solid border-transparent bg-transparent px-[var(--space-3)] py-[var(--space-2)] text-left text-[var(--color-text)] [font:inherit] hover:bg-[var(--color-bg-overlay)] aria-[current=true]:border-[var(--color-border-selected)] aria-[current=true]:bg-[var(--color-bg-overlay)]"
                 :aria-current="doc.id === selectedId"
                 @click="requestOpen(doc.id)"
               >
@@ -359,16 +360,17 @@ onBeforeUnmount(() => {
                   v-if="doc.id === selectedId"
                   class="shrink-0 text-[var(--color-accent)]"
                 />
-              </button>
+              </BaseButton>
             </li>
           </ul>
           </BaseContextMenu>
-          <p
+          <BaseEmptyState
             v-if="documents.length === 0 && !documentsError"
             class="m-0 px-[var(--space-3)] pb-[var(--space-3)] text-[length:var(--font-size-sm)] text-[var(--color-text-subtle)]"
-          >
-            {{ t('overlays.documents.empty') }}
-          </p>
+            inline
+            role="none"
+            :title="t('overlays.documents.empty')"
+          />
         </BasePanel>
       </template>
 
@@ -440,12 +442,13 @@ onBeforeUnmount(() => {
             :scripted="savedHasScript"
             :gateway-preview-url="gatewayPreviewUrl"
           />
-          <p
+          <BaseEmptyState
             v-else
             class="m-auto max-w-[320px] p-[var(--space-4)] text-center text-[length:var(--font-size-sm)] text-[var(--color-text-subtle)]"
-          >
-            {{ t('overlays.documents.empty') }}
-          </p>
+            inline
+            role="none"
+            :title="t('overlays.documents.empty')"
+          />
         </div>
       </template>
 
@@ -462,13 +465,13 @@ onBeforeUnmount(() => {
               @update:model-value="setTitle"
             />
           </BaseFormRow>
-          <p
+          <BaseAlert
             v-if="draftHasScript"
             class="m-0 rounded-[var(--radius-sm)] border border-[length:var(--border-width)] border-[var(--color-warning)] px-[var(--space-3)] py-[var(--space-2)] text-[length:var(--font-size-sm)] text-[var(--color-warning)]"
-            role="status"
-          >
-            {{ t('overlays.documents.scriptedWarning') }}
-          </p>
+            inline
+            tone="info"
+            :title="t('overlays.documents.scriptedWarning')"
+          />
 
           <fieldset class="m-0 grid gap-[var(--space-3)] border-0 p-0">
             <legend class="mb-[var(--space-2)] text-[length:var(--font-size-sm)] font-semibold text-[var(--color-text-muted)]">
@@ -589,13 +592,13 @@ onBeforeUnmount(() => {
             >
               {{ t('overlays.documents.backup') }}
             </BaseButton>
-            <p
+            <BaseAlert
               v-if="backupMessage"
-              role="status"
               class="m-0 text-[length:var(--font-size-sm)] text-[var(--color-text-muted)]"
-            >
-              {{ backupMessage }}
-            </p>
+              inline
+              tone="info"
+              :title="backupMessage"
+            />
           </div>
 
           <BaseButton

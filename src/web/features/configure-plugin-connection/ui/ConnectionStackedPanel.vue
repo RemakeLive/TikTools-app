@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '../../../../automation/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import type { PluginConnectionEditorProps } from '../model/connection-editor-types.ts';
 import type { ConnectionPresentation } from '../model/use-connection-presentation.ts';
 import type { ConnectionAutosave } from '../model/use-connection-autosave.ts';
@@ -48,12 +49,14 @@ const { testing, saveState, values, url, urlInvalid, dirty, summary, draftInvali
       :label="statusText"
       :tone="tone === 'ok' ? 'success' : 'neutral'"
     />
-    <span
+    <BaseAlert
       v-if="!draftInvalid && saveState !== 'idle'"
       class="connection-editor__save"
       :class="`connection-editor__save--${saveState}`"
-      role="status"
-    >{{ t(`plugins.connection.save.${saveState}`) }}</span>
+      inline
+      tone="info"
+      :title="t(`plugins.connection.save.${saveState}`)"
+    />
   </header>
 
   <ConnectionServiceNotes
@@ -61,14 +64,14 @@ const { testing, saveState, values, url, urlInvalid, dirty, summary, draftInvali
     :guided="guided"
     :dirty="dirty"
   />
-  <p
+  <BaseAlert
     v-if="source.connection?.ok && source.connection.details && !dirty"
     class="connection-editor__details"
     :class="{ 'connection-editor__details--ok': source.connection.ok }"
-    role="status"
-  >
-    {{ source.connection.details }}
-  </p>
+    inline
+    tone="ok"
+    :title="source.connection.details"
+  />
 
   <template v-if="summary && source.connection?.ok">
     <dl
@@ -99,13 +102,13 @@ const { testing, saveState, values, url, urlInvalid, dirty, summary, draftInvali
   </template>
 
   <template v-else>
-    <p
+    <BaseAlert
       v-if="source.connection && !source.connection.ok && !dirty && !urlInvalid && source.connection.error && !needsAuthorization && guided && !source.connection.reachable && !advanced"
       class="connection-editor__details"
-      role="status"
-    >
-      {{ t('plugins.connection.openGuided', { name: source.pluginName }) }}
-    </p>
+      inline
+      tone="error"
+      :title="t('plugins.connection.openGuided', { name: source.pluginName })"
+    />
     <BaseSchemaForm
       v-if="source.settings && !(source.supportsTokenImport && working)"
       :model-value="values"

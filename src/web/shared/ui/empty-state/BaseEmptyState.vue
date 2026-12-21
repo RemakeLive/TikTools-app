@@ -3,6 +3,7 @@ import { EmptyState } from '@remakelive/ui';
 import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
 const props = defineProps<{
   title: string;
+  inline?: boolean;
   description?: string;
 }>();
 
@@ -13,6 +14,7 @@ const visual = designEnabled
 
 <template>
   <EmptyState
+    :class="{ 'base-empty-state--inline': inline }"
     :title="visual.title"
     :description="visual.description"
   >

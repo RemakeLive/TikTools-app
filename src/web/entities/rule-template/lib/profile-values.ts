@@ -1,4 +1,4 @@
-import type { JsonObject } from '../../../../automation/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 
 import { isPlainRecord as isRecord } from '@/shared/api/control-wire.ts';
 

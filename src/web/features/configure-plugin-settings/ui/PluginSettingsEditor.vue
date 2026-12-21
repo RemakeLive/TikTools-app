@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { SchemaSettingsEditor } from '@remakelive/ui/advanced';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '../../../../automation/types.ts';
-import type { ActionOptionItem, OpenMediaPicker, PluginSettingValues } from '../../../../shared/messages.ts';
-import { toSettingValues } from '../../../../shared/settings-values.ts';
+import type { JsonObject } from '@automation/types.ts';
+import type { ActionOptionItem, OpenMediaPicker, PluginSettingValues } from '@shared/messages.ts';
+import { toSettingValues } from '@shared/settings-values.ts';
 import { fieldOptionsFor, optionSources } from '@/entities/plugin/lib/plugin-options.ts';
 import { pluginIcon } from '@/shared/ui/icon/plugin-icon-registry.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -102,9 +103,9 @@ onMounted(() => {
       @save="save"
     >
       <template #preset="{ preset, active, disabled, apply }">
-        <button
+        <BaseButton
           :disabled="disabled"
-          type="button"
+          variant="ghost"
           role="radio"
           :aria-checked="active"
           class="plugin-settings__preset-card"
@@ -125,7 +126,7 @@ onMounted(() => {
               class="plugin-settings__preset-hint"
             >{{ preset.hint }}</span>
           </span>
-        </button>
+        </BaseButton>
       </template>
       <template #actions="{ dirty, invalid, disabled }">
         <BaseButton
@@ -136,17 +137,21 @@ onMounted(() => {
         >
           {{ testing ? t('plugins.settings.testing') : t('plugins.settings.test') }}
         </BaseButton>
-        <span
+        <BaseAlert
           v-if="testResult"
           class="plugin-settings__test-result"
           :class="testResult.ok ? 'plugin-settings__test-result--ok' : 'plugin-settings__test-result--error'"
-          role="status"
-        >{{ testResult.text }}</span>
-        <span
+          inline
+          tone="info"
+          :title="testResult.text"
+        />
+        <BaseAlert
           v-if="saved && !dirty && !invalid"
           class="plugin-settings__saved"
-          role="status"
-        >{{ t('plugins.settings.saved') }}</span>
+          inline
+          tone="info"
+          :title="t('plugins.settings.saved')"
+        />
       </template>
     </SchemaSettingsEditor>
   </div>

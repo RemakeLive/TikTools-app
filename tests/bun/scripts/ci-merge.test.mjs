@@ -38,6 +38,17 @@ test('only the successful required job of the tested PR attempt permits reuse', 
   assert.equal(verifiedRun(input, () => []), null);
 });
 
+test('reports bounded fallback reasons without leaking API failures', () => {
+  const { input, api, step } = fixture();
+  const reasons = [];
+  input.report = (reason) => reasons.push(reason);
+  assert.equal(verifiedRun(input, api), 42);
+  step.name = 'Verified PR';
+  assert.equal(verifiedRun(input, api), null);
+  assert.equal(verifiedRun(input, () => { throw Object.assign(new Error('private response'), { status: 22 }); }), null);
+  assert.deepEqual(reasons, ['merge-proof-not-found', 'associated-pulls-curl-22']);
+});
+
 for (const [reason, mutate] of Object.entries({
   'direct push': ({ input }) => { input.merge = null; },
   'force push': ({ input }) => { input.event.forced = true; },
@@ -48,6 +59,7 @@ for (const [reason, mutate] of Object.entries({
   'fork': ({ pr }) => { pr.head.repo = { full_name: 'other/repo' }; },
   'stale base': ({ pr }) => { pr.base.sha = 'e'.repeat(40); },
   'other tree': ({ input }) => { input.proof = proofFor({ ...input.merge, tree: '0'.repeat(40) }, selection); },
+  'changed Rust crate filter': ({ input }) => { input.proof = proofFor(input.merge, { ...selection, rustCrates: 'tiktools-cli' }); },
   'changed gates': ({ input }) => { input.proof = proofFor(input.merge, { ...selection, rust: false }); },
   'missing selection': ({ input }) => { input.proof = proofFor(input.merge, fullScope()); },
   'unrelated workflow': ({ run }) => { run.path = '.github/workflows/site.yml'; },
@@ -66,7 +78,7 @@ for (const [reason, mutate] of Object.entries({
 }
 
 test('web tests and site tooling skip native builds while mixed changes retain every gate', () => {
-  for (const path of ['tests/unit/web/page.test.ts', 'tests/shared/index.ts', '.oxlintrc.json', 'scripts/lib/site-tasks.ts']) {
+  for (const path of ['tests/unit/web/page.test.ts', 'tests/shared/index.ts', 'scripts/lint-custom.ts', 'scripts/lib/site-tasks.ts']) {
     assert.deepEqual(scopeForPaths([path]), { ...scopeForPaths([]), frontend: true, docs: path === 'scripts/lib/site-tasks.ts' });
     for (const other of ['Cargo.lock', 'bun.lock', 'crates/core/src/lib.rs', 'unknown.ts']) {
       assert.deepEqual(scopeForPaths([path, other]), fullScope());

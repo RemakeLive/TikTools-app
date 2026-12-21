@@ -7,6 +7,7 @@
 | --- | --- | --- | --- |
 | `tone` | `'error' &#124; 'warning' &#124; 'info' &#124; 'ok'` | 任意 | `'error'` |
 | `title` | `string` | 必須 | `—` |
+| `inline` | `boolean` | 任意 | `false` |
 | `compact` | `boolean` | 任意 | `false` |
 
 独自のイベント（ネイティブコントロールの属性はコンポーネントの仕様に従って転送されます）:
@@ -26,6 +27,7 @@ Slots: `default`.
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |
 | `title` | `string` | 必須 | `—` |
+| `inline` | `boolean` | 任意 | `false` |
 | `description` | `string` | 任意 | `undefined` |
 
 独自のイベント（ネイティブコントロールの属性はコンポーネントの仕様に従って転送されます）:

@@ -1,7 +1,7 @@
 import { computed, type Ref } from 'vue';
 import type { ConditionField, ConditionOperator, ConditionRule } from '@remakelive/ui/advanced';
-import { operatorsFor, operatorsForPath } from '../../../../automation/behavior/fields.ts';
-import type { ConditionMatchMode, EventFilter, FilterOperator } from '../../../../automation/behavior/types.ts';
+import { operatorsFor, operatorsForPath } from '@automation/behavior/fields.ts';
+import type { ConditionMatchMode, EventFilter, FilterOperator } from '@automation/behavior/types.ts';
 import {
   captureAlias,
   conditionFields,

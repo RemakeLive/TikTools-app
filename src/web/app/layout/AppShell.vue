@@ -14,7 +14,6 @@ const DesignDevtools = import.meta.env.DEV && import.meta.env.MODE !== 'producti
   : null;
 import { useI18n } from 'vue-i18n';
 import type { Locale } from '@/shared/i18n/i18n.ts';
-import { applyAppTheme } from '@/shared/lib/app-theme.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { loadResolutionPreference } from '@/features/review-shared/model/resolution-preference.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
@@ -23,6 +22,7 @@ import { provideProviderManager, providerDisplayName, providerSessionStatus, TIK
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
 import { useNavigationStore } from '@/shared/model/navigation-store.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import OwnerLibraryReview from '@/features/recover-owner-library/ui/OwnerLibraryReview.vue';
 import AppMenuBar from '@/widgets/app-menu-bar/ui/AppMenuBar.vue';
@@ -70,10 +70,6 @@ const providerConnections = computed(() => providers.rows.value.flatMap<LiveConn
 const { pluginPages, pluginUis } = storeToRefs(useAutomationStore());
 const localeStore = useLocaleStore();
 const { locale } = storeToRefs(localeStore);
-
-// The demo sets the theme from its host (or the OS) before mounting. The
-// desktop and local-web apps keep their historical dark default.
-if (!document.documentElement.dataset.theme) applyAppTheme('dark');
 
 const pluginNavigationPages = computed(() => mergePluginNavigationPages(pluginPages.value, pluginUis.value));
 const { route, router, routeTab, sections, menuPages, navigate } = useShellNavigation(pluginNavigationPages, {
@@ -231,7 +227,7 @@ if (desktopShell) {
       @open-feed="openFeed"
     >
       <DesignDevtools v-if="DesignDevtools" />
-      <button
+      <BaseButton
         v-if="route.path !== '/debug'"
         class="diagnostic-launcher"
         @click="diagnosticNavigation.open()"
@@ -240,7 +236,7 @@ if (desktopShell) {
           v-if="unread"
           aria-live="polite"
         > · {{ unread }}</span>
-      </button>
+      </BaseButton>
     </AppStatusBar>
   </div>
 </template>

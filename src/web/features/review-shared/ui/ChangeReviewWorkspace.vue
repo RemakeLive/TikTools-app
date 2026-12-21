@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import { ChangeReview } from '@remakelive/ui/advanced';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -38,7 +39,7 @@ const records = computed(() => profileReviewItems(props.items, !!props.profileFi
       >
         <IconFilter />
       </BaseIconButton>
-      <span
+      <Badge
         v-if="hiddenCount"
         v-tooltip="t('changeReview.hiddenLeaving', { count: hiddenCount })"
         class="change-review__hidden-badge"
@@ -47,7 +48,7 @@ const records = computed(() => profileReviewItems(props.items, !!props.profileFi
       >
         <IconWarning :size="13" />
         {{ hiddenCount }}
-      </span>
+      </Badge>
     </template>
     <template #leading="{ item }">
       <slot

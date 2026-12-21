@@ -11,8 +11,8 @@ import type {
   BehaviorSnapshot,
   LiveAction,
   LiveEvent,
-} from '../../../../automation/behavior/types.ts';
-import type { HotkeyStatusData } from '../../../../shared/messages.ts';
+} from '@automation/behavior/types.ts';
+import type { HotkeyStatusData } from '@shared/messages.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { callWithMeta, ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
 import { assertRecord, automationVersions,
@@ -168,6 +168,7 @@ export function useAutomation(control: ControlClient) {
   });
   const { checkedOptions, readRecord, deleteRecord, setRecordEnabled, saveRecordAndRefresh } = records;
   const { behaviorTestRuns, testRecord, handleFireEvent, handleAnalyzeScript } = createAutomationExecution(control, {
+    snapshot: () => behavior.value,
     isDisposed: () => disposed,
     error: behaviorError,
     clearError: clearBehaviorError,

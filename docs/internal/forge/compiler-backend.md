@@ -86,8 +86,9 @@ No tests are filtered out; the JUnit gate rejects empty runs, duplicate cases,
 and missing required app integration coverage. There is no
 second automatic aggregation pilot and no retry with LLVM.
 
-- Windows keeps its native MSVC path. The MSRV job still checks the declared
-  Rust 1.100.0, which cannot load the v0.2.3 backend built for 1.100.1.
+- Windows desktop and the conditional WebView2 smoke use the native MSVC
+  toolchain with the pinned Forge backend. The MSRV job still checks the
+  declared Rust 1.100.0, which cannot load the v0.2.3 backend built for 1.100.1.
 - Build scripts, proc macros and the standard library are not Forge target
   codegen. The standalone Node-API and musl compatibility fixtures retain their
   independent build paths. CodeQL uses its supported Rust no-build mode.
@@ -100,6 +101,17 @@ second automatic aggregation pilot and no retry with LLVM.
   `bun scripts/package-installers.ts --appimage-only` with a Linux release tag
   and platform set for an AppImage-only local build. This skips producing the
   portable tarball and Debian installer, but still checks the packaged payload.
+
+## Windows test runner pilot
+
+The **Forge Windows pilot (non-gating)** workflow runs independent stock Cargo
+controls for Cloud Sync lock contention and discovery. Tests owned by extracted
+dependencies run in their respective repositories; see
+[#322](https://github.com/RemakeLive/TikTools-app/issues/322) for Windows CI coverage.
+Use `parity` to compare the Windows desktop test inventory and outcomes against
+stock Cargo, or run `workspace` and `workspace-llvm` to compare the same Forge
+runner with strict Forge codegen and with LLVM as a separate diagnostic.
+No strict run retries with LLVM. The pilot does not verify packaged WebView2.
 
 ## Manual Linux test runner pilot
 

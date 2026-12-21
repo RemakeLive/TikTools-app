@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import { tagIcons, type LocalizedTutorialEntry, type TutorialTag } from '../../model/tutorial-catalog.ts';
 import { contextualTutorialTitle } from './tutorial-title.ts';
@@ -22,7 +23,7 @@ const toneClass = computed(() => tutorialToneClass(props.entry.id));
 </script>
 
 <template>
-  <button
+  <BaseButton
     type="button"
     class="tutorial-catalog__card"
     :class="[toneClass, { 'tutorial-catalog__card--featured': props.featured }]"
@@ -67,5 +68,5 @@ const toneClass = computed(() => tutorialToneClass(props.entry.id));
         </span>
       </span>
     </span>
-  </button>
+  </BaseButton>
 </template>

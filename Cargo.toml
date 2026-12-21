@@ -9,14 +9,10 @@ members = [
     "crates/tiktools-cli",
     "crates/tiktools-desktop",
     "crates/tiktools-core",
-    "crates/tiktools-plugin-installer",
-    "crates/tiktools-provider-testkit",
     "providers/mock",
     "crates/tiktools-provider-host",
     "crates/tiktools-provider-registry",
     "crates/tiktools-tls",
-    "crates/cloud-client",
-    "crates/cloud-contracts",
     "crates/tiktools-cloud-auth",
     "crates/tiktools-cloud-sync",
     "crates/tiktools-collaboration",
@@ -56,14 +52,17 @@ license = "MIT"
 rust-version = "1.100"
 
 [workspace.dependencies]
-remakelive-host = { git = "https://github.com/RemakeLive/host-runtime", rev = "9e466edf4499b2349f43f7c02fe674079fe3c98b", default-features = false }
-remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev = "9e466edf4499b2349f43f7c02fe674079fe3c98b" }
-tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
-tiktools-provider-api = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
-tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "2098603a0ea023f99934552c653148eba35bc901" }
-tiktools-plugin-loader = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99", default-features = false }
-tiktools-plugin-registry = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99" }
-tiktools-plugin-package = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "b29802d4a5a48e64e8dc826e9be51a9e2b9e0e99" }
+cloud-client = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "8eacc62cce3ac7d479b8960025814122a6655682" }
+remakelive-host = { git = "https://github.com/RemakeLive/host-runtime", rev = "83b766b4d03272ce8bc73a838971760e4cdbb64f", default-features = false }
+remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev = "83b766b4d03272ce8bc73a838971760e4cdbb64f" }
+tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
+tiktools-provider-api = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
+tiktools-provider-testkit = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
+tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
+tiktools-plugin-loader = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5", default-features = false }
+tiktools-plugin-registry = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5" }
+tiktools-plugin-package = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5" }
+tiktools-plugin-installer = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5" }
 tiktools-toolchain-contract = { git = "https://github.com/RemakeLive/tiktools-toolchain", rev = "a6240a55e34f78763828a7880db988505bcfe357" }
 tiktools-plugin-api = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-plugin-sdk = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
@@ -90,12 +89,6 @@ tokio-tungstenite = { version = "0.30.0", default-features = false, features = [
 sha2 = "0.11.1"
 ring = "0.17.14"
 url = "2.5.9"
-zip = { version = "9.8.1", default-features = false, features = ["deflate"] }
-# Declarative native-library providers (npm tarballs, GitHub release
-# assets): pure-Rust download, verify, and extract for build/install
-# tooling. Never linked into plugin guests.
-tar = "0.4.46"
-flate2 = "1.1.11"
 base64 = "0.23.1"
 getrandom = "0.4.3"
 rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }

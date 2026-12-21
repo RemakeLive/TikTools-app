@@ -14,7 +14,7 @@
   background: var(--color-border);
 }
 
-.plugin-details__transition {
+.base-alert.plugin-details__transition {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   white-space: nowrap;

@@ -5,11 +5,17 @@ on:
       suite:
         description: Windows validation to run
         type: choice
-        options: [short, ipc, workspace]
+        options: [short, ipc, parity, workspace, workspace-llvm]
         default: short
   push:
     branches: [ci/forge-windows]
-    paths: ['.github/workflows/forge-windows-pilot.yml', 'scripts/forge-windows-pilot.ps1', 'crates/tiktools-desktop/examples/gtk_wayland_probe.rs', 'crates/cloud-client/src/workspace_store.rs', 'crates/tiktools-plugin-installer/src/locks.rs', 'crates/tiktools-core/src/services/token_import/discovery.rs']
+    paths:
+      - '.github/workflows/forge-windows-pilot.yml'
+      - 'Cargo.lock'
+      - 'scripts/forge-windows-pilot.ps1'
+      - 'crates/tiktools-cloud-sync/**'
+      - 'crates/tiktools-desktop/examples/gtk_wayland_probe.rs'
+      - 'crates/tiktools-core/src/services/token_import/discovery.rs'
 permissions:
   contents: read
 jobs:
@@ -18,11 +24,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ${{ fromJSON(inputs.suite == 'ipc' && '["CargoIpc"]' || inputs.suite == 'workspace' && '["Workspace"]' || '["CargoLock","CargoPlugin","CargoDiscovery","CargoSync"]') }}
+        mode: ${{ fromJSON(inputs.suite == 'ipc' && '["CargoIpc"]' || inputs.suite == 'parity' && '["Parity"]' || inputs.suite == 'workspace' && '["Workspace"]' || inputs.suite == 'workspace-llvm' && '["WorkspaceLlvm"]' || '["CargoDiscovery","CargoSync"]') }}
     runs-on: windows-2022
-    timeout-minutes: ${{ (matrix.mode == 'CargoIpc' || matrix.mode == 'Workspace') && 60 || 10 }}
+    timeout-minutes: ${{ (matrix.mode == 'CargoDiscovery' || matrix.mode == 'CargoSync') && 10 || 60 }}
     env:
-      BUN_VERSION: 1.4.5
+      BUN_VERSION: 1.5.0
       RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
       CARGO_HOME: D:\fwc
       CARGO_INCREMENTAL: '0'
@@ -58,7 +64,7 @@ jobs:
         run: ./scripts/forge-windows-pilot.ps1 -Mode ${{ matrix.mode }}
       - name: Preserve workspace testcase outcomes
         if: always() && matrix.mode != 'Parity'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-test-outcomes-${{ matrix.mode }}
           path: ${{ runner.temp }}/forge-workspace-report/

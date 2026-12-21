@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ControlCallError } from '../../../../../src/web/shared/api/control-client.ts';
-import { lifecycleFailure, lifecycleMessageKey } from '../../../../../src/web/shared/api/cloud-lifecycle.ts';
+import { ControlCallError } from '@/shared/api/control-client.ts';
+import { lifecycleFailure, lifecycleMessageKey } from '@/shared/api/cloud-lifecycle.ts';
 import { ERROR_CODE } from '../../../../shared/index.ts';
 
 const fail = (code: string, reason?: string) => new ControlCallError(code, 'host text', reason ? { reason } : undefined);

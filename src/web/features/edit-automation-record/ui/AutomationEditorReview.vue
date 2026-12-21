@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AutomationEdit, AutomationReview } from '../model/automation-editor.ts';
@@ -49,18 +50,17 @@ const items = computed<ChangeReviewItem[]>(() => {
     :title="t('automations.conflict.compareTitle')"
     :width="900"
   >
-    <p
+    <BaseAlert
       v-if="busy"
-      role="status"
-    >
-      {{ t('automations.conflict.reading') }}
-    </p>
-    <p
+      inline
+      tone="info"
+      :title="t('automations.conflict.reading')"
+    />
+    <BaseAlert
       v-if="error"
-      role="alert"
-    >
-      {{ error }}
-    </p>
+      inline
+      :title="error"
+    />
     <p v-if="review && !review.current.record">
       {{ t('automations.conflict.recreateLead') }}
     </p>

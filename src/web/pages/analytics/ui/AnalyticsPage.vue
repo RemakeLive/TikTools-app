@@ -263,12 +263,13 @@ usePersistentViewState('analytics', () => ({
             v-if="summary.sessionList?.length"
             :sessions="summary.sessionList"
           />
-          <p
+          <BaseEmptyState
             v-else
             class="analytics-page__sessions-empty"
-          >
-            {{ t('analytics.sessions.empty') }}
-          </p>
+            inline
+            role="none"
+            :title="t('analytics.sessions.empty')"
+          />
         </BasePanel>
       </template>
     </BaseTabs>

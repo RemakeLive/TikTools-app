@@ -2,8 +2,8 @@
 import { SchemaFieldRows } from '@remakelive/ui/advanced';
 import { computed, type Component } from 'vue';
 import { usePortableSchema } from './lib/remake-schema.ts';
-import { type JsonObject, type JsonValue } from '../../../../automation/types.ts';
-import { type OpenMediaPicker } from '../../../../shared/messages.ts';
+import { type JsonObject, type JsonValue } from '@automation/types.ts';
+import { type OpenMediaPicker } from '@shared/messages.ts';
 import { type SchemaFieldDescriptor } from './lib/schema-fields.ts';
 import { type SchemaSuggestion } from './lib/schema-suggestion.ts';
 

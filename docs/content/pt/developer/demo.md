@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "beaa36a4ffb61a1fe0423c2a56e3241e1abfa83deee5495c08736873192194df"
-translationRevision: "bd0bba8259cd353ca68f3776adb14c8051fdaf34195f391c95882e014477ec9c"
+sourceRevision: "e7a5ebafb53332405e957b5250279958eaae2643f70b47f7e37921c32b36a41d"
+translationRevision: "716dff91adffed4096679e6dedcdb7b143971efff825603d013de1790f9810af"
 order: 140
 ---
 
@@ -16,7 +16,7 @@ order: 140
 
 ## Objetivo e pré-requisitos {#goal-and-prerequisites}
 
-Explore a interface real do aplicativo com dados sintéticos em um navegador. Use Bun 1.4.5 e a instalação travada do repositório. A entrada explícita da demonstração funciona sem Rust, contas nem um host em execução. Seu runtime e as verificações de aceitação em navegador fazem parte deste repositório.
+Explore a interface real do aplicativo com dados sintéticos em um navegador. Use Bun 1.5.0 e a instalação travada do repositório. A entrada explícita da demonstração funciona sem Rust, contas nem um host em execução. Seu runtime e as verificações de aceitação em navegador fazem parte deste repositório.
 
 ## Compile e inspecione {#build-and-inspect}
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import type { PluginCatalogProps } from '../model/catalog-types.ts';
 import { usePluginCatalogRows } from '../model/use-plugin-catalog-rows.ts';
 import PluginCatalogRow from './PluginCatalogRow.vue';
@@ -299,20 +300,19 @@ function openCatalogPlugin(id: string, installed: boolean): void {
       </template>
 
       <div class="plugin-catalog__body">
-        <p
+        <BaseAlert
           v-if="tab === 'browse' && !exploring && marketplaceAvailable === false"
           class="plugin-catalog__notice"
-          role="status"
-        >
-          {{ t('plugins.catalog.marketplaceUnavailable') }}
-        </p>
-        <p
+          inline
+          tone="info"
+          :title="t('plugins.catalog.marketplaceUnavailable')"
+        />
+        <BaseAlert
           v-if="tab === 'browse' && (!exploring || githubMode) && searchError"
           class="plugin-catalog__error"
-          role="alert"
-        >
-          {{ searchError }}
-        </p>
+          inline
+          :title="searchError"
+        />
 
         <slot
           v-if="tab === 'processors'"

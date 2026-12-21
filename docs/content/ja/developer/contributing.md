@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "8bebbe4d66a66caee61f00ca5291dce763d55f45c0bb546f55c4b760a2225d27"
-translationRevision: "92d4a30839bd26a46d3d126b03911b64fd92b9e2e9e7d154d24d9d86edaa65da"
+sourceRevision: "3d83628b5cea3dc942342b8cbaea8f47df753f66ceec839fb33e61aca2dbd98a"
+translationRevision: "4fe8c52a4035da000b943941f02412414fff113abcd1f7263ce00513a28f6ae2"
 order: 230
 ---
 
@@ -16,7 +16,7 @@ order: 230
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-他の貢献者が確認・検証できる変更を準備します。編集前に [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md)、適用される `AGENTS.md`、[セットアップ](setup.md) を読みます。Bun 1.4.5、必要に応じ Rust 1.95 以降、コミット済みロックファイル、目的の対象から作ったブランチを使います。
+他の貢献者が確認・検証できる変更を準備します。編集前に [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md)、適用される `AGENTS.md`、[セットアップ](setup.md) を読みます。Bun 1.5.0、必要に応じ Rust 1.95 以降、コミット済みロックファイル、目的の対象から作ったブランチを使います。
 
 ## 変更を定めて実装する {#define-and-implement-the-change}
 

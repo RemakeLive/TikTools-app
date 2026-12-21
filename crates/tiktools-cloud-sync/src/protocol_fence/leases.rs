@@ -8,6 +8,20 @@ use cloud_client::StateStore;
 use fs2::FileExt;
 use std::{io, path::Path};
 
+fn lock_error(error: io::Error) -> ProtocolFenceError {
+    // fs2 reports native Windows lock contention as ERROR_LOCK_VIOLATION,
+    // which io::Error does not classify as WouldBlock there.
+    if error.kind() == io::ErrorKind::WouldBlock
+        || fs2::lock_contended_error()
+            .raw_os_error()
+            .is_some_and(|code| error.raw_os_error() == Some(code))
+    {
+        ProtocolFenceError::Busy
+    } else {
+        error.into()
+    }
+}
+
 impl ProtocolFence {
     /// The path is application-owned, private and shared by both protocols.
     pub fn open(dir: impl AsRef<Path>) -> Result<Self, ProtocolFenceError> {
@@ -18,56 +32,35 @@ impl ProtocolFence {
 
     pub(crate) fn try_v1(&self) -> Result<V1Lease, ProtocolFenceError> {
         let file = self.lock_file()?;
-        match FileExt::try_lock_shared(&file) {
-            Ok(()) => Ok(V1Lease {
-                fence: self.clone(),
-                _file: file,
-            }),
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                Err(ProtocolFenceError::Busy)
-            }
-            Err(error) => Err(error.into()),
-        }
+        FileExt::try_lock_shared(&file).map_err(lock_error)?;
+        Ok(V1Lease {
+            fence: self.clone(),
+            _file: file,
+        })
     }
 
     /// Lifecycle operations exclude local staging as well as network runs.
     pub(crate) fn try_exclusive_v1(&self) -> Result<V1Lease, ProtocolFenceError> {
         let file = self.lock_file()?;
-        match FileExt::try_lock_exclusive(&file) {
-            Ok(()) => Ok(V1Lease {
-                fence: self.clone(),
-                _file: file,
-            }),
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                Err(ProtocolFenceError::Busy)
-            }
-            Err(error) => Err(error.into()),
-        }
+        FileExt::try_lock_exclusive(&file).map_err(lock_error)?;
+        Ok(V1Lease {
+            fence: self.clone(),
+            _file: file,
+        })
     }
 
     pub fn try_cutover(&self) -> Result<CutoverLease, ProtocolFenceError> {
         let file = self.lock_file()?;
-        match FileExt::try_lock_exclusive(&file) {
-            Ok(()) => Ok(CutoverLease {
-                fence: self.clone(),
-                _file: file,
-            }),
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                Err(ProtocolFenceError::Busy)
-            }
-            Err(error) => Err(error.into()),
-        }
+        FileExt::try_lock_exclusive(&file).map_err(lock_error)?;
+        Ok(CutoverLease {
+            fence: self.clone(),
+            _file: file,
+        })
     }
 
     pub fn try_v2(&self, origin: &str, account: &str) -> Result<V2Lease, ProtocolFenceError> {
         let file = self.lock_file()?;
-        match FileExt::try_lock_shared(&file) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                return Err(ProtocolFenceError::Busy)
-            }
-            Err(error) => return Err(error.into()),
-        }
+        FileExt::try_lock_shared(&file).map_err(lock_error)?;
         let lease = V2Lease { _file: file };
         let record = self
             .read_record(origin, account)?
@@ -106,18 +99,13 @@ impl ProductEmissionFence {
         exclusive: bool,
     ) -> Result<ProductEmissionLease, ProtocolFenceError> {
         let file = self.fence.lock_file_named("product-emission.lock")?;
-        let result = if exclusive {
+        if exclusive {
             FileExt::try_lock_exclusive(&file)
         } else {
             FileExt::try_lock_shared(&file)
-        };
-        match result {
-            Ok(()) => Ok(ProductEmissionLease { _file: file }),
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                Err(ProtocolFenceError::Busy)
-            }
-            Err(error) => Err(error.into()),
         }
+        .map_err(lock_error)?;
+        Ok(ProductEmissionLease { _file: file })
     }
 }
 
@@ -126,25 +114,15 @@ impl V1Lease {
     /// the protocol lease first and keep it while this lease is live.
     pub(crate) fn try_admission(&self) -> Result<V1AdmissionLease, ProtocolFenceError> {
         let file = self.fence.lock_file_named("v1-admission.lock")?;
-        match FileExt::try_lock_exclusive(&file) {
-            Ok(()) => Ok(V1AdmissionLease { _file: file }),
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                Err(ProtocolFenceError::Busy)
-            }
-            Err(error) => Err(error.into()),
-        }
+        FileExt::try_lock_exclusive(&file).map_err(lock_error)?;
+        Ok(V1AdmissionLease { _file: file })
     }
 
     /// At most one cooperating v1 network run can dispatch at a time. Local
     /// staging retains its independent short state lock and remains available.
     pub(crate) fn try_network(&self) -> Result<V1NetworkLease, ProtocolFenceError> {
         let file = self.fence.lock_file_named("v1-network.lock")?;
-        match FileExt::try_lock_exclusive(&file) {
-            Ok(()) => Ok(V1NetworkLease { _file: file }),
-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                Err(ProtocolFenceError::Busy)
-            }
-            Err(error) => Err(error.into()),
-        }
+        FileExt::try_lock_exclusive(&file).map_err(lock_error)?;
+        Ok(V1NetworkLease { _file: file })
     }
 }

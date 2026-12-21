@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '../../../../automation/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import type { PluginConnectionEditorProps } from '../model/connection-editor-types.ts';
 import type { ConnectionPresentation } from '../model/use-connection-presentation.ts';
 import type { ConnectionAutosave } from '../model/use-connection-autosave.ts';
@@ -101,17 +102,19 @@ const { testing, saveState, values, urlInvalid, dirty, draftInvalid, setDraftErr
     </BaseSection>
   </div>
 
-  <p
+  <BaseAlert
     v-if="guided && failureText"
     class="connection-editor__failure"
-    role="status"
-  >
-    {{ failureText }}
-  </p>
-  <span
+    inline
+    tone="error"
+    :title="failureText"
+  />
+  <BaseAlert
     v-if="!draftInvalid && saveState !== 'idle'"
     class="connection-editor__save"
     :class="`connection-editor__save--${saveState}`"
-    role="status"
-  >{{ t(`plugins.connection.save.${saveState}`) }}</span>
+    inline
+    tone="info"
+    :title="t(`plugins.connection.save.${saveState}`)"
+  />
 </template>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { storeToRefs } from 'pinia';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useGlobalsStore } from '@/entities/runtime-global/model/globals-store.ts';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
@@ -45,10 +47,13 @@ async function save(): Promise<void> {
   }
 }
 
-onMounted(() => {
-  void store.loadTyped();
-});
-watch(typedSupported, () => { void store.loadTyped(); });
+function refreshIfIdle(): void {
+  if (!loading.value) void store.loadTyped();
+}
+
+// The app starts capability discovery in its parent mount hook.
+onMounted(() => { void nextTick(refreshIfIdle); });
+watch(typedSupported, refreshIfIdle);
 </script>
 
 <template>
@@ -96,13 +101,12 @@ watch(typedSupported, () => { void store.loadTyped(); });
         <IconCheck />
       </BaseIconButton>
     </header>
-    <p
+    <BaseAlert
       v-if="error || incompatibleDraft"
       class="globals-editor__failure"
-      role="alert"
-    >
-      {{ error ?? t('globals.typedUnavailable') }}
-    </p>
+      inline
+      :title="error ?? t('globals.typedUnavailable')"
+    />
     <div
       class="globals-editor__table"
       role="table"
@@ -120,12 +124,13 @@ watch(typedSupported, () => { void store.loadTyped(); });
         <span role="columnheader">{{ t('globals.value') }}</span>
         <span role="columnheader" />
       </div>
-      <p
+      <BaseEmptyState
         v-if="!rows.length"
         class="globals-editor__empty"
-      >
-        {{ t('globals.empty') }}
-      </p>
+        inline
+        role="none"
+        :title="t('globals.empty')"
+      />
       <div
         v-for="row in rows"
         :key="row.id"
@@ -192,13 +197,12 @@ watch(typedSupported, () => { void store.loadTyped(); });
             <IconTrash />
           </BaseIconButton>
         </span>
-        <p
+        <BaseAlert
           v-if="errors.has(row.id)"
           class="globals-editor__error"
-          role="alert"
-        >
-          {{ t(`globals.errors.${errors.get(row.id)}`) }}
-        </p>
+          inline
+          :title="t(`globals.errors.${errors.get(row.id)}`)"
+        />
       </div>
     </div>
   </div>

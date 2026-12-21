@@ -1,6 +1,7 @@
 export default {
   labels: { general: 'Général', plugins: 'Plugins', account: 'Compte et Cloud' },
   nav: { general: 'Langue et application', plugins: 'Sources et mises à jour', account: 'Session et synchronisation' },
+  appearance: { group: 'Apparence', label: 'Thème', light: 'Clair', dark: 'Sombre' },
   plugins: 'Gérez les mises à jour des plugins, leurs sources d’installation et leur confiance.',
 
   connectionSettings: 'Paramètres de connexion', credentials: 'Autorisation du serveur',

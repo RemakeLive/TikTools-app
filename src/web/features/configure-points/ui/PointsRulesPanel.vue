@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { storeToRefs } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { PointsConfig } from '../../../../shared/messages.ts';
+import type { PointsConfig } from '@shared/messages.ts';
 import { usePointsStore } from '@/entities/points/model/points-store.ts';
 import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -149,11 +150,13 @@ async function save(): Promise<void> {
       </BaseFormGrid>
     </form>
     <template #footer>
-      <span
+      <BaseAlert
         v-if="saved"
         class="points-rules__saved"
-        role="status"
-      >{{ t('points.rules.saved') }}</span>
+        inline
+        tone="info"
+        :title="t('points.rules.saved')"
+      />
       <span class="points-rules__spacer" />
       <BaseButton
         :disabled="!dirty || !editable"

@@ -96,6 +96,12 @@ impl MainIpcBridge {
         };
         let raw = raw.to_owned();
         let generation = self.emitter.generation.load(Ordering::Acquire);
+        // Stamp the callback order before dispatching to unordered worker tasks.
+        let sequence = self
+            .emitter
+            .inbound_sequence
+            .fetch_add(1, Ordering::Relaxed)
+            + 1;
         let emitter = self.emitter.clone();
         let router = self.router.clone();
         let control = self.control.clone();
@@ -110,7 +116,7 @@ impl MainIpcBridge {
                 &proxy,
                 &transport_failed,
                 &emitter,
-                (generation, permit),
+                (generation, sequence, permit),
             )
             .await;
         });

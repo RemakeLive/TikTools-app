@@ -73,6 +73,7 @@ impl PluginUiWindows {
         let ipc_proxy = proxy.clone();
         let ipc_runtime = runtime.clone();
         let ipc_control = control.clone();
+        let host_theme = self.host_theme.clone();
         let ipc_slots = Arc::new(tokio::sync::Semaphore::new(128));
         let handler_slots = Arc::clone(&ipc_slots);
         let generation = Arc::new(AtomicU64::new(
@@ -145,7 +146,7 @@ impl PluginUiWindows {
                 let task_generation = handler_generation.clone();
                 let mut cancelled = shutdown_receiver.clone();
                 let raw = request.body().clone();
-                let broker = PluginUiBroker::new(ipc_plugin.clone(), ipc_control.clone());
+                let broker = PluginUiBroker::new(ipc_plugin.clone(), ipc_control.clone(), host_theme.clone());
                 let proxy = ipc_proxy.clone();
                 let plugin_id = ipc_plugin.clone();
                 let page_id = ipc_page.clone();

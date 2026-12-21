@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3dd819b2bbb407f7dae26e9ff91bf2c4b40df45b7aa7bbcdd456214fe4e20888"
-translationRevision: "3dd819b2bbb407f7dae26e9ff91bf2c4b40df45b7aa7bbcdd456214fe4e20888"
+sourceRevision: "1140b1d8dd6046d38dfbe820aab4e24ae93ef34655f070481759ba49c5721869"
+translationRevision: "1140b1d8dd6046d38dfbe820aab4e24ae93ef34655f070481759ba49c5721869"
 order: 20
 ---
 
@@ -16,7 +16,7 @@ order: 20
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Choose a build that matches the target operating system. Desktop development needs Bun 1.4.5, Rust 1.95 or newer and the platform WebView dependencies described in [setup](setup.md). Termux builds the Rust CLI directly inside Android's private home; Android shared storage is unsuitable for executables and Unix sockets.
+Choose a build that matches the target operating system. Desktop development needs Bun 1.5.0, Rust 1.95 or newer and the platform WebView dependencies described in [setup](setup.md). Termux builds the Rust CLI directly inside Android's private home; Android shared storage is unsuitable for executables and Unix sockets.
 
 ## Build the appropriate host {#build-the-appropriate-host}
 

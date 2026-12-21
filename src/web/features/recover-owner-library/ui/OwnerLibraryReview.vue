@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
@@ -149,18 +150,16 @@ function onRename(id: string, name: string): void {
       <p class="library-changes__operation">
         <strong>{{ t(`libraryRecovery.${draft.mutation.operation}`) }} · {{ descriptor }}</strong>
       </p>
-      <p
+      <BaseAlert
         v-if="draft.error"
-        role="alert"
-      >
-        {{ draft.error }}
-      </p>
-      <p
+        inline
+        :title="draft.error"
+      />
+      <BaseAlert
         v-if="draft.reviewRequired || draft.submitted"
-        role="alert"
-      >
-        {{ t(draft.submitted ? 'libraryRecovery.noResend' : 'libraryRecovery.changed') }}
-      </p>
+        inline
+        :title="t(draft.submitted ? 'libraryRecovery.noResend' : 'libraryRecovery.changed')"
+      />
       <ChangeReviewWorkspace
         :items="items"
         :profile-filter="isSwitchProfile"

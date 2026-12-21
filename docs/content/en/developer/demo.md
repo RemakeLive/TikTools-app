@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "beaa36a4ffb61a1fe0423c2a56e3241e1abfa83deee5495c08736873192194df"
-translationRevision: "beaa36a4ffb61a1fe0423c2a56e3241e1abfa83deee5495c08736873192194df"
+sourceRevision: "e7a5ebafb53332405e957b5250279958eaae2643f70b47f7e37921c32b36a41d"
+translationRevision: "e7a5ebafb53332405e957b5250279958eaae2643f70b47f7e37921c32b36a41d"
 order: 140
 ---
 
@@ -16,7 +16,7 @@ order: 140
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Explore the real application UI with synthetic data in a browser. Use Bun 1.4.5 and the repository's locked install. The explicit demo entry runs independently of Rust, accounts and a running host. Its runtime and browser acceptance checks are part of this repository.
+Explore the real application UI with synthetic data in a browser. Use Bun 1.5.0 and the repository's locked install. The explicit demo entry runs independently of Rust, accounts and a running host. Its runtime and browser acceptance checks are part of this repository.
 
 ## Build and inspect {#build-and-inspect}
 

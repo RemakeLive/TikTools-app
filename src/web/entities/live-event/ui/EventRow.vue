@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { Badge } from '@remakelive/ui';
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import type { DisplayEvent } from '@/types.ts';
 import { eventViewDefaults, useEventDisplay, type EventViewProps } from '../model/use-event-display.ts';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import ViewerAvatar from '@/entities/viewer/ui/ViewerAvatar.vue';
 import ChatRichText from './ChatRichText.vue';
 
@@ -26,9 +28,10 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
     role="listitem"
     :aria-current="selected || undefined"
   >
-    <button
+    <BaseButton
       class="event-row__author"
-      type="button"
+      variant="ghost"
+      size="sm"
       :title="`@${handle}`"
       :aria-label="t('feed.openProfile', { viewer: `@${handle}` })"
       @click="openViewer"
@@ -39,22 +42,23 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
         :size="20"
       />
       <span class="event-row__name">{{ name }}</span>
-      <span
+      <Badge
         v-if="event.isModerator"
         class="event-role-badge event-role-badge--moderator"
         :title="t('feed.roles.moderator')"
         :aria-label="t('feed.roles.moderator')"
-      >{{ t('feed.roles.moderatorShort') }}</span>
-      <span
+      >{{ t('feed.roles.moderatorShort') }}</Badge>
+      <Badge
         v-if="event.isSubscriber"
         class="event-role-badge event-role-badge--subscriber"
         :title="t('feed.roles.subscriber')"
         :aria-label="t('feed.roles.subscriber')"
-      >{{ t('feed.roles.subscriberShort') }}</span>
-    </button>
-    <button
+      >{{ t('feed.roles.subscriberShort') }}</Badge>
+    </BaseButton>
+    <BaseButton
       class="event-row__content"
-      type="button"
+      variant="ghost"
+      size="sm"
       :title="text"
       :aria-label="t('feed.openDetails', { viewer: name })"
       @click="emit('select', event)"
@@ -83,7 +87,7 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
         />
         <template v-else>{{ text }}</template>
       </span>
-    </button>
+    </BaseButton>
     <time
       class="event-row__time"
       :datetime="new Date(event.receivedAt).toISOString()"

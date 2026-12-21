@@ -1,4 +1,4 @@
-param([ValidateSet('Desktop', 'WebView', 'Workspace', 'WorkspaceLlvm', 'CargoLock', 'CargoIpc', 'CargoDiscovery', 'CargoPlugin', 'CargoSync', 'Parity')][string]$Mode = 'Parity')
+param([ValidateSet('Desktop', 'WebView', 'Workspace', 'WorkspaceLlvm', 'CargoIpc', 'CargoDiscovery', 'CargoSync', 'Parity')][string]$Mode = 'Parity')
 $ErrorActionPreference = 'Stop'
 function Run-Native([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
@@ -33,14 +33,33 @@ $env:FORGE_EXPERIMENTAL_WINDOWS = '1'
 $env:FORGE_NO_LLVM_FALLBACK = '1'
 $env:FORGE_JOBS = '2'
 $env:FORGE_THREADS = '1'
-$reported = Run-Native $forge @('--forge-version')
+$reported = @(Run-Native $forge @('--forge-version'))
 if ($reported[0] -notmatch '^forge v0\.2\.3 \(1a743bd24ca2,') { throw 'Incorrect Forge release' }
 $rust = Run-Native rustc @('-vV')
 if ($rust[0] -ne 'rustc 1.100.1 (20ddd0171 2026-11-25)' -or
     $rust -notcontains 'host: x86_64-pc-windows-msvc') { throw 'Incompatible rustc identity' }
 $rust | Write-Output
 Run-Native cargo @('fetch', '--locked', '--target', 'x86_64-pc-windows-msvc')
-$strict = @('--no-llvm-fallback', '--no-store')
+$metadata = (Run-Native cargo @('metadata', '--locked', '--offline', '--format-version', '1', '--filter-platform', 'x86_64-pc-windows-msvc') | Out-String) | ConvertFrom-Json
+$client = @($metadata.packages | Where-Object { $_.name -eq 'tiktools-js-client' })
+if ($client.Count -ne 1) { throw 'Expected one locked TikTools JS runtime dependency' }
+$runtime = @(Get-Content (Join-Path (Split-Path $client[0].manifest_path) 'runtimes.lock'))
+$tag = $runtime[0]
+$targetRow = @($runtime | Where-Object { $_ -match '^x86_64-pc-windows-msvc\s' })
+if ($tag -notmatch '^[a-zA-Z0-9._-]+$' -or $targetRow.Count -ne 1 -or
+    $targetRow[0] -notmatch '^x86_64-pc-windows-msvc\s+([a-zA-Z0-9._-]+)\s+([a-f0-9]{64})$') {
+    throw 'Invalid Windows asset in the locked TikTools JS runtime'
+}
+$asset, $digest = $Matches[1], $Matches[2]
+$env:TIKTOOLS_JS_CACHE_DIR = Join-Path $root 'js-cache'
+$null = New-Item $env:TIKTOOLS_JS_CACHE_DIR -ItemType Directory
+$binary = Join-Path $env:TIKTOOLS_JS_CACHE_DIR $digest
+$url = "https://github.com/RemakeLive/tiktools-js-runtime/releases/download/$tag/$asset"
+Run-Native curl.exe @('-q', '-fsSL', '--proto', '=https', '--proto-redir', '=https', '--max-time', '120', $url, '-o', $binary)
+if ((Get-FileHash $binary -Algorithm SHA256).Hash -ine $digest) { throw 'Windows JS runtime SHA256 mismatch' }
+# The dependency build script still verifies its signed runtimes.lock before using the cached binary.
+$env:FORGE_OFFLINE = '1'
+$strict = @('--no-llvm-fallback', '--no-store', '--unwind')
 $env:CARGO_TARGET_DIR = 'D:\fw-forge'
 $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-forge-build'
 if ($Mode.StartsWith('Cargo')) {
@@ -52,13 +71,11 @@ if ($Mode.StartsWith('Cargo')) {
     $log = Join-Path $reportDir 'cargo-fixtures.log'
     $failed = @()
     $selected = @(
-        @{ Package = 'cloud-client'; Target = '--lib'; Name = 'workspace_store::tests::operation_lock_serializes_network_work_but_not_state_staging_and_is_identity_scoped' }
         @{ Package = 'tiktools-cli'; Target = @('--test', 'client_integration'); Name = 'connected_concurrent_calls_share_clients' }
         @{ Package = 'tiktools-core'; Target = '--lib'; Name = 'services::token_import::discovery::tests::discovers_libraries_and_profiles_without_reading_credentials' }
-        @{ Package = 'tiktools-plugin-installer'; Target = '--lib'; Name = 'tests::concurrent_operations_on_one_plugin_are_busy' }
         @{ Package = 'tiktools-cloud-sync'; Target = '--lib'; Name = 'protocol_fence::tests::cutover_fences_all_v1_leases_and_recovers_preparing_after_restart' }
     )
-    $fixtureIndex = @{ CargoLock = 0; CargoIpc = 1; CargoDiscovery = 2; CargoPlugin = 3; CargoSync = 4 }
+    $fixtureIndex = @{ CargoIpc = 0; CargoDiscovery = 1; CargoSync = 2 }
     foreach ($test in @($selected[$fixtureIndex[$Mode]])) {
         $title = "$($test.Package) $($test.Name)"
         "Stock Cargo: $title" | Tee-Object -FilePath $log -Append
@@ -107,7 +124,7 @@ if ($Mode -eq 'Workspace' -or $Mode -eq 'WorkspaceLlvm') {
         $env:CARGO_TARGET_DIR = 'D:\fw-llvm'
         $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-llvm-build'
     }
-    Run-Native $forge (@('test') + $options + @('--fast', '--workspace', '--locked', '--test-threads', '2', '--no-fail-fast', '--junit', $junit))
+    Run-Native $forge (@('test', '--fast') + $options + @('--workspace', '--locked', '--test-threads', '2', '--no-fail-fast', '--junit', $junit))
     [xml]$report = Get-Content $junit -Raw
     $cases = @($report.SelectNodes('//testcase[not(skipped)]'))
     if (-not $cases.Count -or $report.SelectSingleNode('//testcase/failure|//testcase/error|//testcase/flakyFailure')) { throw 'Windows workspace did not produce a passing test report' }
@@ -123,7 +140,7 @@ $baseline | Write-Output
 $env:CARGO_TARGET_DIR = 'D:\fw-forge'
 $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-forge-build'
 $junit = Join-Path $root 'forge.xml'
-Run-Native $forge (@('test', '--no-llvm-fallback', '--no-store', '--fast') + $common + @('--test-threads', '2', '--no-fail-fast', '--junit', $junit))
+Run-Native $forge (@('test', '--fast') + $strict + $common + @('--test-threads', '2', '--no-fail-fast', '--junit', $junit))
 
 [xml]$report = Get-Content $junit -Raw
 $stock = @($baseline | ForEach-Object {

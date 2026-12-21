@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { useI18n } from 'vue-i18n';
 import { formatCount } from '@/shared/lib/intl.ts';
 import type { ViewerIdentity } from '../lib/viewer-profile.ts';
@@ -51,10 +53,10 @@ const displayName = (entry: ViewerRankEntry): string =>
         v-for="entry in entries"
         :key="entry.key"
       >
-        <button
+        <BaseButton
           class="viewer-rank__row"
           :class="prefix && `${prefix}__row`"
-          type="button"
+          variant="ghost"
           :title="entry.nickname || entry.uniqueId"
           @click="emit('select', { uniqueId: entry.uniqueId, nickname: entry.nickname, avatarUrl: entry.avatarUrl })"
         >
@@ -71,14 +73,15 @@ const displayName = (entry: ViewerRankEntry): string =>
             v-if="entry.score > 0"
             class="viewer-rank__score"
           >{{ formatCount(entry.score, locale) }}</span>
-        </button>
+        </BaseButton>
       </li>
     </ol>
-    <p
+    <BaseEmptyState
       v-else
       class="viewer-rank__empty"
-    >
-      {{ empty }}
-    </p>
+      inline
+      role="none"
+      :title="empty"
+    />
   </div>
 </template>

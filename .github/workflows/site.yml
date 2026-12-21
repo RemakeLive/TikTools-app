@@ -2,6 +2,22 @@ name: Documentation and demo
 run-name: ${{ inputs.mode == 'forge' && 'Forge compiler (manual)' || '' }}
 
 on:
+  schedule:
+    - cron: '30 8 * * *'
+  pull_request:
+    branches: [remake]
+    paths:
+      - 'docs/**'
+      - 'tests/site/**'
+      - 'playwright.site.config.ts'
+      - '.github/workflows/site.yml'
+  push:
+    branches: [remake]
+    paths:
+      - 'docs/**'
+      - 'tests/site/**'
+      - 'playwright.site.config.ts'
+      - '.github/workflows/site.yml'
   workflow_dispatch:
     inputs:
       mode:
@@ -27,7 +43,7 @@ permissions:
   contents: read
 
 env:
-  BUN_VERSION: 1.4.5
+  BUN_VERSION: 1.5.0
   TIKTOOLS_SITE_BASE: /TikTools-app/
   TIKTOOLS_SITE_ORIGIN: https://remakelive.github.io
 
@@ -38,8 +54,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     concurrency:
-      group: site-check-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: true
+      group: site-check-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}${{ inputs.publish && '-publish' || '' }}
+      cancel-in-progress: ${{ !inputs.publish }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,11 +78,14 @@ jobs:
 
       # site build runs check.ts and generate-references.ts --check before
       # VizePress. Keep the separate docs typecheck from the docs check task.
+      - name: Lint project conventions
+        run: bun scripts/lint-custom.ts
+
       - name: Check documentation types
-        run: bun x --no-install vue-tsc --noEmit -p docs/tsconfig.json
+        run: bun node_modules/typescript-vize/bin/tsc --runExternalCode --noEmit -p docs/tsconfig.json
 
       - name: Check Vue and demo types
-        run: bun x --no-install vue-tsc --noEmit
+        run: bun scripts/task.ts frontend-typecheck:vize
 
       - name: Check publisher types
         run: >-

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d957ccbff2ca14155f3e661023719bb99c2c2072805ac57f112b71a77859db01"
-translationRevision: "1212a7a9f650e3dc3f6132c40108c06a7a5617db933ea8ca124a3914a22b2d0d"
+sourceRevision: "9d0243816404041983afcdbd02143ad2858b6b113f86d9a960e4c6f3f6a31fe0"
+translationRevision: "383f745fd654f44c21967796c93311d207de6bb3563475de8d9cd7221721afdd"
 order: 210
 ---
 
@@ -16,7 +16,7 @@ order: 210
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Choisir des vérifications capables d’établir le comportement modifié. Utilisez Bun 1.4.5, une installation conforme au fichier de verrouillage et Rust uniquement pour les frontières natives concernées. Isolez les tests des hôtes, identifiants et comptes de production. Une fixture navigateur réussie constitue une preuve utile pour sa frontière, pas pour toutes les intégrations sous-jacentes.
+Choisir des vérifications capables d’établir le comportement modifié. Utilisez Bun 1.5.0, une installation conforme au fichier de verrouillage et Rust uniquement pour les frontières natives concernées. Isolez les tests des hôtes, identifiants et comptes de production. Une fixture navigateur réussie constitue une preuve utile pour sa frontière, pas pour toutes les intégrations sous-jacentes.
 
 ## Choisir une suite ciblée {#choose-a-focused-suite}
 
@@ -45,7 +45,7 @@ La CI compare toute la plage du push ou de la pull request. Les chemins document
 
 Les caches Rust sont séparés par rôle, système, chaîne d’outils, fichier de verrouillage et révision source. La CI conserve les informations de débogage de table de lignes et désactive les sessions incrémentales pour réduire le volume du cache. Les tests SQLite/profils sériels restent sériels jusqu’à l’isolation indépendante de leurs ressources partagées. Ne retirez pas cette protection pour obtenir un meilleur temps.
 
-Le processus du site est manuel : modifier ou pousser la documentation ne lance pas une seconde compilation distante. La récupération des versions est également manuelle : par défaut elle vérifie uniquement Linux sans publier. Les contrôles des deux plateformes et un choix explicite de publication sont requis pour publier une version. Ne lancez et ne répétez jamais de travail sur un exécuteur payant simplement pour confirmer une modification Markdown.
+Le workflow du site s’exécute chaque nuit, lors de modifications pertinentes de la documentation ou des tests du site, et manuellement. La publication du site exige un lancement manuel. La récupération des versions est également manuelle : par défaut elle vérifie uniquement Linux sans publier. Les contrôles des deux plateformes et un choix explicite de publication sont requis pour publier une version. Ne lancez et ne répétez jamais de travail sur un exécuteur payant simplement pour confirmer une modification Markdown.
 
 ## Résultat attendu et état {#expected-result-and-status}
 
@@ -59,7 +59,7 @@ Si un filtre ne correspond à rien, corrigez-le plutôt que d’annoncer une ré
 
 Installer Bun n’installe pas les navigateurs Playwright. Utilisez la commande locale verrouillée ci-dessous ; Linux `--with-deps` installe aussi des paquets système et exige les privilèges OS. `playwright.config.ts` gère Vite et SPA avec faux hôte, pas Wry. Pour tester l’interface réelle du plugin, exécutez `bun scripts/test-plugin-frame.ts` manuellement avec le catalogue facultatif. Les suites widget exigent assets/configuration propres. Le site utilise `playwright.site.config.ts` et docs/demo assemblés : construisez avant `docs test`, qui exécute scripts, demo/aide, frontend production et Chromium. Skip n’est pas une acceptation.
 
-`bun run ci` et workflow sérialisent Rust workspace avec `-- --test-threads=1`. CI locale ne remplace pas la matrice MSRV/OS. PR sélectionne frontend/native/desktop/MSRV/plugin-runtime par chemins ; CodeQL est tag/manual et aucun dependency-review n’est versionné. Les règles externes peuvent varier. Exécutez docs/site localement car docs seuls ne lancent pas le workflow manuel. Utilisez Bun stable 1.4.5 ; le fixture unitaire VizePress est borné et `docs check` valide le corpus entier.
+`bun run ci` et workflow sérialisent Rust workspace avec `-- --test-threads=1`. CI locale ne remplace pas la matrice MSRV/OS. PR sélectionne frontend/native/desktop/MSRV par chemins ; CodeQL est tag/manual et aucun dependency-review n’est versionné. Les règles externes peuvent varier. Exécutez docs/site localement avant de pousser les changements ; les chemins de documentation et de tests du site déclenchent également le workflow dédié. Utilisez Bun stable 1.5.0 ; le fixture unitaire VizePress est borné et `docs check` valide le corpus entier.
 
 ```sh
 bun x --no-install playwright install chromium

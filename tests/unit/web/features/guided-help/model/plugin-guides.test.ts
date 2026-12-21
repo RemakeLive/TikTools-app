@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { mergePluginGuides, pluginGuideCatalogItems, pluginGuideTour } from '../../../../../../src/web/features/guided-help/model/plugin-guides.ts';
+import { mergePluginGuides, pluginGuideCatalogItems, pluginGuideTour } from '@/features/guided-help/model/plugin-guides.ts';
 import { ACTION_TYPE, PLUGIN_ID, defined } from '../../../../../shared/index.ts';
 
 const type = {

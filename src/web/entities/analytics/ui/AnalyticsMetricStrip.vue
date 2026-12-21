@@ -2,7 +2,7 @@
 import { MetricStrip, type MetricItem } from '@remakelive/ui/charts';
 import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { AnalyticsDayRow, AnalyticsTotals } from '../../../../shared/messages.ts';
+import type { AnalyticsDayRow, AnalyticsTotals } from '@shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';

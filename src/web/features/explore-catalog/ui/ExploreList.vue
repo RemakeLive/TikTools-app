@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CatalogItemSummary } from '@/entities/catalog/api/catalog-api.ts';
@@ -94,21 +95,21 @@ onMounted(async () => {
 
 <template>
   <div class="explore-list">
-    <p
+    <BaseAlert
       v-if="importNote"
       class="explore-list__note"
       :class="{ 'explore-list__note--error': importNote.alert }"
-      :role="importNote.alert ? 'alert' : 'status'"
-    >
-      {{ importNote.text }}
-    </p>
-    <p
+      inline
+      :tone="importNote.alert ? 'error' : 'info'"
+      :title="importNote.text"
+    />
+    <BaseAlert
       v-if="noPlugins && rows.length"
       class="explore-list__note"
-      role="status"
-    >
-      {{ t('exploreCatalog.noPlugins') }}
-    </p>
+      inline
+      tone="info"
+      :title="t('exploreCatalog.noPlugins')"
+    />
 
     <ul
       v-if="rows.length"

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '../../../../automation/types.ts';
-import type { ActionOptionItem } from '../../../../shared/messages.ts';
+import type { JsonObject } from '@automation/types.ts';
+import type { ActionOptionItem } from '@shared/messages.ts';
 import type { RuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { fieldOptionsFor, optionContext, optionContextSignature } from '@/entities/plugin/lib/plugin-options.ts';
-import { normalizeOptionsFrom, optionFields } from '../../../../automation/plugins/declarative.ts';
+import { normalizeOptionsFrom, optionFields } from '@automation/plugins/declarative.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
@@ -102,13 +103,12 @@ onBeforeUnmount(() => {
       @draft-errors="emit('draftErrors', $event)"
     />
   </BaseGroupBox>
-  <p
+  <BaseAlert
     v-if="error"
     class="rule-templates__error"
-    role="alert"
-  >
-    {{ error }}
-  </p>
+    inline
+    :title="error"
+  />
   <p class="rule-templates__muted">
     {{ t('automations.templates.reviewHint') }}
   </p>

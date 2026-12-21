@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '../../../../automation/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import type { AppliedRuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import {
   instantiateProfile,

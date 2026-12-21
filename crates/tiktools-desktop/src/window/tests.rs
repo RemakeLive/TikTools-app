@@ -15,6 +15,22 @@ use std::sync::Arc;
 use tiktools_core::AppCore;
 
 #[test]
+fn native_menu_ignores_late_workers_and_snapshots_from_retired_pages() {
+    let mut state = super::NativeMenuState::default();
+    let older = serde_json::json!([{"id": "old"}]);
+    let newer = serde_json::json!([{"id": "new"}]);
+
+    // Worker 2 finishes before worker 1. A theme-only update still
+    // advances the watermark even when the visible menu model is unchanged.
+    assert_eq!(state.accept(1, 1, 2, &newer), Some(true));
+    assert_eq!(state.accept(1, 1, 3, &newer), Some(false));
+    assert_eq!(state.accept(1, 1, 1, &older), None);
+    assert_eq!(state.accept(1, 2, 4, &older), None);
+    assert_eq!(state.model.as_ref(), Some(&newer));
+    assert_eq!(state.accept(2, 2, 5, &older), Some(true));
+}
+
+#[test]
 fn app_restart_command_accepts_only_the_locale_hint() {
     assert!(is_app_restart_command(
         &serde_json::json!({"type":"app-restart"})

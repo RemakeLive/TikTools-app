@@ -2,8 +2,8 @@
 import { SchemaForm } from '@remakelive/ui/advanced';
 import { computed, type Component } from 'vue';
 import { portableHints, usePortableSchema } from './lib/remake-schema.ts';
-import { type JsonObject } from '../../../../automation/types.ts';
-import { type OpenMediaPicker } from '../../../../shared/messages.ts';
+import { type JsonObject } from '@automation/types.ts';
+import { type OpenMediaPicker } from '@shared/messages.ts';
 import { type SchemaOption } from './lib/schema-fields.ts';
 import { type SchemaSuggestion } from './lib/schema-suggestion.ts';
 import type { SchemaDraftErrors } from './lib/use-schema-draft.ts';

@@ -30,3 +30,19 @@ test('site dev reuses docs dev without starting a second demo server', async () 
     ['tool', 'vite', '--config', 'vite.demo.config.ts'],
   ]);
 });
+
+test('docs check typechecks the documentation with the native Vue mapper', async () => {
+  const { calls, runner } = recorder();
+  await runSiteTask('docs', ['check'], runner);
+  expect(calls).toEqual([
+    ['run', '/usr/bin/bun', 'docs/scripts/check.ts'],
+    ['run', '/usr/bin/bun', 'docs/scripts/generate-references.ts', '--check'],
+    ['run', '/usr/bin/bun', 'node_modules/typescript-vize/bin/tsc', '--runExternalCode', '--noEmit', '-p', 'docs/tsconfig.json'],
+  ]);
+});
+
+test('site record-intro launches the relocated capture tool', async () => {
+  const { calls, runner } = recorder();
+  await runSiteTask('site', ['record-intro'], runner);
+  expect(calls).toEqual([['script', 'tools/record-intro.ts']]);
+});

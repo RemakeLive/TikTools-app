@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseStatus from '@/shared/ui/status/BaseStatus.vue';
+import { Badge } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
@@ -45,15 +47,11 @@ const planName = computed(() => {
         class="account-summary__handle"
       >{{ handle }}</span>
       <span class="account-summary__status">
-        <span
-          class="account-summary__dot"
-          aria-hidden="true"
-        />
-        {{ t('account.signedIn') }}
-        <span
+        <BaseStatus tone="success" :label="t('account.signedIn')" />
+        <Badge
           v-if="planName"
           class="account-summary__plan"
-        >{{ planName }}</span>
+        >{{ planName }}</Badge>
       </span>
     </div>
     <BaseIconButton

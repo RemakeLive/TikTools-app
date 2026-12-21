@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useAutomationGuideActions } from '../model/use-automation-guide-actions.ts';
 import { useAutomationLibraryData } from '../model/use-automation-library-data.ts';
 import { useAutomationRecordSession } from '../model/use-automation-record-session.ts';
@@ -7,8 +8,8 @@ import AutomationRecordEditor from './AutomationRecordEditor.vue';
 import { storeToRefs } from 'pinia';
 import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { routeLocationKey, routerKey } from 'vue-router';
-import type { LiveAction, LiveEvent } from '../../../../automation/behavior/types.ts';
-import type { JsonObject } from '../../../../automation/types.ts';
+import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
+import type { JsonObject } from '@automation/types.ts';
 import { useAutomationControls } from '@/features/manage-automations/model/use-automation-controls.ts';
 import { useAutomationSyncAdapters } from '@/features/manage-automations/model/use-automation-sync-adapter.ts';
 import SyncButton from '@/features/sync-changes/ui/SyncButton.vue';
@@ -282,20 +283,19 @@ onBeforeUnmount(() => {
         {{ t('libraryRecovery.retryLoading') }}
       </BaseButton>
     </div>
-    <p
+    <BaseAlert
       v-if="automation.profileError.value"
       class="automations-page__banner automations-page__banner--error"
-      role="alert"
-    >
-      {{ automation.profileError.value }}
-    </p>
-    <p
+      inline
+      :title="automation.profileError.value"
+    />
+    <BaseAlert
       v-else-if="automation.profileNotice.value"
       class="automations-page__banner"
-      role="status"
-    >
-      {{ automation.profileNotice.value }}
-    </p>
+      inline
+      tone="info"
+      :title="automation.profileNotice.value"
+    />
 
     <!-- One navigation area: the library, or the open record with a way back. Runs stay below. -->
     <div class="automations-page__work">

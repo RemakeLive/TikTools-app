@@ -6,7 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-cloud-client = { path = "../cloud-client" }
+cloud-client = { workspace = true }
 tiktools-cloud-auth = { path = "../tiktools-cloud-auth", features = ["account"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -22,8 +22,17 @@ getrandom.workspace = true
 libc = "0.2"
 
 [dev-dependencies]
+cloud-contracts = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "8eacc62cce3ac7d479b8960025814122a6655682" }
 tiktools-route-stub.workspace = true
 
 tokio = { workspace = true }
 reqwest = { workspace = true, features = ["rustls"] }
 url = { workspace = true }
+
+[[test]]
+name = "cloud_contract_workspace"
+path = "tests/contract/workspace.rs"
+
+[[test]]
+name = "cloud_contract_portable"
+path = "tests/contract/portable.rs"

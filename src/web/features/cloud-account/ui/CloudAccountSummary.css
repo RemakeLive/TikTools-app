@@ -24,7 +24,8 @@
 .account-summary__name { overflow: hidden; font-size: var(--font-size-md); text-overflow: ellipsis; white-space: nowrap; }
 .account-summary__handle { overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
 .account-summary__status { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
-.account-summary__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-success); }
+.account-summary__status .base-status { color: inherit; gap: var(--space-2); }
+.account-summary__status .base-status__mark { width: 7px; height: 7px; border-radius: 50%; background: var(--color-success); }
 .account-summary__plan { padding: 0 var(--space-2); background: var(--color-bg-control); color: var(--color-text); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
 @container (width < 600px) {
   .account-summary .base-icon-button { width: 44px; height: 44px; }

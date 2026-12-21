@@ -13,7 +13,7 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
     if (action === 'check') {
       await runner.run(runner.bun, 'docs/scripts/check.ts');
       await runner.run(runner.bun, 'docs/scripts/generate-references.ts', '--check');
-      await runner.tool('vue-tsc', '--noEmit', '-p', 'docs/tsconfig.json');
+      await runner.run(runner.bun, 'node_modules/typescript-vize/bin/tsc', '--runExternalCode', '--noEmit', '-p', 'docs/tsconfig.json');
     } else if (action === 'test') {
       await runner.run(runner.bun, 'test', './docs/scripts');
       await runner.tool('vitest', 'run', 'tests/unit/demo', 'tests/unit/web/features/guided-help');
@@ -53,6 +53,6 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
     await runner.script('assemble-site.ts');
     await runner.script('check-site.ts');
   } else if (action === 'preview') await runner.script('preview-site.ts');
-  else if (action === 'record-intro') await runner.script('record-intro.ts');
+  else if (action === 'record-intro') await runner.script('tools/record-intro.ts');
   else throw new Error('Expected site dev|build|preview|record-intro.');
 }

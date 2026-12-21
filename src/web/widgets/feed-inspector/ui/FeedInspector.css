@@ -99,6 +99,8 @@
 }
 
 .feed-inspector__message {
+  height: auto;
+  white-space: normal;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -138,3 +140,7 @@
   font-size: var(--font-size-xs);
 }
 
+
+.feed-inspector__message > .base-button__label {
+  display: contents;
+}

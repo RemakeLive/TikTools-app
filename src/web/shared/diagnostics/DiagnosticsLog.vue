@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
+import { Badge } from '@remakelive/ui';
 import { computed, inject, ref, watch, useId } from 'vue';
 import { LogViewer } from '@remakelive/ui/advanced';
 import { useI18n } from 'vue-i18n';
@@ -140,10 +143,10 @@ function selectFallback(event: FocusEvent): void {
           <template #icon>
             <IconFilter />
           </template>
-          {{ t('diagnostics.filters') }}<span
+          {{ t('diagnostics.filters') }}<Badge
             v-if="filterCount"
             class="logs__count"
-          >{{ filterCount }}</span>
+          >{{ filterCount }}</Badge>
         </BaseButton>
         <div
           class="logs__tools"
@@ -219,7 +222,8 @@ function selectFallback(event: FocusEvent): void {
         class="logs__chips"
         :aria-label="t('diagnostics.activeFilters')"
       >
-        <button
+        <BaseButton
+          size="sm"
           v-if="source"
           class="logs__chip"
           type="button"
@@ -227,8 +231,9 @@ function selectFallback(event: FocusEvent): void {
           @click="setSource('')"
         >
           {{ t(`diagnostics.sources.${source}`) }}<IconClose aria-hidden="true" />
-        </button>
-        <button
+        </BaseButton>
+        <BaseButton
+          size="sm"
           v-if="level"
           class="logs__chip"
           type="button"
@@ -236,8 +241,9 @@ function selectFallback(event: FocusEvent): void {
           @click="level = ''"
         >
           {{ t(`diagnostics.${level}`) }}<IconClose aria-hidden="true" />
-        </button>
-        <button
+        </BaseButton>
+        <BaseButton
+          size="sm"
           v-if="entityId"
           class="logs__chip"
           type="button"
@@ -245,7 +251,7 @@ function selectFallback(event: FocusEvent): void {
           @click="entityId = ''; selectedId = ''"
         >
           {{ entityId }}<IconClose aria-hidden="true" />
-        </button>
+        </BaseButton>
       </div>
       <div class="logs__summary">
         <span>{{ t('diagnostics.results', { count: filtered.length, total: entries.length }) }}</span><span>{{ t('diagnostics.sessionShort') }}</span>
@@ -255,13 +261,14 @@ function selectFallback(event: FocusEvent): void {
         role="group"
         :aria-label="t('diagnostics.levelsLabel')"
       >
-        <button
+        <BaseButton
+          size="sm"
           v-for="severity in levels"
           :key="severity"
           class="logs__level"
           :class="[`logs__level--${severity}`, { 'logs__level--active': level === severity }]"
           type="button"
-          :aria-pressed="level === severity"
+          :pressed="level === severity"
           @click="level = level === severity ? '' : severity"
         >
           <span
@@ -269,17 +276,18 @@ function selectFallback(event: FocusEvent): void {
             :class="`logs__severity--${severity}`"
             aria-hidden="true"
           >{{ severity === 'error' ? '×' : severity === 'warning' ? '!' : 'i' }}</span>
-          {{ t(`diagnostics.${severity}`) }}<span class="logs__count">{{ counts.find(item => item.key === severity)?.count ?? 0 }}</span>
-        </button>
+          {{ t(`diagnostics.${severity}`) }}<Badge class="logs__count">{{ counts.find(item => item.key === severity)?.count ?? 0 }}</Badge>
+        </BaseButton>
         <span class="logs__levels-hint">{{ t('diagnostics.levelsHint') }}</span>
       </div>
-      <p
+      <BaseAlert
         v-show="notice"
         class="logs__notice"
-        role="status"
-      >
-        {{ notice }}
-      </p>
+        inline
+        tone="info"
+        :title="notice"
+      />
+      <!-- The readonly, native selection surface is the manual fallback when clipboard IPC is unavailable. -->
       <textarea
         v-if="fallback"
         readonly
@@ -311,18 +319,22 @@ function selectFallback(event: FocusEvent): void {
           {{ t('diagnostics.resetFilters') }}
         </BaseButton>
       </div>
-      <div
+      <BaseEmptyState
         v-if="!filtered.length"
         class="logs__empty"
+        inline
+        role="none"
+        :title="t(entries.length ? 'diagnostics.empty' : 'diagnostics.emptyHistory')"
       >
-        <IconFilter aria-hidden="true" /><p>{{ t(entries.length ? 'diagnostics.empty' : 'diagnostics.emptyHistory') }}</p><BaseButton
+        <template #icon><IconFilter aria-hidden="true" /></template>
+        <BaseButton
           v-if="hasFilters && !filtersOpen"
           variant="ghost"
           @click="reset"
         >
           {{ t('diagnostics.resetFilters') }}
         </BaseButton>
-      </div>
+      </BaseEmptyState>
     </template>
 
     <template #meta="{ entry, time, formattedTime }">

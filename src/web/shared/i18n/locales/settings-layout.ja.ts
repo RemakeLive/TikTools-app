@@ -1,6 +1,7 @@
 export default {
   labels: { general: "一般", plugins: "プラグイン", account: "アカウントとクラウド" },
   nav: { general: "言語とアプリ", plugins: "ソースとアップデート", account: "セッションと同期" },
+  appearance: { group: "外観", label: "テーマ", light: "ライト", dark: "ダーク" },
   plugins: "プラグインの更新、インストール元、信頼設定を管理します。",
 
   connectionSettings: "接続設定", credentials: "サーバー認証",
