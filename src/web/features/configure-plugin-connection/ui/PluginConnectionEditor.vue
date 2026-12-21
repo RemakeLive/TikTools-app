@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { PluginSettingValues } from '@shared/messages.ts';
 import type { TokenSetupOptions } from '@shared/token-import.ts';
 import { useConnectionAutosave } from '../model/use-connection-autosave.ts';
@@ -64,11 +65,15 @@ const working = computed(() => props.provisionState?.working === true);
 const importDisabled = computed(
   () => working.value || testing.value || dirty.value || saveState.value === 'saving' || !props.settings,
 );
-const provisionResult = computed(() =>
-  props.provisionState && !props.provisionState.working && props.provisionState.message
-    ? { ok: props.provisionState.ok, message: props.provisionState.message }
-    : undefined,
-);
+const { t } = useI18n();
+const credentialState = computed(() => {
+  const state = props.provisionState;
+  return state?.messageKey ? { ...state, message: t(state.messageKey) } : state;
+});
+const provisionResult = computed(() => {
+  const state = credentialState.value;
+  return state && !state.working && state.message ? { ok: state.ok, message: state.message } : undefined;
+});
 
 /** Authorization is offered when the service needs a token, or on request in the advanced view. */
 const authorizable = computed(() => props.supportsProvisioning === true && (!guided.value || needsAuthorization.value === true || advanced.value));
@@ -81,7 +86,7 @@ const credentialsProps = computed(() => ({
   guided: guided.value,
   working: working.value,
   disabled: importDisabled.value,
-  state: props.provisionState,
+  state: credentialState.value,
 }));
 
 function test(): void {

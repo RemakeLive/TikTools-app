@@ -11,7 +11,7 @@ import type { JsonObject, JsonValue } from '../types.ts';
 // Leaf imports only (see behavior/types.ts): these modules never import
 // automation, so the legacy snapshot merge cannot cycle.
 import type { PluginUiDescriptor } from '../../plugin-ui/contracts.ts';
-import { normalizeUiDescriptor } from '../../plugin-ui/normalize.ts';
+import { isValidPluginId, normalizeUiDescriptor } from '../../plugin-ui/normalize.ts';
 
 /** Prefix for host-resolved plugin option sources. */
 export const OPTION_SOURCE_PREFIX = 'plugin-action-options:';
@@ -149,7 +149,7 @@ export function parsePluginNavId(tab: string): { pluginId: string; pageId: strin
   if (separator <= 0 || separator !== rest.lastIndexOf(':')) return undefined;
   const pluginId = rest.slice(0, separator);
   const pageId = rest.slice(separator + 1);
-  if (!pluginId || !pageId) return undefined;
+  if (!isValidPluginId(pluginId) || !isValidPluginId(pageId)) return undefined;
   return { pluginId, pageId };
 }
 
@@ -224,8 +224,7 @@ function toPluginPageSection(value: JsonValue): PluginPageSection | undefined {
 /** Converts a host-stamped page entry to a typed descriptor (see template note). */
 export function toPluginPageDescriptor(value: unknown): PluginPageDescriptor | undefined {
   if (!isRecord(value)) return undefined;
-  if (typeof value.id !== 'string' || !value.id) return undefined;
-  if (typeof value.pluginId !== 'string' || !value.pluginId) return undefined;
+  if (!isValidPluginId(value.id) || !isValidPluginId(value.pluginId)) return undefined;
   const title = readLocalized(value.title);
   if (!title) return undefined;
   if (!Array.isArray(value.sections) || value.sections.length === 0 || value.sections.length > 16) {
@@ -312,6 +311,7 @@ export function mergePluginNavigationPages(
   const merged: PluginNavigationPage[] = [];
   const seen = new Set<string>();
   for (const page of pages ?? []) {
+    if (!isValidPluginId(page.pluginId) || !isValidPluginId(page.id)) continue;
     const key = pluginNavId(page.pluginId, page.id);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -324,7 +324,9 @@ export function mergePluginNavigationPages(
     });
   }
   for (const ui of uis ?? []) {
+    if (!isValidPluginId(ui.pluginId)) continue;
     for (const page of ui.pages) {
+      if (!isValidPluginId(page.id)) continue;
       const key = pluginNavId(ui.pluginId, page.id);
       if (seen.has(key)) continue;
       seen.add(key);
