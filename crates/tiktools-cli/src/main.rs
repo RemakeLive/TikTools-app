@@ -74,7 +74,7 @@ fn global_options(raw: impl IntoIterator<Item = String>) -> (bool, bool, Vec<Str
     // and values following an API option must remain intact.
     if !literal && args.last().is_some_and(|arg| arg == "--json") {
         let suffix = match args.first().map(String::as_str) {
-            Some("help") => !args.get(1).is_some_and(|arg| arg == "search"),
+            Some("help") => args.get(1).is_none_or(|arg| arg != "search"),
             Some("api") => {
                 let minimum = match args.get(1).map(String::as_str) {
                     Some("event") => 5,
