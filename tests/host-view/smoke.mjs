@@ -1,63 +1,123 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { isAbsolute } from 'node:path';
 import { once } from 'node:events';
-import { fileURLToPath } from 'node:url';
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium } from '@playwright/test';
 
 const [driver, worker, renderer] = process.argv.slice(2);
-if (!driver || !isAbsolute(driver) || !worker || !renderer || !isAbsolute(worker) || !isAbsolute(renderer)) {
-  throw new Error('Pass absolute paths to the conformance driver, prebuilt worker and bundled SDK renderer.');
+if (![driver, worker, renderer].every(path => path && isAbsolute(path))) {
+  throw new Error('Pass absolute paths to the driver, worker and SDK browser bundle.');
 }
-const fixture = fileURLToPath(new URL('./counter.js', import.meta.url));
-const browser = await chromium.launch({
-  ...(process.env.HOST_VIEW_BROWSER ? { executablePath: process.env.HOST_VIEW_BROWSER } : {}),
-});
+const readAsset = name => readFile(new URL('./panel/' + name, import.meta.url), 'utf8');
+const [html, css, script] = await Promise.all([readAsset('index.html'), readAsset('style.css'), readAsset('script.js')]);
+const temp = await mkdtemp(join(tmpdir(), 'tiktools-plugin-view-'));
+const shellQuote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 try {
-  const child = spawn(driver, [worker, fixture], { env: {}, stdio: ['pipe', 'pipe', 'inherit'] });
-  const lines = createInterface({ input: child.stdout });
-  const replies = lines[Symbol.asyncIterator]();
-  let failed;
-  child.on('error', error => { failed = error; });
-  child.stdin.on('error', error => { failed = error; });
-  async function read() {
-    const result = await replies.next();
-    if (result.done || failed) throw failed ?? new Error('Worker closed without a response');
-    return JSON.parse(result.value);
-  }
-  const exited = once(child, 'exit');
-  void exited.catch(() => {});
-  const deadline = setTimeout(() => child.kill(), 10_000);
+  // Never fall back to running the worker directly if namespace isolation fails.
+  const lib = await realpath('/lib');
+  const lib64 = await realpath('/lib64');
+  const args = ['--unshare-all', '--die-with-parent', '--new-session', '--cap-drop', 'ALL',
+    '--clearenv', '--ro-bind', '/usr/lib', '/usr/lib', '--ro-bind', lib, '/lib', '--ro-bind', lib64, '/lib64',
+    '--ro-bind', worker, '/worker', '--', '/worker'];
+  const launcher = join(temp, 'launch');
+  await writeFile(launcher, '#!/bin/sh\nexec /usr/bin/bwrap ' + args.map(shellQuote).join(' ') + '\n', { mode: 0o700 });
+  const browser = await chromium.launch({
+    ...(process.env.HOST_VIEW_BROWSER ? { executablePath: process.env.HOST_VIEW_BROWSER } : {}),
+  });
   try {
-    const initial = await read();
     const page = await browser.newPage();
-    await page.setContent('<main id="plugin"></main>');
-    await page.exposeFunction('hostViewEvent', async event => {
-      child.stdin.write(JSON.stringify(event) + '\n');
-      return read();
-    });
+    await page.setContent('<style>.host { color: rgb(2, 3, 4); }</style><p class="host panel">Host content</p><main id="plugin"></main>');
     await page.addScriptTag({ path: renderer });
-    await page.evaluate(tree => {
-      const view = globalThis.TikToolsHostView.createHostView(document.querySelector('#plugin'), async event => {
-        view.render(await globalThis.hostViewEvent(event));
+    const rejected = await page.evaluate(() => {
+      const { prepareHtmlView } = globalThis.TikToolsHostView;
+      return [
+        ['<script>not allowed</script>', ''],
+        ['<button onclick="not allowed">Bad</button>', ''],
+        ['<p>Bad</p>', '@import "https://example.invalid";'],
+        ['<p>Bad</p>', 'p { position: fixed }'],
+      ].map(([html, css]) => {
+        try { prepareHtmlView(document.createElement('div'), html, css); return false; }
+        catch { return true; }
       });
-      view.render(tree);
-    }, initial);
-    const count = page.getByRole('button', { name: 'Count: 0' });
-    await count.click();
-    const updated = page.getByRole('button', { name: 'Count: 1' });
-    await updated.waitFor();
-    assert.equal(await updated.evaluate(node => node === document.activeElement), true);
-    assert.equal(await page.locator('iframe').count(), 0);
-    child.stdin.end();
-    assert.deepEqual(await exited, [0, null]);
-    console.log('PASS: Chromium rendered a real rquickjs worker view and returned its click without an iframe');
-  } finally {
-    clearTimeout(deadline);
-    lines.close();
-    child.kill();
-  }
-} finally {
-  await browser.close();
-}
+    });
+    assert.deepEqual(rejected, [true, true, true, true]);
+    const source = await page.evaluate(({ html, css, script }) => {
+      const root = document.querySelector('#plugin');
+      globalThis.pluginView = globalThis.TikToolsHostView.prepareHtmlView(root, html, css);
+      return globalThis.TikToolsHostView.buildHtmlGuest(script);
+    }, { html, css, script });
+    const sourcePath = join(temp, 'guest.js');
+    await writeFile(sourcePath, source);
+    const child = spawn(driver, [launcher, sourcePath], { env: {}, stdio: ['pipe', 'pipe', 'inherit'] });
+    const exited = once(child, 'exit');
+    void exited.catch(() => {});
+    // Install an error listener for a write after an unexpected worker exit.
+    child.stdin.on('error', () => {});
+    const lines = createInterface({ input: child.stdout });
+    const replies = lines[Symbol.asyncIterator]();
+    const timeout = setTimeout(() => { lines.close(); child.kill(); }, 15_000);
+    try {
+      const read = async () => {
+        const { done, value } = await replies.next();
+        assert.equal(done, false, 'sandboxed worker closed without a response');
+        return JSON.parse(value);
+      };
+      const initial = await read();
+      let pending = Promise.resolve();
+      await page.exposeFunction('sendPluginEvent', event => {
+        const job = pending.then(() => {
+          child.stdin.write(JSON.stringify(event) + '\n');
+          return read();
+        });
+        pending = job.then(() => {}, () => {});
+        return job;
+      });
+      await page.evaluate(reply => {
+        const view = globalThis.pluginView;
+        const send = async event => view.apply(await globalThis.sendPluginEvent(event), send);
+        view.apply(reply, send);
+      }, initial);
+      // Closed shadow roots deliberately do not support Playwright's shadow
+      // selectors. Use actual keyboard interaction and read public host state.
+      assert.equal(await page.locator('#plugin').evaluate(el => el.shadowRoot), null);
+      assert.equal(await page.locator('iframe').count(), 0);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+      const findPanel = node => {
+        if (node.localName === 'section' && node.attributes?.includes('panel')) return node;
+        for (const child of [...(node.children ?? []), ...(node.shadowRoots ?? [])]) {
+          const match = findPanel(child);
+          if (match) return match;
+        }
+      };
+      const panel = findPanel(root);
+      assert.ok(panel, 'plugin markup exists in the isolated subtree');
+      const { computedStyle } = await cdp.send('CSS.getComputedStyleForNode', { nodeId: panel.nodeId });
+      assert.equal(computedStyle.find(style => style.name === 'background-color')?.value, 'rgb(21, 40, 60)');
+      await page.keyboard.press('Tab');
+      await page.keyboard.type('Demo');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.locator('.host').evaluate(el => getComputedStyle(el).color), 'rgb(2, 3, 4)');
+      // Drive a final event via the same serialized bridge and inspect the
+      // resulting worker state. A browser-only stub cannot pass this.
+      const result = await page.evaluate(() => globalThis.sendPluginEvent({ id: 'preview', type: 'click' }));
+      assert.deepEqual(result.patches, [{ id: 'summary', text: 'Demo · 100% · 2' }]);
+      if (process.env.HOST_VIEW_SCREENSHOT) await page.screenshot({ path: process.env.HOST_VIEW_SCREENSHOT });
+      child.stdin.end();
+      assert.deepEqual(await exited, [0, null]);
+      console.log('PASS: HTML/CSS in Chromium; keyboard, form state and clicks round-trip to sandboxed rquickjs without an iframe');
+    } finally {
+      clearTimeout(timeout);
+      lines.close();
+      child.kill();
+    }
+  } finally { await browser.close(); }
+} finally { await rm(temp, { recursive: true, force: true }); }

@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: RemakeLive/tiktools-plugin-sdk
-          ref: e5c29157ce3eac0fc813149c5091fd2024632eab
+          ref: 1f035b2006c89612b106fef37e1132893586a1f2
           path: conformance-sdk
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
@@ -42,16 +42,23 @@ jobs:
         run: |
           cargo +1.100.1 build --manifest-path conformance-js-runtime/Cargo.toml --locked -p tiktools-js-engine --no-default-features --bin tiktools-view-worker
           cargo +1.100.1 build --manifest-path conformance-plugin-runtime/Cargo.toml --locked -p tiktools-plugin-loader --no-default-features --example host_view_roundtrip
+      - name: Install the Linux process sandbox
+        run: sudo apt-get update && sudo apt-get install -y bubblewrap
       - run: bun ci
       - run: bun x --no-install playwright install --with-deps chromium
       - name: Run the cross-repository Chromium check
         run: |
           {
-            cat conformance-sdk/packages/host-view/src/index.ts
-            printf '\n%s\n' 'Object.assign(globalThis, { TikToolsHostView: { createHostView } });'
+            printf '%s\n' "import { prepareHtmlView, buildHtmlGuest } from '$GITHUB_WORKSPACE/conformance-sdk/packages/host-view/src/index.ts';"
+            printf '\n%s\n' 'Object.assign(globalThis, { TikToolsHostView: { prepareHtmlView, buildHtmlGuest } });'
           } > "$RUNNER_TEMP/host-view-renderer.ts"
           bun build "$RUNNER_TEMP/host-view-renderer.ts" --target browser --format iife --outfile "$RUNNER_TEMP/host-view-renderer.js"
-          node tests/host-view/smoke.mjs \
+          HOST_VIEW_SCREENSHOT="$RUNNER_TEMP/host-view.png" node tests/host-view/smoke.mjs \
             "$RUNNER_TEMP/host-view-target/debug/examples/host_view_roundtrip" \
             "$RUNNER_TEMP/host-view-target/debug/tiktools-view-worker" \
             "$RUNNER_TEMP/host-view-renderer.js"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: host-view-chromium
+          path: ${{ runner.temp }}/host-view.png
+          if-no-files-found: error
