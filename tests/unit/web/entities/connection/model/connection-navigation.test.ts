@@ -68,3 +68,21 @@ test('direct Connect rejects an anonymous topic and a reply for a different crea
   expect(goFeed).not.toHaveBeenCalled();
   connection.dispose();
 });
+
+test('Pick LIVE trusts the current reply after matching and unrelated early events', async () => {
+  const { connection, reply, goFeed, emitTopic } = setup();
+  connection.handlePickLive();
+  emitTopic(TOPIC.liveConnected, { uniqueId: 'alice' });
+  emitTopic(TOPIC.liveConnected, { uniqueId: 'bob' });
+  expect(goFeed).not.toHaveBeenCalled();
+  reply.resolve({ connected: true, uniqueId: '@alice' });
+  await flushPromises();
+  expect(connection.status.value).toBe('connected');
+  expect(connection.activeCreator.value).toBe('alice');
+  expect(connection.uniqueId.value).toBe('alice');
+  expect(connection.recents.value).toEqual(['alice']);
+  expect(goFeed).toHaveBeenCalledOnce();
+  emitTopic(TOPIC.liveConnected, { uniqueId: 'alice' });
+  expect(goFeed).toHaveBeenCalledOnce();
+  connection.dispose();
+});

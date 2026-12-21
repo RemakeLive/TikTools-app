@@ -108,8 +108,9 @@ describe('useConnection pick-live', () => {
     connection.handlePickLive();
     await flushPromises();
 
-    expect(connection.status.value).toBe('connecting');
+    expect(connection.status.value).toBe('connected');
     expect(connection.uniqueId.value).toBe('picked_creator');
+    expect(connection.activeCreator.value).toBe('picked_creator');
   });
 
   test('a provided cookie is passed through trimmed', async () => {

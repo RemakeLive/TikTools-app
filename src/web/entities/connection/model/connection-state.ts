@@ -57,7 +57,7 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   let statusRefresh = 0;
   // The connected topic has no request ID. Direct requests can match a
   // creator, but only the Pick LIVE reply identifies the selected creator.
-  let pending: { revision: number; target?: string; openFeed: boolean; pickedTopic?: string } | undefined;
+  let pending: { revision: number; target?: string; openFeed: boolean } | undefined;
   const beginRequest = (target?: string): number => {
     revision += 1;
     pending = { revision, target, openFeed: openFeedAfterConnect.value };
@@ -114,11 +114,7 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   });
   subscribe<{ uniqueId?: string | null }>('live.connected', (data) => {
     if (pending?.revision === revision) {
-      if (!pending.target) {
-        pending.pickedTopic = data.uniqueId ?? undefined;
-        return;
-      }
-      if (!matchesTarget(pending.target, data.uniqueId)) return;
+      if (!pending.target || !matchesTarget(pending.target, data.uniqueId)) return;
     }
     const request = revision++;
     status.value = 'connected';
@@ -206,22 +202,20 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     void control
       .call<LiveStatusResult>('live.pick', { sessionCookie: cookie.value.trim() })
       .then((result) => {
-        if (requestRevision !== revision) return;
-        if (!result.connected) {
+        if (requestRevision !== revision || pending?.revision !== requestRevision) return;
+        const picked = normalizeUsername(result.uniqueId ?? '');
+        if (result.connected && picked) {
+          revision += 1;
+          status.value = 'connected';
+          noteCreatorSeen(picked, false);
+        } else {
           status.value = 'disconnected';
           activeCreator.value = previousCreator;
-        } else if (result.uniqueId) {
-          const picked = normalizeUsername(result.uniqueId);
-          uniqueId.value = picked;
-          if (matchesTarget(picked, pending?.pickedTopic)) {
-            status.value = 'connected';
-            noteCreatorSeen(picked, false);
-          }
         }
-        finishRequest(requestRevision, result.connected, result.uniqueId);
+        finishRequest(requestRevision, result.connected, picked);
       })
       .catch((failure: unknown) => {
-        if (requestRevision !== revision) return;
+        if (requestRevision !== revision || pending?.revision !== requestRevision) return;
         finishRequest(requestRevision, false);
         status.value = 'error';
         error.value = errorMessage(failure);
