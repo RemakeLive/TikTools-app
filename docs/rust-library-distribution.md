@@ -50,6 +50,8 @@ for compatibility.
 
 ## Version matrix
 
+The initial 4.7.0 distribution has the following version mapping. For subsequent releases, use the version and pinned packages in their own release provenance.
+
 | Application train | Local Rust libraries | Plugin SDK (TypeScript) | Plugin UI (TypeScript) |
 | --- | --- | --- | --- |
 | 4.7.0 | 4.7.0 | 4.0.6 | 4.4.8 |
