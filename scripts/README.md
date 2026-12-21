@@ -44,7 +44,6 @@ fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
 | `start-web-dev.ts` | Bun | Headless dev loop: a control host plus the Vite server for browser work |
 | `start-packaged.ts` | Bun | Builds `dist/web` and launches the desktop host through the packaged-asset path |
 | `sync-web-assets.ts` | Bun | Replaces the `web/` directory a packaged host reads with a fresh copy of `dist/web` |
-| `serve-widgets.ts` | Bun | Static loopback server for the built OBS widgets (Playwright and manual checks) |
 | `cargo-with-linker.mjs` | Node/Bun | Cargo wrapper for platform linkers/caches and explicit `--forge` experiments |
 | `rust-test-sharded.ts` | Bun | Builds once and runs Rust tests in parallel processes |
 | `lint-custom.ts` | Bun | Project-specific lint rules (disclosure primitive, test tokens and readability, imports with four or more parent directories) |

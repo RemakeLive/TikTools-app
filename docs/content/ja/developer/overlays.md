@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
-translationRevision: "f115de806931181624f53ecc1b31f55a0ed6e02d4a2f08c1a077d2e771b74f1e"
+sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
+translationRevision: "12e4cc084cd67f39ed3d0f4657082542c9e16372acd1dc7d655c1618bde8140b"
 order: 170
 ---
 
@@ -20,18 +20,17 @@ order: 170
 
 ## テンプレートを追加する {#add-a-template}
 
-1. `WidgetStage` 内に描画部を定義し、ビューポートではなく親に対してサイズを決めます。
-2. `src/widgets/sdk/template.ts` の `defineWidget` にスキーマ、新しいサンプル包み、`create(search, clock)` ファクトリーを渡します。
-3. `handleEnvelope`、`clear`、`dispose` と描画を実装したコントローラーを返します。渡された時計を使い、プレビューでサンプルを保持し、テストで時刻を進められるようにします。
-4. `sdk/templates.ts` に登録し、単独入口、ビルド設定、ゲートウェイルート許可リスト、パッケージ項目を追加します。登録だけでは公開 URL はできません。
-5. エディターと単独バンドルで同じ `WidgetHost.vue` を使います。ローカルプレビューにゲートウェイ HTML を埋め込みません。
+アプリには Event Gateway と OBS ブラウザー用のファイルは含まれません。ローカルプレビューは利用できます。
+
+エディターで Vue テンプレートを保存し、OBS 用 URL をコピーします。ブラウザーは ID で文書を読み込みます。動作の変更にはプラグインリポジトリの `src/widgets/runtime/behavior/factory.ts` とサンプルを編集し、そこで次のコマンドを実行します。
+
+[RemakeLive/plugins-example-tiktools](https://github.com/RemakeLive/plugins-example-tiktools)
 
 ```sh
-bun scripts/task.ts widgets
-bun scripts/task.ts test bun widgets
+bun install --frozen-lockfile
+bun run widgets
+bun run test
 ```
-
-テキストトークン、デザイン既定値、編集フィールドはテンプレートスキーマに置きます。デザインは JSON に直列化され、コピーした URL は検証済みスナップショットを含みます。後で保存し直した場合は新しい URL を OBS にコピーします。
 
 ## ゲートウェイのプロトコル {#gateway-protocol}
 
@@ -43,8 +42,12 @@ bun scripts/task.ts test bun widgets
 
 ## 問題が起きたとき {#recovery}
 
-ローカルプレビューが空ならオリジン方針を弱める前に、コントローラーの寿命、スキーマ既定値、ステージサイズを確認します。ライブ出力はゲートウェイの健全性、ウィジェット認証情報、明示的欠落を調べます。ヘッドレス Chromium の成功は OBS ブラウザーソースの受け入れを証明しません。[Widget SDK](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) と共有プロトコルテストが現行の根拠です。
+ローカルプレビューが空ならオリジン方針を弱める前に、コントローラーの寿命、スキーマ既定値、ステージサイズを確認します。ライブ出力はゲートウェイの健全性、ウィジェット認証情報、明示的欠落を調べます。ヘッドレス Chromium の成功は OBS ブラウザーソースの受け入れを証明しません。[Widget SDK](https://github.com/RemakeLive/plugins-example-tiktools/tree/main/src/widgets) と共有プロトコルテストが現行の根拠です。
 
 ## 運用の詳細 {#operational-details}
 
-独立 unit は fixture、実 gateway Chromium は構築 widget assets と `TIKTOOLS_PLUGINS_REPO` の外部 checkout が必要です。source 不在では skip するので明示します。`bun x --no-install playwright test --config src/widgets/playwright.gateway.config.ts` を別境界として実行し、実 LIVE で OBS Browser Source・widget credential・配信・回復を確認します。headless Chromium は OBS/native 受入の証明ではありません。
+Rust と Chromium をインストールし、プラグインリポジトリで実際のゲートウェイをテストします。OBS でもライブイベントを使って URL を確認してください。
+
+```sh
+bun x --no-install playwright test --config src/widgets/playwright.gateway.config.ts
+```

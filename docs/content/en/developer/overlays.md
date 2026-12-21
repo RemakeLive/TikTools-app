@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
-translationRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
+sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
+translationRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
 order: 170
 ---
 
@@ -20,18 +20,17 @@ Build a widget that shares rendering between local preview and OBS output. Use t
 
 ## Add a template {#add-a-template}
 
-1. Define a renderer inside `WidgetStage`; size it relative to its parent rather than the browser viewport.
-2. Use `defineWidget` from `src/widgets/sdk/template.ts`. Supply its schema, fresh sample envelopes and `create(search, clock)` factory.
-3. Return a controller implementing `handleEnvelope`, `clear` and `dispose`, plus rendering. Use the supplied clock so previews can hold samples and tests can advance time.
-4. Register it in `sdk/templates.ts`, then add the standalone entry, build configuration, gateway route allowlist and packaging entry. Registration alone does not expose a public URL.
-5. Use the same `WidgetHost.vue` in the editor and standalone bundle; do not embed gateway HTML for a local preview.
+The desktop app ships without Event Gateway and OBS browser assets. Local preview stays available.
+
+Save a Vue template in the editor and copy its OBS URL. The runtime loads the saved document by ID. To change a behavior, edit `src/widgets/runtime/behavior/factory.ts` and its samples in the plugin repository. Run these commands there.
+
+[RemakeLive/plugins-example-tiktools](https://github.com/RemakeLive/plugins-example-tiktools)
 
 ```sh
-bun scripts/task.ts widgets
-bun scripts/task.ts test bun widgets
+bun install --frozen-lockfile
+bun run widgets
+bun run test
 ```
-
-Keep text tokens, design defaults and editable fields in the template schema. Designs serialize as JSON and copied widget URLs carry a validated snapshot; a later save requires copying an updated URL into OBS.
 
 ## Gateway protocol {#gateway-protocol}
 
@@ -43,8 +42,12 @@ Built-in local previews and the widget SDK are implemented. Cloud overlay editin
 
 ## Recovery {#recovery}
 
-For a blank local preview, inspect controller lifetime, schema defaults and stage sizing before weakening origin policy. For live output, inspect gateway health, widget credential and explicit gaps. A headless Chromium test does not prove OBS Browser Source acceptance. The [Widget SDK](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) and shared protocol tests are the current implementation references.
+For a blank local preview, inspect controller lifetime, schema defaults and stage sizing before weakening origin policy. For live output, inspect gateway health, widget credential and explicit gaps. A headless Chromium test does not prove OBS Browser Source acceptance. The [Widget SDK](https://github.com/RemakeLive/plugins-example-tiktools/tree/main/src/widgets) and shared protocol tests are the current implementation references.
 
 ## Operational details {#operational-details}
 
-The independent widget unit suite uses fixtures; the real-gateway Chromium suite needs built widget assets and the external plugin checkout selected by `TIKTOOLS_PLUGINS_REPO`. It skips when that source is missing: report a skip explicitly. Run `bun x --no-install playwright test --config src/widgets/playwright.gateway.config.ts` for that separate boundary. Then verify actual OBS Browser Source, widget credential, event delivery and recovery with real LIVE input; headless Chromium does not establish OBS/native acceptance.
+Run the real gateway suite in the plugin repository with Rust and Chromium installed. Verify the URL in OBS with live events separately.
+
+```sh
+bun x --no-install playwright test --config src/widgets/playwright.gateway.config.ts
+```

@@ -1,5 +1,5 @@
 import type { LikeLeaderPayload, TopViewerPayload, ViewerRecord } from '@/types.ts';
-import type { RankingEntry, RankingSnapshot } from '@widgets/shared/ranking-controller.ts';
+import type { RankingEntry, RankingSnapshot } from '@/entities/ranking/model/ranking-controller.ts';
 
 export interface RankedViewerEntry {
   key: string;

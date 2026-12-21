@@ -9,7 +9,7 @@
  */
 import { shallowRef } from 'vue';
 import type { ControlClient } from '@/shared/api/control-client.ts';
-import { RankingController, type RankingSnapshot } from '@widgets/shared/ranking-controller.ts';
+import { RankingController, type RankingSnapshot } from '@/entities/ranking/model/ranking-controller.ts';
 import type { RankingDefinition } from '../types.ts';
 
 export const FEED_RANKING_IDS = {

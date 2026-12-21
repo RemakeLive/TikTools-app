@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "99e3aeda47e267535b143909f8d759a62447ec750c2c89660153cf1cfb83da56"
-translationRevision: "9d762b594602db093369f70990fafd6a619bf956d94fd995eeca1e1abcd538f2"
+sourceRevision: "4b7488a0adf57ea70032ad7da4aeeb4acd7264e65b3b7118098b6477640de5c8"
+translationRevision: "8c5ba07e7ad2f0145fe1291e747c8c78cb43385c3658f6e2ff1dfe69ce948765"
 order: 220
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-desktop --release --locked
 ```
 
-意図した版変更は、選んだ次版で `bun scripts/task.ts version bump v4.2.3` を使います。完全ビルドはウィジェットも生成します。梱包はネイティブ実行ファイルを `web/index.html` の隣に置き、チェックサムを公開します。インストーラー処理は NSIS、DEB、AppImage も作り、可搬型の準備内容とリソースを比較します。プラグインは別途インストールします。
+意図した版変更は、選んだ次版で `bun scripts/task.ts version bump v4.2.3` を使います。アプリには Event Gateway と OBS ブラウザー用のファイルは含まれません。ローカルプレビューは利用できます。梱包はネイティブ実行ファイルを `web/index.html` の隣に置き、チェックサムを公開します。インストーラー処理は NSIS、DEB、AppImage も作り、可搬型の準備内容とリソースを比較します。プラグインは別途インストールします。
 
 
 公開ドキュメントのリリースカードは `docs/experience/releases.json` を読み込みます。公開後は、次のコマンドでスナップショットを明示的に更新してください。
@@ -59,14 +59,13 @@ bun scripts/refresh-docs-releases.ts
 
 ## 運用の詳細 {#operational-details}
 
-ローカル portable は source/manifest/binary の版一致と widgets/web・release 実行体が必要です。例は現在版を使い、意図した版変更時だけ tag を変えます。`package` は binary/layout を検証し `release/TikTools-<version>-<platform>.tar.gz`（Linux）または `.zip`（Windows）を作ります。`RELEASE_BINARY` で実行体を指定できます。Windows は PowerShell の環境指定と `windows-x86_64` を使います。installer は release workflow の依存・固定 cargo-packager を準備し同じ tag/platform で `bun scripts/package-installers.ts` を実行します。portable だけでは NSIS/DEB/AppImage はできません。
+ローカル portable は source/manifest/binary の版一致と web・release 実行体が必要です。例は現在版を使い、意図した版変更時だけ tag を変えます。`package` は binary/layout を検証し `release/TikTools-<version>-<platform>.tar.gz`（Linux）または `.zip`（Windows）を作ります。`RELEASE_BINARY` で実行体を指定できます。Windows は PowerShell の環境指定と `windows-x86_64` を使います。installer は release workflow の依存・固定 cargo-packager を準備し同じ tag/platform で `bun scripts/package-installers.ts` を実行します。portable だけでは NSIS/DEB/AppImage はできません。
 
 コンパイル条件は、checks に `TIKTOOLS_APP_UPDATE_FEED_ENABLED=1` かつ有効 `TIKTOOLS_APP_UPDATE_PUBLIC_KEY`、AppImage はさらに `TIKTOOLS_APP_UPDATE_INSTALL_ENABLED=1` と対応元検出、NSIS はさらに `TIKTOOLS_APP_UPDATE_NSIS_ENABLED=1` が必要です。全てビルド時指定です。workflow は repository 変数 `TIKTOOLS_UPDATE_PUBLIC_KEY` を鍵・feed に対応させます。不在なら assets/checksums だけを公開でき、署名 feed は出しません。有る場合は保護 key/password・正確な manifest/package 署名・公開物検証・認証昇格が必要です。updater・OS installer・plugin 発行鍵の署名は別です。
 
 既定試験は実 AppImage の受入を省きます。ignored 2 件は 4.0.0 を返す実 disposable fixture（現在の assertion）、FUSE、cargo-packager signer を要求し、置換には画面も必要です。`TIKTOOLS_TEST_APPIMAGE` を設定し一覧確認後、`preflight_runs_a_real_appimage` と `packager_replaces_a_running_disposable_appimage_without_touching_its_profile` を `-- --ignored --nocapture` で実行します。展開ツリーは mount の代わりになりません。置換・版・再起動・profile を別途確認します。NSIS は終了後の独立受入が必要で、旧プロセスでは成功証明できません。
 
 ```sh
-bun scripts/task.ts widgets
 bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-desktop --release --locked
 RELEASE_TAG=v4.2.2 RELEASE_PLATFORM=linux-x86_64 bun scripts/task.ts package
