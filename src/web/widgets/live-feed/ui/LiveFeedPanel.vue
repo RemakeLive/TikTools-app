@@ -4,7 +4,6 @@ import { storeToRefs } from 'pinia';
 import { computed, markRaw, onActivated, ref, shallowRef, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
-import GuideCatalogButton from '@/features/guided-help/ui/GuideCatalogButton.vue';
 import { eventFilters, filterEvents, windowEvents } from '@/entities/live-event/lib/event-filter.ts';
 import { useFeedMotion } from '@/entities/live-event/lib/feed-motion.ts';
 import { filterIcon } from '@/entities/live-event/lib/event-type-icon.ts';
@@ -20,7 +19,6 @@ import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
-import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
 import IconPause from '@/shared/ui/icon/icons/IconPause.vue';
@@ -87,11 +85,9 @@ const rendered = computed(() =>
 
 // On narrow screens the secondary controls move into one overflow menu.
 const isNarrow = useMediaQuery('(width < 700px)');
-const guideButton = ref<InstanceType<typeof GuideCatalogButton> | null>(null);
 const menuOpen = ref(false);
 const menuAnchor = shallowRef<HTMLElement | null>(null);
 const feedMenu = computed<MenuEntry[]>(() => [
-  { id: 'guide', label: t('guides.catalog.button'), icon: IconInfo },
   ...(!props.providerName ? [{ id: 'clear', label: t('feed.clear'), icon: IconTrash, disabled: props.events.length === 0 }] : []),
   { id: 'inspector', label: props.inspectorOpen ? t('feed.inspector.hide') : t('feed.inspector.show'), icon: IconPopout },
 ]);
@@ -100,8 +96,7 @@ function openMenu(event: MouseEvent): void {
   menuOpen.value = true;
 }
 function onMenu(action: MenuAction): void {
-  if (action.id === 'guide') guideButton.value?.open();
-  else if (action.id === 'clear') store.resetEvents();
+  if (action.id === 'clear') store.resetEvents();
   else if (action.id === 'inspector') emit('toggle-inspector');
 }
 </script>
@@ -153,11 +148,6 @@ function onMenu(action: MenuAction): void {
         class="live-feed__controls"
         data-guide="feed-controls"
       >
-        <GuideCatalogButton
-          ref="guideButton"
-          category="feed"
-          :hide-button="isNarrow"
-        />
         <BaseIconButton
           :label="autoScroll ? t('feed.pause') : t('feed.resume')"
           size="sm"
@@ -216,10 +206,6 @@ function onMenu(action: MenuAction): void {
         <template #icon>
           <IconChat :size="28" />
         </template>
-        <GuideCatalogButton
-          category="feed"
-          :label="t('feed.stage.openGuide')"
-        />
       </BaseEmptyState>
       <LiveFeedStage
         v-else-if="view === 'stage'"

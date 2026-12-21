@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { storeToRefs } from 'pinia';
@@ -6,8 +7,6 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { useI18n } from 'vue-i18n';
 import { gatewayTone, widgetKinds, type WidgetKind } from '@/entities/overlay/lib/overlay-host.ts';
 import { templateHasScript, useOverlaysStore, type WidgetDocument } from '@/entities/overlay/model/overlays-store.ts';
-import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
-import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
 import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
@@ -29,7 +28,6 @@ import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 
 const { t } = useI18n();
-const capabilities = useCapabilityStore();
 const store = useOverlaysStore();
 const { status, refreshing, documents, documentsError, diagnostics, saving, saveError, savedTick } = storeToRefs(store);
 
@@ -282,6 +280,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   store.dispose();
 });
+useGuideTaskState(() => ({ 'overlay.previewed': savedTick.value > 0 }));
 </script>
 
 <template>
@@ -376,11 +375,6 @@ onBeforeUnmount(() => {
 
       <template #canvas-toolbar>
         <div class="flex items-center gap-[var(--space-1)]">
-          <GuideButton
-            tour="overlay"
-            :capabilities="capabilities"
-            :task-state="() => ({ 'overlay.previewed': savedTick > 0 })"
-          />
           <BaseIconButton
             class="relative after:absolute after:right-[2px] after:top-[2px] after:h-[7px] after:w-[7px] after:rounded-full after:bg-[var(--color-text-subtle)] after:content-['']"
             :class="{

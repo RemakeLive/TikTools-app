@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useAutomationGuideActions } from '../model/use-automation-guide-actions.ts';
 import { useAutomationLibraryData } from '../model/use-automation-library-data.ts';
@@ -19,8 +20,6 @@ import RuntimeGlobalsEditor from '@/features/edit-runtime-globals/ui/RuntimeGlob
 import { useVariableSyncAdapter } from '@/features/edit-runtime-globals/model/use-variable-sync-adapter.ts';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
-import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
-import GuideCatalogButton from '@/features/guided-help/ui/GuideCatalogButton.vue';
 import {
   isRecordSort,
   type RecordSort,
@@ -47,7 +46,6 @@ import AutomationLibrary from '@/widgets/automation-library/ui/AutomationLibrary
 import AutomationRunsPanel from '@/widgets/automation-runs/ui/AutomationRunsPanel.vue';
 
 const { t } = useAutomationText();
-const guideCapabilities = useCapabilityStore();
 const automation = useAutomationControls();
 // The template dialog asks for (source, context); the store signature is
 // (source, refresh, pluginId, context).
@@ -138,7 +136,7 @@ function confirmDeleteRecord(): void {
   deleteTarget.value = null;
   if (target) void deleteFromLibrary(target.kind, target.id);
 }
-const guideTaskState = () => {
+useGuideTaskState(() => {
   const owner = automation.sourceHost.value;
   const definition = observedDefinitionState.value;
   const libraryState = library.state.value;
@@ -149,7 +147,7 @@ const guideTaskState = () => {
     'changes.reviewed': Boolean(owner && libraryState && owner.hostId === libraryState.hostId && owner.hostInstanceId === libraryState.hostInstanceId &&
       libraryState.pending === null && libraryState.recent.some(record => record.outcome === 'succeeded' && record.receipt !== null)),
   };
-};
+});
 
 const { packs, events, actions, eventTypes, availableTypes, gifts, viewers } = useAutomationLibraryData(automation, leaderboard);
 const ownerOptions = computed(() => packs.value.map((pack) => ({
@@ -227,10 +225,6 @@ onBeforeUnmount(() => {
     data-guide-scope="automations"
   >
     <header class="automations-page__toolbar">
-      <GuideCatalogButton
-        :capabilities="guideCapabilities"
-        :task-state="guideTaskState"
-      />
       <ProfileToolbar
         data-guide="automation-profiles"
         :packs="packs"

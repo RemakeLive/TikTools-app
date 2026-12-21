@@ -8,6 +8,7 @@ import { currentAppTheme } from '@/shared/lib/app-theme.ts';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 import IconGlobe from '@/shared/ui/icon/icons/IconGlobe.vue';
 import IconMenu from '@/shared/ui/icon/icons/IconMenu.vue';
+import type { TourTaskState } from '@/features/guided-help/model/types.ts';
 import GuideCatalogButton from '@/features/guided-help/ui/GuideCatalogButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseMenuBar from '@/shared/ui/menu/BaseMenuBar.vue';
@@ -25,6 +26,7 @@ const props = defineProps<{
   locale: Locale;
   pages: readonly MenuPage[];
   sidebarExpanded: boolean;
+  guideTaskState?: () => TourTaskState;
 }>();
 
 const emit = defineEmits<{
@@ -146,7 +148,11 @@ function onSelect(action: MenuAction): void {
       :menus="menus"
       @select="onSelect"
     />
-    <GuideCatalogButton ref="guideCatalog" />
+    <GuideCatalogButton
+      ref="guideCatalog"
+      hide-button
+      :task-state="guideTaskState"
+    />
     <span class="app-menu-bar__title">TikTools</span>
   </header>
 </template>

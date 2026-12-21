@@ -15,6 +15,7 @@ const DesignDevtools = import.meta.env.DEV && import.meta.env.MODE !== 'producti
 import { useI18n } from 'vue-i18n';
 import type { Locale } from '@/shared/i18n/i18n.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
+import { provideGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import { loadResolutionPreference } from '@/features/review-shared/model/resolution-preference.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import type { LiveConnection } from '@/entities/connection/model/live-connection-summary.ts';
@@ -37,6 +38,7 @@ import { useShellInteractions } from '../model/use-shell-interactions.ts';
 import { useShellNavigation } from '../model/use-shell-navigation.ts';
 import AppNotifications from './AppNotifications.vue';
 
+const guideTaskState = provideGuideTaskState();
 useAppRuntime();
 useDiagnostics();
 void loadResolutionPreference(useControlClient());
@@ -151,6 +153,7 @@ if (desktopShell) {
       :locale="locale"
       :pages="menuPages"
       :sidebar-expanded="sidebarExpanded"
+      :guide-task-state="guideTaskState"
       @connect="connect"
       @disconnect="connection.handleDisconnect()"
       @reconnect="connection.handleReconnect()"
