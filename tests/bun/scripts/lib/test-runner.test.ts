@@ -76,6 +76,16 @@ describe('parseTestArgs dispatch', () => {
     expect(parseTestArgs(['plugin', 'sonicboom'])).toMatchObject({ area: 'plugin', plugin: 'sonicboom' });
   });
 
+  test('keeps spaced Playwright values and options in their original order', () => {
+    for (const options of [['--workers', '3'], ['--workers=3'], ['--headed', '--grep', 'two words', '--project', 'chromium']]) {
+      for (const filters of [[], ['feed.spec.ts']]) {
+        const request = parseTestArgs(['e2e', ...filters, ...options]);
+        expect(request).toMatchObject({ area: 'e2e', filter: filters[0], extraArgs: options });
+        expect(buildTestCommands(request, {})[0]?.slice(3)).toEqual(['playwright', 'test', ...filters, ...options]);
+      }
+    }
+  });
+
   test('e2e with optional filter', () => {
     expect(parseTestArgs(['e2e'])).toMatchObject({ area: 'e2e' });
     expect(parseTestArgs(['e2e', 'feed.spec.ts'])).toMatchObject({ area: 'e2e', filter: 'feed.spec.ts' });

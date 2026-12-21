@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { exportTikTokProvider } from '../../../scripts/release/export-tiktok-provider.ts';
@@ -11,7 +11,7 @@ test('exports a provider workspace that resolves independently with its original
   const checkout = join(work, 'repo');
   try {
     await mkdir(checkout);
-    await exportTikTokProvider(checkout);
+    await exportTikTokProvider(checkout, undefined, 25_000);
     const lock = await readFile(join(checkout, 'Cargo.lock'), 'utf8');
     const pins: { providers: Array<{ id: string, signerRevision?: string }> } = await Bun.file(join(app, 'providers.lock')).json();
     const revision = pins.providers.find(item => item.id === 'org.remakelive.tiktok')?.signerRevision;
@@ -63,4 +63,31 @@ test('rejects export into an existing checkout and preserves its files', async (
   } finally {
     await rm(work, { recursive: true, force: true });
   }
+});
+
+test.skipIf(process.platform === 'win32')('kills stalled checkout commands and removes partial exports', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'tiktools-hung-checkout-'));
+  try {
+    const pin = 'git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=' + 'a'.repeat(40);
+    const metadata = { packages: [{ dependencies: [{ name: 'tiktools-tiktok', source: pin }] }] };
+    const stall = 'trap "" TERM; exec sleep 20';
+    await writeFile(join(work, 'cargo'), `#!/bin/sh
+if [ "$STALL" = cargo ]; then ${stall}; fi
+echo '${JSON.stringify(metadata)}'
+`, { mode: 0o755 });
+    await writeFile(join(work, 'git'), `#!/bin/sh
+if [ "$1" = fetch ]; then ${stall}; fi
+`, { mode: 0o755 });
+    for (const command of ['cargo', 'git']) {
+      const script = `import { exportTikTokProvider } from './scripts/release/export-tiktok-provider.ts';
+        await exportTikTokProvider(process.env.DEST, undefined, 400);`;
+      const result = Bun.spawnSync([process.execPath, '-e', script], {
+        cwd: app, timeout: 3000,
+        env: { ...process.env, PATH: work + ':' + process.env.PATH, STALL: command, DEST: join(work, 'export') },
+      });
+      expect(result.exitCode).not.toBe(0);
+      expect(result.stderr.toString()).toContain(command === 'cargo' ? 'cargo metadata timed out' : 'git fetch timed out');
+      expect((await readdir(work)).sort()).toEqual(['cargo', 'git']);
+    }
+  } finally { await rm(work, { recursive: true, force: true }); }
 });

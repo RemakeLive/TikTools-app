@@ -148,7 +148,7 @@ export function parseTestArgs(args: string[]): ParsedTestRequest {
       features = parseFeatureList(arg.slice('--features='.length));
     } else if (arg.startsWith('--') && positionals[0] !== 'e2e') {
       fail(`unsupported flag: ${JSON.stringify(arg)}`);
-    } else if (positionals[0] === 'e2e' && arg.startsWith('--')) {
+    } else if (positionals[0] === 'e2e' && (e2ePassthrough.length || arg.startsWith('--'))) {
       e2ePassthrough.push(arg);
     } else if (arg.startsWith('-')) {
       fail(`unsupported flag: ${JSON.stringify(arg)}`);
@@ -199,20 +199,13 @@ export function parseTestArgs(args: string[]): ParsedTestRequest {
       return { area: 'plugin', plugin: second, filter: third, watch: false, changed };
     }
     case 'e2e': {
-      // Extra positionals beyond one filter are playwright passthrough only
-      // when they look like flags is too clever; keep one optional filter and
-      // let `--`-style args collected above pass through verbatim.
-      void e2ePassthrough;
-      const extraFromPositionals: string[] = [];
-      // `third` here would be a second positional (rest already rejected
-      // longer lists, so third is at most one extra positional).
+      // Playwright owns the argument order from the first option onward.
       if (second !== undefined) assertSafeToken(second, 'filter');
       if (third !== undefined) assertSafeToken(third, 'filter');
-      if (third !== undefined) extraFromPositionals.push(third);
       return {
         area: 'e2e',
         filter: second,
-        extraArgs: [...extraFromPositionals, ...e2ePassthrough],
+        extraArgs: third === undefined ? e2ePassthrough : [third, ...e2ePassthrough],
         watch: false,
         changed: false,
       };
