@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c2608142bd2ac49f50365f49d3582e49c24894023d05486cd43a3b6972094dfc"
-translationRevision: "c26997545938b68c26afbc8d85bfa4f81c271c4875fbd85cafb6f3e35c543e22"
+sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
+translationRevision: "cd024ce4c8c056a70122c095915e47e2a9a743f52a6ac558638ff57dc6290361"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ order: 10
 
 <DocSteps>
 
-1. **选择小组件文档。** 打开 **叠加层**，查看网关状态，再选择一个文档，或从入门模板（关注、礼物、聊天、分享、订阅、点赞、排行榜或揭晓）创建。
+1. **选择小组件文档。** 打开 **网关 → 组件**，查看网关状态，再选择一个文档，或从入门模板（关注、礼物、聊天、分享、订阅、点赞、排行榜或揭晓）创建。
 2. **保证清晰易读。** 编辑模板——带 Tailwind 类和 `{{name}}`、`{{count}}` 等值的 HTML（插入值按钮很有帮助）——以及行为选项（显示时间、条数上限或排行榜）。针对实际直播分辨率检查对比度和字号。
 3. **检查预览并保存。** 预览会用真实渲染器重播示例事件。点击 **保存** 会验证并编译模板，问题会显示在面板中。文档有未保存更改时切换会提示放弃。
 
@@ -71,7 +71,7 @@ order: 10
 
 ## 运行细节 {#operational-details}
 
-添加实时 OBS 来源前，先单独安装 Event Gateway 插件，启用并确认运行。各状态对应的恢复方法：missing → 安装；disabled → 启用并检查可用性；stopped → 启动；credentialUnavailable → 重启网关一次；assetsMissing → 修复或重建打包的小组件资源；starting → 稍后重试；unreachable → 检查回环端口及服务。ready 状态或本地预览都不能证明真实直播事件已送达或 OBS 已接收。
+添加实时 OBS 来源前，打开 **网关 → 集成**，审核并安装单独分发的 Event Gateway 插件，启用插件并确认它正在运行。各状态对应的恢复方法：missing → 安装；disabled → 启用并检查可用性；stopped → 启动；credentialUnavailable → 重启网关一次；assetsMissing → 修复或重建打包的小组件资源；starting → 稍后重试；unreachable → 检查回环端口及服务。ready 状态或本地预览都不能证明真实直播事件已送达或 OBS 已接收。
 
 <TourFrame id="overlay" locale="zh" title="交互式指南：叠加层" />
 
