@@ -243,6 +243,7 @@ jobs:
       # Hosted runners have more memory than the development desktop. Keep
       # concurrency bounded and omit debug tables for these CI-only builds.
       TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      TIKTOOLS_FORGE_STORE: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
@@ -268,22 +269,27 @@ jobs:
         run: bun scripts/install-tools.ts --toolchain-path
 
       - name: Restore compiled Forge units
-        if: needs.changes.outputs.rust == 'true'
         id: forge-store
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .tiktools-forge/v0.2.3/home/store
           key: forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          # Restore the newest compatible cumulative store even after a lockfile
+          # change. Forge validates each unit against its own build inputs.
           restore-keys: |
-            forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-
             forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-
+
+      - name: Record restored Forge store
+        env:
+          FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
+          CARGO_TARGET_DIR: ${{ github.workspace }}/.tiktools-forge/v0.2.3/target
+        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store status'
 
       # Includes providers/mock process, ingestion and shutdown contract tests.
       - name: Test Rust workspace with strict Forge
         if: needs.changes.outputs.rust == 'true'
         shell: bash
         env:
-          TIKTOOLS_FORGE_STORE: '1'
           TIKTOOLS_CI_RUST_CRATES: ${{ needs.changes.outputs.rustCrates }}
         run: bash scripts/forge-pilot.sh ci
 
@@ -356,15 +362,21 @@ jobs:
             -- --exact --ignored --test-threads=1 --nocapture 2>&1 | tee "$tmp/result"
           grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK' "$tmp/result"
 
+      - name: Record final Forge store
+        env:
+          FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
+          CARGO_TARGET_DIR: ${{ github.workspace }}/.tiktools-forge/v0.2.3/target
+        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store status'
+
       - name: Trim compiled Forge units
-        if: needs.changes.outputs.rust == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/remake'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
         shell: bash
         env:
           FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
-        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store gc --max-size 2G'
+        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store gc --max-size 10G'
 
       - name: Save compiled Forge units
-        if: needs.changes.outputs.rust == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/remake'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .tiktools-forge/v0.2.3/home/store
@@ -490,6 +502,8 @@ jobs:
     if: needs.changes.outputs.desktop == 'true'
     name: desktop (windows-latest)
     runs-on: windows-latest
+    env:
+      TIKTOOLS_FORGE_STORE: '1'
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -536,9 +550,22 @@ jobs:
         timeout-minutes: 1
         run: node --test tests/bun/scripts/bounded-build.test.mjs
 
-      - name: Cache Cargo dependencies and build output (Windows)
-        if: runner.os == 'Windows'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Windows Cargo dependency inputs
+        id: windows-cargo-inputs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            D:/c/registry
+            D:/c/git
+          key: cargo-inputs-windows-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-inputs-windows-v1-${{ runner.arch }}-
+
+      # A new input-cache lineage can bootstrap from the old source/target
+      # archive. The old target directory is not a Forge build input.
+      - name: Bootstrap Windows Cargo inputs from the previous cache
+        if: steps.windows-cargo-inputs.outputs.cache-matched-key == ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             D:/c/registry
@@ -547,6 +574,24 @@ jobs:
           key: cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
             cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
+
+      - name: Identify the Windows Forge host image
+        id: windows-forge-image
+        shell: pwsh
+        run: |
+          if ($env:ImageOS -match '^[a-zA-Z0-9._-]+$' -and $env:ImageVersion -match '^[a-zA-Z0-9._-]+$') {
+            "identity=$($env:ImageOS)-$($env:ImageVersion)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+
+      - name: Restore compiled Windows Forge units
+        if: steps.windows-forge-image.outputs.identity != ''
+        id: windows-forge-store
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: D:/fw-forge-home/store
+          key: forge-store-v0.2.3-rust1.100.1-msvc-${{ runner.arch }}-${{ steps.windows-forge-image.outputs.identity }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            forge-store-v0.2.3-rust1.100.1-msvc-${{ runner.arch }}-${{ steps.windows-forge-image.outputs.identity }}-
 
       - name: Build Windows CLI + desktop with strict Forge and verify GUI subsystem
         if: runner.os == 'Windows'
@@ -568,6 +613,33 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG: '0'
           CARGO_PROFILE_TEST_DEBUG: '0'
         run: ./scripts/forge-windows-pilot.ps1 -Mode WebView
+
+      - name: Save Windows Cargo dependency inputs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.windows-cargo-inputs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            D:/c/registry
+            D:/c/git
+          key: ${{ steps.windows-cargo-inputs.outputs.cache-primary-key }}
+
+      - name: Trim Windows Forge store
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.windows-forge-image.outputs.identity != ''
+        shell: pwsh
+        env:
+          FORGE_HOME: D:/fw-forge-home
+          FORGE_NATIVE_CACHE: '0'
+          FORGE_OFFLINE: '1'
+        run: |
+          & $env:TIKTOOLS_WINDOWS_FORGE_EXE store gc --max-size 10G
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Save compiled Windows Forge units
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.windows-forge-image.outputs.identity != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: D:/fw-forge-home/store
+          key: ${{ steps.windows-forge-store.outputs.cache-primary-key }}
 
   result:
     # GitHub treats skipped jobs as successful required checks. Use a different

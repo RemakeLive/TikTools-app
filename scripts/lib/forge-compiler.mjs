@@ -107,11 +107,8 @@ export function resolveForgeInvocation({
     throw new Error('TIKTOOLS_FORGE_BUILD_JOBS must be 1, 2 or 3');
   }
   const useStore = environment.TIKTOOLS_FORGE_STORE === '1';
-  if (useStore && (args[0] !== 'test' || args[1] !== '--fast')) {
-    throw new Error('the experimental Forge store is supported only for test --fast');
-  }
   const storeProbe = environment.TIKTOOLS_FORGE_STORE_PROBE === '1';
-  if (storeProbe && !useStore) throw new Error('the Forge store probe requires the experimental store');
+  if (storeProbe && !useStore) throw new Error('the Forge store probe requires the store');
   const isolated = workspaceDir(root, ...FORGE_OUTPUT_ROOT.split('/'));
   const target = workspaceDir(isolated, storeProbe ? 'probe-target' : 'target');
   const childEnvironment = Object.fromEntries(Object.entries(environment).filter(([key]) =>

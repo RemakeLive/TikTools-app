@@ -27,7 +27,9 @@ if ((Get-FileHash $zip -Algorithm SHA256).Hash -ine $expected) { throw 'Forge ar
 Run-Native tar.exe @('-xzf', $zip, '-C', $root, './bin/forge.exe', './backend/rustc_codegen_forge.dll')
 $forge = Join-Path $root 'bin/forge.exe'
 $backend = Join-Path $root 'backend/rustc_codegen_forge.dll'
-$env:FORGE_HOME = Join-Path $root 'home'
+$useStore = $env:TIKTOOLS_FORGE_STORE -eq '1' -and $Mode -in @('Desktop', 'WebView')
+$env:FORGE_HOME = if ($useStore) { 'D:\fw-forge-home' } else { Join-Path $root 'home' }
+$env:FORGE_NATIVE_CACHE = '0'
 $env:FORGE_BACKEND = $backend
 $env:FORGE_EXPERIMENTAL_WINDOWS = '1'
 $env:FORGE_NO_LLVM_FALLBACK = '1'
@@ -60,8 +62,16 @@ if ((Get-FileHash $binary -Algorithm SHA256).Hash -ine $digest) { throw 'Windows
 # The dependency build script still verifies its signed runtimes.lock before using the cached binary.
 $env:FORGE_OFFLINE = '1'
 $strict = @('--no-llvm-fallback', '--no-store', '--unwind')
+if ($useStore) {
+    $strict = @('--no-llvm-fallback', '--unwind')
+    $null = New-Item $env:FORGE_HOME -ItemType Directory -Force
+    if ($env:GITHUB_ENV) {
+        "TIKTOOLS_WINDOWS_FORGE_EXE=$forge" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+    }
+}
 $env:CARGO_TARGET_DIR = 'D:\fw-forge'
 $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-forge-build'
+if ($useStore) { Run-Native $forge @('store', 'status') }
 if ($Mode.StartsWith('Cargo')) {
     # Stock Cargo + libtest, exact tests, one process per selection.
     $env:CARGO_TARGET_DIR = 'D:\fw-stock'
@@ -102,6 +112,7 @@ if ($Mode -eq 'Desktop') {
     $env:CARGO_PROFILE_RELEASE_DEBUG = '0'
     Run-Native $forge (@('build') + $strict + @('--release', '--locked', '-p', 'tiktools-cli', '--features', 'tiktools-cli/local-web', '-p', 'tiktools-desktop'))
     Run-Native node @('scripts/check-windows-pe.ts', "$env:CARGO_TARGET_DIR/release/tiktools-desktop.exe")
+    if ($useStore) { Run-Native $forge @('store', 'status') }
     exit 0
 }
 if ($Mode -eq 'WebView') {
@@ -111,6 +122,7 @@ if ($Mode -eq 'WebView') {
     $lines = @(Run-Native $forge (@('test') + $strict + @('-p', 'tiktools-desktop', '--bin', 'tiktools-desktop', '--locked', $target, '--', '--exact', '--ignored', '--test-threads=1', '--nocapture')))
     $lines | Write-Output
     if (-not ($lines -cmatch 'NATIVE_INLINE_BROKER_OK WebView2')) { throw 'Native WebView2 broker smoke did not pass' }
+    if ($useStore) { Run-Native $forge @('store', 'status') }
     exit 0
 }
 if ($Mode -eq 'Workspace' -or $Mode -eq 'WorkspaceLlvm') {

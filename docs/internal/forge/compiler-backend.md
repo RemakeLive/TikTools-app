@@ -48,8 +48,9 @@ Strict mode rejects LLVM fallback for **target** code. Forge v0.2.3 enables
 host proc macros by default on supported Linux hosts. The standard library,
 build scripts and host-side fallback can still use LLVM. The
 worktree's `.tiktools-forge/v0.2.3/` keeps outputs apart from normal Cargo
-and release paths. Local runs disable the Forge store by default. The Linux workspace test lane
-restores compiled units from the store and only trusted pushes to remake save it.
+and release paths. Local runs disable the Forge store by default. Set
+`TIKTOOLS_FORGE_STORE=1` to reuse the same store across build, test, run, check
+and Clippy commands. The Linux CI job enables it once for every Forge command.
 Native-object caching remains disabled. Use a
 fresh worktree for a cold measurement. Forge is offline and the adapter does
 not insert a Cargo online override. On a cold machine, run
@@ -75,20 +76,66 @@ The regular site mode remains the default, including for release dispatches.
 The [hosted aggregation run](https://github.com/RemakeLive/TikTools-app/actions/runs/49009227871)
 passed 16 tests in 1m18s of command time with both site jobs skipped.
 
-The required Linux x86-64 CI lanes use Forge for the workspace tests, doctests,
-optional TikTok and local-web checks, CLI sandbox and native desktop build.
-The Linux plugin-loader suite, generated Rust contracts and CSS compiler are also
-routed through Forge. The required `CI checks` result now waits for all three
-Rust jobs when the Rust domain is selected: lint/contracts, workspace Forge tests and doctests,
-and feature variants. The three run in parallel on separate runners.
-Each has a ten-minute job limit, three Cargo build jobs and no debug tables.
-No tests are filtered out; the JUnit gate rejects empty runs, duplicate cases,
-and missing required app integration coverage. There is no
+The required Linux x86-64 CI job uses one runner, Cargo output tree and Forge
+store for workspace tests, doctests, generated contracts, Clippy, the optional
+local-web feature, the CLI sandbox and native desktop linking. The selector
+chooses the applicable checks and Rust packages for each change. The job has a
+20-minute limit, three Cargo build jobs and no debug tables. Each individual
+Forge command retains its ten-minute limit. The JUnit gate rejects empty runs,
+duplicate cases and missing required app integration coverage. There is no
 second automatic aggregation pilot and no retry with LLVM.
+
+### Compiled-unit cache
+
+Every selected Linux Rust job restores the newest compatible snapshot of
+`.tiktools-forge/v0.2.3/home/store`, regardless of the Rust packages selected
+or changes to Cargo.lock. Forge matches each unit against its own inputs,
+including compiler, profile, flags, features and target. Clippy metadata and
+target code generation can share a store while retaining distinct unit identities.
+The key prefix pins Forge, Rust, Ubuntu and architecture. Each snapshot uses a
+unique run identifier and lockfile hash; the restore prefix follows the newest
+compatible snapshot across lockfile changes. This preserves reuse from previous
+trusted runs rather than starting a new store for each lockfile.
+
+Trusted successful pushes to `remake` trim the Linux store to a 10 GB budget before
+publishing a new cache snapshot. The first full hosted run grew the store
+from 460 units (1.89 GB of files) to 1,138 units (9.07 GB of files), so the
+budget reflects the measured unified workload. Pull requests
+restore and use that snapshot on the runner. The logs record the store status
+before and after the job so cache coverage and size can be measured.
+
+GitHub cache snapshots are immutable and can be evicted under the repository
+quota or inactivity policy. A longer-lived Forge remote store (such as a
+private S3-compatible bucket) is a separate infrastructure decision requiring
+a trusted write path, lifecycle configuration and credentials. See the
+[pinned Forge CI guide](https://github.com/0xtlt/forge/blob/v0.2.3/docs/ci.md)
+and [GitHub cache reference](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
+
+The focused `tiktools-aggregation` sequence on Linux x86-64 with Forge
+v0.2.3, Rust 1.100.1, one build job and debug tables disabled measured the
+previous fast-test-only policy at **31.98 s** and the unified warm store at
+**4.92 s**, both with fresh Cargo output and the same pre-populated store.
+The initial unified cold pass took 36.45 s. The warm pass restored all 56
+units across build, fast tests, check and Clippy, compiled zero additional
+units and passed all 17 tests. The doctest command reused the build outputs
+within each pass. In the first hosted [unified Linux run](https://github.com/RemakeLive/TikTools-app/actions/runs/50699986615/job/156446516920),
+all 2,220 Rust tests passed and the job took 8m00s. The previous [fast-test-only
+run](https://github.com/RemakeLive/TikTools-app/actions/runs/50697726392/job/156439609242)
+took 10m23s. Both restored the same snapshot and had 458 workspace store hits;
+runner variation contributes to the observed difference. The newly generated
+units become available across runs after the first trusted save.
 
 - Windows desktop and the conditional WebView2 smoke use the native MSVC
   toolchain with the pinned Forge backend. The MSRV job still checks the
   declared Rust 1.100.0, which cannot load the v0.2.3 backend built for 1.100.1.
+  The required Windows job shares `D:\fw-forge-home\store` between its
+  Desktop and WebView invocations, with a separate cache lineage pinned to
+  the Forge/Rust versions, MSVC architecture and hosted image identity.
+  Trusted successful pushes save the cumulative Windows store with the same
+  10 GB cap. The Windows dependency cache contains Cargo registry and Git
+  inputs only. A restore-only bootstrap can reuse the old combined archive
+  until the input-only cache is populated. The independent diagnostic modes
+  use their isolated stores to preserve comparable measurements.
 - Build scripts, proc macros and the standard library are not Forge target
   codegen. The standalone Node-API and musl compatibility fixtures retain their
   independent build paths. CodeQL uses its supported Rust no-build mode.

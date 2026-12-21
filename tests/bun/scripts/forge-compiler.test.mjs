@@ -178,7 +178,30 @@ test('normal Cargo ignores Forge configuration unless explicitly requested', { s
   }
 });
 
-test('experimental store probe uses fresh Cargo directories but shares the Forge home', () => {
+test('all supported Forge commands opt in to the same compiled-unit store', () => {
+  const environment = { TIKTOOLS_FORGE_DIST: distribution, TIKTOOLS_FORGE_STORE: '1' };
+  const commands = [
+    ['test', '--fast', '--workspace'],
+    ['test', '--workspace', '--doc'],
+    ['test', '-p', 'tiktools-cli', '--features', 'local-web'],
+    ['build', '-p', 'tiktools-desktop'],
+    ['run', '-p', 'tiktools-cli', '--', '--version'],
+    ['check', '--workspace'],
+    ['clippy', '--workspace', '--all-features'],
+  ];
+  const first = invocation(commands[0], { environment });
+  for (const args of commands) {
+    const resolved = invocation(args, { environment });
+    assert.ok(!resolved.args.includes('--no-store'));
+    assert.ok(resolved.args.includes('--no-llvm-fallback'));
+    assert.equal(resolved.environment.FORGE_HOME, first.environment.FORGE_HOME);
+    assert.equal(resolved.target, first.target);
+    assert.equal(resolved.environment.CARGO_BUILD_BUILD_DIR, first.environment.CARGO_BUILD_BUILD_DIR);
+    assert.equal(resolved.environment.FORGE_NATIVE_CACHE, '0');
+  }
+});
+
+test('store probe uses fresh Cargo directories but shares the Forge home', () => {
   const args = ['test', '--fast', '--workspace'];
   const environment = { TIKTOOLS_FORGE_DIST: distribution, TIKTOOLS_FORGE_STORE: '1' };
   const first = invocation(args, { environment });
@@ -189,5 +212,7 @@ test('experimental store probe uses fresh Cargo directories but shares the Forge
   assert.equal(first.environment.FORGE_HOME, probe.environment.FORGE_HOME);
   assert.notEqual(first.target, probe.target);
   assert.notEqual(first.environment.CARGO_BUILD_BUILD_DIR, probe.environment.CARGO_BUILD_BUILD_DIR);
-  assert.throws(() => invocation(['build'], { environment }), /only for test --fast/u);
+  assert.throws(() => invocation(args, {
+    environment: { TIKTOOLS_FORGE_DIST: distribution, TIKTOOLS_FORGE_STORE_PROBE: '1' },
+  }), /store probe requires the store/u);
 });

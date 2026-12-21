@@ -279,6 +279,7 @@ test('native inline smoke follows broker changes, not unrelated PRs', () => {
     'crates/tiktools-desktop/src/plugin_webview/assets.rs',
     'crates/tiktools-desktop/src/window/smoke/native_dev_origin.rs',
     'tests/fixtures/native-dev-broker/probe.mjs',
+    'scripts/forge-windows-pilot.ps1',
   ];
   for (const path of paths) {
     assert.equal(shouldCheckNativeDevBroker({ eventName: 'pull_request', changedPaths: [path] }), true, path);
@@ -310,6 +311,7 @@ test('desktop lanes require explicit native inline fixture completion within a b
     const webview = script.match(/^if \(\$Mode -eq 'WebView'\) \{\r?\n([\s\S]*?)^\}\r?$/mu)?.[1];
     assert.ok(webview, 'isolated WebView mode must exist');
     assert.match(script, /\$strict = @\('--no-llvm-fallback', '--no-store', '--unwind'\)/u);
+    assert.match(script, /if \(\$useStore\) \{\s*\$strict = @\('--no-llvm-fallback', '--unwind'\)/u);
     assert.match(webview, /Run-Native \$forge \(@\('test'\) \+ \$strict/u);
     assert.match(webview, /inline_broker_accepts_the_owned_native_dev_parent/u);
     assert.match(webview, /'--exact', '--ignored', '--test-threads=1', '--nocapture'/u);
