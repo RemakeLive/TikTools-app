@@ -33,7 +33,7 @@ export function useShellNavigation(
     { tab: 'connect', label: 'navigation.connections', icon: IconLink },
     { tab: 'behavior', label: 'navigation.automations', icon: IconFlow },
     { tab: 'plugins', label: 'navigation.plugins', icon: IconPuzzle },
-    { tab: 'widgets', label: 'navigation.overlays', icon: IconLayers },
+    { tab: 'widgets', label: 'navigation.gateway', icon: IconLayers },
     // Rankings & competitions is still in development: the route stays
     // reachable (#/rankings) and the ranking engine feeds the Live feed, but
     // the page is not listed in navigation yet.

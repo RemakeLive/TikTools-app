@@ -5,7 +5,8 @@ import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-co
 import InstallPluginDialog from '@/features/install-plugin/ui/InstallPluginDialog.vue';
 import type { PluginCatalogTab, PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import type { PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
-import { parseRemoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
+import { EVENT_GATEWAY_PLUGIN_ID } from '@/entities/overlay/lib/overlay-host.ts';
+import { OFFICIAL_REGISTRY, parseRemoteSelection, remoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
 import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
 import { useProcessorsStore } from '@/entities/processor/model/processors-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
@@ -124,6 +125,23 @@ const panelTab = computed<PluginsPanelTab>({
 const selectedPlugin = computed(
   () => behavior.value.plugins.find((plugin) => plugin.descriptor.id === selected.value) ?? null,
 );
+// Gateway opens the exact installed item or the existing signed catalog review.
+watch(
+  [
+    () => route?.query.official,
+    () => behavior.value.plugins.some(plugin => plugin.installed && plugin.descriptor.id === EVENT_GATEWAY_PLUGIN_ID),
+  ],
+  ([official, installed], previous) => {
+    if (official !== EVENT_GATEWAY_PLUGIN_ID) return;
+    const remoteGateway = remoteSelection(OFFICIAL_REGISTRY, EVENT_GATEWAY_PLUGIN_ID);
+    if (previous?.[0] === official && selected.value !== EVENT_GATEWAY_PLUGIN_ID && selected.value !== remoteGateway) return;
+    preferencesOpen.value = false;
+    view.value = 'plugins';
+    catalog.value = installed ? 'installed' : 'browse';
+    selected.value = installed ? EVENT_GATEWAY_PLUGIN_ID : remoteGateway;
+  },
+  { immediate: true },
+);
 const selectedRemote = computed(() => parseRemoteSelection(selected.value));
 /** The open plugin replaces the catalog in the panel; closing it is the back arrow. */
 const detailsOpen = computed(() => activeView.value === 'plugins' && Boolean(selectedPlugin.value || selectedRemote.value));
@@ -136,6 +154,10 @@ function closePreferences(): void {
 function closeDetails(): void {
   selected.value = null;
   detailsRequest.value = null;
+  if (route?.query.official === EVENT_GATEWAY_PLUGIN_ID) {
+    const { official: _official, ...query } = route.query;
+    void router?.replace({ query });
+  }
 }
 const updateEntries = computed(() => packages.updates?.updates ?? []);
 const remoteEntries = computed(() => packages.searchResults?.entries ?? []);

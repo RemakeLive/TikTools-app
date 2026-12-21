@@ -78,6 +78,7 @@ export default {
     connections: 'Connections',
     automations: 'Automations',
     plugins: 'Plugins',
+    gateway: 'Gateway',
     overlays: 'Overlays',
     rankings: 'Rankings & competitions',
     settings: 'Settings',
@@ -1179,6 +1180,10 @@ export default {
       reveal: { name: 'Winner reveal', description: 'Shows the winner of a competition result.' },
     },
     gateway: {
+      integrations: 'Integrations',
+      manage: 'Manage Event Gateway',
+      find: 'Find Event Gateway',
+      obsWidgets: 'Browser-source widgets depend on Event Gateway for live events in OBS.',
       title: 'Event gateway',
       refresh: 'Refresh gateway status',
       states: {

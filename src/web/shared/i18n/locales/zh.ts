@@ -78,6 +78,7 @@ export default {
     connections: "连接",
     automations: "自动化",
     plugins: "插件",
+    gateway: '网关',
     overlays: "叠加层",
     rankings: "排名与竞赛",
     settings: "设置",
@@ -1179,6 +1180,10 @@ export default {
       reveal: { name: "获胜者揭晓", description: "显示比赛结果的获胜者。" },
     },
     gateway: {
+      integrations: '集成',
+      manage: '管理 Event Gateway',
+      find: '查找 Event Gateway',
+      obsWidgets: '浏览器源小组件依赖 Event Gateway 在 OBS 中接收实时事件。',
       title: "事件网关",
       refresh: "刷新网关状态",
       states: {

@@ -80,6 +80,7 @@ export default {
     connections: 'Connexions',
     automations: 'Automatisations',
     plugins: 'Plugins',
+    gateway: 'Passerelle',
     overlays: 'Incrustations',
     rankings: 'Classements et concours',
     settings: 'Paramètres',
@@ -1181,6 +1182,10 @@ export default {
       reveal: { name: 'Révélation du gagnant', description: 'Affiche le gagnant d’un résultat de compétition.' },
     },
     gateway: {
+      integrations: 'Intégrations',
+      manage: 'Gérer Event Gateway',
+      find: 'Trouver Event Gateway',
+      obsWidgets: 'Les widgets de source navigateur utilisent Event Gateway pour recevoir les événements en direct dans OBS.',
       title: 'Passerelle d’événements',
       refresh: 'Actualiser l’état de la passerelle',
       states: {

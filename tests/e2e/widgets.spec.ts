@@ -2,6 +2,7 @@ import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { assertNoUnhandledCalls, installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
+import { sonicboomDescriptor, sonicboomStatus } from './fixtures/plugins.ts';
 import { emptyState } from './fixtures/states.ts';
 import { RPC } from '../shared/index.ts';
 
@@ -11,7 +12,7 @@ async function openOverlays(page: Page): Promise<void> {
   await test.step('open the overlays page with the seeded documents', async () => {
     await installFakeHost(page, emptyState(), { theme: 'dark' });
     await openApp(page);
-    await page.getByRole('link', { name: t('navigation.overlays'), exact: true }).click();
+    await page.getByRole('link', { name: t('navigation.gateway'), exact: true }).click();
     await expect(page.getByRole('button', { name: /Gift alert/ })).toBeVisible();
   });
 }
@@ -49,5 +50,54 @@ test('edits a widget template, saves it, and copies its OBS url', async ({ page 
     expect(calls.some((call) => call.method === RPC.widgetsCopyDocumentUrl)).toBe(true);
   });
 
+  await assertNoUnhandledCalls(page);
+});
+
+
+test('Gateway displays missing and ready status and preserves the widget draft between tabs', async ({ page }) => {
+  await openOverlays(page);
+  await page.locator('textarea').fill('<template><p>Unsaved widget</p></template>');
+  await page.getByRole('tab', { name: t('overlays.gateway.integrations') }).click();
+  await expect(page.getByText(t('overlays.gateway.states.missing'), { exact: true })).toBeVisible();
+  await expect(page.getByText(t('overlays.gateway.obsWidgets'), { exact: true })).toBeVisible();
+
+  await page.evaluate(() => {
+    window.__TIKTOOLS_E2E_STATE__.widgetsStatus = { state: 'ready', port: 17452, error: null };
+  });
+  await page.getByRole('button', { name: t('overlays.gateway.refresh') }).click();
+  await expect(page.getByText(t('overlays.gateway.states.ready', { port: 17452 }), { exact: true })).toBeVisible();
+
+  await page.getByRole('tab', { name: t('overlays.widgets') }).click();
+  await expect(page.locator('textarea')).toHaveValue(/Unsaved widget/);
+  await assertNoUnhandledCalls(page);
+});
+
+test('a missing Event Gateway opens the official review without installing', async ({ page }) => {
+  await openOverlays(page);
+  await page.getByRole('tab', { name: t('overlays.gateway.integrations') }).click();
+  await page.getByRole('button', { name: t('overlays.gateway.find') }).click();
+  await expect.poll(async () => (await readHostState(page)).calls.find(call =>
+    call.method === 'registry.package' && call.params.id === 'tiktools.event-gateway',
+  )?.params.registry).toBe('official');
+  expect((await readHostState(page)).calls.some(call => call.method === RPC.pluginsPackagesInstall)).toBe(false);
+  await assertNoUnhandledCalls(page);
+});
+
+
+test('an installed Event Gateway opens its local plugin details without querying the registry', async ({ page }) => {
+  const state = emptyState();
+  state.widgetsStatus = { state: 'ready', port: 17452, error: null };
+  state.automationSnapshot.plugins = [sonicboomStatus({
+    descriptor: sonicboomDescriptor({
+      id: 'tiktools.event-gateway', name: { default: 'Event Gateway', i18key: '' }, hasSettings: false,
+    }),
+  })];
+  await installFakeHost(page, state, { theme: 'dark' });
+  await openApp(page);
+  await page.getByRole('link', { name: t('navigation.gateway'), exact: true }).click();
+  await page.getByRole('tab', { name: t('overlays.gateway.integrations') }).click();
+  await page.getByRole('button', { name: t('overlays.gateway.manage') }).click();
+  await expect(page.getByRole('heading', { name: 'Event Gateway', exact: true })).toBeVisible();
+  expect((await readHostState(page)).calls.some(call => call.method === 'registry.package')).toBe(false);
   await assertNoUnhandledCalls(page);
 });

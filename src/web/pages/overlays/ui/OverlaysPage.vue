@@ -4,8 +4,9 @@ import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { storeToRefs } from 'pinia';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { gatewayTone, widgetKinds, type WidgetKind } from '@/entities/overlay/lib/overlay-host.ts';
+import { EVENT_GATEWAY_PLUGIN_ID, gatewayTone, widgetKinds, type WidgetKind } from '@/entities/overlay/lib/overlay-host.ts';
 import { templateHasScript, useOverlaysStore, type WidgetDocument } from '@/entities/overlay/model/overlays-store.ts';
 import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -23,11 +24,22 @@ import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
+import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 
 const { t } = useI18n();
+const router = useRouter();
+const section = ref<'widgets' | 'integrations'>('widgets');
+const sections = computed(() => [
+  { value: 'widgets' as const, label: t('overlays.widgets') },
+  { value: 'integrations' as const, label: t('overlays.gateway.integrations') },
+]);
+
+function openGatewayPlugin(): void {
+  void router.push({ name: 'plugins', query: { official: EVENT_GATEWAY_PLUGIN_ID } });
+}
 const store = useOverlaysStore();
 const { status, refreshing, documents, documentsError, diagnostics, saving, saveError, savedTick } = storeToRefs(store);
 
@@ -59,6 +71,7 @@ const gatewayText = computed(() => {
   if (!current) return t('overlays.gateway.states.checking');
   return t(`overlays.gateway.states.${current.state}`, { port: current.port });
 });
+const gatewayInstalled = computed(() => status.value !== null && status.value.state !== 'missing');
 const gatewayHint = computed(() => store.statusError ?? status.value?.error ?? null);
 
 const kindOptions = computed(() => widgetKinds.map((kind) => ({ value: kind, label: t(`overlays.kinds.${kind}.name`) })));
@@ -288,7 +301,14 @@ useGuideTaskState(() => ({ 'overlay.previewed': savedTick.value > 0 }));
     class="overlays-page flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--space-4)] p-[var(--space-4)] max-[800px]:overflow-x-hidden max-[800px]:overflow-y-auto max-[800px]:p-[var(--space-3)]"
     data-guide-scope="overlays"
   >
+    <BaseTabs
+      v-model="section"
+      class="gateway-tabs min-h-0 flex-1"
+      :tabs="sections"
+      :label="t('navigation.gateway')"
+    >
     <EditorWorkspace
+      v-if="section === 'widgets'"
       class="overlays-page__workspace min-h-0 flex-1 max-[800px]:flex-none"
       storage-key="local-widgets"
       :sidebar-open="true"
@@ -620,6 +640,28 @@ useGuideTaskState(() => ({ 'overlay.previewed': savedTick.value > 0 }));
         </div>
       </template>
     </EditorWorkspace>
+    <BasePanel
+      v-else
+      :title="t('overlays.gateway.title')"
+    >
+      <div class="flex flex-col items-start gap-[var(--space-3)]">
+        <p class="m-0" role="status">{{ gatewayText }}</p>
+        <BaseAlert v-if="gatewayHint" inline :title="gatewayHint" />
+        <p class="m-0">{{ t('overlays.gateway.obsWidgets') }}</p>
+        <div class="flex flex-wrap gap-[var(--space-2)]">
+          <BaseButton
+            size="sm"
+            :disabled="refreshing"
+            @click="store.refresh()"
+          >{{ t('overlays.gateway.refresh') }}</BaseButton>
+          <BaseButton
+            size="sm"
+            @click="openGatewayPlugin"
+          >{{ t(gatewayInstalled ? 'overlays.gateway.manage' : 'overlays.gateway.find') }}</BaseButton>
+        </div>
+      </div>
+    </BasePanel>
+    </BaseTabs>
 
     <BaseConfirmDialog
       v-model:open="confirmOpen"
