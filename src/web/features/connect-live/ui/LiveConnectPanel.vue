@@ -133,7 +133,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
         :disabled="locked"
         autocomplete="off"
       />
-      <span :title="t('connections.monitor.startHint')">
+      <span data-guide="connection-options" :title="t('connections.monitor.startHint')">
         <BaseSwitch
           v-model="autoConnect"
           :disabled="monitorBusy || (!monitorEnabled && (live || busy))"

@@ -118,6 +118,6 @@ it('starts an explicit versioned tour without requiring legacy steps and complet
   await wrapper.setProps({ taskState: { 'points.reviewed': true } });
   await flushPromises();
   expect(fake.engine.destroy).toHaveBeenCalled();
-  expect(JSON.parse(sessionStorage.getItem('tiktools.guide.tour.points.v1') ?? 'null').status).toBe('completed');
+  expect(JSON.parse(sessionStorage.getItem('tiktools.guide.tour.points.v2') ?? 'null').status).toBe('completed');
   expect(sessionStorage.getItem('tiktools.guide.inline')).toBeNull();
 });

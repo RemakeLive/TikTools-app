@@ -1,4 +1,4 @@
-import { defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, defineTour } from '../model/define-tour.ts';
 import { guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -26,6 +26,8 @@ export default defineTour({
       ja: ['ソーシャルのルールを確認', 'ソーシャルの行は overlay アクションを共有することが多く、アクションの編集は全イベントに反映されます。'],
       zh: ['找到社交规则', '社交行常共享 overlay 操作,编辑操作会更新所有关联事件。'],
     },
+    newRecord: automationGuideCopy.newEvent,
+    linkedActions: automationGuideCopy.linkedActions,
     trigger: {
       es: ['Elige follow, like o share', 'tiktok.follow, tiktok.like y tiktok.share tienen datos distintos: los likes acumulan conteo y los follows identifican al espectador.'],
       en: ['Pick follow, like or share', 'tiktok.follow, tiktok.like and tiktok.share carry different data: likes accumulate count and follows identify the viewer.'],
@@ -35,12 +37,12 @@ export default defineTour({
       zh: ['选择 follow、like 或 share', '三者的数据不同: 点赞累积计数,关注标识观众。'],
     },
     conditions: {
-      es: ['Umbrales para alto volumen', 'Los likes llegan en ráfagas: filtra por conteo mínimo (por ejemplo cada 100) para no saturar el directo con efectos.'],
-      en: ['Thresholds for high volume', 'Likes arrive in bursts: filter by minimum count (say every 100) so the stream is not flooded with effects.'],
-      pt: ['Limiares para alto volume', 'Likes chegam em rajadas: filtre por contagem mínima (por exemplo cada 100) para não saturar a live.'],
-      fr: ['Seuils pour haut volume', 'Les likes arrivent en rafales : filtrez par compte minimal (par exemple tous les 100) pour ne pas saturer le direct.'],
-      ja: ['高ボリューム用のしきい値', 'いいねはバーストで届きます: 最小カウント(例: 100ごと)で絞り込み、配信の過剰な演出を防ぎます。'],
-      zh: ['高频率的阈值', '点赞成群到来: 按最小计数过滤(如每100),避免效果刷屏。'],
+      es: ['Umbrales para alto volumen', 'Los likes pueden llegar en lotes: usa una condición de conteo mínimo y un cooldown para reducir la frecuencia de efectos. El filtro compara el valor de cada evento.'],
+      en: ['Thresholds for high volume', 'Likes may arrive in batches. Use a minimum-count condition and a cooldown to reduce effect frequency. The filter compares the value in each event.'],
+      pt: ['Limiares para alto volume', 'Curtidas podem chegar em lotes. Use uma condição de contagem mínima e um cooldown para reduzir a frequência. O filtro compara o valor em cada evento.'],
+      fr: ['Seuils pour haut volume', 'Les likes peuvent arriver par lots. Utilisez un compte minimal et un délai de récupération pour réduire la fréquence. Le filtre compare la valeur de chaque événement.'],
+      ja: ['高ボリューム用のしきい値', 'いいねはまとめて届くことがあります。最小カウント条件とクールダウンで頻度を抑えます。フィルターは各イベントの値を比較します。'],
+      zh: ['高频率的阈值', '点赞可能批量到达。使用最小数量条件和冷却时间减少触发频率。过滤器比较每个事件的数值。'],
     },
   },
   card: {

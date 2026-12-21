@@ -60,12 +60,50 @@ export const automationSelector = {
   firstActionRow: `${guideTargetSelector('automation-actions')} tbody tr`,
 } as const;
 
+/** Shared teaching copy for controls reused across automation tours. */
+export const automationGuideCopy = {
+  newEvent: {
+    es: ['Crea una regla nueva', 'Pulsa Nuevo evento para abrir un borrador desactivado. Dale un nombre, elige el disparador y añade las acciones antes de guardar.'],
+    en: ['Create a new rule', 'Choose New event to open a disabled draft. Name it, choose the trigger and add the actions before saving.'],
+    pt: ['Crie uma nova regra', 'Escolha Novo evento para abrir um rascunho desativado. Dê um nome, escolha o gatilho e adicione as ações antes de salvar.'],
+    fr: ['Créez une règle', 'Choisissez Nouvel événement pour ouvrir un brouillon désactivé. Nommez-le, choisissez le déclencheur et ajoutez les actions avant de l’enregistrer.'],
+    ja: ['新しいルールを作成', '新規イベントを選ぶと無効状態の下書きが開きます。名前、トリガー、アクションを指定してから保存します。'],
+    zh: ['创建新规则', '选择新建事件会打开一个停用的草稿。保存前先命名、选择触发器并添加操作。'],
+  },
+  linkedActions: {
+    es: ['Vincula las acciones', 'Usa las casillas para elegir acciones reutilizables y arrastra los tiradores para definir su orden. Si eliges varias, puedes activar la selección aleatoria.'],
+    en: ['Link the actions', 'Use the checkboxes to choose reusable actions and drag their handles to set the order. With multiple actions, you can enable random selection.'],
+    pt: ['Vincule as ações', 'Use as caixas de seleção para escolher ações reutilizáveis e arraste as alças para ordenar. Com várias ações, você pode ativar a seleção aleatória.'],
+    fr: ['Associez les actions', 'Choisissez les actions réutilisables avec les cases, puis faites glisser les poignées pour les ordonner. Avec plusieurs actions, vous pouvez activer la sélection aléatoire.'],
+    ja: ['アクションを関連付ける', 'チェックボックスで再利用するアクションを選び、ハンドルをドラッグして順序を設定します。複数ある場合、ランダム選択も有効にできます。'],
+    zh: ['关联所需操作', '使用复选框选择可复用操作，拖动手柄调整顺序。选中多个操作时，还可以启用随机选择。'],
+  },
+  newAction: {
+    es: ['Crea una acción reutilizable', 'Pulsa Nueva acción para elegir el tipo en el catálogo. Completa sus ajustes y guárdala antes de vincularla desde un evento.'],
+    en: ['Create a reusable action', 'Choose New action to pick the type from the catalog. Complete its settings and save it before linking it from an event.'],
+    pt: ['Crie uma ação reutilizável', 'Escolha Nova ação para selecionar o tipo no catálogo. Preencha os ajustes e salve antes de vinculá-la a um evento.'],
+    fr: ['Créez une action réutilisable', 'Choisissez Nouvelle action pour sélectionner le type dans le catalogue. Renseignez la configuration et enregistrez avant de l’associer à un événement.'],
+    ja: ['再利用可能なアクションを作成', '新規アクションからカタログの種類を選びます。設定を入力して保存し、イベントから関連付けます。'],
+    zh: ['创建可复用操作', '选择新建操作，从目录选择类型。完成设置并保存后，再将操作关联到事件。'],
+  },
+  generalAction: {
+    es: ['Identifica la acción', 'Pon un nombre reconocible. Comprueba el tipo y el estado antes de guardar; los eventos que usan esta acción comparten su configuración.'],
+    en: ['Identify the action', 'Give it a recognizable name. Check its type and status before saving; events using this action share its configuration.'],
+    pt: ['Identifique a ação', 'Dê um nome reconhecível. Verifique o tipo e o estado antes de salvar; os eventos que usam a ação compartilham sua configuração.'],
+    fr: ['Identifiez l’action', 'Donnez-lui un nom reconnaissable. Vérifiez son type et son état avant d’enregistrer ; les événements qui l’utilisent partagent sa configuration.'],
+    ja: ['アクションを識別', '分かりやすい名前を付け、保存前に種類と状態を確認します。このアクションを使うイベントは設定を共有します。'],
+    zh: ['标识操作', '使用容易辨认的名称。保存前检查类型和状态，使用该操作的事件共享其配置。'],
+  },
+} as const satisfies Record<string, StepCopy>;
+
 interface LayoutStep {
   id: string;
   target: string;
   policy: 'skip' | 'cancel';
   prepare?: readonly string[];
   prepareActions?: readonly string[];
+  prepareAlways?: boolean;
+  demo?: false;
   capabilities?: readonly string[];
   version?: number;
 }
@@ -79,9 +117,11 @@ function eventShape(extra: readonly string[] = []): readonly LayoutStep[] {
   const steps: LayoutStep[] = [
     { id: 'eventsTab', target: 'automation-tab-events', policy: 'cancel', prepare: [editorClose], prepareActions: selectEventIds },
     { id: 'events', target: 'automation-events', policy: 'skip', prepare: [editorClose, tabEvents], prepareActions: selectEventIds },
+    { id: 'newRecord', target: 'automation-new-record', policy: 'skip', prepare: [editorClose, tabEvents], prepareActions: selectEventIds, prepareAlways: true },
     { id: 'trigger', target: 'event-editor-trigger', policy: 'skip', prepare: openEventPrepare, prepareActions: openEventIds },
     { id: 'conditions', target: 'event-editor-conditions', policy: 'skip', prepare: openEventPrepare, prepareActions: openEventIds },
   ];
+  steps.push({ id: 'linkedActions', target: 'event-editor-run', policy: 'skip', prepare: openEventPrepare, prepareActions: openEventIds });
   if (extra.includes('cooldown')) steps.push({ id: 'cooldown', target: 'event-editor-cooldown', policy: 'skip', prepare: openEventPrepare, prepareActions: openEventIds });
   return steps;
 }
@@ -108,8 +148,10 @@ function actionShape(requirements?: TourRequirements): readonly LayoutStep[] {
   return [
     { id: 'actionsTab', target: 'automation-tab-actions', policy: 'cancel', prepare: [editorClose], prepareActions: selectActionIds },
     { id: 'actions', target: 'automation-actions', policy: 'skip', prepare: [editorClose, tabActions], prepareActions: selectActionIds },
-    { id: 'settings', target: 'action-editor-settings', policy: editorPolicy, prepare: openFallback, prepareActions: openActionIds },
-    { id: 'permissions', target: 'action-editor-permissions', policy: editorPolicy, prepare: openFallback, prepareActions: openActionIds },
+    { id: 'newRecord', target: 'automation-new-record', policy: 'skip', prepare: [editorClose, tabActions], prepareActions: selectActionIds, prepareAlways: true },
+    { id: 'general', target: 'action-editor-general', policy: editorPolicy, prepare: openFallback, prepareActions: openActionIds, prepareAlways: specialized },
+    { id: 'settings', target: 'action-editor-settings', policy: editorPolicy, prepare: openFallback, prepareActions: openActionIds, prepareAlways: specialized, version: 2 },
+    { id: 'permissions', target: 'action-editor-permissions', policy: editorPolicy, prepare: openFallback, prepareActions: openActionIds, prepareAlways: specialized, version: 2 },
   ];
 }
 
@@ -159,6 +201,8 @@ export function registryEntry(module: TourModule): TourDefinition {
     requiredCapabilities: step.capabilities ?? [],
     missingTargetPolicy: step.policy,
     ...(step.prepare ? { prepareClick: step.prepare } : {}),
+    ...(step.demo === false ? { demo: false as const } : {}),
+    ...(step.prepareAlways ? { prepareAlways: true } : {}),
     ...(step.prepareActions ? { prepareActions: step.prepareActions } : {}),
     ...(() => {
       const placement = guideTargetMetadata(step.target);

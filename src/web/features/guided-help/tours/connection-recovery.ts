@@ -2,18 +2,27 @@ import { defineTour } from '../model/define-tour.ts';
 
 export default defineTour({
   id: 'connectionRecovery',
-  version: 1,
+  version: 2,
   route: '/connections',
   scope: 'connections',
   tags: ['connection'],
   icon: 'refresh',
   shape: 'custom',
   layout: [
+    { id: 'platforms', target: 'connection-platforms', policy: 'skip', version: 2 },
     { id: 'form', target: 'connection-form', policy: 'cancel' },
     { id: 'explorer', target: 'connection-explorer', policy: 'skip' },
     { id: 'plugins', target: 'connection-plugins', policy: 'skip' },
   ],
   steps: {
+    platforms: {
+      es: ['Verifica la plataforma', 'Selecciona la plataforma donde ocurrió el fallo. Confirma que el proveedor esté instalado y habilitado antes de intentar conectarte otra vez.'],
+      en: ['Verify the platform', 'Select the platform where the failure occurred. Check that the provider is installed and enabled before retrying the connection.'],
+      pt: ['Verifique a plataforma', 'Selecione a plataforma onde ocorreu a falha. Confirme que o provedor está instalado e ativado antes de tentar conectar novamente.'],
+      fr: ['Vérifier la plateforme', 'Sélectionnez la plateforme où l’échec s’est produit. Vérifiez que le fournisseur est installé et activé avant de retenter la connexion.'],
+      ja: ['プラットフォームを確認', 'エラーが発生したプラットフォームを選びます。再接続する前に、プロバイダーがインストール済みで有効か確認してください。'],
+      zh: ['确认平台', '选择发生故障的平台。重新连接前，请确认提供程序已经安装且启用。'],
+    },
     form: {
       es: ['Revisa creador y estado', 'Empieza con el handle exacto y el estado actual. Offline, autenticación y sala no disponible requieren recuperaciones distintas.'],
       en: ['Recheck the creator and state', 'Start with the exact creator handle and the current connection state. Offline, authentication and unavailable-room states need different recovery.'],

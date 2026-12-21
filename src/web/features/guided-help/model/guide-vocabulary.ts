@@ -12,8 +12,18 @@ export const guideScope = {
 } as const;
 
 export const guideAction = {
-  overlays: { selectWidgets: 'overlays.selectWidgets' },
+  overlays: {
+    selectWidgets: 'overlays.selectWidgets',
+    selectIntegrations: 'overlays.selectIntegrations',
+  },
+  settings: { selectGeneral: 'settings.selectGeneral' },
+  account: { selectCloud: 'account.selectCloud', selectLocal: 'account.selectLocal' },
+  rankings: {
+    selectRankings: 'rankings.selectRankings',
+    selectCompetitions: 'rankings.selectCompetitions',
+  },
   feed: {
+    closeInspector: 'feed.closeInspector',
     openInspector: 'feed.openInspector',
     showViewers: 'feed.showViewers',
     showEvent: 'feed.showEvent',
@@ -25,6 +35,7 @@ export const guideAction = {
     selectSessions: 'analytics.selectSessions',
   },
   plugins: {
+    showCatalog: 'plugins.showCatalog',
     openInstalled: 'plugins.openInstalled',
     showSettings: 'plugins.showSettings',
     showConnection: 'plugins.showConnection',

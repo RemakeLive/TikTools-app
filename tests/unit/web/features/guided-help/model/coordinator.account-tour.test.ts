@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { tourCatalogs } from '@/features/guided-help/catalogs';
@@ -28,7 +28,7 @@ describe('account and backup tour', () => {
     });
     await flushPromises();
     expect(await session.ready).toBe(true);
-    for (let index = 1; index < 4; index++) {
+    for (let index = 1; index < tourRegistry.backup.steps.length; index++) {
       test.next();
       await flushPromises();
       expect(session.active, `step ${index + 1}`).toBe(true);
@@ -56,21 +56,23 @@ describe('account and backup tour', () => {
   });
 
   it('keeps going when the feed stage target is missing instead of closing the tour', async () => {
+    vi.useFakeTimers();
     const test = setup();
-    const root = mountGuideTargets('feed', ['feed-view', 'feed-filters', 'feed-controls']);
-    const session = test.coordinator.startTour('feed', { scope: root, locale: 'en' });
-    await flushPromises();
+    const targets = tourRegistry.feed.steps.map(step => step.target).filter(target => target !== 'feed-stage');
+    const root = mountGuideTargets('feed', targets);
+    const session = test.coordinator.startTour('feed', { scope: root, locale: 'en', waitMs: 20 });
+    await vi.advanceTimersByTimeAsync(0);
     expect(await session.ready).toBe(true);
-    test.next();
-    await flushPromises();
-    test.next();
-    await flushPromises();
+    for (let index = 1; index < targets.length; index++) {
+      test.next();
+      await vi.advanceTimersByTimeAsync(20);
+    }
     expect(session.active).toBe(true);
     expect(test.steps().filter((step) => {
       const element = step.element;
       const resolved = element instanceof Element ? element : typeof element === 'function' ? element() : undefined;
       return resolved instanceof HTMLButtonElement;
-    }).length).toBe(3);
+    }).length).toBe(targets.length);
     session.stop();
   });
 });

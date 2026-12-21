@@ -1,4 +1,4 @@
-import { defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, defineTour } from '../model/define-tour.ts';
 import { guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -26,6 +26,8 @@ export default defineTour({
       ja: ['チャットのルールを確認', 'チャットトリガーの行には条件とアクションが表示されます。コマンドの正確なテキストはエディタで定義します。'],
       zh: ['找到聊天规则', '聊天触发器的行显示其条件和操作。命令的确切文本在编辑器中定义。'],
     },
+    newRecord: automationGuideCopy.newEvent,
+    linkedActions: automationGuideCopy.linkedActions,
     trigger: {
       es: ['Elige el tipo de chat', 'tiktok.chat cubre mensajes escritos y tiktok.emote_chat reacciona a emotes; en otras plataformas usa live.chat. Un evento, un disparador.'],
       en: ['Pick the chat type', 'tiktok.chat covers typed messages and tiktok.emote_chat reacts to emotes; on other platforms use live.chat. One event, one trigger.'],

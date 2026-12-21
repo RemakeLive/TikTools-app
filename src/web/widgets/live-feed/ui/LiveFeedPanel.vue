@@ -140,6 +140,7 @@ function onMenu(action: MenuAction): void {
         <BaseTextField
           v-model="query"
           class="live-feed__search"
+          data-guide="feed-search"
           type="search"
           size="sm"
           :placeholder="t('feed.search')"

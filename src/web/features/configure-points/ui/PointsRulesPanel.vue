@@ -72,7 +72,7 @@ useGuideTaskState(() => ({ 'points.reviewed': saved.value }));
         </BaseFormRow>
       </BaseFormGrid>
 
-      <table class="points-rules__table">
+      <table class="points-rules__table" data-guide="points-rule-values">
         <thead>
           <tr>
             <th scope="col">
@@ -153,19 +153,21 @@ useGuideTaskState(() => ({ 'points.reviewed': saved.value }));
         :title="t('points.rules.saved')"
       />
       <span class="points-rules__spacer" />
-      <BaseButton
-        :disabled="!dirty || !editable"
-        @click="discard"
-      >
-        {{ t('points.rules.discard') }}
-      </BaseButton>
-      <BaseButton
-        variant="primary"
-        :disabled="!dirty || !editable"
-        @click="save"
-      >
-        {{ saving ? t('points.rules.saving') : t('points.rules.save') }}
-      </BaseButton>
+      <div class="flex items-center gap-2" data-guide="points-rule-actions">
+        <BaseButton
+          :disabled="!dirty || !editable"
+          @click="discard"
+        >
+          {{ t('points.rules.discard') }}
+        </BaseButton>
+        <BaseButton
+          variant="primary"
+          :disabled="!dirty || !editable"
+          @click="save"
+        >
+          {{ saving ? t('points.rules.saving') : t('points.rules.save') }}
+        </BaseButton>
+      </div>
     </template>
   </BasePanel>
 </template>

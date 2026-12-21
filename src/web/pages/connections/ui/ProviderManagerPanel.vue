@@ -197,6 +197,7 @@ function connect(id: string): void {
 <template>
   <div class="connections-page__top grid grid-cols-1 gap-[var(--space-4)] min-[1050px]:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_minmax(0,1fr)]">
     <PlatformHeader
+      data-guide="connection-platforms"
       :platforms="visiblePlatforms"
       :selected="selected"
       :can-manage="manager.desktop || manager.available.value"
@@ -205,6 +206,7 @@ function connect(id: string): void {
     />
     <LiveConnectionFrame
       v-if="!tiktok || !hasControls"
+      data-guide="connection-form"
       class="connections-page__live min-w-0"
       :status="current && (showSessionInField || (!current.sessions.length && manager.canConnect(current.id))) ? sessionStatus : undefined"
       :label="sessionLabel"

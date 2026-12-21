@@ -11,9 +11,9 @@ export default defineTour({
   shape: 'custom',
   layout: [
     { id: 'eventsTab', target: 'automation-tab-events', policy: 'cancel', prepareActions: [guideAction.automation.selectEvents], prepare: [automationSelector.editorClose] },
+    { id: 'verify', target: 'automation-runs', policy: 'skip', prepare: [automationSelector.editorClose], prepareActions: [guideAction.automation.selectEvents], version: 2 },
     { id: 'operators', target: 'event-editor-conditions', policy: 'skip', prepareActions: [guideAction.automation.openEvent], prepare: [automationSelector.editorClose, automationSelector.tabEvents, automationSelector.firstEventRow] },
-    { id: 'quantifiers', target: 'event-editor-run', policy: 'skip', prepareActions: [guideAction.automation.openEvent], prepare: [automationSelector.editorClose, automationSelector.tabEvents, automationSelector.firstEventRow] },
-    { id: 'verify', target: 'automation-runs', policy: 'skip', prepare: [automationSelector.editorClose] },
+    { id: 'quantifiers', target: 'event-editor-conditions', version: 2, policy: 'skip', prepareActions: [guideAction.automation.openEvent], prepare: [automationSelector.editorClose, automationSelector.tabEvents, automationSelector.firstEventRow] },
   ],
   steps: {
     eventsTab: {
@@ -33,12 +33,12 @@ export default defineTour({
       zh: ['比较运算符', '每个条件将事件数据与值比较: 等于、包含、大于或正则。'],
     },
     quantifiers: {
-      es: ['Cuantificadores any y all', 'Con all todas las condiciones deben cumplirse; con any basta una. Combínalos con el modo and/or del evento para reglas precisas.'],
-      en: ['any and all quantifiers', 'With all, every condition must pass; with any, one is enough. Combine them with the event and/or mode for precise rules.'],
-      pt: ['Quantificadores any e all', 'Com all todas as condições devem passar; com any basta uma. Combine com o modo and/or do evento.'],
-      fr: ['Quantificateurs any et all', 'Avec all toutes les conditions doivent passer ; avec any une suffit. Combinez avec le mode and/or.'],
-      ja: ['any と all 量指定子', 'all では全条件が必要、any では1つで十分。イベントの and/or モードと組み合わせます。'],
-      zh: ['any 和 all 量词', 'all 要求所有条件通过,any 只需一个,配合事件的 and/or 模式。'],
+      es: ['Combina las condiciones', 'Añade dos o más filas para ver el selector de modo. AND exige que todas las condiciones coincidan; OR permite que coincida cualquiera.'],
+      en: ['Combine conditions', 'Add two or more rows to see the match mode selector. AND requires every condition to match; OR allows any condition to match.'],
+      pt: ['Combine condições', 'Adicione duas ou mais linhas para ver o seletor de modo. AND exige todas as condições; OR permite qualquer uma.'],
+      fr: ['Combinez les conditions', 'Ajoutez au moins deux lignes pour afficher le sélecteur de mode. AND exige toutes les conditions ; OR accepte n’importe laquelle.'],
+      ja: ['条件を組み合わせる', '条件を2行以上追加すると一致モードを選べます。AND は全条件、OR はいずれかの条件の一致を要求します。'],
+      zh: ['组合条件', '添加至少两行条件即可看到匹配模式。AND 要求所有条件匹配，OR 允许任意条件匹配。'],
     },
     verify: {
       es: ['Verifica en el historial', 'Las ejecuciones omitidas muestran qué condición falló. Revisa aquí antes de aflojar un filtro que parece no disparar nunca.'],

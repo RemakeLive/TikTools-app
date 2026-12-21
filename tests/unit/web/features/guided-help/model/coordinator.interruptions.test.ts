@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import type { GuidePause } from '@/features/guided-help/model/types.ts';
+import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { tourCatalogs } from '@/features/guided-help/catalogs';
 import { mountGuideTargets } from '../support/dom.ts';
 import { defined } from '@tests/shared/index.ts';
@@ -10,32 +11,37 @@ import { createTourCoordinator } from '@/features/guided-help/model/coordinator.
 
 useCoordinatorHooks();
 
+const pointsTargets = tourRegistry.points.steps.map(step => step.target);
+const feedTargets = tourRegistry.feed.steps.map(step => step.target);
+const controlsIndex = tourRegistry.feed.steps.findIndex(step => step.id === 'controls');
+
+
 describe('section changes and interruptions', () => {
   const popoverOf = (test: ReturnType<typeof setup>, index: number) => defined(test.steps()[index]?.popover);
 
   it('counts only the steps that apply and says how many were skipped', async () => {
     vi.useFakeTimers();
     const test = setup();
-    // The feed tour has four steps; this layout has no stage, so that step is skipped.
-    const root = mountGuideTargets('feed', ['feed-view', 'feed-filters', 'feed-controls']);
+    // This feed has no stage, so that step is skipped.
+    const root = mountGuideTargets('feed', feedTargets.filter(target => target !== 'feed-stage'));
     const session = test.coordinator.startTour('feed', { scope: root, locale: 'en' });
     await vi.advanceTimersByTimeAsync(0);
     expect(await session.ready).toBe(true);
-    expect(popoverOf(test, 0).progressText).toBe('1 of 4');
-    test.next();
-    await vi.advanceTimersByTimeAsync(700);
-    test.next();
-    await vi.advanceTimersByTimeAsync(700);
-    // filters → (stage skipped) → controls: the counter reads 3 of 3, not 4 of 4.
-    expect(test.drive.mock.calls.at(-1)?.[0]).toBe(3);
-    expect(popoverOf(test, 3).progressText).toBe('3 of 3');
-    expect(popoverOf(test, 3).description).toContain('Skipped 1 step(s)');
+    expect(popoverOf(test, 0).progressText).toBe(`1 of ${feedTargets.length}`);
+    for (let step = 1; step < feedTargets.length - 1; step++) {
+      test.next();
+      await vi.advanceTimersByTimeAsync(700);
+    }
+    const applicable = feedTargets.length - 1;
+    expect(test.drive.mock.calls.at(-1)?.[0]).toBe(controlsIndex);
+    expect(popoverOf(test, controlsIndex).progressText).toBe(`${applicable} of ${applicable}`);
+    expect(popoverOf(test, controlsIndex).description).toContain('Skipped 1 step(s)');
     session.stop();
   });
 
   it('announces the zone the guide moved to, forwards and back', async () => {
     const test = setup();
-    const root = mountGuideTargets('feed', ['feed-view', 'feed-filters', 'feed-stage', 'feed-controls']);
+    const root = mountGuideTargets('feed', feedTargets);
     const session = test.coordinator.startTour('feed', { scope: root, locale: 'en' });
     await flushPromises();
     expect(await session.ready).toBe(true);
@@ -59,15 +65,17 @@ describe('section changes and interruptions', () => {
       storage: () => sessionStorage,
       onPausedChange: (pause) => paused.push(pause),
     }));
-    mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+    mountGuideTargets('points', pointsTargets);
     const router = createRouter({
       history: createMemoryHistory(),
       routes: ['/points', '/connections'].map((path) => ({ path, component: { template: '<div />' } })),
     });
     const session = coordinator.startTour('points', { router, locale: 'en' });
     expect(await session.ready).toBe(true);
-    fixture.next();
-    await flushPromises();
+    for (let step = 1; step < pointsTargets.length; step++) {
+      fixture.next();
+      await flushPromises();
+    }
     await router.push('/connections');
     expect(await session.done).toBe('navigation');
     const pause = defined(paused.at(-1));
@@ -76,7 +84,7 @@ describe('section changes and interruptions', () => {
     const resumed = pause.resume();
     expect(await resumed.ready).toBe(true);
     expect(router.currentRoute.value.path).toBe('/points');
-    expect(fixture.drive.mock.calls.at(-1)?.[0]).toBe(1);
+    expect(fixture.drive.mock.calls.at(-1)?.[0]).toBe(pointsTargets.length - 1);
     // Starting the guide again clears the notice.
     expect(paused.at(-1)).toBeUndefined();
     resumed.stop();
@@ -90,7 +98,7 @@ describe('section changes and interruptions', () => {
       storage: () => sessionStorage,
       onPausedChange: (pause) => paused.push(pause),
     }));
-    mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+    mountGuideTargets('points', pointsTargets);
     const session = coordinator.startTour('points', { locale: 'en' });
     expect(await session.ready).toBe(true);
     const dialog = document.createElement('dialog');
@@ -109,7 +117,7 @@ describe('section changes and interruptions', () => {
       storage: () => sessionStorage,
       onPausedChange: (pause) => paused.push(pause),
     }));
-    mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+    mountGuideTargets('points', pointsTargets);
     const session = coordinator.startTour('points', { locale: 'en' });
     expect(await session.ready).toBe(true);
     fixture.close();

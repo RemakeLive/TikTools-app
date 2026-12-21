@@ -10,7 +10,7 @@ export default defineTour({
   icon: 'copy',
   shape: 'custom',
   layout: [
-    { id: 'gallery', target: 'automation-templates', policy: 'cancel', prepare: [automationSelector.editorClose] },
+    { id: 'gallery', target: 'automation-templates', policy: 'cancel', prepare: [automationSelector.editorClose], prepareActions: [guideAction.automation.selectEvents], version: 2 },
     { id: 'events', target: 'automation-events', policy: 'skip', prepareActions: [guideAction.automation.selectEvents], prepare: [automationSelector.editorClose, automationSelector.tabEvents] },
     { id: 'review', target: 'event-editor-trigger', policy: 'skip', prepareActions: [guideAction.automation.openEvent], prepare: [automationSelector.editorClose, automationSelector.tabEvents, automationSelector.firstEventRow] },
   ],

@@ -219,6 +219,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
           <span class="plugin-catalog__tools">
             <BaseButton
               class="plugin-catalog__rescan"
+              data-guide="plugins-rescan"
               size="sm"
               :aria-label="t('plugins.tools.rescan')"
               :title="t('plugins.tools.rescan')"
@@ -278,6 +279,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
               {{ t('plugins.install.button') }}
             </BaseButton>
             <BaseIconButton
+              data-guide="plugins-more"
               :label="t('syncChanges.more')"
               size="sm"
               aria-haspopup="menu"

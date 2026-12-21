@@ -1,4 +1,4 @@
-import { defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, defineTour } from '../model/define-tour.ts';
 import { guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -26,6 +26,8 @@ export default defineTour({
       ja: ['変数を使うアクションを確認', '変数を補間するアクションは Variables タブに依存します: 名前変更や削除は全アクションに影響します。'],
       zh: ['找到用变量的操作', '插值变量的操作依赖 Variables 标签页: 重命名或删除会影响全部。'],
     },
+    newRecord: automationGuideCopy.newAction,
+    general: automationGuideCopy.generalAction,
     settings: {
       es: ['Interpola valores en el texto', 'Usa las llaves de variable en los campos de texto: el nombre del espectador, el valor del regalo o un contador global se insertan al ejecutar.'],
       en: ['Interpolate values in text', 'Use variable braces in text fields: viewer name, gift value or a global counter get inserted at runtime.'],

@@ -38,7 +38,7 @@ const props = defineProps<{
   actionTypes: readonly ActionTypeDefinition[];
 }>();
 
-const emit = defineEmits<{ back: [] }>();
+const emit = defineEmits<{ back: []; settingsDirty: [dirty: boolean] }>();
 const tab = defineModel<PluginDetailsTab>('tab', { required: true });
 /** One-shot command from the plugin list's context menu; cleared once handled. */
 const request = defineModel<PluginDetailsRequest | null>('request', { default: null });
@@ -300,6 +300,7 @@ function uninstall(): void {
               @load-settings="plugins.loadSettings"
               @load-options="plugins.loadOptions"
               @save="saveSettings"
+              @dirty-change="emit('settingsDirty', $event)"
               @test="runTestConnection"
             />
           </div>

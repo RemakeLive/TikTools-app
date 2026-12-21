@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import { TutorialCard } from '@remakelive/ui';
 import type { LocalizedTutorialEntry, TutorialCategory } from '../../model/tutorial-catalog.ts';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
-import TutorialCard from './TutorialCard.vue';
+import EntryCard from './TutorialCard.vue';
 import { tutorialToneClass } from './tutorial-tone.ts';
 import type { TutorialCategorySummary } from '../../model/tutorial-catalog-types.ts';
 
@@ -28,7 +28,7 @@ const { t } = useI18n();
       v-if="searching"
       class="tutorial-catalog__grid"
     >
-      <TutorialCard
+      <EntryCard
         v-for="entry in results"
         :key="entry.id"
         :entry="entry"
@@ -45,25 +45,17 @@ const { t } = useI18n();
       v-else
       class="tutorial-catalog__categories"
     >
-      <BaseButton
+      <TutorialCard
         v-for="category in categories"
         :key="category.id"
-        type="button"
+        :title="category.label"
+        :icon="category.icon"
+        color="var(--tutorial-accent)"
+        :meta="t('guides.catalog.guides', category.count)"
         class="tutorial-catalog__category-card"
         :class="tutorialToneClass(category.id)"
         @click="emit('openCategory', category.id)"
-      >
-        <span class="tutorial-catalog__card-icon">
-          <component
-            :is="category.icon"
-            :size="20"
-          />
-        </span>
-        <span class="tutorial-catalog__category-body">
-          <strong>{{ category.label }}</strong>
-          <span class="tutorial-catalog__category-count">{{ t('guides.catalog.guides', category.count) }}</span>
-        </span>
-      </BaseButton>
+      />
     </div>
   </section>
 </template>

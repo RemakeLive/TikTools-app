@@ -2,7 +2,7 @@ import { defineTour } from '../model/define-tour.ts';
 
 export default defineTour({
   id: 'diagnostics',
-  version: 1,
+  version: 2,
   route: '/debug',
   scope: 'diagnostics',
   task: 'diagnostics.inspected',
@@ -11,9 +11,18 @@ export default defineTour({
   shape: 'custom',
   layout: [
     { id: 'log', target: 'diagnostics-log', policy: 'cancel' },
+    { id: 'filters', target: 'diagnostics-filters', policy: 'skip', version: 2 },
     { id: 'back', target: 'diagnostics-actions', policy: 'skip' },
   ],
   steps: {
+    filters: {
+      es: ["Reduce el registro", "Abre Filtros y selecciona un origen o nivel. También puedes buscar texto y quitar filtros sin borrar el historial."],
+      en: ["Narrow down the log", "Open Filters and select a source or level. You can also search text and remove filters without clearing the history."],
+      pt: ["Restrinja o registro", "Abra Filtros e selecione uma origem ou nível. Também é possível buscar texto e remover filtros sem apagar o histórico."],
+      fr: ["Affiner le journal", "Ouvrez Filtres et choisissez une source ou un niveau. Vous pouvez rechercher du texte et retirer les filtres sans effacer l’historique."],
+      ja: ["ログを絞り込む", "フィルターを開き、ソースまたはレベルを選びます。履歴を消さずにテキスト検索やフィルター解除もできます。"],
+      zh: ["缩小日志范围", "打开筛选器并选择来源或级别。也可搜索文本或移除筛选条件，无需清空历史。"],
+    },
     log: {
       es: ['Inspecciona el historial acotado', 'Filtra origen, nivel o texto y revisa repeticiones. Comprueba exportaciones ocultadas antes de compartir; el historial dura solo la sesión.'],
       en: ['Inspect bounded history', 'Filter by source, level or text and inspect repeated entries. Review redacted exports before sharing; the history is session-only.'],

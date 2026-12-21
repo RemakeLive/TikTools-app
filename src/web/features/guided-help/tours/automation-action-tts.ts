@@ -1,4 +1,4 @@
-import { defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, defineTour } from '../model/define-tour.ts';
 import { guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -27,13 +27,15 @@ export default defineTour({
       ja: ['TTSアクションを確認', '1つの声を多くのイベントで共有できます。編集すると全イベントの音声が一度に変わります。'],
       zh: ['找到 TTS 操作', '一个语音可服务多个事件,编辑后所有事件的声音同时改变。'],
     },
+    newRecord: automationGuideCopy.newAction,
+    general: automationGuideCopy.generalAction,
     settings: {
-      es: ['Configura voz y texto', 'Define voz, velocidad y plantilla del texto. Las variables entre llaves se reemplazan con datos del evento, como el nombre del espectador.'],
-      en: ['Configure voice and text', 'Set voice, speed and text template. Brace variables are replaced with event data, like the viewer name.'],
-      pt: ['Configure voz e texto', 'Defina voz, velocidade e modelo de texto. Variáveis entre chaves se substituem por dados do evento.'],
-      fr: ['Configurez voix et texte', 'Définissez voix, vitesse et modèle de texte. Les variables entre accolades sont remplacées par les données de l’événement.'],
-      ja: ['声とテキストを設定', '声・速度・テキストのテンプレートを定義します。中括弧の変数はイベントデータに置き換わります。'],
-      zh: ['配置声音和文本', '定义声音、速度和文本模板。大括号变量会被替换为事件数据。'],
+      es: ['Configura voz y texto', 'Completa el texto y elige la voz disponible. Los demás ajustes dependen del plugin; usa las variables del editor para personalizar el mensaje.'],
+      en: ['Configure voice and text', 'Enter the text and choose an available voice. Other settings depend on the plugin; use the editor variables to personalize the message.'],
+      pt: ['Configure voz e texto', 'Preencha o texto e escolha uma voz disponível. Outros ajustes dependem do plugin; use as variáveis do editor para personalizar a mensagem.'],
+      fr: ['Configurez voix et texte', 'Renseignez le texte et choisissez une voix disponible. Les autres réglages dépendent du plugin ; utilisez les variables de l’éditeur pour personnaliser le message.'],
+      ja: ['声とテキストを設定', 'テキストを入力し、利用可能な音声を選びます。他の設定はプラグインによって異なります。エディターの変数でメッセージを調整できます。'],
+      zh: ['配置声音和文本', '输入文本并选择可用语音。其他设置取决于插件；使用编辑器中的变量来个性化消息。'],
     },
     permissions: {
       es: ['Revisa los permisos', 'TTS usa el motor de voz del sistema o del plugin. Revisa aquí qué acceso necesita antes de confiar en ella.'],

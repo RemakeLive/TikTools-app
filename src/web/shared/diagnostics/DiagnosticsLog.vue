@@ -136,6 +136,7 @@ function selectFallback(event: FocusEvent): void {
         <BaseButton
           ref="filtersButton"
           class="logs__filter-button"
+          data-guide="diagnostics-filters"
           :aria-expanded="filtersOpen"
           :aria-controls="filterId"
           @click="filtersOpen = !filtersOpen"

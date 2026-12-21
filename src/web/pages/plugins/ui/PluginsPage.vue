@@ -49,6 +49,7 @@ const query = ref(saved?.query ?? '');
 const processorQuery = ref('');
 const selected = ref<string | null>(saved?.selected ?? null);
 const detailsTab = ref<PluginDetailsTab>(saved?.details ?? 'general');
+const pluginSettingsDirty = ref(false);
 /** Key of the open processor; like the open plugin, it replaces the list inside the same panel. */
 const processorSelected = ref<string | null>(null);
 /** Plugin-wide preferences replace the catalog like a detail does; `?view=preferences` opens them directly. */
@@ -126,8 +127,10 @@ const selectedPlugin = computed(
   () => behavior.value.plugins.find((plugin) => plugin.descriptor.id === selected.value) ?? null,
 );
 watch(selected, (next, previous) => {
+  pluginSettingsDirty.value = false;
   if (next !== null && next !== previous) detailsTab.value = 'general';
 });
+watch(detailsTab, (next) => { if (next !== 'settings') pluginSettingsDirty.value = false; });
 
 // Gateway opens the exact installed item or the existing signed catalog review.
 watch(
@@ -191,6 +194,15 @@ function loadRegistryExplore(): void {
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
 useGuideActions(guideScopeNames.plugins, {
+    [guideAction.plugins.showCatalog]: () => {
+      if (!preferencesOpen.value && activeView.value === 'plugins' && !detailsOpen.value) return false;
+      // The settings and connection editors may contain unsaved work.
+      if (selectedPlugin.value && detailsOpen.value && ['settings', 'connection'].includes(detailsTab.value)) return false;
+      closePreferences();
+      closeDetails();
+      view.value = 'plugins';
+      return true;
+    },
     [guideAction.plugins.openInstalled]: () => {
       if (selectedPlugin.value?.installed) return false;
       if (view.value !== 'plugins') { view.value = 'plugins'; return true; }
@@ -202,12 +214,13 @@ useGuideActions(guideScopeNames.plugins, {
     },
     [guideAction.plugins.showSettings]: () => {
       const plugin = selectedPlugin.value;
-      if (!plugin?.installed || plugin.descriptor.hasSettings !== true || detailsTab.value === 'settings') return false;
+      if (!plugin?.installed || plugin.descriptor.hasSettings !== true || detailsTab.value === 'settings' || detailsTab.value === 'connection') return false;
       detailsTab.value = 'settings';
       return true;
     },
     [guideAction.plugins.showConnection]: () => {
       const plugin = selectedPlugin.value;
+      if (pluginSettingsDirty.value) return false;
       if (!plugin?.installed || !plugin.enabled || plugin.descriptor.hasConnectionProbe !== true || detailsTab.value === 'connection') return false;
       detailsTab.value = 'connection';
       return true;
@@ -273,6 +286,7 @@ watch(activeView, () => { processorSelected.value = null; });
       :plugin="selectedPlugin"
       :actions="behavior.actions"
       :action-types="behavior.actionTypes"
+      @settings-dirty="pluginSettingsDirty = $event"
       @back="closeDetails"
     />
     <RemotePluginDetails

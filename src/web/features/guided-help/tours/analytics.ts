@@ -1,9 +1,9 @@
 import { defineTour } from '../model/define-tour.ts';
-import { guideScope } from '../model/guide-vocabulary.ts';
+import { guideAction, guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'analytics',
-  version: 1,
+  version: 2,
   route: '/analytics',
   scope: guideScope.analytics,
   tags: ['analytics'],
@@ -11,20 +11,20 @@ export default defineTour({
   shape: 'custom',
   layout: [
     { id: 'range', target: 'analytics-range', policy: 'cancel' },
-    { id: 'metrics', target: 'analytics-metrics', policy: 'skip' },
-    { id: 'activity', target: 'analytics-activity', policy: 'skip' },
-    { id: 'facts', target: 'analytics-facts', policy: 'skip' },
-    { id: 'contributors', target: 'analytics-contributors', policy: 'skip', prepareActions: ['analytics.selectContributors'] },
-    { id: 'sessions', target: 'analytics-sessions', policy: 'skip', prepareActions: ['analytics.selectSessions'] },
+    { id: 'metrics', target: 'analytics-metrics', policy: 'skip', prepareActions: [guideAction.analytics.selectOverview] },
+    { id: 'activity', target: 'analytics-activity', policy: 'skip', prepareActions: [guideAction.analytics.selectOverview] },
+    { id: 'facts', target: 'analytics-facts', policy: 'skip', prepareActions: [guideAction.analytics.selectOverview] },
+    { id: 'contributors', target: 'analytics-contributors', policy: 'skip', prepareActions: [guideAction.analytics.selectContributors] },
+    { id: 'sessions', target: 'analytics-sessions', policy: 'skip', prepareActions: [guideAction.analytics.selectSessions] },
   ],
   steps: {
     range: {
-      es: ['Elige el rango de fechas', 'Elige un preset o fechas personalizadas. El resumen se recarga para el creador activo; cambiar el rango nunca modifica los eventos guardados.'],
-      en: ['Choose the date range', 'Pick a preset or custom dates. The summary reloads for the active creator; changing the range never changes the stored events.'],
-      pt: ['Escolha o período', 'Escolha uma predefinição ou datas personalizadas. O resumo é recarregado para o criador ativo; mudar o período nunca altera os eventos guardados.'],
-      fr: ['Choisissez la plage de dates', 'Choisissez un préréglage ou des dates personnalisées. Le résumé se recharge pour le créateur actif ; changer la plage ne modifie jamais les événements enregistrés.'],
-      ja: ['期間を選択', 'プリセットまたはカスタム日付を選びます。概要はアクティブなクリエイター向けに再読込され、期間を変えても保存済みイベントは変わりません。'],
-      zh: ['选择日期范围', '选择预设或自定义日期。摘要会针对当前创作者重新加载；更改范围永远不会修改已保存的事件。'],
+      es: ['Elige el rango de fechas', 'Elige un periodo o selecciona Personalizado para introducir las fechas de inicio y fin. En pantallas estrechas, los periodos aparecen en un selector. El resumen se recarga para el creador activo.'],
+      en: ['Choose the date range', 'Choose a period or select Custom to enter start and end dates. On narrow screens, periods appear in a dropdown. The summary reloads for the active creator.'],
+      pt: ['Escolha o período', 'Escolha um período ou Personalizado para informar as datas inicial e final. Em telas estreitas, os períodos aparecem em um seletor. O resumo é recarregado para o criador ativo.'],
+      fr: ['Choisissez la plage de dates', 'Choisissez une période ou Personnalisée pour saisir les dates de début et de fin. Sur écran étroit, les périodes sont regroupées dans un sélecteur. Le résumé se recharge pour le créateur actif.'],
+      ja: ['期間を選択', '期間を選ぶか、カスタムを選んで開始日と終了日を入力します。狭い画面では期間がドロップダウンに表示されます。現在のクリエイターの概要が再読み込みされます。'],
+      zh: ['选择日期范围', '选择时间段或自定义选项，然后输入开始日期和结束日期。在窄屏幕上，时间段显示在下拉菜单中。摘要会针对当前创作者重新加载。'],
     },
     metrics: {
       es: ['Lee las métricas de un vistazo', 'Cada tarjeta resume un total del rango con su variación respecto al periodo anterior y una mini-gráfica de tendencia. La métrica de la gráfica grande se elige dentro del panel de actividad.'],

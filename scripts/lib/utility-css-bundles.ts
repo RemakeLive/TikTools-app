@@ -48,6 +48,7 @@ export const APP_RECIPE_MODULES = [
   'src/web/shared/ui/icon/BaseIcon.css',
   'src/web/shared/ui/import-dialog/BaseImportDialog.css',
   // Consume the same recipes as the installed components without importing the global theme.
+  'node_modules/@remakelive/ui/src/primitives/tutorials.css',
   'node_modules/@remakelive/ui/src/json-editor.css',
   'node_modules/@remakelive/ui/src/charts/charts.css',
   'node_modules/@remakelive/ui/src/advanced/ui/renderer/renderer.css',

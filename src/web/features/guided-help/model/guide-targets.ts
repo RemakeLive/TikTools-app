@@ -3,7 +3,7 @@
  *
  * `data-guide` attributes identify real DOM elements. This registry is the
  * only place allowed to interpret what those targets mean visually: which
- * schematic region they belong to and where explanatory popovers should
+ * workspace region they belong to and where explanatory popovers should
  * prefer to open. Never infer either one from the target name with regular
  * expressions; a target missing here is a contract error.
  */
@@ -26,6 +26,8 @@ const topStart = { side: 'top', align: 'start' } as const;
 export const guideTargets = {
   // Automation library and record editor.
   'automation-library': { zone: 'list', ...rightStart },
+  'automation-new-record': { zone: 'toolbar', ...bottomStart },
+  'action-editor-general': { zone: 'editor', ...leftStart },
   'automation-profiles': { zone: 'toolbar', ...bottomStart },
   'automation-templates': { zone: 'toolbar', ...bottomStart },
   'automation-tab-events': { zone: 'tabs', ...bottomStart },
@@ -45,11 +47,14 @@ export const guideTargets = {
   changes: { zone: 'toolbar', ...bottomEnd },
 
   // Connection.
+  'connection-platforms': { zone: 'toolbar', ...bottomStart },
+  'connection-options': { zone: 'editor', ...rightStart },
   'connection-form': { zone: 'editor', ...rightStart },
   'connection-explorer': { zone: 'detail', ...leftStart },
   'connection-plugins': { zone: 'list', ...rightStart },
 
   // Live feed and inspector.
+  'feed-search': { zone: 'toolbar', ...bottomStart },
   'feed-view': { zone: 'list', ...rightStart },
   'feed-filters': { zone: 'toolbar', ...bottomStart },
   'feed-stage': { zone: 'preview', ...bottomStart },
@@ -60,6 +65,10 @@ export const guideTargets = {
   'feed-inspector-profile': { zone: 'detail', ...leftStart },
 
   // Plugins.
+  'plugin-tab-browse': { zone: 'tabs', ...bottomStart },
+  'plugin-tab-installed': { zone: 'tabs', ...bottomStart },
+  'plugins-rescan': { zone: 'toolbar', ...bottomStart },
+  'plugins-more': { zone: 'toolbar', ...bottomStart },
   'plugin-catalog': { zone: 'list', ...rightStart },
   'plugins-search': { zone: 'toolbar', ...bottomStart },
   'plugins-install': { zone: 'toolbar', ...bottomEnd },
@@ -68,6 +77,9 @@ export const guideTargets = {
   'plugin-connection': { zone: 'detail', ...leftStart },
 
   // Overlays.
+  'overlay-integrations': { zone: 'detail', ...leftStart },
+  'overlay-new': { zone: 'editor', ...leftStart },
+  'overlay-save': { zone: 'editor', ...leftStart },
   'overlay-widgets': { zone: 'list', ...rightStart },
   'overlay-preview': { zone: 'preview', ...leftStart },
   'overlay-design': { zone: 'editor', ...leftStart },
@@ -75,6 +87,8 @@ export const guideTargets = {
   'overlay-gateway': { zone: 'toolbar', ...bottomStart },
 
   // Points, analytics and diagnostics.
+  'points-rule-values': { zone: 'editor', ...leftStart },
+  'points-rule-actions': { zone: 'editor', ...leftStart },
   'points-rules': { zone: 'list', ...rightStart },
   'points-leaderboard': { zone: 'list', ...rightStart },
   'analytics-range': { zone: 'toolbar', ...bottomStart },
@@ -83,16 +97,21 @@ export const guideTargets = {
   'analytics-activity': { zone: 'list', ...topStart },
   'analytics-contributors': { zone: 'list', ...topStart },
   'analytics-sessions': { zone: 'list', ...topStart },
+  'diagnostics-filters': { zone: 'toolbar', ...bottomStart },
   'diagnostics-log': { zone: 'list', ...rightStart },
   'diagnostics-actions': { zone: 'toolbar', ...bottomEnd },
 
   // Account and backup.
   'account-plan': { zone: 'toolbar', ...bottomStart },
+  'backup-export': { zone: 'editor', ...leftStart },
+  'backup-import': { zone: 'editor', ...leftStart },
+  'backup-excludes': { zone: 'footer', ...topStart },
   'backup-tools': { zone: 'toolbar', ...bottomStart },
   'backup-create': { zone: 'editor', ...rightStart },
   'backup-list': { zone: 'detail', ...topStart },
 
   // Settings.
+  'settings-appearance': { zone: 'editor', ...leftStart },
   'settings-sections': { zone: 'list', ...rightStart },
   'settings-language': { zone: 'editor', ...rightStart },
   'settings-updater': { zone: 'editor', ...rightStart },
@@ -101,6 +120,9 @@ export const guideTargets = {
   // Rankings are internal while the management page is intentionally absent
   // from navigation. The metadata stays explicit so re-enabling the tour is
   // a lifecycle change, not another layout reinterpretation.
+  'rankings-form': { zone: 'editor', ...leftStart },
+  'rankings-tab-competitions': { zone: 'tabs', ...bottomStart },
+  'rankings-obs': { zone: 'toolbar', ...bottomStart },
   'rankings-tabs': { zone: 'tabs', ...bottomStart },
   'rankings-list': { zone: 'list', ...rightStart },
   'rankings-detail': { zone: 'detail', ...leftStart },

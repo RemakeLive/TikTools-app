@@ -84,26 +84,27 @@ export function useAutomationGuideActions(context: AutomationGuideContext): void
    * as unavailable rather than present an unrelated editor as if it were fetch,
    * media or TTS.
    */
-  function openMatchingAction(matches: (action: LiveAction) => boolean): boolean {
-    if (editor.dirty.value) return false;
+  function openMatchingAction(matches: (action: LiveAction) => boolean): boolean | 'blocked' {
     const current = editing.value;
     if (current?.kind === 'action' && matches(current.record)) return false;
+    if (editor.dirty.value) return 'blocked';
     if (leaveToArea('actions')) return true;
     const match = actions.value.find(matches);
     return match ? selectRecord(match.id) : false;
   }
 
-  function createActionType(typeId: string): boolean {
-    if (editor.dirty.value || !typeId || !typeAvailable(typeId)) return false;
+  function createActionType(typeId: string): boolean | 'blocked' {
+    if (!typeId || !typeAvailable(typeId)) return false;
     const type = snapshot.value.actionTypes.find((candidate) => candidate.id === typeId);
     if (!type) return false;
     if (editing.value?.kind === 'action' && editing.value.record.typeId === typeId) return false;
+    if (editor.dirty.value) return 'blocked';
     if (leaveToArea('actions')) return true;
     newAction(type);
     return true;
   }
 
-  function openOrCreateActionType(typeId: string): boolean {
+  function openOrCreateActionType(typeId: string): boolean | 'blocked' {
     if (!typeId || !typeAvailable(typeId)) return false;
     if (actions.value.some((action) => matchesType(action, typeId))) {
       return openMatchingAction((action) => matchesType(action, typeId));

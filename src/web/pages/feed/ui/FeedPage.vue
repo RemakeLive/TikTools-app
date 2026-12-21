@@ -93,6 +93,11 @@ function onKeydown(event: KeyboardEvent): void {
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
 useGuideActions(guideScopeNames.feed, {
+    [guideAction.feed.closeInspector]: () => {
+      if (!inspectorOpen.value) return false;
+      inspectorOpen.value = false;
+      return true;
+    },
     [guideAction.feed.openInspector]: () => {
       if (inspectorOpen.value) return false;
       inspectorOpen.value = true;

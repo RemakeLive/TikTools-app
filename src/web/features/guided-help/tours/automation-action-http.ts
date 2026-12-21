@@ -1,4 +1,4 @@
-import { defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, defineTour } from '../model/define-tour.ts';
 import { guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -12,12 +12,12 @@ export default defineTour({
   requirements: { automationActionType: { typeId: 'core.fetch' } },
   steps: {
     actionsTab: {
-      es: ['Acciones webhook (HTTP)', 'Las acciones http.request llaman a servicios externos: Discord, hojas de cálculo o tus propias integraciones.'],
-      en: ['Webhook actions (HTTP)', 'http.request actions call external services: Discord, spreadsheets or your own integrations.'],
-      pt: ['Ações webhook (HTTP)', 'Ações http.request chamam serviços externos: Discord, planilhas ou suas próprias integrações.'],
-      fr: ['Actions webhook (HTTP)', 'Les actions http.request appellent des services externes : Discord, feuilles de calcul ou vos intégrations.'],
-      ja: ['Webhookアクション (HTTP)', 'http.request アクションは外部サービスを呼び出します: Discord、スプレッドシート、独自の連携。'],
-      zh: ['webhook 操作 (HTTP)', 'http.request 调用外部服务: Discord、表格或你自己的集成。'],
+      es: ['Acciones webhook (HTTP)', 'Las acciones core.fetch llaman a servicios externos: Discord, hojas de cálculo o tus propias integraciones.'],
+      en: ['Webhook actions (HTTP)', 'core.fetch actions call external services: Discord, spreadsheets or your own integrations.'],
+      pt: ['Ações webhook (HTTP)', 'Ações core.fetch chamam serviços externos: Discord, planilhas ou suas próprias integrações.'],
+      fr: ['Actions webhook (HTTP)', 'Les actions core.fetch appellent des services externes : Discord, feuilles de calcul ou vos intégrations.'],
+      ja: ['Webhookアクション (HTTP)', 'core.fetch アクションは外部サービスを呼び出します: Discord、スプレッドシート、独自の連携。'],
+      zh: ['webhook 操作 (HTTP)', 'core.fetch 调用外部服务: Discord、表格或你自己的集成。'],
     },
     actions: {
       es: ['Encuentra tus webhooks', 'Cada fila es una llamada HTTP reutilizable. Compartir una sola acción entre eventos evita duplicar URLs y cabeceras.'],
@@ -27,6 +27,8 @@ export default defineTour({
       ja: ['Webhookを確認', '各行は再利用可能なHTTP呼び出しです。共有すればURLやヘッダの重複を避けられます。'],
       zh: ['找到 webhook', '每行是可复用的 HTTP 调用,共享可避免重复 URL 和头。'],
     },
+    newRecord: automationGuideCopy.newAction,
+    general: automationGuideCopy.generalAction,
     settings: {
       es: ['Configura la llamada', 'Define método, URL, cabeceras y cuerpo. Guarda los tokens como variables secretas: nunca los escribas directamente en la acción.'],
       en: ['Configure the call', 'Set method, URL, headers and body. Store tokens as secret variables: never write them directly into the action.'],

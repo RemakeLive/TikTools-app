@@ -4,10 +4,9 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
 import type { LocalizedTutorialEntry } from '../../model/tutorial-catalog.ts';
-import TutorialDemoPreview from './TutorialDemoPreview.vue';
+import { TutorialFrame, TutorialPreview, TutorialSteps } from '@remakelive/ui';
 import { contextualTutorialTitle } from './tutorial-title.ts';
 import { tutorialToneClass } from './tutorial-tone.ts';
-import TutorialStepPreview from './TutorialStepPreview.vue';
 
 const props = withDefaults(defineProps<{
   entry: LocalizedTutorialEntry;
@@ -24,6 +23,15 @@ const { t } = useI18n();
 const activeStep = ref(0);
 const displayTitle = computed(() => contextualTutorialTitle(props.entry.title, props.categoryLabel));
 const toneClass = computed(() => tutorialToneClass(props.entry.id));
+const current = computed(() => props.entry.steps[activeStep.value]);
+const preview = computed(() => {
+  const src = props.previewUrl?.(props.entry.id);
+  if (!src) return '';
+  try {
+    const url = new URL(src, location.href);
+    return url.origin === location.origin ? url.href : '';
+  } catch { return ''; }
+});
 </script>
 
 <template>
@@ -82,22 +90,39 @@ const toneClass = computed(() => tutorialToneClass(props.entry.id));
     </header>
 
     <div class="tutorial-catalog__detail-layout">
-      <section
-        class="tutorial-catalog__step-panel"
-        :aria-label="t('guides.catalog.stepPreview')"
-      >
-        <h4>{{ t('guides.catalog.stepPreview') }}</h4>
-        <TutorialStepPreview
-          v-model="activeStep"
-          :steps="entry.steps"
-        />
-      </section>
-      <TutorialDemoPreview
-        :tour-id="entry.id"
-        :definition="entry.definition"
-        :active-step="activeStep"
-        :src="props.previewUrl?.(entry.id)"
+      <TutorialSteps
+        v-model="activeStep"
+        interactive
+        :steps="entry.steps.map(step => step.title)"
+        :label="t('guides.catalog.steps', entry.steps.length)"
       />
+      <TutorialFrame
+        v-if="preview"
+        v-model:index="activeStep"
+        :src="preview"
+        :step-ids="entry.steps.map(step => step.id)"
+        :title="entry.title"
+        :labels="{
+          preview: t('guides.catalog.demoPreview'),
+          full: t('guides.catalog.full'),
+          exit: t('guides.catalog.exit'),
+          reset: t('guides.catalog.reset'),
+          open: t('guides.catalog.open'),
+          closed: t('guides.catalog.closed'),
+          failed: t('guides.catalog.failed'),
+        }"
+      />
+      <TutorialPreview
+        v-else-if="current"
+        :title="current.title"
+        :label="t('guides.catalog.stepPreview')"
+      >
+        <p aria-live="polite">{{ current.description }}</p>
+        <div class="tutorial-step-preview__controls">
+          <BaseButton :disabled="activeStep === 0" @click="activeStep--">{{ t('guides.previous') }}</BaseButton>
+          <BaseButton :disabled="activeStep >= entry.steps.length - 1" @click="activeStep++">{{ t('guides.next') }}</BaseButton>
+        </div>
+      </TutorialPreview>
     </div>
   </section>
 </template>

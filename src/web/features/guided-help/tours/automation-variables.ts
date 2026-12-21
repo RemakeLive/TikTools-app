@@ -12,7 +12,7 @@ export default defineTour({
   layout: [
     { id: 'variablesTab', target: 'automation-tab-variables', policy: 'cancel', prepareActions: [guideAction.automation.selectVariables] },
     { id: 'values', target: 'automation-variables', policy: 'skip', prepareActions: [guideAction.automation.selectVariables], prepare: [automationSelector.editorClose, '[data-guide="automation-tab-variables"]'], version: 2 },
-    { id: 'review', target: 'changes', policy: 'skip' },
+    { id: 'review', target: 'changes', policy: 'skip', prepareActions: [guideAction.automation.selectVariables], version: 2 },
   ],
   steps: {
     variablesTab: {

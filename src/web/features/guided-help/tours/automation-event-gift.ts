@@ -1,4 +1,4 @@
-import { defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, defineTour } from '../model/define-tour.ts';
 import { guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -27,6 +27,8 @@ export default defineTour({
       ja: ['ギフトのルールを確認', 'ギフトトリガーの行は実行するアクションを示します。有効化前に条件を確認してください。'],
       zh: ['找到礼物规则', '礼物触发器的行显示执行的操作。启用前请检查条件。'],
     },
+    newRecord: automationGuideCopy.newEvent,
+    linkedActions: automationGuideCopy.linkedActions,
     trigger: {
       es: ['Elige tiktok.gift o live.gift', 'El disparador de regalo incluye datos del regalo: nombre, cantidad y valor. Esos datos alimentan los filtros y las variables de la acción.'],
       en: ['Pick tiktok.gift or live.gift', 'The gift trigger carries gift data: name, count and value. That data feeds the filters and the action variables.'],
