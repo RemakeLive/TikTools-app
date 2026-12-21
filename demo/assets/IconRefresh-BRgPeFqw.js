@@ -1,0 +1,1 @@
+import{r as e}from"./IconArrowUpRight-0wL9P5Eg-9GReIk6K.js";var t=e;export{t};

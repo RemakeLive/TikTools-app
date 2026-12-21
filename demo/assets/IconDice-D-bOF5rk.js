@@ -1,0 +1,1 @@
+import{D as e}from"./icons-BoMNvVwH.js";var t=e;export{t};

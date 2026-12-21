@@ -1,0 +1,1 @@
+import{U as e,Ut as t,dt as n}from"./navigation-motion-DGaW1oDx-B85XYpPk.js";import{J as r}from"./advanced-0I8Z8mAe.js";var i={__name:`BaseStatus`,props:{label:{},tone:{default:`neutral`}},setup(i){let a=i,o=a;return(i,s)=>(n(),e(t(r),{label:a.label,tone:t(o).tone},null,8,[`label`,`tone`]))}};export{i as t};

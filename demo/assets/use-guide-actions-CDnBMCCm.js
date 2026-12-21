@@ -1,0 +1,1 @@
+import{ct as e,st as t}from"./navigation-motion-DGaW1oDx-B85XYpPk.js";import{r as n}from"./guide-actions-2Th40GQB.js";function r(r,i,a){let o;e(()=>{o=n(r,i,a?.value??void 0)}),t(()=>{o?.(),o=void 0})}export{r as t};

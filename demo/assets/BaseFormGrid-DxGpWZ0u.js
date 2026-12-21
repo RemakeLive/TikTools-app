@@ -1,0 +1,1 @@
+import{U as e,Ut as t,dt as n,mt as r,wt as i}from"./navigation-motion-DGaW1oDx-B85XYpPk.js";import{i as a}from"./dist-B8rDLv4Y.js";var o={__name:`BaseFormGrid`,setup(o){return(o,s)=>(n(),e(t(a),null,{default:i(()=>[r(o.$slots,`default`)]),_:3}))}};export{o as t};
