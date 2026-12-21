@@ -49,18 +49,76 @@ fn main() {
     std::process::exit(code);
 }
 
-fn run() -> i32 {
-    let raw: Vec<String> = std::env::args().skip(1).collect();
-    let json_mode = raw.iter().any(|arg| arg == "--json");
-    let standalone = raw.iter().any(|arg| arg == "--standalone");
-    let mut args: Vec<String> = raw
-        .into_iter()
-        .filter(|arg| arg != "--json" && arg != "--standalone")
-        .collect();
-    if let Some(error) = selection_error(&args, standalone) {
-        eprintln!("tiktools: {error}");
-        return 2;
+/// Host selection is a prefix option. Once a command starts its values
+/// belong to that command, even when they look like global options.
+fn global_options(raw: impl IntoIterator<Item = String>) -> (bool, bool, Vec<String>) {
+    let mut json = false;
+    let mut standalone = false;
+    let mut args = Vec::new();
+    let mut literal = false;
+    for arg in raw {
+        if !literal && arg == "--" {
+            literal = true;
+            if !args.is_empty() {
+                args.push(arg);
+            }
+        } else if !literal && args.is_empty() && arg == "--json" {
+            json = true;
+        } else if !literal && args.is_empty() && arg == "--standalone" {
+            standalone = true;
+        } else {
+            args.push(arg);
+        }
     }
+    // Keep the documented help and API output suffix. Search queries
+    // and values following an API option must remain intact.
+    if !literal && args.last().is_some_and(|arg| arg == "--json") {
+        let suffix = match args.first().map(String::as_str) {
+            Some("help") => !args.get(1).is_some_and(|arg| arg == "search"),
+            Some("api") => {
+                let minimum = match args.get(1).map(String::as_str) {
+                    Some("event") => 5,
+                    Some("call" | "schema") => 4,
+                    _ => 3,
+                };
+                args.len() >= minimum
+                    && !matches!(
+                        args[args.len() - 2].as_str(),
+                        "--timeout"
+                            | "--max-events"
+                            | "--format"
+                            | "--topics"
+                            | "--command-id"
+                            | "--host-instance-id"
+                            | "--expected-revision"
+                            | "--type"
+                            | "--author"
+                            | "--limit"
+                    )
+            }
+            _ => false,
+        };
+        if suffix {
+            json = true;
+            args.pop();
+        }
+    }
+    // A final escaped global option is an ordinary positional value.
+    if literal
+        && args.len() >= 2
+        && args[args.len() - 2] == "--"
+        && matches!(
+            args.last().map(String::as_str),
+            Some("--json" | "--standalone")
+        )
+    {
+        args.remove(args.len() - 2);
+    }
+    (json, standalone, args)
+}
+
+fn run() -> i32 {
+    let (json_mode, standalone, mut args) = global_options(std::env::args().skip(1));
     // Help is offline and generated from the command specs, so agents can
     // rely on `--json` here before any host exists. Triggers: bare args, a
     // leading `help`/`--help`/`-h`, or `--help`/`-h` after a domain
@@ -241,11 +299,6 @@ async fn dispatch(args: Vec<String>, json_mode: bool, standalone: bool) -> i32 {
     execute_and_print(&resolved, plan, json_mode).await
 }
 
-fn selection_error(args: &[String], standalone: bool) -> Option<&'static str> {
-    let _ = (args, standalone);
-    None
-}
-
 async fn execute_and_print(
     resolved: &tiktools_client::TikToolsClient,
     plan: commands::Plan,
@@ -272,4 +325,29 @@ async fn execute_and_print(
             exit
         }
     }
+}
+
+#[test]
+fn global_flags_do_not_consume_subcommand_values_or_switch_the_host() {
+    let parse = |args: &[&str]| global_options(args.iter().map(|s| s.to_string()));
+    for value in ["--standalone", "--json"] {
+        let (json, standalone, args) = parse(&["help", "search", value]);
+        assert!(!json && !standalone);
+        assert_eq!(args, ["help", "search", value]);
+        let (json, standalone, args) = parse(&["--json", "globals", "set", "name", "--", value]);
+        assert!(json && !standalone);
+        assert_eq!(args, ["globals", "set", "name", value]);
+        assert!(commands::parse_command(&args).is_ok());
+    }
+    assert!(parse(&["--standalone", "system", "info"]).1);
+    for value in ["--json", "--standalone"] {
+        let (json, standalone, args) = parse(&["api", "event", "get", value]);
+        assert!(!json && !standalone);
+        assert!(commands::parse_command(&args).is_ok());
+    }
+    let (_, _, args) = parse(&["api", "call", "system.info", "--", "--secrets-visible"]);
+    assert!(commands::parse_command(&args).is_err());
+    assert!(parse(&["help", "--json"]).0);
+    assert!(parse(&["api", "call", "system.info", "--json"]).0);
+    assert!(!parse(&["api", "events", "--topics", "--json"]).0);
 }

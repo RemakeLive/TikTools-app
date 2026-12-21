@@ -13,7 +13,9 @@ use std::{
 };
 
 use tiktools_cloud_auth::{CloudAuth, MemoryTokenStore, TokenStore};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
+#[path = "../../shared/http_request.rs"]
+mod http_request;
 
 use crate::{PluginSelection, ProtocolFenceError, SyncCoordError, SyncCoordinator};
 
@@ -2988,13 +2990,9 @@ impl MockSync {
                     let held_export = held_export.clone();
                     let held_pull = held_pull.clone();
                     tokio::spawn(async move {
-                        let mut buffer = vec![0_u8; 32 * 1024];
-                        let Ok(read) = socket.read(&mut buffer).await else {
-                            return;
-                        };
-                        let request = tiktools_route_stub::parse_request(&String::from_utf8_lossy(
-                            &buffer[..read],
-                        ));
+                        let request = http_request::read_request(&mut socket)
+                            .await
+                            .expect("complete fixture request");
                         let (method, path, query, headers, body) = request.parts();
                         if method == "PUT"
                             && path.starts_with("/api/v2/sync/collections/")

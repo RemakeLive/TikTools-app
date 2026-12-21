@@ -132,6 +132,28 @@ impl From<CloudLoginBegin> for CloudLoginUrl {
     }
 }
 
+fn backup_id(id: &str) -> Result<uuid::Uuid, OperationError> {
+    uuid::Uuid::parse_str(id).map_err(|_| OperationError::invalid("invalid backup ID"))
+}
+
+#[cfg(test)]
+#[test]
+fn backup_ids_are_parsed_before_session_access_and_rendered_as_one_segment() {
+    let id = "123e4567-e89b-12d3-a456-426614174000";
+    assert_eq!(backup_id(id).unwrap().to_string(), id);
+    for invalid in [
+        "",
+        "../export",
+        "a/b",
+        "x?x=1",
+        "a#b",
+        "%2f",
+        &format!("{id}/restore"),
+    ] {
+        assert!(backup_id(invalid).is_err());
+    }
+}
+
 fn auth_error(error: AuthError) -> OperationError {
     let reason = error.code();
     let message = error.to_string();
@@ -244,6 +266,7 @@ impl AppCore {
     }
 
     pub async fn cloud_backup_get(&self, id: String) -> Result<Value, OperationError> {
+        let id = backup_id(&id)?.to_string();
         self.cloud_session()
             .await?
             .backup_get(&id)
@@ -252,6 +275,7 @@ impl AppCore {
     }
 
     pub async fn cloud_backup_delete(&self, id: String) -> Result<Value, OperationError> {
+        let id = backup_id(&id)?.to_string();
         self.cloud_session()
             .await?
             .backup_delete(&id)
@@ -265,6 +289,7 @@ impl AppCore {
         mode: String,
         dry_run: bool,
     ) -> Result<Value, OperationError> {
+        let id = backup_id(&id)?.to_string();
         self.cloud_session()
             .await?
             .backup_restore_stored(&id, &mode, dry_run)
