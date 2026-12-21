@@ -33,7 +33,7 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.match(rust, /--forge test "\$\{packages\[@\]\}" --locked --doc/u);
   assert.match(readFileSync('scripts/verify-forge-pilot.py', 'utf8'), /::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
   assert.match(rust, /Test optional local browser adapter\s+if: needs.changes.outputs.rustVariants == 'true'\s+run: .*--forge test -p tiktools-cli --features local-web --locked/u);
-  assert.match(rust, /--forge build -p tiktools-cli --locked --bin tiktools --features local-web,serde_json\/preserve_order/u);
+  assert.match(rust, /--forge build -p tiktools-cli --locked --bin tiktools --profile test --features local-web,serde_json\/preserve_order/u);
   const referenceBinary = `${FORGE_OUTPUT_ROOT}/target/debug/tiktools`;
   assert.ok(rust.includes(`${referenceBinary} api verify --sandbox`));
   assert.ok(rust.includes(`bun docs/scripts/regenerate-control.ts --binary ${referenceBinary}`));

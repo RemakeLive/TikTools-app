@@ -335,7 +335,7 @@ jobs:
         if: needs.changes.outputs.rustVariants == 'true'
         run: |
           set -euo pipefail
-          node scripts/cargo-with-linker.mjs --forge build -p tiktools-cli --locked --bin tiktools --features local-web,serde_json/preserve_order
+          node scripts/cargo-with-linker.mjs --forge build -p tiktools-cli --locked --bin tiktools --profile test --features local-web,serde_json/preserve_order
           .tiktools-forge/v0.2.3/target/debug/tiktools api verify --sandbox
 
       - name: Prepare a patch for stale RPC and CLI references
