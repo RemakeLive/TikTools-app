@@ -17,6 +17,12 @@ import importDialog from './import-dialog.pt.ts';
 import type { MessageSchema } from '../i18n.ts';
 
 export default {
+  pluginWelcome: {
+    title: 'Plugins recomendados',
+    description: 'Este plugin é opcional. Confira agora ou encontre-o mais tarde no menu de plugins.',
+    skip: 'Pular por enquanto',
+    view: 'Ver plugin',
+  },
   providers,
   
   ...remakeUi,

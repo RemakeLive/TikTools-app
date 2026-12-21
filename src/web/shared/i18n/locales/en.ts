@@ -15,6 +15,12 @@ import syncChanges from './sync-changes.en.ts';
 import exploreCatalog from './explore-catalog.en.ts';
 import importDialog from './import-dialog.en.ts';
 export default {
+  pluginWelcome: {
+    title: 'Recommended plugins',
+    description: 'This plugin is optional. Review it now or find it later in the Plugins menu.',
+    skip: 'Skip for now',
+    view: 'View plugin',
+  },
   providers,
   
   ...remakeUi,

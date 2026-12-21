@@ -15,6 +15,12 @@ import syncChanges from './sync-changes.zh.ts';
 import exploreCatalog from './explore-catalog.zh.ts';
 import importDialog from './import-dialog.zh.ts';
 export default {
+  pluginWelcome: {
+    title: '推荐插件',
+    description: '此插件为可选项。你可以现在查看，也可以稍后在插件菜单中找到它。',
+    skip: '暂时跳过',
+    view: '查看插件',
+  },
   providers,
   
   ...remakeUi,
