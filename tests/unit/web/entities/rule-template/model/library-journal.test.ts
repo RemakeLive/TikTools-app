@@ -7,6 +7,7 @@ import { definitionJournal } from '@/entities/automation/model/definition-journa
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import {
   libraryCommandHash,
+  libraryDefinitionDigest,
   parseLibrarySnapshot,
   parseLibraryState,
   parseLibrarySubmission,
@@ -494,6 +495,36 @@ describe('native exact scoped history fixture', () => {
   });
 });
 
+
+test('legacy records keep their original digest without inventing schema versions', async () => {
+  const context = await fixture().journal.refreshSnapshot();
+  const { schemaVersion: actionVersion, ...legacyAction } = action();
+  const { schemaVersion: eventVersion, ...legacyEvent } = event();
+  expect(actionVersion).toBeDefined();
+  expect(eventVersion).toBeDefined();
+  const definitions = { ...context.definitions, actions: [legacyAction], events: [legacyEvent] };
+  const definitionDigest = libraryDefinitionDigest(definitions, context.resourceVersions);
+  expect(parseLibrarySnapshot({ ...context, definitions, definitionDigest }).definitions).toEqual(definitions);
+  const future = { ...definitions, events: [{ ...legacyEvent, schemaVersion: 99 }] };
+  const futureDigest = libraryDefinitionDigest(future, context.resourceVersions);
+  expect(() => parseLibrarySnapshot({ ...context, definitions: future, definitionDigest: futureDigest })).toThrow();
+});
+
+test('library snapshots retain raw template shorthand and reject malformed nested rows', async () => {
+  const context = await fixture().journal.refreshSnapshot();
+  const template = {
+    templateVersion: 1,
+    id: 'raw-template',
+    title: 'Raw title',
+    actions: [{ name: 'Log', typeId: ACTION_TYPE.coreLog, config: {} }],
+    event: { name: 'Chat', trigger: EVENT_KIND.tiktokChat },
+  };
+  const snapshot = { ...context, catalog: { ...context.catalog, templates: [template] } };
+  expect(parseLibrarySnapshot(snapshot).catalog.templates).toEqual([template]);
+  const malformed = { ...template, actions: [{ name: 'Log', typeId: ACTION_TYPE.coreLog, config: [] }] };
+  expect(() => parseLibrarySnapshot({ ...context, catalog: { ...context.catalog, templates: [malformed] } })).toThrow();
+  expect(() => parseLibrarySnapshot({ ...context, definitions: { ...context.definitions, plugins: [null] } })).toThrow();
+});
 
 test('library metadata is closed, precise and bound to the fresh original receipt', async () => {
   const f = fixture();

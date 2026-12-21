@@ -1,3 +1,6 @@
+import { isJsonValue } from '@shared/json.ts';
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
+import { isLiveAction, isLiveEvent } from '@/shared/api/host-message.ts';
 import type { JsonObject, JsonValue } from '@automation/types.ts';
 import { createActionId, createEventId } from '@automation/behavior/schema.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
@@ -43,8 +46,8 @@ const recorded = (value: unknown): RecordPlan => ({ [record]: true, value });
 function lookup(params: JsonObject, path: string): unknown {
   let value: unknown = params;
   for (const part of path.split('.')) {
-    if (!value || typeof value !== 'object' || Array.isArray(value) || !Object.hasOwn(value, part)) return undefined;
-    value = (value as Record<string, unknown>)[part];
+    if (!isPlainRecord(value) || !Object.hasOwn(value, part)) return undefined;
+    value = value[part];
   }
   return value;
 }
@@ -90,10 +93,10 @@ function serializedText(context: Context, value: unknown, depth = 0, counter = {
   if (Array.isArray(value)) {
     charge(context, 2); for (let i = 0; i < value.length; ++i) { if (i) charge(context, 1); serializedText(context, value[i], depth + 1, counter); } return;
   }
-  if (typeof value !== 'object') invalid();
+  if (!isPlainRecord(value)) return invalid();
   charge(context, 2); let count = 0;
   for (const key of Object.keys(value)) {
-    const child = (value as Record<string, unknown>)[key]; if (child === undefined) continue;
+    const child = value[key]; if (child === undefined) continue;
     if (count++) charge(context, 1); stringValue(context, key, 1); charge(context, 1); serializedText(context, child, depth + 1, counter);
   }
 }
@@ -125,10 +128,10 @@ function measure(value: unknown, context: Context, depth = 0, params?: JsonObjec
   if (Array.isArray(value)) {
     charge(context, 2); for (let i = 0; i < value.length; ++i) { if (i) charge(context, 1); measure(value[i], context, depth + 1, params); } return;
   }
-  if (typeof value !== 'object') invalid();
+  if (!isPlainRecord(value)) return invalid();
   charge(context, 2); let count = 0;
   for (const key of Object.keys(value)) {
-    const child = (value as Record<string, unknown>)[key]; if (child === undefined) continue;
+    const child = value[key]; if (child === undefined) continue;
     if (count++) charge(context, 1); stringValue(context, key); charge(context, 1); measure(child, context, depth + 1, params);
   }
 }
@@ -143,10 +146,10 @@ function plainText(value: unknown): string {
     if (typeof node === 'number') { pieces.push(numberText(node)); return; }
     if (typeof node === 'boolean') { pieces.push(node ? 'true' : 'false'); return; }
     if (Array.isArray(node)) { pieces.push('['); for (let i = 0; i < node.length; ++i) { if (i) pieces.push(','); write(node[i]); } pieces.push(']'); return; }
-    if (typeof node !== 'object') invalid();
+    if (!isPlainRecord(node)) return invalid();
     pieces.push('{'); let count = 0;
     for (const key of Object.keys(node)) {
-      const child = (node as Record<string, unknown>)[key]; if (child === undefined) continue;
+      const child = node[key]; if (child === undefined) continue;
       if (count++) pieces.push(','); pieces.push(JSON.stringify(key), ':'); write(child);
     }
     pieces.push('}');
@@ -171,11 +174,14 @@ function materialize(value: unknown, params?: JsonObject): unknown {
     pieces.push(value.slice(cursor)); return pieces.join('');
   }
   if (Array.isArray(value)) return Array.from(value, (entry) => materialize(entry, params));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).map((key) => [key, materialize((value as Record<string, unknown>)[key], params)]));
+  if (isPlainRecord(value)) return Object.fromEntries(Object.keys(value).map((key) => [key, materialize(value[key], params)]));
   return value;
 }
 export function boundedSubstitute(value: JsonValue, params: JsonObject): JsonValue {
-  const plan = recorded(expanding(value, params)); measure(plan, { aggregate: { bytes: 0 } }); return materialize(plan) as JsonValue;
+  const plan = recorded(expanding(value, params));
+  measure(plan, { aggregate: { bytes: 0 } });
+  const result = materialize(plan);
+  return isJsonValue(result) ? result : invalid();
 }
 export interface TemplateExpansionInput { template: RuleTemplate; params: JsonObject; overrides?: { eventName?: string; actionNames?: string[] } }
 export function instantiateBoundedTemplates(inputs: TemplateExpansionInput[]): AppliedRuleTemplate[] {
@@ -196,5 +202,10 @@ export function instantiateBoundedTemplates(inputs: TemplateExpansionInput[]): A
     return { actions, event };
   });
   measure(plans, { aggregate: { bytes: 0 } });
-  return materialize(plans) as AppliedRuleTemplate[];
+  const result = materialize(plans);
+  if (!Array.isArray(result)) return invalid();
+  return result.map((entry: unknown) => {
+    if (!isPlainRecord(entry) || !Array.isArray(entry.actions) || !entry.actions.every(isLiveAction) || !isLiveEvent(entry.event)) return invalid();
+    return { actions: entry.actions, event: entry.event };
+  });
 }

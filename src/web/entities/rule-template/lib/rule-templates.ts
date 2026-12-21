@@ -1,4 +1,6 @@
-
+import { toRaw } from 'vue';
+import { FILTER_OPERATORS } from '@automation/behavior/schema.ts';
+import { isJsonObject } from '@shared/json.ts';
 import type { JsonObject, JsonValue } from '@automation/types.ts';
 import { boundedSubstitute, instantiateBoundedTemplates } from './bounded-expansion.ts';
 import { SOLE_PARAMS_PATTERN } from './template-spans.ts';
@@ -6,7 +8,6 @@ import type {
   CooldownScope,
   EventFilter,
   EventRunMode,
-  FilterOperator,
   LiveAction,
   LiveEvent,
 } from '@automation/behavior/types.ts';
@@ -22,11 +23,6 @@ export const RULE_TEMPLATE_ID_PATTERN = /^[a-z0-9][a-z0-9._/-]{1,63}$/;
 export const MAX_RULE_TEMPLATE_BYTES = 65536;
 const MAX_ACTIONS = 8;
 const MAX_FILTERS = 12;
-
-const OPERATORS: readonly FilterOperator[] = [
-  'gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in', 'is-true', 'is-false',
-];
-
 
 export interface RuleTemplateAction {
   name: string;
@@ -112,22 +108,21 @@ function parseFilter(value: unknown, index: number, errors: string[]): EventFilt
     return null;
   }
   const path = readText(value['path'], 200);
-  const operator = value['operator'];
+  const operator = FILTER_OPERATORS.find((name) => name === value['operator']);
   if (!path) errors.push(`event.filters[${index}].path is required`);
-  if (typeof operator !== 'string' || !(OPERATORS as readonly string[]).includes(operator)) {
-    errors.push(`event.filters[${index}].operator must be one of ${OPERATORS.join(', ')}`);
+  if (operator === undefined) {
+    errors.push(`event.filters[${index}].operator must be one of ${FILTER_OPERATORS.join(', ')}`);
     return null;
   }
   let values: string[] | undefined;
   if (value['values'] !== undefined) {
-    if (!Array.isArray(value['values']) || value['values'].some((entry) => typeof entry !== 'string')) {
+    if (!Array.isArray(value['values']) || !value['values'].every((entry) => typeof entry === 'string')) {
       errors.push(`event.filters[${index}].values must be an array of strings`);
       return null;
     }
-    values = (value['values'] as string[]).map((entry) => entry.slice(0, 500));
+    values = value['values'].map((entry) => entry.slice(0, 500));
   }
-  const operatorTyped = operator as FilterOperator;
-  const takesValue = operatorTyped !== 'is-true' && operatorTyped !== 'is-false';
+  const takesValue = operator !== 'is-true' && operator !== 'is-false';
   if (!takesValue && (values !== undefined || value['quantifier'] !== undefined || value['as'] !== undefined)) {
     errors.push(`event.filters[${index}] boolean operators take no values, quantifier or alias`);
     return null;
@@ -138,14 +133,14 @@ function parseFilter(value: unknown, index: number, errors: string[]): EventFilt
       errors.push(`event.filters[${index}].quantifier must be 'any' or 'all'`);
       return null;
     }
-    quantifier = value['quantifier'] as 'any' | 'all';
+    quantifier = value['quantifier'];
   }
-  if (operatorTyped === 'in' && quantifier === 'all') {
+  if (operator === 'in' && quantifier === 'all') {
     errors.push(`event.filters[${index}] 'in' only supports quantifier 'any'`);
     return null;
   }
   // «is not any of» is the only sane list form for `neq`: normalize `any`.
-  if (operatorTyped === 'neq' && quantifier !== undefined) quantifier = 'all';
+  if (operator === 'neq' && quantifier !== undefined) quantifier = 'all';
   let alias: string | undefined;
   if (value['as'] !== undefined) {
     if (typeof value['as'] !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(value['as'])
@@ -158,7 +153,7 @@ function parseFilter(value: unknown, index: number, errors: string[]): EventFilt
   if (!path) return null;
   return {
     path,
-    operator: operatorTyped,
+    operator,
     value: typeof value['value'] === 'string' ? value['value'].slice(0, 500) : '',
     ...(takesValue && values !== undefined ? { values } : {}),
     ...(takesValue && quantifier !== undefined ? { quantifier } : {}),
@@ -183,8 +178,8 @@ export function parseRuleTemplate(value: unknown): ParseRuleTemplateResult {
 
   let params: JsonObject | undefined;
   if (value['params'] !== undefined) {
-    if (!isRecord(value['params'])) errors.push('params must be an object');
-    else params = value['params'] as JsonObject;
+    if (!isJsonObject(value['params'])) errors.push('params must be an object');
+    else params = toRaw(value['params']);
   }
 
   const actions: RuleTemplateAction[] = [];
@@ -202,13 +197,17 @@ export function parseRuleTemplate(value: unknown): ParseRuleTemplateResult {
       const typeId = readText(entry['typeId'], 128);
       if (!name) errors.push(`actions[${index}].name is required`);
       if (!typeId) errors.push(`actions[${index}].typeId is required`);
-      if (!isRecord(entry['config'])) errors.push(`actions[${index}].config must be an object`);
-      if (name && typeId && isRecord(entry['config'])) {
+      if (!isJsonObject(entry['config'])) {
+        errors.push(`actions[${index}].config must be an object`);
+        return;
+      }
+      if (name && typeId) {
         actions.push({
           name,
           typeId,
           enabled: entry['enabled'] === undefined ? true : entry['enabled'] === true,
-          config: entry['config'] as JsonObject,
+          // Cloud library documents can be reactive. Keep JSON cloneable for owner review.
+          config: toRaw(entry['config']),
         });
       }
     });
@@ -218,7 +217,7 @@ export function parseRuleTemplate(value: unknown): ParseRuleTemplateResult {
   if (!isRecord(value['event'])) {
     errors.push('event must be an object');
   } else {
-    const raw = value['event'] as Record<string, unknown>;
+    const raw = value['event'];
     const name = readText(raw['name'], 80);
     const trigger = readText(raw['trigger'], 128);
     if (!name) errors.push('event.name is required');
@@ -282,7 +281,7 @@ export function parseRuleTemplateList(value: unknown): { templates: RuleTemplate
   const documents: unknown[] = Array.isArray(value)
     ? value
     : isRecord(value) && Array.isArray(value['templates'])
-      ? (value['templates'] as unknown[])
+      ? value['templates']
       : [value];
   if (documents.length === 0) return { templates: [], errors: ['no templates found'] };
   if (documents.length > 32) return { templates: [], errors: ['at most 32 templates per import'] };

@@ -348,6 +348,38 @@ describe('createControlClient', () => {
       control.detach();
     });
 
+    it('ignores malformed pushes and keeps later compatible payloads intact', () => {
+      installMockIpc();
+      const control = createControlClient();
+      control.attach();
+      const seen: unknown[] = [];
+      control.onPush('leaderboard', (message) => seen.push(message));
+      const receive = hostMessage();
+      receive(JSON.stringify({ type: 'leaderboard', viewers: {} }));
+      receive(JSON.stringify({ type: 'leaderboard', viewers: [{ uniqueId: 'alice' }] }));
+      const valid = { type: 'leaderboard', viewers: [], extra: true };
+      receive(JSON.stringify(valid));
+      expect(seen).toEqual([valid]);
+      expect(control.diagnostics?.()).toMatchObject({ handledMessages: 1, ignoredMessages: 2 });
+      control.detach();
+    });
+
+    it('accepts the native null origin and error on a successful run', () => {
+      installMockIpc();
+      const control = createControlClient();
+      control.attach();
+      const seen: unknown[] = [];
+      control.onPush('behavior-runs', (message) => seen.push(message));
+      const run = {
+        id: 'run', at: 1, status: 'ok', eventId: null, eventName: null, actionId: null,
+        actionName: 'Log', summary: 'done', durationMs: 0, test: true, logs: [], error: null,
+      };
+      const message = { type: 'behavior-runs', runs: [run] };
+      hostMessage()(JSON.stringify(message));
+      expect(seen).toEqual([message]);
+      control.detach();
+    });
+
     it('dispatches legacy pushes by message type', () => {
       installMockIpc();
       const control = createControlClient();

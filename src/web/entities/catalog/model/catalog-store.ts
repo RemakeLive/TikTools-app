@@ -29,12 +29,10 @@ const LOOKUP_CONCURRENCY = 4;
 
 async function mapBounded<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length);
-  let next = 0;
+  const pending = items.entries();
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const index = next;
-      next += 1;
-      results[index] = await work(items[index] as T);
+    for (const [index, item] of pending) {
+      results[index] = await work(item);
     }
   });
   await Promise.all(workers);
