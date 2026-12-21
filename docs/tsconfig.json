@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "types": ["bun", "vite/client"] },
-  "include": [".vizepress/**/*.ts", ".vizepress/**/*.vue", "scripts/**/*.ts", "examples/**/*.ts", "examples/**/*.vue"]
+  "include": [".vizepress/**/*.ts", ".vizepress/**/*.vue", "scripts/**/*.ts", "examples/**/*.ts", "examples/**/*.vue", "../src/web/shared/types/globals.d.ts"]
 }
