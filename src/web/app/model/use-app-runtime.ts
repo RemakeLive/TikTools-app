@@ -24,6 +24,7 @@ import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { recoverOwnerJournalsOnReconnect } from '@/shared/api/owner-journal-reconnect.ts';
 import { useNavigationStore } from '@/shared/model/navigation-store.ts';
 import type { AppTab } from '@/types.ts';
+import { legacyTwitchPluginId } from '../router/tab-routes.ts';
 
 const FRAME_SAMPLES = 240;
 // One desktop host per app session; per-host contexts arrive with remote control.
@@ -137,6 +138,9 @@ export function useAppRuntime() {
       // An empty startup projection cannot invalidate a saved plugin deep link.
       if (!ready) return;
       const parsed = parsePluginNavId(tab);
+      // AppShell resolves the legacy Twitch URL after the provider inventory loads.
+      // Unlike other plugin pages, this bookmark does not require a legacy package.
+      if (parsed?.pluginId === legacyTwitchPluginId) return;
       if (
         parsed &&
         !mergePluginNavigationPages(pages, uis).some(

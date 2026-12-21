@@ -30,7 +30,7 @@ import AppNavigation from '@/widgets/app-navigation/ui/AppNavigation.vue';
 import AppStatusBar from '@/widgets/app-status-bar/ui/AppStatusBar.vue';
 import { mergePluginNavigationPages } from '../../../automation/plugins/declarative.ts';
 import { useAppRuntime } from '../model/use-app-runtime.ts';
-import { pluginPageRouteName, tabLocation } from '../router/tab-routes.ts';
+import { legacyTwitchPluginId, pluginPageRouteName, tabLocation } from '../router/tab-routes.ts';
 import { screenDirection, type ScreenDirection } from '../model/screen-motion.ts';
 
 import { useShellInteractions } from '../model/use-shell-interactions.ts';
@@ -71,7 +71,6 @@ const { pluginPages, pluginUis } = storeToRefs(useAutomationStore());
 const localeStore = useLocaleStore();
 const { locale } = storeToRefs(localeStore);
 
-const legacyTwitchPluginId = 'tiktools.twitch';
 const twitchProviderId = 'org.remakelive.twitch';
 const nativeTwitchAvailable = computed(() => providers.canConnect(twitchProviderId));
 const pluginNavigationPages = computed(() => mergePluginNavigationPages(pluginPages.value, pluginUis.value)
