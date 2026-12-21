@@ -21,6 +21,7 @@ export const builtinTabPaths: Record<BuiltinAppTab, string> = {
 };
 
 export const pluginPageRouteName = 'plugin-page';
+export const legacyTwitchPluginId = 'tiktools.twitch';
 
 function isBuiltinTab(tab: string): tab is BuiltinAppTab {
   return Object.hasOwn(builtinTabPaths, tab);

@@ -30,7 +30,7 @@ import AppNavigation from '@/widgets/app-navigation/ui/AppNavigation.vue';
 import AppStatusBar from '@/widgets/app-status-bar/ui/AppStatusBar.vue';
 import { mergePluginNavigationPages } from '../../../automation/plugins/declarative.ts';
 import { useAppRuntime } from '../model/use-app-runtime.ts';
-import { tabLocation } from '../router/tab-routes.ts';
+import { legacyTwitchPluginId, pluginPageRouteName, tabLocation } from '../router/tab-routes.ts';
 import { screenDirection, type ScreenDirection } from '../model/screen-motion.ts';
 
 import { useShellInteractions } from '../model/use-shell-interactions.ts';
@@ -71,10 +71,21 @@ const { pluginPages, pluginUis } = storeToRefs(useAutomationStore());
 const localeStore = useLocaleStore();
 const { locale } = storeToRefs(localeStore);
 
-const pluginNavigationPages = computed(() => mergePluginNavigationPages(pluginPages.value, pluginUis.value));
+const twitchProviderId = 'org.remakelive.twitch';
+const nativeTwitchAvailable = computed(() => providers.canConnect(twitchProviderId));
+const pluginNavigationPages = computed(() => mergePluginNavigationPages(pluginPages.value, pluginUis.value)
+  .filter(page => !nativeTwitchAvailable.value || page.pluginId !== legacyTwitchPluginId));
 const { route, router, routeTab, sections, menuPages, navigate } = useShellNavigation(pluginNavigationPages, {
   activeTab, open: navigation.open,
 }, drawerOpen);
+
+// Keep installed legacy packages and settings untouched. Redirect their old
+// UI routes only when the replacement provider can actually connect.
+watch([nativeTwitchAvailable, () => route.params.pluginId], ([available, id]) => {
+  if (available && route.name === pluginPageRouteName && id === legacyTwitchPluginId) {
+    void router.replace({ name: 'connections', query: { provider: twitchProviderId } });
+  }
+}, { immediate: true });
 
 // Set synchronously, before the router view re-renders, so the entering screen already travels the right way.
 const direction = ref<ScreenDirection>('forward');

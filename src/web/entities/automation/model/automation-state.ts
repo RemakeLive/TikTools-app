@@ -40,6 +40,7 @@ export function useAutomation(control: ControlClient) {
   const { behavior, behaviorVersions, persistent, sourceHost, revisionFor, pluginPages, pluginUis } = projection;
   const runBuffer = createAutomationRunBuffer(control, () => disposed);
   const { behaviorRuns, applyRuns, setPresentationActive } = runBuffer;
+  const snapshotReady = ref(false);
   const behaviorError = ref('');
   const hotkeyStatus = ref<HotkeyStatusData | null>(null);
   const lastHotkeyEvent = ref<LastHotkeyEvent | null>(null);
@@ -52,6 +53,7 @@ export function useAutomation(control: ControlClient) {
   const applySnapshot = (snapshot: BehaviorSnapshot, versions: ReadonlyMap<string, string>, persistence: boolean | null, host: AutomationHost | null): void => {
     if (disposed) return;
     projection.applySnapshot(snapshot, versions, persistence, host);
+    snapshotReady.value = true;
     if (
       !snapshot.plugins.some(
         (plugin) => plugin.descriptor.id === 'hotkeys' && plugin.installed && plugin.enabled,
@@ -261,6 +263,7 @@ export function useAutomation(control: ControlClient) {
     setPresentationActive,
     behavior,
     behaviorVersions,
+    snapshotReady,
     persistent,
     sourceHost,
     revisionFor,

@@ -564,6 +564,12 @@
         fail(message.id, message.method, 'Unhandled TikTools RPC in Playwright host: ' + message.method);
         return;
       }
+      if (message.method === 'live.provider.list' && state.holdLiveProviderList) {
+        window.addEventListener('tiktools:e2e:release-live-provider-list', () => {
+          respond(message.id, handler());
+        }, { once: true });
+        return;
+      }
       try {
         const result = handler(message.params || {}, message.meta);
         if (result && result.__e2e_meta) {
