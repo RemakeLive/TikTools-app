@@ -7,15 +7,15 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
-translationRevision: "681f0fbd19cd3d36f0081534774b7093f911a6806a3ce6d8baea471e9756f053"
+sourceRevision: "b1e344cb72d41fbc719c23cb03e922d2520642ef2aa40801bf6bf5e6e5a5f897"
+translationRevision: "f312dabb9899319d1f1064b2b0513c1ecfa885a776736bf60cba732f866af30d"
 ---
 
 # Modèles d’incrustation {#overlay-patterns}
 
 ## Objectif et prérequis {#purpose}
 
-Examinez la boîte de dialogue existante de bibliothèque d’incrustations, les aperçus animés locaux, les exemples d’états vide/chargement/erreur et le sélecteur d’images borné. Cet exemple ne téléverse pas le fichier sélectionné. La connectivité à la passerelle native et à OBS nécessite l’application installée. Utilisez l’espace de travail Vue existant et son fournisseur i18n. L’aperçu monte les vrais composants partagés dans un cadre applicatif isolé ; le thème documentaire ne charge pas le CSS global du bureau.
+Ouvrez la boîte de dialogue de langue depuis le panneau puis fermez-la avec Échap pour vérifier le retour du focus.
 
 ## Essayer l’exemple {#example}
 

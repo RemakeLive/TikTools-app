@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2b6ad525ad6754b09b9e31a44ca1ee832948545fb9da711ac25cc785549bf219"
-translationRevision: "33f160a3ee78ceb935f0caafb3514516d7e0c48bae59b9b1f1e798cd4b4d7922"
+sourceRevision: "4c930fb75433509fc50dd5fd92807ad68feaade389d16082dc9edb554de4e493"
+translationRevision: "fdac72e241e3f5feb58f3525854ab58f3ec790911cc048e36cd0a2edea2584a3"
 order: 0
 ---
 
@@ -22,7 +22,7 @@ TikTools は Windows または Linux のデスクトップを TikTok LIVE に接
 2. [LIVE に接続](first-live.md) します。ゲスト参加できるルームなら TikTok Cookie なしで始めます。
 3. **ライブフィード** でイベントを確認します。**ポイント** は視聴者の合計、**分析** は統計を表示します。**自動化** はトリガーを設定済みアクションに結び付けます。
 4. **プラグイン** から任意の連携をインストールします。外部プラグインはアプリと別に配布されます。
-5. **ゲートウェイ → ウィジェット** で OBS のブラウザーソースを準備します。ウィジェットにライブイベントを配信するには、**ゲートウェイ → 連携** から Event Gateway をインストールします。
+5. **ゲートウェイ → ウィジェット** で OBS のブラウザーソースを準備します。ライブ出力用の **Overlays**（`tiktools.event-gateway`）は **プラグイン** から確認できます。インストールは任意です。スキップしてもアプリは変更されません。
 
 ## 利用可能な機能と実験的な機能 {#available-and-experimental-features}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
-translationRevision: "e12c0c4188a885f1540e923bc8b3acfc492e8859ff20f25c2227fa4704ff48c4"
+sourceRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
+translationRevision: "b7578f938f92c9216d1b0c55977a2f00e06d2d015de43bff955b1a67728c2b44"
 order: 170
 ---
 
@@ -16,11 +16,11 @@ order: 170
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Construye un widget que comparta renderizado entre vista previa local y salida OBS. Usa las herramientas Vue instaladas y conoce los [eventos](events.md). La vista previa no necesita gateway ni credenciales. La salida en vivo requiere el plugin event-gateway instalado por separado y su credencial específica para widgets.
+Construye un widget que comparta renderizado entre vista previa local y salida OBS.
 
 ## Añadir una plantilla {#add-a-template}
 
-La aplicación se distribuye sin Event Gateway ni los recursos de navegador de OBS. La vista previa local sigue disponible.
+Abre **Gateway → Widgets** en la aplicación de escritorio. El editor integrado permite previsualizar localmente las plantillas sin scripts, incluso sin Event Gateway. Las vistas previas con scripts y la salida en directo a OBS requieren que el plugin esté en ejecución.
 
 Guarda una plantilla Vue en el editor y copia su URL de OBS. El navegador carga el documento guardado por ID. Para cambiar un comportamiento, edita `src/widgets/runtime/behavior/factory.ts` y sus ejemplos en el repositorio de plugins. Ejecuta allí estos comandos.
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Resultado esperado y estado {#expected-result-and-status}
 
-Las vistas previas integradas y el SDK están implementados. Existen editor Cloud y código `cloud-overlay`, pero continúan los límites de validación OBS real, ilustraciones/fuentes en vivo y aplicación desde paquetes. Changes de Overlays es un seguimiento sin integrar. Rankings sigue oculto en navegación normal aunque existan widgets de clasificación.
+Prueba la URL del documento guardado y las fuentes de navegador existentes en OBS antes de emitir.
 
 ## Recuperación {#recovery}
 

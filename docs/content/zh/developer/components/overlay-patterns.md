@@ -7,15 +7,15 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
-translationRevision: "1410a3c6a26cc43970ac683518d5743ac9a6c1a25c22fbfed83dda205546fbb6"
+sourceRevision: "b1e344cb72d41fbc719c23cb03e922d2520642ef2aa40801bf6bf5e6e5a5f897"
+translationRevision: "a1dc336b83e281777a9b985f88160fa450e4afd75d7a20a65ee6f332497d85d8"
 ---
 
 # 叠加层模式 {#overlay-patterns}
 
 ## 用途与前置条件 {#purpose}
 
-查看现有叠加层库对话框、本地动画预览、空白/加载/错误示例，以及大小受限的图片选择器。此示例不会上传选中文件。原生网关及 OBS 连接需要已安装的应用。使用现有 Vue 工作区及其 i18n 提供器。预览在隔离的应用框架中挂载真实共享组件；文档主题不会加载桌面的全局 CSS。
+从面板打开语言对话框，按 Esc 关闭，检查焦点是否恢复。
 
 ## 试用示例 {#example}
 

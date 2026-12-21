@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
-translationRevision: "c98cbfaf842a290d54c0afc0318f244c44b6d0b032f963f6332561a88b709e76"
+sourceRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
+translationRevision: "0b1db989aebabc211377dc0d1abb89c4ee3edfe296c62408e1445441db8a9e7f"
 order: 170
 ---
 
@@ -16,11 +16,11 @@ order: 170
 
 ## Objetivo e pré-requisitos {#goal-and-prerequisites}
 
-Crie um widget que compartilhe renderização entre prévia local e saída do OBS. Use as ferramentas Vue instaladas e entenda os [eventos](events.md). A prévia local não precisa de gateway nem credencial de conta. A saída ao vivo de widgets exige o plugin event-gateway instalado separadamente e sua credencial com escopo de widget.
+Crie um widget que compartilhe renderização entre prévia local e saída do OBS.
 
 ## Adicione um modelo {#add-a-template}
 
-O aplicativo é distribuído sem o Event Gateway e sem os recursos de navegador do OBS. A prévia local continua disponível.
+No aplicativo para computador, abra **Gateway → Widgets**. O editor integrado oferece prévia local de modelos sem scripts, mesmo sem o Event Gateway. Para visualizar modelos com scripts e transmitir ao vivo pelo OBS, inicie o plugin.
 
 Salve um modelo Vue e copie a URL do OBS. O navegador carrega o documento pelo ID. Para alterar um comportamento, edite `src/widgets/runtime/behavior/factory.ts` e seus exemplos no repositório de plugins. Execute estes comandos lá.
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Resultado esperado e status {#expected-result-and-status}
 
-Prévias locais integradas e o SDK de widgets estão implementados. Edição de overlays do Cloud e código de `cloud-overlay` existem, mas validação real no OBS, cobertura de imagens/fontes ao vivo e aplicação de pacotes mantêm limites. Changes de Overlays é uma continuação ainda não mesclada. Rankings permanece oculto na navegação normal do aplicativo mesmo com código de widget de ranking existente.
+Antes de entrar ao vivo, teste no OBS a URL do documento salvo e as fontes de navegador existentes.
 
 ## Recuperação {#recovery}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
-translationRevision: "1b664e5100eacab64666cf2b0a615568eae75a28cb281df6f62e36ce16f0cfa2"
+sourceRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
+translationRevision: "9fd978f4e64040bbe8e91c677cecc3727a4cc577b7ce91d565cea1534a2aa1f0"
 order: 170
 ---
 
@@ -16,11 +16,11 @@ order: 170
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Créer un widget partageant son rendu entre l’aperçu local et la sortie OBS. Utilisez la chaîne Vue installée et comprenez les [événements](events.md). L’aperçu local ne nécessite ni passerelle ni identifiant de compte. La sortie de widgets en direct nécessite le plugin event-gateway installé séparément et son identifiant limité aux widgets.
+Créer un widget partageant son rendu entre l’aperçu local et la sortie OBS.
 
 ## Ajouter un modèle {#add-a-template}
 
-L’application est distribuée sans Event Gateway ni les ressources du navigateur OBS. L’aperçu local reste disponible.
+Dans l’application de bureau, ouvrez **Passerelle → Widgets**. L’éditeur intégré affiche un aperçu local des modèles sans script, même sans Event Gateway. Pour les aperçus avec script et la diffusion en direct dans OBS, démarrez l’extension.
 
 Enregistrez un modèle Vue et copiez son URL OBS. Le navigateur charge le document par identifiant. Pour modifier un comportement, adaptez `src/widgets/runtime/behavior/factory.ts` et ses exemples dans le dépôt des plugins. Exécutez ces commandes dans ce dépôt.
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Résultat attendu et état {#expected-result-and-status}
 
-Les aperçus locaux intégrés et le SDK des widgets sont implémentés. L’édition d’incrustation Cloud et le code source `cloud-overlay` existent, mais la validation OBS réelle, la couverture des illustrations/sources en direct et l’application de paquets gardent des limites. Overlay Changes est un travail ultérieur non fusionné. Rankings reste masqué dans la navigation normale malgré l’existence du code du widget de classement.
+Avant la diffusion, testez dans OBS l’URL du document enregistré et les sources navigateur existantes.
 
 ## Récupération {#recovery}
 

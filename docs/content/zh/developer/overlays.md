@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
-translationRevision: "e94a2b2a6c3d06b2c5ac83f7507ca361556ab2c680645fdf0d84c22f0b40ca16"
+sourceRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
+translationRevision: "87568c61b114fcb58e0489e7c104cc7f9ad801352c292921f67bc5865c00b9bf"
 order: 170
 ---
 
@@ -16,11 +16,11 @@ order: 170
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-构建在本地预览和 OBS 输出之间共享渲染的小组件。使用已安装的 Vue 工具链，并理解[事件](events.md)。本地预览不需要网关或账户凭据。实时小组件输出需要单独安装 event-gateway 插件及其限定于小组件的凭据。
+构建在本地预览和 OBS 输出之间共享渲染的小组件。
 
 ## 添加模板 {#add-a-template}
 
-桌面应用不附带 Event Gateway 和 OBS 浏览器资源。仍可在本地预览。
+在桌面应用中打开 **网关 → 组件**。即使未安装 Event Gateway，也可以在内置编辑器中本地预览不含脚本的模板。预览带脚本的模板或在 OBS 中实时显示内容时，需要运行该插件。
 
 在编辑器中保存 Vue 模板并复制 OBS 地址。浏览器按 ID 加载文档。要修改行为，请在插件仓库中编辑 `src/widgets/runtime/behavior/factory.ts` 和示例，然后在该仓库中执行以下命令。
 
@@ -38,7 +38,7 @@ bun run test
 
 ## 预期结果与状态 {#expected-result-and-status}
 
-内置本地预览和小组件 SDK 已实现。Cloud 叠加层编辑和 `cloud-overlay` 源码已存在，但真实 OBS 验证、图像/实时来源覆盖及包应用仍有限制。叠加层更改是尚未合并的后续工作。即使已有排行榜小组件代码，排名与竞赛在常规应用导航中仍隐藏。
+直播前，请在 OBS 中测试已保存文档的网址和现有浏览器源。
 
 ## 恢复方法 {#recovery}
 

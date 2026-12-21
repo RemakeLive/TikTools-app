@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
-translationRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
+sourceRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
+translationRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
 order: 170
 ---
 
@@ -16,11 +16,11 @@ order: 170
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Build a widget that shares rendering between local preview and OBS output. Use the installed Vue toolchain and understand [events](events.md). Local preview needs no gateway or account credential. Live widget output requires the separately installed event-gateway plugin and its widget-scoped credential.
+Build a widget that shares rendering between local preview and OBS output.
 
 ## Add a template {#add-a-template}
 
-The desktop app ships without Event Gateway and OBS browser assets. Local preview stays available.
+Open **Gateway → Widgets** in the desktop app. The built-in editor previews templates without scripts locally, even without Event Gateway. Scripted previews and live OBS output require the plugin to be running.
 
 Save a Vue template in the editor and copy its OBS URL. The runtime loads the saved document by ID. To change a behavior, edit `src/widgets/runtime/behavior/factory.ts` and its samples in the plugin repository. Run these commands there.
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Expected result and status {#expected-result-and-status}
 
-Built-in local previews and the widget SDK are implemented. Cloud overlay editing and `cloud-overlay` source code exist, but real OBS validation, artwork/live-source coverage and package application retain limits. Overlay Changes is an unmerged follow-up. Rankings remains hidden in normal application navigation even though ranking widget code exists.
+Test the saved document URL and any existing browser sources in OBS before going live.
 
 ## Recovery {#recovery}
 

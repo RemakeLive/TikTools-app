@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2b6ad525ad6754b09b9e31a44ca1ee832948545fb9da711ac25cc785549bf219"
-translationRevision: "4524652bca3ad18c3017dd15c61d97cc4cc9053272f393105e451a16cc65c243"
+sourceRevision: "4c930fb75433509fc50dd5fd92807ad68feaade389d16082dc9edb554de4e493"
+translationRevision: "0a0805941c6b4fdb60eca9232d7a0c75875643b1414ef20348ec7ab28cfb3c9e"
 order: 0
 ---
 
@@ -22,7 +22,7 @@ O TikTools conecta um desktop Windows ou Linux a uma LIVE do TikTok, exibe seus 
 2. [Conecte-se a uma LIVE](first-live.md), começando sem cookie do TikTok quando a sala permitir acesso de visitante.
 3. Use **Live feed** para inspecionar eventos. **Points** mantém os totais dos espectadores; **Analytics** mostra estatísticas. **Automations** conecta acionadores a ações configuradas.
 4. Instale integrações opcionais em **Plugins**. Os pacotes de plugins externos são distribuídos separadamente do aplicativo.
-5. Use **Gateway → Widgets** para preparar uma fonte de navegador no OBS. Instale o Event Gateway em **Gateway → Integrações** para enviar eventos ao vivo aos widgets.
+5. Use **Gateway → Widgets** para preparar uma fonte de navegador no OBS. Para transmitir ao vivo, confira **Overlays** (`tiktools.event-gateway`) em **Plugins**. A instalação é opcional. Pular a recomendação não altera o aplicativo.
 
 ## Recursos disponíveis e experimentais {#available-and-experimental-features}
 

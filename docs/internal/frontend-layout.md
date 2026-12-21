@@ -6,11 +6,11 @@ The standalone [TikTools plugin SDK](https://github.com/RemakeLive/tiktools-plug
 
 Keep `src/plugin-ui/` as a host-side domain. Its contracts, normalization, bindings and actions feed the app renderer. `src/plugin-ui/legacy-v3-adapter.ts` converts existing schema-v3 descriptors and imports application-specific automation types and option-source normalization. `src/web/pages/plugin-page/ui/PluginPage.vue` still calls it. Moving the adapter into the standalone SDK would couple that SDK to host internals, and removing it would drop compatibility for existing plugin manifests. The app imports this domain through `@plugin-ui/*`.
 
-## Demo and overlays
+## Demo
 
 Keep the deployed browser demo under `src/web/demo/`. This is a production site entry with its own Vite configuration, application bootstrap, fictional runtime, examples and recording tools. Import demo modules from other domains through `@demo/*`, including documentation and test consumers. Pure test-only harnesses belong under `tests/`.
 
-The `prototypes/overlay-editor/` experiment was deleted in commit `224fd51d2`. The active editor is `src/web/pages/overlays/ui/OverlaysPage.vue`, with the widget document and preview machinery used by the application. Preserve the Git history for the old prototype; there is no checked-out prototype to move or delete.
+The desktop editor lives in `src/web/pages/overlays/ui/OverlaysPage.vue`. Its `TemplatePreview.vue` renders templates without scripts locally. Scripted previews and live browser sources use the separately installed Event Gateway plugin.
 
 ## Feature slices
 
