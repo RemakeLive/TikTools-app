@@ -28,6 +28,22 @@ export async function publishedChecksum(name: string, version: string, request: 
   return undefined;
 }
 
+/** Verify both registry archives against the durable GitHub release checksum file. */
+export async function verifiedRegistryChecksums(directory: string, version: string): Promise<Map<string, string>> {
+  const lines = (await readFile(resolve(directory, 'SHA256SUMS.txt'), 'utf8')).split(/\r?\n/);
+  const result = new Map<string, string>();
+  for (const name of registryPackageCrates) {
+    const artifact = `${name}-${version}.crate`;
+    const entries = lines.map(line => /^([a-f0-9]{64})  (.+)$/.exec(line)).filter(entry => entry?.[2] === artifact);
+    const expected = entries[0]?.[1];
+    if (entries.length !== 1 || !expected || await sha256Artifact(resolve(directory, artifact)) !== expected) {
+      throw new Error(`Release checksum missing, ambiguous or mismatched: ${artifact}`);
+    }
+    result.set(name, expected);
+  }
+  return result;
+}
+
 async function main(): Promise<void> {
   const directory = process.argv[2];
   const tag = process.env.RELEASE_TAG;
@@ -40,10 +56,12 @@ async function main(): Promise<void> {
     throw new Error('Release tag and workspace version differ');
   }
 
+  const checksums = await verifiedRegistryChecksums(directory, version);
   const packages: string[] = [];
   for (const name of registryPackageCrates) {
     const artifact = `${name}-${version}.crate`;
-    const checksum = await sha256Artifact(resolve(directory, artifact));
+    const checksum = checksums.get(name);
+    if (!checksum) throw new Error(`Missing verified checksum: ${name}`);
     const existing = await publishedChecksum(name, version);
     if (existing !== undefined) {
       if (existing !== checksum) throw new Error(`Registry archive differs from release artifact: ${name} ${version}`);
