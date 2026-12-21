@@ -1,7 +1,6 @@
 # TODO: apply synced plugin selections and notify the UI
 
 Status: open. Found while testing two instances signed in to the same account.
-This file is local and uncommitted; commit it only when we agree on the plan.
 
 ## What was verified
 
