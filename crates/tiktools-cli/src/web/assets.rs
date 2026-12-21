@@ -15,16 +15,15 @@ pub(super) async fn asset(
         return plugin_asset(app, headers, request).await;
     }
     if is_host_resource_path(request.uri().path()) {
-        // Opaque frames must use the same asset-only prefix as package files.
-        return StatusCode::FORBIDDEN.into_response();
+        return plugin_host_resource(app, headers, request).await;
     }
-    let Some(asset_token) = app.authorized_asset_token(&headers) else {
+    if !app.authorized(&headers) {
         return (
             [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
             PAIR_PAGE,
         )
             .into_response();
-    };
+    }
     let raw = request.uri().path();
     // URL decoding is deliberately disallowed for static paths in the first adapter.
     if raw.contains('%') || raw.contains('\\') || raw.split('/').any(|part| part == "..") {
@@ -59,7 +58,7 @@ pub(super) async fn asset(
                 [(header::CONTENT_TYPE, mime)],
                 html.replacen(
                     "<head>",
-                    &format!("<head><meta name=\"tiktools-transport\" content=\"local-web\"><meta name=\"tiktools-plugin-assets\" content=\"/__plugins/{}/\">", asset_token),
+                    &format!("<head><meta name=\"tiktools-transport\" content=\"local-web\"><meta name=\"tiktools-plugin-assets\" content=\"/__plugins/{}/\">", app.asset_token),
                     1,
                 ),
             )
@@ -168,23 +167,29 @@ pub(super) async fn host_resource_bytes(
     Some((mime, bytes))
 }
 
-fn plugin_session_valid(app: &App, headers: &HeaderMap, token: &str) -> bool {
-    if headers
-        .get(header::ORIGIN)
-        .is_some_and(|value| value != "null" && value != app.origin.as_str())
-    {
-        return false;
+async fn host_resource_response(relative: &str, style_cache: &str) -> Response {
+    match host_resource_bytes(relative, Path::new(style_cache)).await {
+        Some((mime, bytes)) => plugin_response(StatusCode::OK, mime, bytes),
+        None => plugin_error(StatusCode::NOT_FOUND, "plugin host resource not found"),
     }
-    app.auth.lock().is_ok_and(|auth| {
-        auth.sessions
-            .iter()
-            .any(|session| session.alive() && super::token_matches(token, &session.asset_token))
-    })
+}
+
+fn plugin_session_valid(app: &App, headers: &HeaderMap) -> bool {
+    let valid_session = app
+        .auth
+        .lock()
+        .map(|auth| auth.session_valid())
+        .unwrap_or(false);
+    valid_session
+        && !headers
+            .get(header::ORIGIN)
+            .is_some_and(|value| value != "null" && value != app.origin.as_str())
 }
 
 /// Whether `path` is a host-resource request (`/<plugin-id>/__tiktools/<rest>`),
 /// the shape compiled plugin pages use for their import map in every
-/// transport. The browser adapter rejects this unprefixed form.
+/// transport. Only host resources resolve through this route — never package
+/// files — and the boundary middleware applies the plugin CSP/headers to it.
 pub(super) fn is_host_resource_path(path: &str) -> bool {
     let mut segments = path.split('/').filter(|segment| !segment.is_empty());
     let Some(id) = segments.next() else {
@@ -207,44 +212,48 @@ pub(super) fn is_host_resource_path(path: &str) -> bool {
             .all(|segment| *segment != "." && *segment != "..")
 }
 
-// Scope root-relative import maps and JS/CSS references to the same
-// asset-only capability. Leave relative and already scoped URLs alone.
-fn scoped_document(bytes: Vec<u8>, id: &str, prefix: &str) -> Vec<u8> {
-    let Ok(document) = std::str::from_utf8(&bytes) else {
-        return bytes;
+async fn plugin_host_resource(app: Arc<App>, headers: HeaderMap, request: Request) -> Response {
+    if !plugin_session_valid(&app, &headers) {
+        return plugin_error(StatusCode::FORBIDDEN, "plugin assets unavailable");
+    }
+    let mut segments = request
+        .uri()
+        .path()
+        .split('/')
+        .filter(|segment| !segment.is_empty());
+    let Some(id) = segments.next() else {
+        return plugin_error(StatusCode::BAD_REQUEST, "invalid plugin asset path");
     };
-    let path = format!("/{id}/__tiktools/");
-    let mut scoped = String::new();
-    let mut start = 0;
-    for (offset, _) in document.match_indices(&path) {
-        let before = document[..offset].trim_end();
-        if !before.ends_with(['"', '\'', '`', '(', '=']) {
-            continue;
+    let _ = segments.next();
+    let relative = segments.collect::<Vec<_>>().join("/");
+    if relative.is_empty() || relative.contains('%') || relative.contains('\\') {
+        return plugin_error(StatusCode::BAD_REQUEST, "invalid plugin asset path");
+    }
+    let client = match ControlClient::connect().await {
+        Ok(client) => client,
+        Err(_) => {
+            return plugin_error(StatusCode::SERVICE_UNAVAILABLE, "plugin assets unavailable")
         }
-        scoped.push_str(&document[start..offset]);
-        scoped.push_str(prefix.trim_end_matches('/'));
-        start = offset;
-    }
-    if start == 0 {
-        return bytes;
-    }
-    scoped.push_str(&document[start..]);
-    scoped.into_bytes()
+    };
+    let assets: tiktools_control_api::modules::plugins::PluginUiAssetsResult = match client
+        .call("plugins.ui.assets", json!({"pluginId": id}))
+        .await
+    {
+        Ok(assets) => assets,
+        Err(_) => return plugin_error(StatusCode::NOT_FOUND, "plugin UI not found"),
+    };
+    host_resource_response(&relative, &assets.style_cache).await
 }
 
 async fn plugin_asset(app: Arc<App>, headers: HeaderMap, request: Request) -> Response {
-    let Some((token, rest)) = request
-        .uri()
-        .path()
-        .strip_prefix("/__plugins/")
-        .and_then(|path| path.split_once('/'))
-    else {
-        return StatusCode::NOT_FOUND.into_response();
+    let valid_session = plugin_session_valid(&app, &headers);
+    let prefix = format!("/__plugins/{}/", app.asset_token);
+    let Some(rest) = request.uri().path().strip_prefix(&prefix) else {
+        return plugin_error(StatusCode::NOT_FOUND, "plugin assets not found");
     };
-    if !plugin_session_valid(&app, &headers, token) {
-        return StatusCode::FORBIDDEN.into_response();
+    if !valid_session {
+        return plugin_error(StatusCode::FORBIDDEN, "plugin assets unavailable");
     }
-    let prefix = format!("/__plugins/{token}/");
     let Some((id, file)) = rest.split_once('/') else {
         return plugin_error(StatusCode::BAD_REQUEST, "invalid plugin asset path");
     };
@@ -275,121 +284,18 @@ async fn plugin_asset(app: Arc<App>, headers: HeaderMap, request: Request) -> Re
         Ok(assets) => assets,
         Err(_) => return plugin_error(StatusCode::NOT_FOUND, "plugin UI not found"),
     };
-    serve_plugin_file(
-        id,
-        file,
-        &prefix,
-        Path::new(&assets.asset_root),
-        Path::new(&assets.style_cache),
-    )
-    .await
-}
-
-async fn serve_plugin_file(
-    id: &str,
-    file: &str,
-    prefix: &str,
-    root: &Path,
-    cache: &Path,
-) -> Response {
-    let (mime, bytes) = if let Some(relative) = file.strip_prefix("__tiktools/") {
-        let Some(resource) = host_resource_bytes(relative, cache).await else {
-            return plugin_error(StatusCode::NOT_FOUND, "plugin host resource not found");
-        };
-        resource
-    } else {
-        let Some(canonical) = resolve_plugin_asset(root, file).await else {
-            return plugin_error(StatusCode::NOT_FOUND, "plugin asset not found");
-        };
-        if !matches!(tokio::fs::metadata(&canonical).await, Ok(meta) if meta.len() <= 8 * 1024 * 1024)
-        {
-            return plugin_error(StatusCode::NOT_FOUND, "plugin asset not found");
-        }
-        let Ok(bytes) = tokio::fs::read(&canonical).await else {
-            return plugin_error(StatusCode::NOT_FOUND, "plugin asset not found");
-        };
-        (plugin_mime(&canonical), bytes)
-    };
-    let bytes = if mime.starts_with("text/") {
-        scoped_document(bytes, id, prefix)
-    } else {
-        bytes
-    };
-    plugin_response(StatusCode::OK, mime, bytes)
-}
-
-#[test]
-fn import_maps_keep_the_plugin_asset_prefix() {
-    let page = r#"<script type="importmap">{"imports":{"vue":"/demo/__tiktools/vue.js"}}</script><link href='/demo/__tiktools/style.css'>"#;
-    let bytes = scoped_document(page.as_bytes().to_vec(), "demo", "/__plugins/test/");
-    let html = String::from_utf8(bytes).unwrap();
-    assert_eq!(html.matches("/__plugins/test/demo/__tiktools/").count(), 2);
-    assert_eq!(
-        scoped_document(html.as_bytes().to_vec(), "demo", "/__plugins/test/"),
-        html.as_bytes()
-    );
-}
-
-#[tokio::test]
-async fn package_and_cached_dependencies_keep_the_session_prefix() {
-    let root = tempfile::tempdir().unwrap();
-    let cache = tempfile::tempdir().unwrap();
-    for (file, source) in [
-        (
-            "index.html",
-            "<script src='/demo/__tiktools/main.js'></script>",
-        ),
-        ("__tiktools/main.js", "import '/demo/__tiktools/broker.js'"),
-        ("theme.css", "@import url(/demo/__tiktools/theme.css)"),
-    ] {
-        let path = match file.strip_prefix("__tiktools/") {
-            Some(name) => cache.path().join(name),
-            None => root.path().join(file),
-        };
-        std::fs::write(path, source).unwrap();
-        let response =
-            serve_plugin_file("demo", file, "/__plugins/test/", root.path(), cache.path()).await;
-        assert_eq!(response.status(), StatusCode::OK);
-        let body = axum::body::to_bytes(response.into_body(), 4096)
-            .await
-            .unwrap();
-        assert_eq!(body, source.replace("/demo/", "/__plugins/test/demo/"));
+    if let Some(relative) = file.strip_prefix("__tiktools/") {
+        return host_resource_response(relative, &assets.style_cache).await;
     }
-}
-
-#[tokio::test]
-async fn pairing_again_does_not_restore_a_previous_asset_token() {
-    use super::{pair, Json};
-    let app = super::tests::state(PathBuf::new());
-    let mut headers = HeaderMap::new();
-    headers.insert(header::ORIGIN, HeaderValue::from_static("null"));
-    let mut origin = HeaderMap::new();
-    origin.insert(header::ORIGIN, app.origin.parse().unwrap());
-    let mut old = String::new();
-    for code in ["012345", "654321"] {
-        let response = pair(
-            State(app.clone()),
-            origin.clone(),
-            Json(json!({"code":code})),
-        )
-        .await;
-        assert_eq!(response.status(), StatusCode::OK);
-        let token = app.auth.lock().unwrap().sessions[0].asset_token.clone();
-        assert!(plugin_session_valid(&app, &headers, &token));
-        if code == "012345" {
-            old = token;
-            let mut auth = app.auth.lock().unwrap();
-            auth.clear_sessions();
-            auth.pairing = Some("654321".into());
-        }
+    let Some(canonical) = resolve_plugin_asset(Path::new(&assets.asset_root), file).await else {
+        return plugin_error(StatusCode::NOT_FOUND, "plugin asset not found");
+    };
+    if !matches!(tokio::fs::metadata(&canonical).await, Ok(meta) if meta.len() <= 8 * 1024 * 1024) {
+        return plugin_error(StatusCode::NOT_FOUND, "plugin asset not found");
     }
-    let request = Request::builder()
-        .uri(format!("/__plugins/{old}/demo/__tiktools/broker.js"))
-        .body(Body::empty())
-        .unwrap();
-    let response = asset(State(app), headers, request).await;
-    assert_eq!(response.status(), StatusCode::FORBIDDEN);
-    assert!(!response
-        .headers()
-        .contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN));
+    let mime = plugin_mime(&canonical);
+    match tokio::fs::read(canonical).await {
+        Ok(bytes) => plugin_response(StatusCode::OK, mime, bytes),
+        Err(_) => plugin_error(StatusCode::NOT_FOUND, "plugin asset not found"),
+    }
 }

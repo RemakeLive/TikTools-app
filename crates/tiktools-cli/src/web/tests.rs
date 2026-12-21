@@ -203,7 +203,7 @@ fn join_origin_stays_on_loopback_http() {
 
 const TEST_RESET_TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-pub(super) fn state(root: PathBuf) -> Arc<App> {
+fn state(root: PathBuf) -> Arc<App> {
     state_with_pairing_file(root, test_pairing_file(), false)
 }
 
@@ -237,6 +237,7 @@ fn test_reset_file() -> PathBuf {
 fn state_with_pairing_file(root: PathBuf, pairing_file: PathBuf, multi_session: bool) -> Arc<App> {
     Arc::new(App {
         root,
+        asset_token: secret(),
         origin: "http://127.0.0.1:8787".into(),
         authority: "127.0.0.1:8787".into(),
         join_base: "http://127.0.0.1:8787".into(),
@@ -578,7 +579,6 @@ async fn assets_reject_traversal_and_symlink_escape() {
         .unwrap();
     let app = state(root.clone());
     app.auth.lock().unwrap().sessions.push(Session {
-        asset_token: secret(),
         token: "test-session".into(),
         last: Instant::now(),
         paired_at: Instant::now(),
@@ -927,25 +927,4 @@ async fn socket_keepalive_slides_only_its_own_session() {
     app.auth.lock().unwrap().sessions[0].last = Instant::now() - SESSION_LIFETIME;
     assert!(!app.touch_session_token(&first));
     assert!(app.touch_session_token(&second));
-}
-
-#[tokio::test]
-async fn paired_browser_does_not_authorize_unprefixed_plugin_resources() {
-    let app = state(PathBuf::new());
-    app.auth.lock().unwrap().sessions.push(Session {
-        asset_token: secret(),
-        token: "fixture".into(),
-        last: Instant::now(),
-        paired_at: Instant::now(),
-    });
-    let mut headers = HeaderMap::new();
-    headers.insert(header::ORIGIN, HeaderValue::from_static("null"));
-    for path in ["/demo/__tiktools/broker.js", "/demo/__tiktools/sfc/test.js"] {
-        let request = Request::builder().uri(path).body(Body::empty()).unwrap();
-        let response = asset(State(app.clone()), headers.clone(), request).await;
-        assert_eq!(response.status(), StatusCode::FORBIDDEN);
-        assert!(!response
-            .headers()
-            .contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN));
-    }
 }

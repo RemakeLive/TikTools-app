@@ -1,9 +1,10 @@
 use super::{
-    asset, get, header, join_link, middleware, mint_pairing, multi_session_enabled, pair,
-    pair_script, pairing_file, post, publish_pairing_code, publish_reset_token, renew_pairing,
-    reset_file, reset_session, secret, session_touch, upgrade, App, Arc, Auth, ControlClient,
-    DefaultBodyLimit, HeaderValue, Instant, IntoResponse, Mutex, Next, PathBuf, Request, Response,
-    Router, Semaphore, State, StatusCode, MAX_SESSIONS, PAIRING_TTL_SECS, SESSION_RESET_PATH,
+    asset, get, header, is_host_resource_path, join_link, middleware, mint_pairing,
+    multi_session_enabled, pair, pair_script, pairing_file, post, publish_pairing_code,
+    publish_reset_token, renew_pairing, reset_file, reset_session, secret, session_touch, upgrade,
+    App, Arc, Auth, ControlClient, DefaultBodyLimit, HeaderValue, Instant, IntoResponse, Mutex,
+    Next, PathBuf, Request, Response, Router, Semaphore, State, StatusCode,
+    LOCAL_WEB_PLUGIN_CONTENT_SECURITY_POLICY, MAX_SESSIONS, PAIRING_TTL_SECS, SESSION_RESET_PATH,
 };
 
 pub(super) async fn start(
@@ -53,6 +54,7 @@ pub(super) async fn start(
     }
     let state = Arc::new(App {
         root,
+        asset_token: secret(),
         origin,
         authority,
         join_base,
@@ -116,6 +118,11 @@ async fn boundary(State(app): State<Arc<App>>, request: Request, next: Next) -> 
     {
         return StatusCode::FORBIDDEN.into_response();
     }
+    let plugin_asset = request
+        .uri()
+        .path()
+        .starts_with(&format!("/__plugins/{}/", app.asset_token))
+        || is_host_resource_path(request.uri().path());
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -127,8 +134,24 @@ async fn boundary(State(app): State<Arc<App>>, request: Request, next: Next) -> 
         header::REFERRER_POLICY,
         HeaderValue::from_static("no-referrer"),
     );
-    // Only plugin_response sets the opaque-frame policy and CORS header.
-    if !headers.contains_key(header::CONTENT_SECURITY_POLICY) {
+    if plugin_asset {
+        // Sandboxed plugin frames have an opaque origin; like the desktop
+        // asset server, answer '*' so strict engines do not CORS-reject
+        // same-host subresources. The asset token prefix remains the guard.
+        headers.insert(
+            header::ACCESS_CONTROL_ALLOW_ORIGIN,
+            HeaderValue::from_static("*"),
+        );
+        // Plugin responses own their transport-specific CSP. Do not overwrite
+        // it here: the generic adapter policy both lacks the opaque-frame
+        // loopback sources and can impose a stricter sandbox than the iframe.
+        if !headers.contains_key(header::CONTENT_SECURITY_POLICY) {
+            headers.insert(
+                header::CONTENT_SECURITY_POLICY,
+                HeaderValue::from_static(LOCAL_WEB_PLUGIN_CONTENT_SECURITY_POLICY),
+            );
+        }
+    } else {
         headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https:; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"));
     }
     response

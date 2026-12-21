@@ -8,11 +8,9 @@ mod readout;
 mod server;
 mod socket;
 
-use assets::asset;
-#[cfg(test)]
-use assets::is_host_resource_path;
 #[cfg(test)]
 use assets::plugin_response;
+use assets::{asset, is_host_resource_path};
 #[cfg(test)]
 use assets::{host_resource_bytes, resolve_plugin_asset};
 use auth::{secret, session_touch, token_matches};
@@ -118,7 +116,6 @@ const SESSION_RESET_PATH: &str = "/__local/session/reset";
 /// One paired browser. The idle window slides with activity; the absolute
 /// ceiling is fixed at pairing time and cannot be extended.
 struct Session {
-    asset_token: String,
     token: String,
     last: Instant,
     paired_at: Instant,
@@ -134,6 +131,7 @@ struct Auth {
 
 struct App {
     root: PathBuf,
+    asset_token: String,
     origin: String,
     authority: String,
     join_base: String,

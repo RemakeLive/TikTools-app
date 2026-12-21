@@ -49,15 +49,11 @@ impl App {
             .position(|session| session.alive() && cookie_matches(headers, &name, &session.token))
     }
 
-    #[cfg(test)]
     pub(super) fn authorized(&self, headers: &HeaderMap) -> bool {
-        self.authorized_token(headers).is_some()
-    }
-
-    pub(super) fn authorized_asset_token(&self, headers: &HeaderMap) -> Option<String> {
-        let auth = self.auth.lock().ok()?;
-        let index = self.session_index(&auth, headers)?;
-        Some(auth.sessions[index].asset_token.clone())
+        match self.auth.lock() {
+            Ok(auth) => self.session_index(&auth, headers).is_some(),
+            Err(_) => false,
+        }
     }
 
     /// Token of the live session the cookie identifies. The websocket binds
