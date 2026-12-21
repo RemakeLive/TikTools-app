@@ -11,7 +11,7 @@ import { chromium } from '@playwright/test';
 import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { siteConfig } from '../lib/site-config.ts';
-import { demoLocales } from '../../src/web/demo/scenarios.ts';
+import { demoLocales } from '@demo/scenarios.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const out = resolve(root, 'dist/intro-video');

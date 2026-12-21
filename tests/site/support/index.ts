@@ -7,4 +7,4 @@ export * from './messages.ts';
 export * from './network.ts';
 export * from './qa.ts';
 export * from './selectors.ts';
-export { demoTestId, frameTestId, stageTestId } from '../../../src/web/demo/test-ids.ts';
+export { demoTestId, frameTestId, stageTestId } from '@demo/test-ids.ts';

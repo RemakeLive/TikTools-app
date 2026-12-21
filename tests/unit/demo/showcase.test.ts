@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { showcaseSteps, type ShowcaseStep } from '../../../src/web/demo/showcase/script.ts';
-import { parseDemoOptions } from '../../../src/web/demo/scenarios.ts';
-import { isDemoFrameState, parseFrameCommand } from '../../../src/web/demo/frame-messages.ts';
+import { showcaseSteps, type ShowcaseStep } from '@demo/showcase/script.ts';
+import { parseDemoOptions } from '@demo/scenarios.ts';
+import { isDemoFrameState, parseFrameCommand } from '@demo/frame-messages.ts';
 import { createShowcaseHarness } from './support/showcase-harness.ts';
 import { commandMessage, stateMessage } from './support/messages.ts';
 import { FIXTURE_ID, defined } from '../../shared/index.ts';

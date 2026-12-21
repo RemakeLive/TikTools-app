@@ -1,5 +1,5 @@
 import type { Topic } from '../types.ts';
-import type { ShowcaseStepId } from '../../../src/web/demo/showcase/script.ts';
+import type { ShowcaseStepId } from '@demo/showcase/script.ts';
 
 /** User-guide page behind each landing step or topic, relative to `/<locale>/user/`. */
 export const userGuidePath: Record<ShowcaseStepId | Topic, string> = {

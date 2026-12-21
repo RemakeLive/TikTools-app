@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createControlClient } from '@/shared/api/control-client.ts';
-import { createDemoHost } from '@/demo/runtime/host.ts';
+import { createDemoHost } from '@demo/runtime/host.ts';
 import { createDemoFixture } from '../support/host.ts';
 import { toUiEvent } from '../support/ui-event.ts';
-import { isScenario, parseDemoOptions, scenarios } from '@/demo/scenarios.ts';
+import { isScenario, parseDemoOptions, scenarios } from '@demo/scenarios.ts';
 import { createLiveFeedState } from '@/entities/live-event/model/live-feed-state.ts';
 import { snapshotRuleTemplates } from '@/entities/rule-template/lib/rule-templates.ts';
 import type { BehaviorSnapshot } from '@automation/behavior/types.ts';
 import { flushPromises } from '@vue/test-utils';
 import type { AnalyticsTotals, GiftCatalogEntry } from '@shared/messages.ts';
-import { DEMO_ACTIVITY_LENGTH } from '@/demo/fixtures/audience.ts';
+import { DEMO_ACTIVITY_LENGTH } from '@demo/fixtures/audience.ts';
 import { ERROR_CODE, EVENT_KIND, RPC, TOPIC, defined } from '../../../shared/index.ts';
 
 describe('public demo host', () => {

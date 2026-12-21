@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import {
   demoUrl, expectFirstChatMessage, guideTargetSelector, instanceId, selector, timeout, trackPageErrors,
 } from './support/index.ts';
-import { showcaseCopy } from '../../src/web/demo/showcase/copy.ts';
-import { showcaseSteps } from '../../src/web/demo/showcase/script.ts';
+import { showcaseCopy } from '@demo/showcase/copy.ts';
+import { showcaseSteps } from '@demo/showcase/script.ts';
 import { defined } from '../shared/index.ts';
 
 /**

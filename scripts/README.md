@@ -63,6 +63,9 @@ fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
 | `export-tiktok-provider.ts` | Bun | Writes a standalone TikTok provider source checkout |
 | `sign-provider-package.mjs` | Node | Creates a signed provider package and exports a raw public key |
 | `package-installers.ts` | Bun | Packages installers from the already verified staging tree |
+| `package-backend-release.ts` | Bun | Packages the public Rust crates, SDK contracts and Rust documentation |
+| `check-release-assets.ts` | Bun | Validates the exact release artifact inventory and writes SHA-256 checksums |
+| `publish-backend-crates.ts` | Bun | Verifies and publishes registry packages in the opt-in release job |
 | `smoke-appimage.ts` | Bun | Starts an AppImage with disposable data and waits for the real frontend |
 | `check-windows-pe.ts` | Bun or Node | Confirms a Windows executable uses the GUI subsystem |
 | `generate-update-manifest.ts` | Bun | Signs or verifies the upstream-format update manifest for release assets |

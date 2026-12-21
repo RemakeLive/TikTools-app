@@ -1,4 +1,4 @@
-import { demoParam, demoSearchParams, type DemoParam } from '../../../src/web/demo/contract.ts';
+import { demoParam, demoSearchParams, type DemoParam } from '@demo/contract.ts';
 
 type Values = Partial<Record<DemoParam, string | number | boolean | undefined>>;
 

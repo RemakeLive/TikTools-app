@@ -10,8 +10,8 @@ import {
   trackPageErrors,
 } from './support/index.ts';
 import { RPC } from '../shared/index.ts';
-import { DEMO_STORAGE_PREFIX, demoLimits } from '../../src/web/demo/contract.ts';
-import { demoTourScenarios, demoTutorialIds } from '../../src/web/demo/tours.ts';
+import { DEMO_STORAGE_PREFIX, demoLimits } from '@demo/contract.ts';
+import { demoTourScenarios, demoTutorialIds } from '@demo/tours.ts';
 import { tourModules } from '../../src/web/features/guided-help/tours/index.ts';
 import type { TourId } from '../../src/web/features/guided-help/model/types.ts';
 import { tourCatalogs } from '../../src/web/features/guided-help/catalogs/index.ts';

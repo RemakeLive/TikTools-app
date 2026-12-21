@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { docLocales } from '../locales.ts';
-import { demoTutorialIds } from '../../src/web/demo/tours.ts';
+import { demoTutorialIds } from '@demo/tours.ts';
 import { tourCoverageErrors } from './tour-coverage.ts';
 
 const complete = () => new Map(docLocales.map(locale => [locale, new Set(demoTutorialIds)]));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoTutorialIds, scenarioTour, tourForRoute } from '../../../src/web/demo/tours.ts';
+import { demoTutorialIds, scenarioTour, tourForRoute } from '@demo/tours.ts';
 
 describe('demo tour recommendations', () => {
   it('excludes non-demo tours from the catalog', () => {

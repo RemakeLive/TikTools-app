@@ -3,7 +3,7 @@ import { relative, resolve } from 'node:path';
 import { docLocales } from '../docs/locales.ts';
 import { walkFiles } from './lib/fs-artifacts.ts';
 import { siteConfig } from './lib/site-config.ts';
-import { parseDemoOptions, validDemoRoute } from '../src/web/demo/scenarios.ts';
+import { parseDemoOptions, validDemoRoute } from '@demo/scenarios.ts';
 const root = resolve(import.meta.dirname, '../dist/site');
 const site = siteConfig();
 const html = new Map(await Promise.all((await walkFiles(root)).filter((path) => path.endsWith('.html')).map(async (path) => [path, await readFile(path, 'utf8')] as const)));

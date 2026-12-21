@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoTourScenarios } from '@/demo/tours.ts';
+import { demoTourScenarios } from '@demo/tours.ts';
 import { registryEntry, tourLayout } from '@/features/guided-help/model/define-tour.ts';
 import { tourModules } from '@/features/guided-help/tours/index.ts';
 import { guideTargetMetadata } from '@/features/guided-help/model/guide-targets.ts';

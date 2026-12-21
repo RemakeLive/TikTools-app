@@ -1,0 +1,6 @@
+# tiktools-competitions
+
+Headless contest, voting and winner selection state machines.
+
+Available as a Cargo package artifact in the matching application release.
+See the [Rust library distribution guide](https://github.com/RemakeLive/TikTools-app/blob/remake/docs/contracts/rust-library-distribution.md) for version and API stability details.
