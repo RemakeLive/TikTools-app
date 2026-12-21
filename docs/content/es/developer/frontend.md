@@ -59,7 +59,8 @@ Bootstrap elige ControlClient real/demo; `mountWorkspace({client,locale,target})
 Antes de await crea ticket y salida de actividad. Aplica respuesta solo si ticket vigente; en finally termina actividad. Invalida al cambiar contexto/desmontar. Cada operación solapada tiene su salida para no ocultar busy de otra. Invalidar ticket no cancela trabajo remoto.
 
 ```ts
-import { createRequestScope, createActivityCounter } from '@/shared/lib/request-scope.ts';
+import { createRequestScope } from '@/shared/lib/request-scope.ts';
+import { createActivityCounter } from '@/shared/composables/activity-counter.ts';
 const requests = createRequestScope();
 const activity = createActivityCounter();
 async function refresh() {

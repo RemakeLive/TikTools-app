@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useMediaQuery } from '@/shared/lib/media-query.ts';
+import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';

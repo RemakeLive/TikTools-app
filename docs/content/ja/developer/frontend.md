@@ -59,7 +59,8 @@ bootstrap が実・demo ControlClient を選び、`mountWorkspace({client,locale
 await 前に ticket と activity 終了関数を作り、current な応答だけ適用して finally で終了します。文脈変更・unmount で invalidate します。重複処理は各自の終了関数を持ち、別処理の busy を消しません。ticket 失効は remote 処理を中止しません。
 
 ```ts
-import { createRequestScope, createActivityCounter } from '@/shared/lib/request-scope.ts';
+import { createRequestScope } from '@/shared/lib/request-scope.ts';
+import { createActivityCounter } from '@/shared/composables/activity-counter.ts';
 const requests = createRequestScope();
 const activity = createActivityCounter();
 async function refresh() {

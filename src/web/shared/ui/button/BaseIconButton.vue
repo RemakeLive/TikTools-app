@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IconButton } from '@remakelive/ui/advanced';
-import { buttonAppearance, designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
+import { buttonAppearance, designEnabled, useDesignProps } from '@/shared/composables/design-props.ts';
 import { type ControlSize } from '../types.ts';
 
 const props = withDefaults(

@@ -350,23 +350,13 @@ export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
     resourceVersions: versions,
   };
 }
-function omitUndefinedFields(value: unknown): void {
-  if (Array.isArray(value)) {
-    value.forEach(omitUndefinedFields);
-  } else if (object(value)) {
-    for (const [key, child] of Object.entries(value)) {
-      if (child === undefined) delete value[key];
-      else omitUndefinedFields(child);
-    }
-  }
-}
-
 export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation {
   if (!sourceNumbersSafe(mutation)) throw new ControlCallError('unsafe_source', 'This browser cannot write source containing integers outside its exact range.');
-  const cloned = structuredClone(mutation);
-  if (!libraryOperations.includes(cloned.operation) || new TextEncoder().encode(JSON.stringify(cloned)).length > MAX_MUTATION_BYTES) throw new ControlCallError('too_large', 'The library change exceeds its bounded request size.');
-  // Optional fields absent on the JSON wire must also be absent when hashing.
-  omitUndefinedFields(cloned);
+  // Import and review drafts may contain Vue proxies. Capture the JSON wire
+  // representation so absent fields and array entries match the native hash.
+  const serialized = JSON.stringify(mutation);
+  const cloned: LibraryMutation = JSON.parse(serialized);
+  if (!libraryOperations.includes(cloned.operation) || new TextEncoder().encode(serialized).length > MAX_MUTATION_BYTES) throw new ControlCallError('too_large', 'The library change exceeds its bounded request size.');
   const fail = (): never => { throw new ControlCallError('invalid_params', 'Invalid reviewed library change.'); };
   const required = {
     'create-profile': ['operation', 'id', 'name', 'description'], 'switch-profile': ['operation', 'id'], 'delete-profile': ['operation', 'id'],

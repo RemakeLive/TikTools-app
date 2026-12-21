@@ -6,7 +6,8 @@ import { useConnectionStore } from '@/entities/connection/model/connection-store
 import { useDiscoveryStore } from '@/entities/live-room/model/discovery-store.ts';
 import LiveConnectPanel from '@/features/connect-live/ui/LiveConnectPanel.vue';
 import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPanel.vue';
-import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
+import { loadViewState } from '@/shared/lib/view-state.ts';
+import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
 import PluginServersPanel from '@/widgets/plugin-servers/ui/PluginServersPanel.vue';
 import { useProviderManager } from '@/entities/connection/model/provider-manager.ts';
 import ProviderManagerPanel from './ProviderManagerPanel.vue';

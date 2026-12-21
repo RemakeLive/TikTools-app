@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPagedList, type PagedReply } from '@/shared/lib/paged-list.ts';
+import { createPagedList, type PagedReply } from '@/shared/composables/paged-list.ts';
 import { defined } from '@tests/shared/index.ts';
 
 interface Row {

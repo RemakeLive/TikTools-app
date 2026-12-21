@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Section } from '@remakelive/ui';
-import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
+import { designEnabled, useDesignProps } from '@/shared/composables/design-props.ts';
 
 const props = defineProps<{
   title: string;
