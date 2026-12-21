@@ -23,6 +23,7 @@ mod lifecycle;
 mod opening;
 mod output;
 mod recovery;
+mod request;
 
 #[cfg(test)]
 use broker_delivery::apply_topics;
