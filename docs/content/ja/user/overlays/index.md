@@ -8,7 +8,7 @@ featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
 sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
-translationRevision: "968690bd6a76ce505ad7e9f6355e10a525b0e1cd962b754a4c2780fe34e3422f"
+translationRevision: "b3bdd9c6a386428904eeef86097a03d2298403c6f2c0d301f2d497d2955fb3b8"
 order: 10
 ---
 
@@ -71,7 +71,7 @@ order: 10
 
 ## 運用の詳細 {#operational-details}
 
-LIVE 用 OBS ソースを追加する前に、**ゲートウェイ → 連携** で別配布の Event Gateway プラグインを確認してから導入・有効化し、実行中であることを確認します。状態ごとの対処は、`missing` → 導入、`disabled` → 有効化・対応状況の確認、`stopped` → 起動、`credentialUnavailable` → ゲートウェイを一度再起動、`assetsMissing` → 同梱ウィジェットアセットの修復・再構築、`starting` → 少し待って再試行、`unreachable` → ループバックのポートとサービスを確認、です。準備完了の状態やローカルプレビューだけでは、実際の LIVE イベントや OBS での受信を確認できません。
+LIVE 用の OBS ソースを追加する前に、**ゲートウェイ → 連携** を開いて別配布の Event Gateway プラグインの内容を確認し、インストールして有効にし、実行中であることを確認します。状態ごとの対処は、`missing` → 導入、`disabled` → 有効化・対応状況の確認、`stopped` → 起動、`credentialUnavailable` → ゲートウェイを一度再起動、`assetsMissing` → 同梱ウィジェットアセットの修復・再構築、`starting` → 少し待って再試行、`unreachable` → ループバックのポートとサービスを確認、です。準備完了の状態やローカルプレビューだけでは、実際の LIVE イベントや OBS での受信を確認できません。
 
 <TourFrame id="overlay" locale="ja" title="インタラクティブガイド: オーバーレイ" />
 

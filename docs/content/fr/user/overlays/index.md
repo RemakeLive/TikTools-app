@@ -8,7 +8,7 @@ featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
 sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
-translationRevision: "3ef1ee3e49eecfe29609d3371d98d658010f4992232aa5ed9ea069db6a398faf"
+translationRevision: "596778f516b5b40b6265767909722117f2414359de47faf5e5790a698415279a"
 order: 10
 ---
 
@@ -71,7 +71,7 @@ Ne publiez jamais son jeton dans des captures d’écran ou des demandes d’ass
 
 ## Détails de fonctionnement {#operational-details}
 
-Dans **Passerelle → Intégrations**, examinez et installez le plugin Event Gateway séparément, activez-le et vérifiez son exécution avant d’ajouter des sources OBS LIVE. Les états guident la récupération : missing → installer ; disabled → activer/vérifier la disponibilité ; stopped → démarrer ; credentialUnavailable → redémarrer une fois ; assetsMissing → réparer/reconstruire les ressources de widgets empaquetées ; starting → réessayer brièvement ; unreachable → vérifier le port et le service de bouclage. Un état prêt ou un aperçu local ne prouvent ni un événement LIVE réel ni la réception dans OBS.
+Ouvrez **Passerelle → Intégrations**, examinez puis installez le plugin Event Gateway séparé, activez-le et vérifiez qu’il est en cours d’exécution avant d’ajouter des sources OBS en direct. Les états guident la récupération : missing → installer ; disabled → activer/vérifier la disponibilité ; stopped → démarrer ; credentialUnavailable → redémarrer une fois ; assetsMissing → réparer/reconstruire les ressources de widgets empaquetées ; starting → réessayer brièvement ; unreachable → vérifier le port et le service de bouclage. Un état prêt ou un aperçu local ne prouvent ni un événement LIVE réel ni la réception dans OBS.
 
 <TourFrame id="overlay" locale="fr" title="Guide interactif : Overlays" />
 

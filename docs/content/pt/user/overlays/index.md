@@ -8,7 +8,7 @@ featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
 sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
-translationRevision: "cdf22789c5597486a33e789592a723fd6435399f7395d3796559312f675c5847"
+translationRevision: "7b325135cfacd020d3f64c3330fdcbd803fed3f636605863e97b59123ca31c97"
 order: 10
 ---
 
@@ -71,7 +71,7 @@ Nunca publique o token dela em capturas de tela nem em solicitações de suporte
 
 ## Detalhes de operação {#operational-details}
 
-Em **Gateway → Integrações**, revise e instale o plugin Event Gateway separadamente, habilite-o e confirme que está em execução antes de adicionar fontes OBS ao vivo. O status do widget orienta a recuperação: missing → instalar; disabled → habilitar e conferir a disponibilidade; stopped → iniciar; credentialUnavailable → reiniciar o gateway uma vez; assetsMissing → reparar ou reconstruir seus assets de widgets empacotados; starting → tentar novamente em instantes; unreachable → inspecionar a porta e o serviço de loopback. Um status pronto ou uma prévia local não provam um evento real da LIVE nem a recepção no OBS.
+Abra **Gateway → Integrações**, revise e instale o plugin Event Gateway separado, habilite-o e confirme que ele está em execução antes de adicionar fontes ao vivo no OBS. O status do widget orienta a recuperação: missing → instalar; disabled → habilitar e conferir a disponibilidade; stopped → iniciar; credentialUnavailable → reiniciar o gateway uma vez; assetsMissing → reparar ou reconstruir seus assets de widgets empacotados; starting → tentar novamente em instantes; unreachable → inspecionar a porta e o serviço de loopback. Um status pronto ou uma prévia local não provam um evento real da LIVE nem a recepção no OBS.
 
 <TourFrame id="overlay" locale="pt" title="Guia interativo: Overlays" />
 

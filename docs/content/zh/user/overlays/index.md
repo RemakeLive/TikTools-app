@@ -8,7 +8,7 @@ featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
 sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
-translationRevision: "843736ffdff73ff9a39414c416765952d8d5895fe7f223fd26be62a025be2bd0"
+translationRevision: "cd024ce4c8c056a70122c095915e47e2a9a743f52a6ac558638ff57dc6290361"
 order: 10
 ---
 
@@ -71,7 +71,7 @@ order: 10
 
 ## 运行细节 {#operational-details}
 
-添加实时 OBS 来源前，先在 **网关 → 集成** 中查看并单独安装 Event Gateway 插件，启用并确认运行。各状态对应的恢复方法：missing → 安装；disabled → 启用并检查可用性；stopped → 启动；credentialUnavailable → 重启网关一次；assetsMissing → 修复或重建打包的小组件资源；starting → 稍后重试；unreachable → 检查回环端口及服务。ready 状态或本地预览都不能证明真实直播事件已送达或 OBS 已接收。
+添加实时 OBS 来源前，打开 **网关 → 集成**，审核并安装单独分发的 Event Gateway 插件，启用插件并确认它正在运行。各状态对应的恢复方法：missing → 安装；disabled → 启用并检查可用性；stopped → 启动；credentialUnavailable → 重启网关一次；assetsMissing → 修复或重建打包的小组件资源；starting → 稍后重试；unreachable → 检查回环端口及服务。ready 状态或本地预览都不能证明真实直播事件已送达或 OBS 已接收。
 
 <TourFrame id="overlay" locale="zh" title="交互式指南：叠加层" />
 
