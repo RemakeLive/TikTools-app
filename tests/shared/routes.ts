@@ -1,6 +1,7 @@
 /** Hash routes the app serves (the same locations `tabLocation` builds). */
 export const ROUTE = {
   root: '/',
+  analytics: '/#/analytics',
   plugins: '/#/plugins',
   settings: '/#/settings',
   settingsPlugins: '/#/settings?section=plugins',

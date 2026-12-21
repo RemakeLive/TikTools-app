@@ -7,7 +7,7 @@
       "dependencies": {
         "@bufbuild/protobuf": "2.17.0",
         "@remakelive/host": "https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz",
-        "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.2.0/remakelive-ui-0.2.0.tgz",
+        "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.3.0/remakelive-ui-0.3.0.tgz",
         "@vueuse/motion": "^3.0.3",
         "animejs": "^5.0.1",
         "pinia": "^4.1.0",
@@ -177,7 +177,7 @@
 
     "@remakelive/tour-engine": ["@remakelive/tour-engine@https://github.com/RemakeLive/tour-engine/releases/download/v0.2.1/remakelive-tour-engine-0.2.1.tgz", {}, "sha512-7fDKv4ZG8flR7aIQekBjbHukIceAvPFlChpQ1x7BbBgnzh7UkSgSH+5g6qe/tGyTGhUKciXULDK/7PRnK+1Hyg=="],
 
-    "@remakelive/ui": ["@remakelive/ui@https://github.com/RemakeLive/remake-ui/releases/download/v0.2.0/remakelive-ui-0.2.0.tgz", { "peerDependencies": { "vue": "^3.5.0" } }, "sha512-cEo4kosg0xRXB875IH7RB1Mn8zIDO8sn0pH1m6o6xCjxHYnwXSDIpdTxibKwzb3F8C9aTaOwU69nD9J9ruSFZw=="],
+    "@remakelive/ui": ["@remakelive/ui@https://github.com/RemakeLive/remake-ui/releases/download/v0.3.0/remakelive-ui-0.3.0.tgz", { "peerDependencies": { "vue": "^3.5.0" } }, "sha512-rs++Z9oA6dp1gG2vAmCky6xT/qWMeacQ/ckP0uxU/e44hRxuDyvHZRvhnNRTDEOYfxISAv+vpXUS4hxIpmRJyQ=="],
 
     "@remakelive/vizepress": ["@remakelive/vizepress@https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz", { "dependencies": { "@clack/prompts": "^1.8.1", "@iconify-json/simple-icons": "^1.2.99", "@iconify/utils": "^3.1.7", "@mdit-vue/plugin-component": "3.0.2", "@mdit-vue/plugin-frontmatter": "3.0.2", "@mdit-vue/plugin-headers": "3.0.2", "@mdit-vue/plugin-sfc": "3.0.2", "@mdit-vue/plugin-title": "3.0.2", "@mdit-vue/plugin-toc": "3.0.2", "@mdit-vue/shared": "3.0.2", "@mdit/plugin-anchor": "1.1.3", "@mdit/plugin-attrs": "1.1.1", "@mdit/plugin-emoji": "1.1.1", "@mdit/plugin-footnote": "1.0.2", "@mdit/plugin-tasklist": "1.0.2", "@polka/compression": "^1.0.0-next.28", "@rolldown/pluginutils": "^1.0.1", "@shikijs/transformers": "^4.5.0", "@types/markdown-it": "^14.2.0", "@types/web-bluetooth": "0.0.22", "@vizejs/vite-plugin": "0.898.0", "@vue/compiler-dom": "3.5.47", "@vue/devtools-api": "^8.2.1", "@vue/shared": "^3.5.43", "@vueuse/core": "^15.0.0", "cross-spawn": "^7.0.6", "entities": "9.0.0", "eta": "^4.6.0", "get-port": "^7.2.0", "gray-matter": "^4.0.3", "image-size": "^2.0.4", "lru-cache": "^11.5.3", "markdown-it": "14.3.2", "markdown-it-async": "^2.2.0", "markdown-it-cjk-friendly": "^2.0.3", "minimist": "^1.2.8", "minisearch": "^7.2.0", "nanoid": "^6.0.2", "obug": "^3.0.0", "ora": "^9.4.1", "p-map": "^7.0.8", "package-directory": "^8.2.0", "path-to-regexp": "^6.3.0", "picocolors": "^1.1.1", "picomatch": "^4.0.7", "polka": "^1.0.0-next.28", "postcss": "^8.5.28", "postcss-selector-parser": "^7.1.6", "shiki": "^4.5.0", "sirv": "^3.0.2", "sitemap": "^9.0.1", "tinyglobby": "^0.2.17", "vite": "8.4.2", "yaml": "2.9.1" }, "peerDependencies": { "@docsearch/css": "^4.7.1", "@docsearch/js": "^4.7.1", "@docsearch/sidepanel-js": "^4.7.1", "markdown-it-mathjax3": "^4.3.2", "vue": "^3.5.47" }, "optionalPeers": ["@docsearch/css", "@docsearch/js", "@docsearch/sidepanel-js", "markdown-it-mathjax3"], "bin": { "vizepress": "./dist/cli.js", "vizedocs": "./dist/cli.js", "vitepress": "./dist/node/cli.js" } }, "sha512-Rdn+JTUI5hh3z8lbppugzE9F+LreQ4L9x6ay7HwDbnU5UsDDLyjTjtv68TZQlj4ZX3ZqtiQZ4T/I/CFX+Yqrlw=="],
 

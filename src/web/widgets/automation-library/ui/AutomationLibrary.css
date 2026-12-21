@@ -35,10 +35,8 @@
 }
 
 .automation-library__toolbar {
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: var(--space-3);
+  --header-min: 144px;
   padding: var(--space-4) var(--space-3);
   border-bottom: var(--border-width) solid var(--color-border-subtle);
 }
@@ -130,11 +128,3 @@
 .automation-library__failed {
   color: var(--color-danger-hover);
 }
-
-@media (width < 900px) {
-  .automation-library__toolbar {
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
-  }
-}
-

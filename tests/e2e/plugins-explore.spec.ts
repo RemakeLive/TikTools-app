@@ -112,7 +112,7 @@ test('the plugins toolbar uses the narrow layout with overflow actions', async (
   capture.assertClean();
 });
 
-test('the plugins toolbar keeps full tab labels on desktop and reflows the search row', async ({ page }) => {
+test('the plugins toolbar keeps full labels and actions inline while the desktop search field grows', async ({ page }) => {
   await page.setViewportSize({ width: 1166, height: 728 });
   const capture = await installFakeHost(page, emptyState());
   await openApp(page, ROUTE.plugins);
@@ -124,12 +124,19 @@ test('the plugins toolbar keeps full tab labels on desktop and reflows the searc
   }
   const search = page.getByRole('searchbox', { name: t('plugins.catalog.search') });
   await expect(search).toBeVisible();
-  expect(defined(await search.boundingBox()).width).toBeGreaterThan(300);
+  const field = defined(await search.boundingBox());
+  const selected = defined(await page.getByRole('tab', { selected: true }).boundingBox());
+  expect(field.width).toBeGreaterThan(130);
+  expect(field.y + field.height / 2).toBeGreaterThan(selected.y);
+  expect(field.y + field.height / 2).toBeLessThan(selected.y + selected.height);
   const rescan = page.getByRole('button', { name: t('plugins.tools.rescan') });
   await expect(rescan).toBeVisible();
   expect(defined(await rescan.boundingBox()).width).toBeGreaterThan(80);
   await expect(page.getByRole('button', { name: t('plugins.install.package') })).toBeVisible();
   await expect(page.getByRole('button', { name: /Sync changes/ })).toBeVisible();
+
+  await page.setViewportSize({ width: 1440, height: 728 });
+  expect(defined(await search.boundingBox()).width).toBeGreaterThan(300);
   capture.assertClean();
 });
 

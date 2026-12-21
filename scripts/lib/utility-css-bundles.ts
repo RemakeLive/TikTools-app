@@ -89,6 +89,8 @@ export const APP_RECIPE_MODULES = [
   'src/web/shared/ui/switch/BaseSwitch.css',
   'src/web/shared/ui/table/BaseTable.css',
   'src/web/shared/ui/tabs/BaseTabs.css',
+  'node_modules/@remakelive/ui/packages/adaptive-header/style.css',
+  'node_modules/@remakelive/ui/src/component-motion.css',
   'src/web/shared/ui/tags-input/BaseTagsInput.css',
   'src/web/shared/ui/text-area/BaseTextArea.css',
   'src/web/shared/ui/text-field/BaseTextField.css',

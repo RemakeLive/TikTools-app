@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge } from '@remakelive/ui';
+import { AdaptiveHeader, Badge } from '@remakelive/ui';
 import { storeToRefs } from 'pinia';
 import { computed, markRaw, onActivated, ref, shallowRef, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -12,13 +12,13 @@ import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts
 import EventRow from '@/entities/live-event/ui/EventRow.vue';
 import LiveFeedStage from './LiveFeedStage.vue';
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
-import { useMediaQuery } from '@/shared/lib/media-query.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
+import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
 import IconPause from '@/shared/ui/icon/icons/IconPause.vue';
@@ -83,8 +83,6 @@ const rendered = computed(() =>
   }),
 );
 
-// On narrow screens the secondary controls move into one overflow menu.
-const isNarrow = useMediaQuery('(width < 700px)');
 const menuOpen = ref(false);
 const menuAnchor = shallowRef<HTMLElement | null>(null);
 const feedMenu = computed<MenuEntry[]>(() => [
@@ -102,159 +100,170 @@ function onMenu(action: MenuAction): void {
 </script>
 
 <template>
-  <BasePanel
-    class="live-feed"
-    :title="panelTitle"
-    flush
-  >
-    <template #actions>
-      <RouterLink v-if="providerName" v-slot="{ navigate }" :to="{ name: 'feed' }" custom>
-        <BaseButton size="sm" @click="navigate">{{ t('providers.allFeeds') }}</BaseButton>
-      </RouterLink>
-      <BaseButton
-        data-test="feed-view-toggle"
-        data-guide="feed-view"
-        size="sm"
-        :aria-label="viewLabel"
-        :title="viewLabel"
-        @click="toggleView"
-      >
-        <template #icon>
-          <component :is="viewIcon" />
-        </template>
-        {{ viewLabel }}
-      </BaseButton>
-      <BaseComboBox
-        v-model="activeFilter"
-        class="live-feed__filter"
-        data-test="feed-filter-select"
-        data-guide="feed-filters"
-        :options="filterOptions"
-        :aria-label="t('feed.filterLabel')"
-      />
-      <BaseTextField
-        v-model="query"
-        class="live-feed__search"
-        type="search"
-        size="sm"
-        :placeholder="t('feed.search')"
-        :aria-label="t('feed.search')"
-      >
-        <template #prefix>
-          <IconSearch />
-        </template>
-      </BaseTextField>
-      <div
-        class="live-feed__controls"
-        data-guide="feed-controls"
-      >
-        <BaseIconButton
-          :label="autoScroll ? t('feed.pause') : t('feed.resume')"
-          size="sm"
-          :pressed="autoScroll"
-          @click="store.handleToggleAutoScroll()"
-        >
-          <IconPause v-if="autoScroll" />
-          <IconPlay v-else />
-        </BaseIconButton>
-        <BaseIconButton
-          v-if="!isNarrow && !providerName"
-          :label="t('feed.clear')"
-          size="sm"
-          @click="store.resetEvents()"
-        >
-          <IconTrash />
-        </BaseIconButton>
-        <BaseIconButton
-          v-if="!isNarrow"
-          :label="inspectorOpen ? t('feed.inspector.hide') : t('feed.inspector.show')"
-          size="sm"
-          :pressed="inspectorOpen"
-          data-guide="feed-inspector-toggle"
-          @click="emit('toggle-inspector')"
-        >
-          <IconPopout />
-        </BaseIconButton>
-        <BaseIconButton
-          v-if="isNarrow"
-          :label="t('feed.moreActions')"
-          size="sm"
-          @click="openMenu"
-        >
-          <IconMoreVertical />
-        </BaseIconButton>
-      </div>
-      <BaseMenu
-        v-model:open="menuOpen"
-        :items="feedMenu"
-        :anchor="menuAnchor"
-        @select="onMenu"
-      />
-    </template>
-
-    <div
-      :ref="(element) => store.setStreamContainerRef(element as Element | null)"
-      class="live-feed__stream"
-      data-guide="feed-stage"
-      role="log"
-      :aria-label="panelTitle"
+  <AdaptiveHeader class="feed-header" groups=".base-panel__header">
+    <BasePanel
+      class="live-feed"
+      header-layout="inline"
+      :title="panelTitle"
+      flush
     >
-      <BaseEmptyState
-        v-if="!filtered.length"
-        :title="t('feed.empty')"
-      >
-        <template #icon>
-          <IconChat :size="28" />
-        </template>
-      </BaseEmptyState>
-      <LiveFeedStage
-        v-else-if="view === 'stage'"
-        :events="rendered.visible"
-        :selected-event-id="selectedEventId"
-        :images="imagesEnabled"
-        @select="emit('select', $event)"
-        @open-viewer="emit('open-viewer', $event)"
-      />
+      <template #actions>
+        <div class="live-feed__views">
+          <RouterLink v-if="providerName" v-slot="{ navigate }" :to="{ name: 'feed' }" custom>
+            <BaseButton size="sm" :aria-label="t('providers.allFeeds')" :title="t('providers.allFeeds')" @click="navigate">
+              <template #icon><IconChevronLeft /></template>
+              <span class="live-feed__view-label">{{ t('providers.allFeeds') }}</span>
+            </BaseButton>
+          </RouterLink>
+          <BaseButton
+            data-test="feed-view-toggle"
+            data-guide="feed-view"
+            size="sm"
+            :aria-label="viewLabel"
+            :title="viewLabel"
+            @click="toggleView"
+          >
+            <template #icon>
+              <component :is="viewIcon" />
+            </template>
+            <span class="live-feed__view-label">{{ viewLabel }}</span>
+          </BaseButton>
+        </div>
+        <BaseComboBox
+          v-model="activeFilter"
+          class="live-feed__filter"
+          data-test="feed-filter-select"
+          data-guide="feed-filters"
+          :options="filterOptions"
+          :aria-label="t('feed.filterLabel')"
+        />
+        <BaseTextField
+          v-model="query"
+          class="live-feed__search"
+          type="search"
+          size="sm"
+          :placeholder="t('feed.search')"
+          :aria-label="t('feed.search')"
+        >
+          <template #prefix>
+            <IconSearch />
+          </template>
+        </BaseTextField>
+        <div
+          class="live-feed__controls"
+          data-guide="feed-controls"
+        >
+          <BaseIconButton
+            :label="autoScroll ? t('feed.pause') : t('feed.resume')"
+            size="sm"
+            :pressed="autoScroll"
+            @click="store.handleToggleAutoScroll()"
+          >
+            <IconPause v-if="autoScroll" />
+            <IconPlay v-else />
+          </BaseIconButton>
+          <BaseIconButton
+            v-if="!providerName"
+            class="live-feed__secondary"
+            :label="t('feed.clear')"
+            size="sm"
+            @click="store.resetEvents()"
+          >
+            <IconTrash />
+          </BaseIconButton>
+          <BaseIconButton
+            class="live-feed__secondary"
+            :label="inspectorOpen ? t('feed.inspector.hide') : t('feed.inspector.show')"
+            size="sm"
+            :pressed="inspectorOpen"
+            data-guide="feed-inspector-toggle"
+            @click="emit('toggle-inspector')"
+          >
+            <IconPopout />
+          </BaseIconButton>
+          <BaseIconButton
+            class="live-feed__more"
+            aria-haspopup="menu"
+            :aria-expanded="menuOpen"
+            :label="t('feed.moreActions')"
+            size="sm"
+            @click="openMenu"
+          >
+            <IconMoreVertical />
+          </BaseIconButton>
+        </div>
+        <BaseMenu
+          v-model:open="menuOpen"
+          :items="feedMenu"
+          :anchor="menuAnchor"
+          @select="onMenu"
+        />
+      </template>
+
       <div
-        v-else
-        role="list"
+        :ref="(element) => store.setStreamContainerRef(element as Element | null)"
+        class="live-feed__stream"
+        data-guide="feed-stage"
+        role="log"
+        :aria-label="panelTitle"
       >
-        <EventRow
-          v-for="event in rendered.visible"
-          :key="event.id"
-          :event="event"
+        <BaseEmptyState
+          v-if="!filtered.length"
+          :title="t('feed.empty')"
+        >
+          <template #icon>
+            <IconChat :size="28" />
+          </template>
+        </BaseEmptyState>
+        <LiveFeedStage
+          v-else-if="view === 'stage'"
+          :events="rendered.visible"
+          :selected-event-id="selectedEventId"
           :images="imagesEnabled"
-          :selected="event.id === selectedEventId"
-          :motion="rowMotion"
           @select="emit('select', $event)"
           @open-viewer="emit('open-viewer', $event)"
         />
+        <div
+          v-else
+          role="list"
+        >
+          <EventRow
+            v-for="event in rendered.visible"
+            :key="event.id"
+            :event="event"
+            :images="imagesEnabled"
+            :selected="event.id === selectedEventId"
+            :motion="rowMotion"
+            @select="emit('select', $event)"
+            @open-viewer="emit('open-viewer', $event)"
+          />
+        </div>
       </div>
-    </div>
 
-    <div
-      v-if="!autoScroll && (providerName || unreadCount > 0)"
-      class="live-feed__jump"
-    >
-      <BaseButton
-        variant="primary"
-        size="sm"
-        @click="store.handleToggleAutoScroll()"
+      <div
+        v-if="!autoScroll && (providerName || unreadCount > 0)"
+        class="live-feed__jump"
       >
-        <template #icon>
-          <IconChevronDown />
-        </template>
-        {{ providerName ? t('feed.resume') : t('feed.jump', { count: unreadCount }) }}
-      </BaseButton>
-    </div>
+        <BaseButton
+          variant="primary"
+          size="sm"
+          @click="store.handleToggleAutoScroll()"
+        >
+          <template #icon>
+            <IconChevronDown />
+          </template>
+          {{ providerName ? t('feed.resume') : t('feed.jump', { count: unreadCount }) }}
+        </BaseButton>
+      </div>
 
-    <template #footer>
-      <Badge class="live-feed__count">{{ t('feed.count', { count: filtered.length }, filtered.length) }}</Badge>
-      <span
-        v-if="rendered.windowed"
-        v-tooltip="t('feed.windowedHint')"
-        class="live-feed__hint"
-      >{{ t('feed.windowed', { count: rendered.visible.length }) }}</span>
-    </template>
-  </BasePanel>
+      <template #footer>
+        <Badge class="live-feed__count">{{ t('feed.count', { count: filtered.length }, filtered.length) }}</Badge>
+        <span
+          v-if="rendered.windowed"
+          v-tooltip="t('feed.windowedHint')"
+          class="live-feed__hint"
+        >{{ t('feed.windowed', { count: rendered.visible.length }) }}</span>
+      </template>
+    </BasePanel>
+  </AdaptiveHeader>
 </template>

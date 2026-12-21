@@ -282,7 +282,11 @@ for (const provider of [{ id: 'org.remakelive.kick', name: 'Kick' }, { id: 'org.
       await expect(feed.getByText('From the selected provider')).toHaveCount(0);
     });
 
+    await page.setViewportSize({ width: 320, height: 755 });
+    const header = page.locator('.feed-header .base-panel__header');
+    await expect.poll(() => header.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
     await page.getByRole('button', { name: t('providers.allFeeds') }).click();
+    await page.setViewportSize({ width: 1280, height: 755 });
     await expect(page.getByRole('log').getByText('From another source')).toBeVisible();
     await expect(page.getByText('Outside viewer')).toBeVisible();
     await assertNoUnhandledCalls(page);
@@ -351,7 +355,11 @@ test('the footer follows one, two and three live sessions across screens', async
     });
     await expect(nativeFeed.getByText('From TikTok')).toBeVisible();
     await expect(nativeFeed.getByText('From Kick')).toHaveCount(0);
+    await page.setViewportSize({ width: 320, height: 755 });
+    const header = page.locator('.feed-header .base-panel__header');
+    await expect.poll(() => header.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
     await page.getByRole('button', { name: t('providers.allFeeds') }).click();
+    await page.setViewportSize({ width: 1280, height: 755 });
     await expect(page.getByRole('log').getByText('From Kick')).toBeVisible();
     await emitTopic(page, TOPIC.liveDisconnected);
     await expect(footer.locator('[data-connection-state="connected"]')).toHaveCount(2);

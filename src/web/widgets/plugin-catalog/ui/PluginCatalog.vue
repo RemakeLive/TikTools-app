@@ -4,7 +4,7 @@ import type { PluginCatalogProps } from '../model/catalog-types.ts';
 import { usePluginCatalogRows } from '../model/use-plugin-catalog-rows.ts';
 import PluginCatalogRow from './PluginCatalogRow.vue';
 
-import { computed, ref, useId, useTemplateRef, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import { isPluginCommand, pluginMenu, type PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
@@ -14,8 +14,7 @@ import ExploreToolbar from '@/features/explore-catalog/ui/ExploreToolbar.vue';
 import SyncButton from '@/features/sync-changes/ui/SyncButton.vue';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { isGitHubQuery } from '@/entities/plugin-package/lib/github-query.ts';
-import { useElementWidth } from '@/shared/lib/element-width.ts';
-import { useMediaQuery } from '@/shared/lib/media-query.ts';
+import { AdaptiveHeader } from '@remakelive/ui';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -61,15 +60,11 @@ function requestInstall(): void {
 }
 const moreOpen = ref(false);
 const moreAnchor = ref<HTMLElement | null>(null);
-const catalogElement = useTemplateRef<HTMLElement>('catalog');
-const catalogWidth = useElementWidth(catalogElement);
-const compactViewport = useMediaQuery('(width < 700px)');
-const compact = computed(() => compactViewport.value || (catalogWidth.value > 0 && catalogWidth.value < 700));
 type SyncButtonHandle = { open: () => void; menuLabel: string; disabled: boolean };
 const syncButton = ref<SyncButtonHandle | null>(null);
-const moreItems = computed<MenuEntry[]>(() => {
+function moreItems(overflow: boolean): MenuEntry[] {
   const entries: MenuEntry[] = [];
-  if (compact.value) {
+  if (overflow) {
     entries.push({ id: 'install', label: t('plugins.install.button'), icon: IconDownload, disabled: props.installDisabled });
     if (props.syncAdapter) {
       entries.push({
@@ -83,7 +78,7 @@ const moreItems = computed<MenuEntry[]>(() => {
   }
   entries.push({ id: 'preferences', label: t('plugins.catalog.preferences'), icon: IconGear });
   return entries;
-});
+}
 function toggleMore(event: MouseEvent): void { moreAnchor.value = event.currentTarget as HTMLElement; moreOpen.value = !moreOpen.value; }
 function onMore(action: MenuAction): void {
   if (action.id === 'install') requestInstall();
@@ -176,10 +171,11 @@ function openCatalogPlugin(id: string, installed: boolean): void {
 </script>
 
 <template>
-  <section
-    ref="catalog"
+  <AdaptiveHeader
+    v-slot="{ overflow }"
+    groups=".base-tabs__list, .plugin-catalog__bar"
+    role="region"
     class="plugin-catalog"
-    :class="{ 'plugin-catalog--compact': compact }"
     data-guide-scope="plugins"
     :aria-labelledby="titleId"
   >
@@ -193,7 +189,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
       v-model="tab"
       class="plugin-catalog__tabs"
       :tabs="tabs"
-      :collapse-unselected-labels="compact"
+      collapse-unselected-labels
     >
       <template #bar>
         <div class="plugin-catalog__bar">
@@ -239,7 +235,6 @@ function openCatalogPlugin(id: string, installed: boolean): void {
               ref="syncButton"
               :adapter="syncAdapter"
               size="sm"
-              :hide-button="compact"
             />
             <template v-if="tab === 'updates'">
               <BaseIconButton
@@ -272,7 +267,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
               <IconRefresh />
             </BaseIconButton>
             <BaseButton
-              v-if="!compact"
+              class="plugin-catalog__install"
               variant="primary"
               size="sm"
               data-guide="plugins-install"
@@ -291,7 +286,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
             ><IconMoreVertical /></BaseIconButton>
             <BaseMenu
               v-model:open="moreOpen"
-              :items="moreItems"
+              :items="moreItems(overflow)"
               :anchor="moreAnchor"
               @select="onMore"
             />
@@ -410,5 +405,5 @@ function openCatalogPlugin(id: string, installed: boolean): void {
         </BaseContextMenu>
       </div>
     </BaseTabs>
-  </section>
+  </AdaptiveHeader>
 </template>
