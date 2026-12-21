@@ -30,7 +30,7 @@ async function makeRepository(work: string): Promise<string> {
   const source = 'providers/tiktok';
   const directory = join(work, source);
   await mkdir(directory, { recursive: true });
-  await mkdir(join(work, 'scripts'));
+  await mkdir(join(work, 'scripts', 'build'), { recursive: true });
   await writeFile(join(work, 'providers.lock'), JSON.stringify({
     schemaVersion: 2, providers: [{ ...metadata, id, version, protocol: 1, source, signerRevision: revision }],
   }));
