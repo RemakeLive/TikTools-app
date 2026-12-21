@@ -357,7 +357,7 @@
     "crates/tiktools-control-api/tests/remote_workflow_commands.rs": "6cad3c6f6f93fe326168c98bdcb02acfa9856812738445e808afc4f5315ea78b",
     "crates/tiktools-control-api/tests/support/mod.rs": "6b58db0154758ecba4f856ae473a919231549eb98ad4a528dfce594d49596740",
     "crates/tiktools-control-api/tests/workflow_versions.rs": "860a49dbdbc32bf8debe61f15c7f50b7bb6557b1d2999d845482ebfa43115aa0",
-    "crates/tiktools-core/Cargo.toml": "bb353deec0ac1fffdafab2ecf818a20d1a8627d4bf56470b1aaad8ed3a152ae1",
+    "crates/tiktools-core/Cargo.toml": "51db0ccc1349084ac4d5900e0a2841d7bf285b9cc0473e58ea709998c59c433e",
     "crates/tiktools-core/src/app_updates.rs": "90762a5e60f3236da5c12467622a54e35fa3596d63aa52191f48ae57d302f3e4",
     "crates/tiktools-core/src/automation_runtime/action_input.rs": "c266b5ae3f85fecb95c9ae28bf08c37b49014b4fe870cb33b238c5b7a332e014",
     "crates/tiktools-core/src/automation_runtime/approved_effects.rs": "10b110c0296f34295e65427764b82f628e28471abcd3df49252df875287154d0",
