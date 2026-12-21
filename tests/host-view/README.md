@@ -4,7 +4,7 @@ This smoke uses three separate HTML, CSS and JS files, not an installed
 plugin. The browser renders the markup in a closed shadow root. JavaScript
 runs in rquickjs under Bubblewrap with isolated namespaces, no inherited
 environment or network namespace shared with the host, read-only library
-mounts and no app data mounts. Failure to start the sandbox fails the test.
+mounts and no app data mounts. Plugin Runtime owns the sandbox policy. Failure to start it fails the test; this repository only passes the worker binary to the driver.
 The test checks CSS containment, real keyboard events, persistent script state,
 clean shutdown, unsafe markup rejection and no iframe.
 
@@ -13,7 +13,7 @@ Build the dependencies from these review revisions in their own workspaces:
 | Repository | Revision | Build |
 | --- | --- | --- |
 | [JS Runtime #2](https://github.com/RemakeLive/tiktools-js-runtime/pull/2) | a5cf6538e9fe070ddcd167af81564bb8c0797905 | cargo build --locked -p tiktools-js-engine --no-default-features --bin tiktools-view-worker |
-| [Plugin Runtime #4](https://github.com/RemakeLive/tiktools-plugin-runtime/pull/4) | 12a61f1a65f47d414da9bfa9a3a0d255bb5f0ed1 | cargo build --locked -p tiktools-plugin-loader --no-default-features --example host_view_roundtrip |
+| [Plugin Runtime #4](https://github.com/RemakeLive/tiktools-plugin-runtime/pull/4) | b791e38876da822c2184f10d4d6ffdb3e408631f | cargo build --locked -p tiktools-plugin-loader --no-default-features --example host_view_roundtrip |
 | [Plugin SDK #9](https://github.com/RemakeLive/tiktools-plugin-sdk/pull/9) | 1f035b2006c89612b106fef37e1132893586a1f2 | Bundle the SDK renderer below |
 
 To build the browser script (with the absolute SDK checkout in `SDK`):

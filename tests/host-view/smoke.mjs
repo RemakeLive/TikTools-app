@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -17,19 +17,7 @@ const readAsset = name => assetDirectory
 const [css, script] = await Promise.all([readAsset('style.css'), readAsset('script.js')]);
 const html = mode === 'vue-source' ? undefined : await readAsset('index.html');
 const temp = await mkdtemp(join(tmpdir(), 'tiktools-plugin-view-'));
-const shellQuote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 try {
-  // Never fall back to running the worker directly if namespace isolation fails.
-  const lib = await realpath('/lib');
-  const lib64 = await realpath('/lib64');
-  const args = ['--unshare-all', '--die-with-parent', '--new-session', '--cap-drop', 'ALL',
-    '--clearenv', '--ro-bind', '/usr/lib', '/usr/lib', '--ro-bind', lib, '/lib', '--ro-bind', lib64, '/lib64',
-    '--ro-bind', worker, '/worker', '--', '/worker'];
-  const launcher = join(temp, 'launch');
-  await writeFile(launcher, '#!/bin/sh\nexec /usr/bin/bwrap ' + args.map(shellQuote).join(' ') + '\n', { mode: 0o700 });
-  // Report the exact Bubblewrap startup error before the driver hides worker stderr.
-  const ready = execFileSync(launcher, [], { input: '', encoding: 'utf8' });
-  assert.deepEqual(JSON.parse(ready), { type: 'ready', version: 1 });
   const browser = await chromium.launch({
     ...(process.env.HOST_VIEW_BROWSER ? { executablePath: process.env.HOST_VIEW_BROWSER } : {}),
   });
@@ -55,7 +43,7 @@ try {
       : script;
     const sourcePath = join(temp, 'guest.js');
     await writeFile(sourcePath, source);
-    const child = spawn(driver, [launcher, sourcePath], { env: {}, stdio: ['pipe', 'pipe', 'inherit'] });
+    const child = spawn(driver, [worker, sourcePath], { env: {}, stdio: ['pipe', 'pipe', 'inherit'] });
     const exited = once(child, 'exit');
     void exited.catch(() => {});
     // Install an error listener for a write after an unexpected worker exit.
