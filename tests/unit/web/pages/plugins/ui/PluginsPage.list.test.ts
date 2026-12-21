@@ -21,6 +21,15 @@ import {
 import { ACCOUNT_STATE, EVENT_KIND, RPC, STORAGE_KEY, defined } from '@tests/shared/index.ts';
 
 describe('PluginsPage list', () => {
+  it('shows package refresh failures on opening the page', async () => {
+    const { wrapper } = await mountPage(undefined, undefined, undefined, undefined, [], '', (method) => {
+      if (method === 'plugins.jobs.list') throw new Error('jobs offline');
+      if (method === 'plugins.packages.receipts') throw new Error('receipts offline');
+    });
+    expect(wrapper.text()).toContain('jobs offline');
+    expect(wrapper.text()).toContain('receipts offline');
+  });
+
   it('saves the current view on leaving and cannot overwrite a later view from a delayed callback', async () => {
     vi.useFakeTimers();
     try {

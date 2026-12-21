@@ -1,6 +1,7 @@
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { checkViteDependencies } from './lib/dev-launch.ts';
 import { stageGatewayWidgets } from './lib/gateway-widgets.ts';
 import { ProcessCancelled, createProcessRunner, exitCodeForSignal, forwardTerminationSignals } from './lib/process-runner.ts';
 import { fastSuiteCommands, runTargetedTests } from './lib/test-runner.ts';
@@ -182,10 +183,12 @@ try {
       break;
     case 'start':
       needNoArgs('start', args);
+      checkViteDependencies(root);
       await script('dev/start-dev.ts');
       break;
     case 'dev':
       needNoArgs('dev', args);
+      checkViteDependencies(root);
       await script('dev/start-web-dev.ts');
       break;
     case 'build':

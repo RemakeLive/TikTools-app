@@ -410,6 +410,10 @@ fn ok_response(id: &str, result: Value) -> String {
     .to_string()
 }
 
+pub(super) fn busy_response(raw: &str) -> String {
+    error_response(&extract_id(raw), "plugin broker busy")
+}
+
 fn error_response(id: &str, message: &str) -> String {
     serde_json::json!({
         "apiVersion": BROKER_API_VERSION,

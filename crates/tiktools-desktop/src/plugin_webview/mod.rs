@@ -17,6 +17,8 @@
 //! explicit and ordered (child WebView, then display sync, then parent
 //! window); see [`PluginUiWindow::teardown`].
 
+mod admission;
+pub(crate) use admission::BusyReplies;
 mod broker_delivery;
 mod events;
 mod lifecycle;
