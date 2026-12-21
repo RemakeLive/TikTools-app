@@ -13,6 +13,18 @@ import { DEMO_ACTIVITY_LENGTH } from '@demo/fixtures/audience.ts';
 import { ERROR_CODE, EVENT_KIND, RPC, TOPIC, defined } from '../../../shared/index.ts';
 
 describe('public demo host', () => {
+  it('keeps the complete account quota contract without installing an editor', async () => {
+    const { client, dispose } = createDemoFixture('settings');
+    try {
+      await expect(client.call(RPC.cloudPlanGet, {})).resolves.toMatchObject({
+        limits: { maxOverlays: 50, maxOverlayBytes: 16_777_216 },
+        usage: { overlays: 0, overlayBytes: 0 },
+      });
+    } finally {
+      dispose();
+    }
+  });
+
   it('populates the feed, profiles, gift catalog and analytics from the same six fictional viewers', async () => {
     // Arrange: the public demo host runs the Spanish feed scenario with its fictional viewers
     const host = createDemoHost('feed', 'es');

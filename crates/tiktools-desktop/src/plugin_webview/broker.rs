@@ -57,6 +57,7 @@ impl VerifiedPage {
 }
 
 pub struct PluginUiBroker {
+    request: Arc<super::request::Request>,
     #[cfg(feature = "plugin-install")]
     page: Option<(VerifiedPage, u64)>,
     plugin_id: String,
@@ -71,6 +72,9 @@ impl PluginUiBroker {
         host_theme: Arc<Mutex<Option<AppTheme>>>,
     ) -> Self {
         Self {
+            request: Arc::new(super::request::Request::new(
+                tokio::time::Instant::now() + std::time::Duration::from_secs(30),
+            )),
             #[cfg(feature = "plugin-install")]
             page: None,
             plugin_id,
@@ -97,12 +101,29 @@ impl PluginUiBroker {
             serde_json::json!({"method":method,"params":params}),
         )
         .ok()?;
+        let admission = self.request.clone();
         tokio::task::spawn_blocking(move || {
-            page.core
-                .run_widget_request(&page.session, request, || page.live(generation))
+            page.core.run_widget_request(
+                &page.session,
+                request,
+                || page.live(generation),
+                || admission.admit(),
+            )
         })
         .await
         .ok()?
+    }
+
+    pub(super) async fn handle_until_deadline(
+        &self,
+        raw: &str,
+    ) -> (String, Option<SubscriptionEffect>) {
+        self.request.run(self.handle(raw)).await.unwrap_or_else(|| {
+            (
+                error_response(&extract_id(raw), "plugin broker request timed out"),
+                None,
+            )
+        })
     }
 
     /// Handles one raw broker request, returning the serialized response
