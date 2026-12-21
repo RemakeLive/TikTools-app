@@ -70,6 +70,8 @@ export const RPC = {
   syncV2VariablesWithdraw: 'sync.v2.variables.withdraw',
   pluginsTokenImport: 'plugins.token.import',
   liveChannels: 'live.channels',
+  bundlesOverlaysRead: 'bundles.overlays.read',
+  bundlesOverlaysPublicRead: 'bundles.overlays.publicRead',
   bundlesOverlaysCreate: 'bundles.overlays.create',
   pluginsPackagesInstall: 'plugins.packages.install',
   pluginsPackagesUpdate: 'plugins.packages.update',

@@ -1,3 +1,4 @@
+import { diagnosticLog } from '@/shared/diagnostics/log.ts';
 import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
 import { errorMessage } from '@/shared/api/control-client.ts';
@@ -29,7 +30,9 @@ export const useAppUpdaterStore = defineStore('app-updater', () => {
       if (mustStage) {
         // Best-effort v2 staging: never blocks local persistence, only queues
         // the portable subset when v2 is selected for the account.
-        await client.call('sync.v2.stagePreferences', { updateChannel: channel }).catch(() => {});
+        await client.call('sync.v2.stagePreferences', { updateChannel: channel }).catch(() => {
+          diagnosticLog.record({ source: 'sync', level: 'warning', code: 'updates.stage', message: 'Could not queue the update channel for sync.' });
+        });
       }
       stagedChannel = channel;
     }).catch((failure: unknown) => { error.value = errorMessage(failure); });

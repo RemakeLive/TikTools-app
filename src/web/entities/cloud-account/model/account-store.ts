@@ -1,3 +1,4 @@
+import { diagnosticLog } from '@/shared/diagnostics/log.ts';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
@@ -318,9 +319,13 @@ export const useAccountStore = defineStore('cloud-account', () => {
           // Discard it best-effort once its ID arrives to free native capacity.
           void reservation.then(({ operationId: lateId }) => {
             if (typeof lateId === 'string' && /^[0-9a-f]{32}$/.test(lateId)) {
-              void client.call('cloud.login.cancel', { operationId: lateId }).catch(() => {});
+              void client.call('cloud.login.cancel', { operationId: lateId }).catch(() => {
+                diagnosticLog.record({ source: 'account', level: 'warning', code: 'login.cancel', message: 'Could not release a late login reservation.' });
+              });
             }
-          }).catch(() => {});
+          }, () => {
+            // intentionally ignored: a rejected reservation has no ID to release after cancellation.
+          });
           await Promise.resolve();
           return;
         }

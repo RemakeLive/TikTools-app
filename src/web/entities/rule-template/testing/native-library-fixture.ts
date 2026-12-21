@@ -288,7 +288,9 @@ export function nativeLibraryHost(business: (method: string, params?: RpcParams,
       void Promise.resolve().then(async () => {
         publishCommand(command('started'));
         await handle('automation.library.submit', execution);
-      }).catch(() => {});
+      }).catch(() => {
+        // intentionally ignored: the fixture models detached execution after admission, with separate command events.
+      });
       if (loseAdmission) throw new ControlCallError('timeout', 'Library admission reply lost after enqueue');
       return admitted;
     }

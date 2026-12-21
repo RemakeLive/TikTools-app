@@ -180,11 +180,11 @@ export const useBundlesStore = defineStore('cloud-bundles', () => {
       let record: { revision: number; document: unknown };
       try {
         record = await client.call<{ revision: number; document: unknown }>('bundles.overlays.read', { id });
-        if (record.revision !== revision) throw new Error('revision drift');
-      } catch {
+      } catch (failure) {
+        if (!(failure instanceof ControlCallError) || (failure.code !== 'not_found' && failure.code !== 'forbidden')) throw failure;
         record = await client.call<{ revision: number; document: unknown }>('bundles.overlays.publicRead', { id, revision });
-        if (record.revision !== revision) return { status: 'failed', message: 'the overlay changed since it was packaged' };
       }
+      if (record.revision !== revision) return { status: 'failed', message: 'the overlay changed since it was packaged' };
       const document = record.document;
       if (!isPlainRecord(document)
         || typeof document.title !== 'string'

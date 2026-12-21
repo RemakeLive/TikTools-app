@@ -286,7 +286,9 @@ export function useAppRuntime() {
     offGap();
     offHostVisibility();
     document.removeEventListener('visibilitychange', onVisibilityChange);
-    void control.setPresentation?.({ visible: false, feed: false, points: false, behavior: false }).catch(() => {});
+    void control.setPresentation?.({ visible: false, feed: false, points: false, behavior: false }).catch(() => {
+      // intentionally ignored: teardown can race transport detachment and there is no remaining view to update.
+    });
     if (diagnosticFrame !== 0) cancelAnimationFrame(diagnosticFrame);
     frameIntervals.length = 0;
     if (window.__tiktools_frontend_diagnostics__ === diagnostics) Reflect.deleteProperty(window, '__tiktools_frontend_diagnostics__');
