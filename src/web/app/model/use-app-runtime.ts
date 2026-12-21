@@ -132,8 +132,10 @@ export function useAppRuntime() {
   });
 
   watch(
-    () => [automation.pluginPages, automation.pluginUis, activeTab.value] as const,
-    ([pages, uis, tab]) => {
+    () => [automation.pluginPages, automation.pluginUis, activeTab.value, automation.snapshotReady] as const,
+    ([pages, uis, tab, ready]) => {
+      // An empty startup projection cannot invalidate a saved plugin deep link.
+      if (!ready) return;
       const parsed = parsePluginNavId(tab);
       if (
         parsed &&
