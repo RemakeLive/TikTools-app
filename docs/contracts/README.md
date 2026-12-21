@@ -14,7 +14,7 @@ Maintainers: run **Control API schema release** from the default branch and ente
 
 If publication stops after creating a draft, inspect the release in GitHub. If it is still an incomplete draft, have a maintainer remove only that draft, then rerun the workflow to upload and verify from the original application tag. Do not delete the application tag or change an existing published release.
 
-See the [Rust library distribution guide](../rust-library-distribution.md) for SDK bundles and Rust crates attached to application releases.
+See the [Rust library distribution guide](rust-library-distribution.md) for SDK bundles and Rust crates attached to application releases.
 
 ## Updating references in a pull request
 

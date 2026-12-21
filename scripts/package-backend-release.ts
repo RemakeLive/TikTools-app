@@ -35,7 +35,7 @@ export async function stageSdk(source: string, destination: string, version: str
 
   const files: Array<[string, string]> = [
     ['LICENSE', 'LICENSE'],
-    ['docs/rust-library-distribution.md', 'README.md'],
+    ['docs/contracts/rust-library-distribution.md', 'README.md'],
     ...automationFiles.map((file): [string, string] => [`${generated}/${file}`, `${generated}/${file}`]),
     ['src/shared/json.ts', 'src/shared/json.ts'],
     ...contractFiles.map((file): [string, string] => [`docs/contracts/${file}`, `control-api/${file}`]),
