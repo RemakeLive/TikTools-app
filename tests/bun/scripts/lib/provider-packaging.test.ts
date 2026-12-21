@@ -30,7 +30,7 @@ async function makeRepository(work: string): Promise<string> {
   const source = 'providers/tiktok';
   const directory = join(work, source);
   await mkdir(directory, { recursive: true });
-  await mkdir(join(work, 'scripts'));
+  await mkdir(join(work, 'scripts', 'build'), { recursive: true });
   await writeFile(join(work, 'providers.lock'), JSON.stringify({
     schemaVersion: 2, providers: [{ ...metadata, id, version, protocol: 1, source, signerRevision: revision }],
   }));
@@ -46,7 +46,7 @@ async function makeRepository(work: string): Promise<string> {
     schemaVersion: 1, id, name: 'TikTok LIVE', version, protocol: 1, executable,
   }));
   // Exercise the real build arguments and staging against a fixture executable.
-  await writeFile(join(work, 'scripts/cargo-with-linker.mjs'), `
+  await writeFile(join(work, 'scripts/build/cargo-with-linker.mjs'), `
     import { mkdirSync, writeFileSync } from 'node:fs';
     import { join } from 'node:path';
     const args = process.argv.slice(2);

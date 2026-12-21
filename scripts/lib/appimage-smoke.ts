@@ -5,7 +5,7 @@ export function parseAppImageSmokeArgs(args: readonly string[], platform: string
   const [imageArg, expectedVersion, flag, ...extra] = args;
   if (platform !== 'linux' || !imageArg || !expectedVersion || extra.length ||
       (flag !== undefined && flag !== '--extracted-mode')) {
-    throw new Error('usage on Linux: bun scripts/smoke-appimage.ts <AppImage> <expected-version> [--extracted-mode]');
+    throw new Error('usage on Linux: bun scripts/release/smoke-appimage.ts <AppImage> <expected-version> [--extracted-mode]');
   }
   const mode: AppImageSmokeMode = flag === '--extracted-mode' ? 'extracted' : 'mounted';
   return { imageArg, expectedVersion, mode };

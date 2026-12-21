@@ -150,7 +150,7 @@ test('direct Cargo entry rejects a mismatched compiler without executing it', { 
   try {
     mkdirSync(join(directory, 'bin'));
     writeFileSync(join(directory, 'bin', 'forge'), '#!/bin/sh\necho unexpected-launch >&2\n', { mode: 0o700 });
-    const result = spawnSync(process.execPath, ['scripts/cargo-with-linker.mjs', '--forge', 'build'], {
+    const result = spawnSync(process.execPath, ['scripts/build/cargo-with-linker.mjs', '--forge', 'build'], {
       env: { ...process.env, TIKTOOLS_FORGE_DIST: directory },
       encoding: 'utf8',
     });
@@ -167,7 +167,7 @@ test('normal Cargo ignores Forge configuration unless explicitly requested', { s
   try {
     const cargo = join(directory, 'cargo');
     writeFileSync(cargo, '#!/bin/sh\nprintf "ordinary cargo: %s\\n" "$*"\n', { mode: 0o700 });
-    const result = spawnSync(process.execPath, ['scripts/cargo-with-linker.mjs', '--version'], {
+    const result = spawnSync(process.execPath, ['scripts/build/cargo-with-linker.mjs', '--version'], {
       env: { ...process.env, PATH: `${directory}:${process.env.PATH}`, TIKTOOLS_FORGE_DIST: directory, TIKTOOLS_KACHE: '0' },
       encoding: 'utf8',
     });

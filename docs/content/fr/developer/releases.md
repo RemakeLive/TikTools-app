@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4b7488a0adf57ea70032ad7da4aeeb4acd7264e65b3b7118098b6477640de5c8"
-translationRevision: "694c6cb515053f9e17bd718de0bf74e7e71e8a7c60385d1be68aa386766bb1d9"
+sourceRevision: "5b46075f9a55a2c93b0533376ef747d4b1cc2e6c7167a61c529f411a5eb8e898"
+translationRevision: "68f32458360fa101ce9a0d316d0c03653ef8a61ba3eb2fde1e20b1b9ea0f1190"
 order: 220
 ---
 
@@ -34,12 +34,12 @@ Un changement de version intentionnel du mainteneur utilise `bun scripts/task.ts
 La documentation publique affiche les cartes de version à partir de `docs/experience/releases.json`. Actualisez explicitement cet instantané après une publication :
 
 ```sh
-bun scripts/refresh-docs-releases.ts
+bun scripts/release/refresh-docs-releases.ts
 ```
 
 Cette commande lit les versions publiées via l’API GitHub, conserve les fichiers effectivement téléversés et enregistre la date de vérification affichée sur les cartes. Les compilations utilisent l’instantané versionné hors ligne ; elles ne récupèrent pas les données de version sur GitHub. Examinez les modifications de l’instantané, notamment les noms de fichiers par plateforme, les canaux et les URL de téléchargement, avant de le commiter. Une étiquette de code source seule ne doit pas créer de lien d’installateur, et l’instantané n’active ni ne valide l’installation par le système de mise à jour.
 
-Rafraîchissez-le à chaque publication, à côté de la vérification de version. Le job CI `docs` exécute `bun scripts/refresh-docs-releases.ts --check`, qui échoue lorsque la version publiée la plus récente manque dans l’instantané ou lorsque l’API GitHub est illisible.
+Rafraîchissez-le à chaque publication, à côté de la vérification de version. Le job CI `docs` exécute `bun scripts/release/refresh-docs-releases.ts --check`, qui échoue lorsque la version publiée la plus récente manque dans l’instantané ou lorsque l’API GitHub est illisible.
 
 Utilisez `RemakeLive/TikTools-app` dans les liens des notes de version publiques, même anciennes, pour ne pas dépendre des redirections de GitHub après un transfert. Conservez les tags, les chemins et les archives historiques.
 
@@ -59,7 +59,7 @@ Exécutez `bun scripts/task.ts rust test -p tiktools-app-update --locked` pour l
 
 ## Détails de fonctionnement {#operational-details}
 
-Le paquet portable local exige mêmes versions source/manifestes/binaire, web construits et exécutable release. L’exemple utilise la version actuelle ; changez le tag seulement lors d’un changement intentionnel. `package` valide binaire/layout et écrit `release/TikTools-<version>-<platform>.tar.gz` (Linux) ou `.zip` (Windows). `RELEASE_BINARY` choisit un autre binaire. Sous Windows utilisez les affectations PowerShell et `windows-x86_64`. Les installateurs exigent dépendances plateforme et cargo-packager épinglé du workflow, puis `bun scripts/package-installers.ts` avec mêmes tag/plateforme. Portable ne produit pas NSIS/DEB/AppImage.
+Le paquet portable local exige mêmes versions source/manifestes/binaire, web construits et exécutable release. L’exemple utilise la version actuelle ; changez le tag seulement lors d’un changement intentionnel. `package` valide binaire/layout et écrit `release/TikTools-<version>-<platform>.tar.gz` (Linux) ou `.zip` (Windows). `RELEASE_BINARY` choisit un autre binaire. Sous Windows utilisez les affectations PowerShell et `windows-x86_64`. Les installateurs exigent dépendances plateforme et cargo-packager épinglé du workflow, puis `bun scripts/release/package-installers.ts` avec mêmes tag/plateforme. Portable ne produit pas NSIS/DEB/AppImage.
 
 Conjonction compilée : checks exigent `TIKTOOLS_APP_UPDATE_FEED_ENABLED=1` ET `TIKTOOLS_APP_UPDATE_PUBLIC_KEY` valide ; AppImage ajoute `TIKTOOLS_APP_UPDATE_INSTALL_ENABLED=1` ET une source reconnue ; NSIS ajoute encore `TIKTOOLS_APP_UPDATE_NSIS_ENABLED=1`. Valeurs de compilation. Le workflow transforme `TIKTOOLS_UPDATE_PUBLIC_KEY` du dépôt en clé/feed. Sans elle, assets/checksums peuvent être publiés sans feed signé. Avec elle : clé/mot de passe protégés, signature du manifeste exact/paquet, assets publiés vérifiés et promotion authentifiée. Signature updater, signature OS et clé éditeur plugin sont distinctes.
 

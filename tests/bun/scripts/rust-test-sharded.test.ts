@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { withTemporaryDirectory } from '../../../scripts/lib/fs-artifacts.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -8,8 +8,8 @@ const root = resolve(import.meta.dir, '../../..');
 // The simulated libtest executable is a POSIX shell script.
 async function runFallback(filter: string) {
   return withTemporaryDirectory('rust-fallback-', async directory => {
-    await mkdir(join(directory, 'scripts/lib'), { recursive: true });
-    for (const file of ['scripts/rust-test-sharded.ts', 'scripts/lib/test-shards.ts']) {
+    for (const file of ['scripts/ci/rust-test-sharded.ts', 'scripts/lib/test-shards.ts']) {
+      await mkdir(dirname(join(directory, file)), { recursive: true });
       await copyFile(join(root, file), join(directory, file));
     }
     const executable = join(directory, 'fixture');
@@ -22,8 +22,9 @@ async function runFallback(filter: string) {
       target: { name: 'fixture', src_path: join(directory, 'src/lib.rs') },
     };
     const cargo = `console.log(process.argv.includes('--doc') ? 'ran doctests' : ${JSON.stringify(JSON.stringify(artifact))});`;
-    await writeFile(join(directory, 'scripts/cargo-with-linker.mjs'), cargo);
-    const child = Bun.spawnSync([process.execPath, 'scripts/rust-test-sharded.ts'], {
+    await mkdir(join(directory, 'scripts/build'), { recursive: true });
+    await writeFile(join(directory, 'scripts/build/cargo-with-linker.mjs'), cargo);
+    const child = Bun.spawnSync([process.execPath, 'scripts/ci/rust-test-sharded.ts'], {
       cwd: directory,
       env: { ...process.env, TIKTOOLS_RUST_TEST_SHARDS: '0', TIKTOOLS_RUST_TEST_FILTER: filter },
     });

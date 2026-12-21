@@ -125,7 +125,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and
 
 ## Frontend, UI and documentation
 
-- `frontend-lint` runs the upstream URL audit, `scripts/lint-custom.ts` and the
+- `frontend-lint` runs the upstream URL audit, `scripts/ci/lint-custom.ts` and the
   Vize typecheck. `frontend-typecheck:full` is an alias for
   `frontend-typecheck:vize`.
 - Keep Vize, its Vite plugin and TypeScript pinned exactly; bump them

@@ -2,7 +2,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'bun:test';
-import { readWorkspaceVersion } from '../../../scripts/bump-version.ts';
+import { readWorkspaceVersion } from '../../../scripts/release/bump-version.ts';
 
 const root = resolve(import.meta.dir, '..', '..', '..');
 const VERIFY_BUILD_TIMEOUT_MS = 120_000;
@@ -86,10 +86,10 @@ describe('signed release metadata', () => {
       const recovery = { ...signedEnv, RELEASE_TAG: 'v4.2.2', TIKTOOLS_RELEASE_MANIFESTS: manifests, RELEASE_REPO: 'RemakeLive/TikTools-app' };
       await writeFile(join(historical, 'TikTools-4.2.2-windows-x86_64-installer.exe'), 'old windows');
       await writeFile(join(historical, 'TikTools-4.2.2-x86_64-installer.AppImage'), 'old linux');
-      const generate = ['bun', 'scripts/generate-update-manifest.ts'];
+      const generate = ['bun', 'scripts/release/generate-update-manifest.ts'];
       expect(await run([...generate, '--sign', historical], recovery)).toBe(0);
       expect(await readFile(join(historical, 'update.json'), 'utf8')).toContain('github.com/RemakeLive/TikTools-app/releases/download/v4.2.2/');
-      const restage = ['bun', 'scripts/stage-update-channels.ts', historical, manifests, join(dir, 'restaged'), '--bootstrap'];
+      const restage = ['bun', 'scripts/release/stage-update-channels.ts', historical, manifests, join(dir, 'restaged'), '--bootstrap'];
       expect(await run(restage, recovery)).toBe(0);
       await writeFile(join(manifests, 'package.json'), JSON.stringify({ version: '4.2.3' }));
       expect(await run([...generate, '--verify', historical], recovery)).not.toBe(0);
@@ -98,14 +98,14 @@ describe('signed release metadata', () => {
       const linux = join(dir, `TikTools-${version}-x86_64-installer.AppImage`);
       await writeFile(windows, 'windows fixture');
       await writeFile(linux, 'linux fixture');
-      const script = ['bun', 'scripts/generate-update-manifest.ts'];
+      const script = ['bun', 'scripts/release/generate-update-manifest.ts'];
       expect(await run([...script, '--sign', dir], { ...signedEnv, CARGO_PACKAGER_SIGN_PRIVATE_KEY: undefined })).not.toBe(0);
       expect(await run([...script, '--sign', dir], signedEnv)).toBe(0);
       expect(await run([...script, '--verify', dir], signedEnv)).toBe(0);
       const heads = join(dir, 'heads');
       const snapshot = join(dir, 'snapshot');
       await mkdir(heads);
-      const stage = ['bun', 'scripts/stage-update-channels.ts', dir, heads];
+      const stage = ['bun', 'scripts/release/stage-update-channels.ts', dir, heads];
       expect(await run([...stage, snapshot], signedEnv)).not.toBe(0);
       expect(await run([...stage, snapshot, '--bootstrap'], signedEnv)).toBe(0);
       if (prerelease) {
@@ -114,7 +114,7 @@ describe('signed release metadata', () => {
         expect(await readFile(join(snapshot, 'stable.json'), 'utf8')).toBe(await readFile(join(dir, 'update.json'), 'utf8'));
         expect(await readFile(join(snapshot, 'beta.json'), 'utf8')).toBe(await readFile(join(dir, 'update.json'), 'utf8'));
       }
-      const unchangedArgs = ['bun', 'scripts/stage-update-channels.ts', dir, snapshot, join(dir, 'unchanged')];
+      const unchangedArgs = ['bun', 'scripts/release/stage-update-channels.ts', dir, snapshot, join(dir, 'unchanged')];
       if (prerelease) unchangedArgs.push('--allow-missing-stable');
       expect(await run(unchangedArgs, signedEnv)).toBe(0);
       if (!prerelease) {
@@ -124,7 +124,9 @@ describe('signed release metadata', () => {
       await mkdir(betaOnly);
       await copyFile(join(snapshot, 'beta.json'), join(betaOnly, 'beta.json'));
       await copyFile(join(snapshot, 'beta.json.sig'), join(betaOnly, 'beta.json.sig'));
-      expect(await run(['bun', 'scripts/stage-update-channels.ts', dir, betaOnly, join(dir, 'from-beta'), '--allow-missing-stable'], signedEnv)).toBe(0);
+      expect(await run([
+        'bun', 'scripts/release/stage-update-channels.ts', dir, betaOnly, join(dir, 'from-beta'), '--allow-missing-stable',
+      ], signedEnv)).toBe(0);
       if (!prerelease) {
         await copyFile(join(snapshot, 'stable.json'), join(heads, 'stable.json'));
         await copyFile(join(snapshot, 'stable.json.sig'), join(heads, 'stable.json.sig'));
@@ -135,7 +137,7 @@ describe('signed release metadata', () => {
       }
       await writeFile(linux, 'corrupt');
       expect(await run([...script, '--verify', dir], signedEnv)).not.toBe(0);
-      expect(await run(['bun', 'scripts/stage-update-channels.ts', dir, snapshot, join(dir, 'bad-artifact')], signedEnv)).not.toBe(0);
+      expect(await run(['bun', 'scripts/release/stage-update-channels.ts', dir, snapshot, join(dir, 'bad-artifact')], signedEnv)).not.toBe(0);
       await writeFile(linux, 'linux fixture');
       await writeFile(join(dir, 'update.json'), '{"version":"99.0.0"}');
       expect(await run([...script, '--verify', dir], signedEnv)).not.toBe(0);

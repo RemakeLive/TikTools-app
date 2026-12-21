@@ -48,9 +48,9 @@ export async function runSiteTask(namespace: 'docs' | 'demo' | 'site', args: str
   } else if (action === 'build') {
     await runSiteTask('docs', ['build'], runner);
     await runSiteTask('demo', ['build'], runner);
-    await runner.script('assemble-site.ts');
-    await runner.script('check-site.ts');
-  } else if (action === 'preview') await runner.script('preview-site.ts');
+    await runner.script('build/assemble-site.ts');
+    await runner.script('build/check-site.ts');
+  } else if (action === 'preview') await runner.script('dev/preview-site.ts');
   else if (action === 'record-intro') await runner.script('tools/record-intro.ts');
   else throw new Error('Expected site dev|build|preview|record-intro.');
 }

@@ -80,7 +80,7 @@ export function registerPluginTasks(): void {
             const { createProcessRunner } = await import('./process-runner.ts');
             const runner = createProcessRunner({ cwd: process.cwd() });
             await runner.run(process.execPath, [
-              'scripts/cargo-with-linker.mjs', 'run', '-p', 'tiktools',
+              'scripts/build/cargo-with-linker.mjs', 'run', '-p', 'tiktools',
               '--', '--standalone', 'plugin', pluginId, command.id, ...args,
             ]);
           },

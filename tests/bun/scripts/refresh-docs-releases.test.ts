@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { fetchPublishedReleases, staleRelease, type Release, type Snapshot } from '../../../scripts/refresh-docs-releases.ts';
+import { fetchPublishedReleases, staleRelease, type Release, type Snapshot } from '../../../scripts/release/refresh-docs-releases.ts';
 
 const releasePage = 'https://github.com/RemakeLive/TikTools-app/releases/tag/';
 

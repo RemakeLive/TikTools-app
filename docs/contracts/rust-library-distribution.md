@@ -75,7 +75,7 @@ gh release view "$RELEASE_TAG" -R "$repo" --json isDraft,isPrerelease \
 gh release download "$RELEASE_TAG" -R "$repo" --dir backend-release \
   --pattern SHA256SUMS.txt --pattern "tiktools-aggregation-$version.crate" \
   --pattern "tiktools-competitions-$version.crate"
-bun scripts/publish-backend-crates.ts backend-release
+bun scripts/release/publish-backend-crates.ts backend-release
 ```
 
 The publisher verifies the exact archive checksums and does not replace any
@@ -160,7 +160,7 @@ Maintainers can build these distributions without publishing by checking out
 the exact release tag and running:
 
 ```sh
-RELEASE_TAG=v4.7.0 bun scripts/package-backend-release.ts backend-release
+RELEASE_TAG=v4.7.0 bun scripts/release/package-backend-release.ts backend-release
 ```
 
 The release pipeline verifies and attaches these artifacts to the immutable

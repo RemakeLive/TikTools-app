@@ -124,7 +124,7 @@ async function expectScrollableInlineUi(
 }
 
 const staged = process.env.TIKTOOLS_STAGED_UI;
-if (!staged) throw new Error('Run bun scripts/test-plugin-frame.ts to stage the plugin');
+if (!staged) throw new Error('Run bun scripts/dev/test-plugin-frame.ts to stage the plugin');
 const COMPILED_UI_DIST = resolve(staged);
 
 const COMPILED_UI_MIME: Record<string, string> = {
@@ -141,7 +141,7 @@ const COMPILED_UI_MIME: Record<string, string> = {
 
 /**
  * Serves the REAL compiled SonicBoom bundle (`plugins/sonicboom/ui/dist/`,
- * `bun scripts/test-plugin-frame.ts` first) at the `__TIKTOOLS_PLUGIN_UI_BASE__`
+ * `bun scripts/dev/test-plugin-frame.ts` first) at the `__TIKTOOLS_PLUGIN_UI_BASE__`
  * override, so the inline tab renders production assets end to end. Every
  * response carries `Access-Control-Allow-Origin: *`, as the production
  * asset server must (pinned by the Rust header tests). The production CSP
@@ -157,7 +157,7 @@ export async function routeCompiledPluginUi(
   if (!existsSync(index)) {
     throw new Error(
       `Compiled plugin UI missing at ${COMPILED_UI_DIST} — clone plugins-example-tiktools beside TikTools ` +
-      `(or set TIKTOOLS_PLUGINS_REPO) and run \`bun scripts/test-plugin-frame.ts\` from TikTools.`,
+      `(or set TIKTOOLS_PLUGINS_REPO) and run \`bun scripts/dev/test-plugin-frame.ts\` from TikTools.`,
     );
   }
   const prefix = `${PLUGIN_FIXTURE_BASE}${pluginId}/`;

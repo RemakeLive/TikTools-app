@@ -17,13 +17,22 @@ SCOPES = {
     "full": (*DEPENDENCIES, "target"),
     "dependencies": DEPENDENCIES,
 }
-CARGO = ["node", "scripts/cargo-with-linker.mjs"]
+CARGO_WRAPPERS = ("scripts/build/cargo-with-linker.mjs", "scripts/cargo-with-linker.mjs")
 SMOKE = ["build", "-p", "tiktools-cli", "--locked", "--offline"]
 TOOLCHAIN = "1.100.1"
 
 
 def git(repo, *args):
     return subprocess.check_output(["git", "-C", repo, *args], stderr=subprocess.PIPE)
+
+
+def cargo_command(repo, revision):
+    # The seed and measured revision can straddle a repository layout change.
+    paths = git(repo, "ls-tree", "--name-only", revision, "--", *CARGO_WRAPPERS).decode().splitlines()
+    for wrapper in CARGO_WRAPPERS:
+        if wrapper in paths:
+            return ["node", wrapper, *SMOKE]
+    raise ValueError(f"No Cargo wrapper found in {revision}")
 
 
 def run(args, *, output, deadline, **kwargs):
@@ -75,8 +84,8 @@ def source_tree(repo, revision, source, root, deadline, log, seed=None):
                 os.utime(current, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
 
 
-def seed_scenarios(repo, seed, source, state, root, deadline, report, rust_bin):
-    report["seed"] = {}
+def seed_scenarios(repo, seed, source, state, root, deadline, report, rust_bin, command):
+    report["seed"] = {"command": command}
     with (root / "seed.log").open("wb") as log:
         source_tree(repo, seed, source, root, deadline, log)
         # Cargo may not need any Git dependency on a future revision. Keep
@@ -89,7 +98,7 @@ def seed_scenarios(repo, seed, source, state, root, deadline, report, rust_bin):
             cwd=source, env=env, stdout=log, output=log, deadline=deadline,
         )
         report["seed"]["coldCargoSeconds"] = run(
-            [*CARGO, *SMOKE], cwd=source, env=env,
+            command, cwd=source, env=env,
             stdout=log, output=log, deadline=deadline,
         )
         for arm, paths in SCOPES.items():
@@ -125,7 +134,7 @@ def cargo_environment(state, rust_bin):
     }
 
 
-def timed_arm(arm, source, state, root, budget, row, rust_bin):
+def timed_arm(arm, source, state, root, budget, row, rust_bin, command):
     archive = root / (arm + ".tar.zst")
     state.mkdir()
     row["archiveBytes"] = archive.stat().st_size
@@ -141,7 +150,7 @@ def timed_arm(arm, source, state, root, budget, row, rust_bin):
             if (state / "target").is_dir() != (arm == "full"):
                 raise ValueError(f"Unexpected target contents before building {arm}")
             row["cargoSeconds"] = run(
-                [*CARGO, *SMOKE], cwd=source, env=cargo_environment(state, rust_bin),
+                command, cwd=source, env=cargo_environment(state, rust_bin),
                 stdout=log, output=log, deadline=deadline,
             )
             row["status"] = "passed"
@@ -184,6 +193,11 @@ def main():
             parser.error("Seed and measured revisions must have the same Cargo.lock")
     except subprocess.CalledProcessError:
         parser.error("Both revisions must have a committed Cargo.lock")
+    try:
+        seed_command = cargo_command(repo, seed)
+        command = cargo_command(repo, revision)
+    except ValueError as error:
+        parser.error(str(error))
     root = args.output.resolve()
     root.mkdir(mode=0o700)
     source, state = root / "app", root / "state"
@@ -195,7 +209,7 @@ def main():
         "lockSha256": hashlib.sha256(lockfile).hexdigest(),
         "toolchain": TOOLCHAIN,
         "architecture": platform.machine(),
-        "command": [*CARGO, *SMOKE],
+        "command": command,
         "budgetSeconds": args.budget,
         "order": order,
         "arms": {},
@@ -203,14 +217,14 @@ def main():
     status = 0
     try:
         deadline = monotonic() + args.budget
-        seed_scenarios(repo, seed, source, state, root, deadline, report, rust_bin)
+        seed_scenarios(repo, seed, source, state, root, deadline, report, rust_bin, seed_command)
         if seed != revision:
             with (root / "revision.log").open("wb") as log:
                 source_tree(repo, revision, source, root, deadline, log, seed=seed)
         for arm in order:
             row = report["arms"][arm] = {}
             try:
-                timed_arm(arm, source, state, root, args.budget, row, rust_bin)
+                timed_arm(arm, source, state, root, args.budget, row, rust_bin, command)
             except (OSError, ValueError, subprocess.CalledProcessError) as error:
                 row["status"] = "timeout" if isinstance(error, TimeoutError) else "failed"
                 row["error"] = str(error)

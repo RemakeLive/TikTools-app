@@ -144,8 +144,8 @@ units become available across runs after the first trusted save.
   The AppImage is verified and started with an isolated profile. No unit or
   workspace suite runs in that container. Existing portable and Debian release
   artifacts can reuse those binaries without recompiling.
-- Use `bun scripts/package-release.ts --stage-only` and then
-  `bun scripts/package-installers.ts --appimage-only` with a Linux release tag
+- Use `bun scripts/release/package-release.ts --stage-only` and then
+  `bun scripts/release/package-installers.ts --appimage-only` with a Linux release tag
   and platform set for an AppImage-only local build. This skips producing the
   portable tarball and Debian installer, but still checks the packaged payload.
 

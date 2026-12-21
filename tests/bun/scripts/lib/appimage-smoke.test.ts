@@ -82,7 +82,7 @@ esac
 `);
     await chmod(fixture, 0o755);
     const child = Bun.spawn(
-      [process.execPath, repositoryPath('scripts/smoke-appimage.ts'), fixture, '4.2.2', '--extracted-mode'],
+      [process.execPath, repositoryPath('scripts/release/smoke-appimage.ts'), fixture, '4.2.2', '--extracted-mode'],
       {
         env: { ...process.env, SMOKE_DESCENDANT_PID_FILE: pidFile, XDG_RUNTIME_DIR: '/tmp/existing-real-desktop-runtime' },
         stdout: 'pipe',
@@ -120,7 +120,7 @@ test.skipIf(process.platform !== 'linux')('extracted fixture still requires actu
     );
     await chmod(fixture, 0o755);
     const child = Bun.spawn(
-      [process.execPath, repositoryPath('scripts/smoke-appimage.ts'), fixture, '4.2.2', '--extracted-mode'],
+      [process.execPath, repositoryPath('scripts/release/smoke-appimage.ts'), fixture, '4.2.2', '--extracted-mode'],
       { stdout: 'pipe', stderr: 'pipe' },
     );
     const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
@@ -144,7 +144,7 @@ test.skipIf(process.platform !== 'linux')('mounted fixture clears inherited extr
     );
     await chmod(fixture, 0o755);
     const child = Bun.spawn(
-      [process.execPath, repositoryPath('scripts/smoke-appimage.ts'), fixture, '4.2.2'],
+      [process.execPath, repositoryPath('scripts/release/smoke-appimage.ts'), fixture, '4.2.2'],
       { env: { ...process.env, APPIMAGE_EXTRACT_AND_RUN: '1' }, stdout: 'pipe', stderr: 'pipe' },
     );
     const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);

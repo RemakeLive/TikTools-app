@@ -8,7 +8,7 @@ import {
   SITE_MANIFEST, loadSiteArtifact, parseSiteManifest, planSiteUpdate,
   publicationRepository, publishSite, publishUpdateFeed, reapplyWithCas,
   type ExistingFile, type SiteArtifact, type SiteManifest,
-} from '../../../scripts/publish-site.ts';
+} from '../../../scripts/release/publish-site.ts';
 import { defined } from '../../shared/index.ts';
 
 const base = '/TikTools-app/';
@@ -344,7 +344,7 @@ test('site publication is manual, branch-bound and coordinated with the release 
   expect(site).not.toMatch(/\bcargo(?:-with-linker\.mjs)?\s/u);
   const release = await readFile(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');
   const feedStep = release.split('      - name: Publish update feed')[1]?.split('      - name: Wait for the live update feed')[0] ?? '';
-  expect(feedStep).toContain('bun scripts/publish-site.ts --feed-candidate update-candidate');
+  expect(feedStep).toContain('bun scripts/release/publish-site.ts --feed-candidate update-candidate');
   expect(feedStep).not.toContain('git clone');
   expect(feedStep).not.toContain('git push');
 });

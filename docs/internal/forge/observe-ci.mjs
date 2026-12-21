@@ -13,7 +13,8 @@ const LANES = {
 const MAX_SAMPLES = 12;
 const MAX_SNAPSHOT_BYTES = 16 * 1024 * 1024;
 const CACHE_ACTION = /^(Cache|Restore) Cargo dependencies and build output$/;
-const CARGO_RUN = /^node scripts\/cargo-with-linker\.mjs (?:\+\S+ )?/;
+// Historical logs predate the cohort move and use the top-level path.
+const CARGO_RUN = /^node scripts\/(?:build\/)?cargo-with-linker\.mjs (?:\+\S+ )?/;
 const NATIVE_TEST = /^test -p tiktools-core .*--features native-tiktok(?: |$)/;
 
 function runPhase(command) {

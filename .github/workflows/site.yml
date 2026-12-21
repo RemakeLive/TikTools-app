@@ -74,12 +74,12 @@ jobs:
       # checked-in snapshot remains the offline fallback for local builds.
       # An API outage must not block a deploy over release cards.
       - name: Refresh release snapshot from published releases
-        run: bun scripts/refresh-docs-releases.ts || echo "::warning::release snapshot refresh failed; using the checked-in snapshot"
+        run: bun scripts/release/refresh-docs-releases.ts || echo "::warning::release snapshot refresh failed; using the checked-in snapshot"
 
       # site build runs check.ts and generates reference fragments before
       # VizePress. Keep the separate docs typecheck from the docs check task.
       - name: Lint project conventions
-        run: bun scripts/lint-custom.ts
+        run: bun scripts/ci/lint-custom.ts
 
       - name: Check documentation types
         run: bun node_modules/typescript/bin/tsc --runExternalCode --noEmit -p docs/tsconfig.json
@@ -91,7 +91,7 @@ jobs:
         run: >-
           bun x --no-install tsc --ignoreConfig --noEmit --strict --skipLibCheck --types bun
           --module preserve --moduleResolution bundler --target esnext
-          --allowImportingTsExtensions scripts/publish-site.ts tests/bun/scripts/publish-site.test.ts
+          --allowImportingTsExtensions scripts/release/publish-site.ts tests/bun/scripts/publish-site.test.ts
 
       - name: Verify ownership and concurrent-writer recovery
         run: bun test ./tests/bun/scripts/publish-site.test.ts
@@ -195,7 +195,7 @@ jobs:
           if [ -n "$OWNERSHIP_SEED" ]; then
             seed=(--ownership-seed "$OWNERSHIP_SEED")
           fi
-          bun scripts/publish-site.ts --artifact site-artifact \
+          bun scripts/release/publish-site.ts --artifact site-artifact \
             --repository "$RELEASE_REPO" --source-commit "$GITHUB_SHA" "${seed[@]}" --publish
 
       # A push authenticated with GITHUB_TOKEN does not start a Pages build.
@@ -265,10 +265,10 @@ jobs:
           set -euo pipefail
           case "$FORGE_CASE" in
             aggregation)
-              time node scripts/cargo-with-linker.mjs --forge test --locked -p tiktools-aggregation
+              time node scripts/build/cargo-with-linker.mjs --forge test --locked -p tiktools-aggregation
               ;;
             cli)
-              time node scripts/cargo-with-linker.mjs --forge run --locked -p tiktools-cli --bin tiktools -- --version
+              time node scripts/build/cargo-with-linker.mjs --forge run --locked -p tiktools-cli --bin tiktools -- --version
               ;;
             *)
               echo '::error::Unrecognized Forge case.'

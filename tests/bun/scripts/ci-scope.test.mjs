@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { eventComparison, fullScope, scopeForPaths, selectScope, shouldCheckLiveFeed, shouldCheckNativeDevBroker } from '../../../scripts/ci-scope.mjs';
+import { eventComparison, fullScope, scopeForPaths, selectScope, shouldCheckLiveFeed, shouldCheckNativeDevBroker } from '../../../scripts/ci/ci-scope.mjs';
 
 test('content, translations and checker changes run only documentation checks', () => {
   for (const path of ['docs/content/es/user/live/feed.md', 'docs/scripts/check.ts', 'docs/locales.ts', 'docs/package.json']) {
@@ -54,8 +54,8 @@ test('the alias lint helper and demo recording tool select frontend, and the URL
   for (const path of ['scripts/lib/import-aliases.ts', 'scripts/tools/record-intro.ts']) {
     assert.deepEqual(scopeForPaths([path]), frontendOnly, path);
   }
-  assert.deepEqual(scopeForPaths(['scripts/audit-upstream-urls.ts']), scopeForPaths([]));
-  assert.match(readFileSync('.github/workflows/ci.yml', 'utf8'), /run: bun scripts\/audit-upstream-urls\.ts/);
+  assert.deepEqual(scopeForPaths(['scripts/ci/audit-upstream-urls.ts']), scopeForPaths([]));
+  assert.match(readFileSync('.github/workflows/ci.yml', 'utf8'), /run: bun scripts\/ci\/audit-upstream-urls\.ts/);
 });
 
 test('real Vue, demo and browser tests keep the frontend gate', () => {
@@ -75,7 +75,7 @@ test('site specs and their configuration use only the dedicated site workflow', 
     assert.ok(site.includes(trigger));
   }
   assert.ok(site.includes("'tests/site/**'"));
-  assert.match(site, /bun scripts\/lint-custom.ts/);
+  assert.match(site, /bun scripts\/ci\/lint-custom.ts/);
   assert.ok(site.includes("inputs.publish && '-publish'"));
   assert.ok(site.includes("cancel-in-progress: ${{ !inputs.publish }}"));
   assert.match(readFileSync('playwright.config.ts', 'utf8'), /testDir: '\.\/tests\/e2e'/);
@@ -149,7 +149,7 @@ test('crate data and generated frontend resources retain the complete gates', ()
 test('standalone provider source, lockfiles and packaging select host contract validation', () => {
   for (const path of [
     'providers/tiktok/src/main.rs', 'providers/tiktok/Cargo.lock', 'providers.lock',
-    'scripts/export-tiktok-provider.ts', 'providers/mock/tests/process.rs', 'providers/twitch/Cargo.lock',
+    'scripts/release/export-tiktok-provider.ts', 'providers/mock/tests/process.rs', 'providers/twitch/Cargo.lock',
   ]) assert.equal(selectScope({ eventName: 'pull_request', changedPaths: [path] }).rust, true, path);
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'native' }).rust, true);
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'frontend' }).rust, false);
@@ -188,8 +188,8 @@ test('release workflows, the feed verifier and its CI test select the feed check
     '.github/workflows/feed.yml',
     '.github/workflows/release.yml',
     '.github/workflows/release-recover.yml',
-    'scripts/ci-scope.mjs',
-    'scripts/verify-live-feed.sh',
+    'scripts/ci/ci-scope.mjs',
+    'scripts/release/verify-live-feed.sh',
     'tests/bun/scripts/ci-scope.test.mjs',
     'tests/shell/verify-live-feed.sh',
   ];
@@ -245,8 +245,8 @@ test('the update verifier tests mixed with native, lockfile, release, workflow o
     'crates/tiktools-core/Cargo.toml',
     'Cargo.lock',
     'bun.lock',
-    'scripts/generate-update-manifest.ts',
-    'scripts/package-release.ts',
+    'scripts/release/generate-update-manifest.ts',
+    'scripts/release/package-release.ts',
     '.github/workflows/release.yml',
     '.github/workflows/ci.yml',
     'new-build-system.toml',
@@ -313,8 +313,8 @@ test('Bun library tests are executed by the existing frontend-checks job', () =>
   for (const path of bunLibraryTestPaths) assert.deepEqual(scopeForPaths([path]), frontendOnly, path);
   const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
   const checks = workflow.split('\n  frontend-checks:\n')[1].split('\n  frontend:\n')[0];
-  assert.match(checks, /run: bun scripts\/frontend-ci\.ts --checks-only/);
-  assert.match(readFileSync('scripts/frontend-ci.ts', 'utf8'), /for \(const command of fastSuiteCommands\(\{ bun \}\)\)/);
+  assert.match(checks, /run: bun scripts\/ci\/frontend-ci\.ts --checks-only/);
+  assert.match(readFileSync('scripts/ci/frontend-ci.ts', 'utf8'), /for \(const command of fastSuiteCommands\(\{ bun \}\)\)/);
   assert.match(readFileSync('scripts/lib/test-runner.ts', 'utf8'), /FAST_BUN_ROOTS = \['tests\/bun'\]/);
 });
 
@@ -325,7 +325,7 @@ test('an import-alias migration like #432 selects frontend and docs without nati
     'tests/README.md',
     ...bunLibraryTestPaths,
     'scripts/lib/import-aliases.ts',
-    'scripts/lint-custom.ts',
+    'scripts/ci/lint-custom.ts',
     'tests/shared/repository-path.ts',
     'tests/unit/automation/behavior/filter-corpus.test.ts',
     'src/web/demo/catalog/ComponentCatalog.vue',
@@ -366,7 +366,7 @@ test('native inline smoke follows broker changes, not unrelated PRs', () => {
     'crates/tiktools-desktop/src/plugin_webview/assets.rs',
     'crates/tiktools-desktop/src/window/smoke/native_dev_origin.rs',
     'tests/fixtures/native-dev-broker/probe.mjs',
-    'scripts/forge-windows-pilot.ps1',
+    'scripts/ci/forge-windows-pilot.ps1',
   ];
   for (const path of paths) {
     assert.equal(shouldCheckNativeDevBroker({ eventName: 'pull_request', changedPaths: [path] }), true, path);
@@ -374,6 +374,24 @@ test('native inline smoke follows broker changes, not unrelated PRs', () => {
   assert.equal(shouldCheckNativeDevBroker({ eventName: 'pull_request', changedPaths: ['README.md'] }), false);
   assert.equal(shouldCheckNativeDevBroker({ eventName: 'pull_request' }), true);
   assert.equal(shouldCheckNativeDevBroker({ eventName: 'workflow_dispatch', suite: 'frontend' }), false);
+});
+
+test('pre-cohort top-level script paths select the same domains as cohort paths', () => {
+  const pairs = [
+    ['scripts/audit-upstream-urls.ts', 'scripts/ci/audit-upstream-urls.ts'],
+    ['scripts/lint-custom.ts', 'scripts/ci/lint-custom.ts'],
+    ['scripts/ci-scope.mjs', 'scripts/ci/ci-scope.mjs'],
+    ['scripts/verify-live-feed.sh', 'scripts/release/verify-live-feed.sh'],
+    ['scripts/export-tiktok-provider.ts', 'scripts/release/export-tiktok-provider.ts'],
+    ['scripts/generate-update-manifest.ts', 'scripts/release/generate-update-manifest.ts'],
+    ['scripts/package-release.ts', 'scripts/release/package-release.ts'],
+  ];
+  for (const [historical, current] of pairs) {
+    assert.deepEqual(scopeForPaths([historical]), scopeForPaths([current]), historical);
+  }
+  for (const path of ['scripts/build-plugin-ui-host-resources.ts', 'scripts/forge-windows-pilot.ps1']) {
+    assert.equal(shouldCheckNativeDevBroker({ eventName: 'pull_request', changedPaths: [path] }), true, path);
+  }
 });
 
 test('desktop lanes require explicit native inline fixture completion within a bounded step', () => {
@@ -393,8 +411,8 @@ test('desktop lanes require explicit native inline fixture completion within a b
       assert.match(step, /grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK'/u);
       continue;
     }
-    assert.match(step, /run: \.\/scripts\/forge-windows-pilot\.ps1 -Mode WebView\s*$/u);
-    const script = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+    assert.match(step, /run: \.\/scripts\/ci\/forge-windows-pilot\.ps1 -Mode WebView\s*$/u);
+    const script = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
     const webview = script.match(/^if \(\$Mode -eq 'WebView'\) \{\r?\n([\s\S]*?)^\}\r?$/mu)?.[1];
     assert.ok(webview, 'isolated WebView mode must exist');
     assert.match(script, /\$strict = @\('--no-llvm-fallback', '--no-store', '--unwind'\)/u);

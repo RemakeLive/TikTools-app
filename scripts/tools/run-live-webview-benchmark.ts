@@ -49,7 +49,7 @@ function parseArgs(argv: string[]): BenchmarkOptions {
     console.log(
       'Run one isolated actual Wry/Vue synthetic case and record host/child memory.\n' +
         'Build: VITE_TIKTOOLS_DIAGNOSTICS=1 bun scripts/task.ts frontend-build; ' +
-        'node scripts/cargo-with-linker.mjs test -p tiktools-desktop --release --features live-benchmark --no-run. ' +
+        'node scripts/build/cargo-with-linker.mjs test -p tiktools-desktop --release --features live-benchmark --no-run. ' +
         'Pass the emitted test executable via --binary. Run each case in its own process.\n' +
         'Options: --binary <path> (required) --case <ABCDEFGHJ> (required) --output <dir> (required, must not exist)\n' +
         '         [--warmup S] [--load S] [--cleanup S] [--rate N] [--row-limit 0|50|100|300]\n' +

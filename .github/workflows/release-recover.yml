@@ -39,6 +39,7 @@ jobs:
       prerelease: ${{ steps.tag.outputs.prerelease }}
       source_sha: ${{ steps.source.outputs.sha }}
       backend: ${{ steps.source.outputs.backend }}
+      release_scripts: ${{ steps.source.outputs.release_scripts }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,7 +53,13 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$(git rev-parse "$RELEASE_TAG^{commit}")"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          if [ -f scripts/package-backend-release.ts ]; then
+          # The tagged version chooses the path layout for platform-shell steps.
+          if [ -f scripts/release/package-installers.ts ]; then
+            echo "release_scripts=scripts/release" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_scripts=scripts" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f scripts/release/package-backend-release.ts ] || [ -f scripts/package-backend-release.ts ]; then
             echo "backend=true" >> "$GITHUB_OUTPUT"
           else
             echo "backend=false" >> "$GITHUB_OUTPUT"
@@ -141,7 +148,12 @@ jobs:
         run: |
           # Recovery checks out the requested tag, including tags that predate this integration.
           if { [[ -f packages/plugin-ui/package.json ]] && grep -Fq '"@remakelive/tour-engine"' packages/plugin-ui/package.json; } || grep -Eq '"@tiktools/plugin-ui": "(https://|file:vendor/tiktools-plugin-sdk/)' package.json; then
-            bun scripts/build-plugin-ui-host-resources.ts --check-tour
+            # Tag-side script: pre-cohort tags keep it at the top level.
+            if [ -f scripts/build/build-plugin-ui-host-resources.ts ]; then
+              bun scripts/build/build-plugin-ui-host-resources.ts --check-tour
+            else
+              bun scripts/build-plugin-ui-host-resources.ts --check-tour
+            fi
           fi
 
       - name: Build frontend assets
@@ -261,7 +273,13 @@ jobs:
           if [[ -f crates/tiktools-toolchain/Cargo.toml ]]; then
             packages+=(-p tiktools-toolchain)
           fi
-          node scripts/cargo-with-linker.mjs build "${packages[@]}" --release --locked
+          # Tag-side script: pre-cohort tags keep it at the top level.
+          if [ -f scripts/build/cargo-with-linker.mjs ]; then
+            cargo_wrapper=scripts/build/cargo-with-linker.mjs
+          else
+            cargo_wrapper=scripts/cargo-with-linker.mjs
+          fi
+          node "$cargo_wrapper" build "${packages[@]}" --release --locked
 
       # Keep current helpers outside the tagged tree. Historical sources
       # predate ensure-cargo-packager.mjs and the TypeScript PE check.
@@ -284,17 +302,18 @@ jobs:
       # Use the platform shell. Git Bash prepends its own link.exe to PATH
       # on Windows, shadowing the MSVC linker required by cargo install.
       - name: Install pinned cargo-packager
-        run: node "${{ runner.temp }}/tiktools-recovery-tooling/scripts/ensure-cargo-packager.mjs"
+        run: node "${{ runner.temp }}/tiktools-recovery-tooling/scripts/release/ensure-cargo-packager.mjs"
 
       - name: Validate compiled desktop version before packaging
         env:
           RELEASE_TAG: ${{ inputs.tag || 'v4.2.2' }}
-        run: bun scripts/check-version.ts --binary
+        # Keep the native platform shell for the tagged executable check.
+        run: bun ${{ needs.version.outputs.release_scripts }}/check-version.ts --binary
 
       - name: Verify Windows release uses the GUI subsystem
         if: runner.os == 'Windows'
         shell: bash
-        run: bun "$RUNNER_TEMP/tiktools-recovery-tooling/scripts/check-windows-pe.ts" target/release/tiktools-desktop.exe
+        run: bun "$RUNNER_TEMP/tiktools-recovery-tooling/scripts/release/check-windows-pe.ts" target/release/tiktools-desktop.exe
 
       - name: Assemble and validate portable package
         env:
@@ -360,7 +379,8 @@ jobs:
           RUST_LOG: cargo_packager=debug
           RELEASE_TAG: ${{ inputs.tag || 'v4.2.2' }}
           RELEASE_PLATFORM: ${{ matrix.platform }}
-        run: bun scripts/package-installers.ts
+        # Cargo Packager must retain the native platform environment on Windows.
+        run: bun ${{ needs.version.outputs.release_scripts }}/package-installers.ts
 
       - name: Verify packaging preserved the immutable binary and staging
         shell: bash
@@ -399,7 +419,7 @@ jobs:
             mv "$legacy" "$current"
           fi
           test -s "$current"
-          dbus-run-session -- xvfb-run -a bun "$RUNNER_TEMP/tiktools-recovery-tooling/scripts/smoke-appimage.ts" \
+          dbus-run-session -- xvfb-run -a bun "$RUNNER_TEMP/tiktools-recovery-tooling/scripts/release/smoke-appimage.ts" \
             "$GITHUB_WORKSPACE/$current" "$version" --extracted-mode
 
       # Keep a failed GUI candidate for local investigation without repeating
@@ -514,7 +534,7 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       - name: Verify asset inventory and generate SHA-256 checksums
-        run: bun scripts/check-release-assets.ts release-assets ${{ needs.version.outputs.backend == 'true' && '--backend' || '--installers-only' }}
+        run: bun scripts/release/check-release-assets.ts release-assets ${{ needs.version.outputs.backend == 'true' && '--backend' || '--installers-only' }}
 
       - name: Install current Rust
         if: env.UPDATE_FEED == '1'
@@ -525,11 +545,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-packager
-          key: cargo-packager-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ensure-cargo-packager.mjs') }}
+          key: cargo-packager-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/release/ensure-cargo-packager.mjs') }}
 
       - name: Install pinned cargo-packager
         if: env.UPDATE_FEED == '1'
-        run: node scripts/ensure-cargo-packager.mjs
+        run: node scripts/release/ensure-cargo-packager.mjs
 
       # Sign before anything is published, so a signing failure never leaves a
       # public release without a matching feed entry.
@@ -543,7 +563,7 @@ jobs:
           mkdir update-candidate
           cp "release-assets/TikTools-${version}-x86_64-installer.AppImage" \
              "release-assets/TikTools-${version}-windows-x86_64-installer.exe" update-candidate/
-          bun scripts/generate-update-manifest.ts --sign update-candidate
+          bun scripts/release/generate-update-manifest.ts --sign update-candidate
 
       - name: Create draft release with immutable assets
         env:
@@ -582,9 +602,9 @@ jobs:
         if: env.UPDATE_FEED == '1'
         run: |
           gh auth setup-git --hostname github.com
-          bun scripts/publish-site.ts --feed-candidate "$GITHUB_WORKSPACE/update-candidate" \
+          bun scripts/release/publish-site.ts --feed-candidate "$GITHUB_WORKSPACE/update-candidate" \
             --repository "$RELEASE_REPO" --publish
 
       - name: Wait for the live update feed
         if: env.UPDATE_FEED == '1'
-        run: bash scripts/verify-live-feed.sh
+        run: bash scripts/release/verify-live-feed.sh

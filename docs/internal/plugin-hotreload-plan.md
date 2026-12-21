@@ -39,7 +39,7 @@ all reload signals coalesce into one remount per second.
   the host is notified. Editing the vendored `@tiktools/plugin-ui` kit
   rebuilds every webview UI. Rebuilds run the UI-only slice of staging:
   cargo never rebuilds on this path.
-- `scripts/start-dev.ts` starts the watcher after staging when a
+- `scripts/dev/start-dev.ts` starts the watcher after staging when a
   plugins checkout is present; `TIKTOOLS_DEV_UI_WATCH=0` opts out.
 - `PluginPage.vue` treats `plugin.ui-changed` exactly like
   `plugin.started`: coalesced frame reload.

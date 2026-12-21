@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4b7488a0adf57ea70032ad7da4aeeb4acd7264e65b3b7118098b6477640de5c8"
-translationRevision: "cb4bdeac12d9216f9934730fee41af9c5a5dfe159c17140f1f81577b29eee883"
+sourceRevision: "5b46075f9a55a2c93b0533376ef747d4b1cc2e6c7167a61c529f411a5eb8e898"
+translationRevision: "591fce23e68e51d42fbb43922b3639286c4174809f33e705b89fb91b207ffb8f"
 order: 220
 ---
 
@@ -33,12 +33,12 @@ bun scripts/task.ts rust build -p tiktools-desktop --release --locked
 公开文档从 `docs/experience/releases.json` 渲染发行版卡片。发布后请明确刷新该快照：
 
 ```sh
-bun scripts/refresh-docs-releases.ts
+bun scripts/release/refresh-docs-releases.ts
 ```
 
 此命令通过 GitHub API 读取已发布发行版，只保留实际上传完成的附件，并记录卡片上显示的验证日期。构建离线使用仓库中已提交的快照，不会获取 GitHub 发行数据。提交前请审查快照变化，包括平台文件名、发行通道和下载 URL。仅有源码标签不能生成安装器链接；此快照也不会启用或验证更新器安装。
 
-发布新版本时，请在版本检查旁一并执行此刷新。CI 的 `docs` 作业会运行 `bun scripts/refresh-docs-releases.ts --check`：当最新发布的版本不在快照中，或无法读取 GitHub API 时，该检查会失败。
+发布新版本时，请在版本检查旁一并执行此刷新。CI 的 `docs` 作业会运行 `bun scripts/release/refresh-docs-releases.ts --check`：当最新发布的版本不在快照中，或无法读取 GitHub API 时，该检查会失败。
 
 公开发行说明（包括旧版本）中的链接应使用 `RemakeLive/TikTools-app`，以免依赖 GitHub 在仓库转移后的重定向。请保留原有标签、路径和历史记录。
 
@@ -58,7 +58,7 @@ bun scripts/refresh-docs-releases.ts
 
 ## 运行细节 {#operational-details}
 
-本地便携包要求源码/清单/二进制版本一致，已构建 web 及 release 桌面程序。示例使用当前源码版本；只有有意升级版本时才更改 tag。`package` 检查程序和归档布局，并生成 `release/TikTools-<version>-<platform>.tar.gz`（Linux）或 `.zip`（Windows）。`RELEASE_BINARY` 可选择明确程序。Windows 使用 PowerShell 环境赋值及 `windows-x86_64`。安装器还需 release workflow 的平台依赖和固定 cargo-packager，再以相同 tag/platform 运行 `bun scripts/package-installers.ts`。便携打包本身不产生 NSIS/DEB/AppImage。
+本地便携包要求源码/清单/二进制版本一致，已构建 web 及 release 桌面程序。示例使用当前源码版本；只有有意升级版本时才更改 tag。`package` 检查程序和归档布局，并生成 `release/TikTools-<version>-<platform>.tar.gz`（Linux）或 `.zip`（Windows）。`RELEASE_BINARY` 可选择明确程序。Windows 使用 PowerShell 环境赋值及 `windows-x86_64`。安装器还需 release workflow 的平台依赖和固定 cargo-packager，再以相同 tag/platform 运行 `bun scripts/release/package-installers.ts`。便携打包本身不产生 NSIS/DEB/AppImage。
 
 编译开关必须同时满足：检查要求 `TIKTOOLS_APP_UPDATE_FEED_ENABLED=1` 和有效 `TIKTOOLS_APP_UPDATE_PUBLIC_KEY`；AppImage 安装还要求 `TIKTOOLS_APP_UPDATE_INSTALL_ENABLED=1` 与已检测的受支持来源；NSIS 另外要求 `TIKTOOLS_APP_UPDATE_NSIS_ENABLED=1`。全部为编译时值。workflow 将仓库变量 `TIKTOOLS_UPDATE_PUBLIC_KEY` 映射为构建公钥/feed 开关。未配置时可发布文件和校验和，但不发布签名更新 feed；配置后需要受保护签名键/密码、准确清单及包签名、已验证发布文件及认证晋升。更新器签名不同于 OS 安装器签名和插件发布者键。
 

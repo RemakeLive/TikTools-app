@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { withTemporaryDirectory } from '../../../scripts/lib/fs-artifacts.ts';
 
-const checker = resolve(import.meta.dir, '../../../scripts/build-plugin-ui-host-resources.ts');
+const checker = resolve(import.meta.dir, '../../../scripts/build/build-plugin-ui-host-resources.ts');
 
 test('the host rejects missing tour imports even when its embedded bytes match the package', async () => {
   await withTemporaryDirectory('hosted-tour-', async (root) => {

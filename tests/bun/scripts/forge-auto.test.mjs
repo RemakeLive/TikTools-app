@@ -28,10 +28,10 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.doesNotMatch(setup, /^[ ]+target\s*$/mu);
   assert.match(rust, /--forge clippy --workspace --all-targets --all-features/u);
   assert.doesNotMatch(rust, /--exclude/u);
-  assert.match(rust, /scripts\/forge-pilot\.sh ci/u);
+  assert.match(rust, /scripts\/ci\/forge-pilot\.sh ci/u);
   assert.doesNotMatch(rust + setup, /cargo-nextest|--forge nextest/u);
   assert.match(rust, /--forge test "\$\{packages\[@\]\}" --locked --doc/u);
-  assert.match(readFileSync('scripts/verify-forge-pilot.py', 'utf8'), /::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
+  assert.match(readFileSync('scripts/ci/verify-forge-pilot.py', 'utf8'), /::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
   assert.match(rust, /Test optional local browser adapter\s+if: needs.changes.outputs.rustVariants == 'true'\s+run: .*--forge test -p tiktools-cli --features local-web --locked/u);
   assert.match(rust, /--forge build -p tiktools-cli --locked --bin tiktools --profile test --features local-web,serde_json\/preserve_order/u);
   const referenceBinary = `${FORGE_OUTPUT_ROOT}/target/debug/tiktools`;
@@ -70,7 +70,7 @@ test('the host exercises the mock in its workspace without compiling standalone 
   assert.equal(job(ci, 'live-provider'), undefined);
   assert.doesNotMatch(ci, /export-tiktok-provider|--manifest-path providers\/(?:tiktok|twitch)/u);
   assert.match(readFileSync('Cargo.toml', 'utf8'), /"providers\/mock"/u);
-  assert.match(readFileSync('scripts/forge-pilot.sh', 'utf8'), /--forge test --fast "\$\{packages\[@\]\}" --locked/u);
+  assert.match(readFileSync('scripts/ci/forge-pilot.sh', 'utf8'), /--forge test --fast "\$\{packages\[@\]\}" --locked/u);
 });
 
 test('the Linux test runner pilot is opt-in and independent of required CI', () => {
@@ -78,9 +78,9 @@ test('the Linux test runner pilot is opt-in and independent of required CI', () 
   assert.match(pilot, /if: github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot'/u);
   assert.match(pilot, /runs-on: ubuntu-24\.04\s+timeout-minutes: 10/u);
   assert.match(pilot, /validation-tool: cargo/u);
-  assert.match(pilot, /scripts\/forge-pilot\.sh cold/u);
-  assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/forge-pilot\.sh warm/u);
-  const runner = readFileSync('scripts/forge-pilot.sh', 'utf8');
+  assert.match(pilot, /scripts\/ci\/forge-pilot\.sh cold/u);
+  assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/ci\/forge-pilot\.sh warm/u);
+  const runner = readFileSync('scripts/ci/forge-pilot.sh', 'utf8');
   assert.match(runner, /--forge test --fast "\$\{packages\[@\]\}" --locked/u);
   assert.match(runner, /verify-forge-pilot\.py/u);
   assert.doesNotMatch(pilot, /\s+needs:|continue-on-error|cargo-nextest|--forge nextest/u);
@@ -109,7 +109,7 @@ test('desktop jobs use strict Forge while the MSRV stays native', () => {
   assert.doesNotMatch(desktop, /WebKitGTK|--forge/u);
   assert.match(desktop, /runs-on: windows-latest/u);
   assert.match(desktop, /forge-windows-pilot\.ps1 -Mode Desktop/u);
-  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /Run-Native \$forge \(@\('build'\) \+ \$strict/u);
   assert.match(windows, /check-windows-pe\.ts.*CARGO_TARGET_DIR\/release\/tiktools-desktop\.exe/u);
   assert.doesNotMatch(job(ci, 'msrv'), /--forge|uses: \.\/\.github\/actions\/forge/u);
@@ -121,7 +121,7 @@ test('Windows pilots can run exact parity and matched workspace controls', () =>
   assert.match(pilot, /inputs\.suite == 'workspace' && '\["Workspace"\]'/u);
   assert.match(pilot, /inputs\.suite == 'workspace-llvm' && '\["WorkspaceLlvm"\]'/u);
   assert.doesNotMatch(pilot, /CargoLock|CargoPlugin|continue-on-error/u);
-  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /@\('test', '--fast'\) \+ \$options \+ @\('--workspace'/u);
   assert.match(windows, /Compare-Object \$stock \$native -CaseSensitive/u);
 });
@@ -144,7 +144,7 @@ test('required Windows Forge builds share a host-image-specific store', () => {
   assert.ok(steps['Save Windows Cargo dependency inputs'].includes(trusted));
   assert.ok(steps['Trim Windows Forge store'].includes(trusted));
   assert.match(steps['Save compiled Windows Forge units'], /windows-forge-store\.outputs\.cache-primary-key/u);
-  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /\$useStore = \$env:TIKTOOLS_FORGE_STORE -eq '1' -and \$Mode -in @\('Desktop', 'WebView'\)/u);
   assert.match(windows, /\$env:FORGE_HOME = if \(\$useStore\) \{ 'D:\\fw-forge-home' \}/u);
   assert.match(windows, /if \(\$useStore\) \{\s*\$strict = @\('--no-llvm-fallback', '--unwind'\)/u);

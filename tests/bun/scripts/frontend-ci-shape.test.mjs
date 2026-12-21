@@ -7,10 +7,10 @@ const workflow = read('.github/workflows/ci.yml');
 const sections = name => workflow.split(`\n  ${name}:\n`)[1]?.split(/\n  [\w-]+:\n/u)[0] ?? '';
 
 test('only the frontend lane that depends on the selector omits the duplicate URL audit', () => {
-  assert.match(sections('changes'), /run: bun scripts\/audit-upstream-urls\.ts/u);
+  assert.match(sections('changes'), /run: bun scripts\/ci\/audit-upstream-urls\.ts/u);
   const frontend = sections('frontend-checks');
   assert.match(frontend, /needs: changes/u);
-  assert.match(frontend, /run: bun scripts\/frontend-ci\.ts --checks-only/u);
+  assert.match(frontend, /run: bun scripts\/ci\/frontend-ci\.ts --checks-only/u);
   assert.doesNotMatch(frontend, /utilitycss-bin-forge|TIKTOOLS_UTILITYCSS_CACHE_BINARY/u);
   assert.match(frontend, /run: bun scripts\/task\.ts utility-css:check/u);
   assert.match(frontend, /uses: \.\/\.github\/actions\/web-assets/u);
@@ -23,7 +23,7 @@ test('only the frontend lane that depends on the selector omits the duplicate UR
 // (the execution test always spawns --parallel), the shared-builder call
 // site, and never fabricating GITHUB_ACTIONS for child runners.
 test('frontend-ci keeps the shared builder call, serial selector branch and env integrity', () => {
-  const script = read('scripts/frontend-ci.ts');
+  const script = read('scripts/ci/frontend-ci.ts');
   assert.match(script, /fastSuiteCommands\(\{ bun \}\)/u);
   assert.match(script, /'frontend-lint-after-ci-selector' : 'frontend-lint'/u);
   assert.doesNotMatch(script, /GITHUB_ACTIONS: 'true'/u);

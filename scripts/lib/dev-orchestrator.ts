@@ -1,4 +1,4 @@
-import { prepareDevelopmentPlugins } from '../dev-plugins.ts';
+import { prepareDevelopmentPlugins } from '../dev/dev-plugins.ts';
 import {
   DEV_HOST_STOP_TIMEOUT_MS,
   findDesktopOwners,

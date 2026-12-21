@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile, copyFile } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { repositoryPath } from '@tests/shared/repository-path.ts';
-import { stageSdk } from '@repo/scripts/package-backend-release.ts';
+import { stageSdk } from '@repo/scripts/release/package-backend-release.ts';
 import { releaseAssetNames, sha256Artifact, writeReleaseChecksums } from '@repo/scripts/lib/release-assets.ts';
 
 const version = '4.7.0';
@@ -109,7 +109,7 @@ test('SDK rejects a pinned package archive with the wrong bytes before staging',
 });
 
 test('the registry sparse index returns only the checksum for the requested version', async () => {
-  const { publishedChecksum } = await import('@repo/scripts/publish-backend-crates.ts');
+  const { publishedChecksum } = await import('@repo/scripts/release/publish-backend-crates.ts');
   const checksum = 'b'.repeat(64);
   const name = 'tiktools-aggregation';
   const request = async (url: string) => {
@@ -128,7 +128,7 @@ test('the registry sparse index returns only the checksum for the requested vers
 });
 
 test('registry recovery verifies both crate archives against the published checksum manifest', async () => {
-  const { verifiedRegistryChecksums } = await import('@repo/scripts/publish-backend-crates.ts');
+  const { verifiedRegistryChecksums } = await import('@repo/scripts/release/publish-backend-crates.ts');
   const directory = await mkdtemp(join(tmpdir(), 'release-crates-'));
   try {
     const assets = releaseAssetNames(version, true).filter(name => name.endsWith('.crate'));

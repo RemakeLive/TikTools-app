@@ -31,7 +31,7 @@ runs:
         if command -v pkg-config >/dev/null && pkg-config --exists dbus-1; then
           exit 0
         fi
-        bash scripts/with-ubuntu-apt.sh bash -c '
+        bash scripts/ci/with-ubuntu-apt.sh bash -c '
           set -euo pipefail
           opts=(-o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
           sudo apt-get "${opts[@]}" update

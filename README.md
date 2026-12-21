@@ -107,7 +107,7 @@ Run the following checks manually with that checkout available.
 
 ```sh
 bun x --no-install vitest run --config vitest.catalog.config.ts
-bun scripts/test-plugin-frame.ts
+bun scripts/dev/test-plugin-frame.ts
 ```
 
 [Twitch](https://github.com/RemakeLive/tiktools-provider-twitch) and

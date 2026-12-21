@@ -120,7 +120,7 @@ Do not wait for a check this checkout does not configure.
 For changes to the Rust TLS feature graph, run the opt-in provider check:
 
 ```sh
-node scripts/verify-tls-providers.mjs
+node scripts/ci/verify-tls-providers.mjs
 ```
 
 This inspects normal (non-dev) dependency features for both CLI and desktop,
@@ -133,7 +133,7 @@ Use `--graphs-only` for just the fast graph check, or `--check-apps` to also
 type-check both app binary targets in each configuration on the current host.
 The latter needs the normal desktop build dependencies and does not establish
 native GUI acceptance. For a single opt-in binary check below the ten-minute
-diagnostic budget, run `node scripts/verify-tls-providers.mjs --check-app cli ring`
+diagnostic budget, run `node scripts/ci/verify-tls-providers.mjs --check-app cli ring`
 (or choose `desktop` and `default`). It checks only that graph and binary;
 run the default command separately for both HTTPS fixtures. The verifier stops
 the build process tree on timeout and reports separately if cleanup could not
@@ -237,7 +237,7 @@ retained originals resolve via the map. The archive remains outside public
 content and search.
 
 The site and release-feed workflows share the exported `reapplyWithCas`
-contract in `scripts/publish-site.ts`: fetch the current head on every attempt,
+contract in `scripts/release/publish-site.ts`: fetch the current head on every attempt,
 reconstruct only authorized changes, and use a normal fast-forward push. Site
 publication requires the manual publish input on `remake` and credentials for
 the selected target. The feed writer reauthenticates and selects channels from

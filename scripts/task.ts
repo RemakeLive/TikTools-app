@@ -40,7 +40,7 @@ const tool = (name: string, ...args: string[]) => {
   }
   return run(bun, 'x', '--no-install', name, ...args);
 };
-const cargo = (...args: string[]) => run(bun, 'scripts/cargo-with-linker.mjs', ...args);
+const cargo = (...args: string[]) => run(bun, 'scripts/build/cargo-with-linker.mjs', ...args);
 
 function needNoArgs(command: string, args: string[]): void {
   if (args.length > 0) {
@@ -59,12 +59,12 @@ async function assertFile(relative: string, hint: string): Promise<void> {
 }
 
 async function utilityCss(check = false): Promise<void> {
-  await script('generate-utility-css.ts', ...(check ? ['--check'] : []));
+  await script('build/generate-utility-css.ts', ...(check ? ['--check'] : []));
 }
 
 async function frontendLint(checkUpstreamUrls = true): Promise<void> {
-  if (checkUpstreamUrls) await script('audit-upstream-urls.ts');
-  await script('lint-custom.ts');
+  if (checkUpstreamUrls) await script('ci/audit-upstream-urls.ts');
+  await script('ci/lint-custom.ts');
   // TypeScript 7.1 through Vize is the primary typecheck gate.
   await frontendTypecheckVize();
 }
@@ -127,9 +127,9 @@ async function build(): Promise<void> {
   // The release host reads <executable directory>/web, never dist/web. Copy a
   // complete, fresh bundle next to the binary so running it directly cannot
   // mix a new JS chunk with CSS left over from an older build.
-  await script('sync-web-assets.ts');
+  await script('build/sync-web-assets.ts');
   if (isWindows) {
-    await run(bun, 'scripts/check-windows-pe.ts', 'target/release/tiktools-desktop.exe');
+    await run(bun, 'scripts/release/check-windows-pe.ts', 'target/release/tiktools-desktop.exe');
   }
 }
 
@@ -138,8 +138,8 @@ async function ci(): Promise<void> {
   await pairingPage();
   await run('git', 'diff', '--exit-code', '--', 'crates/tiktools-cli/src/web/generated');
   await utilityCss(true);
-  await script('generate-contracts.ts', '--check');
-  await script('check-tiktok-signer-revision.ts');
+  await script('build/generate-contracts.ts', '--check');
+  await script('ci/check-tiktok-signer-revision.ts');
   await frontendLint();
   await rustLint();
   await tests();
@@ -154,9 +154,9 @@ async function ci(): Promise<void> {
 async function versionCommand(args: string[]): Promise<void> {
   if (args.length === 0 || args[0] === 'check') {
     if (args.length > 1) throw new Error(`\`version check\` takes no arguments.\n${USAGE}`);
-    await script('check-version.ts');
+    await script('release/check-version.ts');
   } else if (args[0] === 'bump') {
-    await script('bump-version.ts', ...args.slice(1));
+    await script('release/bump-version.ts', ...args.slice(1));
   } else {
     throw new Error(`unknown version subcommand: ${args[0]} (expected check or bump).\n${USAGE}`);
   }
@@ -172,11 +172,11 @@ try {
       break;
     case 'start':
       needNoArgs('start', args);
-      await script('start-dev.ts');
+      await script('dev/start-dev.ts');
       break;
     case 'dev':
       needNoArgs('dev', args);
-      await script('start-web-dev.ts');
+      await script('dev/start-web-dev.ts');
       break;
     case 'build':
       needNoArgs('build', args);
@@ -268,14 +268,14 @@ try {
     }
     case 'rust-test-sharded':
       needNoArgs('rust-test-sharded', args);
-      await script('rust-test-sharded.ts');
+      await script('ci/rust-test-sharded.ts');
       break;
     case 'widgets':
       needNoArgs('widgets', args);
       await stageGatewayWidgets(root, root);
       break;
     case 'plugins':
-      await script('build-plugin.ts', ...args);
+      await script('build/build-plugin.ts', ...args);
       break;
     case 'plugin-tour-testbed':
       await script('tools/plugin-tour-testbed.ts', ...args);
@@ -291,37 +291,37 @@ try {
       break;
     case 'package':
       needNoArgs('package', args);
-      await script('package-release.ts');
+      await script('release/package-release.ts');
       break;
     case 'version':
       await versionCommand(args);
       break;
     case 'release':
       if (args[0] === 'watch') {
-        await script('release-watch.ts', ...args.slice(1));
+        await script('release/release-watch.ts', ...args.slice(1));
       } else if (args[0] === 'cut') {
-        await script('release-cut.ts', ...args.slice(1));
+        await script('release/release-cut.ts', ...args.slice(1));
       } else {
         throw new Error(`unknown release subcommand: ${args[0] ?? '(none)'} (expected cut or watch).\n${USAGE}`);
       }
       break;
     case 'contracts':
-      await script('generate-contracts.ts', ...args);
+      await script('build/generate-contracts.ts', ...args);
       break;
     case 'serve':
       await tool('vite', '--host', '127.0.0.1', ...args);
       break;
     case 'packaged':
       needNoArgs('packaged', args);
-      await script('start-packaged.ts');
+      await script('dev/start-packaged.ts');
       break;
     case 'prepare-plugins':
       needNoArgs('prepare-plugins', args);
-      await (await import('./dev-plugins.ts')).prepareDevelopmentPlugins();
+      await (await import('./dev/dev-plugins.ts')).prepareDevelopmentPlugins();
       break;
     case 'sync-web':
       if (args.length > 1) throw new Error('`sync-web` takes at most one target directory');
-      await script('sync-web-assets.ts', ...args);
+      await script('build/sync-web-assets.ts', ...args);
       break;
     default: {
       // Plugin-contributed tasks are registered from installed manifests and

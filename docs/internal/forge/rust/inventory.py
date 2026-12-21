@@ -175,9 +175,11 @@ def results(path):
     feature = None
     binary = None
     for line in text.splitlines():
-        if "node scripts/cargo-with-linker.mjs test -p tiktools-core --locked --features native-tiktok --lib" in line:
+        # Accept historical Actions logs from before the scripts directory move.
+        line = line.replace("node scripts/cargo-with-linker.mjs ", "node scripts/build/cargo-with-linker.mjs ")
+        if "node scripts/build/cargo-with-linker.mjs test -p tiktools-core --locked --features native-tiktok --lib" in line:
             feature = "native-tiktok"
-        elif "##[group]Run node scripts/cargo-with-linker.mjs test -p tiktools-cli --features local-web" in line:
+        elif "##[group]Run node scripts/build/cargo-with-linker.mjs test -p tiktools-cli --features local-web" in line:
             feature = "local-web"
         elif "##[group]Run" in line:
             feature = None
