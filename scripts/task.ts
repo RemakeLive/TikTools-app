@@ -1,4 +1,5 @@
-import { stat } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stageGatewayWidgets } from './lib/gateway-widgets.ts';
 import { ProcessCancelled, createProcessRunner, exitCodeForSignal, forwardTerminationSignals } from './lib/process-runner.ts';
@@ -17,7 +18,7 @@ const USAGE =
   '`test web [filter] [--watch|--changed]`, `test bun <area> [filter]`,\n' +
   '`test plugin <name> [filter]`, `test e2e [filter]`, `test --changed`.\n' +
   'Internal steps used by CI and guides: frontend-lint, frontend-typecheck:vize, frontend-test, frontend-build,\n' +
-  'rust-lint, rust <cargo args>, rust-forge <build|test|run|check|clippy>, rust-test-sharded, widgets, utility-css, utility-css:check, plugins <args>, plugin-tour-testbed [--build] [--port=N], tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
+  'rust-lint, rust <cargo args>, rust-forge <build|test|run|check|clippy>, rust-test-sharded, widgets, pairing:check, utility-css, utility-css:check, plugins <args>, plugin-tour-testbed [--build] [--port=N], tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
   'version [check|bump <v>], release [cut <v>|watch [run-id]], contracts [args], serve [args], packaged, prepare-plugins, sync-web [target-web-directory].\n' +
   'Site tasks: docs dev|check|build|test|preview, demo dev|build, site dev|build|preview.';
 
@@ -110,8 +111,19 @@ async function controlApiVerify(): Promise<void> {
  * The adapter's pairing page is a committed static build embedded with
  * `include_str!`; `src/pairing` is its only source.
  */
-async function pairingPage(): Promise<void> {
-  await tool('vite', 'build', '--config', 'src/pairing/vite.config.ts');
+async function pairingPage(...args: string[]): Promise<void> {
+  await tool('vite', 'build', '--config', 'src/pairing/vite.config.ts', ...args);
+}
+
+async function checkPairingPage(): Promise<void> {
+  // Compare entire trees so a new chunk fails too. Never overwrite local edits.
+  const output = await mkdtemp(join(tmpdir(), 'tiktools-pairing-'));
+  try {
+    await pairingPage('--outDir', output);
+    await run('git', 'diff', '--no-index', '--exit-code', '--', 'crates/tiktools-cli/src/web/generated', output);
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
 }
 
 async function build(): Promise<void> {
@@ -134,9 +146,7 @@ async function build(): Promise<void> {
 }
 
 async function ci(): Promise<void> {
-  // Rebuild the embedded pairing page and fail if the committed output drifted.
-  await pairingPage();
-  await run('git', 'diff', '--exit-code', '--', 'crates/tiktools-cli/src/web/generated');
+  await checkPairingPage();
   await utilityCss(true);
   await script('build/generate-contracts.ts', '--check');
   await script('ci/check-tiktok-signer-revision.ts');
@@ -193,6 +203,10 @@ try {
       break;
     case 'test':
       await runTargetedTests(args, { root, runner });
+      break;
+    case 'pairing:check':
+      needNoArgs('pairing:check', args);
+      await checkPairingPage();
       break;
     case 'utility-css':
       needNoArgs('utility-css', args);
