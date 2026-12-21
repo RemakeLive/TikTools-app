@@ -97,9 +97,10 @@ unique run identifier and lockfile hash; the restore prefix follows the newest
 compatible snapshot across lockfile changes. This preserves reuse from previous
 trusted runs rather than starting a new store for each lockfile.
 
-Trusted successful pushes to `remake` trim the store to a 4 GiB budget before
-publishing a new cache snapshot. The larger budget is an experiment to retain
-metadata and feature variants alongside the workspace test units. Pull requests
+Trusted successful pushes to `remake` trim the Linux store to a 10 GB budget before
+publishing a new cache snapshot. The first full hosted run grew the store
+from 460 units (1.89 GB of files) to 1,138 units (9.07 GB of files), so the
+budget reflects the measured unified workload. Pull requests
 restore and use that snapshot on the runner. The logs record the store status
 before and after the job so cache coverage and size can be measured.
 
@@ -117,11 +118,24 @@ previous fast-test-only policy at **31.98 s** and the unified warm store at
 The initial unified cold pass took 36.45 s. The warm pass restored all 56
 units across build, fast tests, check and Clippy, compiled zero additional
 units and passed all 17 tests. The doctest command reused the build outputs
-within each pass. This is a focused reuse result, with hosted full-workspace
-timings to be compared separately.
+within each pass. In the first hosted [unified Linux run](https://github.com/RemakeLive/TikTools-app/actions/runs/50699986615/job/156446516920),
+all 2,220 Rust tests passed and the job took 8m00s. The previous [fast-test-only
+run](https://github.com/RemakeLive/TikTools-app/actions/runs/50697726392/job/156439609242)
+took 10m23s. Both restored the same snapshot and had 458 workspace store hits;
+runner variation contributes to the observed difference. The newly generated
+units become available across runs after the first trusted save.
 
-- Windows keeps its native MSVC path. The MSRV job still checks the declared
-  Rust 1.100.0, which cannot load the v0.2.3 backend built for 1.100.1.
+- Windows desktop and the conditional WebView2 smoke use the native MSVC
+  toolchain with the pinned Forge backend. The MSRV job still checks the
+  declared Rust 1.100.0, which cannot load the v0.2.3 backend built for 1.100.1.
+  The required Windows job shares `D:\fw-forge-home\store` between its
+  Desktop and WebView invocations, with a separate cache lineage pinned to
+  the Forge/Rust versions, MSVC architecture and hosted image identity.
+  Trusted successful pushes save the cumulative Windows store with the same
+  10 GB cap. The Windows dependency cache contains Cargo registry and Git
+  inputs only. A restore-only bootstrap can reuse the old combined archive
+  until the input-only cache is populated. The independent diagnostic modes
+  use their isolated stores to preserve comparable measurements.
 - Build scripts, proc macros and the standard library are not Forge target
   codegen. The standalone Node-API and musl compatibility fixtures retain their
   independent build paths. CodeQL uses its supported Rust no-build mode.
@@ -134,6 +148,17 @@ timings to be compared separately.
   `bun scripts/package-installers.ts --appimage-only` with a Linux release tag
   and platform set for an AppImage-only local build. This skips producing the
   portable tarball and Debian installer, but still checks the packaged payload.
+
+## Windows test runner pilot
+
+The **Forge Windows pilot (non-gating)** workflow runs independent stock Cargo
+controls for Cloud Sync lock contention and discovery. Tests owned by extracted
+dependencies run in their respective repositories; see
+[#322](https://github.com/RemakeLive/TikTools-app/issues/322) for Windows CI coverage.
+Use `parity` to compare the Windows desktop test inventory and outcomes against
+stock Cargo, or run `workspace` and `workspace-llvm` to compare the same Forge
+runner with strict Forge codegen and with LLVM as a separate diagnostic.
+No strict run retries with LLVM. The pilot does not verify packaged WebView2.
 
 ## Manual Linux test runner pilot
 

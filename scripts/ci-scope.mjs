@@ -70,6 +70,7 @@ export function shouldCheckNativeDevBroker({ eventName, forceFull = false, suite
       'crates/tiktools-desktop/src/window/lifecycle/main_webview.rs',
       'crates/tiktools-desktop/src/window/smoke.rs',
       'scripts/build-plugin-ui-host-resources.ts',
+      'scripts/forge-windows-pilot.ps1',
     ].includes(path));
 }
 

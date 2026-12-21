@@ -53,7 +53,7 @@ test('all native scopes restore the newest compatible Forge store and only remak
   assert.deepEqual(restoreKeys, ['forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-']);
   const trusted = "if: github.event_name == 'push' && github.ref == 'refs/heads/remake'";
   assert.ok(steps['Trim compiled Forge units'].includes(trusted));
-  assert.match(steps['Trim compiled Forge units'], /forge" store gc --max-size 4G/u);
+  assert.match(steps['Trim compiled Forge units'], /forge" store gc --max-size 10G/u);
   assert.ok(steps['Save compiled Forge units'].includes(trusted));
   assert.match(steps['Save compiled Forge units'], /path: \.tiktools-forge\/v0\.2\.3\/home\/store/u);
   assert.match(steps['Save compiled Forge units'], /key: \$\{\{ steps\.forge-store\.outputs\.cache-primary-key \}\}/u);
@@ -94,7 +94,7 @@ test('the unified lane uses full Linux prerequisites', () => {
   }
 });
 
-test('Linux desktop jobs use Forge without changing Windows builds', () => {
+test('desktop jobs use strict Forge while the MSRV stays native', () => {
   assert.doesNotMatch(ci, /plugin-runtime:|tiktools-plugin-loader/u);
   const desktop = job(ci, 'desktop');
   const rust = job(ci, 'rust');
@@ -103,8 +103,47 @@ test('Linux desktop jobs use Forge without changing Windows builds', () => {
   assert.match(rust, /grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK'/u);
   assert.doesNotMatch(desktop, /WebKitGTK|--forge/u);
   assert.match(desktop, /runs-on: windows-latest/u);
-  assert.match(desktop, /check-windows-pe\.ts target\/release\/tiktools-desktop\.exe/u);
+  assert.match(desktop, /forge-windows-pilot\.ps1 -Mode Desktop/u);
+  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  assert.match(windows, /Run-Native \$forge \(@\('build'\) \+ \$strict/u);
+  assert.match(windows, /check-windows-pe\.ts.*CARGO_TARGET_DIR\/release\/tiktools-desktop\.exe/u);
   assert.doesNotMatch(job(ci, 'msrv'), /--forge|uses: \.\/\.github\/actions\/forge/u);
+});
+
+test('Windows pilots can run exact parity and matched workspace controls', () => {
+  const pilot = job(workflow('forge-windows-pilot'), 'compare');
+  assert.match(pilot, /inputs\.suite == 'parity' && '\["Parity"\]'/u);
+  assert.match(pilot, /inputs\.suite == 'workspace' && '\["Workspace"\]'/u);
+  assert.match(pilot, /inputs\.suite == 'workspace-llvm' && '\["WorkspaceLlvm"\]'/u);
+  assert.doesNotMatch(pilot, /CargoLock|CargoPlugin|continue-on-error/u);
+  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  assert.match(windows, /@\('test', '--fast'\) \+ \$options \+ @\('--workspace'/u);
+  assert.match(windows, /Compare-Object \$stock \$native -CaseSensitive/u);
+});
+
+test('required Windows Forge builds share a host-image-specific store', () => {
+  const desktop = job(ci, 'desktop');
+  const steps = Object.fromEntries(desktop.split(/\n      - name: /).slice(1).map((entry) => {
+    const [name, ...body] = entry.split('\n');
+    return [name, body.join('\n')];
+  }));
+  assert.match(desktop.split('\n    steps:')[0], /TIKTOOLS_FORGE_STORE: '1'/u);
+  assert.match(steps['Restore Windows Cargo dependency inputs'], /D:\/c\/registry\s+D:\/c\/git/u);
+  assert.doesNotMatch(steps['Restore Windows Cargo dependency inputs'], /^\s+target\s*$/mu);
+  const restore = steps['Restore compiled Windows Forge units'];
+  assert.match(restore, /path: D:\/fw-forge-home\/store/u);
+  assert.match(restore, /forge-store-v0\.2\.3-rust1\.100\.1-msvc-.*windows-forge-image\.outputs\.identity/u);
+  assert.match(steps['Identify the Windows Forge host image'], /ImageOS.*ImageVersion/u);
+  const trusted = "github.event_name == 'push' && github.ref == 'refs/heads/remake'";
+  assert.ok(steps['Save compiled Windows Forge units'].includes(trusted));
+  assert.ok(steps['Save Windows Cargo dependency inputs'].includes(trusted));
+  assert.ok(steps['Trim Windows Forge store'].includes(trusted));
+  assert.match(steps['Save compiled Windows Forge units'], /windows-forge-store\.outputs\.cache-primary-key/u);
+  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  assert.match(windows, /\$useStore = \$env:TIKTOOLS_FORGE_STORE -eq '1' -and \$Mode -in @\('Desktop', 'WebView'\)/u);
+  assert.match(windows, /\$env:FORGE_HOME = if \(\$useStore\) \{ 'D:\\fw-forge-home' \}/u);
+  assert.match(windows, /if \(\$useStore\) \{\s*\$strict = @\('--no-llvm-fallback', '--unwind'\)/u);
+  assert.doesNotMatch(job(workflow('forge-windows-pilot'), 'compare'), /TIKTOOLS_FORGE_STORE/u);
 });
 
 test('CI and manual diagnostics share the same pinned, verified Forge provisioning', () => {
