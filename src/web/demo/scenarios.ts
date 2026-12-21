@@ -1,5 +1,5 @@
 import { supportedLocales, normalizeLocale, type Locale } from '../shared/i18n/supported-locales.ts';
-import { tourRegistry } from '@/features/guided-help/model/registry.ts';
+import { isDemoTourParameter } from './tour-availability.ts';
 import { demoLimits, demoParam, FLAG_ON } from './contract.ts';
 
 /** One name per demo section; scenarios, embedded panels and the route guard all derive from it. */
@@ -77,7 +77,7 @@ export function parseDemoOptions(search: string) {
   const route = params.get(demoParam.route) ?? (panel ? embeddedPanels[panel] : isScenario(scenario) ? scenarios[scenario].route : '');
   const instance = params.get(demoParam.instance) ?? 'standalone';
   const tour = params.get(demoParam.tour);
-  if (!isScenario(scenario) || !locale || !validDemoRoute(route) || !/^[a-zA-Z0-9_-]{1,64}$/.test(instance) || (tour !== null && !Object.hasOwn(tourRegistry, tour))) throw new Error('Invalid demo parameters.');
+  if (!isScenario(scenario) || !locale || !validDemoRoute(route) || !/^[a-zA-Z0-9_-]{1,64}$/.test(instance) || (tour !== null && !isDemoTourParameter(tour))) throw new Error('Invalid demo parameters.');
   if (panel && (route !== embeddedPanels[panel] || tour)) throw new Error('Embedded panels require their focused route without a tour.');
   if (showcase && (panel || tour || preview || scenario !== 'feed')) throw new Error('The showcase runs on the feed scenario without a tour, panel or preview.');
   return { scenario, locale, route, instance, tour, embed: panel, initialEvents, framed, preview, showcase, record, pace, live };

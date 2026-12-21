@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2f1eb4274c72d7c6044ad0919df58c76edf8f7b67c7f2ffda209838a4eadf170"
-translationRevision: "70089adeb3c618fec68ffbaaed42de6bf26f4417855264fd5f63f39c80f424fa"
+sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
+translationRevision: "139df5cd798309239acdf8a53bade19e6defdea9c7e3d57566de87857ee44fcc"
 order: 10
 ---
 
@@ -30,7 +30,7 @@ A instalação automática é experimental e está desativada pelos controles de
 
 ## Use os controles de teclado disponíveis {#use-supported-keyboard-controls}
 
-Use Tab e Shift+Tab para mover o foco entre controles comuns e Enter/Espaço para ativar botões focados.
+Use Tab e Shift+Tab para mover o foco entre controles comuns e Enter/Espaço para ativar botões focados. No inspetor de design de overlays, Ctrl/Meta+Z desfaz e Ctrl/Meta+Shift+Z ou Ctrl/Meta+Y refaz. Campos de texto mantêm seu próprio comportamento de desfazer. Esses são atalhos do editor, não atalhos globais de automação.
 
 Escape fecha a gaveta de navegação estreita quando outro controle não o consumiu. Diálogos e editores podem tratar Escape por conta própria, incluindo um aviso de alterações não salvas. Automação por atalhos globais exige um plugin instalado compatível e as capacidades de backend informadas por ele.
 

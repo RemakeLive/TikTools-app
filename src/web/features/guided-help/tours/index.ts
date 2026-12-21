@@ -27,6 +27,8 @@ import connection from './connection.ts';
 import diagnostics from './diagnostics.ts';
 import feed_inspector from './feed-inspector.ts';
 import feed from './feed.ts';
+import overlay_obs from './overlay-obs.ts';
+import overlay from './overlay.ts';
 import plugin_setup from './plugin-setup.ts';
 import plugin from './plugin.ts';
 import points from './points.ts';
@@ -54,6 +56,8 @@ export const tourModules = [
   connection_recovery,
   plugin,
   plugin_setup,
+  overlay,
+  overlay_obs,
   points,
   rankings,
   analytics,

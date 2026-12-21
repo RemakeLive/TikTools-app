@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2f1eb4274c72d7c6044ad0919df58c76edf8f7b67c7f2ffda209838a4eadf170"
-translationRevision: "8d225e0b364df45bdc7e55e9631ddb3f34c2b6b7ce3e3d752373fbea0026168b"
+sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
+translationRevision: "dbd87ccd5e6c035a579587b9b889572b0fcce4f7ee9243bac33541c9275df27e"
 order: 10
 ---
 
@@ -30,7 +30,7 @@ L’installation automatique est expérimentale et désactivée par les conditio
 
 ## Utiliser les commandes clavier prises en charge {#use-supported-keyboard-controls}
 
-Utilisez Tab et Shift+Tab pour déplacer le focus entre les commandes ordinaires, et Entrée/Espace pour activer les boutons ciblés.
+Utilisez Tab et Shift+Tab pour déplacer le focus entre les commandes ordinaires, et Entrée/Espace pour activer les boutons ciblés. Dans l’inspecteur de conception d’incrustation, Ctrl/Meta+Z annule et Ctrl/Meta+Shift+Z ou Ctrl/Meta+Y rétablit. Les champs texte conservent leur propre annulation. Ce sont des raccourcis d’éditeur, pas des raccourcis globaux d’automatisation.
 
 Échap ferme le volet de navigation étroit si une autre commande ne l’a pas consommé. Les boîtes de dialogue et éditeurs peuvent gérer Échap eux-mêmes, y compris avec une demande concernant les modifications non enregistrées. L’automatisation par raccourcis globaux nécessite un plugin compatible installé et les capacités annoncées de son moteur.
 

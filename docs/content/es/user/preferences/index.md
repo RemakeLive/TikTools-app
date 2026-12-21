@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2f1eb4274c72d7c6044ad0919df58c76edf8f7b67c7f2ffda209838a4eadf170"
-translationRevision: "6a19bf6675cd67a34cd0afb7ee56b953db0776e27ae200362a59cb2e3415149f"
+sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
+translationRevision: "6c208c95eddccf052aa46ca50bcde5ccb7fbff85e34514eac777c297522dce14"
 order: 10
 ---
 
@@ -30,7 +30,7 @@ La instalación automática es experimental y está desactivada por los controle
 
 ## Utilizar el teclado {#use-supported-keyboard-controls}
 
-Tab y Shift+Tab mueven el foco entre controles ordinarios; Enter/Espacio activan botones enfocados.
+Tab y Shift+Tab mueven el foco entre controles ordinarios; Enter/Espacio activan botones enfocados. En el inspector de diseños, Ctrl/Meta+Z deshace y Ctrl/Meta+Shift+Z o Ctrl/Meta+Y rehace. Los campos de texto conservan su propio deshacer. Son atajos del editor, no disparadores globales de automatización.
 
 Escape cierra el menú lateral estrecho si otro control no lo ha consumido. Los diálogos y editores pueden manejarlo primero, incluida una confirmación por cambios pendientes. Las automatizaciones con teclas globales requieren un plugin compatible y las capacidades anunciadas por su entorno.
 

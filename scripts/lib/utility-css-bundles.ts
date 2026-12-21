@@ -188,6 +188,7 @@ export const APP_RECIPE_MODULES = [
   'src/web/pages/rankings/ui/RankingsPage.css',
   'src/web/pages/settings/ui/SettingsPage.css',
   'src/web/pages/ui-kit/ui/UiKitJson.css',
+  'src/web/pages/ui-kit/ui/UiKitOverlayLibrary.css',
   'src/web/pages/ui-kit/ui/UiKitPage.css',
   'src/web/pages/ui-kit/ui/UiKitPatterns.css',
   'src/web/pages/ui-kit/ui/UiKitSync.css',
