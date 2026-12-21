@@ -51,23 +51,44 @@
   box-shadow: var(--shadow-popup);
 }
 
-/* Measure the presets at their intrinsic width. The picker shares their model. */
-.range-bar > .base-segmented {
+/* The header probes candidates synchronously before the controlled mode updates. */
+.range-bar > .rm-adaptive-segmented {
   flex: none;
   max-width: none;
 }
 
-.range-bar .range-bar__select,
-.range-bar .range-bar__clock {
-  display: none;
-}
-
-.analytics-page:not([data-layout="full"]) .range-bar__select {
-  display: inline-flex;
+.range-bar > .rm-adaptive-segmented > .range-bar__select {
   width: 144px;
 }
 
-.analytics-page:not([data-layout="full"]) .range-bar > .base-segmented,
+.analytics-page[data-measuring][data-layout="full"] .range-bar > .rm-adaptive-segmented {
+  overflow: visible;
+}
+
+.analytics-page[data-measuring][data-layout="full"] .range-bar .base-segmented {
+  position: static;
+  visibility: visible;
+}
+
+.analytics-page[data-measuring][data-layout="full"] .range-bar .range-bar__select {
+  display: none;
+}
+
+.analytics-page[data-measuring]:not([data-layout="full"]) .range-bar > .rm-adaptive-segmented {
+  overflow: clip;
+}
+
+.analytics-page[data-measuring]:not([data-layout="full"]) .range-bar .base-segmented {
+  position: absolute;
+  inset-inline-end: 100%;
+  visibility: hidden;
+}
+
+.analytics-page[data-measuring]:not([data-layout="full"]) .range-bar .range-bar__select {
+  display: inline-flex;
+}
+
+.range-bar .range-bar__clock,
 .analytics-page[data-header~="overflow"] .range-bar__dates,
 .analytics-page[data-header~="overflow"] .range-bar__caret {
   display: none;
@@ -77,7 +98,7 @@
   display: block;
 }
 
-.analytics-page[data-layout="scroll"] .range-bar__select {
+.analytics-page[data-layout="scroll"] .range-bar > .rm-adaptive-segmented > .range-bar__select {
   width: 112px;
 }
 

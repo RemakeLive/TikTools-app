@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TaskProgress } from '@remakelive/ui';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { JobSnapshot } from '@/entities/plugin-package/api/package-types.ts';
@@ -55,42 +56,38 @@ function dismiss(id: string): void {
     class="plugin-jobs"
     :aria-label="t('packages.jobs.title')"
   >
-    <li
+    <TaskProgress
       v-for="job in visible"
       :key="job.id"
+      as="li"
+      compact
       class="plugin-jobs__item"
       :class="`plugin-jobs__item--${job.status}`"
-      :role="job.error ? 'alert' : 'status'"
+      :state="job.status"
+      :label="label(job)"
+      :value="jobPercent(job)"
+      :progress-label="t(`packages.jobs.stage.${job.stage}`)"
+      :status="status(job)"
     >
-      <IconDownload class="plugin-jobs__icon" />
-      <span class="plugin-jobs__label">{{ label(job) }}</span>
-      <progress
-        v-if="isActiveJob(job)"
-        class="plugin-jobs__bar"
-        :value="jobPercent(job) ?? undefined"
-        max="100"
-        :aria-label="t(`packages.jobs.stage.${job.stage}`)"
-      />
-      <span
-        v-if="status(job)"
-        class="plugin-jobs__status"
-      >{{ status(job) }}</span>
-      <BaseIconButton
-        v-if="isActiveJob(job)"
-        :label="t('common.cancel')"
-        size="sm"
-        @click="packages.cancelJob(job.id)"
-      >
-        <IconStop />
-      </BaseIconButton>
-      <BaseIconButton
-        v-else
-        :label="t('common.close')"
-        size="sm"
-        @click="dismiss(job.id)"
-      >
-        <IconClose />
-      </BaseIconButton>
-    </li>
+      <template #icon><IconDownload class="plugin-jobs__icon" /></template>
+      <template #actions>
+        <BaseIconButton
+          v-if="isActiveJob(job)"
+          :label="t('common.cancel')"
+          size="sm"
+          @click="packages.cancelJob(job.id)"
+        >
+          <IconStop />
+        </BaseIconButton>
+        <BaseIconButton
+          v-else
+          :label="t('common.close')"
+          size="sm"
+          @click="dismiss(job.id)"
+        >
+          <IconClose />
+        </BaseIconButton>
+      </template>
+    </TaskProgress>
   </ul>
 </template>

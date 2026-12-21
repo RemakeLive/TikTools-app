@@ -48,6 +48,10 @@ export const APP_RECIPE_MODULES = [
   'src/web/shared/ui/icon/BaseIcon.css',
   'src/web/shared/ui/import-dialog/BaseImportDialog.css',
   // Consume the same recipes as the installed components without importing the global theme.
+  'node_modules/@remakelive/ui/src/primitives/avatar.css',
+  'node_modules/@remakelive/ui/src/primitives/catalog-row.css',
+  'node_modules/@remakelive/ui/src/primitives/adaptive-segmented.css',
+  'node_modules/@remakelive/ui/src/primitives/task-progress.css',
   'node_modules/@remakelive/ui/src/primitives/tutorials.css',
   'node_modules/@remakelive/ui/src/json-editor.css',
   'node_modules/@remakelive/ui/src/charts/charts.css',
@@ -114,7 +118,6 @@ export const APP_RECIPE_MODULES = [
   'src/web/entities/live-event/ui/EventDetails.css',
   'src/web/entities/live-event/ui/EventRow.css',
   'src/web/entities/points/ui/LeaderboardTable.css',
-  'src/web/entities/viewer/ui/ViewerAvatar.css',
   'src/web/entities/viewer/ui/ViewerProfile.css',
   'src/web/entities/viewer/ui/ViewerRankList.css',
   'src/web/widgets/analytics-activity/ui/AnalyticsActivityPanel.css',

@@ -49,7 +49,7 @@
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",
     "@remakelive/host": "https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz",
-    "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.4.0-dev.1/remakelive-ui-0.4.0-dev.1.tgz",
+    "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.4.0-dev.4/remakelive-ui-0.4.0-dev.4.tgz",
     "@vueuse/motion": "^3.0.3",
     "animejs": "^5.0.1",
     "pinia": "^4.1.0",
