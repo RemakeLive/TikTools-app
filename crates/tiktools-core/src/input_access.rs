@@ -37,6 +37,8 @@ const UDEVADM_CANDIDATES: &[&str] = &["/usr/bin/udevadm", "/sbin/udevadm", "/bin
 #[cfg(target_os = "linux")]
 const CHMOD_CANDIDATES: &[&str] = &["/bin/chmod", "/usr/bin/chmod"];
 #[cfg(target_os = "linux")]
+const PKEXEC_CANDIDATES: &[&str] = &["/usr/bin/pkexec", "/bin/pkexec"];
+#[cfg(target_os = "linux")]
 const SHELL_PATH: &str = "/bin/sh";
 
 /// Outcome of [`request_input_access`]: whether capture is usable now,
@@ -78,7 +80,7 @@ pub fn request_input_access() -> InputAccessResult {
         request_with(
             &has_raw_input_access,
             &RealRunner,
-            &std::env::var("PATH").unwrap_or_default(),
+            find_helper(PKEXEC_CANDIDATES),
         )
     }
     #[cfg(target_os = "android")]
@@ -129,17 +131,6 @@ fn find_helper(candidates: &[&str]) -> Option<PathBuf> {
     candidates
         .iter()
         .map(PathBuf::from)
-        .find(|path| path.is_file())
-}
-
-/// `PATH` lookup for the escalation binary itself. `pkexec` runs with the
-/// caller's own privileges up to the auth prompt, so resolving it through
-/// `PATH` grants nothing extra; everything it is asked to run stays on
-/// the absolute-path allowlist above.
-#[cfg(target_os = "linux")]
-fn find_on_path(name: &str, path_var: &str) -> Option<PathBuf> {
-    std::env::split_paths(path_var)
-        .map(|directory| directory.join(name))
         .find(|path| path.is_file())
 }
 
@@ -196,7 +187,7 @@ impl Runner for RealRunner {
 fn request_with(
     probe: &dyn Fn() -> bool,
     runner: &dyn Runner,
-    path_var: &str,
+    pkexec: Option<PathBuf>,
 ) -> InputAccessResult {
     if probe() {
         return InputAccessResult::granted("Raw-input access is already available.");
@@ -220,7 +211,7 @@ fn request_with(
     {
         return InputAccessResult::granted("Raw-input access granted (already privileged).");
     }
-    let Some(pkexec) = find_on_path("pkexec", path_var) else {
+    let Some(pkexec) = pkexec else {
         return InputAccessResult::denied(
             "Polkit (pkexec) is not available; run the rdev-node setup-linux-input.sh script with sudo instead.",
         );
@@ -361,18 +352,11 @@ mod tests {
         }
 
         #[test]
-        fn path_lookup_finds_nothing_outside_path() {
-            let directory = std::env::temp_dir()
-                .join(format!("tiktools-input-access-path-{}", std::process::id()));
-            let _ = std::fs::remove_dir_all(&directory);
-            std::fs::create_dir_all(&directory).unwrap();
-            assert_eq!(find_on_path("pkexec", directory.to_str().unwrap()), None);
-            std::fs::write(directory.join("pkexec"), b"x").unwrap();
-            assert_eq!(
-                find_on_path("pkexec", directory.to_str().unwrap()),
-                Some(directory.join("pkexec"))
-            );
-            let _ = std::fs::remove_dir_all(&directory);
+        fn polkit_candidates_are_fixed_system_paths() {
+            assert_eq!(PKEXEC_CANDIDATES, &["/usr/bin/pkexec", "/bin/pkexec"]);
+            if let Some(path) = find_helper(PKEXEC_CANDIDATES) {
+                assert!(path.is_absolute());
+            }
         }
 
         #[test]
@@ -433,7 +417,7 @@ mod tests {
                 direct: Ok(true),
                 pkexec: Err(std::io::Error::other("must not run")),
             };
-            let result = request_with(&|| true, &runner, "");
+            let result = request_with(&|| true, &runner, None);
             assert!(result.granted);
             assert!(runner.calls.lock().unwrap().is_empty());
         }
@@ -445,7 +429,7 @@ mod tests {
                 direct: Err(std::io::Error::other("permission denied")),
                 pkexec: Err(std::io::Error::other("must not run")),
             };
-            let result = request_with(&|| false, &runner, "/nonexistent-path-dir");
+            let result = request_with(&|| false, &runner, None);
             assert!(!result.granted);
             assert!(result.message.contains("pkexec"), "{}", result.message);
             // Only the direct attempt ran; no escalation without pkexec.
@@ -461,7 +445,7 @@ mod tests {
                 direct: Ok(true),
                 pkexec: Err(std::io::Error::other("must not run")),
             };
-            let result = request_with(&probe, &runner, "");
+            let result = request_with(&probe, &runner, None);
             assert!(result.granted, "{}", result.message);
             assert!(
                 result.message.contains("already privileged"),
@@ -477,15 +461,9 @@ mod tests {
                 direct: Err(std::io::Error::other("permission denied")),
                 pkexec: Ok(failing_output(126, "  Request\ndismissed\n")),
             };
-            // A fake pkexec on PATH so the flow reaches the prompt branch.
-            let directory = std::env::temp_dir().join(format!(
-                "tiktools-input-access-pkexec-{}",
-                std::process::id()
-            ));
-            let _ = std::fs::remove_dir_all(&directory);
-            std::fs::create_dir_all(&directory).unwrap();
-            std::fs::write(directory.join("pkexec"), b"x").unwrap();
-            let result = request_with(&|| false, &runner, directory.to_str().unwrap());
+            let trusted = PathBuf::from(PKEXEC_CANDIDATES[0]);
+            let result = request_with(&|| false, &runner, Some(trusted.clone()));
+            assert_eq!(runner.calls.lock().unwrap()[1].0, trusted);
             assert!(!result.granted);
             assert!(result.message.contains("126"), "{}", result.message);
             assert!(
@@ -493,7 +471,6 @@ mod tests {
                 "{}",
                 result.message
             );
-            let _ = std::fs::remove_dir_all(&directory);
         }
     }
 }

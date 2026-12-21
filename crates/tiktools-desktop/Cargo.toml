@@ -49,6 +49,9 @@ tray-icon = "0.26.1"
 rfd.workspace = true
 open = "5.4.5"
 
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
 [dev-dependencies]
 rcgen = "=0.14.12"
 # Tests build real control-layer clients; rustls gets its aws-lc-rs provider

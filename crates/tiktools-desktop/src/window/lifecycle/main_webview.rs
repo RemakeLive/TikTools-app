@@ -116,7 +116,22 @@ impl DesktopApp {
                     }
                 }
             });
-        builder = remakelive_webview::bridge(builder, move |raw| bridge.handle(raw));
+        // WebView2 provides the document source on WebMessageReceived.
+        // Only the selected frontend may enter the owner bridge, including
+        // the boot and acknowledgement paths that precede RPC decoding.
+        #[cfg(windows)]
+        {
+            let ipc_frontend = self.frontend.clone();
+            builder = remakelive_webview::request_bridge(builder, move |request| {
+                if ipc_frontend.allows_owner_ipc(&request.uri().to_string()) {
+                    bridge.handle(request.body());
+                }
+            });
+        }
+        #[cfg(not(windows))]
+        {
+            builder = remakelive_webview::bridge(builder, move |raw| bridge.handle(raw));
+        }
 
         if let Some(assets) = self.frontend.asset_server() {
             builder = builder.with_custom_protocol("tiktools".to_owned(), move |_id, request| {

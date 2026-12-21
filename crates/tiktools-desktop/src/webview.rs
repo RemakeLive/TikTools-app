@@ -224,6 +224,22 @@ impl FrontendSource {
         }
     }
 
+    #[cfg(any(windows, test))]
+    pub(crate) fn allows_owner_ipc(&self, source: &str) -> bool {
+        let Ok(url) = Url::parse(source) else {
+            return false;
+        };
+        match self {
+            Self::DevelopmentServer(expected) => same_origin(expected, &url),
+            Self::EmbeddedAssets { .. } => {
+                self.allows_navigation(source)
+                    && url.port().is_none()
+                    && url.username().is_empty()
+                    && url.password().is_none()
+            }
+        }
+    }
+
     /// Returns whether a navigation remains inside the frontend origin that
     /// was selected for this window. The IPC bridge is only safe while this
     /// policy holds, so every navigation and new-window request is checked by
@@ -493,6 +509,29 @@ mod tests {
         assert!(script.contains("window.ipc && typeof window.ipc.postMessage"));
         assert!(!script.contains("window.ipc = "));
         assert!(!script.contains("delete window.ipc"));
+    }
+
+    #[test]
+    fn windows_owner_ipc_accepts_only_the_selected_frontend_source() {
+        let packaged = FrontendSource::EmbeddedAssets {
+            root: Arc::new(PathBuf::new()),
+        };
+        let dev = FrontendSource::DevelopmentServer(Url::parse("http://localhost:3000").unwrap());
+        assert!(packaged.allows_owner_ipc("http://tiktools.app/index.html"));
+        assert!(dev.allows_owner_ipc("http://localhost:3000/settings"));
+        for source in [
+            "null",
+            "about:blank",
+            "about:srcdoc",
+            "tiktools-plugin://app/sample/index.html",
+            "http://tiktools-plugin.app/sample/index.html",
+            "http://tiktools.app:3001/",
+            "http://localhost:3001/",
+            "http://127.0.0.1:8788/widgets/cloud-overlay/",
+        ] {
+            assert!(!packaged.allows_owner_ipc(source), "{source}");
+            assert!(!dev.allows_owner_ipc(source), "{source}");
+        }
     }
 
     #[test]

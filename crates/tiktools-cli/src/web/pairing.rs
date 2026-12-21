@@ -82,6 +82,7 @@ pub(super) async fn pair(
         auth.sessions.clear();
     }
     auth.sessions.push(Session {
+        asset_token: secret(),
         token: session,
         last: now,
         paired_at: now,
