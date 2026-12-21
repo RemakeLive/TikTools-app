@@ -56,23 +56,42 @@ test('CI checks the embedded pairing page in frontend-checks', () => {
 test.skipIf(process.platform === 'win32')('both release gates propagate CSS check failure and allow pre-generator recovery', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'release-check-'));
   try {
-    const gate = (name: string) => {
+    const gate = (name: string, source = 'a'.repeat(40)) => {
       const { version, build } = workflow(name).jobs;
       expect(build?.needs).toBe('version');
       const check = version?.steps.find(step => step.name === 'Verify generated frontend assets');
       if (!check?.run) throw new Error('Missing generated asset gate');
-      return spawnSync('bash', ['-eo', 'pipefail', '-c', check.run], { cwd, encoding: 'utf8' });
+      return spawnSync('bash', ['-eo', 'pipefail', '-c', check.run], {
+        cwd,
+        encoding: 'utf8',
+        env: { ...process.env, RELEASE_TAG: 'v4.7.0', RELEASE_SOURCE_SHA: source },
+        timeout: 10_000,
+      });
     };
     expect(gate('release-recover').status).toBe(0);
     prepareFixture(cwd);
     // Keep the test offline. Simulate a stale stylesheet only in check mode.
     writeFileSync(join(cwd, 'scripts/build/generate-utility-css.ts'),
       'if (process.argv.includes("--check")) throw new Error("CSS drift fixture");');
+    // Even a legacy tag name must fail if it resolves to a different commit.
     for (const name of ['release', 'release-recover']) {
       const result = gate(name);
       expect(result.status).toBe(1);
       expect(result.stderr).toContain('CSS drift fixture');
     }
+    const recovery = 'release-recover';
+    const legacy = ['172f9ebcc8deb236acecf5ea4681eaf26f371ad3', 'a680327c8d1a86cae0568b58dad7fae82de3ffd9'];
+    for (const sha of legacy) {
+      const result = gate(recovery, sha);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('without verifying freshness');
+    }
+    appendFileSync(join(cwd, 'src/pairing/pairing.html'), '<p>Changed source</p>');
+    for (const sha of legacy) expect(gate(recovery, sha).status).toBe(1);
+    const rc = gate(recovery, '56cd5446f820fa105a315e306fd3525ee274514f');
+    expect(rc.status).toBe(0);
+    expect(rc.stdout).toContain('known stale pairing bundle');
+    expect(rc.stdout).toContain('without verifying freshness');
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
