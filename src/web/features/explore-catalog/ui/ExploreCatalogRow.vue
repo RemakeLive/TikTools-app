@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { Badge } from '@remakelive/ui';
+import { Badge, CatalogRow } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CatalogItemSummary } from '@/entities/catalog/api/catalog-api.ts';
 import type { UpdateInfo } from '@/entities/plugin-package/api/package-types.ts';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
@@ -33,100 +32,96 @@ function sub(item: CatalogItemSummary): string {
 </script>
 
 <template>
-  <li
+  <CatalogRow
     class="explore-list__row"
     :class="{ 'explore-list__row--off': item.yanked }"
+    :muted="item.yanked"
     :data-catalog-key="`${item.kind}:${item.id}`"
+    :title="item.title"
+    :description="sub(item)"
+    :openable="item.kind === 'plugin'"
+    :body-class="item.kind === 'plugin' ? 'explore-list__open' : 'explore-list__open explore-list__open--static'"
+    title-class="explore-list__name"
+    description-class="explore-list__sub"
+    @open="emit('open')"
   >
-    <span
-      v-tooltip="kindLabel(item)"
-      class="explore-list__kind"
-      role="img"
-      :aria-label="kindLabel(item)"
-    >
-      <IconPuzzle v-if="item.kind === 'plugin'" />
-      <IconFlow v-else-if="item.kind === 'template'" />
-      <IconLayers v-else />
-    </span>
-    <BaseButton
-      variant="ghost"
-      v-if="item.kind === 'plugin'"
-      class="explore-list__open"
-      @click="emit('open')"
-    >
-      <span class="explore-list__name">{{ item.title }}</span>
-      <span class="explore-list__sub">{{ sub(item) }}</span>
-    </BaseButton>
-    <div
-      v-else
-      class="explore-list__open explore-list__open--static"
-    >
-      <span class="explore-list__name">{{ item.title }}</span>
-      <span class="explore-list__sub">{{ sub(item) }}</span>
-    </div>
+    <template #leading>
+      <span
+        v-tooltip="kindLabel(item)"
+        class="explore-list__kind"
+        role="img"
+        :aria-label="kindLabel(item)"
+      >
+        <IconPuzzle v-if="item.kind === 'plugin'" />
+        <IconFlow v-else-if="item.kind === 'template'" />
+        <IconLayers v-else />
+      </span>
+    </template>
+    <template #metadata>
+      <Badge
+        v-if="item.yanked"
+        class="explore-list__chip explore-list__control"
+      >
+        <IconWarning />
+        {{ t('unifiedCatalog.yanked') }}
+      </Badge>
+      <span
+        v-if="installed"
+        v-tooltip="t('exploreCatalog.installedBadge')"
+        class="explore-list__meta explore-list__control"
+        role="img"
+        :aria-label="t('exploreCatalog.installedBadge')"
+      >
+        <IconCheck :size="14" />
+      </span>
+      <span
+        v-if="item.version && !actionableUpdate"
+        class="explore-list__meta explore-list__mono"
+      >{{ item.version }}</span>
+      <Badge
+        v-if="actionableUpdate"
+        class="explore-list__chip explore-list__chip--accent explore-list__control"
+      >
+        {{ actionableUpdate.current }} → {{ actionableUpdate.latest }}
+      </Badge>
+    </template>
+    <template #actions>
+      <BaseIconButton
+        v-if="actionableUpdate"
+        class="explore-list__control"
+        :label="t('plugins.catalog.update', { name: item.title })"
+        variant="default"
+        size="sm"
+        @click="emit('update', actionableUpdate.id, actionableUpdate.latest)"
+      >
+        <IconUpload />
+      </BaseIconButton>
 
-    <Badge
-      v-if="item.yanked"
-      class="explore-list__chip explore-list__control"
-    >
-      <IconWarning />
-      {{ t('unifiedCatalog.yanked') }}
-    </Badge>
-    <span
-      v-if="installed"
-      v-tooltip="t('exploreCatalog.installedBadge')"
-      class="explore-list__meta explore-list__control"
-      role="img"
-      :aria-label="t('exploreCatalog.installedBadge')"
-    >
-      <IconCheck :size="14" />
-    </span>
-    <span
-      v-if="item.version && !actionableUpdate"
-      class="explore-list__meta explore-list__mono"
-    >{{ item.version }}</span>
-    <Badge
-      v-if="actionableUpdate"
-      class="explore-list__chip explore-list__chip--accent explore-list__control"
-    >
-      {{ actionableUpdate.current }} → {{ actionableUpdate.latest }}
-    </Badge>
-    <BaseIconButton
-      v-if="actionableUpdate"
-      class="explore-list__control"
-      :label="t('plugins.catalog.update', { name: item.title })"
-      variant="default"
-      size="sm"
-      @click="emit('update', actionableUpdate.id, actionableUpdate.latest)"
-    >
-      <IconUpload />
-    </BaseIconButton>
-
-    <BaseIconButton
-      v-if="item.kind === 'plugin' && !installed && !item.yanked"
-      class="explore-list__control"
-      :label="t('exploreCatalog.install', { name: item.title })"
-      :hint="t('packages.remote.install')"
-      variant="default"
-      size="sm"
-      @click="emit('install')"
-    >
-      <IconDownload />
-    </BaseIconButton>
-    <BaseIconButton
-      v-else-if="item.kind !== 'plugin'"
-      class="explore-list__control"
-      :label="t(item.kind === 'template' ? 'exploreCatalog.importTemplate' : 'exploreCatalog.importProfile', { name: item.title })"
-      variant="default"
-      size="sm"
-      :disabled="importing"
-      @click="emit('import')"
-    >
-      <IconDownload />
-    </BaseIconButton>
-    <IconChevronRight
-      v-if="item.kind === 'plugin'"
-      class="explore-list__chevron"
-    />
-  </li>
+      <BaseIconButton
+        v-if="item.kind === 'plugin' && !installed && !item.yanked"
+        class="explore-list__control"
+        :label="t('exploreCatalog.install', { name: item.title })"
+        :hint="t('packages.remote.install')"
+        variant="default"
+        size="sm"
+        @click="emit('install')"
+      >
+        <IconDownload />
+      </BaseIconButton>
+      <BaseIconButton
+        v-else-if="item.kind !== 'plugin'"
+        class="explore-list__control"
+        :label="t(item.kind === 'template' ? 'exploreCatalog.importTemplate' : 'exploreCatalog.importProfile', { name: item.title })"
+        variant="default"
+        size="sm"
+        :disabled="importing"
+        @click="emit('import')"
+      >
+        <IconDownload />
+      </BaseIconButton>
+    </template>
+    <template v-if="item.kind === 'plugin'" #trailing>
+      <IconChevronRight class="explore-list__chevron" />
+    </template>
+  </CatalogRow>
 </template>

@@ -8,7 +8,7 @@
 .app-updater__muted { color: var(--color-text-subtle); font-size: var(--font-size-sm); }
 .app-updater__channel { width: 100%; max-width: 240px; }
 .app-updater__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.app-updater__progress { width: 100%; max-width: 360px; accent-color: var(--color-accent); }
+.app-updater__progress { width: 100%; }
 .app-updater__notes { white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-updater__url { color: var(--color-text-muted); overflow-wrap: anywhere; user-select: text; }
 @media (width < 600px) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TaskProgress } from '@remakelive/ui';
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -107,16 +108,6 @@ function requestInstall(): void {
             <span class="app-updater__label">{{ t(downloadFailed ? 'appUpdater.retryDownload' : 'appUpdater.download') }}</span>
           </BaseButton>
           <BaseButton
-            v-if="downloading"
-            disabled
-            :aria-label="t('appUpdater.downloading')"
-          >
-            <template #icon>
-              <IconDownload class="motion-pulse" />
-            </template>
-            <span class="app-updater__label">{{ progress === null ? t('appUpdater.downloading') : t('appUpdater.progress', { percent: progress }) }}</span>
-          </BaseButton>
-          <BaseButton
             v-if="status?.state === 'readyToInstall' && status.installSupported && matchingChannel"
             variant="primary"
             :disabled="installRequested"
@@ -130,6 +121,18 @@ function requestInstall(): void {
           </BaseButton>
         </div>
       </div>
+      <TaskProgress
+        v-if="downloading || status?.state === 'verifying' || status?.state === 'installing'"
+        class="app-updater__progress"
+        :label="t(downloading ? 'appUpdater.downloading' : status?.state === 'verifying' ? 'appUpdater.verifying' : 'appUpdater.closing')"
+        :status="downloading && progress !== null ? t('appUpdater.progress', { percent: progress }) : ''"
+        :value="downloading ? progress : null"
+      >
+        <template #icon>
+          <IconDownload v-if="downloading" />
+          <IconHardDrive v-else />
+        </template>
+      </TaskProgress>
       <div class="app-updater__settings">
         <SettingsRow
           for="app-update-channel"
@@ -173,18 +176,6 @@ function requestInstall(): void {
           />
         </SettingsRow>
       </div>
-      <progress
-        v-if="status?.state === 'downloading'"
-        class="app-updater__progress"
-        :value="progress ?? undefined"
-        max="100"
-      />
-      <p v-if="status?.state === 'verifying'">
-        {{ t('appUpdater.verifying') }}
-      </p>
-      <p v-if="status?.state === 'installing'">
-        {{ t('appUpdater.closing') }}
-      </p>
       <p
         v-if="status?.releaseNotes && matchingChannel"
         class="app-updater__notes"

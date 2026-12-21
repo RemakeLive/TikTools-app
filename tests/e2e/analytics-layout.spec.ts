@@ -67,5 +67,11 @@ test('the compact range picker keeps custom dates when the presets return', asyn
   await expect(start).toHaveValue('2025-01-01');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+  await page.setViewportSize({ width: 391, height: 850 });
+  await expect(trigger).toBeVisible();
+  await trigger.focus();
+  await expect(trigger).toBeFocused();
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await expect(preset).toBeFocused();
   await assertNoUnhandledCalls(page);
 });
