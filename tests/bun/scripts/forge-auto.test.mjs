@@ -20,7 +20,7 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.equal(rust.match(/uses: \.\/\.github\/actions\/rust-forge-ci/gu).length, 1);
   assert.match(rust, /validation-tool: lint/u);
   assert.equal(rust.match(/TIKTOOLS_FORGE_STORE: '1'/gu).length, 1);
-  assert.match(rust, /Test Rust workspace with strict Forge[\s\S]*?env:\s+TIKTOOLS_FORGE_STORE: '1'\s+TIKTOOLS_CI_RUST_CRATES/u);
+  assert.match(rust.split('\n    steps:')[0], /TIKTOOLS_FORGE_STORE: '1'/u);
   assert.doesNotMatch(rust, /continue-on-error/u);
   const setup = readFileSync('.github/actions/rust-forge-ci/action.yml', 'utf8');
   assert.match(setup, /actions\/cache\/restore@/u);
@@ -30,13 +30,35 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.doesNotMatch(rust, /--exclude/u);
   assert.match(rust, /scripts\/forge-pilot\.sh ci/u);
   assert.doesNotMatch(rust + setup, /cargo-nextest|--forge nextest/u);
-  assert.match(rust, /Save compiled Forge units[\s\S]*?github\.event_name == 'push' && github\.ref == 'refs\/heads\/remake'/u);
   assert.match(rust, /--forge test "\$\{packages\[@\]\}" --locked --doc/u);
   assert.match(readFileSync('scripts/verify-forge-pilot.py', 'utf8'), /::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
   assert.match(rust, /Test optional local browser adapter\s+if: needs.changes.outputs.rustVariants == 'true'\s+run: .*--forge test -p tiktools-cli --features local-web --locked/u);
   assert.match(rust, /--forge run .*--bin tiktools -- api verify --sandbox/u);
   assert.doesNotMatch(rust, /continue-on-error|rust-test-sharded|\.\/target\/debug\/tiktools/u);
   assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend-checks, frontend, frontend-report, rust, msrv, desktop\]/u);
+});
+
+test('all native scopes restore the newest compatible Forge store and only remake saves it', () => {
+  const rust = job(ci, 'rust');
+  const steps = Object.fromEntries(rust.split(/\n      - name: /).slice(1).map((entry) => {
+    const [name, ...body] = entry.split('\n');
+    return [name, body.join('\n')];
+  }));
+  const restore = steps['Restore compiled Forge units'];
+  assert.match(restore, /uses: actions\/cache\/restore@/u);
+  assert.doesNotMatch(restore, /^\s+if:/mu);
+  assert.match(restore, /path: \.tiktools-forge\/v0\.2\.3\/home\/store/u);
+  assert.match(restore, /key: forge-store-v0\.2\.3-rust1\.100\.1-ubuntu24-.*hashFiles\('Cargo.lock'\).*github\.run_id.*github\.run_attempt/u);
+  const restoreKeys = restore.split('restore-keys: |')[1].trim().split('\n');
+  assert.deepEqual(restoreKeys, ['forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-']);
+  const trusted = "if: github.event_name == 'push' && github.ref == 'refs/heads/remake'";
+  assert.ok(steps['Trim compiled Forge units'].includes(trusted));
+  assert.match(steps['Trim compiled Forge units'], /forge" store gc --max-size 4G/u);
+  assert.ok(steps['Save compiled Forge units'].includes(trusted));
+  assert.match(steps['Save compiled Forge units'], /path: \.tiktools-forge\/v0\.2\.3\/home\/store/u);
+  assert.match(steps['Save compiled Forge units'], /key: \$\{\{ steps\.forge-store\.outputs\.cache-primary-key \}\}/u);
+  assert.match(steps['Record restored Forge store'], /store status/u);
+  assert.match(steps['Record final Forge store'], /store status/u);
 });
 
 test('the host exercises the mock in its workspace without compiling standalone providers', () => {

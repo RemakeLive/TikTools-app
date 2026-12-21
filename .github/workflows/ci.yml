@@ -243,6 +243,7 @@ jobs:
       # Hosted runners have more memory than the development desktop. Keep
       # concurrency bounded and omit debug tables for these CI-only builds.
       TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      TIKTOOLS_FORGE_STORE: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
@@ -268,22 +269,27 @@ jobs:
         run: bun scripts/install-tools.ts --toolchain-path
 
       - name: Restore compiled Forge units
-        if: needs.changes.outputs.rust == 'true'
         id: forge-store
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .tiktools-forge/v0.2.3/home/store
           key: forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          # Restore the newest compatible cumulative store even after a lockfile
+          # change. Forge validates each unit against its own build inputs.
           restore-keys: |
-            forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-
             forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-
+
+      - name: Record restored Forge store
+        env:
+          FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
+          CARGO_TARGET_DIR: ${{ github.workspace }}/.tiktools-forge/v0.2.3/target
+        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store status'
 
       # Includes providers/mock process, ingestion and shutdown contract tests.
       - name: Test Rust workspace with strict Forge
         if: needs.changes.outputs.rust == 'true'
         shell: bash
         env:
-          TIKTOOLS_FORGE_STORE: '1'
           TIKTOOLS_CI_RUST_CRATES: ${{ needs.changes.outputs.rustCrates }}
         run: bash scripts/forge-pilot.sh ci
 
@@ -356,15 +362,21 @@ jobs:
             -- --exact --ignored --test-threads=1 --nocapture 2>&1 | tee "$tmp/result"
           grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK' "$tmp/result"
 
+      - name: Record final Forge store
+        env:
+          FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
+          CARGO_TARGET_DIR: ${{ github.workspace }}/.tiktools-forge/v0.2.3/target
+        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store status'
+
       - name: Trim compiled Forge units
-        if: needs.changes.outputs.rust == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/remake'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
         shell: bash
         env:
           FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
-        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store gc --max-size 2G'
+        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store gc --max-size 4G'
 
       - name: Save compiled Forge units
-        if: needs.changes.outputs.rust == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/remake'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .tiktools-forge/v0.2.3/home/store
