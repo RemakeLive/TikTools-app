@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { WorkspaceLayout } from '@remakelive/ui';
 import { useDiagnostics } from '../model/use-diagnostics.ts';
 import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
 import { useDiagnosticNavigation } from '@/shared/diagnostics/navigation.ts';
@@ -152,34 +153,34 @@ if (desktopShell) {
 </script>
 
 <template>
-  <div
+  <WorkspaceLayout
     class="app-layout"
     :class="{ 'app-layout--automation': route.path === '/automations', 'app-layout--native-chrome': desktopShell }"
+    :direction="direction"
+    :drawer-open="drawerOpen"
+    :close-label="t('navigation.toggleSidebar')"
+    @close="closeDrawer"
+    @content="interactions.contentRef.value = $event"
   >
-    <AppNotifications @open-settings="router.push(tabLocation('settings'))" />
-    <AppMenuBar
-      ref="menuBar"
-      v-show="!desktopShell"
-      :status="status"
-      :locale="locale"
-      :pages="menuPages"
-      :sidebar-expanded="sidebarExpanded"
-      :guide-task-state="guideTaskState"
-      @connect="connect"
-      @disconnect="connection.handleDisconnect()"
-      @reconnect="connection.handleReconnect()"
-      @navigate="navigate"
-      @change-locale="localeStore.setLocale"
-      @toggle-sidebar="toggleSidebar"
-    />
-    <div class="app-layout__body">
-      <button
-        v-if="drawerOpen"
-        class="app-layout__scrim"
-        type="button"
-        :aria-label="t('navigation.toggleSidebar')"
-        @click="closeDrawer"
+    <template #header>
+      <AppNotifications @open-settings="router.push(tabLocation('settings'))" />
+      <AppMenuBar
+        ref="menuBar"
+        v-show="!desktopShell"
+        :status="status"
+        :locale="locale"
+        :pages="menuPages"
+        :sidebar-expanded="sidebarExpanded"
+        :guide-task-state="guideTaskState"
+        @connect="connect"
+        @disconnect="connection.handleDisconnect()"
+        @reconnect="connection.handleReconnect()"
+        @navigate="navigate"
+        @change-locale="localeStore.setLocale"
+        @toggle-sidebar="toggleSidebar"
       />
+    </template>
+    <template #navigation>
       <AppNavigation
         id="app-sidebar"
         class="app-layout__navigation"
@@ -187,70 +188,66 @@ if (desktopShell) {
         :sections="sections"
         :collapsed="sidebarRail"
       />
-      <main
-        :ref="interactions.contentRef"
-        class="app-layout__content"
-        :data-direction="direction"
-      >
-        <div
-          v-if="pullDistance > 0"
-          class="app-layout__pull"
-          :class="{ 'app-layout__pull--armed': pullArmed }"
-          :style="{ transform: `translate(-50%, ${pullDistance - 40}px)` }"
-          role="status"
-        >
-          <IconRefresh
-            class="app-layout__pull-icon"
-            :style="{ transform: `rotate(${pullDistance * 3}deg)` }"
-          />
-          <span>{{ t(pullArmed ? 'navigation.pull.release' : 'navigation.pull.hint') }}</span>
-        </div>
-        <RouterView v-slot="{ Component }">
-          <!-- Builtin tab pages stay mounted once visited: pinia stores are
-               global, so remounting only rebuilt the DOM tree from scratch on
-               every tab switch. Plugin/debug pages are excluded — a single
-               component type serves many parameterised routes, and detached
-               live views should not keep consuming a plugin's render loop. -->
-          <Transition
-            name="screen"
-            mode="out-in"
-          >
-            <KeepAlive :include="cachedTabPages">
-              <component :is="Component" />
-            </KeepAlive>
-          </Transition>
-        </RouterView>
-      </main>
-    </div>
-
-    <!-- The one review of Owner library changes (Cloud imports and profile changes), whatever page started them. -->
-    <OwnerLibraryReview />
-    <DiagnosticsPanel v-if="diagnosticsOpen" />
-    <AppStatusBar
-      :status="status"
-      :hide-controls="routeTab === 'connect'"
-      :providers="providerConnections"
-      :creator="activeCreator"
-      :native-available="nativeAvailable"
-      :reconnect-attempt="reconnectAttempt"
-      :reconnect-delay-ms="reconnectDelayMs"
-      :max-reconnect-attempts="connection.maxReconnectAttempts"
-      @connect="connect"
-      @disconnect="connection.handleDisconnect()"
-      @reconnect="connection.handleReconnect()"
-      @open-feed="openFeed"
+    </template>
+    <div
+      v-if="pullDistance > 0"
+      class="app-layout__pull"
+      :class="{ 'app-layout__pull--armed': pullArmed }"
+      :style="{ transform: `translate(-50%, ${pullDistance - 40}px)` }"
+      role="status"
     >
-      <DesignDevtools v-if="DesignDevtools" />
-      <BaseButton
-        v-if="route.path !== '/debug'"
-        class="diagnostic-launcher"
-        @click="diagnosticNavigation.open()"
+      <IconRefresh
+        class="app-layout__pull-icon"
+        :style="{ transform: `rotate(${pullDistance * 3}deg)` }"
+      />
+      <span>{{ t(pullArmed ? 'navigation.pull.release' : 'navigation.pull.hint') }}</span>
+    </div>
+    <RouterView v-slot="{ Component }">
+      <!-- Builtin tab pages stay mounted once visited: pinia stores are
+           global, so remounting only rebuilt the DOM tree from scratch on
+           every tab switch. Plugin/debug pages are excluded — a single
+           component type serves many parameterised routes, and detached
+           live views should not keep consuming a plugin's render loop. -->
+      <Transition
+        name="screen"
+        mode="out-in"
       >
-        {{ t('diagnostics.title') }}<span
-          v-if="unread"
-          aria-live="polite"
-        > · {{ unread }}</span>
-      </BaseButton>
-    </AppStatusBar>
-  </div>
+        <KeepAlive :include="cachedTabPages">
+          <component :is="Component" />
+        </KeepAlive>
+      </Transition>
+    </RouterView>
+    <template #footer>
+      <!-- The one review of Owner library changes (Cloud imports and profile changes), whatever page started them. -->
+      <OwnerLibraryReview />
+      <DiagnosticsPanel v-if="diagnosticsOpen" />
+      <AppStatusBar
+        :inert="drawerOpen"
+        :status="status"
+        :hide-controls="routeTab === 'connect'"
+        :providers="providerConnections"
+        :creator="activeCreator"
+        :native-available="nativeAvailable"
+        :reconnect-attempt="reconnectAttempt"
+        :reconnect-delay-ms="reconnectDelayMs"
+        :max-reconnect-attempts="connection.maxReconnectAttempts"
+        @connect="connect"
+        @disconnect="connection.handleDisconnect()"
+        @reconnect="connection.handleReconnect()"
+        @open-feed="openFeed"
+      >
+        <DesignDevtools v-if="DesignDevtools" />
+        <BaseButton
+          v-if="route.path !== '/debug'"
+          class="diagnostic-launcher"
+          @click="diagnosticNavigation.open()"
+        >
+          {{ t('diagnostics.title') }}<span
+            v-if="unread"
+            aria-live="polite"
+          > · {{ unread }}</span>
+        </BaseButton>
+      </AppStatusBar>
+    </template>
+  </WorkspaceLayout>
 </template>

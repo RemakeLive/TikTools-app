@@ -153,9 +153,8 @@
   min-height: 240px;
 }
 
-.analytics-page__search {
-  width: 220px;
-  max-width: 100%;
+.analytics-page__contributors .rm-data-filter-bar {
+  width: min(100%, 220px);
 }
 
 @media (width < 1100px) {
@@ -174,7 +173,7 @@
     padding: var(--space-4);
   }
 
-  .analytics-page__search {
+  .analytics-page__contributors .rm-data-filter-bar {
     width: 100%;
   }
 }

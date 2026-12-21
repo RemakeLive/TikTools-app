@@ -23,7 +23,7 @@ describe('Remake UI compatibility with the WindRust host', () => {
     expect(css('src/web/app/styles/tokens.css')).toBe(tokens.replaceAll('.rm-theme', ':root'));
   });
 
-  for (const [group, count] of [['primitives', 18], ['advanced', 47]] as const) {
+  for (const [group, count] of [['primitives', 22], ['advanced', 47]] as const) {
     const imports = [...css(`${ui}/src/${group}.css`).matchAll(/@import ['"]\.\/(.+?\.css)['"];/g)];
     test(`${group} recipe manifest covers the reviewed controls`, () => expect(imports).toHaveLength(count));
     for (const [, file] of imports) {

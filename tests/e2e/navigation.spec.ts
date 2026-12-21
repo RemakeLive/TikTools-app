@@ -3,7 +3,7 @@ import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 const t = (key: string, params?: Record<string, string | number>): string => testMessage('en', key, params);
 import { expect, test } from '@playwright/test';
 
-import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp, readHostState, writeHostState } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitPush, emitTopic, installFakeHost, openApp, readHostState, writeHostState } from './fixtures/tiktools-host.ts';
 import { emptyState, ttsPageState } from './fixtures/states.ts';
 import { PLUGIN_TITLE } from './support/selectors.ts';
 import { PLUGIN_ID } from '../shared/index.ts';
@@ -46,6 +46,24 @@ test('missing ordinary plugin bookmark falls back to the Plugins page', async ({
   await openApp(page, '/#/plugins/example.missing-plugin/main');
   await expect(page).toHaveURL(/\/plugins$/);
   await expect(page.getByRole('link', { name: t('navigation.plugins') })).toHaveAttribute('aria-current', 'page');
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
+
+test('the narrow drawer focuses the active route and restores focus on Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  const capture = await installFakeHost(page, emptyState(), { locale: 'en' });
+  await openApp(page);
+  const navigation = page.locator('#app-sidebar');
+  await expect(navigation).toBeHidden();
+  const previous = page.locator('.app-status-bar button:visible').first();
+  await previous.focus();
+  await emitPush(page, { type: 'shell-menu-action', id: 'toggle-sidebar' });
+  await expect(navigation.locator('[aria-current="page"]')).toBeFocused();
+  await expect(page.locator('.app-layout__content')).toHaveAttribute('inert', '');
+  await page.keyboard.press('Escape');
+  await expect(navigation).toBeHidden();
+  await expect(previous).toBeFocused();
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Badge } from '@remakelive/ui';
+import { computed } from 'vue';
+import { Badge, EventCard } from '@remakelive/ui';
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import type { DisplayEvent } from '@/types.ts';
 import { eventViewDefaults, useEventDisplay, type EventViewProps } from '../model/use-event-display.ts';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import ViewerAvatar from '@/entities/viewer/ui/ViewerAvatar.vue';
 import ChatRichText from './ChatRichText.vue';
 
@@ -17,68 +17,58 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
   props,
   (viewer) => emit('open-viewer', viewer),
 );
+const tone = computed(() => {
+  const kind = props.event.kind;
+  return kind === 'chat' || kind === 'gift' || kind === 'like' || kind === 'social' ? kind : 'neutral';
+});
 </script>
 
 <template>
-  <article
+  <EventCard
     v-motion="motion"
-    class="event-card"
-    :class="[`event-card--${event.kind}`, { 'event-card--selected': selected }]"
+    :class="`event-card--${event.kind}`"
     :data-event-id="event.id"
-    role="listitem"
-    :aria-current="selected || undefined"
+    :author="name"
+    :author-label="t('feed.openProfile', { viewer: `@${handle}` })"
+    :message-label="t('feed.openDetails', { viewer: name })"
+    :selected="selected"
+    :tone="tone"
+    :time="time"
+    :datetime="new Date(event.receivedAt).toISOString()"
+    @open-author="openViewer"
+    @select="emit('select', event)"
   >
-    <div
-      class="event-card__body"
-      :class="{ 'event-card__body--gift': event.kind === 'gift' }"
-    >
-      <div class="event-card__head">
-        <BaseButton
-          class="event-card__author"
-          variant="ghost"
-          size="sm"
-          :aria-label="t('feed.openProfile', { viewer: `@${handle}` })"
-          @click="openViewer"
-        >
-          <ViewerAvatar
-            :handle="handle"
-            :src="images ? event.avatarUrl : undefined"
-            :size="22"
-          />
-          {{ name }}
-          <Badge
-            v-if="event.isModerator"
-            class="event-role-badge event-role-badge--moderator"
-            :title="t('feed.roles.moderator')"
-            :aria-label="t('feed.roles.moderator')"
-          >{{ t('feed.roles.moderatorShort') }}</Badge>
-          <Badge
-            v-if="event.isSubscriber"
-            class="event-role-badge event-role-badge--subscriber"
-            :title="t('feed.roles.subscriber')"
-            :aria-label="t('feed.roles.subscriber')"
-          >{{ t('feed.roles.subscriberShort') }}</Badge>
-        </BaseButton>
-        <time
-          class="event-card__time"
-          :datetime="new Date(event.receivedAt).toISOString()"
-        >{{ time }}</time>
-      </div>
-      <BaseButton
-        class="event-card__content"
-        variant="ghost"
-        size="sm"
-        :aria-label="t('feed.openDetails', { viewer: name })"
-        @click="emit('select', event)"
-      >
-        <ChatRichText
-          v-if="rich"
-          :text="text"
-          :emotes="event.emotes"
-          :images="images"
-        />
-        <span v-else>{{ text }}</span>
-      </BaseButton>
+    <template #avatar>
+      <ViewerAvatar
+        :handle="handle"
+        :src="images ? event.avatarUrl : undefined"
+        :size="22"
+      />
+    </template>
+    <template #author-badges>
+      <Badge
+        v-if="event.isModerator"
+        class="event-role-badge event-role-badge--moderator"
+        :title="t('feed.roles.moderator')"
+        :aria-label="t('feed.roles.moderator')"
+      >{{ t('feed.roles.moderatorShort') }}</Badge>
+      <Badge
+        v-if="event.isSubscriber"
+        class="event-role-badge event-role-badge--subscriber"
+        :title="t('feed.roles.subscriber')"
+        :aria-label="t('feed.roles.subscriber')"
+      >{{ t('feed.roles.subscriberShort') }}</Badge>
+    </template>
+    <template #message>
+      <ChatRichText
+        v-if="rich"
+        :text="text"
+        :emotes="event.emotes"
+        :images="images"
+      />
+      <span v-else>{{ text }}</span>
+    </template>
+    <template v-if="event.kind === 'gift'" #accessory>
       <img
         v-if="giftImage"
         class="event-card__gift"
@@ -89,11 +79,11 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
         @error="markGiftImageFailed"
       >
       <span
-        v-else-if="event.kind === 'gift'"
+        v-else
         class="event-card__gift"
         role="img"
         :aria-label="event.giftDetails?.name || 'Gift'"
       >🎁</span>
-    </div>
-  </article>
+    </template>
+  </EventCard>
 </template>

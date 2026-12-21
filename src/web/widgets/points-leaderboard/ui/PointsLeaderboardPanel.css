@@ -1,6 +1,10 @@
 /* src/web/widgets/points-leaderboard/ui/PointsLeaderboardPanel.vue. */
+.points-leaderboard .rm-data-filter-bar {
+  width: min(100%, 260px);
+}
+
 .points-leaderboard__search {
-  width: 220px;
+  max-width: 220px;
 }
 
 .points-leaderboard__error {

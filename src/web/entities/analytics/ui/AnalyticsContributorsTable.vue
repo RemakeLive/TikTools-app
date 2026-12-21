@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsTopViewer } from '@shared/messages.ts';
 import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
-import BaseTable from '@/shared/ui/table/BaseTable.vue';
+import { AdaptiveDataTable } from '@remakelive/ui';
 import type { TableSort } from '@/shared/ui/table/table-types.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
 import {
@@ -23,20 +23,21 @@ const sort = defineModel<TableSort | null>('sort', { default: null });
 const { t, locale } = useI18n();
 
 const columns = computed(() => [
-  { key: 'rank', label: t('analytics.contributors.rank'), width: '56px', sortable: true },
+  { key: 'rank', label: t('analytics.contributors.rank'), width: '56px', compactWidth: '44px', sortable: true },
   { key: 'uniqueId', label: t('analytics.contributors.viewer'), sortable: true },
-  { key: 'chats', label: t('analytics.metrics.chats'), width: '84px', align: 'end' as const, sortable: true },
-  { key: 'gifts', label: t('analytics.metrics.gifts'), width: '84px', align: 'end' as const, sortable: true },
-  { key: 'diamonds', label: t('analytics.metrics.diamonds'), width: '96px', align: 'end' as const, sortable: true },
+  { key: 'chats', label: t('analytics.metrics.chats'), width: '84px', compactWidth: '68px', align: 'end' as const, sortable: true },
+  { key: 'gifts', label: t('analytics.metrics.gifts'), width: '84px', compactWidth: '68px', align: 'end' as const, sortable: true },
+  { key: 'diamonds', label: t('analytics.metrics.diamonds'), width: '96px', compactWidth: '76px', align: 'end' as const, sortable: true },
   {
     key: 'interactions',
     label: t('analytics.contributors.interactions'),
     width: '110px',
+    compactWidth: '84px',
     align: 'end' as const,
     sortable: true,
   },
-  { key: 'share', label: t('analytics.contributorsShare'), width: '90px', align: 'end' as const, sortable: false },
-  { key: 'lastSeen', label: t('analytics.contributors.lastActive'), width: '150px', align: 'end' as const, sortable: true },
+  { key: 'share', label: t('analytics.contributorsShare'), width: '90px', compactWidth: '68px', align: 'end' as const, sortable: false },
+  { key: 'lastSeen', label: t('analytics.contributors.lastActive'), width: '150px', compactWidth: '120px', align: 'end' as const, sortable: true },
 ]);
 
 const rows = computed(() => {
@@ -52,9 +53,10 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <BaseTable
+  <AdaptiveDataTable
     v-model:sort="sort"
     class="contributors-table"
+    :aria-label="t('analytics.contributors.title')"
     :columns="columns"
     :rows="rows"
     :row-key="(row: RankedContributor) => row.uniqueId"
@@ -111,5 +113,5 @@ const rows = computed(() => {
     <template #empty>
       {{ query ? t('analytics.contributors.noMatches') : t('analytics.contributors.empty') }}
     </template>
-  </BaseTable>
+  </AdaptiveDataTable>
 </template>
