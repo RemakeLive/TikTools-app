@@ -19,7 +19,7 @@ test('indexes included reference sections and tracks their dependencies', async 
     const fragment = join(directory, 'reference.md');
     await writeFile(fragment, '## Generated reference\n\nSearchable content.\n');
     const renderer = await createMarkdownRenderer(directory);
-    const env = { path, relativePath: 'guide.md', frontmatter: { contentStatus: 'reviewed' }, includes: [] as string[] };
+    const env = { path, relativePath: 'guide.md', cleanUrls: false, frontmatter: { contentStatus: 'reviewed' }, includes: [] as string[] };
     const html = await renderDocSearch('# Guide\n\n<!--@include: ./reference.md-->', env, renderer);
     expect(html).toContain('Searchable content.');
     expect(env.includes).toContain(fragment);
