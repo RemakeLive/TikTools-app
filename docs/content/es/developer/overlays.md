@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
-translationRevision: "1d100818eac03abd7a55a90d209fabe7cfab5b5fec06b5e18a42ee601745a806"
+sourceRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
+translationRevision: "b7578f938f92c9216d1b0c55977a2f00e06d2d015de43bff955b1a67728c2b44"
 order: 170
 ---
 
@@ -20,7 +20,7 @@ Construye un widget que comparta renderizado entre vista previa local y salida O
 
 ## Añadir una plantilla {#add-a-template}
 
-La aplicación se distribuye sin Event Gateway ni los recursos de navegador de OBS.
+Abre **Gateway → Widgets** en la aplicación de escritorio. El editor integrado permite previsualizar localmente las plantillas sin scripts, incluso sin Event Gateway. Las vistas previas con scripts y la salida en directo a OBS requieren que el plugin esté en ejecución.
 
 Guarda una plantilla Vue en el editor y copia su URL de OBS. El navegador carga el documento guardado por ID. Para cambiar un comportamiento, edita `src/widgets/runtime/behavior/factory.ts` y sus ejemplos en el repositorio de plugins. Ejecuta allí estos comandos.
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Resultado esperado y estado {#expected-result-and-status}
 
-El plugin instalado aporta el editor, la vista previa y las fuentes de navegador. Prueba cada versión compatible con las URL de documentos existentes y las fuentes antiguas antes de actualizar.
+Prueba la URL del documento guardado y las fuentes de navegador existentes en OBS antes de emitir.
 
 ## Recuperación {#recovery}
 

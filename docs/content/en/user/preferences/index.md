@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4f7e2b348312893d167c9289ced05ffc7074d801e0e0d9fd2358f95e822a82af"
-translationRevision: "4f7e2b348312893d167c9289ced05ffc7074d801e0e0d9fd2358f95e822a82af"
+sourceRevision: "2f1eb4274c72d7c6044ad0919df58c76edf8f7b67c7f2ffda209838a4eadf170"
+translationRevision: "2f1eb4274c72d7c6044ad0919df58c76edf8f7b67c7f2ffda209838a4eadf170"
 order: 10
 ---
 
@@ -24,7 +24,7 @@ Set the application language, find the correct configuration area and use suppor
 2. Review the updater controls in General: channel, automatic checks, notifications and a manual check when supported. Automatic checks are optional. Signed update availability depends on the build's published signing configuration.
 3. Use **Account** for Cloud identity and its diagnostics. Use **Collaboration** for owner access configuration, and **Teams** when the host exposes that capability.
 4. Open **Plugins** for plugin-wide preferences and each plugin's Settings/Connection panes. A plugin's service credentials do not belong in General settings.
-5. Open **Automations → Variables** for shared runtime values and **Points** for earning rules. These configuration surfaces are intentionally located beside the features they affect.
+5. Open **Automations → Variables** for shared runtime values, **Points** for earning rules and **Gateway → Widgets** for widget design. These configuration surfaces are intentionally located beside the features they affect.
 
 Automatic installation is experimental and disabled by the current release workflow's build gates. A visible automatic-check preference does not promise automatic installation. Use the documented [update process](../updates.md) and make a [backup](backups.md) before a version change.
 

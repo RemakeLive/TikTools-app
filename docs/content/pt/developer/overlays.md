@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
-translationRevision: "ef9e955200b3232f2b1216eb08016364e1a1af9a92aebaad3eef61e7140a7598"
+sourceRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
+translationRevision: "0b1db989aebabc211377dc0d1abb89c4ee3edfe296c62408e1445441db8a9e7f"
 order: 170
 ---
 
@@ -20,7 +20,7 @@ Crie um widget que compartilhe renderização entre prévia local e saída do OB
 
 ## Adicione um modelo {#add-a-template}
 
-O aplicativo é distribuído sem o Event Gateway e sem os recursos de navegador do OBS.
+No aplicativo para computador, abra **Gateway → Widgets**. O editor integrado oferece prévia local de modelos sem scripts, mesmo sem o Event Gateway. Para visualizar modelos com scripts e transmitir ao vivo pelo OBS, inicie o plugin.
 
 Salve um modelo Vue e copie a URL do OBS. O navegador carrega o documento pelo ID. Para alterar um comportamento, edite `src/widgets/runtime/behavior/factory.ts` e seus exemplos no repositório de plugins. Execute estes comandos lá.
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Resultado esperado e status {#expected-result-and-status}
 
-O plugin instalado fornece o editor, a prévia e as fontes de navegador. Teste cada versão compatível com as URLs de documentos existentes e fontes antigas antes de atualizar.
+Antes de entrar ao vivo, teste no OBS a URL do documento salvo e as fontes de navegador existentes.
 
 ## Recuperação {#recovery}
 
