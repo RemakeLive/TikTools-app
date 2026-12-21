@@ -13,7 +13,20 @@ test.each([true, false])('checksums cover exactly the release asset inventory (b
   const directory = await mkdtemp(join(tmpdir(), 'release-assets-'));
   try {
     const assets = releaseAssetNames(version, backend);
-    expect(assets).toHaveLength(backend ? 9 : 5);
+    const expectedAssets = [
+      'TikTools-4.7.0-linux-x86_64-installer.deb',
+      'TikTools-4.7.0-linux-x86_64.tar.gz',
+      'TikTools-4.7.0-windows-x86_64-installer.exe',
+      'TikTools-4.7.0-windows-x86_64.zip',
+      'TikTools-4.7.0-x86_64-installer.AppImage',
+    ];
+    if (backend) expectedAssets.push(
+      'tiktools-aggregation-4.7.0.crate',
+      'tiktools-competitions-4.7.0.crate',
+      'tiktools-rust-docs-4.7.0.tar.gz',
+      'tiktools-sdk-4.7.0.tar.gz',
+    );
+    expect(assets).toEqual(expectedAssets);
     for (const asset of assets) {
       await writeFile(join(directory, asset), asset);
     }
