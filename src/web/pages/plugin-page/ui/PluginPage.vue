@@ -114,24 +114,23 @@ const frameSrc = computed(() =>
 const LocalIntegratedLab = import.meta.env.DEV && import.meta.env.MODE === 'host-view-local'
   ? defineAsyncComponent(() => import('@/widgets/plugin-page/ui/local-lab/IntegratedWebApiLab.vue'))
   : null;
-const localLabMount = computed(() => Boolean(LocalIntegratedLab) && localTrustedLabEnabled()
+const localLabMount = computed(() => Boolean(webviewPage.value) && Boolean(LocalIntegratedLab) && localTrustedLabEnabled()
   && pluginId.value === 'example.web-api-lab' && routePageId.value === 'lab'
   && ui.value?.renderMode === 'integrated');
-const labIdentity = {
-  publisherId: 'local-fixture', pluginId: 'example.web-api-lab', version: '0.1.0', artifactId: 'bundled-local-fixture',
-};
-const renderMode = computed(() => resolvePluginRenderMode({
-  requested: ui.value?.renderMode,
-  iframeAvailable: !pluginDisabled.value && Boolean(frameSrc.value),
-  integratedAvailable: localLabMount.value && !pluginDisabled.value,
-  verifiedPackage: localLabMount.value ? labIdentity : undefined,
-  approval: localLabMount.value ? labIdentity : undefined,
-}));
-const nativeLabActive = computed(() => renderMode.value.active === 'integrated');
+const nativeLabActive = computed(() => localLabMount.value && !pluginDisabled.value);
+const renderMode = computed(() => nativeLabActive.value
+  ? { requested: 'integrated', active: 'integrated', reason: 'local-fixture' } as const
+  : resolvePluginRenderMode({
+    requested: ui.value?.renderMode,
+    iframeAvailable: !pluginDisabled.value && Boolean(frameSrc.value),
+  }));
+const visibleDeclarativePage = computed(() =>
+  frameSrc.value || localLabMount.value || (webviewPage.value && pluginDisabled.value) ? null : declarative.value,
+);
 const scopedStyles = createPluginScopedStyles({
   control,
   pluginId: () => pluginId.value,
-  enabled: () => Boolean(declarative.value) && !webviewPage.value && !nativeLabActive.value,
+  enabled: () => Boolean(visibleDeclarativePage.value),
 });
 /// Full hot-reload. The authoritative signal is the host lifecycle event:
 /// `plugin.started` publishes after the process is genuinely up (enable,
@@ -188,8 +187,8 @@ const backend = computed(() => {
   };
 });
 const title = computed(() => {
-  if (webviewPage.value) return localizedText(webviewPage.value.title);
-  return declarative.value ? localizedText(declarative.value.title) : '';
+  const current = visibleDeclarativePage.value ?? webviewPage.value;
+  return current ? localizedText(current.title) : '';
 });
 const desktop = isDesktopHost();
 
@@ -238,7 +237,7 @@ const context = computed<PluginUiContext>(() => {
 });
 
 watch(
-  () => `${pluginId.value}:${declarative.value?.id ?? ''}`,
+  () => `${pluginId.value}:${visibleDeclarativePage.value?.id ?? ''}`,
   () => {
     void scopedStyles.refresh();
   },
@@ -246,8 +245,8 @@ watch(
 );
 
 function requestSources(): void {
-  const body = declarative.value?.body;
-  if (!body || webviewPage.value) return;
+  const body = visibleDeclarativePage.value?.body;
+  if (!body) return;
   const current = context.value;
   if (!current.settings.state) current.settings.get();
   for (const source of collectOptionSources(body)) current.options.get(source);
@@ -271,7 +270,7 @@ function reloadWindow(): void {
 }
 
 watch(
-  () => `${pluginId.value}:${page.value?.id ?? ''}`,
+  () => `${pluginId.value}:${page.value?.id ?? ''}:${Boolean(visibleDeclarativePage.value)}`,
   () => {
     drafts.value = createPluginFormDrafts();
     local.value = {};
@@ -293,7 +292,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
       :flush="Boolean(frameSrc)"
     >
       <template
-        v-if="webviewPage && ui?.entry && !nativeLabActive && (frameSrc || desktop)"
+        v-if="!visibleDeclarativePage && webviewPage && ui?.entry && !nativeLabActive && (frameSrc || desktop)"
         #actions
       >
         <BaseButton
@@ -333,7 +332,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
         :locale="localeStore.locale"
       />
       <BaseEmptyState
-        v-if="pluginDisabled && (frameSrc || localLabMount)"
+        v-if="pluginDisabled && webviewPage"
         :title="t('plugins.page.disabled')"
       >
         <template #icon>
@@ -350,7 +349,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
         :subscribe-topic="backend.subscribeTopic"
       />
       <BaseEmptyState
-        v-else-if="webviewPage && ui?.entry"
+        v-else-if="!visibleDeclarativePage && webviewPage && ui?.entry"
         :title="desktop ? t('plugins.page.windowHint') : t('plugins.page.desktopOnly')"
       >
         <template #icon>
@@ -358,12 +357,12 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
         </template>
       </BaseEmptyState>
       <div
-        v-else-if="declarative && !webviewPage"
+        v-else-if="visibleDeclarativePage"
         :class="PLUGIN_PAGE_CLASSES.body"
         :data-plugin-scope="pluginId"
       >
         <PluginUiNode
-          v-for="(node, index) in childNodes(declarative.body)"
+          v-for="(node, index) in childNodes(visibleDeclarativePage.body)"
           :key="`${pluginId}:${page.id}:${index}`"
           :node="node"
           :context="context"

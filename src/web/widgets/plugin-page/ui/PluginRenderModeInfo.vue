@@ -4,6 +4,7 @@ import { computed } from 'vue';
 type Mode = 'iframe' | 'integrated';
 type Reason =
   | 'requested-iframe'
+  | 'local-fixture'
   | 'approved'
   | 'verification-required'
   | 'approval-required'
@@ -29,6 +30,7 @@ const messages = {
     modes: { iframe: 'Isolated (iframe)', integrated: 'Integrated', unavailable: 'Unavailable' },
     reasons: {
       'requested-iframe': 'This plugin uses the isolated view.',
+      'local-fixture': 'This local preview uses a sample bundled with the app.',
       approved: 'This exact package was approved for integrated rendering.',
       'verification-required': 'This version is not verified for integrated mode.',
       'approval-required': 'This version has not been approved for integrated rendering.',
@@ -45,6 +47,7 @@ const messages = {
     modes: { iframe: 'Aislado (iframe)', integrated: 'Integrado', unavailable: 'No disponible' },
     reasons: {
       'requested-iframe': 'Este plugin usa la vista aislada.',
+      'local-fixture': 'Esta vista previa local usa un ejemplo incluido en la aplicación.',
       approved: 'Se aprobó este paquete exacto para el modo integrado.',
       'verification-required': 'Esta versión no está verificada para el modo integrado.',
       'approval-required': 'Esta versión aún no está aprobada para el modo integrado.',

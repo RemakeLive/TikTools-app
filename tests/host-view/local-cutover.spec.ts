@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { baseHostState, installFakeHost, openApp } from '../e2e/fixtures/tiktools-host.ts';
+import { defined } from '../shared/index.ts';
 import manifest from './web-api-lab/plugin.json' with { type: 'json' };
 
 const pluginId = manifest.id;
-const title = manifest.ui.pages[0]!.title;
+const { title } = defined(manifest.ui.pages.find(page => page.id === 'lab'), 'lab page');
 
 test('runs real browser APIs in the application-bundled integrated view', async ({ page }) => {
   const state = baseHostState();
@@ -14,6 +15,7 @@ test('runs real browser APIs in the application-bundled integrated view', async 
   await page.getByRole('link', { name: title.default }).click();
   const lab = page.getByRole('region', { name: 'Integrated Web API Lab', exact: true });
   await expect(lab).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Plugin rendering' })).toContainText('sample bundled with the app');
   await expect(page.locator('iframe.plugin-frame')).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Profile name' }).fill('Native DOM');
   await page.getByRole('slider', { name: 'Intensity' }).focus();

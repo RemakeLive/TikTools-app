@@ -143,3 +143,23 @@ test('does not expose window controls for an integrated request without an ifram
   await expect(page.locator(SEL.pluginFrame)).toHaveCount(0);
   await expect(page.getByRole('button', { name: t('plugins.page.openWindow') })).toHaveCount(0);
 });
+
+for (const entry of [undefined, 'ui/./index.html']) {
+  test(`keeps the legacy page visible with a ${entry ? 'rejected' : 'missing'} preview entry`, async ({ page }) => {
+    const { entry: _entry, ...descriptor } = sonicboomWebviewUi();
+    const preview = entry ? { ...descriptor, entry } : descriptor;
+    const state = ttsPageState();
+    state.automationSnapshot.pluginUis = [{
+      ...preview, renderMode: 'integrated',
+    }];
+    const capture = await installFakeHost(page, state);
+    await openApp(page);
+    await openTts(page);
+    await expect(page.getByRole('region', { name: 'Plugin rendering' })).toContainText('Unavailable');
+    await expect(page.locator(`.${PLUGIN_NODE_CLASSES.status}`)).toBeVisible();
+    await expect(page.locator(SEL.pluginFrame)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: t('plugins.page.openWindow') })).toHaveCount(0);
+    await assertNoUnhandledCalls(page);
+    capture.assertClean();
+  });
+}
