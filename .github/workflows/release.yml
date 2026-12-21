@@ -40,6 +40,15 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: bun scripts/release/check-version.ts
 
+      - name: Install frontend dependencies from the lockfile
+        run: bun ci
+
+      - name: Verify generated frontend assets
+        shell: bash
+        run: |
+          bun scripts/task.ts pairing:check
+          bun scripts/task.ts utility-css:check
+
       - name: Classify release channel
         id: tag
         env:
