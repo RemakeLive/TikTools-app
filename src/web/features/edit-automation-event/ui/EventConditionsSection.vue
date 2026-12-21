@@ -18,6 +18,7 @@ import ConditionsEditor from './ConditionsEditor.vue';
 import ConditionTemplateDialog from './ConditionTemplateDialog.vue';
 const props = defineProps<{
   event: LiveEvent;
+  samples?: readonly unknown[];
   gifts: readonly SearchOption[];
   viewers: readonly SearchOption[];
   hotkeyStatus?: HotkeyStatusData | null;
@@ -91,6 +92,7 @@ function applyConfigured(answers: Record<string, string>): void {
       :match-mode="event.matchMode"
       @change="emit('change', $event)"
       :trigger="event.trigger"
+      :samples="samples"
       :gifts="gifts"
       :viewers="viewers"
     />

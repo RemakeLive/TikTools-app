@@ -166,6 +166,13 @@ test('Variables fence unsaved edits, then resolve to the reviewed Cloud value', 
   await page.getByRole('button', { name: t('plugins.settings.discard'), exact: true }).click();
   const dialog = await variableChanges(page);
   await expect(dialog.locator('.sync-panel__conflict')).toContainText(t('syncChanges.conflictBoth'));
+  for (const width of [341, 499, 1371]) {
+    await page.setViewportSize({ width, height: 637 });
+    const card = dialog.locator('.change-review__body');
+    await expect(card).toBeVisible();
+    expect(await card.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await dialog.evaluate(el => el.clientHeight)).toBeLessThan(550);
+  }
   await dialog.getByRole('button', { name: t('syncChanges.applyCloud'), exact: true }).click();
   await expect(dialog).toContainText(t('changeReview.empty'));
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();

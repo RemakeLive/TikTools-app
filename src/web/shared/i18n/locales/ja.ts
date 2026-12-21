@@ -656,6 +656,7 @@ export default {
     insertVariable: "変数を挿入",
     captureVariable: "条件のキャプチャ",
     captureVariableHint: "条件が一致した場合のみ解決されます",
+    diamond: "{count}ダイヤモンド",
     diamonds: "{count}ダイヤモンド",
   },
   automations: {

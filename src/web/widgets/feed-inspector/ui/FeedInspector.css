@@ -24,7 +24,21 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-3);
+}
+
+/* Keep labels available when the inspector docks in a narrow sidebar. */
+.feed-inspector {
+  container: feed-inspector / inline-size;
+}
+
+@container feed-inspector (width < 25rem) {
+  .feed-inspector .base-tabs__icon { display: none; }
+  .feed-inspector .base-tabs__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* Equal-width tabs that fill the panel. */

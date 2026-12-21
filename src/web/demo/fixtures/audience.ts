@@ -17,7 +17,11 @@ const moderators = new Set<ViewerId>(['milo']);
 export function demoViewers(at: number): ViewerRecord[] {
   return audience.map((viewer, index) => ({ ...viewer, userId: `demo-viewer-${index + 1}`, level: Math.floor(viewer.points / 100) + 1, firstSeen: at - (index + 1) * 86400000, lastSeen: at }));
 }
-export const demoGifts: readonly GiftCatalogEntry[] = [{ id: 'demo-rose', name: 'Rose', diamondCount: 1, iconUrl: roseUrl }];
+export const demoGifts: readonly GiftCatalogEntry[] = [
+  { id: 'demo-rose', name: 'Rose', diamondCount: 1, iconUrl: roseUrl },
+  { id: 'demo-heart', name: 'Finger Heart', diamondCount: 5 },
+  { id: 'demo-galaxy', name: 'Galaxy', diamondCount: 1000 },
+];
 
 type Activity = { viewer: ViewerId } & (
   { type: 'chat'; message: number } | { type: 'gift' | 'like'; count: number } | { type: 'join' | 'follow' | 'share' }

@@ -3,7 +3,8 @@ import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { JsonObject } from '@automation/types.ts';
-import type { ActionOptionItem } from '@shared/messages.ts';
+import type { ActionOptionItem, GiftCatalogEntry } from '@shared/messages.ts';
+import { SOLE_PARAMS_PATTERN } from '@/entities/rule-template/lib/template-spans.ts';
 import type { RuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { fieldOptionsFor, optionContext, optionContextSignature } from '@/entities/plugin/lib/plugin-options.ts';
 import { normalizeOptionsFrom, optionFields } from '@automation/plugins/declarative.ts';
@@ -19,16 +20,35 @@ const props = withDefaults(
     selected: RuleTemplate;
     fieldId: string;
     error: string;
+    gifts?: readonly GiftCatalogEntry[];
     actionOptions?: Readonly<Record<string, readonly ActionOptionItem[]>>;
     loadOptions?: (source: string, context?: JsonObject) => void;
   }>(),
-  { actionOptions: () => ({}), loadOptions: undefined },
+  { gifts: () => [], actionOptions: () => ({}), loadOptions: undefined },
 );
 const eventName = defineModel<string>('eventName', { required: true });
 const actionNames = defineModel<string[]>('actionNames', { required: true });
 const params = defineModel<JsonObject>('params', { required: true });
 const emit = defineEmits<{ draftErrors: [errors: SchemaDraftErrors] }>();
 const { t } = useI18n();
+
+// Only offer gifts for whole parameters compared to a gift name. A parameter
+// embedded in a message or bound to a plugin source keeps its original editor.
+const giftFields = computed(() => {
+  const keys = new Set<string>();
+  const { event, params } = props.selected;
+  const properties = params?.properties;
+  if (!properties || typeof properties !== 'object' || Array.isArray(properties)) return keys;
+  for (const filter of event.filters) {
+    if (filter.path !== 'event.data.giftName' || filter.operator !== 'eq' || typeof filter.value !== 'string') continue;
+    const key = SOLE_PARAMS_PATTERN.exec(filter.value)?.[1];
+    if (!key || !Object.hasOwn(properties, key)) continue;
+    const property = properties[key];
+    if (!property || typeof property !== 'object' || Array.isArray(property)) continue;
+    if (property.type === 'string' && !property.enum && !normalizeOptionsFrom(property.optionsFrom)) keys.add(key);
+  }
+  return keys;
+});
 
 /** Template params may point at a plugin option source (`optionsFrom` on the
  * property schema) so they render the same live selects as the action
@@ -41,10 +61,26 @@ const paramUiHints = computed<JsonObject>(() => {
     if (!property || typeof property !== 'object' || Array.isArray(property)) continue;
     const source = normalizeOptionsFrom(property.optionsFrom);
     if (source) fields[key] = { optionsFrom: source };
+    else if (giftFields.value.has(key)) {
+      fields[key] = {
+        placeholder: t('automations.pickers.giftSearch'),
+        picker: 'gift',
+      };
+    }
   }
   return { fields };
 });
-const paramFieldOptions = computed(() => fieldOptionsFor(paramUiHints.value, props.actionOptions));
+const paramFieldOptions = computed(() => {
+  const options = fieldOptionsFor(paramUiHints.value, props.actionOptions);
+  for (const key of giftFields.value) {
+    options[key] = props.gifts.map(gift => ({
+      value: gift.name,
+      label: gift.name,
+      meta: { iconUrl: gift.iconUrl, diamondCount: gift.diamondCount },
+    }));
+  }
+  return options;
+});
 const paramSources = computed(() => [...new Set(optionFields(paramUiHints.value).map((field) => field.source))]);
 // Params double as the option context: `optionSources.*.params` templates
 // like `{{ config.provider }}` resolve against them, so sibling param edits

@@ -240,3 +240,37 @@ test('retries the same generated records after failure and generates new identit
   await flushPromises();
   expect(defined(wrapper.emitted('update:open')).at(-1)).toEqual([false]);
 });
+
+test('a gift filter binds its parameter to the live catalog and keeps unavailable names editable', async () => {
+  const parsed = parseRuleTemplate({
+    templateVersion: 1,
+    id: 'catalog-gift',
+    title: 'Catalog gift',
+    params: { type: 'object', properties: {
+      present: { type: 'string', default: 'Seasonal' },
+      giftName: { type: 'string', default: 'Unrelated' },
+    } },
+    actions: [{ name: 'Log', typeId: ACTION_TYPE.coreLog, config: { message: 'gift' } }],
+    event: {
+      name: 'Gift',
+      trigger: EVENT_KIND.tiktokGift,
+      filters: [{ path: 'event.data.giftName', operator: 'eq', value: '{{ params.present }}' }],
+    },
+  });
+  if (!parsed.ok) throw new Error(parsed.errors.join('; '));
+  const wrapper = mountWithPlugins(RuleTemplateDialog, {
+    props: { open: true, customTemplates: [{ ...parsed.template, custom: true }], snapshot },
+    attachTo: document.body,
+  });
+  await defined(wrapper.findAll('.rule-templates__card').find(card => card.text().includes('Catalog gift'))).trigger('click');
+  const picker = wrapper.get<HTMLInputElement>('.rule-templates__params [role="combobox"]');
+  expect(picker.element.value).toBe('Seasonal');
+  expect(wrapper.findAll('.rule-templates__params [role="combobox"]')).toHaveLength(1);
+  await wrapper.setProps({ gifts: [{ id: 'rose', name: 'Rose', diamondCount: 1 }] });
+  await picker.trigger('click');
+  expect(document.querySelector('.base-search-select__option')?.textContent).toContain('Rose');
+  await picker.setValue('Limited edition');
+  await picker.trigger('keydown', { key: 'Enter' });
+  await flushPromises();
+  expect(wrapper.getComponent(BaseSchemaForm).props('modelValue')).toMatchObject({ present: 'Limited edition', giftName: 'Unrelated' });
+});

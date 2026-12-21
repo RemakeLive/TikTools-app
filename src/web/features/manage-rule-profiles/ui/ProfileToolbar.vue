@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CatalogRow, MetricGroup } from '@remakelive/ui';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -69,6 +70,10 @@ const renameName = ref('');
 const name = ref('');
 
 const packName = (pack: ProfilePack): string => (pack.id === DEFAULT_PROFILE_ID ? t('automations.profile.default') : pack.name);
+const packMetrics = (pack: ProfilePack) => [
+  { id: 'events', icon: IconZap, value: pack.eventIds.length },
+  { id: 'actions', icon: IconPlay, value: pack.actionIds.length },
+];
 const packCounts = (pack: ProfilePack): string =>
   t('automations.profile.counts', { events: pack.eventIds.length, actions: pack.actionIds.length });
 const active = computed(() => props.packs.find((pack) => pack.id === props.activeId) ?? null);
@@ -293,16 +298,14 @@ const peekMembers = computed(() => {
       <span class="profile-toolbar__trigger-copy">
         <span class="profile-toolbar__trigger-label">{{ t('automations.profile.label') }}</span>
         <span class="profile-toolbar__trigger-name">{{ active ? packName(active) : t('automations.profile.label') }}</span>
-        <span
+        <MetricGroup
           v-if="active"
           class="profile-toolbar__stats"
-          role="group"
-          :aria-label="packCounts(active)"
+          item-class="profile-toolbar__stat"
+          :items="packMetrics(active)"
+          :label="packCounts(active)"
           v-tooltip="packDetail(active)"
-        >
-          <span class="profile-toolbar__stat"><IconZap :size="12" /><span>{{ active.eventIds.length }}</span></span>
-          <span class="profile-toolbar__stat"><IconPlay :size="12" /><span>{{ active.actionIds.length }}</span></span>
-        </span>
+        />
       </span>
       <IconChevronDown class="profile-toolbar__chevron" />
     </button>
@@ -342,32 +345,32 @@ const peekMembers = computed(() => {
         >
           <ul
             class="profile-panel__list"
-            role="listbox"
             :aria-label="t('automations.profile.available')"
           >
-            <li
+            <CatalogRow
               v-for="pack in filteredPacks"
+              :title="packName(pack)"
+              title-class="profile-panel__option-name"
               :key="pack.id"
               class="profile-panel__option"
               :class="{ 'profile-panel__option--active': pack.id === activeId }"
-              role="option"
-              :aria-selected="pack.id === activeId"
+              openable
+              :aria-current="pack.id === activeId ? 'true' : undefined"
               :data-profile-id="pack.id"
-              @click="choose(pack)"
+              @open="choose(pack)"
               @pointerenter="schedulePeek(pack, $event)"
               @pointerleave="cancelPeek"
               @pointerdown="cancelPeek"
             >
-              <span class="profile-panel__option-name">{{ packName(pack) }}</span>
-              <span class="profile-panel__option-meta">
-                <span
+              <template #metadata>
+                <MetricGroup
                   class="profile-panel__stats"
-                  role="group"
-                  :aria-label="packCounts(pack)"
-                >
-                  <span class="profile-panel__stat"><IconZap :size="12" /><span>{{ pack.eventIds.length }}</span></span>
-                  <span class="profile-panel__stat"><IconPlay :size="12" /><span>{{ pack.actionIds.length }}</span></span>
-                </span>
+                  item-class="profile-panel__stat"
+                  :items="packMetrics(pack)"
+                  :label="packCounts(pack)"
+                />
+              </template>
+              <template #actions>
                 <BaseIconButton
                   class="profile-panel__kebab"
                   size="sm"
@@ -378,8 +381,8 @@ const peekMembers = computed(() => {
                 >
                   <IconMoreVertical :size="14" />
                 </BaseIconButton>
-              </span>
-            </li>
+              </template>
+            </CatalogRow>
             <li
               v-if="!filteredPacks.length"
               class="profile-panel__empty"
@@ -423,14 +426,12 @@ const peekMembers = computed(() => {
       >
         <header class="profile-peek__header">
           <span class="profile-peek__name">{{ packName(peeked) }}</span>
-          <span
+          <MetricGroup
             class="profile-peek__stats"
-            role="group"
-            :aria-label="packCounts(peeked)"
-          >
-            <span class="profile-peek__stat"><IconZap :size="12" /><span>{{ peeked.eventIds.length }}</span></span>
-            <span class="profile-peek__stat"><IconPlay :size="12" /><span>{{ peeked.actionIds.length }}</span></span>
-          </span>
+            item-class="profile-peek__stat"
+            :items="packMetrics(peeked)"
+            :label="packCounts(peeked)"
+          />
         </header>
         <section
           v-if="peeked.eventIds.length"

@@ -658,6 +658,7 @@ export default {
     insertVariable: 'Insertar variable',
     captureVariable: 'Captura de la condición',
     captureVariableHint: 'Solo se resuelve si la condición coincidió',
+    diamond: '{count} diamante',
     diamonds: '{count} diamantes',
   },
   automations: {

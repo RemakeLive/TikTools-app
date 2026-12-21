@@ -8,8 +8,7 @@ const props = defineProps<{ edit: AutomationEdit | null; hostChanged: boolean; m
 const { t } = useI18n();
 
 type Tone = 'error' | 'warning' | 'info' | 'ok';
-/** All edit statuses are transient: one floating notification instead of a
- * bar that pushes the editor down. The compare action lives in the header. */
+/** Reserve space for the notice so the editor actions stay reachable. */
 const notice = computed<{ key: string; message: string; tone: Tone } | null>(() => {
   const edit = props.edit;
   if (!edit) return null;

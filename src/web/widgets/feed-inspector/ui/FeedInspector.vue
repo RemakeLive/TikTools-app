@@ -13,6 +13,9 @@ import type { RankingSnapshot } from '@/entities/ranking/model/ranking-controlle
 import TopLikesList from '@/entities/viewer/ui/TopLikesList.vue';
 import ViewerProfile from '@/entities/viewer/ui/ViewerProfile.vue';
 import { onSwipe } from '@/shared/lib/touch-gestures.ts';
+import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
+import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import type { DisplayEvent, LikeLeaderPayload, TopViewerPayload, UserCardUser, ViewerRecord } from '@/types.ts';
 import type { InspectorTab } from '../model/inspector-tab.ts';
@@ -67,9 +70,9 @@ onMounted(() => {
 onBeforeUnmount(() => disposeSwipe?.());
 
 const tabs = computed(() => [
-  { value: 'viewers' as const, label: t('feed.inspector.viewers'), guide: 'feed-inspector-tab-viewers' },
-  { value: 'event' as const, label: t('feed.inspector.details'), disabled: !props.event, guide: 'feed-inspector-tab-event' },
-  { value: 'user' as const, label: t('feed.inspector.profile'), disabled: !props.viewer, guide: 'feed-inspector-tab-user' },
+  { value: 'viewers' as const, icon: IconUsers, label: t('feed.inspector.viewers'), guide: 'feed-inspector-tab-viewers' },
+  { value: 'event' as const, icon: IconInfo, label: t('feed.inspector.details'), disabled: !props.event, guide: 'feed-inspector-tab-event' },
+  { value: 'user' as const, icon: IconUser, label: t('feed.inspector.profile'), disabled: !props.viewer, guide: 'feed-inspector-tab-user' },
 ]);
 </script>
 
