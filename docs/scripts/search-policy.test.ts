@@ -13,12 +13,13 @@ test('indexes included reference sections and tracks their dependencies', async 
   const { join } = await import('node:path');
   const { createMarkdownRenderer } = await import('@remakelive/vizepress');
   const { renderDocSearch } = await import('./search-policy.ts');
+  const { contentRoot } = await import('./content.ts');
   const directory = await mkdtemp(join(tmpdir(), 'tiktools-search-'));
   try {
     const path = join(directory, 'guide.md');
     const fragment = join(directory, 'reference.md');
     await writeFile(fragment, '## Generated reference\n\nSearchable content.\n');
-    const renderer = await createMarkdownRenderer(directory);
+    const renderer = await createMarkdownRenderer(contentRoot);
     const env = { path, relativePath: 'guide.md', cleanUrls: false, frontmatter: { contentStatus: 'reviewed' }, includes: [] as string[] };
     const html = await renderDocSearch('# Guide\n\n<!--@include: ./reference.md-->', env, renderer);
     expect(html).toContain('Searchable content.');
