@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 
 const [driver, worker, renderer, assetDirectory, mode = "html"] = process.argv.slice(2);
 if (![driver, worker, renderer].every(path => path && isAbsolute(path))) {
@@ -95,17 +95,27 @@ try {
       assert.ok(panel, 'plugin markup exists in the isolated subtree');
       const { computedStyle } = await cdp.send('CSS.getComputedStyleForNode', { nodeId: panel.nodeId });
       assert.equal(computedStyle.find(style => style.name === 'background-color')?.value, 'rgb(21, 40, 60)');
+      // Read the rendered output rather than injecting a click through the
+      // bridge: this checks both the browser event and the applied reply.
+      const summaryText = async () => {
+        const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+        const output = findPanel(root)?.children?.find(node => node.localName === 'form')
+          ?.children?.find(node => node.localName === 'output');
+        return output?.children?.map(node => node.nodeValue).join('');
+      };
+      await expect.poll(summaryText).toBe('Ready to preview');
       await page.keyboard.press('Tab');
       await page.keyboard.type('Demo');
+      await expect.poll(summaryText).toBe('Demo');
       await page.keyboard.press('Tab');
       await page.keyboard.press('End');
+      await expect.poll(summaryText).toBe('100%');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');
+      await expect.poll(summaryText).toBe('Demo · 100% · 1');
+      await page.keyboard.press('Enter');
+      await expect.poll(summaryText).toBe('Demo · 100% · 2');
       assert.equal(await page.locator('.host').evaluate(el => getComputedStyle(el).color), 'rgb(2, 3, 4)');
-      // Drive a final event via the same serialized bridge and inspect the
-      // resulting worker state. A browser-only stub cannot pass this.
-      const result = await page.evaluate(() => globalThis.sendPluginEvent({ id: 'preview', type: 'click' }));
-      assert.deepEqual(result.patches, [{ id: 'summary', text: 'Demo · 100% · 2' }]);
       await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false });
       await page.keyboard.press('Tab');
       if (process.env.HOST_VIEW_SCREENSHOT) await page.screenshot({ path: process.env.HOST_VIEW_SCREENSHOT });

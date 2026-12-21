@@ -17,13 +17,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: RemakeLive/tiktools-js-runtime
-          ref: a5cf6538e9fe070ddcd167af81564bb8c0797905
+          ref: fcc132dee30fd32c1cf8741e75ac0b3c50e57b84
           path: conformance-js-runtime
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: RemakeLive/tiktools-plugin-runtime
-          ref: b791e38876da822c2184f10d4d6ffdb3e408631f
+          ref: 0021db1285e097f20d8dd05ec7775ea30b416d67
           path: conformance-plugin-runtime
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
