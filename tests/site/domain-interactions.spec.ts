@@ -174,6 +174,19 @@ test('Variables local resolution clears only the comparison and preserves the sa
   await expectSettled(page);
 });
 
+test('Account renders finite quota values through the demo transport', async ({ page }) => {
+  await openDemo(page, 'settings', 'account-plan');
+  await page.getByRole('tab', { name: t('settingsLayout.labels.account'), exact: true }).click();
+  const plan = page.locator('[data-guide="account-plan"]');
+  await expect(plan).toContainText(t('account.plan.backups'));
+  await expect(plan).not.toContainText(/NaN|Infinity/);
+  const bars = plan.locator('progress');
+  expect(await bars.count()).toBeGreaterThan(0);
+  for (const bar of await bars.all()) {
+    await expect(bar).toHaveAttribute('value', /^0(?:\.0+)?$/);
+  }
+});
+
 test('updater preferences work locally while native checking and installation remain explicitly unavailable', async ({ page }) => {
   await openDemo(page, 'settings', 'settings-updater');
   const updater = page.locator('.app-updater');
