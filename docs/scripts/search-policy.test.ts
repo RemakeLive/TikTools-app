@@ -19,6 +19,7 @@ test('indexes included reference sections and tracks their dependencies', async 
     const path = join(directory, 'guide.md');
     const fragment = join(directory, 'reference.md');
     await writeFile(fragment, '## Generated reference\n\nSearchable content.\n');
+    // VizePress currently shares the first renderer root across calls (#440).
     const renderer = await createMarkdownRenderer(contentRoot);
     const env = { path, relativePath: 'guide.md', cleanUrls: false, frontmatter: { contentStatus: 'reviewed' }, includes: [] as string[] };
     const html = await renderDocSearch('# Guide\n\n<!--@include: ./reference.md-->', env, renderer);
