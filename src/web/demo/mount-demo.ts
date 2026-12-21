@@ -133,6 +133,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     'diagnostics.inspected': diagnosticLog.entries.value.some((entry) => entry.id === diagnosticView.selectedId.value),
   });
   const outcomeState = (outcome: GuideOutcome) => outcome === 'completed' || outcome === 'task-completed' ? 'completed' : outcome === 'unavailable' ? 'unavailable' : 'dismissed';
+  const guideFrame = options.preview && options.framed && window.parent !== window;
   const launchTour = (id: string, trigger?: HTMLElement) => {
     if (!isDemoTour(id)) return;
     playback.pause();
@@ -142,10 +143,18 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     }
     tour?.stop('replaced');
     toolbarState.guideState = 'preparing';
-    const session = startTour(id, { router: app.config.globalProperties.$router, capabilities: discovery.methods.map((method) => method.name), locale: options.locale, trigger, taskState, automationSnapshot: () => automation.behavior });
+    const session = startTour(id, {
+      demo: true,
+      onStep: guideFrame ? step => window.parent.postMessage({ type: 'remake-tutorial:step', step }, location.origin) : undefined,
+      router: app.config.globalProperties.$router, capabilities: discovery.methods.map((method) => method.name), locale: options.locale, trigger, taskState, automationSnapshot: () => automation.behavior });
     tour = session;
     void session.ready.then((active) => { if (tour === session && active) toolbarState.guideState = 'active'; });
-    void session.done.then((outcome) => { if (tour === session) { toolbarState.guideState = outcomeState(outcome); tour = undefined; } });
+    void session.done.then((outcome) => {
+      if (tour !== session) return;
+      if (guideFrame) window.parent.postMessage({ type: 'remake-tutorial:end' }, location.origin);
+      toolbarState.guideState = outcomeState(outcome);
+      tour = undefined;
+    });
   };
   tourActions.start = (id, trigger) => {
     if (tour?.id === id && toolbarState.guideState === 'active') tour.stop('dismissed');
@@ -155,6 +164,8 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
 
   toolbarState.ready = true;
   if (options.embed === 'feed') for (let index = 0; index < options.initialEvents; index += 1) await playback.step();
+  // A direct inspector lesson needs a selectable event before the tour pauses playback.
+  if (options.tour === 'feedInspector' && options.scenario === 'feed' && !toolbarState.events) await playback.step();
   if (options.tour) launchTour(options.tour);
   if (options.showcase && workspaceRouter) {
     showcase = mountShowcase({
@@ -167,6 +178,10 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   }
   function onFrameCommand(event: MessageEvent) {
     if (!options.framed || !toolbarState.ready || event.origin !== location.origin || event.source !== window.parent) return;
+    if (guideFrame && event.data?.type === 'remake-tutorial:select' && typeof event.data.step === 'string') {
+      if (tour?.id === options.tour) tour?.selectStep?.(event.data.step);
+      return;
+    }
     const command = parseFrameCommand(event.data, options.instance);
     if (!command) return;
     if (command.action === 'showcase-play') showcase?.play();

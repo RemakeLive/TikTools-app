@@ -2,7 +2,7 @@ import { defineTour } from '../model/define-tour.ts';
 
 export default defineTour({
   id: 'connection',
-  version: 1,
+  version: 2,
   route: '/connections',
   scope: 'connections',
   task: 'connection.connected',
@@ -10,11 +10,29 @@ export default defineTour({
   icon: 'link',
   shape: 'custom',
   layout: [
+    { id: 'platforms', target: 'connection-platforms', policy: 'skip', version: 2 },
     { id: 'form', target: 'connection-form', policy: 'cancel' },
+    { id: 'options', target: 'connection-options', policy: 'skip', version: 2 },
     { id: 'explorer', target: 'connection-explorer', policy: 'skip' },
     { id: 'plugins', target: 'connection-plugins', policy: 'skip' },
   ],
   steps: {
+    platforms: {
+      es: ['Elige una plataforma', 'Selecciona la plataforma de tu emisión en la lista. Si no está instalada, abre la gestión de plataformas para revisar las opciones disponibles.'],
+      en: ['Choose a platform', 'Select your streaming platform in the list. If it is unavailable, open platform management to review the available options.'],
+      pt: ['Escolha uma plataforma', 'Selecione a plataforma da sua transmissão na lista. Se estiver indisponível, abra o gerenciamento de plataformas para conferir as opções.'],
+      fr: ['Choisir une plateforme', 'Sélectionnez votre plateforme de diffusion dans la liste. Si elle est indisponible, ouvrez la gestion des plateformes pour examiner les options.'],
+      ja: ['プラットフォームを選ぶ', '一覧から配信プラットフォームを選択します。利用できない場合はプラットフォーム管理で選択肢を確認します。'],
+      zh: ['选择平台', '在列表中选择直播平台。如果平台不可用，请打开平台管理查看可用选项。'],
+    },
+    options: {
+      es: ['Conexión automática', 'Activa esta opción si quieres que TikTools espere al próximo LIVE del creador y se conecte cuando esté disponible. Puedes detener la espera desde el mismo panel.'],
+      en: ['Automatic connection', 'Enable this option to let TikTools wait for the creator’s next LIVE and connect when it is available. Stop waiting from the same panel.'],
+      pt: ['Conexão automática', 'Ative esta opção para que o TikTools aguarde a próxima LIVE do criador e conecte quando estiver disponível. Pare a espera no mesmo painel.'],
+      fr: ['Connexion automatique', 'Activez cette option pour que TikTools attende le prochain LIVE du créateur et se connecte lorsqu’il est disponible. Arrêtez l’attente depuis le même panneau.'],
+      ja: ['自動接続', 'この設定を有効にすると、次のLIVEを待ち、利用可能になったらTikToolsが接続します。同じパネルで待機を停止できます。'],
+      zh: ['自动连接', '启用此选项后，TikTools 会等待主播的下一场 LIVE，并在直播可用时连接。可在同一面板中停止等待。'],
+    },
     form: {
       es: ['Elige un creador', 'Introduce su nombre y revisa el estado. La guía nunca conecta ni lee tu cookie de sesión.'],
       en: ['Choose a creator', 'Enter the creator handle and review connection status. The guide never connects or reads your session cookie.'],

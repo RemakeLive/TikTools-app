@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
+import { TutorialCard } from '@remakelive/ui';
 import { tagIcons, type LocalizedTutorialEntry, type TutorialTag } from '../../model/tutorial-catalog.ts';
 import { contextualTutorialTitle } from './tutorial-title.ts';
 import { tutorialToneClass } from './tutorial-tone.ts';
@@ -23,32 +22,18 @@ const toneClass = computed(() => tutorialToneClass(props.entry.id));
 </script>
 
 <template>
-  <BaseButton
-    type="button"
+  <TutorialCard
+    :title="displayTitle"
+    :description="entry.description"
+    :icon="entry.icon"
+    color="var(--tutorial-accent)"
+    :meta="t('guides.catalog.steps', entry.steps.length)"
     class="tutorial-catalog__card"
     :class="[toneClass, { 'tutorial-catalog__card--featured': props.featured }]"
     :data-tutorial-id="entry.id"
     @click="emit('open', entry.id)"
   >
-    <span class="tutorial-catalog__card-icon">
-      <component
-        :is="entry.icon"
-        :size="props.featured ? 20 : 18"
-      />
-    </span>
-    <span class="tutorial-catalog__card-body">
-      <strong>{{ displayTitle }}</strong>
-      <span class="tutorial-catalog__card-description">{{ entry.description }}</span>
-    </span>
-    <span class="tutorial-catalog__card-aside">
-      <span
-        class="tutorial-catalog__steps"
-        :aria-label="t('guides.catalog.steps', entry.steps.length)"
-        :title="t('guides.catalog.steps', entry.steps.length)"
-      >
-        <IconFlow :size="14" />
-        <strong>{{ entry.steps.length }}</strong>
-      </span>
+    <template #aside>
       <span
         v-if="visibleTags.length"
         class="tutorial-catalog__tag-icons"
@@ -67,6 +52,6 @@ const toneClass = computed(() => tutorialToneClass(props.entry.id));
           />
         </span>
       </span>
-    </span>
-  </BaseButton>
+    </template>
+  </TutorialCard>
 </template>

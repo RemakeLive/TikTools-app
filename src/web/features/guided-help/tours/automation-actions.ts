@@ -1,4 +1,4 @@
-import { automationSelector, defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, automationSelector, defineTour } from '../model/define-tour.ts';
 import { guideAction, guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -12,8 +12,10 @@ export default defineTour({
   layout: [
     { id: 'actionsTab', target: 'automation-tab-actions', policy: 'cancel', prepare: [automationSelector.editorClose], prepareActions: [guideAction.automation.selectActions], version: 2 },
     { id: 'actions', target: 'automation-actions', policy: 'skip', prepare: [automationSelector.editorClose, automationSelector.tabActions], prepareActions: [guideAction.automation.selectActions], version: 2 },
+    { id: 'templates', target: 'automation-templates', policy: 'skip', prepare: [automationSelector.editorClose], prepareActions: [guideAction.automation.selectActions], version: 2 },
+    { id: 'newRecord', target: 'automation-new-record', policy: 'skip', prepareAlways: true, prepare: [automationSelector.editorClose, automationSelector.tabActions], prepareActions: [guideAction.automation.selectActions] },
     { id: 'editor', target: 'automation-editor', policy: 'skip', prepare: [automationSelector.firstActionRow], prepareActions: [guideAction.automation.openAction], version: 2 },
-    { id: 'templates', target: 'automation-templates', policy: 'skip' },
+    { id: 'general', target: 'action-editor-general', policy: 'skip', prepare: [automationSelector.firstActionRow], prepareActions: [guideAction.automation.openAction] },
   ],
   steps: {
     actionsTab: {
@@ -32,6 +34,8 @@ export default defineTour({
       ja: ['アクションテーブルを読む', '各行はタイプと対象を持つ再利用可能なアクションです。アクションを編集すると、それをリンクするすべてのイベントが更新されます。'],
       zh: ['查看操作表', '每行是一个具有类型和目标的可重用操作。编辑一个操作会更新所有关联它的事件。'],
     },
+    newRecord: automationGuideCopy.newAction,
+    general: automationGuideCopy.generalAction,
     editor: {
       es: ['Configura la acción', 'El editor define qué hace el efecto: texto, sonido, overlay o puntos. Las acciones de prueba nunca se ejecutan durante la guía.'],
       en: ['Configure the action', 'The editor sets what the effect does: text, sound, overlay or points. Test actions never fire during the guide.'],

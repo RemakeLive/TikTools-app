@@ -1,8 +1,9 @@
 import { defineTour } from '../model/define-tour.ts';
+import { guideAction } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'settings',
-  version: 1,
+  version: 2,
   route: '/settings',
   scope: 'settings',
   tags: ['settings'],
@@ -10,9 +11,10 @@ export default defineTour({
   shape: 'custom',
   layout: [
     { id: 'sections', target: 'settings-sections', policy: 'cancel' },
-    { id: 'language', target: 'settings-language', policy: 'skip' },
-    { id: 'review', target: 'settings-review', policy: 'skip' },
-    { id: 'updater', target: 'settings-updater', policy: 'skip' },
+    { id: 'language', target: 'settings-language', policy: 'skip', prepareActions: [guideAction.settings.selectGeneral] },
+    { id: 'appearance', target: 'settings-appearance', policy: 'skip', demo: false, prepareActions: [guideAction.settings.selectGeneral] },
+    { id: 'review', target: 'settings-review', policy: 'skip', prepareActions: [guideAction.settings.selectGeneral] },
+    { id: 'updater', target: 'settings-updater', policy: 'skip', prepareActions: [guideAction.settings.selectGeneral] },
   ],
   steps: {
     sections: {
@@ -32,12 +34,12 @@ export default defineTour({
       zh: ['更改语言', '语言会立即应用到界面。它不会更改 LIVE 数据或自动化行为。'],
     },
     review: {
-      es: ['Elige el modo de revisión', 'El modo de revisión controla cuánta confirmación piden los flujos sensibles de sincronización. Los modos más seguros exigen revisión explícita.'],
-      en: ['Choose the review mode', 'Review mode controls how much confirmation sensitive synchronization flows ask for. Safer modes require more explicit review.'],
-      pt: ['Escolha o modo de revisão', 'O modo de revisão controla quanta confirmação os fluxos sensíveis de sincronização exigem. Modos mais seguros exigem revisão mais explícita.'],
-      fr: ['Choisissez le mode de révision', 'Le mode de révision contrôle le niveau de confirmation demandé par les flux de synchronisation sensibles. Les modes plus sûrs exigent une révision plus explicite.'],
-      ja: ['レビューモードを選択', 'レビューモードは、機密性の高い同期フローが求める確認の量を制御します。安全なモードほど明示的な確認が必要です。'],
-      zh: ['选择审核模式', '审核模式控制敏感同步流程需要多少确认。更安全的模式需要更明确的审核。'],
+      es: ['Resuelve cambios simultáneos', 'Automático vuelve a aplicar los cambios del borrador sobre el registro guardado sin ejecutar de nuevo la acción. Manual muestra la comparación cuando quieres revisar las diferencias.'],
+      en: ['Resolve concurrent changes', 'Automatic rebases the draft changes on the saved record without running the action again. Manual keeps the comparison dialog when you want to review the differences.'],
+      pt: ['Resolva mudanças simultâneas', 'Automático reaplica as alterações do rascunho sobre o registro salvo sem executar novamente a ação. Manual mantém o diálogo de comparação quando quiser revisar as diferenças.'],
+      fr: ['Résolvez les modifications simultanées', 'Automatique reporte les modifications du brouillon sur l’enregistrement sauvegardé sans réexécuter l’action. Manuel conserve le dialogue de comparaison pour examiner les différences.'],
+      ja: ['同時変更を解決', '自動はアクションを再実行せず、保存済みレコードに下書きの変更を重ねます。手動は差分を確認するための比較ダイアログを表示します。'],
+      zh: ['解决并发修改', '自动模式会在已保存记录上重放草稿更改，不会再次执行动作。手动模式保留比较对话框，供你检查差异。'],
     },
     updater: {
       es: ['Busca actualizaciones', 'Usa la tarjeta del actualizador para ver el canal y comprobar actualizaciones. Si no está disponible, usa la ruta de recuperación documentada.'],
@@ -46,6 +48,14 @@ export default defineTour({
       fr: ['Vérifiez les mises à jour manuellement', 'Utilisez la carte de mise à jour pour voir le canal et rechercher des mises à jour. Si elles sont indisponibles, téléchargez la version par le chemin de récupération documenté.'],
       ja: ['更新を手動で確認', 'アップデーターカードでチャンネル確認と更新チェックができます。更新を利用できない場合は、文書化された復旧手順でリリースをダウンロードします。'],
       zh: ['手动检查更新', '使用更新器卡片查看通道并检查更新。如果无法更新，请按照文档中的恢复路径下载版本。'],
+    },
+    appearance: {
+      es: ['Ajusta la apariencia', 'Elige el tema claro u oscuro para esta aplicación. Los datos y los documentos guardados permanecen iguales.'],
+      en: ['Adjust the appearance', 'Choose a light or dark theme for this app. Your data and saved documents stay the same.'],
+      pt: ['Ajuste a aparência', 'Escolha o tema claro ou escuro para este aplicativo. Seus dados e documentos salvos permanecem iguais.'],
+      fr: ['Ajustez l’apparence', 'Choisissez un thème clair ou sombre pour cette application. Vos données et documents enregistrés restent identiques.'],
+      ja: ['外観を調整', 'このアプリのライトまたはダークテーマを選びます。データや保存済みドキュメントはそのままです。'],
+      zh: ['调整外观', '为此应用选择浅色或深色主题。数据和已保存文档保持不变。'],
     },
   },
   card: {

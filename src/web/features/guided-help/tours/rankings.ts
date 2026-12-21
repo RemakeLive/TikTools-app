@@ -1,8 +1,9 @@
 import { defineTour } from '../model/define-tour.ts';
+import { guideAction } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'rankings',
-  version: 1,
+  version: 2,
   route: '/rankings',
   scope: 'rankings',
   lifecycle: 'internal',
@@ -11,9 +12,12 @@ export default defineTour({
   shape: 'custom',
   layout: [
     { id: 'tabs', target: 'rankings-tabs', policy: 'cancel' },
-    { id: 'list', target: 'rankings-list', policy: 'skip' },
-    { id: 'detail', target: 'rankings-detail', policy: 'skip' },
-    { id: 'competitions', target: 'rankings-competitions', policy: 'skip' },
+    { id: 'list', target: 'rankings-list', policy: 'skip', prepareActions: [guideAction.rankings.selectRankings] },
+    { id: 'form', target: 'rankings-form', policy: 'skip', prepareActions: [guideAction.rankings.selectRankings] },
+    { id: 'detail', target: 'rankings-detail', policy: 'skip', prepareActions: [guideAction.rankings.selectRankings] },
+    { id: 'obs', target: 'rankings-obs', policy: 'skip', prepareActions: [guideAction.rankings.selectRankings] },
+    { id: 'competitionsTab', target: 'rankings-tab-competitions', policy: 'skip' },
+    { id: 'competitions', target: 'rankings-competitions', policy: 'skip', prepareActions: [guideAction.rankings.selectCompetitions] },
   ],
   steps: {
     tabs: {
@@ -47,6 +51,30 @@ export default defineTour({
       fr: ['Configurez les compétitions', 'Les compétitions exigent des classements compatibles et des limites claires. Elles sont expérimentales ; vérifiez l’overlay avant de les utiliser à l’antenne.'],
       ja: ['競技を設定', '競技には互換性のあるランキングと明確な境界が必要です。実験的機能なので、配信で使う前にオーバーレイを確認します。'],
       zh: ['配置竞赛', '竞赛需要兼容的排行榜和清晰边界。它们仍是实验性功能，直播使用前请验证悬浮层。'],
+    },
+    form: {
+      es: ['Define cómo se puntúa', 'Si abriste el formulario, revisa la métrica, la ventana temporal y sus reglas. Guarda solo cuando represente el resultado que quieres medir.'],
+      en: ['Define what scores', 'If the form is open, inspect the metric, time window and scoring rules. Save only when they express the outcome you intend to measure.'],
+      pt: ['Defina o que pontua', 'Se o formulário estiver aberto, confira a métrica, a janela temporal e as regras. Salve quando representarem o resultado que você pretende medir.'],
+      fr: ['Définissez le score', 'Si le formulaire est ouvert, vérifiez la métrique, la fenêtre temporelle et ses règles. Enregistrez seulement quand elles représentent le résultat à mesurer.'],
+      ja: ['得点条件を定義', 'フォームを開いている場合は指標、時間枠、ルールを確認します。測りたい結果を正しく表していることを確認して保存します。'],
+      zh: ['定义计分方式', '如果已打开表单，请检查指标、时间窗口和计分规则。确保其符合想要测量的结果时再保存。'],
+    },
+    obs: {
+      es: ['Prepara la fuente de OBS', 'Selecciona visualización y etiquetas antes de copiar la URL del ranking. Esta opción necesita Event Gateway instalado y listo para usar.'],
+      en: ['Prepare the OBS source', 'Choose a visualization and labels before copying the ranking URL. This option requires the Event Gateway plugin installed and ready.'],
+      pt: ['Prepare a fonte do OBS', 'Escolha a visualização e os rótulos antes de copiar a URL do ranking. Esta opção exige o plugin Event Gateway instalado e pronto.'],
+      fr: ['Préparez la source OBS', 'Choisissez une visualisation et des libellés avant de copier l’URL du classement. Cette option nécessite le plugin Event Gateway installé et prêt.'],
+      ja: ['OBSソースを準備', '表示形式とラベルを選んでからランキングURLをコピーします。この操作には準備済みのEvent Gatewayプラグインが必要です。'],
+      zh: ['准备 OBS 源', '复制排行榜 URL 前选择可视化方式和标签。此选项要求已安装且就绪的 Event Gateway 插件。'],
+    },
+    competitionsTab: {
+      es: ['Abre competiciones', 'Esta pestaña reúne las pruebas que organizas sobre rankings. Una competición no sustituye las reglas de puntuación de su ranking.'],
+      en: ['Open competitions', 'This tab groups the contests you run on rankings. A competition still uses its underlying ranking rules.'],
+      pt: ['Abra competições', 'Esta aba reúne os torneios organizados sobre rankings. Uma competição continua usando as regras do ranking associado.'],
+      fr: ['Ouvrez les compétitions', 'Cet onglet rassemble les concours organisés sur les classements. Une compétition utilise toujours les règles de son classement.'],
+      ja: ['競技を開く', 'このタブにはランキングを利用する競技があります。競技でも元のランキングのルールを使用します。'],
+      zh: ['打开竞赛', '此标签页汇集基于排行榜组织的竞赛。竞赛仍使用底层排行榜的规则。'],
     },
   },
   card: {

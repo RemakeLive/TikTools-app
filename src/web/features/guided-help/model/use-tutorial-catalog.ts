@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
 import type { TutorialCatalogScreen, TutorialCategorySummary } from './tutorial-catalog-types.ts';
-import { tourRegistry } from './registry.ts';
+import { isTourId, tourRegistry } from './registry.ts';
 import { automationActionExampleAvailable, automationActionTypeAvailable, type TourRequirementSnapshot } from './tour-requirements.ts';
 import { pluginGuideCatalogItems, type PluginGuideCatalogItem } from './plugin-guides.ts';
 import { allPluginGuides, watchPluginGuides } from '@/entities/plugin/api/plugin-webview-host.ts';
@@ -20,12 +20,14 @@ import {
   type TutorialCategory,
   type TutorialTag,
 } from './tutorial-catalog.ts';
-import type { TourLocale } from './types.ts';
+import type { TourCapabilities, TourLocale } from './types.ts';
 
 export type CatalogFilter = 'all' | TutorialCategory | TutorialTag;
 
 /** The props of the catalog dialog that decide which tutorials exist and what is preselected. */
 export interface TutorialCatalogOptions {
+  capabilities?: TourCapabilities;
+  previewUrl?: (id: string) => string;
   /** Restrict the catalog to a caller's offerings (the demo has no account/backup tour). */
   tours?: readonly string[];
   /** Explicit host account state. Undefined leaves availability filtering to the host's tour allow-list. */
@@ -108,7 +110,14 @@ export function useTutorialCatalog(props: Readonly<TutorialCatalogOptions>, open
         ...entry,
         title: tutorialCard(tourLocale.value, entry.id).title,
         description: tutorialCard(tourLocale.value, entry.id).description,
-        steps: tutorialSteps(tourLocale.value, entry.id),
+        steps: tutorialSteps(tourLocale.value, entry.id).filter((_, index) => {
+          if (!isTourId(entry.id)) return false;
+          const step = tourRegistry[entry.id].steps[index];
+          const capabilities = props.capabilities;
+          if (!step || (props.previewUrl && step.demo === false)) return false;
+          return !capabilities || step.requiredCapabilities.every(method => 'supports' in capabilities
+            ? capabilities.supports(method) !== false : capabilities.includes(method));
+        }),
         requirementsMet: requirementsMet(entry.id),
       })),
     ...dynamicGuides.value

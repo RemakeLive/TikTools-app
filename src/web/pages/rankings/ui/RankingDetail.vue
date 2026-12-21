@@ -117,7 +117,7 @@ async function copyUrl(): Promise<void> {
           {{ t('rankingsPage.detail.refresh') }}
         </BaseButton>
       </div>
-      <section class="ranking-detail__obs">
+      <section class="ranking-detail__obs" data-guide="rankings-obs">
         <h3>{{ t('rankingsPage.detail.obsTitle') }}</h3>
         <div class="ranking-detail__obs-row">
           <BaseFormRow

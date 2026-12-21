@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { createTourCoordinator, MAX_GUIDE_WAIT_MS } from '@/features/guided-help/model/coordinator.ts';
+import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { registerGuideActions } from '@/features/guided-help/model/guide-actions.ts';
 import { readTourProgress, writeTourProgress } from '@/features/guided-help/model/progress.ts';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
@@ -13,6 +14,16 @@ import { driverFixture, own, setup, useCoordinatorHooks } from '../support/coord
 
 useCoordinatorHooks();
 
+const pointsTour = tourRegistry.points;
+const pointsTargets = pointsTour.steps.map(step => step.target);
+const pointsIds = pointsTour.steps.map(step => step.id);
+const leaderboardIndex = pointsIds.indexOf('leaderboard');
+
+function pointsProgress() {
+  return readTourProgress(sessionStorage, pointsTour.id, pointsTour.version, pointsIds);
+}
+
+
 function stepElement(step: ReturnType<ReturnType<typeof driverFixture>['steps']>[number]): Element | undefined {
   const element = step?.element;
   if (element instanceof Element) return element;
@@ -22,7 +33,7 @@ function stepElement(step: ReturnType<ReturnType<typeof driverFixture>['steps']>
 
 it('is lazy, restores focus, and records dismissal without completing the guide', async () => {
   const test = setup();
-  const root = mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+  const root = mountGuideTargets('points', pointsTargets);
   const trigger = document.createElement('button');
   root.append(trigger);
   expect(test.loadDriver).not.toHaveBeenCalled();
@@ -31,27 +42,29 @@ it('is lazy, restores focus, and records dismissal without completing the guide'
   test.close();
   expect(await session.done).toBe('dismissed');
   expect(document.activeElement).toBe(trigger);
-  expect(readTourProgress(sessionStorage, 'points', 1, ['rules', 'leaderboard'])).toEqual({ version: 1, stepId: 'rules', status: 'dismissed' });
+  expect(pointsProgress()).toEqual({ version: pointsTour.version, stepId: 'rules', status: 'dismissed' });
 });
 
 it('finishing the guide does not complete an unverified task; reactive host state does', async () => {
   const test = setup();
-  mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+  mountGuideTargets('points', pointsTargets);
   const session = test.coordinator.startTour('points');
   await session.ready;
-  test.next();
-  await flushPromises();
-  expect(session.active).toBe(true);
-  test.next();
+  for (let index = 1; index < pointsTargets.length; index++) {
+    test.next();
+    await flushPromises();
+    expect(session.active).toBe(true);
+  }
+  test.done();
   expect(await session.done).toBe('dismissed');
-  expect(readTourProgress(sessionStorage, 'points', 1, ['rules', 'leaderboard'])?.status).toBe('dismissed');
+  expect(pointsProgress()?.status).toBe('dismissed');
   const state = ref<Record<string, boolean>>({});
   const task = test.coordinator.startTour('points', { taskState: () => state.value });
   await task.ready;
   state.value = { 'points.reviewed': true };
   await flushPromises();
   expect(await task.done).toBe('task-completed');
-  expect(readTourProgress(sessionStorage, 'points', 1, ['rules', 'leaderboard'])?.status).toBe('completed');
+  expect(pointsProgress()?.status).toBe('completed');
 });
 
 it('cannot mark progress complete through the session API without verified task state', async () => {
@@ -61,19 +74,21 @@ it('cannot mark progress complete through the session API without verified task 
   await session.ready;
   session.stop('completed');
   expect(await session.done).toBe('dismissed');
-  expect(readTourProgress(sessionStorage, 'points', 1, ['rules'])?.status).toBe('dismissed');
+  expect(pointsProgress()?.status).toBe('dismissed');
 });
 
 it('does not treat the Done button or a failing host-state reader as task success', async () => {
   const test = setup();
-  mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+  mountGuideTargets('points', pointsTargets);
   const session = test.coordinator.startTour('points', { taskState: () => { throw new Error('host not ready'); } });
   await session.ready;
-  test.next();
-  await flushPromises();
+  for (let index = 1; index < pointsTargets.length; index++) {
+    test.next();
+    await flushPromises();
+  }
   test.done();
   expect(await session.done).toBe('dismissed');
-  expect(readTourProgress(sessionStorage, 'points', 1, ['rules', 'leaderboard'])?.status).toBe('dismissed');
+  expect(pointsProgress()?.status).toBe('dismissed');
 });
 
 it('completes an informational walkthrough when its final step finishes without inventing host state', async () => {
@@ -90,7 +105,8 @@ it('completes an informational walkthrough when its final step finishes without 
   }
   test.done();
   expect(await session.done).toBe('completed');
-  expect(readTourProgress(sessionStorage, 'analytics', 1, tourRegistry.analytics.steps.map((step) => step.id))?.status).toBe('completed');
+  const ids = tourRegistry.analytics.steps.map(step => step.id);
+  expect(readTourProgress(sessionStorage, 'analytics', tourRegistry.analytics.version, ids)?.status).toBe('completed');
 });
 
 it('does not let the session API complete an informational walkthrough before its final step', async () => {
@@ -101,22 +117,26 @@ it('does not let the session API complete an informational walkthrough before it
   expect(await session.ready).toBe(true);
   session.stop('completed');
   expect(await session.done).toBe('dismissed');
-  expect(readTourProgress(sessionStorage, 'settings', 1, tourRegistry.settings.steps.map((step) => step.id))?.status).toBe('dismissed');
+  const ids = tourRegistry.settings.steps.map(step => step.id);
+  expect(readTourProgress(sessionStorage, 'settings', tourRegistry.settings.version, ids)?.status).toBe('dismissed');
 });
 
 it('resumes stable step IDs and ignores progress from another version or malformed storage', async () => {
   const test = setup();
-  mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
-  writeTourProgress(sessionStorage, 'points', { version: 1, stepId: 'leaderboard', status: 'dismissed' });
+  mountGuideTargets('points', pointsTargets);
+  writeTourProgress(sessionStorage, 'points', { version: pointsTour.version, stepId: 'leaderboard', status: 'dismissed' });
   const session = test.coordinator.startTour('points');
   await session.ready;
-  expect(test.engine.drive).toHaveBeenLastCalledWith(1);
+  expect(test.engine.drive).toHaveBeenLastCalledWith(leaderboardIndex);
   session.stop();
-  expect(readTourProgress(sessionStorage, 'points', 2, ['rules', 'leaderboard'])).toBeUndefined();
-  sessionStorage.setItem('tiktools.guide.tour.points.v1', '{"version":1,"stepId":"outside","status":"completed"}');
-  expect(readTourProgress(sessionStorage, 'points', 1, ['rules'])).toBeUndefined();
-  sessionStorage.setItem('tiktools.guide.tour.points.v1', 'broken JSON');
-  expect(readTourProgress(sessionStorage, 'points', 1, ['rules'])).toBeUndefined();
+
+  const otherVersion = pointsTour.version + 1;
+  expect(readTourProgress(sessionStorage, 'points', otherVersion, pointsIds)).toBeUndefined();
+  const storageKey = `tiktools.guide.tour.points.v${otherVersion}`;
+  sessionStorage.setItem(storageKey, JSON.stringify({ version: otherVersion, stepId: 'outside', status: 'completed' }));
+  expect(readTourProgress(sessionStorage, 'points', otherVersion, pointsIds)).toBeUndefined();
+  sessionStorage.setItem(storageKey, 'broken JSON');
+  expect(readTourProgress(sessionStorage, 'points', otherVersion, pointsIds)).toBeUndefined();
 });
 
 it('waits for a route target but terminates and removes timers at the configured bound', async () => {
@@ -128,7 +148,7 @@ it('waits for a route target but terminates and removes timers at the configured
   expect(await session.done).toBe('unavailable');
   expect(test.loadDriver).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBe(0);
-  mountGuideTargets('connections', ['connection-form']);
+  mountGuideTargets('connections', ['connection-platforms', 'connection-form']);
   await Promise.resolve();
   expect(test.driver).not.toHaveBeenCalled();
 });
@@ -138,7 +158,7 @@ it('accepts a late target inside the bound and caps excessive waits', async () =
   const test = setup();
   const session = test.coordinator.startTour('connection', { waitMs: 40 });
   await vi.advanceTimersByTimeAsync(10);
-  mountGuideTargets('connections', ['connection-form']);
+  mountGuideTargets('connections', ['connection-platforms', 'connection-form']);
   await vi.advanceTimersByTimeAsync(0);
   expect(await session.ready).toBe(true);
   session.stop();
@@ -182,7 +202,7 @@ it('navigates once to its declared route and destroys an active guide on leaving
 
 it('keeps an existing desktop diagnostics panel in place without navigating to the mobile page', async () => {
   const test = setup();
-  const root = mountGuideTargets('diagnostics', ['diagnostics-log', 'diagnostics-actions']);
+  const root = mountGuideTargets('diagnostics', tourRegistry.diagnostics.steps.map(step => step.target));
   const router = createRouter({
     history: createMemoryHistory(),
     routes: ['/debug', '/connections'].map((path) => ({ path, component: { template: '<div />' } })),
@@ -193,8 +213,10 @@ it('keeps an existing desktop diagnostics panel in place without navigating to t
   expect(await session.ready).toBe(true);
   expect(router.currentRoute.value.path).toBe('/connections');
   expect(push).not.toHaveBeenCalled();
-  test.next();
-  await flushPromises();
+  for (let index = 1; index < tourRegistry.diagnostics.steps.length; index++) {
+    test.next();
+    await flushPromises();
+  }
   test.done();
   expect(await session.done).toBe('completed');
 });
@@ -252,7 +274,7 @@ it('keeps targets in its workspace and explicitly skips hidden/denied later step
     return element instanceof Node && foreign.contains(element);
   })).toBe(false);
   test.next();
-  await vi.advanceTimersByTimeAsync(10);
+  await vi.advanceTimersByTimeAsync(50);
   expect(await session.done).toBe('dismissed');
   expect(test.engine.drive).toHaveBeenCalledTimes(1);
 });
@@ -260,39 +282,47 @@ it('keeps targets in its workspace and explicitly skips hidden/denied later step
 it('waits for visibility of each subsequent step, rather than checking only the first', async () => {
   vi.useFakeTimers();
   const test = setup();
-  const root = mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+  const root = mountGuideTargets('points', pointsTargets);
   const later = defined(root.querySelector<HTMLElement>('[data-guide="points-leaderboard"]'));
   later.style.display = 'none';
   const session = test.coordinator.startTour('points', { waitMs: 30 });
   await vi.advanceTimersByTimeAsync(0);
   expect(await session.ready).toBe(true);
+  for (let index = 1; index < leaderboardIndex; index++) {
+    test.next();
+    await vi.advanceTimersByTimeAsync(0);
+  }
   test.next();
   await vi.advanceTimersByTimeAsync(10);
-  expect(test.engine.drive).toHaveBeenCalledTimes(1);
+  expect(test.engine.drive).toHaveBeenCalledTimes(leaderboardIndex);
   later.style.display = '';
   await vi.advanceTimersByTimeAsync(0);
-  expect(test.engine.drive).toHaveBeenLastCalledWith(1);
+  expect(test.engine.drive).toHaveBeenLastCalledWith(leaderboardIndex);
   expect(session.active).toBe(true);
 });
 
 it('cancels on a required later target deadline and removes all pending work', async () => {
   vi.useFakeTimers();
   const test = setup();
-  mountGuideTargets('points', ['points-rules']);
+  mountGuideTargets('points', pointsTargets.filter(target => target !== 'points-leaderboard'));
   const session = test.coordinator.startTour('points', { waitMs: 20 });
   await vi.advanceTimersByTimeAsync(0);
   await session.ready;
+  for (let index = 1; index < leaderboardIndex; index++) {
+    test.next();
+    await vi.advanceTimersByTimeAsync(0);
+  }
   test.next();
   await vi.advanceTimersByTimeAsync(20);
   expect(await session.done).toBe('unavailable');
   expect(vi.getTimerCount()).toBe(0);
-  expect(test.engine.drive).toHaveBeenCalledTimes(1);
+  expect(test.engine.drive).toHaveBeenCalledTimes(leaderboardIndex);
 });
 
 it('does not highlight zero-opacity ancestors or zero-area targets', async () => {
   vi.useFakeTimers();
   const test = setup();
-  const root = mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+  const root = mountGuideTargets('points', pointsTargets);
   root.style.opacity = '0';
   const invisible = test.coordinator.startTour('points', { waitMs: 10 });
   await vi.advanceTimersByTimeAsync(10);
@@ -327,14 +357,18 @@ it('detects layout becoming visible without a DOM mutation and clears polling on
 it('skips an optional missing step after its own deadline, then highlights the next target', async () => {
   vi.useFakeTimers();
   const test = setup();
-  mountGuideTargets('connections', ['connection-form', 'connection-plugins']);
+  mountGuideTargets('connections', ['connection-platforms', 'connection-form', 'connection-options', 'connection-plugins']);
   const session = test.coordinator.startTour('connection', { waitMs: 20 });
   await vi.advanceTimersByTimeAsync(0);
   await session.ready;
   test.next();
+  await vi.advanceTimersByTimeAsync(0);
+  test.next();
+  await vi.advanceTimersByTimeAsync(0);
+  test.next();
   await vi.advanceTimersByTimeAsync(20);
   expect(session.active).toBe(true);
-  expect(test.engine.drive).toHaveBeenLastCalledWith(2);
+  expect(test.engine.drive).toHaveBeenLastCalledWith(tourRegistry.connection.steps.findIndex(step => step.id === 'plugins'));
 });
 
 it('aborts a subsequent step wait when the user navigates away', async () => {
@@ -533,4 +567,53 @@ it('backward navigation presses chained prepare triggers until the target return
   expect(tabClick).toHaveBeenCalled();
   expect(stepElement(defined(test.steps()[2]))).toBe(root.querySelector('[data-guide="automation-events"]'));
   session.stop();
+});
+
+it('prepares a visible feed target when the step requires its semantic owner to close the inspector', async () => {
+  const test = setup();
+  const root = mountGuideTargets('feed', ['feed-view', 'feed-inspector']);
+  const inspector = defined(root.querySelector('[data-guide="feed-inspector"]'));
+  const close = vi.fn(() => {
+    inspector.remove();
+    return true;
+  });
+  const unregister = registerGuideActions('feed', { [guideAction.feed.closeInspector]: close }, root);
+  try {
+    const session = test.coordinator.startTour('feed', { scope: root });
+    expect(await session.ready).toBe(true);
+    expect(close).toHaveBeenCalledOnce();
+    expect(stepElement(defined(test.steps()[0]))).toBe(root.querySelector('[data-guide="feed-view"]'));
+    expect(inspector.isConnected).toBe(false);
+    session.stop();
+  } finally {
+    unregister();
+  }
+});
+
+it('keeps the latest frame selection when a previous step is still waiting for its target', async () => {
+  const test = setup();
+  const onStep = vi.fn();
+  mountGuideTargets('points', ['points-rules']);
+  const session = test.coordinator.startTour('points', { demo: true, onStep });
+  await session.ready;
+  session.selectStep?.('values');
+  session.selectStep?.('rules');
+  await flushPromises();
+  expect(onStep).toHaveBeenLastCalledWith('rules');
+  expect(test.engine.drive).toHaveBeenLastCalledWith(0);
+  session.stop();
+  expect(pointsProgress()).toBeUndefined();
+});
+
+it('stops when the preparation owner blocks an already visible but unrelated editor', async () => {
+  const test = setup();
+  const scope = mountGuideTargets('feed', ['feed-view']);
+  const unregister = registerGuideActions('feed', { [guideAction.feed.closeInspector]: () => 'blocked' }, scope);
+  try {
+    const session = test.coordinator.startTour('feed', { scope });
+    expect(await session.done).toBe('unavailable');
+    expect(test.engine.drive).not.toHaveBeenCalled();
+  } finally {
+    unregister();
+  }
 });

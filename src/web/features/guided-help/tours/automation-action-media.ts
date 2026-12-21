@@ -1,4 +1,4 @@
-import { defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, defineTour } from '../model/define-tour.ts';
 import { guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -12,12 +12,12 @@ export default defineTour({
   requirements: { automationActionType: { typeId: 'audio.play' } },
   steps: {
     actionsTab: {
-      es: ['Acciones de overlay y sonido', 'Las acciones de media muestran alertas en el overlay o reproducen sonidos: son el efecto visible de tus eventos.'],
-      en: ['Overlay and sound actions', 'Media actions show alerts on the overlay or play sounds: they are the visible effect of your events.'],
-      pt: ['Ações de overlay e som', 'Ações de mídia mostram alertas no overlay ou tocam sons: são o efeito visível dos seus eventos.'],
-      fr: ['Actions overlay et son', 'Les actions média affichent des alertes sur l’overlay ou jouent des sons : l’effet visible de vos événements.'],
-      ja: ['オーバーレイと音声アクション', 'メディアアクションはオーバーレイに警告を表示したり音声を再生します: イベントの見える効果です。'],
-      zh: ['overlay 和声音操作', '媒体操作在 overlay 显示提醒或播放声音: 事件的可见效果。'],
+      es: ['Acciones de overlay y sonido', 'Esta guía utiliza Reproducir sonido (audio.play) para archivos locales. Los efectos visuales dependen de los plugins disponibles.'],
+      en: ['Overlay and sound actions', 'This guide uses Play a sound (audio.play) for local files. Visual effects depend on the installed plugins.'],
+      pt: ['Ações de overlay e som', 'Este guia usa Reproduzir som (audio.play) para arquivos locais. Os efeitos visuais dependem dos plugins instalados.'],
+      fr: ['Actions overlay et son', 'Ce guide utilise Lire un son (audio.play) pour les fichiers locaux. Les effets visuels dépendent des plugins installés.'],
+      ja: ['オーバーレイと音声アクション', 'このガイドではローカルファイルの再生に audio.play を使います。視覚効果は導入したプラグインによって異なります。'],
+      zh: ['overlay 和声音操作', '本指南使用播放声音（audio.play）来播放本地文件。视觉效果取决于已安装的插件。'],
     },
     actions: {
       es: ['Encuentra tus acciones de media', 'Cada fila indica el tipo de efecto. Como se comparten entre eventos, un cambio aquí afecta a todo lo que las usa.'],
@@ -27,13 +27,15 @@ export default defineTour({
       ja: ['メディアアクションを確認', '各行はエフェクトの種類を示します。共有されるため、ここの変更は利用中の全イベントに影響します。'],
       zh: ['找到媒体操作', '每行显示效果类型。因被共享,此处的修改影响所有使用它们的事件。'],
     },
+    newRecord: automationGuideCopy.newAction,
+    general: automationGuideCopy.generalAction,
     settings: {
-      es: ['Configura el efecto', 'Elige el archivo de sonido o el contenido del overlay y su duración. Los campos dependen del tipo de acción; prueba siempre antes de activar.'],
-      en: ['Configure the effect', 'Pick the sound file or overlay content and its duration. Fields depend on the action type; always test before enabling.'],
-      pt: ['Configure o efeito', 'Escolha o arquivo de som ou conteúdo do overlay e sua duração. Teste sempre antes de ativar.'],
-      fr: ['Configurez l’effet', 'Choisissez le fichier son ou le contenu overlay et sa durée. Testez toujours avant d’activer.'],
-      ja: ['エフェクトを設定', '音声ファイルやオーバーレイ内容と長さを選びます。有効化前に必ずテストしてください。'],
-      zh: ['配置效果', '选择声音文件或 overlay 内容及时长。启用前务必测试。'],
+      es: ['Configura el efecto', 'Selecciona el archivo de audio local y ajusta el volumen. Usa el control de prueba antes de vincular la acción a un evento.'],
+      en: ['Configure the effect', 'Choose a local audio file and set the volume. Use the test control before linking the action to an event.'],
+      pt: ['Configure o efeito', 'Escolha um arquivo de áudio local e ajuste o volume. Use o teste antes de vincular a ação a um evento.'],
+      fr: ['Configurez l’effet', 'Choisissez un fichier audio local et réglez le volume. Utilisez le test avant d’associer cette action à un événement.'],
+      ja: ['エフェクトを設定', 'ローカル音声ファイルを選び、音量を調整します。イベントに関連付ける前にテストしてください。'],
+      zh: ['配置效果', '选择本地音频文件并调整音量。在将操作关联到事件前，先使用测试控件。'],
     },
     permissions: {
       es: ['Revisa los permisos', 'Las acciones de media pueden necesitar acceso a archivos o al overlay. Los permisos se listan aquí y nunca se conceden desde la guía.'],

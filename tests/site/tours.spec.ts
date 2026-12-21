@@ -74,7 +74,8 @@ const expectedActionEditorRecord: Partial<Record<TourId, string>> = {
 };
 
 async function walkTour(page: Page, id: TourId): Promise<void> {
-  const steps = tourRegistry[id].steps.filter((step) => step.requiredCapabilities.every((method) => !methodsNotSimulatedByDemo.has(method)));
+  const steps = tourRegistry[id].steps.filter((step) => step.demo !== false
+    && step.requiredCapabilities.every((method) => !methodsNotSimulatedByDemo.has(method)));
   for (const [index, step] of steps.entries()) {
     await expectStep(page, id, step);
     const expectedRecord = step.id === 'settings' ? expectedActionEditorRecord[id] : undefined;
@@ -120,7 +121,13 @@ test('the in-app demo catalog keeps unsupported tours out and delegates scenario
   const dialog = page.locator(catalog.dialog);
   const overlayTitle = catalogCard('en', 'overlayObs').title;
   await pickCatalogTour(page, overlayTitle);
-  await expect(page.locator('[data-testid="tutorial-demo-frame"]')).toBeVisible();
+  const preview = dialog.frameLocator('.rm-tutorial-frame iframe');
+  await expect(preview.locator(driver.title)).toHaveText(tourCatalogs.en.overlayObs.gateway.title);
+  const stepButtons = dialog.locator('.rm-tutorial-steps button');
+  await stepButtons.nth(1).click();
+  await expect(preview.locator(driver.title)).toHaveText(await stepButtons.nth(1).locator('span').last().innerText());
+  await preview.locator(driver.prev).click();
+  await expect(stepButtons.first()).toHaveAttribute('aria-current', 'step');
   await dialog.locator(catalog.start).click();
   await expect(page.locator(driver.popover)).toBeVisible();
   expect(new URL(page.url()).searchParams.get('scenario')).toBe('overlays');

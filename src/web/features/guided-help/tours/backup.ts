@@ -1,8 +1,9 @@
 import { defineTour } from '../model/define-tour.ts';
+import { guideAction } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'backup',
-  version: 2,
+  version: 3,
   route: '/settings?section=account',
   scope: 'account',
   demo: false,
@@ -13,9 +14,11 @@ export default defineTour({
   shape: 'custom',
   layout: [
     { id: 'plan', target: 'account-plan', policy: 'skip', capabilities: ['cloud.plan.get'] },
-    { id: 'tools', target: 'backup-tools', policy: 'cancel', version: 2 },
-    { id: 'create', target: 'backup-create', policy: 'skip', capabilities: ['cloud.backup.createNamed'], version: 2 },
-    { id: 'list', target: 'backup-list', policy: 'skip', capabilities: ['cloud.backup.list'] },
+    { id: 'tools', target: 'backup-tools', policy: 'cancel', version: 3 },
+    { id: 'excludes', target: 'backup-excludes', policy: 'skip' },
+    { id: 'create', target: 'backup-create', policy: 'skip', capabilities: ['cloud.backup.createNamed'], version: 3, prepareActions: [guideAction.account.selectCloud] },
+    { id: 'list', target: 'backup-list', policy: 'skip', capabilities: ['cloud.backup.list'], prepareActions: [guideAction.account.selectCloud] },
+    { id: 'export', target: 'backup-export', policy: 'skip', prepareActions: [guideAction.account.selectLocal] },
   ],
   steps: {
     plan: {
@@ -49,6 +52,22 @@ export default defineTour({
       fr: ['Téléchargez, restaurez ou supprimez', 'Chaque sauvegarde peut être téléchargée, restaurée sur tout appareil connecté à ce compte ou supprimée. La restauration montre d\'abord ce qui changera.'],
       ja: ['ダウンロード・復元・削除', '保存済みバックアップは、ダウンロード、同じアカウントの任意のデバイスでの復元、削除ができます。復元の前に変更内容が必ず表示されます。'],
       zh: ['下载、恢复或删除', '每个已保存的备份都可以下载、在登录此账户的任何设备上恢复，或删除。恢复前会先显示将发生的变更。'],
+    },
+    export: {
+      es: ['Exporta una copia local', 'En Este PC, descarga un archivo JSON de tu espacio de trabajo. Guárdalo donde puedas recuperarlo y protege los datos que contiene.'],
+      en: ['Export a local backup', 'In This PC, download a JSON file of your workspace. Store it somewhere you can recover it and protect the data it contains.'],
+      pt: ['Exporte um backup local', 'Em Este PC, baixe um arquivo JSON do seu espaço de trabalho. Guarde-o onde possa recuperá-lo e proteja os dados contidos nele.'],
+      fr: ['Exportez une sauvegarde locale', 'Dans Ce PC, téléchargez un fichier JSON de votre espace de travail. Conservez-le dans un endroit accessible et protégez les données qu’il contient.'],
+      ja: ['ローカルバックアップをエクスポート', 'このPCからワークスペースのJSONファイルをダウンロードします。復旧時に取り出せる場所に保管し、含まれるデータを保護します。'],
+      zh: ['导出本地备份', '在此电脑中下载工作区 JSON 文件。将其保存在便于恢复的位置，并保护其中的数据。'],
+    },
+    excludes: {
+      es: ['Conoce qué no se incluye', 'Lee las exclusiones de la copia antes de guardarla. Los secretos y las cookies se gestionan aparte; tendrás que volver a conectar los servicios que lo requieran.'],
+      en: ['Check backup exclusions', 'Read the backup exclusions before saving. Secrets and cookies are handled separately; reconnect services that require them after a restore.'],
+      pt: ['Confira as exclusões', 'Leia as exclusões do backup antes de salvar. Segredos e cookies são gerenciados separadamente; reconecte os serviços que exigirem isso após restaurar.'],
+      fr: ['Vérifiez les exclusions', 'Lisez les exclusions de la sauvegarde avant de l’enregistrer. Secrets et cookies sont gérés séparément ; reconnectez les services qui en ont besoin après restauration.'],
+      ja: ['バックアップ対象外を確認', '保存する前に対象外の項目を読みます。シークレットとCookieは別に管理されるので、復元後は必要なサービスに再接続します。'],
+      zh: ['检查备份排除项', '保存前阅读备份排除项。密钥和 Cookie 单独管理，恢复后需重新连接有此要求的服务。'],
     },
   },
   card: {

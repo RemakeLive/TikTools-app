@@ -7,6 +7,7 @@ import { createTourCoordinator } from '@/features/guided-help/model/coordinator.
 import { registerGuideActions } from '@/features/guided-help/model/guide-actions.ts';
 import { guideTargetSelector } from '@/features/guided-help/model/guide-dom.ts';
 import { guideAction, guideScope } from '@/features/guided-help/model/guide-vocabulary.ts';
+import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { writeTourProgress } from '@/features/guided-help/model/progress.ts';
 import { createTourDriver } from '@/features/guided-help/model/tour-driver.ts';
 import type { GuidePause } from '@/features/guided-help/model/types.ts';
@@ -17,6 +18,17 @@ import { mountGuideScope, mountGuideTargets } from '../support/dom.ts';
 
 useCoordinatorHooks();
 
+const pointsTargets = tourRegistry.points.steps.map(step => step.target);
+const pointsStepCount = pointsTargets.length;
+
+async function advanceToLeaderboard() {
+  for (let step = 2; step <= pointsStepCount; step++) {
+    expectElement(document, '.ui-tour-next', HTMLButtonElement).click();
+    await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe(`${step} of ${pointsStepCount}`));
+  }
+}
+
+
 test.each(['native', 'aria'])('real guide pauses on a %s dialog, resumes its step, and replaces the active session', async (kind) => {
   // A guide's own modal popover must not count as an interruption.
   const pauses: Array<GuidePause | undefined> = [];
@@ -24,18 +36,17 @@ test.each(['native', 'aria'])('real guide pauses on a %s dialog, resumes its ste
     storage: () => sessionStorage,
     onPausedChange: (pause) => pauses.push(pause),
   }));
-  const scope = mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+  const scope = mountGuideTargets('points', pointsTargets);
   const trigger = document.createElement('button');
   scope.append(trigger);
   trigger.focus();
   const session = coordinator.startTour('points', { scope, trigger, locale: 'en' });
   expect(await session.ready).toBe(true);
 
-  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe('1 of 2'));
+  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe(`1 of ${pointsStepCount}`));
   const popover = expectElement(document, '.ui-tour-popover.tiktools-guide', HTMLElement);
   expect(popover.getAttribute('aria-modal')).toBe('true');
-  expectElement(document, '.ui-tour-next', HTMLButtonElement).click();
-  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe('2 of 2'));
+  await advanceToLeaderboard();
 
   // An external dialog pauses the guide at the current step.
   const dialog = document.createElement(kind === 'native' ? 'dialog' : 'div');
@@ -54,13 +65,13 @@ test.each(['native', 'aria'])('real guide pauses on a %s dialog, resumes its ste
   dialog.remove();
   const resumed = defined(pauses.at(-1)).resume();
   expect(await resumed.ready).toBe(true);
-  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe('2 of 2'));
+  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe(`${pointsStepCount} of ${pointsStepCount}`));
 
   // Replacement clears the old pause and owns the sole overlay.
   const replacement = coordinator.startTour('points', { scope, locale: 'en' });
   expect(await resumed.done).toBe('replaced');
   expect(await replacement.ready).toBe(true);
-  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe('2 of 2'));
+  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe(`${pointsStepCount} of ${pointsStepCount}`));
   expect(pauses.at(-1)).toBeUndefined();
   expect(document.querySelectorAll('.ui-tour-overlay')).toHaveLength(1);
   expectElement(document, '.ui-tour-close', HTMLButtonElement).click();
@@ -151,7 +162,7 @@ test('wrapped text field focuses and completes only for the matching value', asy
 test('a hosting ARIA dialog permits the guide and restores its trigger, while another dialog interrupts', async () => {
   const pauses: Array<GuidePause | undefined> = [];
   const coordinator = own(createTourCoordinator({ storage: () => sessionStorage, onPausedChange: pause => pauses.push(pause) }));
-  const scope = mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+  const scope = mountGuideTargets('points', pointsTargets);
   const host = document.createElement('div');
   host.setAttribute('role', 'dialog');
   host.setAttribute('aria-modal', 'true');
@@ -162,7 +173,7 @@ test('a hosting ARIA dialog permits the guide and restores its trigger, while an
   trigger.focus();
   const session = coordinator.startTour('points', { scope, trigger, locale: 'en' });
   expect(await session.ready).toBe(true);
-  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe('1 of 2'));
+  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe(`1 of ${pointsStepCount}`));
   expectElement(document, '.ui-tour-close', HTMLButtonElement).click();
   expect(await session.done).toBe('dismissed');
   expect(document.activeElement).toBe(trigger);
@@ -179,14 +190,13 @@ test('a hosting ARIA dialog permits the guide and restores its trigger, while an
 test('a dialog opened during a failed backward move pauses the active step', async () => {
   const pauses: Array<GuidePause | undefined> = [];
   const coordinator = own(createTourCoordinator({ storage: () => sessionStorage, onPausedChange: pause => pauses.push(pause) }));
-  const scope = mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
+  const scope = mountGuideTargets('points', pointsTargets);
   const session = coordinator.startTour('points', { scope, locale: 'en', waitMs: 30 });
   expect(await session.ready).toBe(true);
-  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe('1 of 2'));
-  expectElement(document, '.ui-tour-next', HTMLButtonElement).click();
-  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe('2 of 2'));
+  await vi.waitFor(() => expect(document.querySelector('.ui-tour-progress')?.textContent).toBe(`1 of ${pointsStepCount}`));
+  await advanceToLeaderboard();
 
-  expectElement(scope, guideTargetSelector('points-rules'), HTMLButtonElement).remove();
+  expectElement(scope, guideTargetSelector('points-rule-actions'), HTMLButtonElement).remove();
   expectElement(document, '.ui-tour-back', HTMLButtonElement).click();
   const external = document.createElement('dialog');
   external.setAttribute('open', '');

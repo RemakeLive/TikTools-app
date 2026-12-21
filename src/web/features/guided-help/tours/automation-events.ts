@@ -1,4 +1,4 @@
-import { automationSelector, defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, automationSelector, defineTour } from '../model/define-tour.ts';
 import { guideAction, guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -15,7 +15,9 @@ export default defineTour({
     { id: 'eventsTab', target: 'automation-tab-events', policy: 'cancel', prepare: [automationSelector.editorClose], prepareActions: [guideAction.automation.selectEvents], version: 2 },
     { id: 'events', target: 'automation-events', policy: 'skip', prepare: [automationSelector.editorClose, automationSelector.tabEvents], prepareActions: [guideAction.automation.selectEvents], version: 2 },
     { id: 'editor', target: 'automation-editor', policy: 'skip', prepare: [automationSelector.firstEventRow], prepareActions: [guideAction.automation.openEvent], version: 2 },
-    { id: 'runs', target: 'automation-runs', policy: 'skip' },
+    { id: 'linkedActions', target: 'event-editor-run', policy: 'skip', prepare: [automationSelector.firstEventRow], prepareActions: [guideAction.automation.openEvent] },
+    { id: 'newRecord', target: 'automation-new-record', policy: 'skip', prepareAlways: true, prepare: [automationSelector.editorClose, automationSelector.tabEvents], prepareActions: [guideAction.automation.selectEvents] },
+    { id: 'runs', target: 'automation-runs', policy: 'skip', prepare: [automationSelector.editorClose], prepareActions: [guideAction.automation.selectEvents], version: 2 },
   ],
   steps: {
     profiles: {
@@ -50,6 +52,8 @@ export default defineTour({
       ja: ['一度に1つのイベントを編集', 'エディターはトリガー、フィルター、クールダウン、リンクされたアクションを設定します。保存は明示的で、ガイド中は何も実行されません。'],
       zh: ['一次编辑一个事件', '编辑器设置触发器、过滤器、冷却时间和关联的操作。保存是显式的;指南期间不会触发任何内容。'],
     },
+    linkedActions: automationGuideCopy.linkedActions,
+    newRecord: automationGuideCopy.newEvent,
     runs: {
       es: ['Verifica con el historial', 'Las ejecuciones recientes muestran qué se disparó, qué se omitió y por qué. Confirma cooldowns y filtros aquí antes de activar un evento.'],
       en: ['Verify with the run history', 'Recent runs show what fired, what was skipped and why. Confirm cooldowns and filters here before enabling an event.'],

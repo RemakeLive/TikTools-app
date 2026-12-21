@@ -5,7 +5,7 @@ import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { storeToRefs } from 'pinia';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { useTemplateRef, computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { EVENT_GATEWAY_PLUGIN_ID, gatewayTone, widgetKinds, type WidgetKind } from '@/entities/overlay/lib/overlay-host.ts';
@@ -295,20 +295,26 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   store.dispose();
 });
+const guideOwner = useTemplateRef<HTMLElement>('guideOwner');
 useGuideActions(guideScope.overlays, {
+  [guideAction.overlays.selectIntegrations]: () => {
+    if (section.value === 'integrations') return false;
+    section.value = 'integrations';
+    return true;
+  },
   [guideAction.overlays.selectWidgets]: () => {
     if (section.value === 'widgets') return false;
     section.value = 'widgets';
     return true;
   },
-});
+}, guideOwner);
 useGuideTaskState(() => ({ 'overlay.previewed': savedTick.value > 0 }));
 </script>
 
 <template>
   <div
     class="overlays-page flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--space-4)] p-[var(--space-4)] max-[800px]:overflow-x-hidden max-[800px]:overflow-y-auto max-[800px]:p-[var(--space-3)]"
-    data-guide-scope="overlays"
+    ref="guideOwner" data-guide-scope="overlays"
   >
     <div v-if="section === 'widgets' && status?.state === 'missing'" class="flex flex-wrap items-center gap-[var(--space-2)]">
       <span>{{ t('overlays.gateway.recommended') }}</span>
@@ -345,6 +351,7 @@ useGuideTaskState(() => ({ 'overlay.previewed': savedTick.value > 0 }));
             />
             <BaseButton
               size="sm"
+              data-guide="overlay-new"
               :disabled="saving"
               @click="createFromKind"
             >
@@ -445,6 +452,7 @@ useGuideTaskState(() => ({ 'overlay.previewed': savedTick.value > 0 }));
           <BaseButton
             size="sm"
             variant="primary"
+            data-guide="overlay-save"
             :disabled="!draft || saving"
             @click="save"
           >
@@ -655,6 +663,7 @@ useGuideTaskState(() => ({ 'overlay.previewed': savedTick.value > 0 }));
     </EditorWorkspace>
     <BasePanel
       v-else
+      data-guide="overlay-integrations"
       :title="t('overlays.gateway.title')"
     >
       <div class="flex flex-col items-start gap-[var(--space-3)]">

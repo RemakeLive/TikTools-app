@@ -16,6 +16,8 @@ export interface TourStepDefinition {
   missingTargetPolicy: 'skip' | 'cancel';
   /** Semantic operations exposed by the target scope owner. These are preferred over DOM clicks because they can respect dirty state and existing data. */
   prepareActions?: readonly string[];
+  prepareAlways?: boolean;
+  demo?: false;
   /** Selector fallbacks used by preview frames and legacy scopes. They must never create user data in the real app. */
   prepareClick?: readonly string[];
   /** Preferred Driver.js popover placement declared by the target contract. */
@@ -67,6 +69,8 @@ export interface TourProgress {
   status: 'in-progress' | 'dismissed' | 'completed';
 }
 export interface StartTourOptions {
+  demo?: boolean;
+  onStep?: (id: string) => void;
   router?: Router;
   capabilities?: TourCapabilities;
   /** Current account state for tours that declare an account prerequisite. Account-required tours fail closed when this is not true. */
@@ -100,6 +104,7 @@ export interface GuideSession {
   readonly done: Promise<GuideOutcome>;
   readonly active: boolean;
   stop(reason?: GuideOutcome): void;
+  selectStep?(id: string): void;
   refresh(): void;
   updateTaskState(state: TourTaskState): void;
 }

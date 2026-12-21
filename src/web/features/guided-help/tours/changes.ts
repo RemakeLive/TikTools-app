@@ -1,5 +1,5 @@
 import { defineTour } from '../model/define-tour.ts';
-import { guideScope } from '../model/guide-vocabulary.ts';
+import { guideAction, guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'changes',
@@ -11,8 +11,8 @@ export default defineTour({
   icon: 'git-merge',
   shape: 'custom',
   layout: [
-    { id: 'library', target: 'automation-library', policy: 'cancel' },
-    { id: 'review', target: 'changes', policy: 'cancel' },
+    { id: 'library', target: 'automation-library', policy: 'cancel', prepareActions: [guideAction.automation.selectVariables], version: 2 },
+    { id: 'review', target: 'changes', policy: 'cancel', prepareActions: [guideAction.automation.selectVariables], version: 2 },
     { id: 'profiles', target: 'automation-profiles', policy: 'skip' },
   ],
   steps: {

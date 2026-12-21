@@ -11,9 +11,9 @@ export default defineTour({
   shape: 'custom',
   layout: [
     { id: 'eventsTab', target: 'automation-tab-events', policy: 'cancel', prepareActions: [guideAction.automation.selectEvents], prepare: [automationSelector.editorClose] },
+    { id: 'verify', target: 'automation-runs', policy: 'skip', prepare: [automationSelector.editorClose], prepareActions: [guideAction.automation.selectEvents], version: 2 },
     { id: 'scope', target: 'event-editor-cooldown', policy: 'skip', prepareActions: [guideAction.automation.openEvent], prepare: [automationSelector.editorClose, automationSelector.tabEvents, automationSelector.firstEventRow] },
     { id: 'runMode', target: 'event-editor-run', policy: 'skip', prepareActions: [guideAction.automation.openEvent], prepare: [automationSelector.editorClose, automationSelector.tabEvents, automationSelector.firstEventRow] },
-    { id: 'verify', target: 'automation-runs', policy: 'skip', prepare: [automationSelector.editorClose] },
   ],
   steps: {
     eventsTab: {

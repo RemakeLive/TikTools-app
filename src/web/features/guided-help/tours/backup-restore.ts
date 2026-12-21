@@ -1,8 +1,9 @@
 import { defineTour } from '../model/define-tour.ts';
+import { guideAction } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'backupRestore',
-  version: 1,
+  version: 2,
   route: '/settings?section=account',
   scope: 'account',
   demo: false,
@@ -12,7 +13,9 @@ export default defineTour({
   shape: 'custom',
   layout: [
     { id: 'tools', target: 'backup-tools', policy: 'cancel' },
-    { id: 'list', target: 'backup-list', policy: 'skip' },
+    { id: 'list', target: 'backup-list', policy: 'skip', prepareActions: [guideAction.account.selectCloud] },
+    { id: 'import', target: 'backup-import', policy: 'skip', prepareActions: [guideAction.account.selectLocal] },
+    { id: 'excludes', target: 'backup-excludes', policy: 'skip' },
     { id: 'plan', target: 'account-plan', policy: 'skip' },
   ],
   steps: {
@@ -25,12 +28,12 @@ export default defineTour({
       zh: ['选择恢复来源', 'Cloud 备份和本地文件是分开的恢复路径。检查将发生的变化前，先选择来源。'],
     },
     list: {
-      es: ['Restaura deliberadamente', 'Cada copia puede descargarse, restaurarse o eliminarse. Restaurar siempre muestra una revisión antes de aplicarse.'],
-      en: ['Restore deliberately', 'A backup row can download, restore or delete. Restore always shows a review of affected data before applying it.'],
-      pt: ['Restaure deliberadamente', 'Uma linha de backup pode baixar, restaurar ou excluir. Restaurar sempre mostra uma revisão dos dados afetados antes de aplicar.'],
-      fr: ['Restaurez délibérément', 'Une ligne de sauvegarde peut télécharger, restaurer ou supprimer. Restaurer montre toujours une révision des données affectées avant application.'],
-      ja: ['慎重に復元', 'バックアップ行ではダウンロード、復元、削除ができます。復元は適用前に影響を受けるデータの確認画面を必ず表示します。'],
-      zh: ['谨慎恢复', '备份行可以下载、恢复或删除。恢复前始终显示受影响数据的审核内容。'],
+      es: ['Restaura una copia de Cloud', 'Abre el control Restaurar de la copia elegida. Comprueba la revisión de elementos afectados antes de confirmar. Descargar y eliminar son acciones separadas.'],
+      en: ['Restore a Cloud backup', 'Open Restore for the chosen backup. Check the review of affected items before confirming. Download and Delete are separate actions.'],
+      pt: ['Restaure um backup na nuvem', 'Abra Restaurar no backup selecionado. Confira a revisão dos itens afetados antes de confirmar. Baixar e Excluir são ações separadas.'],
+      fr: ['Restaurez une sauvegarde Cloud', 'Ouvrez Restaurer pour la sauvegarde choisie. Examinez les éléments affectés avant de confirmer. Télécharger et Supprimer sont des actions distinctes.'],
+      ja: ['Cloudバックアップを復元', '選択したバックアップの復元を開きます。確定前に影響を受ける項目の確認画面を確認します。ダウンロードと削除は別の操作です。'],
+      zh: ['恢复 Cloud 备份', '打开所选备份的恢复操作，确认前检查受影响项目的审核内容。下载与删除是独立的操作。'],
     },
     plan: {
       es: ['Verifica el resultado', 'Tras restaurar, revisa plan, perfiles, ajustes y automatizaciones clave. Una restauración correcta no revalida todas las credenciales externas.'],
@@ -39,6 +42,22 @@ export default defineTour({
       fr: ['Vérifiez le résultat', 'Après restauration, vérifiez plan, profils, paramètres et automatisations clés. Une restauration réussie ne revalide pas tous les identifiants externes.'],
       ja: ['結果を検証', '復元後はプラン、プロフィール、設定、主要な自動化を確認します。復元成功ですべての外部認証情報が再検証されるわけではありません。'],
       zh: ['验证结果', '恢复后检查套餐、配置文件、设置和关键自动化。成功恢复不会重新验证所有外部凭据。'],
+    },
+    import: {
+      es: ['Selecciona un archivo para revisar', 'Sube un JSON de respaldo desde Este PC. El diálogo resume su contenido y permite guardarlo en Cloud o restaurarlo. Comprueba el resumen antes de decidir.'],
+      en: ['Select a file for review', 'Choose a backup JSON file from This PC. The dialog summarizes its contents and lets you save it to Cloud or restore it. Review the summary before deciding.'],
+      pt: ['Selecione um arquivo para revisão', 'Escolha um arquivo JSON de backup em Este PC. O diálogo resume o conteúdo e permite salvar na nuvem ou restaurar. Confira o resumo antes de decidir.'],
+      fr: ['Sélectionnez un fichier à examiner', 'Choisissez un fichier JSON de sauvegarde dans Ce PC. Le dialogue résume son contenu et permet de l’enregistrer dans le Cloud ou de le restaurer. Vérifiez le résumé avant de décider.'],
+      ja: ['確認するファイルを選択', 'このPCからバックアップJSONを選びます。ダイアログに内容の概要が表示され、Cloud保存または復元を選べます。概要を確認してから決定します。'],
+      zh: ['选择文件进行审核', '从此电脑选择备份 JSON 文件。对话框会概括内容，并允许保存至 Cloud 或恢复。决定前请检查摘要。'],
+    },
+    excludes: {
+      es: ['Conoce qué no se incluye', 'Lee las exclusiones de la copia antes de guardarla. Los secretos y las cookies se gestionan aparte; tendrás que volver a conectar los servicios que lo requieran.'],
+      en: ['Check backup exclusions', 'Read the backup exclusions before saving. Secrets and cookies are handled separately; reconnect services that require them after a restore.'],
+      pt: ['Confira as exclusões', 'Leia as exclusões do backup antes de salvar. Segredos e cookies são gerenciados separadamente; reconecte os serviços que exigirem isso após restaurar.'],
+      fr: ['Vérifiez les exclusions', 'Lisez les exclusions de la sauvegarde avant de l’enregistrer. Secrets et cookies sont gérés séparément ; reconnectez les services qui en ont besoin après restauration.'],
+      ja: ['バックアップ対象外を確認', '保存する前に対象外の項目を読みます。シークレットとCookieは別に管理されるので、復元後は必要なサービスに再接続します。'],
+      zh: ['检查备份排除项', '保存前阅读备份排除项。密钥和 Cookie 单独管理，恢复后需重新连接有此要求的服务。'],
     },
   },
   card: {

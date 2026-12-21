@@ -1,4 +1,4 @@
-import { defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, defineTour } from '../model/define-tour.ts';
 import { guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -26,6 +26,8 @@ export default defineTour({
       ja: ['ルームのルールを確認', 'ルームイベントは少ないですが重要です: 歓迎メッセージ1件は10の演出に勝ります。'],
       zh: ['找到房间规则', '房间事件少而重要: 一条欢迎消息胜过十个效果。'],
     },
+    newRecord: automationGuideCopy.newEvent,
+    linkedActions: automationGuideCopy.linkedActions,
     trigger: {
       es: ['Elige join, stats o conexión', 'tiktok.join reacciona a cada entrada, room_stats a cambios de espectadores, y connected/disconnected al estado de la conexión LIVE.'],
       en: ['Pick join, stats or connection', 'tiktok.join reacts to each join, room_stats to viewer count changes, and connected/disconnected to the LIVE connection state.'],

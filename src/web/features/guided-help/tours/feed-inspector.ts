@@ -3,14 +3,14 @@ import { guideAction, guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'feedInspector',
-  version: 1,
+  version: 2,
   route: '/feed',
   scope: guideScope.feed,
   tags: ['feed'],
   icon: 'eye',
   shape: 'custom',
   layout: [
-    { id: 'controls', target: 'feed-controls', policy: 'cancel' },
+    { id: 'controls', target: 'feed-controls', policy: 'cancel', prepareAlways: true, prepareActions: [guideAction.feed.closeInspector] },
     { id: 'panel', target: 'feed-inspector', policy: 'skip', prepare: ['[data-guide="feed-inspector-toggle"]'], prepareActions: [guideAction.feed.openInspector] },
     { id: 'viewers', target: 'feed-inspector-viewers', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-viewers"]'], prepareActions: [guideAction.feed.showViewers] },
     { id: 'details', target: 'feed-inspector-details', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-event"]'], prepareActions: [guideAction.feed.showEvent] },
@@ -18,12 +18,12 @@ export default defineTour({
   ],
   steps: {
     controls: {
-      es: ['Abre el inspector', 'Usa el control del inspector en la barra del feed. No pausa el LIVE ni cambia eventos guardados.'],
-      en: ['Open the inspector', 'Use the inspector control in the feed toolbar. It does not pause the LIVE or change stored events.'],
-      pt: ['Abra o inspetor', 'Use o controle do inspetor na barra do feed. Ele não pausa a LIVE nem altera eventos guardados.'],
-      fr: ['Ouvrez l’inspecteur', 'Utilisez le contrôle d’inspecteur dans la barre du feed. Il ne met pas le LIVE en pause et ne change pas les événements enregistrés.'],
-      ja: ['インスペクターを開く', 'フィードツールバーのインスペクターコントロールを使います。LIVEを一時停止したり保存済みイベントを変更したりしません。'],
-      zh: ['打开检查器', '使用动态工具栏中的检查器控件。它不会暂停 LIVE，也不会更改已保存事件。'],
+      es: ['Abre el inspector', 'Pulsa el botón del inspector; si estás en una ventana estrecha, elige Inspector en el menú de más acciones. No pausa el LIVE ni cambia eventos guardados.'],
+      en: ['Open the inspector', 'Use the inspector button, or choose Inspector from More actions in a narrow window. It does not pause the LIVE or change stored events.'],
+      pt: ['Abra o inspetor', 'Use o botão do inspetor ou escolha Inspetor no menu de mais ações em uma janela estreita. Ele não pausa a LIVE nem altera eventos guardados.'],
+      fr: ['Ouvrez l’inspecteur', 'Utilisez le bouton d’inspecteur ou choisissez Inspecteur dans le menu des actions supplémentaires en fenêtre étroite. Il ne met pas le LIVE en pause et ne change pas les événements enregistrés.'],
+      ja: ['インスペクターを開く', 'インスペクターボタンを使うか、狭いウィンドウではその他の操作メニューからインスペクターを選びます。LIVEを一時停止したり保存済みイベントを変更したりしません。'],
+      zh: ['打开检查器', '使用检查器按钮；窗口较窄时，在更多操作菜单中选择检查器。它不会暂停 LIVE，也不会更改已保存事件。'],
     },
     panel: {
       es: ['Entiende el panel', 'El inspector tiene pestañas de espectadores, detalles del evento y perfil. Su contenido sigue lo que selecciones.'],

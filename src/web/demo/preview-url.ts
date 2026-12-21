@@ -19,6 +19,7 @@ export function demoPreviewUrl(id: string, locale: DemoLocale): string {
   const route = tourRegistry[id].route;
   const params = demoSearchParams({
     [demoParam.scenario]: scenario,
+    [demoParam.tour]: id,
     [demoParam.locale]: locale,
     [demoParam.instance]: previewInstance(id),
     [demoParam.framed]: true,
