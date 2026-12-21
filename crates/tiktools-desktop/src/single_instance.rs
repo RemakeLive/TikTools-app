@@ -42,7 +42,10 @@ mod platform {
     use std::{
         fs,
         io::{Read, Write},
-        os::unix::net::UnixListener,
+        os::unix::{
+            fs::{DirBuilderExt, FileTypeExt, MetadataExt, PermissionsExt},
+            net::UnixListener,
+        },
         path::PathBuf,
         time::Duration,
     };
@@ -50,76 +53,124 @@ mod platform {
     pub struct PlatformGuard {
         socket_path: PathBuf,
         listener: Option<UnixListener>,
+        _ownership: fs::File,
         stop: Arc<std::sync::atomic::AtomicBool>,
         thread: Option<thread::JoinHandle<()>>,
     }
 
     pub fn acquire() -> io::Result<Result<InstanceGuard, InstanceRole>> {
-        let socket_path = socket_path();
-        if let Some(parent) = socket_path.parent() {
-            fs::create_dir_all(parent)?;
+        let uid = rustix::process::geteuid().as_raw();
+        // Skip paths that exceed the platform's Unix socket address limit.
+        // Never bind directly in a shared temporary directory.
+        let root = [
+            std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from),
+            Some(PathBuf::from(format!("/run/user/{uid}"))),
+            std::env::home_dir(),
+            Some(std::env::temp_dir()),
+        ]
+        .into_iter()
+        .flatten()
+        .find(|root| {
+            root.is_absolute()
+                && fs::metadata(root).is_ok_and(|meta| {
+                    meta.is_dir() && meta.uid() == uid && meta.mode() & 0o022 == 0
+                })
+                && std::os::unix::net::SocketAddr::from_pathname(
+                    root.join(".tiktools-desktop/activation.sock"),
+                )
+                .is_ok()
+        })
+        .ok_or_else(|| io::Error::other("no private desktop runtime directory"))?;
+        acquire_in(root, uid)
+    }
+
+    fn private_directory(path: &std::path::Path, uid: u32) -> bool {
+        fs::symlink_metadata(path)
+            .is_ok_and(|meta| meta.is_dir() && meta.uid() == uid && meta.mode() & 0o077 == 0)
+    }
+
+    fn acquire_in(root: PathBuf, uid: u32) -> io::Result<Result<InstanceGuard, InstanceRole>> {
+        let parent = fs::metadata(&root)?;
+        if !root.is_absolute() || parent.uid() != uid || parent.mode() & 0o022 != 0 {
+            return Err(io::ErrorKind::PermissionDenied.into());
         }
-        match UnixListener::bind(&socket_path) {
-            Ok(listener) => Ok(Ok(InstanceGuard {
-                platform: PlatformGuard {
-                    socket_path,
-                    listener: Some(listener),
-                    stop: Arc::new(std::sync::atomic::AtomicBool::new(false)),
-                    thread: None,
-                },
-            })),
-            Err(error) if error.kind() == io::ErrorKind::AddrInUse => {
-                if notify_existing(&socket_path) {
-                    Ok(Err(InstanceRole::Secondary))
-                } else {
-                    // A Unix-domain socket is an OS-owned endpoint rather than
-                    // a lockfile. Removing it after a failed activation
-                    // connects only handles a crashed primary's stale name.
-                    let _ = fs::remove_file(&socket_path);
-                    let listener = UnixListener::bind(&socket_path)?;
-                    Ok(Ok(InstanceGuard {
-                        platform: PlatformGuard {
-                            socket_path,
-                            listener: Some(listener),
-                            stop: Arc::new(std::sync::atomic::AtomicBool::new(false)),
-                            thread: None,
-                        },
-                    }))
+        let directory = root.join(".tiktools-desktop");
+        match fs::DirBuilder::new().mode(0o700).create(&directory) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(error),
+        }
+        if !private_directory(&directory, uid) {
+            return Err(io::ErrorKind::PermissionDenied.into());
+        }
+        let socket_path = directory.join("activation.sock");
+        // Serialize stale socket cleanup with the primary's entire lifetime.
+        // The lock file stays in the private directory across restarts.
+        let ownership = fs::File::options()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(directory.join("instance.lock"))?;
+        match ownership.try_lock() {
+            Ok(()) => {}
+            Err(fs::TryLockError::WouldBlock) => {
+                if notify_existing(&socket_path)? {
+                    return Ok(Err(InstanceRole::Secondary));
                 }
+                ownership.try_lock()?;
             }
-            Err(error) => Err(error),
+            Err(fs::TryLockError::Error(error)) => return Err(error),
         }
+        match fs::symlink_metadata(&socket_path) {
+            Ok(meta) if meta.file_type().is_socket() && meta.uid() == uid => {
+                fs::remove_file(&socket_path)?
+            }
+            Ok(_) => return Err(io::ErrorKind::PermissionDenied.into()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        let listener = UnixListener::bind(&socket_path)?;
+        fs::set_permissions(&socket_path, fs::Permissions::from_mode(0o600))?;
+        Ok(Ok(InstanceGuard {
+            platform: PlatformGuard {
+                socket_path,
+                listener: Some(listener),
+                _ownership: ownership,
+                stop: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+                thread: None,
+            },
+        }))
     }
 
-    fn socket_path() -> PathBuf {
-        let root = std::env::var_os("XDG_RUNTIME_DIR")
-            .map(PathBuf::from)
-            .or_else(|| {
-                std::env::var_os("TMPDIR")
-                    .map(PathBuf::from)
-                    .or_else(|| Some(std::env::temp_dir()))
-            })
-            .unwrap_or_else(std::env::temp_dir);
-        let user = std::env::var("USER")
-            .or_else(|_| std::env::var("USERNAME"))
-            .unwrap_or_else(|_| "default".to_owned());
-        let user = user
-            .chars()
-            .map(|character| {
-                if character.is_ascii_alphanumeric() || matches!(character, '-' | '_') {
-                    character
-                } else {
-                    '_'
-                }
-            })
-            .collect::<String>();
-        root.join(format!("tiktools-desktop-{user}.sock"))
+    #[test]
+    fn activation_uses_a_private_directory_and_rejects_untrusted_entries() {
+        let root = tempfile::tempdir().unwrap();
+        fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
+        let uid = rustix::process::geteuid().as_raw();
+        let path = root.path().join(".tiktools-desktop");
+        let legacy = root.path().join("tiktools-desktop-user.sock");
+        let _other = UnixListener::bind(&legacy).unwrap();
+        let acquire = || acquire_in(root.path().into(), uid);
+        let primary = acquire().unwrap().unwrap();
+        assert_eq!(fs::metadata(&path).unwrap().mode() & 0o777, 0o700);
+        let socket = path.join("activation.sock");
+        assert_eq!(fs::metadata(&socket).unwrap().mode() & 0o777, 0o600);
+        assert!(matches!(acquire(), Ok(Err(InstanceRole::Secondary))));
+        drop(primary);
+        drop(UnixListener::bind(&socket).unwrap());
+        drop(acquire().unwrap().unwrap());
+        std::os::unix::fs::symlink(&legacy, &socket).unwrap();
+        assert!(acquire().is_err());
+        assert!(socket.is_symlink());
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(acquire().is_err());
     }
 
-    fn notify_existing(path: &PathBuf) -> bool {
+    fn notify_existing(path: &PathBuf) -> io::Result<bool> {
         for _ in 0..20 {
             match std::os::unix::net::UnixStream::connect(path) {
-                Ok(mut stream) => return stream.write_all(ACTIVATION_MESSAGE).is_ok(),
+                Ok(mut stream) => return stream.write_all(ACTIVATION_MESSAGE).map(|_| true),
                 Err(error)
                     if matches!(
                         error.kind(),
@@ -128,10 +179,10 @@ mod platform {
                 {
                     thread::sleep(Duration::from_millis(25))
                 }
-                Err(_) => return false,
+                Err(error) => return Err(error),
             }
         }
-        false
+        Ok(false)
     }
 
     impl PlatformGuard {
