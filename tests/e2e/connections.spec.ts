@@ -365,3 +365,29 @@ test('the footer follows one, two and three live sessions across screens', async
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });
+
+for (const providerEnabled of [false, true]) {
+  test(`legacy Twitch plugin navigation with native provider enabled=${providerEnabled}`, async ({ page }) => {
+    const providerId = 'org.remakelive.twitch';
+    const pluginId = 'tiktools.twitch';
+    const state = emptyState();
+    state.announcedMethods = [RPC.liveProviderList, RPC.liveProviderSessions, RPC.liveProviderConnect];
+    state.livePlatforms = [{ id: providerId, enabled: providerEnabled, manifest: { name: 'Twitch', capabilities: ['live.ingest'] } }];
+    state.automationSnapshot.pluginPages = [{
+      pluginId, id: 'main', title: { default: 'Legacy Twitch', i18key: '' },
+      source: { kind: 'plugin', pluginId },
+      sections: [{ kind: 'text', text: { default: 'Legacy Twitch reference', i18key: '' } }],
+    }];
+    await installFakeHost(page, state, { locale: 'en' });
+    await openApp(page, `/#/plugins/${pluginId}/main`);
+    const legacyLink = page.getByRole('link', { name: 'Legacy Twitch' });
+    if (providerEnabled) {
+      await expect(page).toHaveURL(new RegExp(`/connections\\?provider=${providerId.replaceAll('.', '\\.')}\$`));
+      await expect(legacyLink).toHaveCount(0);
+    } else {
+      await expect(legacyLink).toBeVisible();
+      await expect(page).toHaveURL(/\/plugins\/tiktools\.twitch\/main$/);
+    }
+    await assertNoUnhandledCalls(page);
+  });
+}

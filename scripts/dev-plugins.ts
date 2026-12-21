@@ -265,7 +265,7 @@ export async function prepareDevelopmentPlugins(): Promise<string> {
       .filter(Boolean),
   );
   let prepared = 0;
-  for (const source of await developmentPluginSources(repositoryRoot, pluginsRepository)) {
+  for (const source of await developmentPluginSources(pluginsRepository)) {
     const directory = source.packageDirectory;
     try {
       const manifest = JSON.parse(await readFile(join(directory, 'plugin.json'), 'utf8')) as { id?: string };

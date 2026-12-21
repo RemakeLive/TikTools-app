@@ -22,7 +22,6 @@ exclude = [
     "providers/twitch",
     # Installable-plugin examples: built on their own, not part of the app workspace.
     "examples/plugin-remote",
-    "examples/plugin-twitch",
     "vendor/ttl-live-proto",
 ]
 resolver = "2"
