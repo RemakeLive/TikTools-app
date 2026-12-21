@@ -34,10 +34,9 @@ pub(crate) fn supports_token_import(manifest: &PluginManifest) -> bool {
     let Some(spec) = http.get("tokenImport") else {
         return false;
     };
-    let setting = http
-        .pointer("/auth/tokenSetting")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
+    let Some(setting) = http.pointer("/auth/tokenSetting").and_then(Value::as_str) else {
+        return false;
+    };
     spec.get("format").and_then(Value::as_str) == Some("ini")
         && crate::services::capabilities::secret_setting_keys(manifest)
             .iter()
@@ -208,7 +207,13 @@ impl crate::AppCore {
         let Ok(_permit) = PICKER.try_acquire() else {
             return Ok(fail("Another token import is already in progress."));
         };
-        let spec = plugin.manifest.http.as_ref().unwrap()["tokenImport"].clone();
+        let spec = plugin
+            .manifest
+            .http
+            .as_ref()
+            .and_then(|http| http.get("tokenImport"))
+            .expect("supported token import declares an import specification")
+            .clone();
         if mode != "file" && spec.get("discovery").is_none() {
             return Ok(fail(
                 "This plugin does not support automatic or folder setup.",
@@ -281,10 +286,9 @@ impl crate::AppCore {
             .manifest
             .http
             .as_ref()
-            .unwrap()
-            .pointer("/auth/tokenSetting")
+            .and_then(|http| http.pointer("/auth/tokenSetting"))
             .and_then(Value::as_str)
-            .unwrap();
+            .expect("supported token import declares a token setting");
         let settings = self
             .capabilities
             .load_plugin_settings_raw(&current.manifest)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Panel } from '@remakelive/ui/advanced';
-import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
+import { designEnabled, useDesignProps } from '@/shared/composables/design-props.ts';
 import { useSlots } from 'vue';
 
 const props = defineProps<{

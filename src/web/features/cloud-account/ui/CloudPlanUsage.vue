@@ -4,7 +4,7 @@ import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
-import { useMediaQuery } from '@/shared/lib/media-query.ts';
+import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
 import IconChevronUp from '@/shared/ui/icon/icons/IconChevronUp.vue';

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c08f8dc53a9416d3836de14fcaedfaa9e45ed3bf818f3b412a530e5535d7e274"
-translationRevision: "aa64c2ed791e5a277236f62d5cce1835cbe762fc884135eb206a984f4dc40b93"
+sourceRevision: "c6fcdddbc454441dc0a1342cf6aefc022f50a0d89cc4fade052603e3c2c3b376"
+translationRevision: "c1658911d6ca3e32a049838bf0448206976fef9713eca9571b4653a8adc10be3"
 order: 290
 ---
 
@@ -49,7 +49,7 @@ const { t } = useI18n();
 
 ## 検証と対処 {#verify-and-recover}
 
-`bun scripts/task.ts test web BaseButton`、変更部品の対象テスト、`bun scripts/task.ts frontend-lint` を実行します。狭幅、キーボード移動、翻訳ラベルを確認します。属性が入力ではなくラッパーに届く場合は、部品を迂回する前に `shared/lib/use-split-attrs.ts` と操作テストを確認します。専用サンプルを応用する際は[アクセシビリティ](../i18n-accessibility.md) と [UI ソース](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/ui) を参照します。
+`bun scripts/task.ts test web BaseButton`、変更部品の対象テスト、`bun scripts/task.ts frontend-lint` を実行します。狭幅、キーボード移動、翻訳ラベルを確認します。属性が入力ではなくラッパーに届く場合は、部品を迂回する前に `shared/composables/use-split-attrs.ts` と操作テストを確認します。専用サンプルを応用する際は[アクセシビリティ](../i18n-accessibility.md) と [UI ソース](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/ui) を参照します。
 
 ## 対話型リファレンス {#families}
 

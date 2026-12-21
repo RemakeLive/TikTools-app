@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import { reactive } from 'vue';
 import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { ControlCallError, type ResourceVersion } from '@/shared/api/control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
@@ -82,6 +83,30 @@ test('manual template application reviews and preserves enabled values through c
   const saved = await f.journal.refreshSnapshot();
   expect(saved.definitions.actions.find((row) => row.id === defined(entry.actions[0]).id)?.enabled).toBe(true);
   expect(saved.definitions.events.find((row) => row.id === entry.event.id)?.enabled).toBe(true);
+});
+
+test('reactive profile import drafts are captured as detached JSON before review and confirmation', async () => {
+  const f = fixture();
+  const context = await f.journal.refreshSnapshot();
+  // The hole is serialized as null on the JSON wire.
+  const steps = [1];
+  steps.length = 2;
+  const entries = reactive([{
+    actions: [liveAction({ id: 'reactive-action', config: { steps, absent: undefined } })],
+    event: event('reactive-event', ['reactive-action']),
+  }]);
+  const profile = { id: 'reactive-profile', name: 'Reactive profile', description: '' };
+  const pending = f.journal.request({ operation: LIBRARY_OPERATION.importProfile, profile, entries }, context);
+
+  const staged = defined(f.journal.draft.value).mutation;
+  if (staged.operation !== LIBRARY_OPERATION.importProfile) throw new Error('Expected profile import review.');
+  const stagedAction = defined(defined(staged.entries[0]).actions[0]);
+  expect(stagedAction.config).toStrictEqual({ steps: [1, null] });
+  defined(defined(entries[0]).actions[0]).config.steps = [2];
+
+  await f.journal.confirm();
+  await pending;
+  expect(f.source.actions.find((row) => row.id === stagedAction.id)?.config).toEqual({ steps: [1, null] });
 });
 
 type JournalFixture = ReturnType<typeof fixture>;

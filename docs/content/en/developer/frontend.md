@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d05bd43162b15b9a2db6fd7e549e06f5a93ae5656bfbe689f9e88f5c10142442"
-translationRevision: "d05bd43162b15b9a2db6fd7e549e06f5a93ae5656bfbe689f9e88f5c10142442"
+sourceRevision: "17f53a3adb0638cf5c9beab004f65214e0754b20af7e2e27be1190e3b2839599"
+translationRevision: "17f53a3adb0638cf5c9beab004f65214e0754b20af7e2e27be1190e3b2839599"
 order: 40
 ---
 
@@ -59,7 +59,8 @@ The bootstrap chooses a real or demo ControlClient, then `mountWorkspace({client
 For a view query, create a request ticket and activity exit before awaiting. Apply replies only if the ticket is current; always exit activity in finally. Invalidate on context change/unmount. Each overlapping operation gets its own exit, so one response cannot clear another operation’s busy indicator. Invalidating a ticket does not cancel remote work.
 
 ```ts
-import { createRequestScope, createActivityCounter } from '@/shared/lib/request-scope.ts';
+import { createRequestScope } from '@/shared/lib/request-scope.ts';
+import { createActivityCounter } from '@/shared/composables/activity-counter.ts';
 const requests = createRequestScope();
 const activity = createActivityCounter();
 async function refresh() {

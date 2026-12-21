@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d05bd43162b15b9a2db6fd7e549e06f5a93ae5656bfbe689f9e88f5c10142442"
-translationRevision: "b0df3b158b1fe41b1ee8ef1867afd1d6c281c3506aed95a28a7dcc0aa59798a6"
+sourceRevision: "17f53a3adb0638cf5c9beab004f65214e0754b20af7e2e27be1190e3b2839599"
+translationRevision: "50d68be4020d1afe54a060b4b65a8aba750e107fc28a80b963e53f65e504c76d"
 order: 40
 ---
 
@@ -59,7 +59,8 @@ Bootstrap elige ControlClient real/demo; `mountWorkspace({client,locale,target})
 Antes de await crea ticket y salida de actividad. Aplica respuesta solo si ticket vigente; en finally termina actividad. Invalida al cambiar contexto/desmontar. Cada operación solapada tiene su salida para no ocultar busy de otra. Invalidar ticket no cancela trabajo remoto.
 
 ```ts
-import { createRequestScope, createActivityCounter } from '@/shared/lib/request-scope.ts';
+import { createRequestScope } from '@/shared/lib/request-scope.ts';
+import { createActivityCounter } from '@/shared/composables/activity-counter.ts';
 const requests = createRequestScope();
 const activity = createActivityCounter();
 async function refresh() {

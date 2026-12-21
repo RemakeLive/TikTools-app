@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TextField } from '@remakelive/ui';
-import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
+import { designEnabled, useDesignProps } from '@/shared/composables/design-props.ts';
 import { useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ControlSize } from '../types.ts';

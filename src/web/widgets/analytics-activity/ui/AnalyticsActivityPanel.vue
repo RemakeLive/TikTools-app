@@ -14,7 +14,7 @@ import { formatZoneShort, isSingleDaySpan } from '@/entities/analytics/lib/analy
 import AnalyticsDailyChart from '@/entities/analytics/ui/AnalyticsDailyChart.vue';
 import AnalyticsHourlyChart from '@/entities/analytics/ui/AnalyticsHourlyChart.vue';
 import AnalyticsWeekdayChart from '@/entities/analytics/ui/AnalyticsWeekdayChart.vue';
-import { useMediaQuery } from '@/shared/lib/media-query.ts';
+import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';

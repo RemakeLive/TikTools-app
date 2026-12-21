@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef } from 'vue';
-import { createRequestScope } from './request-scope.ts';
+import { createRequestScope } from '../lib/request-scope.ts';
 
 export interface PagedReply<T> {
   readonly items: readonly T[];

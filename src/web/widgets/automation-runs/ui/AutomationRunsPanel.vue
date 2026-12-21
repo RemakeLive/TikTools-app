@@ -6,7 +6,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { BehaviorRun } from '@automation/behavior/types.ts';
 import { formatClockTime } from '@/entities/analytics/lib/analytics-range.ts';
-import { useMediaQuery } from '@/shared/lib/media-query.ts';
+import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
