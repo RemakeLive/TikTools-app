@@ -13,9 +13,12 @@ mod admission;
 mod bootstrap;
 mod eligibility;
 mod local;
+mod portable_secrets;
 mod rebuild;
 mod resolution;
 mod review;
+#[path = "../../shared/secret_fields.rs"]
+mod secret_fields;
 mod storage;
 mod sync;
 

@@ -2536,3 +2536,26 @@ async fn section_sync_retains_other_queues_and_caches_the_full_shared_cursor() {
     assert_eq!(server.remote.lock().unwrap().writes(), 2);
     no_v1(&server);
 }
+
+#[tokio::test]
+async fn legacy_secret_stays_local_without_starving_safe_uploads() {
+    let (_temp, _, server, session, coord, preference) = staged_dark_preference().await;
+    let settings = key("plugin-settings", "acme.plugin");
+    let edit = WorkspaceEdit::Put(json!({"schemaVersion":1,"pluginId":"acme.plugin",
+        "settings":{"myPrivateKey":"fixture"}}));
+    assert!(coord.stage(settings.clone(), edit.clone()).is_err());
+    // Recreate a pending edit written by the older client.
+    coord
+        .update(|state| Ok(state.stage(settings.clone(), edit.clone())?))
+        .unwrap();
+    let outcome = coord.sync(&session).await.unwrap();
+    assert_eq!(outcome.pushed, 1);
+    assert_eq!(outcome.pending, 1);
+    assert!(!outcome.more_queued);
+    assert_eq!(pending(&coord, &settings).pending.unwrap().edit, edit);
+    let remote = server.remote.lock().unwrap();
+    assert_eq!(remote.writes(), 1);
+    assert!(remote
+        .records
+        .contains_key(&("account-a".into(), preference)));
+}

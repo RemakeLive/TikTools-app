@@ -13,6 +13,7 @@ impl WorkspaceCoordinator {
         digest: &str,
         entry: Option<&cloud_client::WorkspaceEntry>,
     ) -> Result<(u64, bool), WorkspaceCoordError> {
+        super::portable_secrets::check(&edit)?;
         let _operation = self
             .store
             .try_operation_lock()?
@@ -70,6 +71,7 @@ impl WorkspaceCoordinator {
         key: WorkspaceKey,
         edit: WorkspaceEdit,
     ) -> Result<u64, WorkspaceCoordError> {
+        super::portable_secrets::check(&edit)?;
         let _lease = self.generic_lease()?;
         self.update(|state| {
             if !state.bootstrap_complete {
@@ -101,6 +103,7 @@ impl WorkspaceCoordinator {
         decision_digest: &str,
         reviewed_base: Option<Option<&WorkspaceRecord>>,
     ) -> Result<(u64, bool), WorkspaceCoordError> {
+        super::portable_secrets::check(&edit)?;
         let _operation = self
             .store
             .try_operation_lock()?

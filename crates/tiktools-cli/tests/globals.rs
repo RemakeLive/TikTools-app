@@ -46,6 +46,17 @@ fn run_json(home: &std::path::Path, args: &[&str]) -> Value {
 }
 
 #[test]
+fn global_option_names_can_be_stored_as_literal_values() {
+    let home = tempfile::tempdir().unwrap();
+    for value in ["--json", "--standalone"] {
+        let result = run_json(home.path(), &["globals", "set", "literal", value]);
+        assert_eq!(result["value"], value);
+        let result = run_json(home.path(), &["globals", "get", "literal"]);
+        assert_eq!(result["value"], value);
+    }
+}
+
+#[test]
 fn globals_round_trip_persists_across_processes() {
     let home = isolated_home("globals-roundtrip");
 

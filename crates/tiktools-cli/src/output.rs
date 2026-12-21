@@ -325,33 +325,9 @@ fn json_line(value: &Value) -> String {
 /// look identical.
 pub const REDACTED: &str = "••••••••";
 
-/// JSON keys treated as secrets, normalized (lowercase, `-`/`_` removed):
-/// `sessionCookie`, `SESSION_COOKIE`, `api-key`, and `apiKey` all match.
-const SECRET_FIELDS: &[&str] = &[
-    "password",
-    "passwd",
-    "secret",
-    "token",
-    "sessioncookie",
-    "cookie",
-    "authorization",
-    "apikey",
-    "apitoken",
-    "accesstoken",
-    "refreshtoken",
-    "clientsecret",
-    "privatekey",
-    "credentials",
-];
-
-fn is_secret_key(key: &str) -> bool {
-    let normalized: String = key
-        .to_ascii_lowercase()
-        .chars()
-        .filter(|character| *character != '_' && *character != '-')
-        .collect();
-    SECRET_FIELDS.contains(&normalized.as_str())
-}
+#[path = "../../shared/secret_fields.rs"]
+mod secret_fields;
+use secret_fields::is_secret_key;
 
 /// Recursively replaces every secret value with [`REDACTED`]. Objects,
 /// arrays, and nested values are all walked; non-string secrets (numbers,
@@ -627,6 +603,26 @@ mod tests {
         assert_eq!(redacted["Api-Key"], REDACTED);
         assert_eq!(redacted["accesstoken"], REDACTED);
         assert_eq!(redacted["nickname"], "not-a-secret");
+    }
+
+    #[test]
+    fn compound_secrets_are_redacted_without_hiding_metadata() {
+        for field in [
+            "widgetToken",
+            "serverToken",
+            "authToken",
+            "mySecretKey",
+            "session_token_value",
+            "myPrivateKey",
+            "apiKeyValue",
+            "auth_token_value",
+        ] {
+            let result = redact_secrets(json!([ { (field): "fixture" } ]));
+            assert_eq!(result[0][field], REDACTED);
+        }
+        for field in ["tokenCount", "secretRef", "tokenExpiresAt", "publicKey"] {
+            assert!(!is_secret_key(field));
+        }
     }
 
     #[test]
