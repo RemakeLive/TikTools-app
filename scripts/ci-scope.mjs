@@ -83,7 +83,7 @@ export function scopeForPaths(paths) {
   const affected = new Set();
   for (const path of paths) {
     if (!isComparisonPath(path)) return fullScope();
-    if (/^(docs\/|src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\/)/.test(path)) scope.docs = true;
+    if (path === 'src/shared/json.ts' || /^(docs\/|src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\/)/.test(path)) scope.docs = true;
     if (path.startsWith('docs/examples/')) { scope.frontend = true; continue; }
     if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)
         || repositoryDocumentationPaths.has(path)) continue;
