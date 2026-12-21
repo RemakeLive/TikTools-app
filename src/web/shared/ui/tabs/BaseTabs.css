@@ -44,10 +44,12 @@
   pointer-events: none;
 }
 
-.base-tabs__list[data-indicator='animated'] > .base-tabs__indicator {
-  transition:
-    transform var(--duration-slow) var(--ease-out),
-    width var(--duration-slow) var(--ease-out);
+@media (prefers-reduced-motion: no-preference) {
+  .base-tabs__list[data-indicator='animated'] > .base-tabs__indicator {
+    transition:
+      transform var(--duration-slow) var(--ease-out),
+      width var(--duration-slow) var(--ease-out);
+  }
 }
 
 .base-tabs__list[data-indicator] > .base-tabs__tab[aria-selected='true']::after {

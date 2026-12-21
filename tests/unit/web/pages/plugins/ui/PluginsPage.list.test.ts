@@ -93,11 +93,12 @@ describe('PluginsPage list', () => {
   });
 
   it('moves install and sync into the overflow menu on narrow screens', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
+    const content = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(640);
     try {
       const { wrapper, calls } = await mountPage();
-      expect(buttonByLabel(wrapper, t('plugins.install.package')).exists()).toBe(false);
-      expect(wrapper.find('button[aria-label^="Sync changes"]').exists()).toBe(false);
+      // Buttons stay mounted for intrinsic sizing. Browser tests check visibility.
+      expect(wrapper.get('.plugin-catalog').attributes('data-layout')).toBe('scroll');
       expect(buttonByLabel(wrapper, t('plugins.tools.rescan')).exists()).toBe(true);
       await buttonByLabel(wrapper, t('syncChanges.more')).trigger('click');
       const items = menuItems();
@@ -111,12 +112,14 @@ describe('PluginsPage list', () => {
       await flushPromises();
       expect(calls.some((call) => call.method === 'media.pick')).toBe(true);
     } finally {
-      vi.unstubAllGlobals();
+      width.mockRestore();
+      content.mockRestore();
     }
   });
 
   it('opens the sync panel from the overflow menu when sync is available', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
+    const content = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(640);
     try {
       const signedInSync = (method: string): unknown => {
         if (method === RPC.cloudStatus || method === RPC.cloudRestore) {
@@ -136,7 +139,8 @@ describe('PluginsPage list', () => {
       expect(wrapper.find('dialog[open]').exists()).toBe(true);
       expect(wrapper.text()).toContain(`${t('syncChanges.title')} · ${t('syncChanges.scopes.plugins')}`);
     } finally {
-      vi.unstubAllGlobals();
+      width.mockRestore();
+      content.mockRestore();
     }
   });
 

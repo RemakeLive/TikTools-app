@@ -1,5 +1,7 @@
 /* Plugin catalog. */
-.plugin-catalog {
+.rm-header.plugin-catalog {
+  align-items: stretch;
+  gap: 0;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -19,8 +21,9 @@
   white-space: nowrap;
 }
 
-.plugin-catalog__tabs {
+.plugin-catalog .plugin-catalog__tabs {
   flex: 1;
+  grid-template-columns: max-content minmax(0, 1fr);
 }
 
 .plugin-catalog__tabs .base-tabs__list, .plugin-catalog__tabs .base-tabs__actions {
@@ -28,23 +31,73 @@
   background: var(--color-bg-panel-header);
 }
 
-/* Search and the icon tools share the tab row; on narrow screens they wrap below it. */
+/* Ignore the sliding indicator at its previous position while measuring tabs. */
+.plugin-catalog[data-measuring] .base-tabs__indicator {
+  display: none;
+}
+
+.plugin-catalog__tabs > .base-tabs__list {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.plugin-catalog__tabs > .base-tabs__list > .base-tabs__tab {
+  flex: none;
+}
+
+/* Restore the intrinsic label widths while testing both labelled layouts. */
+.plugin-catalog:not([data-header~="icons"]) .plugin-catalog__tabs .base-tabs__tab .base-tabs__label {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
+.plugin-catalog[data-header~="rows"] .plugin-catalog__tabs {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: "list" "actions" "panel";
+}
+
+.plugin-catalog[data-header~="rows"] .base-tabs__tab {
+  flex-grow: 1;
+  justify-content: center;
+}
+
+.plugin-catalog[data-header~="rows"] .base-tabs__list {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
 .plugin-catalog__bar {
   display: flex;
   min-height: var(--control-height-md);
-  flex: 1 1 600px;
-  flex-wrap: wrap;
+  flex: 1;
   align-items: center;
   gap: var(--space-2);
-  min-width: min(100%, 600px);
+  min-width: 0;
   padding-bottom: var(--space-1);
 }
 
-.plugin-catalog__search {
-  flex: 1 1 240px;
+.plugin-catalog__search, .plugin-catalog__bar .explore-toolbar {
+  flex: 1;
   min-width: 160px;
   max-width: none;
   margin: 0;
+}
+
+.plugin-catalog[data-layout="stacked"] .plugin-catalog__bar > :first-child {
+  min-width: 96px;
+}
+
+.plugin-catalog[data-layout="scroll"] .plugin-catalog__bar {
+  flex-wrap: wrap;
+  overflow-x: auto;
+}
+
+.plugin-catalog[data-layout="scroll"] .plugin-catalog__bar > :first-child {
+  min-width: min(100%, 160px);
 }
 
 .plugin-catalog__bar .base-text-field {
@@ -240,17 +293,16 @@
   color: var(--color-text-muted);
 }
 
-.plugin-catalog--compact .plugin-catalog__bar {
-  flex-basis: 100%;
-  min-width: 0;
+.plugin-catalog[data-header~="overflow"] .plugin-catalog__install,
+.plugin-catalog[data-header~="overflow"] .plugin-catalog__tools .sync-button > .base-button {
+  display: none;
 }
 
-.plugin-catalog--compact .plugin-catalog__search {
-  flex-basis: 0;
-  min-width: 0;
+.plugin-catalog[data-header~="overflow"] .plugin-catalog__tools .sync-button {
+  display: contents;
 }
 
-.plugin-catalog--compact .plugin-catalog__rescan {
+.plugin-catalog[data-header~="short"] .plugin-catalog__rescan {
   position: relative;
   width: var(--control-height-sm);
   flex: none;
@@ -259,7 +311,7 @@
   padding-left: 0;
 }
 
-.plugin-catalog--compact .plugin-catalog__rescan .base-button__label {
+.plugin-catalog[data-header~="short"] .plugin-catalog__rescan .base-button__label {
   position: absolute;
   width: 1px;
   height: 1px;

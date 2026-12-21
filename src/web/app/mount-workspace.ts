@@ -1,4 +1,5 @@
 import { createApp, type App as VueApp } from 'vue';
+import { componentMotionKey } from '@remakelive/ui';
 import { MotionPlugin } from '@vueuse/motion';
 import { createPinia, disposePinia } from 'pinia';
 import type { ControlClient } from '@/shared/api/control-client.ts';
@@ -22,6 +23,7 @@ export async function mountWorkspace(options: {
   const pinia = createPinia();
   const router = createAppRouter();
   const app = createApp(App).use(pinia).use(i18n).use(installRemakeLocale).use(router).use(MotionPlugin, { excludePresets: true }).provide(controlClientKey, options.client);
+  app.provide(componentMotionKey, true);
   options.configure?.(app);
   app.onUnmount(() => { disposePinia(pinia); router.options.history.destroy(); });
   try {
