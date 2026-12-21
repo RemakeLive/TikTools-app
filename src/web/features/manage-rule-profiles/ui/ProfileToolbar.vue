@@ -26,9 +26,9 @@ import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
 import IconZap from '@/shared/ui/icon/icons/IconZap.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
-import { useAnchoredPosition } from '@/shared/lib/use-anchored-position.ts';
-import { useOutsidePointer } from '@/shared/lib/use-outside-pointer.ts';
-import { useMediaQuery } from '@/shared/lib/media-query.ts';
+import { useAnchoredPosition } from '@/shared/composables/use-anchored-position.ts';
+import { useOutsidePointer } from '@/shared/composables/use-outside-pointer.ts';
+import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import type { AnchorTarget } from '@/shared/lib/anchored-position.ts';
 
 interface NamedRecord {

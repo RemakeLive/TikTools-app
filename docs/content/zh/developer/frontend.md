@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d05bd43162b15b9a2db6fd7e549e06f5a93ae5656bfbe689f9e88f5c10142442"
-translationRevision: "c6df29a601ddabb2bd78be52e56ebb000e181edf05d0c05e974761323d0ac1af"
+sourceRevision: "17f53a3adb0638cf5c9beab004f65214e0754b20af7e2e27be1190e3b2839599"
+translationRevision: "a371c31713f88fa0b1c97564bc9dbd2eb7c389ce40bc67dcb700a190bfacb201"
 order: 40
 ---
 
@@ -59,7 +59,8 @@ bootstrap 选择真实/demo ControlClient，`mountWorkspace({client,locale,targe
 await 前创建请求 ticket 与活动退出函数，只有 ticket 仍有效才应用响应，并始终在 finally 退出活动。上下文变化或卸载时 invalidate。重叠操作各自持有退出函数，避免一个响应清除另一项 busy。ticket 失效并不取消远程工作。
 
 ```ts
-import { createRequestScope, createActivityCounter } from '@/shared/lib/request-scope.ts';
+import { createRequestScope } from '@/shared/lib/request-scope.ts';
+import { createActivityCounter } from '@/shared/composables/activity-counter.ts';
 const requests = createRequestScope();
 const activity = createActivityCounter();
 async function refresh() {

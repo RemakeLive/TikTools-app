@@ -129,9 +129,9 @@ impl CutoverPreview {
             }
         }
         let mut preview = Self::new(origin, account_id, selections, legacy)?;
-        preview.marked_receipts = Some(ordered.into_values().collect());
-        let receipts = preview.marked_receipts.as_ref().unwrap();
-        Self::force_receipt_review(&mut preview.candidate, receipts)?;
+        let receipts: Vec<_> = ordered.into_values().collect();
+        Self::force_receipt_review(&mut preview.candidate, &receipts)?;
+        preview.marked_receipts = Some(receipts);
         Ok(preview)
     }
 

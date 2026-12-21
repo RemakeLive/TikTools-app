@@ -9,6 +9,11 @@
 //! through its own trusted local path, which must not re-stage them (that
 //! is what prevents sync loops).
 
+#![warn(clippy::unwrap_used)]
+// Unit-test fixtures deliberately panic when setup or an assertion fails.
+// The normal library build is checked separately by Clippy.
+#![cfg_attr(test, allow(clippy::unwrap_used))]
+
 pub use cloud_client::{
     Edit as V1Edit, Entry as V1Entry, Pending as V1Pending, PluginSelection, Record as V1Record,
     SyncError, SyncState,

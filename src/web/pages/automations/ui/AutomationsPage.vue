@@ -35,8 +35,9 @@ import ProfileImportDialog from '@/features/manage-rule-profiles/ui/ProfileImpor
 import ProfileToolbar from '@/features/manage-rule-profiles/ui/ProfileToolbar.vue';
 import ActionTypeDialog from '@/features/pick-action-type/ui/ActionTypeDialog.vue';
 import { type RuleProfile } from '@/entities/rule-template/lib/rule-profiles.ts';
-import { useMediaQuery } from '@/shared/lib/media-query.ts';
-import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
+import { useMediaQuery } from '@/shared/composables/media-query.ts';
+import { loadViewState } from '@/shared/lib/view-state.ts';
+import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCompactSelect from '@/shared/ui/combo-box/BaseCompactSelect.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';

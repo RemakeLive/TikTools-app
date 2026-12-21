@@ -24,7 +24,8 @@ import AnalyticsMetricStrip from '@/entities/analytics/ui/AnalyticsMetricStrip.v
 import { formatCount } from '@/shared/lib/intl.ts';
 import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
 import { guideAction, guideScope as guideScopeNames } from '@/features/guided-help/model/guide-vocabulary.ts';
-import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
+import { loadViewState } from '@/shared/lib/view-state.ts';
+import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
 import AnalyticsRangeBar from '@/features/select-analytics-range/ui/AnalyticsRangeBar.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';

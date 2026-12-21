@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef } from 'vue';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { lifecycleFailure } from '@/shared/api/cloud-lifecycle.ts';
-import { createPagedList } from '@/shared/lib/paged-list.ts';
+import { createPagedList } from '@/shared/composables/paged-list.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { useCloudContext } from '@/entities/cloud-account/model/cloud-context.ts';
 import {

@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
-import { loadViewState, usePersistentViewState, type PointsViewState } from '@/shared/lib/view-state.ts';
+import { loadViewState, type PointsViewState } from '@/shared/lib/view-state.ts';
+import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
 import PointsRulesPanel from '@/features/configure-points/ui/PointsRulesPanel.vue';
 import type { TableSort } from '@/shared/ui/table/table-types.ts';
 import PointsLeaderboardPanel from '@/widgets/points-leaderboard/ui/PointsLeaderboardPanel.vue';
