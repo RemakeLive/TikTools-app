@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { quietCall } from '../model/quiet-call.ts';
 import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useAutomationGuideActions } from '../model/use-automation-guide-actions.ts';
@@ -175,18 +176,19 @@ function openRequestedTrigger(): void {
 function applyTemplate(actions: LiveAction[], event: LiveEvent, done: (success: boolean) => void): void {
   void automation.applyTemplate(actions, event).then(() => done(true), () => done(false));
 }
-function createProfile(name: string): void { void automation.createProfile(name).catch(() => {}); }
-function deleteProfile(id: string): void { void automation.deleteProfile(id).catch(() => {}); }
-function renameProfile(id: string, name: string): void { void automation.renameProfile(id, name).catch(() => {}); }
-function duplicateProfile(id: string): void { void automation.duplicateProfile(id).catch(() => {}); }
+function createProfile(name: string): void { quietCall('create', () => automation.createProfile(name)); }
+function deleteProfile(id: string): void { quietCall('delete', () => automation.deleteProfile(id)); }
+function renameProfile(id: string, name: string): void { quietCall('rename', () => automation.renameProfile(id, name)); }
+function duplicateProfile(id: string): void { quietCall('duplicate', () => automation.duplicateProfile(id)); }
 function importTemplates(templates: RuleTemplate[], done: (added: number) => void): void {
   void automation.importTemplates(templates).then(done, () => done(0));
 }
 
 function applyProfile(profile: RuleProfile, applied: AppliedRuleTemplate[]): void {
-  void automation.applyProfile(profile, applied).then(() => {
+  quietCall('apply', async () => {
+    await automation.applyProfile(profile, applied);
     if (!automation.profileError.value) profileImportOpen.value = false;
-  }).catch(() => {});
+  });
 }
 
 // The shared composable owns the unmount semantics: cancel the pending timer

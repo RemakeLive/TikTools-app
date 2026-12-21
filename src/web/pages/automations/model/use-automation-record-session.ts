@@ -1,3 +1,4 @@
+import { quietCall } from './quiet-call.ts';
 import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
 import type { ActionTypeDefinition, LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import type { AutomationControls } from '@/features/manage-automations/model/use-automation-controls.ts';
@@ -215,7 +216,7 @@ export function useAutomationRecordSession(
     guard(() => {
       resetEditor();
       selected.value = null;
-      void automation.switchProfile(id).catch(() => {});
+      quietCall('switch', () => automation.switchProfile(id));
     });
   }
 

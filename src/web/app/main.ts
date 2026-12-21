@@ -1,3 +1,4 @@
+import { diagnosticLog } from '@/shared/diagnostics/log.ts';
 import { createBrowserTransport, LocalSessionError, touchLocalSession } from '@/shared/api/browser-transport.ts';
 import { createSessionRecovery, sessionRecoveryKey, type SessionRecovery } from '@/shared/api/session-recovery.ts';
 import type { App as VueApp } from 'vue';
@@ -44,7 +45,9 @@ async function mountApp(): Promise<VueApp> {
       },
     });
   }
-  if (transport) await transport.connect().catch(() => {});
+  if (transport) await transport.connect().catch(() => {
+    diagnosticLog.record({ source: 'transport', level: 'warning', code: 'transport.connect', message: 'Initial browser connection failed.' });
+  });
   const app = await mountWorkspace({
     client: createControlClient({ transport }),
     locale: detectLocale(),

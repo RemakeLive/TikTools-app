@@ -1,3 +1,4 @@
+import { diagnosticLog } from '@/shared/diagnostics/log.ts';
 import type { TokenSetupOptions, PluginCredentialState, TokenSetupCandidate } from '@shared/token-import.ts';
 import { ownControlSubscriptions } from '@/shared/api/control-owner.ts';
 import { ref } from 'vue';
@@ -215,7 +216,9 @@ export function usePlugins(control: ControlClient, callbacks: PluginsCallbacks) 
         applySettings(result);
         // Best-effort v2 staging: never blocks local save, only queues the
         // portable envelope when v2 is selected for the account.
-        void control.call('sync.v2.stagePluginSettings', { pluginId: id, settings: values }).catch(() => {});
+        void control.call('sync.v2.stagePluginSettings', { pluginId: id, settings: values }).catch(() => {
+          diagnosticLog.record({ source: 'sync', level: 'warning', code: 'plugins.stage', message: 'Could not queue plugin settings for sync.' });
+        });
         return true;
       })
       .catch((failure: unknown) => {

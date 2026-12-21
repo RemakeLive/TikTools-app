@@ -1,3 +1,4 @@
+import { diagnosticLog } from '@/shared/diagnostics/log.ts';
 import { defineStore } from 'pinia';
 import { computed } from 'vue';
 import { activateLocale, i18n, type Locale } from './i18n.ts';
@@ -13,7 +14,9 @@ export const useLocaleStore = defineStore('locale', () => {
     storeLocale(next);
     await activateLocale(next);
     // Best-effort v2 staging: never blocks local locale switching.
-    void client.call('sync.v2.stagePreferences', { locale: next }).catch(() => {});
+    void client.call('sync.v2.stagePreferences', { locale: next }).catch(() => {
+      diagnosticLog.record({ source: 'sync', level: 'warning', code: 'locale.stage', message: 'Could not queue the locale for sync.' });
+    });
   }
 
   return { locale, setLocale };
