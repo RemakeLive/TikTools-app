@@ -55,20 +55,22 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   const reconnectDelayMs = ref<number | null>(null);
   let revision = 0;
   let statusRefresh = 0;
-  // A connected topic can arrive before the RPC reply. Either can confirm the
-  // current request, but passive sessions and later retries must never navigate.
-  let pendingFeed: { revision: number; target?: string } | undefined;
+  // The connected topic has no request ID. Direct requests can match a
+  // creator, but only the Pick LIVE reply identifies the selected creator.
+  let pending: { revision: number; target?: string; openFeed: boolean; pickedTopic?: string } | undefined;
   const beginRequest = (target?: string): number => {
     revision += 1;
-    pendingFeed = openFeedAfterConnect.value ? { revision, target } : undefined;
+    pending = { revision, target, openFeed: openFeedAfterConnect.value };
     return revision;
   };
+  const matchesTarget = (target: string, creator?: string | null) =>
+    normalizeUsername(creator ?? '').toLowerCase() === target.toLowerCase();
   const finishRequest = (request: number, connected: boolean, creator?: string | null) => {
-    if (pendingFeed?.revision !== request) return;
-    const { target } = pendingFeed;
-    pendingFeed = undefined;
-    if (!connected || !openFeedAfterConnect.value) return;
-    if (target && creator && normalizeUsername(creator).toLowerCase() !== target.toLowerCase()) return;
+    if (pending?.revision !== request) return;
+    const { target, openFeed } = pending;
+    pending = undefined;
+    if (!connected || !openFeed || !openFeedAfterConnect.value || !creator) return;
+    if (target && !matchesTarget(target, creator)) return;
     callbacks.goFeed();
   };
   const unsubscribers: Array<() => void> = [];
@@ -111,6 +113,13 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     clearReconnect();
   });
   subscribe<{ uniqueId?: string | null }>('live.connected', (data) => {
+    if (pending?.revision === revision) {
+      if (!pending.target) {
+        pending.pickedTopic = data.uniqueId ?? undefined;
+        return;
+      }
+      if (!matchesTarget(pending.target, data.uniqueId)) return;
+    }
     const request = revision++;
     status.value = 'connected';
     error.value = '';
@@ -177,7 +186,7 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     const target = resolveTarget(userToConnect);
     if (!target) return '';
     prepareConnection(target);
-    pendingFeed = undefined;
+    pending = undefined;
     if (openFeedAfterConnect.value) callbacks.goFeed();
     clearReconnect();
     return target;
@@ -198,13 +207,18 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
       .call<LiveStatusResult>('live.pick', { sessionCookie: cookie.value.trim() })
       .then((result) => {
         if (requestRevision !== revision) return;
-        finishRequest(requestRevision, result.connected, result.uniqueId);
         if (!result.connected) {
           status.value = 'disconnected';
           activeCreator.value = previousCreator;
         } else if (result.uniqueId) {
-          uniqueId.value = normalizeUsername(result.uniqueId);
+          const picked = normalizeUsername(result.uniqueId);
+          uniqueId.value = picked;
+          if (matchesTarget(picked, pending?.pickedTopic)) {
+            status.value = 'connected';
+            noteCreatorSeen(picked, false);
+          }
         }
+        finishRequest(requestRevision, result.connected, result.uniqueId);
       })
       .catch((failure: unknown) => {
         if (requestRevision !== revision) return;
