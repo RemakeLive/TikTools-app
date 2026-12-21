@@ -21,6 +21,7 @@ export const TEST_USAGE =
 export const FAST_BUN_ROOTS = ['tests/bun'];
 
 export const BUN_TEST_PARALLELISM = '--parallel=2';
+const PROVIDER_EXPORT_TEST = 'tests/bun/scripts/export-tiktok-provider.test.ts';
 
 /** `bun x --no-install vitest ...`: never installs, always the locked local binary. */
 function vitestCommand(
@@ -42,18 +43,21 @@ function vitestCommand(
 }
 
 /**
- * The fast frontend suites, in order: Bun units over `FAST_BUN_ROOTS` and
- * the web Vitest project (which also covers the widget runtime cases under
+ * The fast frontend suites, in order: Bun units over `FAST_BUN_ROOTS`, the
+ * isolated provider export integration test, and the web Vitest project (which also covers the widget runtime cases under
  * `tests/unit/widgets`). Shared by `bun run test`, `frontend-test` and the
- * frontend step of `ci`, so they can never drift. Pure; launches no E2E,
- * Rust build, plugin clone or browser download.
+ * frontend step of `ci`, so they can never drift. The provider export exercises a pinned Git checkout and Cargo metadata.
+ * No E2E, Rust build, plugin clone or browser download is launched.
  */
 export function fastSuiteCommands(options: { bun?: string; changed?: boolean } = {}): string[][] {
   const bun = options.bun ?? process.execPath;
   const changed = options.changed ?? false;
   return [
     // `bun test --changed` and the `./` root prefixes are covered by `bunPathArg`.
-    [bun, 'test', BUN_TEST_PARALLELISM, ...(changed ? ['--changed'] : []), ...FAST_BUN_ROOTS.map(bunPathArg)],
+    [bun, 'test', BUN_TEST_PARALLELISM, '--path-ignore-patterns=**/export-tiktok-provider.test.ts',
+      ...(changed ? ['--changed'] : []), ...FAST_BUN_ROOTS.map(bunPathArg)],
+    // The export performs a real pinned Git fetch; give it its own bounded process (#431).
+    [bun, 'test', ...(changed ? ['--changed'] : []), bunPathArg(PROVIDER_EXPORT_TEST)],
     vitestCommand(bun, { changed }),
   ];
 }
