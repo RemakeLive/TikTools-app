@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c2608142bd2ac49f50365f49d3582e49c24894023d05486cd43a3b6972094dfc"
-translationRevision: "5632e1cf973a6cb04cf59919ed7bf6830dfc027e0945e4ccaf4105beb512d12f"
+sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
+translationRevision: "4b5e9b5182f510fc8f27d6e3ae0c0e545edfcc107d715a391fdefd545d2591ac"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ Usa el editor de ejemplo para aprender los controles antes de configurar una emi
 
 <DocSteps>
 
-1. **Elige un documento de widget.** Abre **Overlays**, lee el estado de la pasarela y elige un documento, o crea uno desde una plantilla inicial (seguidores, regalos, chat, compartidos, suscripciones, likes, ranking o revelación).
+1. **Elige un documento de widget.** Abre **Gateway → Widgets**, lee el estado de la pasarela y elige un documento, o crea uno desde una plantilla inicial (seguidores, regalos, chat, compartidos, suscripciones, likes, ranking o revelación).
 2. **Hazlo legible.** Edita la plantilla — HTML con clases Tailwind y valores como `{{name}}` o `{{count}}` (los botones de inserción ayudan) — y las opciones de comportamiento (tiempo visible, límites o ranking). Comprueba el contraste y el tamaño del texto a la resolución real de tu emisión.
 3. **Inspecciona la vista previa y guarda.** La vista previa reproduce eventos de muestra con el renderizador real. **Guardar** valida y compila la plantilla; los problemas aparecen en el panel. Cambiar de documento con modificaciones sin guardar solicita descartarlas.
 
@@ -71,7 +71,7 @@ No publiques su token en capturas ni en solicitudes de soporte. Usa la credencia
 
 ## Detalles de operación {#operational-details}
 
-Instala por separado el plugin Event Gateway, habilítalo y comprueba que se está ejecutando antes de añadir fuentes OBS en directo. El estado del widget orienta la recuperación: missing → instalar; disabled → habilitar y revisar la disponibilidad; stopped → iniciar; credentialUnavailable → reiniciar la pasarela una vez; assetsMissing → reparar o reconstruir sus recursos de widgets empaquetados; starting → reintentar en breve; unreachable → revisar el puerto y el servicio de loopback. Un estado listo o una vista previa local no prueban ni un evento LIVE real ni la recepción en OBS.
+En **Gateway → Integraciones**, revisa e instala el plugin Event Gateway por separado, habilítalo y comprueba que se está ejecutando antes de añadir fuentes OBS en directo. El estado del widget orienta la recuperación: missing → instalar; disabled → habilitar y revisar la disponibilidad; stopped → iniciar; credentialUnavailable → reiniciar la pasarela una vez; assetsMissing → reparar o reconstruir sus recursos de widgets empaquetados; starting → reintentar en breve; unreachable → revisar el puerto y el servicio de loopback. Un estado listo o una vista previa local no prueban ni un evento LIVE real ni la recepción en OBS.
 
 <TourFrame id="overlay" locale="es" title="Guía interactiva: Overlays" />
 

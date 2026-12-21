@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "72ce37218d4f3341fccd306bd0b1b4039ec6e1fd3dcfeb16f9096f43576c861d"
-translationRevision: "75a779b011bf19312f2cfb2d013071427559911d5fcb0eacadb61f77ff4f5271"
+sourceRevision: "921b117b3821b1f2b856b2a1b00fc092fe75d3d7d688410514aed0e3a0b0609b"
+translationRevision: "666d9e8741ce8a5d4cb35dc488fd437cbdd239dd4901727f37a2736b354d569f"
 order: 0
 ---
 
@@ -22,7 +22,7 @@ TikTools 可将 Windows 或 Linux 桌面连接到 TikTok LIVE，显示直播事�
 2. [连接直播](first-live.md)。如果直播间允许访客访问，先尝试不提供 TikTok Cookie。
 3. 使用 **实时动态** 查看事件。**积分** 记录观众总积分，**数据分析** 显示统计数据，**自动化** 将触发条件与已配置的操作关联起来。
 4. 在 **插件** 中安装可选集成。外部插件包与应用程序分别分发。
-5. 使用 **叠加层** 为 OBS 准备浏览器源。实时传送小组件需要网关集成。
+5. 在 **网关 → 组件** 中为 OBS 准备浏览器源。如需实时传送组件，请在 **网关 → 集成** 中安装 Event Gateway。
 
 ## 可用功能与实验性功能 {#available-and-experimental-features}
 

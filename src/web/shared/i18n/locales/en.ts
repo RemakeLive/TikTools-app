@@ -1180,6 +1180,7 @@ export default {
       reveal: { name: 'Winner reveal', description: 'Shows the winner of a competition result.' },
     },
     gateway: {
+      recommended: 'Event Gateway is recommended for OBS. Local preview works without it.',
       integrations: 'Integrations',
       manage: 'Manage Event Gateway',
       find: 'Find Event Gateway',

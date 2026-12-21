@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c2608142bd2ac49f50365f49d3582e49c24894023d05486cd43a3b6972094dfc"
-translationRevision: "b20ca21176ca1c13534862e1a171fc3f611213108fdbbe75261f985307317829"
+sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
+translationRevision: "cdf22789c5597486a33e789592a723fd6435399f7395d3796559312f675c5847"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ Use o editor de exemplo para aprender os controles antes de configurar uma trans
 
 <DocSteps>
 
-1. **Escolha um documento de widget.** Abra **Sobreposições**, leia o status do gateway e escolha um documento, ou crie um a partir de um modelo inicial (seguidores, presentes, chat, compartilhamentos, assinaturas, curtidas, ranking ou revelação).
+1. **Escolha um documento de widget.** Abra **Gateway → Widgets**, leia o status do gateway e escolha um documento, ou crie um a partir de um modelo inicial (seguidores, presentes, chat, compartilhamentos, assinaturas, curtidas, ranking ou revelação).
 2. **Deixe-o legível.** Edite o modelo — HTML com classes Tailwind e valores como `{{name}}` ou `{{count}}` (os botões de inserção ajudam) — e as opções de comportamento (tempo visível, limites ou ranking). Verifique contraste e tamanho do texto na resolução real da sua transmissão.
 3. **Inspecione a prévia e salve.** A prévia reproduz eventos de exemplo com o renderizador real. **Salvar** valida e compila o modelo; os problemas aparecem no painel. Trocar de documento com alterações não salvas solicita que você as descarte.
 
@@ -71,7 +71,7 @@ Nunca publique o token dela em capturas de tela nem em solicitações de suporte
 
 ## Detalhes de operação {#operational-details}
 
-Instale o plugin Event Gateway separadamente, habilite-o e confirme que está em execução antes de adicionar fontes OBS ao vivo. O status do widget orienta a recuperação: missing → instalar; disabled → habilitar e conferir a disponibilidade; stopped → iniciar; credentialUnavailable → reiniciar o gateway uma vez; assetsMissing → reparar ou reconstruir seus assets de widgets empacotados; starting → tentar novamente em instantes; unreachable → inspecionar a porta e o serviço de loopback. Um status pronto ou uma prévia local não provam um evento real da LIVE nem a recepção no OBS.
+Em **Gateway → Integrações**, revise e instale o plugin Event Gateway separadamente, habilite-o e confirme que está em execução antes de adicionar fontes OBS ao vivo. O status do widget orienta a recuperação: missing → instalar; disabled → habilitar e conferir a disponibilidade; stopped → iniciar; credentialUnavailable → reiniciar o gateway uma vez; assetsMissing → reparar ou reconstruir seus assets de widgets empacotados; starting → tentar novamente em instantes; unreachable → inspecionar a porta e o serviço de loopback. Um status pronto ou uma prévia local não provam um evento real da LIVE nem a recepção no OBS.
 
 <TourFrame id="overlay" locale="pt" title="Guia interativo: Overlays" />
 

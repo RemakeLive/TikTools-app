@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { guideAction, guideScope } from '@/features/guided-help/model/guide-vocabulary.ts';
+import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
 import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
@@ -293,6 +295,13 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   store.dispose();
 });
+useGuideActions(guideScope.overlays, {
+  [guideAction.overlays.selectWidgets]: () => {
+    if (section.value === 'widgets') return false;
+    section.value = 'widgets';
+    return true;
+  },
+});
 useGuideTaskState(() => ({ 'overlay.previewed': savedTick.value > 0 }));
 </script>
 
@@ -301,6 +310,10 @@ useGuideTaskState(() => ({ 'overlay.previewed': savedTick.value > 0 }));
     class="overlays-page flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--space-4)] p-[var(--space-4)] max-[800px]:overflow-x-hidden max-[800px]:overflow-y-auto max-[800px]:p-[var(--space-3)]"
     data-guide-scope="overlays"
   >
+    <div v-if="section === 'widgets' && status?.state === 'missing'" class="flex flex-wrap items-center gap-[var(--space-2)]">
+      <span>{{ t('overlays.gateway.recommended') }}</span>
+      <BaseButton size="sm" @click="openGatewayPlugin">{{ t('overlays.gateway.find') }}</BaseButton>
+    </div>
     <BaseTabs
       v-model="section"
       class="gateway-tabs min-h-0 flex-1"

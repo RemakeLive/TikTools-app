@@ -72,17 +72,21 @@ test('Gateway displays missing and ready status and preserves the widget draft b
   await assertNoUnhandledCalls(page);
 });
 
-test('a missing Event Gateway opens the official review without installing', async ({ page }) => {
-  await openOverlays(page);
-  await page.getByRole('tab', { name: t('overlays.gateway.integrations') }).click();
-  await page.getByRole('button', { name: t('overlays.gateway.find') }).click();
-  await expect.poll(async () => (await readHostState(page)).calls.find(call =>
-    call.method === 'registry.package' && call.params.id === 'tiktools.event-gateway',
-  )?.params.registry).toBe('official');
-  expect((await readHostState(page)).calls.some(call => call.method === RPC.pluginsPackagesInstall)).toBe(false);
-  await assertNoUnhandledCalls(page);
-});
-
+for (const section of ['widgets', 'integrations']) {
+  test(`missing Event Gateway opens official review from ${section} without installing`, async ({ page }) => {
+    await openOverlays(page);
+    await expect(page.getByText(t('overlays.gateway.recommended'))).toBeVisible();
+    if (section === 'integrations') {
+      await page.getByRole('tab', { name: t('overlays.gateway.integrations') }).click();
+    }
+    await page.getByRole('button', { name: t('overlays.gateway.find') }).click();
+    await expect.poll(async () => (await readHostState(page)).calls.find(call =>
+      call.method === 'registry.package' && call.params.id === 'tiktools.event-gateway',
+    )?.params.registry).toBe('official');
+    expect((await readHostState(page)).calls.some(call => call.method === RPC.pluginsPackagesInstall)).toBe(false);
+    await assertNoUnhandledCalls(page);
+  });
+}
 
 test('an installed Event Gateway opens its local plugin details without querying the registry', async ({ page }) => {
   const state = emptyState();

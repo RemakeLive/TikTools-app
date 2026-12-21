@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1e1917dbdb8b579aad4195e79adda85a75466b1c827319e13f57b03ca609fe5e"
-translationRevision: "c4be851d51045460daf485a1629e1a95c2aeeef89fcf411712c2563e89276e31"
+sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
+translationRevision: "b21b76b771fa81ce22f936fa7fc2b393b9bbbd8f017cdffc1b575bf9685773a3"
 order: 10
 ---
 
@@ -24,7 +24,7 @@ order: 10
 2. 查看常规中的更新器控件：通道、自动检查、通知，以及支持时的手动检查。自动检查是可选的。签名更新是否可用，取决于构建已发布的签名配置。
 3. 使用 **账户** 管理 Cloud 身份及诊断。使用 **协作** 配置所有者访问；宿主提供该能力时使用 **团队**。
 4. 打开 **插件** 管理插件通用偏好和各插件的设置/连接面板。插件服务凭据不应填入常规设置。
-5. 打开 **自动化 → 变量** 管理共用运行时值，**积分** 管理获取规则，**叠加层** 设计小组件。这些配置入口有意放在对应功能旁边。
+5. 打开 **自动化 → 变量** 管理共用运行时值，**积分** 管理获取规则，**网关 → 组件** 设计小组件。这些配置入口有意放在对应功能旁边。
 
 自动安装仍属实验性，并被当前发布流程的构建门控禁用。可见的自动检查偏好并不承诺自动安装。请使用文档中的[更新流程](../updates.md)，更换版本前做好[备份](backups.md)。
 

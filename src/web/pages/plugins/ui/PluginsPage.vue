@@ -125,6 +125,10 @@ const panelTab = computed<PluginsPanelTab>({
 const selectedPlugin = computed(
   () => behavior.value.plugins.find((plugin) => plugin.descriptor.id === selected.value) ?? null,
 );
+watch(selected, (next, previous) => {
+  if (next !== null && next !== previous) detailsTab.value = 'general';
+});
+
 // Gateway opens the exact installed item or the existing signed catalog review.
 watch(
   [
@@ -216,10 +220,6 @@ onMounted(() => {
 
 watch(catalog, openCatalogTab);
 watch(exploreCatalog, (on) => { if (!on) loadRegistryExplore(); });
-
-watch(selected, (next, previous) => {
-  if (next !== null && next !== previous) detailsTab.value = 'general';
-});
 
 watch(
   () => selectedPlugin.value?.installed,

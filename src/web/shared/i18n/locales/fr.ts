@@ -1182,6 +1182,7 @@ export default {
       reveal: { name: 'Révélation du gagnant', description: 'Affiche le gagnant d’un résultat de compétition.' },
     },
     gateway: {
+      recommended: 'Event Gateway est recommandé pour OBS. L’aperçu local fonctionne sans installation.',
       integrations: 'Intégrations',
       manage: 'Gérer Event Gateway',
       find: 'Trouver Event Gateway',

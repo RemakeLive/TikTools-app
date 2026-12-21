@@ -1180,6 +1180,7 @@ export default {
       reveal: { name: "勝者発表", description: "コンペティション結果の勝者を表示します。" },
     },
     gateway: {
+      recommended: 'OBS には Event Gateway をおすすめします。ローカルプレビューには不要です。',
       integrations: '連携',
       manage: 'Event Gateway を管理',
       find: 'Event Gateway を探す',

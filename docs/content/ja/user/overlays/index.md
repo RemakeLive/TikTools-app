@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c2608142bd2ac49f50365f49d3582e49c24894023d05486cd43a3b6972094dfc"
-translationRevision: "da4c0cc5553f27cf58aa3691b9ce06e4eeb8034a2422ff2b489fda81438cf9f0"
+sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
+translationRevision: "968690bd6a76ce505ad7e9f6355e10a525b0e1cd962b754a4c2780fe34e3422f"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ order: 10
 
 <DocSteps>
 
-1. **ウィジェットドキュメントを選びます。** **オーバーレイ** でゲートウェイ状態を確認し、ドキュメントを選ぶか、スターターテンプレート（フォロー、ギフト、チャット、シェア、サブスク、いいね、ランキング、お披露目）から作成します。
+1. **ウィジェットドキュメントを選びます。** **ゲートウェイ → ウィジェット** でゲートウェイ状態を確認し、ドキュメントを選ぶか、スターターテンプレート（フォロー、ギフト、チャット、シェア、サブスク、いいね、ランキング、お披露目）から作成します。
 2. **読みやすく整えます。** テンプレート（Tailwind クラスと `{{name}}` や `{{count}}` のような値を使う HTML。値の挿入ボタンが便利です）と動作オプション（表示時間、上限、ランキング）を編集します。実際の配信解像度で、十分なコントラストと読みやすい文字サイズを確認してください。
 3. **プレビューを確認して保存します。** プレビューは実際のレンダラーでサンプルイベントを再生します。**保存** するとテンプレートを検証してコンパイルし、問題はパネルに表示されます。未保存でドキュメントを変えると破棄確認が表示されます。
 
@@ -71,7 +71,7 @@ order: 10
 
 ## 運用の詳細 {#operational-details}
 
-LIVE 用 OBS ソースを追加する前に、別配布の Event Gateway プラグインを導入・有効化し、実行中であることを確認します。状態ごとの対処は、`missing` → 導入、`disabled` → 有効化・対応状況の確認、`stopped` → 起動、`credentialUnavailable` → ゲートウェイを一度再起動、`assetsMissing` → 同梱ウィジェットアセットの修復・再構築、`starting` → 少し待って再試行、`unreachable` → ループバックのポートとサービスを確認、です。準備完了の状態やローカルプレビューだけでは、実際の LIVE イベントや OBS での受信を確認できません。
+LIVE 用 OBS ソースを追加する前に、**ゲートウェイ → 連携** で別配布の Event Gateway プラグインを確認してから導入・有効化し、実行中であることを確認します。状態ごとの対処は、`missing` → 導入、`disabled` → 有効化・対応状況の確認、`stopped` → 起動、`credentialUnavailable` → ゲートウェイを一度再起動、`assetsMissing` → 同梱ウィジェットアセットの修復・再構築、`starting` → 少し待って再試行、`unreachable` → ループバックのポートとサービスを確認、です。準備完了の状態やローカルプレビューだけでは、実際の LIVE イベントや OBS での受信を確認できません。
 
 <TourFrame id="overlay" locale="ja" title="インタラクティブガイド: オーバーレイ" />
 

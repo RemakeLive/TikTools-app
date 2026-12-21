@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1e1917dbdb8b579aad4195e79adda85a75466b1c827319e13f57b03ca609fe5e"
-translationRevision: "cec7cd739e129e2d1c235faa9a15cd818947d504662296bcfab55029670c432c"
+sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
+translationRevision: "6c208c95eddccf052aa46ca50bcde5ccb7fbff85e34514eac777c297522dce14"
 order: 10
 ---
 
@@ -24,7 +24,7 @@ Configura el idioma, localiza el área de ajustes correcta y utiliza cómodament
 2. Revisa los controles de actualización de General: canal, comprobaciones automáticas, notificaciones y consulta manual cuando sea compatible. Las comprobaciones automáticas son opcionales. La disponibilidad de actualizaciones firmadas depende de la configuración de firma publicada con la compilación.
 3. Usa **Account** para identidad de Cloud y diagnósticos. **Collaboration** configura acceso del propietario; **Teams** aparece cuando el host anuncia esa capacidad.
 4. Abre **Plugins** para preferencias generales de plugins y los paneles Settings/Connection de cada uno. Sus credenciales de servicio no pertenecen a los ajustes generales.
-5. Abre **Automations → Variables** para valores compartidos, **Points** para reglas de obtención y **Overlays** para diseños. Estas superficies están junto a las funciones que configuran.
+5. Abre **Automations → Variables** para valores compartidos, **Points** para reglas de obtención y **Gateway → Widgets** para diseños. Estas superficies están junto a las funciones que configuran.
 
 La instalación automática es experimental y está desactivada por los controles de compilación del flujo de publicación actual. La opción de consultas automáticas no promete instalar automáticamente. Sigue el [proceso de actualización](../updates.md) y crea una [copia](backups.md) antes de cambiar de versión.
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c2608142bd2ac49f50365f49d3582e49c24894023d05486cd43a3b6972094dfc"
-translationRevision: "bf0dc8823ec1fa62512fd8df82bb3466adfb9513c10adff8c35db6d4208da259"
+sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
+translationRevision: "3ef1ee3e49eecfe29609d3371d98d658010f4992232aa5ed9ea069db6a398faf"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ Utilisez l’éditeur d’exemple pour apprendre les commandes avant de configur
 
 <DocSteps>
 
-1. **Choisissez un document de widget.** Ouvrez **Incrustations**, lisez l’état de la passerelle et choisissez un document, ou créez-en un depuis un modèle de départ (abonnement, cadeau, chat, partage, abonnement payant, mentions J’aime, classement ou révélation).
+1. **Choisissez un document de widget.** Ouvrez **Passerelle → Widgets**, lisez l’état de la passerelle et choisissez un document, ou créez-en un depuis un modèle de départ (abonnement, cadeau, chat, partage, abonnement payant, mentions J’aime, classement ou révélation).
 2. **Rendez-le lisible.** Modifiez le modèle — HTML avec des classes Tailwind et des valeurs telles que `{{name}}` ou `{{count}}` (les boutons d’insertion aident) — et les options de comportement (durée visible, limites ou classement). Vérifiez le contraste et la taille du texte à votre résolution réelle de diffusion.
 3. **Examinez l’aperçu et enregistrez.** L’aperçu rejoue des événements exemples avec le vrai moteur de rendu. **Enregistrer** valide et compile le modèle ; les problèmes s’affichent dans le panneau. Changer de document avec des modifications non enregistrées demande de les abandonner.
 
@@ -71,7 +71,7 @@ Ne publiez jamais son jeton dans des captures d’écran ou des demandes d’ass
 
 ## Détails de fonctionnement {#operational-details}
 
-Installez le plugin Event Gateway séparément, activez-le et vérifiez son exécution avant d’ajouter des sources OBS LIVE. Les états guident la récupération : missing → installer ; disabled → activer/vérifier la disponibilité ; stopped → démarrer ; credentialUnavailable → redémarrer une fois ; assetsMissing → réparer/reconstruire les ressources de widgets empaquetées ; starting → réessayer brièvement ; unreachable → vérifier le port et le service de bouclage. Un état prêt ou un aperçu local ne prouvent ni un événement LIVE réel ni la réception dans OBS.
+Dans **Passerelle → Intégrations**, examinez et installez le plugin Event Gateway séparément, activez-le et vérifiez son exécution avant d’ajouter des sources OBS LIVE. Les états guident la récupération : missing → installer ; disabled → activer/vérifier la disponibilité ; stopped → démarrer ; credentialUnavailable → redémarrer une fois ; assetsMissing → réparer/reconstruire les ressources de widgets empaquetées ; starting → réessayer brièvement ; unreachable → vérifier le port et le service de bouclage. Un état prêt ou un aperçu local ne prouvent ni un événement LIVE réel ni la réception dans OBS.
 
 <TourFrame id="overlay" locale="fr" title="Guide interactif : Overlays" />
 

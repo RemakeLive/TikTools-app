@@ -1182,6 +1182,7 @@ export default {
       reveal: { name: 'Revelação do vencedor', description: 'Mostra o vencedor de um resultado de competição.' },
     },
     gateway: {
+      recommended: 'Recomendamos o Event Gateway para o OBS. A prévia local funciona sem ele.',
       integrations: 'Integrações',
       manage: 'Gerenciar Event Gateway',
       find: 'Procurar Event Gateway',

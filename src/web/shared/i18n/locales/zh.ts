@@ -1180,6 +1180,7 @@ export default {
       reveal: { name: "获胜者揭晓", description: "显示比赛结果的获胜者。" },
     },
     gateway: {
+      recommended: '建议使用 Event Gateway 向 OBS 推送事件。本地预览无需安装。',
       integrations: '集成',
       manage: '管理 Event Gateway',
       find: '查找 Event Gateway',

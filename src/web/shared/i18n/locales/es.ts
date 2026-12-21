@@ -1182,6 +1182,7 @@ export default {
       reveal: { name: 'Revelación del ganador', description: 'Muestra el ganador de un resultado de competición.' },
     },
     gateway: {
+      recommended: 'Recomendamos Event Gateway para emitir en OBS. La vista previa funciona sin instalarlo.',
       integrations: 'Integraciones',
       manage: 'Gestionar Event Gateway',
       find: 'Buscar Event Gateway',
