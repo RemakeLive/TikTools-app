@@ -16,7 +16,7 @@ describe('PluginRenderModeInfo', () => {
     expect(wrapper.findAll('dd').map((entry) => entry.text())).toEqual([
       'Integrated',
       'Isolated (iframe)',
-      'This version has not been approved for integrated rendering.',
+      'Using the isolated view: This version has not been approved for integrated rendering.',
     ]);
     expect(wrapper.find('button, a').exists()).toBe(false);
   });

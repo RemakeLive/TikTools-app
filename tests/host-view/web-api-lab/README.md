@@ -51,3 +51,13 @@ Peak and REPO have legacy declarative connection screens. Test their
 replacement separately before removal. The eight other packages do not
 declare a UI and need no render-mode change. The Twitch web sample in the
 app is not one of these distributed packages.
+
+### Developer command
+
+Run `bun scripts/task.ts plugin-ui-lab --mode=both --headed` to watch the
+two acceptance flows in Chromium; omit `--headed` to run headless. Select
+`--mode=iframe` or `--mode=integrated` to run just that flow. The command
+starts its own loopback-only Vite server and operates on mock host data
+and the checked-in fixture, not installed plugin code. It does not
+modify any verification policy. An integrated request that is not
+verified still loads its iframe entry with a non-blocking status notice.

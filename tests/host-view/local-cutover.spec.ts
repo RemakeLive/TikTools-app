@@ -194,7 +194,7 @@ test('runs real browser APIs in the application-bundled integrated view', async 
   await expect(lab).toHaveCount(0);
 });
 
-test('an external manifest cannot activate the bundled integrated view', async ({ page }) => {
+test('renders the isolated view with a warning when an integrated request is unverified', async ({ page }) => {
   const state = baseHostState();
   state.automationSnapshot.pluginUis = [{
     ...manifest.ui, pluginId, renderMode: 'integrated',
@@ -208,5 +208,8 @@ test('an external manifest cannot activate the bundled integrated view', async (
   await page.getByRole('link', { name: title.default }).click();
   await expect(page.frameLocator('iframe.plugin-frame').getByText('Isolated external view')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Check browser APIs' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Plugin rendering' })).toContainText('Isolated (iframe)');
+  const info = page.getByRole('region', { name: 'Plugin rendering' });
+  await expect(info).toContainText('Isolated (iframe)');
+  await expect(info.getByRole('status')).toContainText('not verified for integrated mode');
+  await expect(info.getByRole('alert')).toHaveCount(0);
 });

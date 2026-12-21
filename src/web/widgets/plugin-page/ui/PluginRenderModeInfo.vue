@@ -25,11 +25,12 @@ const messages = {
     requested: 'Requested mode',
     active: 'Active mode',
     reason: 'Reason',
+    fallback: 'Using the isolated view:',
     modes: { iframe: 'Isolated (iframe)', integrated: 'Integrated', unavailable: 'Unavailable' },
     reasons: {
       'requested-iframe': 'This plugin uses the isolated view.',
       approved: 'This exact package was approved for integrated rendering.',
-      'verification-required': 'The package or publisher could not be verified.',
+      'verification-required': 'This version is not verified for integrated mode.',
       'approval-required': 'This version has not been approved for integrated rendering.',
       'iframe-unavailable': 'This package does not provide an isolated view.',
       'integrated-unavailable': 'The integrated view is not available in this host.',
@@ -40,11 +41,12 @@ const messages = {
     requested: 'Modo solicitado',
     active: 'Modo activo',
     reason: 'Motivo',
+    fallback: 'Se usa la vista aislada:',
     modes: { iframe: 'Aislado (iframe)', integrated: 'Integrado', unavailable: 'No disponible' },
     reasons: {
       'requested-iframe': 'Este plugin usa la vista aislada.',
       approved: 'Se aprobó este paquete exacto para el modo integrado.',
-      'verification-required': 'No se pudo verificar el paquete o quién lo publicó.',
+      'verification-required': 'Esta versión no está verificada para el modo integrado.',
       'approval-required': 'Esta versión aún no está aprobada para el modo integrado.',
       'iframe-unavailable': 'Este paquete no incluye una vista aislada.',
       'integrated-unavailable': 'La vista integrada no está disponible en esta aplicación.',
@@ -54,6 +56,8 @@ const messages = {
 
 const language = computed(() => (props.locale?.toLowerCase().split('-')[0] === 'es' ? 'es' : 'en'));
 const copy = computed(() => messages[language.value]);
+const usingFallback = computed(() => props.result.requested === 'integrated'
+  && props.result.active === 'iframe');
 </script>
 
 <template>
@@ -68,7 +72,12 @@ const copy = computed(() => messages[language.value]);
       <dt>{{ copy.active }}</dt>
       <dd>{{ copy.modes[result.active] }}</dd>
       <dt>{{ copy.reason }}</dt>
-      <dd>{{ copy.reasons[result.reason] }}</dd>
+      <dd>
+        <span v-if="usingFallback" role="status">
+          {{ copy.fallback }} {{ copy.reasons[result.reason] }}
+        </span>
+        <span v-else>{{ copy.reasons[result.reason] }}</span>
+      </dd>
     </dl>
   </section>
 </template>

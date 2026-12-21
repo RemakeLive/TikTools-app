@@ -17,7 +17,7 @@ const USAGE =
   '`test web [filter] [--watch|--changed]`, `test bun <area> [filter]`,\n' +
   '`test plugin <name> [filter]`, `test e2e [filter]`, `test --changed`.\n' +
   'Internal steps used by CI and guides: frontend-lint, frontend-typecheck:vize, frontend-test, frontend-build,\n' +
-  'rust-lint, rust <cargo args>, rust-forge <build|test|run|check|clippy>, rust-test-sharded, widgets, utility-css, utility-css:check, plugins <args>, plugin-tour-testbed [--build] [--port=N], tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
+  'rust-lint, rust <cargo args>, rust-forge <build|test|run|check|clippy>, rust-test-sharded, widgets, utility-css, utility-css:check, plugins <args>, plugin-tour-testbed [--build] [--port=N], plugin-ui-lab [--mode=both|iframe|integrated] [--headed], tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
   'version [check|bump <v>], release [cut <v>|watch [run-id]], contracts [args], serve [args], packaged, prepare-plugins, sync-web [target-web-directory].\n' +
   'Site tasks: docs dev|check|build|test|preview, demo dev|build, site dev|build|preview.';
 
@@ -298,6 +298,9 @@ try {
       break;
     case 'plugins':
       await script('build-plugin.ts', ...args);
+      break;
+    case 'plugin-ui-lab':
+      await script('tools/plugin-ui-lab.ts', ...args);
       break;
     case 'plugin-tour-testbed':
       await script('tools/plugin-tour-testbed.ts', ...args);
