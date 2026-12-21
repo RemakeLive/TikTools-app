@@ -183,6 +183,9 @@ describe('public demo host', () => {
     await expect(
       client.call('plugins.action.execute', { actionType: 'http', config: { url: 'https://example.com' } }),
     ).rejects.toMatchObject({ code: 'demo_unsupported' });
+    for (const method of [RPC.widgetsStatus, RPC.widgetsDocumentsList, 'bundles.overlays.list']) {
+      await expect(client.call(method, {})).rejects.toMatchObject({ code: ERROR_CODE.methodNotFound });
+    }
     await expect(client.call('shell.execute', {})).rejects.toMatchObject({ code: ERROR_CODE.methodNotFound });
     dispose();
   });
@@ -207,7 +210,6 @@ describe('public demo host', () => {
         'creators.recent',
         RPC.globalsList,
         'processors.status',
-        RPC.widgetsStatus,
       ])
         expect(await client.call(method, {})).toBeDefined();
       expect(client.diagnostics?.().pending).toBe(0);
@@ -231,6 +233,9 @@ describe('public demo host', () => {
     expect(parseDemoOptions('?embed=feed').initialEvents).toBe(1);
     expect(parseDemoOptions('?embed=feed&events=9').initialEvents).toBe(9);
     for (const params of [
+      '?scenario=overlays',
+      '?embed=overlays',
+      '?route=/overlays',
       '?embed=feed&events=13',
       '?embed=feed&events=-1',
       '?embed=feed&events=1.5',

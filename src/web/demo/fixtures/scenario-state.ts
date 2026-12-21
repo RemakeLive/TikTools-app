@@ -129,7 +129,7 @@ const demoActionTranslations = {
 export function scenarioState(id: ScenarioId) {
   // Only the feed screen actually ingests live events. Seeding every scenario
   // as connected made the global status bar claim a LIVE session on screens
-  // that never established one (analytics, points, overlays, ...). Other
+  // that never established one (analytics, points, ...). Other
   // scenarios start offline and connect through the normal live.connect path
   // on first playback; the creator record stays seeded for their selectors.
   const live = id === 'feed';

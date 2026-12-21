@@ -40,12 +40,12 @@ export default defineTour({
       zh: ['验证 LIVE 房间', '刷新房间列表并确认房间可访问。找不到的房间可能离线、受限，或只是不向访客开放。'],
     },
     plugins: {
-      es: ['Revisa integraciones tras reconectar', 'Las integraciones pueden ir detrás de una reconexión. Revisa su salud antes de asumir que fallaron automatizaciones u overlays.'],
-      en: ['Check integrations after reconnecting', 'Connection integrations can lag behind a reconnect. Review their health before assuming automations or overlays failed.'],
-      pt: ['Verifique integrações após reconectar', 'As integrações de conexão podem demorar após uma reconexão. Revise a saúde delas antes de assumir que automações ou overlays falharam.'],
-      fr: ['Vérifiez les intégrations après reconnexion', 'Les intégrations de connexion peuvent avoir du retard après une reconnexion. Vérifiez leur santé avant de supposer que les automatisations ou overlays ont échoué.'],
-      ja: ['再接続後に連携を確認', '接続連携は再接続に遅れることがあります。自動化やオーバーレイの失敗と判断する前に状態を確認します。'],
-      zh: ['重连后检查集成', '连接集成可能滞后于重连。在判断自动化或悬浮层失败前，先检查其健康状态。'],
+      es: ['Revisa integraciones tras reconectar', 'Las integraciones pueden ir detrás de una reconexión. Revisa su salud antes de asumir que fallaron automatizaciones.'],
+      en: ['Check integrations after reconnecting', 'Connection integrations can lag behind a reconnect. Review their health before assuming automations failed.'],
+      pt: ['Verifique integrações após reconectar', 'As integrações de conexão podem demorar após uma reconexão. Revise a saúde delas antes de assumir que automações falharam.'],
+      fr: ['Vérifiez les intégrations après reconnexion', 'Les intégrations de connexion peuvent avoir du retard après une reconnexion. Vérifiez leur santé avant de supposer que les automatisations ont échoué.'],
+      ja: ['再接続後に連携を確認', '接続連携は再接続に遅れることがあります。自動化の失敗と判断する前に状態を確認します。'],
+      zh: ['重连后检查集成', '连接集成可能滞后于重连。在判断自动化失败前，先检查其健康状态。'],
     },
   },
   card: {

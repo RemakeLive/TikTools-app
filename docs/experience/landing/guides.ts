@@ -7,6 +7,5 @@ export const userGuidePath: Record<ShowcaseStepId | Topic, string> = {
   inspector: 'live/feed.html',
   connection: 'first-live.html',
   automation: 'automations/first-rule.html',
-  overlays: 'overlays/',
   points: 'points/rules.html',
 };

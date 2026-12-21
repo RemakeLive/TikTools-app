@@ -99,7 +99,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (options.embed) {
       // Real connection actions normally open the feed. A focused lesson keeps
       // its panel visible so successes and failures can be inspected in place.
-      const tabs: Record<NonNullable<typeof options.embed>, BuiltinAppTab> = { connection: 'connect', feed: 'feed', automation: 'behavior', points: 'points', overlays: 'widgets' };
+      const tabs: Record<NonNullable<typeof options.embed>, BuiltinAppTab> = { connection: 'connect', feed: 'feed', automation: 'behavior', points: 'points' };
       const target = tabs[options.embed];
       const navigation = app.runWithContext(() => useNavigationStore());
       navigation.open(target);
@@ -127,7 +127,6 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     'connection.connected': host.state.liveStatus.connected,
     'automation.saved': host.wasSuccessful('automation.create') || host.wasSuccessful('automation.update'),
     'plugin.installed': host.wasSuccessful('plugins.install.set') && host.pluginInstalled(),
-    'overlay.previewed': host.wasSuccessful('widgets.copyDocumentUrl') || host.wasSuccessful('widgets.documentsSave') || host.wasSuccessful('bundles.overlays.create'),
     'points.reviewed': host.wasSuccessful('points.config.set') || host.wasSuccessful('points.adjust'),
     'changes.reviewed': host.state.variableComparisons?.length === 0,
     'diagnostics.inspected': diagnosticLog.entries.value.some((entry) => entry.id === diagnosticView.selectedId.value),

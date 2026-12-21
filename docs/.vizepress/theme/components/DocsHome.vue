@@ -17,7 +17,6 @@ import { landingCopy } from '../../../experience/landing/index.ts';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
-import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
 
 defineProps<{ selector?: boolean }>();
@@ -29,10 +28,10 @@ const demoTag = 'demo:showcase';
 const locale = computed(() => documentLocale(lang.value));
 const copy = computed(() => experienceCopy[locale.value]);
 const landing = computed(() => landingCopy[locale.value]);
-const topics: Topic[] = ['connection', 'automation', 'overlays', 'points'];
+const topics: Topic[] = ['connection', 'automation', 'points'];
 // The guided tour visits these real views in order; connection stays a guide, not a tour step.
 const steps = showcaseSteps.map(step => step.id);
-const icons = { feed: IconChat, inspector: IconEye, connection: IconLink, automation: IconFlow, overlays: IconLayers, points: IconCoins };
+const icons = { feed: IconChat, inspector: IconEye, connection: IconLink, automation: IconFlow, points: IconCoins };
 const tour = ref<InstanceType<typeof DemoFrame> | null>(null);
 const initialShowcase: ShowcaseFrameState = { step: 0, count: showcaseSteps.length, paused: false, done: false };
 const showcase = ref<ShowcaseFrameState>({ ...initialShowcase });

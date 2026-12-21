@@ -9,7 +9,6 @@ export const demoRoute = {
   automations: '/automations',
   points: '/points',
   analytics: '/analytics',
-  overlays: '/overlays',
   plugins: '/plugins',
   settings: '/settings',
   debug: '/debug',
@@ -26,7 +25,6 @@ export const scenarios = {
   automation: { route: demoRoute.automations, en: 'First automation', es: 'Primera automatización', pt: 'Primeira automação', fr: 'Première automatisation', zh: '首条自动化规则', ja: '初めての自動化' },
   points: { route: demoRoute.points, en: 'Points', es: 'Puntos', pt: 'Pontos', fr: 'Points', zh: '积分', ja: 'ポイント' },
   analytics: { route: demoRoute.analytics, en: 'Statistics', es: 'Estadísticas', pt: 'Estatísticas', fr: 'Statistiques', zh: '统计', ja: '統計' },
-  overlays: { route: demoRoute.overlays, en: 'Overlays / OBS', es: 'Overlays / OBS', pt: 'Overlays / OBS', fr: 'Overlays / OBS', zh: '叠加层 / OBS', ja: 'オーバーレイ / OBS' },
   plugins: { route: demoRoute.plugins, en: 'Plugins', es: 'Plugins', pt: 'Plugins', fr: 'Plugins', zh: '插件', ja: 'プラグイン' },
   cloud: { route: cloudRoute, en: 'Cloud changes', es: 'Cambios Cloud', pt: 'Alterações Cloud', fr: 'Modifications Cloud', zh: 'Cloud 更改', ja: 'Cloud の変更' },
   settings: { route: demoRoute.settings, en: 'Preferences', es: 'Preferencias', pt: 'Preferências', fr: 'Préférences', zh: '偏好设置', ja: '環境設定' },
@@ -35,7 +33,7 @@ export const scenarios = {
 export type ScenarioId = keyof typeof scenarios;
 export const demoLocales = supportedLocales;
 export type DemoLocale = Locale;
-export const embeddedPanels = { connection: demoRoute.connections, feed: demoRoute.feed, automation: demoRoute.automations, points: demoRoute.points, overlays: demoRoute.overlays } as const;
+export const embeddedPanels = { connection: demoRoute.connections, feed: demoRoute.feed, automation: demoRoute.automations, points: demoRoute.points } as const;
 export type EmbeddedPanel = keyof typeof embeddedPanels;
 export function isScenario(value: string): value is ScenarioId { return Object.hasOwn(scenarios, value); }
 export const demoRoutes = Object.values(demoRoute);

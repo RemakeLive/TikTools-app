@@ -17,7 +17,7 @@ import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconPopout from '@/shared/ui/icon/icons/IconPopout.vue';
 import BaseCompactSelect from '@/shared/ui/combo-box/BaseCompactSelect.vue';
 
-const props = defineProps<{ scenario: string; locale?: string; route?: string; tour?: string; title: string; panel?: 'connection' | 'feed' | 'automation' | 'points' | 'overlays'; autoload?: boolean; minimal?: boolean; showcase?: boolean; initialEvents?: number; scale?: 0.25 | 0.5 | 0.75 | 1; viewportHeight?: number }>();
+const props = defineProps<{ scenario: string; locale?: string; route?: string; tour?: string; title: string; panel?: 'connection' | 'feed' | 'automation' | 'points'; autoload?: boolean; minimal?: boolean; showcase?: boolean; initialEvents?: number; scale?: 0.25 | 0.5 | 0.75 | 1; viewportHeight?: number }>();
 const emit = defineEmits<{ state: [DemoFrameState] }>();
 /** Logical width of the demo document; the CSS below mirrors it with literal px. */
 const FRAME_WIDTH = 1280;
@@ -104,7 +104,7 @@ const zoomOptions = computed(() => [
   ...zoomLevels.map((level) => ({ value: String(level), label: `${level * 100}%`, short: `${level * 100}%` })),
 ]);
 const player = computed(() => toolbarCopy[frameLocale.value]);
-const topic = computed<Topic>(() => ['automation', 'overlays', 'points'].includes(props.scenario) ? props.scenario as Topic : 'connection');
+const topic = computed<Topic>(() => ['automation', 'points'].includes(props.scenario) ? props.scenario as Topic : 'connection');
 // Snapshot only: changing the docs theme must not reload the iframe. Live
 // changes are forwarded through the bounded frame command bridge.
 const initialTheme = isDark.value ? 'dark' : 'light';

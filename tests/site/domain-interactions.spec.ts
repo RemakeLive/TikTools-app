@@ -133,28 +133,6 @@ test('plugin enablement and reversible installation round-trip through catalog a
   await expectSettled(page);
 });
 
-test('local widget document editing saves and survives switching documents', async ({ page }) => {
-  await test.step('open the seeded gift document', async () => {
-    await openDemo(page, 'overlays', 'overlay-documents');
-    await page.getByRole('button', { name: /Gift alert/ }).click();
-    await expect(page.locator('textarea')).toHaveValue(/sent \{\{ gift \}\}/);
-  });
-
-  await test.step('edit the template and save it through the demo host', async () => {
-    await page.locator('textarea').fill('<template><p>Thanks {{ name }}!</p></template>');
-    await page.getByRole('button', { name: t('overlays.editor.save'), exact: true }).click();
-    await expect(page.getByText(t('overlays.editor.saved'), { exact: true })).toBeVisible();
-  });
-
-  await test.step('switching away and back retains the saved template', async () => {
-    await page.getByRole('button', { name: /Chat message/ }).click();
-    await expect(page.locator('textarea')).toHaveValue(/\{\{ message \}\}/);
-    await page.getByRole('button', { name: /Gift alert/ }).click();
-    await expect(page.locator('textarea')).toHaveValue(/Thanks \{\{ name \}\}!/);
-    await expectSettled(page);
-  });
-});
-
 test('Variables fence unsaved edits, then resolve to the reviewed Cloud value', async ({ page }) => {
   await openDemo(page, 'cloud', 'variables-cloud');
   const greeting = greetingRow(page);

@@ -19,7 +19,7 @@ for (const locale of docLocales) {
     const copy = experienceCopy[locale];
     const errors = trackPageErrors(page);
     await page.goto(`${locale}/`);
-    await expect(page.locator('.docs-topic')).toHaveCount(4);
+    await expect(page.locator('.docs-topic')).toHaveCount(3);
     await expect(page.locator('.docs-topic').first()).toContainText(copy.topics.connection.title);
     await expect(page.locator('iframe')).toHaveCount(1);
     await expectFirstChatMessage(stageFrame(page));
@@ -134,9 +134,9 @@ for (const locale of docLocales) {
     await expect.poll(() => rose.evaluate(node => (node instanceof HTMLImageElement ? node.naturalWidth : 0))).toBeGreaterThan(0);
     expect(new URL(defined(await rose.getAttribute('src'), 'the gift image src'), page.url()).origin).toBe(new URL(defined(baseURL, 'baseURL')).origin);
     await expect(page.locator(selector.stageGuideLink)).toHaveAttribute('href', guideLink('feed', `/${locale}`));
-    await page.getByTestId(stageTestId.step('overlays')).click();
-    await expect(frame.locator(guideTargetSelector('overlay-preview'))).toBeVisible();
-    await expect(page.locator(selector.stageGuideLink)).toHaveAttribute('href', guideLink('overlays', `/${locale}`));
+    await page.getByTestId(stageTestId.step('points')).click();
+    await expect(frame.locator(guideTargetSelector('points-leaderboard'))).toBeVisible();
+    await expect(page.locator(selector.stageGuideLink)).toHaveAttribute('href', guideLink('points', `/${locale}`));
     const source = await page.locator(selector.stageFrame).getAttribute('src');
     await page.locator('.docs-home__actions a').first().click();
     await expect(page).toHaveURL(/#playground$/);
@@ -222,7 +222,7 @@ for (const locale of docLocales) {
   });
 }
 
-for (const [panel, root] of [['automation', '.automations-page'], ['points', '.points-page'], ['overlays', '.overlays-page']] as const) {
+for (const [panel, root] of [['automation', '.automations-page'], ['points', '.points-page']] as const) {
   test(`focused ${panel} page fits an embedded mobile viewport and preserves its real controls`, async ({ page }) => {
     const errors = trackPageErrors(page);
     await page.setViewportSize(FOCUSED_PAGE_VIEWPORT);

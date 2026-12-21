@@ -27,12 +27,6 @@ export default {
       task: 'Explore a ação de registro, confira seu evento vinculado e execute um teste com dados de exemplo.',
       result: 'O histórico mostra a execução da ação e a mensagem produzida pelo teste.',
     },
-    overlays: {
-      title: 'Prepare seu OBS',
-      description: 'Edite sobreposições, confira a prévia e prepare uma fonte de navegador.',
-      task: 'Escolha uma sobreposição e altere seu design. Confira o resultado na prévia.',
-      result: 'O design atualizado aparece na prévia; a conexão real ao OBS é configurada no aplicativo.',
-    },
     points: {
       title: 'Configure os pontos',
       description: 'Defina como a participação do público contribui para os saldos locais.',

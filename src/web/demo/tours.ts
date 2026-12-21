@@ -11,7 +11,7 @@ type DisabledDemoTourId = TourModuleId<Extract<TourModule, { demo: false }>>;
 export type DemoTourId = Exclude<TourId, InternalTourId | DisabledDemoTourId>;
 type AssertNever<T extends never> = T;
 // Compile-time parity check: these ids must be impossible, not merely absent at runtime.
-export type DemoExclusionsStayOut = AssertNever<Extract<'backup' | 'cloudOverlays' | 'rankings' | 'backupRestore', DemoTourId>>;
+export type DemoExclusionsStayOut = AssertNever<Extract<'backup' | 'rankings' | 'backupRestore', DemoTourId>>;
 export const isDemoTour = (id: string): id is DemoTourId => Object.hasOwn(demoTourScenarios, id);
 
 const scenarioOverrides: Partial<Record<DemoTourId, ScenarioId>> = {
@@ -27,7 +27,6 @@ const scopeScenarios: Record<string, ScenarioId> = {
   feed: 'feed',
   points: 'points',
   analytics: 'analytics',
-  overlays: 'overlays',
   plugins: 'plugins',
   settings: 'settings',
   diagnostics: 'diagnostics',

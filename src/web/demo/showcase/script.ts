@@ -13,7 +13,7 @@ export type ShowcaseOp =
   | { kind: 'guide'; action: string; cursor?: string };
 
 export interface ShowcaseStep {
-  id: 'feed' | 'inspector' | 'automation' | 'overlays' | 'points';
+  id: 'feed' | 'inspector' | 'automation' | 'points';
   route: string;
   /** Guide scope that owns `kind: 'guide'` operations for this view. */
   scope: string;
@@ -34,7 +34,6 @@ export const showcaseSteps: readonly ShowcaseStep[] = [
     ops: [{ kind: 'guide', action: guideAction.feed.showViewer, cursor: 'feed-inspector-tab-user' }], dwell: 2600 },
   { id: 'automation', route: demoRoute.automations, scope: guideScope.automations, target: 'automation-editor', focusFirst: false, tip: 'bottom',
     ops: [{ kind: 'guide', action: guideAction.automation.openEvent, cursor: 'automation-library' }], dwell: 2800 },
-  { id: 'overlays', route: demoRoute.overlays, scope: guideScope.overlays, target: 'overlay-preview', focusFirst: true, tip: 'top', ops: [], dwell: 3600 },
   { id: 'points', route: demoRoute.points, scope: guideScope.points, target: 'points-leaderboard', focusFirst: true, tip: 'bottom', ops: [{ kind: 'events', count: 3, gap: 700 }], dwell: 2200 },
 ];
 
