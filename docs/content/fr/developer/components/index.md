@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c08f8dc53a9416d3836de14fcaedfaa9e45ed3bf818f3b412a530e5535d7e274"
-translationRevision: "ca8f81309a8940a0bd0338a0a76cc01c87af6a6c1bce9d347012e5cb16e1a51d"
+sourceRevision: "c6fcdddbc454441dc0a1342cf6aefc022f50a0d89cc4fade052603e3c2c3b376"
+translationRevision: "3b1653c708959c6949cd4c3004299014ec246dcd20fe9e2ba0db073192cc452d"
 order: 290
 ---
 
@@ -49,7 +49,7 @@ Les primitives partagées offrent des comportements clavier, focus et ARIA cohé
 
 ## Vérifier et récupérer {#verify-and-recover}
 
-Exécutez `bun scripts/task.ts test web BaseButton`, le test ciblé du composant modifié et `bun scripts/task.ts frontend-lint`. Vérifiez la faible largeur, la navigation clavier et les libellés traduits. Si un attribut arrive sur une enveloppe plutôt que sur le champ, examinez `shared/lib/use-split-attrs.ts` et le test de la commande avant de contourner la primitive. Consultez l’[accessibilité](../i18n-accessibility.md) et la [source de l’interface](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/ui) pour adapter un exemple de référence de famille.
+Exécutez `bun scripts/task.ts test web BaseButton`, le test ciblé du composant modifié et `bun scripts/task.ts frontend-lint`. Vérifiez la faible largeur, la navigation clavier et les libellés traduits. Si un attribut arrive sur une enveloppe plutôt que sur le champ, examinez `shared/composables/use-split-attrs.ts` et le test de la commande avant de contourner la primitive. Consultez l’[accessibilité](../i18n-accessibility.md) et la [source de l’interface](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/ui) pour adapter un exemple de référence de famille.
 
 ## Références interactives des familles {#families}
 

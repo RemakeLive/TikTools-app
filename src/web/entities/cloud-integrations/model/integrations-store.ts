@@ -3,7 +3,8 @@ import { computed, ref } from 'vue';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useCloudFailure } from '@/shared/api/cloud-failure.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
-import { createActivityCounter, createRequestScope } from '@/shared/lib/request-scope.ts';
+import { createActivityCounter } from '@/shared/composables/activity-counter.ts';
+import { createRequestScope } from '@/shared/lib/request-scope.ts';
 import { useCloudContext } from '@/entities/cloud-account/model/cloud-context.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import {

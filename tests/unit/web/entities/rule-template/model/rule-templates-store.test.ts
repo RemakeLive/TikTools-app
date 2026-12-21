@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { reactive } from 'vue';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
@@ -20,7 +21,7 @@ function hostTemplateDocument(id: string): RuleTemplate {
   };
 }
 
-test('template gallery imports freeze collision IDs across uncertainty and never fall back to app-state writes', async () => {
+test('reactive template gallery imports freeze collision IDs across uncertainty and never fall back to app-state writes', async () => {
   const native = nativeDefinitionHost((method, _params, options) => {
     if (method === RPC.systemInfo) return { features: { persistence: true } };
     if (method === RPC.automationRuns) return { runs: [] };
@@ -37,7 +38,7 @@ test('template gallery imports freeze collision IDs across uncertainty and never
   const templates = harness.use(() => useRuleTemplatesStore());
   await automation.refresh();
   const journal = libraryJournal(fake.client);
-  const documents = [hostTemplateDocument('host-gift-log')];
+  const documents = reactive([hostTemplateDocument('host-gift-log')]);
   native.library.loseNextReply();
   const importing = templates.importTemplates(documents);
   const original = journal.draft.value?.mutation;

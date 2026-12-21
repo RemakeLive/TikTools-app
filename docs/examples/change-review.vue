@@ -12,7 +12,7 @@ import IconUndo from '@/shared/ui/icon/icons/IconUndo.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import ChangeReviewWorkspace from '@/features/review-shared/ui/ChangeReviewWorkspace.vue';
 import type { ChangeReviewItem } from '@/features/review-shared/model/change-review.ts';
-import { useMediaQuery } from '@/shared/lib/media-query.ts';
+import { useMediaQuery } from '@/shared/composables/media-query.ts';
 
 /**
  * Preview of the production ChangeReviewWorkspace with static data: the same

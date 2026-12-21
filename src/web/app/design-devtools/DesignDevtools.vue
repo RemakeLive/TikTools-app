@@ -9,7 +9,7 @@ import {
   IconRedo, IconRefresh, IconRows, IconSliders, IconTree, IconUndo, IconSearch,
   IconLayers, IconCode, IconCopy, IconDistributeX, IconGrid, IconImage, IconPencil, IconResize,
 } from '@remakelive/ui/icons';
-import { designFields } from '@/shared/lib/design-props.ts';
+import { designFields } from '@/shared/composables/design-props.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseCompactSelect from '@/shared/ui/combo-box/BaseCompactSelect.vue';

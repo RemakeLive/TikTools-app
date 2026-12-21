@@ -1,4 +1,4 @@
-import { designFields } from '@/shared/lib/design-props.ts';
+import { designFields } from '@/shared/composables/design-props.ts';
 import { selectionApi } from './selection-api.ts';
 
 export { createStylePreview, type DesignTarget, type FinderRow } from '@remakelive/ui/devtools';

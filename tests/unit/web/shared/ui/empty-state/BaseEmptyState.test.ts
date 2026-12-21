@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { describe, expect, it } from 'vitest';
-import { designFields } from '@/shared/lib/design-props.ts';
+import { designFields } from '@/shared/composables/design-props.ts';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import { defined } from '@tests/shared/index.ts';
 

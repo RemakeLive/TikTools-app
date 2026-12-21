@@ -3,7 +3,7 @@ import { actionNames, actionTypeOf, describeAction, lastRunByAction, matchesQuer
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import { formatClockTime } from '@/entities/analytics/lib/analytics-range.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
-import { useMediaQuery } from '@/shared/lib/media-query.ts';
+import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import type { TableColumn } from '@/shared/ui/table/table-types.ts';
 import type { AutomationLibraryProps } from './library-props.ts';
 

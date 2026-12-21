@@ -10,7 +10,8 @@ import { OFFICIAL_REGISTRY, parseRemoteSelection, remoteSelection } from '@/enti
 import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
 import { useProcessorsStore } from '@/entities/processor/model/processors-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
-import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
+import { loadViewState } from '@/shared/lib/view-state.ts';
+import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { usePluginSyncAdapter } from '@/features/manage-plugins/model/use-plugin-sync-adapter.ts';
