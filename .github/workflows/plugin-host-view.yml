@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: RemakeLive/tiktools-plugin-runtime
-          ref: 0021db1285e097f20d8dd05ec7775ea30b416d67
+          ref: 90c1e6c1c2c698836dc592d351dcae06fa12ffe1
           path: conformance-plugin-runtime
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

@@ -8,12 +8,12 @@ mounts and no app data mounts. Plugin Runtime owns the sandbox policy. Failure t
 The test checks CSS containment, real keyboard events, persistent script state,
 clean shutdown, unsafe markup rejection and no iframe.
 
-Build the dependencies from these review revisions in their own workspaces:
+Build the dependencies from these revisions merged into their default branches in their own workspaces:
 
 | Repository | Revision | Build |
 | --- | --- | --- |
-| [JS Runtime #2](https://github.com/RemakeLive/tiktools-js-runtime/pull/2) | a5cf6538e9fe070ddcd167af81564bb8c0797905 | cargo build --locked -p tiktools-js-engine --no-default-features --bin tiktools-view-worker |
-| [Plugin Runtime #4](https://github.com/RemakeLive/tiktools-plugin-runtime/pull/4) | b791e38876da822c2184f10d4d6ffdb3e408631f | cargo build --locked -p tiktools-plugin-loader --no-default-features --example host_view_roundtrip |
+| [JS Runtime #2](https://github.com/RemakeLive/tiktools-js-runtime/pull/2) | fcc132dee30fd32c1cf8741e75ac0b3c50e57b84 | cargo build --locked -p tiktools-js-engine --no-default-features --bin tiktools-view-worker |
+| [Plugin Runtime #4](https://github.com/RemakeLive/tiktools-plugin-runtime/pull/4) | 90c1e6c1c2c698836dc592d351dcae06fa12ffe1 | cargo build --locked -p tiktools-plugin-loader --no-default-features --example host_view_roundtrip |
 | [Plugin SDK #9](https://github.com/RemakeLive/tiktools-plugin-sdk/pull/9) | 1f035b2006c89612b106fef37e1132893586a1f2 | Bundle the SDK renderer below |
 
 To build the browser script (with the absolute SDK checkout in `SDK`):
