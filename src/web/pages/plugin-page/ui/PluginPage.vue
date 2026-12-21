@@ -31,8 +31,7 @@ import IconPopout from '@/shared/ui/icon/icons/IconPopout.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
-import { localPluginHostView, localTrustedLabEnabled } from '@/entities/plugin/lib/local-plugin-host-view.ts';
-import PluginHostViewLocal from '@/widgets/plugin-page/ui/PluginHostViewLocal.vue';
+import { localTrustedLabEnabled } from '@/entities/plugin/lib/local-plugin-host-view.ts';
 import PluginInlineFrame from '@/widgets/plugin-page/ui/PluginInlineFrame.vue';
 import PluginUiNode from '@/widgets/plugin-page/ui/PluginUiNode.vue';
 import { PLUGIN_PAGE_CLASSES } from './plugin-page-classes.ts';
@@ -103,7 +102,6 @@ const declarative = computed<PluginUiPage | null>(() => {
   }
   return legacyPage.value ? adaptLegacyPage(legacyPage.value) : null;
 });
-const localHostView = computed(() => localPluginHostView(pluginId.value, routePageId.value));
 const webviewPage = computed(() => {
   if (!ui.value || ui.value.mode !== 'webview') return undefined;
   return typedPage.value;
@@ -133,7 +131,7 @@ const nativeLabActive = computed(() => renderMode.value.active === 'integrated')
 const scopedStyles = createPluginScopedStyles({
   control,
   pluginId: () => pluginId.value,
-  enabled: () => Boolean(declarative.value) && !webviewPage.value && !localHostView.value && !nativeLabActive.value,
+  enabled: () => Boolean(declarative.value) && !webviewPage.value && !nativeLabActive.value,
 });
 /// Full hot-reload. The authoritative signal is the host lifecycle event:
 /// `plugin.started` publishes after the process is genuinely up (enable,
@@ -249,7 +247,7 @@ watch(
 
 function requestSources(): void {
   const body = declarative.value?.body;
-  if (!body || webviewPage.value || localHostView.value) return;
+  if (!body || webviewPage.value) return;
   const current = context.value;
   if (!current.settings.state) current.settings.get();
   for (const source of collectOptionSources(body)) current.options.get(source);
@@ -295,7 +293,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
       :flush="Boolean(frameSrc)"
     >
       <template
-        v-if="webviewPage && !localHostView && !nativeLabActive && (frameSrc || desktop)"
+        v-if="webviewPage && ui?.entry && !nativeLabActive && (frameSrc || desktop)"
         #actions
       >
         <BaseButton
@@ -335,7 +333,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
         :locale="localeStore.locale"
       />
       <BaseEmptyState
-        v-if="pluginDisabled && (frameSrc || localHostView || localLabMount)"
+        v-if="pluginDisabled && (frameSrc || localLabMount)"
         :title="t('plugins.page.disabled')"
       >
         <template #icon>
@@ -343,11 +341,6 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
         </template>
       </BaseEmptyState>
       <LocalIntegratedLab v-else-if="nativeLabActive && LocalIntegratedLab" />
-      <PluginHostViewLocal
-        v-else-if="localHostView"
-        :key="`${pluginId}:${routePageId}:${frameReload}`"
-        :preview="localHostView"
-      />
       <PluginInlineFrame
         v-else-if="frameSrc && backend && !pluginDisabled"
         :key="`${pluginId}:${frameSrc}:${frameReload}`"

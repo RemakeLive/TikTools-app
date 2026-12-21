@@ -33,7 +33,7 @@ describe('PluginRenderModeInfo', () => {
     expect(wrapper.findAll('dd').map((entry) => entry.text())).toEqual([
       'Integrado',
       'No disponible',
-      'Este paquete no incluye una vista aislada.',
+      'La vista aislada no está disponible aquí.',
     ]);
   });
 

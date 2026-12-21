@@ -60,9 +60,3 @@ onBeforeUnmount(() => {
     <output aria-live="polite" data-testid="native-api-report">{{ report }}</output>
   </section>
 </template>
-
-<style scoped>
-.lab { display: grid; gap: 0.75rem; max-width: 32rem; padding: 1rem; }
-.lab-form { display: grid; gap: 0.5rem; }
-.lab output { display: block; }
-</style>

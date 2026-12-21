@@ -2,9 +2,9 @@ import {  } from '../../src/web/shared/testing/host-messages.ts';
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
-import { assertNoUnhandledCalls, emitTopic, installFakeHost, legacyMessagesOf, openApp, readHostState } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, baseHostState, emitTopic, installFakeHost, legacyMessagesOf, openApp, readHostState } from './fixtures/tiktools-host.ts';
 import { PLUGIN_NODE_CLASSES } from '../../src/web/widgets/plugin-page/ui/plugin-node-classes.ts';
-import { SONICBOOM_ID, SPEAK_ACTION } from './fixtures/plugins.ts';
+import { SONICBOOM_ID, SPEAK_ACTION, sonicboomWebviewUi } from './fixtures/plugins.ts';
 import { installPluginUiOverride, routePluginFixture } from './fixtures/plugin-frame.ts';
 import { ttsPageState, webviewPageState } from './fixtures/states.ts';
 import { SEL, PLUGIN_TITLE } from './support/selectors.ts';
@@ -107,4 +107,38 @@ test('inline page pops out through desktop host messages', async ({ page }) => {
 
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();
+});
+
+test('renders the isolated view with a warning when an integrated request is unverified', async ({ page }) => {
+  const state = baseHostState();
+  state.automationSnapshot.pluginUis = [{
+    ...sonicboomWebviewUi(), renderMode: 'integrated',
+  }];
+  await installFakeHost(page, state);
+  await page.addInitScript(() => { window.__TIKTOOLS_PLUGIN_UI_BASE__ = '/__test-frame/'; });
+  await page.route('**/__test-frame/**', route => route.fulfill({
+    contentType: 'text/html', body: '<!doctype html><p>Isolated external view</p>',
+  }));
+  await openApp(page, '/feed');
+  await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
+  await expect(page.frameLocator('iframe.plugin-frame').getByText('Isolated external view')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check browser APIs' })).toHaveCount(0);
+  const info = page.getByRole('region', { name: 'Plugin rendering' });
+  await expect(info).toContainText('Isolated (iframe)');
+  await expect(info.getByRole('status')).toContainText('not verified for integrated mode');
+  await expect(info.getByRole('alert')).toHaveCount(0);
+});
+
+
+test('does not expose window controls for an integrated request without an iframe fallback', async ({ page }) => {
+  const state = baseHostState();
+  const { entry: _entry, ...descriptor } = sonicboomWebviewUi();
+  state.automationSnapshot.pluginUis = [{ ...descriptor, renderMode: 'integrated' }];
+  await installFakeHost(page, state);
+  await openApp(page);
+  await openTts(page);
+  const info = page.getByRole('region', { name: 'Plugin rendering' });
+  await expect(info).toContainText('Unavailable');
+  await expect(page.locator(SEL.pluginFrame)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: t('plugins.page.openWindow') })).toHaveCount(0);
 });
