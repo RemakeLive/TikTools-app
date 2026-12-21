@@ -465,3 +465,48 @@ async fn library_pending_excludes_every_owner_journal_and_definition_pending_exc
     drop(db);
     f.close().await;
 }
+
+#[tokio::test]
+async fn app_state_publishes_only_confirmed_writes_and_preserves_retries_after_restart() {
+    let f = Fixture::new();
+    let key = "ordinary.fixture";
+    let write = |value: &str| json!({"key": key, "value": value});
+    assert!(f.owner("app.state.set", write("before")).await.is_ok());
+    let db = rusqlite::Connection::open(f.paths.points_database()).unwrap();
+    for action in ["ABORT, 'fixture'", "IGNORE"] {
+        db.execute_batch(&format!(
+            "CREATE TRIGGER reject_state BEFORE INSERT ON app_state
+            WHEN NEW.key = 'ordinary.fixture' BEGIN SELECT RAISE({action}); END;"
+        ))
+        .unwrap();
+        failure(
+            f.owner("app.state.set", write("failed")).await,
+            "unavailable",
+        );
+        assert_eq!(f.core.app_state.read(None)[key], "before");
+        assert_eq!(
+            f.owner("app.state.get", json!({"keys":[key]}))
+                .await
+                .result
+                .unwrap()["state"][key],
+            "before"
+        );
+        db.execute_batch("DROP TRIGGER reject_state").unwrap();
+    }
+    drop(db);
+    assert!(f.owner("app.state.set", write("retry")).await.is_ok());
+    assert_eq!(f.core.app_state.read(None)[key], "retry");
+    f.core.shutdown().await;
+    let paths = f.paths.clone();
+    drop(f);
+    let restarted = Fixture::open(paths);
+    assert_eq!(
+        restarted
+            .owner("app.state.get", json!({"keys":[key]}))
+            .await
+            .result
+            .unwrap()["state"][key],
+        "retry"
+    );
+    restarted.close().await;
+}

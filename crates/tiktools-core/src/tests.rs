@@ -2370,6 +2370,49 @@ async fn shutdown_on_single_thread_does_not_wait_for_blocked_plugin_onload() {
 }
 
 #[tokio::test]
+async fn failed_push_and_stalled_observer_each_prevent_update_handoff() {
+    for panic in [true, false] {
+        let (core, _, root) = core_with_fake_hotkeys(Arc::new(FakePluginState::default()));
+        if panic {
+            *core.plugin_state.push_task.lock().unwrap() = Some(tokio::spawn(async {
+                panic!("injected push task failure");
+            }));
+        } else {
+            *core.plugin_state.observer_task.lock().unwrap() =
+                Some(tokio::spawn(std::future::pending()));
+        }
+        tokio::time::timeout(std::time::Duration::from_secs(8), core.shutdown())
+            .await
+            .unwrap();
+        assert!(!core.update_shutdown_safe());
+        let _ = std::fs::remove_dir_all(root);
+    }
+}
+
+#[tokio::test]
+async fn poisoned_collaboration_lock_rejects_both_gateway_changes_before_publication() {
+    let (core, _, root) = core_with_fake_hotkeys(Arc::new(FakePluginState::default()));
+    let other = Arc::clone(&core);
+    assert!(std::thread::spawn(move || {
+        let _lock = other.collaboration.lock().unwrap();
+        panic!("poison collaboration");
+    })
+    .join()
+    .is_err());
+    assert!(core.set_collaboration_gateway_available(true).is_err());
+    assert!(core.set_collaboration_peer_available(true).is_err());
+    assert!(!core
+        .collaboration_gateway_available
+        .load(std::sync::atomic::Ordering::SeqCst));
+    assert!(!core
+        .collaboration_peer_available
+        .load(std::sync::atomic::Ordering::SeqCst));
+    core.collaboration.clear_poison();
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
 async fn failed_poll_task_prevents_update_handoff() {
     let state = Arc::new(FakePluginState::default());
     let (core, _, root) = core_with_fake_hotkeys(state);

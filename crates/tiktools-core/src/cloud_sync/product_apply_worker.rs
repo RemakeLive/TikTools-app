@@ -29,6 +29,22 @@ enum Candidate {
     Fresh(String),
 }
 
+// Never include account data, workspace records or arbitrary error payloads in logs.
+fn apply_step<T, E>(
+    failures: &std::sync::atomic::AtomicU64,
+    stage: &'static str,
+    plugin: &str,
+    result: Result<Result<T, E>, tokio::time::error::Elapsed>,
+) -> Option<T> {
+    match result {
+        Ok(Ok(value)) => return Some(value),
+        Ok(Err(_)) => tracing::warn!(stage, plugin, "pulled plugin apply failed"),
+        Err(_) => tracing::warn!(stage, plugin, "pulled plugin apply timed out"),
+    }
+    failures.fetch_add(1, Ordering::Relaxed);
+    None
+}
+
 impl AppCore {
     /// The result list is a hint only: each mutation rechecks the session,
     /// server barrier, durable cache, local source, package and runtime.
@@ -50,11 +66,18 @@ impl AppCore {
         let lease = ApplyLease(self.sync.clone());
         let core = self.clone();
         let runtime = tokio::runtime::Handle::current();
-        let _ = tokio::task::spawn_blocking(move || {
+        if let Err(error) = tokio::task::spawn_blocking(move || {
             let _lease = lease;
             runtime.block_on(core.apply_cached_v2_inner(session, context, records));
         })
-        .await;
+        .await
+        {
+            self.sync.apply_failures.fetch_add(1, Ordering::Relaxed);
+            tracing::error!(
+                panic = error.is_panic(),
+                "pulled plugin apply worker did not finish"
+            );
+        }
     }
 
     async fn apply_cached_v2_inner(
@@ -84,6 +107,8 @@ impl AppCore {
                 .db
                 .plugin_apply_recovery_page(&context, cursor.as_deref(), 64)
             else {
+                self.sync.apply_failures.fetch_add(1, Ordering::Relaxed);
+                tracing::warn!("could not read pulled plugin recovery page");
                 return;
             };
             for saved in page.intents {
@@ -139,8 +164,14 @@ impl AppCore {
             let Some(plugin) = self.plugins.get(&record.key) else {
                 continue;
             };
-            let Ok(Some((_, enabled))) = self.db.pulled_plugin_apply_source(&record.key) else {
-                continue;
+            let enabled = match self.db.pulled_plugin_apply_source(&record.key) {
+                Ok(Some((_, enabled))) => enabled,
+                Ok(None) => continue,
+                Err(_) => {
+                    self.sync.apply_failures.fetch_add(1, Ordering::Relaxed);
+                    tracing::warn!(plugin = %record.key, "could not read pulled plugin source");
+                    continue;
+                }
             };
             let target = if record.deleted {
                 false
@@ -189,41 +220,51 @@ impl AppCore {
                 Candidate::Recovery { plugin, .. } => plugin,
                 Candidate::Fresh(plugin) => plugin,
             };
-            let proof = match tokio::time::timeout_at(
-                deadline.into(),
-                sync.prepare_v2_reconciliation_barrier_for_context(
-                    session.clone(),
-                    plugin.clone(),
-                    context.clone(),
-                ),
-            )
-            .await
-            {
-                Ok(Ok(proof)) => proof,
-                _ => continue,
+            let Some(proof) = apply_step(
+                &self.sync.apply_failures,
+                "barrier",
+                plugin,
+                tokio::time::timeout_at(
+                    deadline.into(),
+                    sync.prepare_v2_reconciliation_barrier_for_context(
+                        session.clone(),
+                        plugin.clone(),
+                        context.clone(),
+                    ),
+                )
+                .await,
+            ) else {
+                continue;
             };
             if !proof.matches_context(&context) {
                 continue;
             }
-            let intent = match candidate {
+            let intent = match &candidate {
                 Candidate::Recovery { id, .. } => {
-                    match tokio::time::timeout_at(
-                        deadline.into(),
-                        self.recover_v2_pulled_plugin_apply(&proof, &id),
-                    )
-                    .await
-                    {
-                        Ok(Ok(V2PulledApplyRecovery::Ready(intent))) => Some(intent),
+                    match apply_step(
+                        &self.sync.apply_failures,
+                        "recover",
+                        plugin,
+                        tokio::time::timeout_at(
+                            deadline.into(),
+                            self.recover_v2_pulled_plugin_apply(&proof, id),
+                        )
+                        .await,
+                    ) {
+                        Some(V2PulledApplyRecovery::Ready(intent)) => Some(intent),
                         _ => None,
                     }
                 }
-                Candidate::Fresh(_) => tokio::time::timeout_at(
-                    deadline.into(),
-                    self.prepare_v2_pulled_plugin_apply(&proof),
+                Candidate::Fresh(_) => apply_step(
+                    &self.sync.apply_failures,
+                    "prepare",
+                    plugin,
+                    tokio::time::timeout_at(
+                        deadline.into(),
+                        self.prepare_v2_pulled_plugin_apply(&proof),
+                    )
+                    .await,
                 )
-                .await
-                .ok()
-                .and_then(Result::ok)
                 .flatten(),
             };
             let Some(intent) = intent else { continue };
@@ -233,27 +274,53 @@ impl AppCore {
             {
                 break;
             }
-            let proof = match tokio::time::timeout_at(
-                deadline.into(),
-                sync.prepare_v2_reconciliation_barrier_for_context(
-                    session.clone(),
-                    intent.plugin_id.clone(),
-                    context.clone(),
-                ),
-            )
-            .await
-            {
-                Ok(Ok(proof)) => proof,
-                _ => continue,
+            let Some(proof) = apply_step(
+                &self.sync.apply_failures,
+                "barrier",
+                plugin,
+                tokio::time::timeout_at(
+                    deadline.into(),
+                    sync.prepare_v2_reconciliation_barrier_for_context(
+                        session.clone(),
+                        intent.plugin_id.clone(),
+                        context.clone(),
+                    ),
+                )
+                .await,
+            ) else {
+                continue;
             };
             if !proof.matches_context(&context) {
                 continue;
             }
-            let _ = tokio::time::timeout_at(
-                deadline.into(),
-                self.execute_v2_pulled_plugin_apply(&proof, &intent),
-            )
-            .await;
+            apply_step(
+                &self.sync.apply_failures,
+                "execute",
+                plugin,
+                tokio::time::timeout_at(
+                    deadline.into(),
+                    self.execute_v2_pulled_plugin_apply(&proof, &intent),
+                )
+                .await,
+            );
         }
     }
+}
+
+#[cfg(test)]
+#[tokio::test(start_paused = true)]
+async fn apply_step_counts_rejected_and_timed_out_selections_only() {
+    let failures = std::sync::atomic::AtomicU64::new(0);
+    let check = |result| apply_step(&failures, "execute", "fixture", result);
+    assert_eq!(check(Ok(Ok(()))), Some(()));
+    assert_eq!(failures.load(Ordering::Relaxed), 0);
+    assert_eq!(
+        check(Ok(Err(
+            tiktools_cloud_sync::WorkspaceCoordError::Ineligible
+        ))),
+        None
+    );
+    let timeout = tokio::time::timeout(Duration::from_secs(1), std::future::pending()).await;
+    assert_eq!(check(timeout), None);
+    assert_eq!(failures.load(Ordering::Relaxed), 2);
 }
