@@ -78,6 +78,20 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag || 'v4.2.2' }}
         run: bun scripts/task.ts version check
 
+      - name: Verify generated frontend assets
+        shell: bash
+        run: |
+          # Older tags predate the pairing task or the generated assets themselves.
+          if [[ -d src/pairing || -d crates/tiktools-cli/src/web/generated ]]; then
+            output=$(mktemp -d)
+            trap 'rm -rf "$output"' EXIT
+            bun x --no-install vite build --config src/pairing/vite.config.ts --outDir "$output"
+            git diff --no-index --exit-code -- crates/tiktools-cli/src/web/generated "$output"
+          fi
+          if [[ -f scripts/build/generate-utility-css.ts || -f scripts/generate-utility-css.ts || -f src/web/app/styles/app.generated.css ]]; then
+            bun scripts/task.ts utility-css:check
+          fi
+
       - name: Classify release channel
         id: tag
         env:
