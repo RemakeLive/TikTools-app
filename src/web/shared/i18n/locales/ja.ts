@@ -78,6 +78,7 @@ export default {
     connections: "接続",
     automations: "自動化",
     plugins: "プラグイン",
+    gateway: 'ゲートウェイ',
     overlays: "オーバーレイ",
     rankings: "ランキングとコンテスト",
     settings: "設定",
@@ -1179,6 +1180,11 @@ export default {
       reveal: { name: "勝者発表", description: "コンペティション結果の勝者を表示します。" },
     },
     gateway: {
+      recommended: 'OBS には Event Gateway をおすすめします。ローカルプレビューには不要です。',
+      integrations: '連携',
+      manage: 'Event Gateway を管理',
+      find: 'Event Gateway を探す',
+      obsWidgets: 'ブラウザーソースのウィジェットが OBS でライブイベントを受け取るには Event Gateway が必要です。',
       title: "イベントゲートウェイ",
       refresh: "ゲートウェイの状態を更新",
       states: {

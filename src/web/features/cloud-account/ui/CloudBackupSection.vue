@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -18,7 +19,6 @@ import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconShield from '@/shared/ui/icon/icons/IconShield.vue';
 import IconUpload from '@/shared/ui/icon/icons/IconUpload.vue';
 import { suggestBackupName } from '@/entities/cloud-account/lib/backup-name.ts';
-import GuideCatalogButton from '@/features/guided-help/ui/GuideCatalogButton.vue';
 import CloudBackupAction from './CloudBackupAction.vue';
 import CloudBackupFileDialog from './CloudBackupFileDialog.vue';
 import CloudBackupList from './CloudBackupList.vue';
@@ -154,6 +154,7 @@ async function remove(): Promise<void> {
   if (!pendingDelete.value) return;
   if (await account.deleteStoredBackup(pendingDelete.value.id)) pendingDelete.value = null;
 }
+useGuideTaskState(() => ({ 'backup.saved': account.backups.length > 0 }));
 </script>
 
 <template>
@@ -163,12 +164,6 @@ async function remove(): Promise<void> {
     header-layout="inline"
     flush
   >
-    <template #actions>
-      <GuideCatalogButton
-        category="account"
-        :task-state="() => ({ 'backup.saved': account.backups.length > 0 })"
-      />
-    </template>
 
     <BaseTabs
       v-model="mode"

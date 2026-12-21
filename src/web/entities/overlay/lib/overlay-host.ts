@@ -1,5 +1,6 @@
 import { isPlainRecord as isRecord } from '@/shared/api/control-wire.ts';
 
+export const EVENT_GATEWAY_PLUGIN_ID = 'tiktools.event-gateway';
 export const GATEWAY_DEFAULT_HOST = '127.0.0.1';
 export const GATEWAY_DEFAULT_PORT = 17452;
 

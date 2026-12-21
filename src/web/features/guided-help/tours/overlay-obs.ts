@@ -1,5 +1,5 @@
 import { defineTour } from '../model/define-tour.ts';
-import { guideScope } from '../model/guide-vocabulary.ts';
+import { guideAction, guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'overlayObs',
@@ -10,11 +10,11 @@ export default defineTour({
   icon: 'video',
   shape: 'custom',
   layout: [
-    { id: 'gateway', target: 'overlay-gateway', policy: 'cancel' },
-    { id: 'widget', target: 'overlay-widgets', policy: 'skip' },
-    { id: 'preview', target: 'overlay-preview', policy: 'skip' },
-    { id: 'url', target: 'overlay-url', policy: 'cancel' },
-    { id: 'design', target: 'overlay-design', policy: 'skip' },
+    { id: 'gateway', target: 'overlay-gateway', prepareActions: [guideAction.overlays.selectWidgets], policy: 'cancel' },
+    { id: 'widget', target: 'overlay-widgets', prepareActions: [guideAction.overlays.selectWidgets], policy: 'skip' },
+    { id: 'preview', target: 'overlay-preview', prepareActions: [guideAction.overlays.selectWidgets], policy: 'skip' },
+    { id: 'url', target: 'overlay-url', prepareActions: [guideAction.overlays.selectWidgets], policy: 'cancel' },
+    { id: 'design', target: 'overlay-design', prepareActions: [guideAction.overlays.selectWidgets], policy: 'skip' },
   ],
   steps: {
     gateway: {
