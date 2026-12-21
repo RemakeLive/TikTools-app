@@ -7951,7 +7951,7 @@ button.explore-list__open:focus-visible {
 /* src/web/features/select-analytics-range/ui/AnalyticsRangeBar.vue. */
 .range-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -7992,6 +7992,8 @@ button.explore-list__open:focus-visible {
   z-index: var(--z-dropdown);
   top: calc(100% + var(--space-2));
   right: 0;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
   padding: var(--space-4);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
@@ -7999,22 +8001,53 @@ button.explore-list__open:focus-visible {
   box-shadow: var(--shadow-popup);
 }
 
-@media (width < 720px) {
-  /* Inside the merged header the bar scrolls horizontally as one unit —
-     wrapping would drop the custom-range trigger onto the tab row. */
-  .range-bar {
-    flex-wrap: nowrap;
-  }
+/* Measure the presets at their intrinsic width. The picker shares their model. */
+.range-bar > .base-segmented {
+  flex: none;
+  max-width: none;
 }
 
-@media (width < 600px) {
-  .range-bar__popover {
-    position: fixed;
-    right: var(--space-4);
-    left: var(--space-4);
-  }
+.range-bar .range-bar__select,
+.range-bar .range-bar__clock {
+  display: none;
 }
 
+.analytics-page:not([data-layout="full"]) .range-bar__select {
+  display: inline-flex;
+  width: 144px;
+}
+
+.analytics-page:not([data-layout="full"]) .range-bar > .base-segmented,
+.analytics-page[data-header~="overflow"] .range-bar__dates,
+.analytics-page[data-header~="overflow"] .range-bar__caret {
+  display: none;
+}
+
+.analytics-page[data-header~="overflow"] .range-bar__clock {
+  display: block;
+}
+
+.analytics-page[data-layout="scroll"] .range-bar__select {
+  width: 112px;
+}
+
+.analytics-page:not([data-layout="full"]) .range-bar__trigger {
+  height: var(--control-height-md);
+}
+
+.range-bar__popover .base-date-range {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.range-bar__popover .base-date-range__field {
+  justify-content: space-between;
+}
+
+.range-bar__popover .base-date-range__field input {
+  min-width: 0;
+  max-width: 100%;
+}
 /* src/web/features/sync-changes/ui/SyncButton.vue. */
 .sync-button {
   position: relative;
@@ -8460,8 +8493,9 @@ button.explore-list__open:focus-visible {
 }
 
 /* src/web/pages/analytics/ui/AnalyticsPage.vue. */
-.analytics-page {
+.rm-header.analytics-page {
   display: flex;
+  align-items: stretch;
   flex: 1;
   flex-direction: column;
   gap: var(--space-5);
@@ -8471,9 +8505,66 @@ button.explore-list__open:focus-visible {
   overflow-y: auto;
 }
 
-.analytics-page__tabs {
+.analytics-page > .analytics-page__tabs {
   flex: 1;
   min-height: 0;
+  grid-template-columns: minmax(0, 1fr) max-content;
+}
+
+.analytics-page__tabs > .base-tabs__actions {
+  padding-inline-end: var(--space-4);
+}
+
+.analytics-page__tabs > .base-tabs__list {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.analytics-page__tabs > .base-tabs__list > .base-tabs__tab {
+  flex: none;
+  justify-content: center;
+}
+
+.analytics-page[data-measuring] .base-tabs__indicator,
+.analytics-page:not([data-header~="rows"][data-header~="icons"]) .base-tabs__icon {
+  display: none;
+}
+
+.analytics-page:not([data-header~="rows"][data-header~="icons"]) .base-tabs__tab .base-tabs__label {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
+.analytics-page[data-header~="rows"] .analytics-page__tabs {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: "actions" "list" "panel";
+}
+
+.analytics-page[data-header~="rows"] .base-tabs__actions {
+  padding-inline-end: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 0;
+}
+
+.analytics-page[data-header~="rows"] .base-tabs__tab {
+  flex-grow: 1;
+  padding-inline: var(--space-3);
+}
+
+.analytics-page[data-layout="scroll"] .base-tabs__actions {
+  flex-wrap: wrap;
+}
+
+.analytics-page[data-layout="scroll"] .base-tabs__list {
+  overflow-x: auto;
+}
+
+.analytics-page[data-layout="scroll"] .base-tabs__indicator {
+  top: -1px;
 }
 
 .analytics-page__tab {
@@ -8495,7 +8586,8 @@ button.explore-list__open:focus-visible {
   align-items: center;
   align-self: center;
   gap: var(--space-2);
-  min-width: 0;
+  flex: none;
+  white-space: nowrap;
 }
 
 .analytics-page__title {
@@ -8507,7 +8599,7 @@ button.explore-list__open:focus-visible {
 
 .analytics-page__controls {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   align-self: center;
   gap: var(--space-4);
@@ -8561,7 +8653,7 @@ button.explore-list__open:focus-visible {
 }
 
 @media (width < 1100px) {
-  .analytics-page {
+  .rm-header.analytics-page {
     padding: var(--space-4);
   }
 
@@ -8571,23 +8663,9 @@ button.explore-list__open:focus-visible {
 }
 
 @media (width < 720px) {
-  .analytics-page {
+  .rm-header.analytics-page {
     gap: var(--space-4);
     padding: var(--space-4);
-  }
-
-  .analytics-page__controls {
-    width: 100%;
-  }
-
-  .analytics-page__controls {
-    flex-wrap: nowrap;
-  }
-
-  .analytics-page__controls > :first-child {
-    flex: 1;
-    min-width: 0;
-    overflow-x: auto;
   }
 
   .analytics-page__search {

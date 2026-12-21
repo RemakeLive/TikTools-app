@@ -1,7 +1,7 @@
 /* src/web/features/select-analytics-range/ui/AnalyticsRangeBar.vue. */
 .range-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -42,6 +42,8 @@
   z-index: var(--z-dropdown);
   top: calc(100% + var(--space-2));
   right: 0;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
   padding: var(--space-4);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
@@ -49,19 +51,50 @@
   box-shadow: var(--shadow-popup);
 }
 
-@media (width < 720px) {
-  /* Inside the merged header the bar scrolls horizontally as one unit —
-     wrapping would drop the custom-range trigger onto the tab row. */
-  .range-bar {
-    flex-wrap: nowrap;
-  }
+/* Measure the presets at their intrinsic width. The picker shares their model. */
+.range-bar > .base-segmented {
+  flex: none;
+  max-width: none;
 }
 
-@media (width < 600px) {
-  .range-bar__popover {
-    position: fixed;
-    right: var(--space-4);
-    left: var(--space-4);
-  }
+.range-bar .range-bar__select,
+.range-bar .range-bar__clock {
+  display: none;
 }
 
+.analytics-page:not([data-layout="full"]) .range-bar__select {
+  display: inline-flex;
+  width: 144px;
+}
+
+.analytics-page:not([data-layout="full"]) .range-bar > .base-segmented,
+.analytics-page[data-header~="overflow"] .range-bar__dates,
+.analytics-page[data-header~="overflow"] .range-bar__caret {
+  display: none;
+}
+
+.analytics-page[data-header~="overflow"] .range-bar__clock {
+  display: block;
+}
+
+.analytics-page[data-layout="scroll"] .range-bar__select {
+  width: 112px;
+}
+
+.analytics-page:not([data-layout="full"]) .range-bar__trigger {
+  height: var(--control-height-md);
+}
+
+.range-bar__popover .base-date-range {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.range-bar__popover .base-date-range__field {
+  justify-content: space-between;
+}
+
+.range-bar__popover .base-date-range__field input {
+  min-width: 0;
+  max-width: 100%;
+}

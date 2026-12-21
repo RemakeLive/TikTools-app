@@ -3,10 +3,13 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { analyticsRangeKeys, isoDateToDay, type AnalyticsRangeKey } from '@/entities/analytics/lib/analytics-range.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
+import IconClock from '@/shared/ui/icon/icons/IconClock.vue';
 import BaseDateRange from '@/shared/ui/date-range/BaseDateRange.vue';
 import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 
+const props = defineProps<{ compact?: boolean }>();
 const range = defineModel<AnalyticsRangeKey>('range', { required: true });
 const start = defineModel<string>('start', { required: true });
 const end = defineModel<string>('end', { required: true });
@@ -18,6 +21,19 @@ const options = computed(() => analyticsRangeKeys.map((key) => ({ value: key, la
 // stacked fields consumed the whole mobile header for a one-time choice.
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
+const picker = ref<{ focus: () => void } | null>(null);
+
+// Only move focus if the disappearing control owned it before the layout changed.
+watch(() => props.compact, (compact) => {
+  const bar = root.value;
+  const active = bar?.ownerDocument.activeElement;
+  if (!bar || !active || !bar.contains(active)) return;
+  if (compact && active.closest('[role="radiogroup"]')) picker.value?.focus();
+  if (!compact && active.closest('.range-bar__select')) {
+    bar.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
+  }
+});
+
 const startDay = computed(() => isoDateToDay(start.value) ?? 0);
 const endDay = computed(() => isoDateToDay(end.value) ?? 0);
 
@@ -60,6 +76,13 @@ watch(range, (value) => {
       :options="options"
       :aria-label="t('analytics.rangeLabel')"
     />
+    <BaseComboBox
+      ref="picker"
+      v-model="range"
+      class="range-bar__select"
+      :options="options"
+      :aria-label="t('analytics.rangeLabel')"
+    />
     <div
       v-if="range === 'custom'"
       class="range-bar__custom"
@@ -73,7 +96,9 @@ watch(range, (value) => {
         :aria-label="t('analytics.ranges.custom')"
         @click="open = !open"
       >
+        <IconClock class="range-bar__clock" />
         <BaseDateText
+          class="range-bar__dates"
           :value="startDay * 86400"
           :end-value="endDay * 86400"
           utc

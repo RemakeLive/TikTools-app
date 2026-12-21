@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AdaptiveHeader } from '@remakelive/ui';
 import { storeToRefs } from 'pinia';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -28,6 +29,8 @@ import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import IconChart from '@/shared/ui/icon/icons/IconChart.vue';
+import IconHistory from '@/shared/ui/icon/icons/IconHistory.vue';
+import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
@@ -55,9 +58,9 @@ const savedTab = saved?.tab;
 const tab = ref<AnalyticsTab>(savedTab === 'contributors' || savedTab === 'sessions' ? savedTab : 'overview');
 
 const tabOptions = computed(() => [
-  { value: 'overview' as const, label: t('analytics.tabs.overview') },
-  { value: 'contributors' as const, label: t('analytics.tabs.contributors') },
-  { value: 'sessions' as const, label: t('analytics.tabs.sessions') },
+  { value: 'overview' as const, icon: IconChart, label: t('analytics.tabs.overview') },
+  { value: 'contributors' as const, icon: IconUsers, label: t('analytics.tabs.contributors') },
+  { value: 'sessions' as const, icon: IconHistory, label: t('analytics.tabs.sessions') },
 ]);
 
 const audienceLabel = computed(() => {
@@ -144,7 +147,12 @@ usePersistentViewState('analytics', () => ({
 </script>
 
 <template>
-  <div class="analytics-page" data-guide-scope="analytics">
+  <AdaptiveHeader
+    v-slot="{ layout }"
+    class="analytics-page"
+    data-guide-scope="analytics"
+    groups=".analytics-page__tabs > .base-tabs__actions, .analytics-page__tabs > .base-tabs__list"
+  >
     <BaseAlert
       v-if="error"
       tone="error"
@@ -157,6 +165,7 @@ usePersistentViewState('analytics', () => ({
       class="analytics-page__tabs"
       :tabs="tabOptions"
       :label="t('analytics.title')"
+      collapse-unselected-labels
       list-end
     >
       <template #bar>
@@ -176,6 +185,7 @@ usePersistentViewState('analytics', () => ({
         <div class="analytics-page__controls">
           <AnalyticsRangeBar
             data-guide="analytics-range"
+            :compact="layout !== 'full'"
             v-model:range="range"
             v-model:start="customStart"
             v-model:end="customEnd"
@@ -273,5 +283,5 @@ usePersistentViewState('analytics', () => ({
         </BasePanel>
       </template>
     </BaseTabs>
-  </div>
+  </AdaptiveHeader>
 </template>

@@ -135,6 +135,7 @@
       state.pointsConfig = { ...state.pointsConfig, ...(params || {}) };
       return state.pointsConfig;
     },
+    'analytics.summary': () => ({ summary: null }),
     'points.leaderboard': () => ({ viewers: state.leaderboard }),
     'points.adjust': (params) => {
       const viewer = state.leaderboard.find((v) => v.uniqueId === params.uniqueId);
