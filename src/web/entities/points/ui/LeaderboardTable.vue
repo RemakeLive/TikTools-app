@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { Badge } from '@remakelive/ui';
+import { AdaptiveDataTable, Badge } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ViewerRecord } from '@shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
-import BaseTable from '@/shared/ui/table/BaseTable.vue';
 import type { TableSort } from '@/shared/ui/table/table-types.ts';
 import { filterViewers, rankViewers, sortViewers, type LeaderboardSortKey, type RankedViewer } from '../lib/leaderboard.ts';
 
@@ -19,10 +18,10 @@ const selected = defineModel<string | null>('selected', { default: null });
 const { t, locale } = useI18n();
 
 const columns = computed(() => [
-  { key: 'rank', label: t('points.leaderboard.rank'), width: '64px', sortable: true },
+  { key: 'rank', label: t('points.leaderboard.rank'), width: '64px', compactWidth: '44px', sortable: true },
   { key: 'uniqueId', label: t('points.leaderboard.viewer'), sortable: true },
-  { key: 'level', label: t('points.leaderboard.level'), width: '80px', align: 'end' as const, sortable: true },
-  { key: 'points', label: props.currency, width: '120px', align: 'end' as const, sortable: true },
+  { key: 'level', label: t('points.leaderboard.level'), width: '80px', compactWidth: '64px', align: 'end' as const, sortable: true },
+  { key: 'points', label: props.currency, width: '120px', compactWidth: '96px', align: 'end' as const, sortable: true },
   { key: 'actions', label: '', width: '44px', align: 'center' as const },
 ]);
 
@@ -35,14 +34,16 @@ defineExpose({ count: computed(() => rows.value.length) });
 </script>
 
 <template>
-  <BaseTable
+  <AdaptiveDataTable
     v-model:sort="sort"
     v-model:selected="selected"
     class="leaderboard-table"
+    :aria-label="t('points.leaderboard.title')"
     :columns="columns"
     :rows="rows"
     :row-key="(row: RankedViewer) => row.uniqueId"
     selectable
+    pin-last-column
   >
     <template #cell-rank="{ row }">
       <span
@@ -78,5 +79,5 @@ defineExpose({ count: computed(() => rows.value.length) });
     <template #empty>
       {{ query ? t('points.leaderboard.noMatches') : t('points.leaderboard.empty') }}
     </template>
-  </BaseTable>
+  </AdaptiveDataTable>
 </template>

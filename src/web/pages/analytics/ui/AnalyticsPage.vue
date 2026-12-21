@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DataFilterBar } from '@remakelive/ui';
 import { AdaptiveHeader } from '@remakelive/ui';
 import { storeToRefs } from 'pinia';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -244,18 +245,22 @@ usePersistentViewState('analytics', () => ({
             {{ audienceLabel }}
           </template>
           <template #actions>
-            <BaseTextField
-              v-model="query"
-              class="analytics-page__search"
-              type="search"
-              size="sm"
-              :placeholder="t('analytics.contributors.search')"
-              :aria-label="t('analytics.contributors.search')"
-            >
-              <template #prefix>
-                <IconSearch />
+            <DataFilterBar :label="t('analytics.contributors.title')">
+              <template #search>
+                <BaseTextField
+                  v-model="query"
+                  class="analytics-page__search"
+                  type="search"
+                  size="sm"
+                  :placeholder="t('analytics.contributors.search')"
+                  :aria-label="t('analytics.contributors.search')"
+                >
+                  <template #prefix>
+                    <IconSearch />
+                  </template>
+                </BaseTextField>
               </template>
-            </BaseTextField>
+            </DataFilterBar>
           </template>
           <AnalyticsContributorsTable
             v-model:sort="sort"

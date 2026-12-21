@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ActivityFeed } from '@remakelive/ui';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isEphemeralEvent, visibleEphemeralEvents } from '@/entities/live-event/lib/event-ephemeral.ts';
@@ -51,52 +52,42 @@ function reactionText(event: DisplayEvent): string {
 </script>
 
 <template>
-  <div class="live-stage">
-    <div
-      class="live-stage__cards"
-      role="list"
-    >
-      <EventCard
-        v-for="event in important"
-        :key="event.id"
-        :event="event"
-        :images="images"
-        :selected="event.id === selectedEventId"
-        :motion="event.kind === 'gift' ? giftMotion : rowMotion"
-        @select="emit('select', $event)"
-        @open-viewer="emit('open-viewer', $event)"
-      />
-      <p
-        v-if="!important.length"
-        class="live-stage__hint"
+  <ActivityFeed class="live-stage" :empty="!important.length" :empty-label="t('feed.stage.reactionsOnly')">
+    <EventCard
+      v-for="event in important"
+      :key="event.id"
+      :event="event"
+      :images="images"
+      :selected="event.id === selectedEventId"
+      :motion="event.kind === 'gift' ? giftMotion : rowMotion"
+      @select="emit('select', $event)"
+      @open-viewer="emit('open-viewer', $event)"
+    />
+    <!-- Transient reactions stay outside the permanent card list. -->
+    <template #reactions>
+      <TransitionGroup
+        v-if="reactions.length"
+        name="reaction"
+        tag="div"
+        class="live-stage__reactions"
+        role="status"
+        :aria-label="t('feed.stage.reactions')"
       >
-        {{ t('feed.stage.reactionsOnly') }}
-      </p>
-    </div>
-    <!-- Reactions append at the end, one per line: new events never push the
-         permanent chat cards around. -->
-    <TransitionGroup
-      v-if="reactions.length"
-      name="reaction"
-      tag="div"
-      class="live-stage__reactions"
-      role="status"
-      :aria-label="t('feed.stage.reactions')"
-    >
-      <span
-        v-for="reaction in reactions"
-        :key="reaction.id"
-        class="live-stage__reaction"
-        :class="`live-stage__reaction--${reaction.kind}`"
-        :data-event-id="reaction.id"
-      >
-        <component
-          :is="eventTypeIcon(reaction)"
-          :size="12"
-        />
-        <strong>{{ cleanHandle(reaction.author) }}</strong>
-        <span>{{ reactionText(reaction) }}</span>
-      </span>
-    </TransitionGroup>
-  </div>
+        <span
+          v-for="reaction in reactions"
+          :key="reaction.id"
+          class="live-stage__reaction"
+          :class="`live-stage__reaction--${reaction.kind}`"
+          :data-event-id="reaction.id"
+        >
+          <component
+            :is="eventTypeIcon(reaction)"
+            :size="12"
+          />
+          <strong>{{ cleanHandle(reaction.author) }}</strong>
+          <span>{{ reactionText(reaction) }}</span>
+        </span>
+      </TransitionGroup>
+    </template>
+  </ActivityFeed>
 </template>

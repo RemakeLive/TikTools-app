@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { StatusBar } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
@@ -39,15 +40,16 @@ const sessions = computed<readonly LiveConnection[]>(() => {
 </script>
 
 <template>
-  <footer class="app-status-bar">
-    <LiveConnectionSummary
-      :sessions="sessions"
-      :reconnect-attempt="reconnectAttempt"
-      :reconnect-delay-ms="reconnectDelayMs"
-      :max-reconnect-attempts="maxReconnectAttempts"
-      @select="emit('open-feed', $event)"
-    />
-    <span class="app-status-bar__spacer" />
+  <StatusBar class="app-status-bar">
+    <template #leading>
+      <LiveConnectionSummary
+        :sessions="sessions"
+        :reconnect-attempt="reconnectAttempt"
+        :reconnect-delay-ms="reconnectDelayMs"
+        :max-reconnect-attempts="maxReconnectAttempts"
+        @select="emit('open-feed', $event)"
+      />
+    </template>
     <slot />
     <ConnectionControls
       v-if="!hideControls && (nativeActive || (nativeAvailable && !providers.some(session => session.status === 'connected' || isConnectionBusy(session.status))))"
@@ -56,5 +58,5 @@ const sessions = computed<readonly LiveConnection[]>(() => {
       @disconnect="emit('disconnect')"
       @reconnect="emit('reconnect')"
     />
-  </footer>
+  </StatusBar>
 </template>

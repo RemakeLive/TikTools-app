@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
-import { Badge } from '@remakelive/ui';
+import { Badge, ProfileHeader } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatCount, intlLocale } from '@/shared/lib/intl.ts';
@@ -48,18 +48,20 @@ function stamp(value: number): string {
 
 <template>
   <div class="viewer-profile">
-    <div class="viewer-profile__identity">
-      <ViewerAvatar
-        :handle="handle"
-        :src="images ? viewer.avatarUrl : undefined"
-        :size="44"
-      />
-      <span class="viewer-profile__names">
-        <strong>{{ name }}</strong>
-        <span class="viewer-profile__handle">@{{ handle }}</span>
-      </span>
-      <span class="viewer-profile__level">{{ t('feed.profile.level', { level: viewer.level ?? 1 }) }}</span>
-    </div>
+    <ProfileHeader
+      class="viewer-profile__identity"
+      :name="name"
+      :handle="`@${handle}`"
+      :level="t('feed.profile.level', { level: viewer.level ?? 1 })"
+    >
+      <template #avatar>
+        <ViewerAvatar
+          :handle="handle"
+          :src="images ? viewer.avatarUrl : undefined"
+          :size="44"
+        />
+      </template>
+    </ProfileHeader>
     <Badge
       v-if="viewer.isSubscriber"
       class="viewer-profile__badge"

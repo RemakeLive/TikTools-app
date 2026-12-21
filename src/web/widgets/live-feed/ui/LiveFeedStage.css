@@ -1,5 +1,4 @@
 /* src/web/widgets/live-feed/ui/LiveFeedStage.vue. */
-.live-stage { display: flex; flex-direction: column; min-height: 100%; }
 .live-stage__reactions {
   position: relative;
   display: grid;
@@ -28,8 +27,6 @@
 .reaction-enter-active, .reaction-leave-active { transition: opacity var(--duration-normal), transform var(--duration-normal); }
 .reaction-enter-from, .reaction-leave-to { opacity: 0; transform: translateY(-6px); }
 .reaction-leave-active { position: absolute; }
-.live-stage__cards { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
-.live-stage__hint { margin: 0; color: var(--color-text-subtle); font-size: var(--font-size-sm); text-align: center; }
 @media (prefers-reduced-motion: reduce) {
   .reaction-enter-active, .reaction-leave-active { transition: none; }
 }

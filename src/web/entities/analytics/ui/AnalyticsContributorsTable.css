@@ -1,8 +1,4 @@
 /* src/web/entities/analytics/ui/AnalyticsContributorsTable.vue. */
-.contributors-table {
-  overflow-x: auto;
-}
-
 .contributors-table__rank {
   color: var(--color-text-subtle);
   font-variant-numeric: tabular-nums;
@@ -49,15 +45,3 @@
   background: var(--color-chart-1);
   opacity: .8;
 }
-
-@media (width < 720px) {
-  .contributors-table td:nth-child(3),
-  .contributors-table th:nth-child(3),
-  .contributors-table td:nth-child(4),
-  .contributors-table th:nth-child(4),
-  .contributors-table td:nth-child(5),
-  .contributors-table th:nth-child(5) {
-    display: none;
-  }
-}
-

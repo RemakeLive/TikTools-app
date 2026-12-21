@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsSessionRow } from '@shared/messages.ts';
 import BaseDateText from '@/shared/ui/date-text/BaseDateText.vue';
-import BaseTable from '@/shared/ui/table/BaseTable.vue';
+import { AdaptiveDataTable } from '@remakelive/ui';
 import { formatCount } from '@/shared/lib/intl.ts';
 
 const props = defineProps<{
@@ -14,11 +14,11 @@ const { t, locale } = useI18n();
 
 const columns = computed(() => [
   { key: 'startedAt', label: t('analytics.sessions.started'), sortable: false },
-  { key: 'duration', label: t('analytics.sessions.duration'), width: '110px', align: 'end' as const, sortable: false },
-  { key: 'peakViewers', label: t('analytics.facts.peakViewers'), width: '110px', align: 'end' as const, sortable: false },
-  { key: 'chats', label: t('analytics.metrics.chats'), width: '84px', align: 'end' as const, sortable: false },
-  { key: 'likes', label: t('analytics.metrics.likes'), width: '84px', align: 'end' as const, sortable: false },
-  { key: 'gifts', label: t('analytics.metrics.gifts'), width: '84px', align: 'end' as const, sortable: false },
+  { key: 'duration', label: t('analytics.sessions.duration'), width: '110px', compactWidth: '84px', align: 'end' as const, sortable: false },
+  { key: 'peakViewers', label: t('analytics.facts.peakViewers'), width: '110px', compactWidth: '84px', align: 'end' as const, sortable: false },
+  { key: 'chats', label: t('analytics.metrics.chats'), width: '84px', compactWidth: '68px', align: 'end' as const, sortable: false },
+  { key: 'likes', label: t('analytics.metrics.likes'), width: '84px', compactWidth: '68px', align: 'end' as const, sortable: false },
+  { key: 'gifts', label: t('analytics.metrics.gifts'), width: '84px', compactWidth: '68px', align: 'end' as const, sortable: false },
 ]);
 
 function formatDuration(startedAt: number, endedAt: number | null): string {
@@ -41,8 +41,9 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <BaseTable
+  <AdaptiveDataTable
     class="sessions-table"
+    :aria-label="t('analytics.sessions.title')"
     :columns="columns"
     :rows="rows"
     :row-key="(row: { rowId: string }) => row.rowId"
@@ -71,5 +72,5 @@ const rows = computed(() =>
     <template #cell-gifts="{ value }">
       {{ formatCount(Number(value), locale) }}
     </template>
-  </BaseTable>
+  </AdaptiveDataTable>
 </template>

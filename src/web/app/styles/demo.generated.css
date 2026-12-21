@@ -180,7 +180,7 @@ html[data-demo-showcase] .automation-edit-notice__toast {
       transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  html[data-demo-showcase] .feed-inspector__body > * {
+  html[data-demo-showcase] .rm-inspector-panel__body > * {
     transition: opacity var(--duration-slow) var(--ease-out);
   }
 
@@ -195,7 +195,7 @@ html[data-demo-showcase] .automation-edit-notice__toast {
       transform: translateX(14px);
     }
 
-    html[data-demo-showcase] .feed-inspector__body > * {
+    html[data-demo-showcase] .rm-inspector-panel__body > * {
       opacity: 0;
     }
   }

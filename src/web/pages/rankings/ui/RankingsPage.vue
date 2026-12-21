@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EntityList } from '@remakelive/ui';
 import { useTemplateRef, computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
@@ -11,7 +12,6 @@ import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 import { RankingController, parseRankingSnapshot, type RankingSnapshot } from '@/entities/ranking/model/ranking-controller.ts';
 import { rankingSummary } from '../lib/metric-labels.ts';
 import CompetitionPanel from './CompetitionPanel.vue';
-import EntityList from './EntityList.vue';
 import RankingDetail from './RankingDetail.vue';
 import RankingForm from './RankingForm.vue';
 
