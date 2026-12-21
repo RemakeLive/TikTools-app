@@ -52,6 +52,8 @@
   cursor: pointer;
 }
 
+.rm-workspace__scrim ~ nav { z-index: 50; }
+
 .rm-workspace__content {
   position: relative;
   display: flex;
@@ -1718,6 +1720,8 @@
 .rm-rank-list__rank--1 { color: var(--color-chart-3); }
 .rm-rank-list__rank--2 { color: #c3c7d1; }
 .rm-rank-list__rank--3 { color: #c98a55; }
+[data-theme="light"] .rm-rank-list__rank--2 { color: var(--color-text-muted); }
+[data-theme="light"] .rm-rank-list__rank--3 { color: #87491d; }
 
 .rm-rank-list__name {
   min-width: 0;
