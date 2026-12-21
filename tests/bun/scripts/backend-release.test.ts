@@ -141,12 +141,12 @@ test('registry recovery verifies both crate archives against the published check
     const first = assets[0];
     if (!first) throw new Error('Expected a crate archive');
     await writeFile(join(directory, first), 'changed package');
-    await expect(verifiedRegistryChecksums(directory, version)).rejects.toThrow('mismatched');
+    await expect(verifiedRegistryChecksums(directory, version)).rejects.toThrow('Mismatched release checksum');
     await writeFile(join(directory, first), first);
     await writeFile(manifest, sums.slice(1).join(''));
-    await expect(verifiedRegistryChecksums(directory, version)).rejects.toThrow('missing');
+    await expect(verifiedRegistryChecksums(directory, version)).rejects.toThrow('Missing release checksum');
     await writeFile(manifest, sums.concat(sums).join(''));
-    await expect(verifiedRegistryChecksums(directory, version)).rejects.toThrow('ambiguous');
+    await expect(verifiedRegistryChecksums(directory, version)).rejects.toThrow('Ambiguous release checksum');
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -160,8 +160,15 @@ test('registry job opts in from the release repository destination and recovers 
   expect(job).toContain("(vars.RELEASE_REPO || 'RemakeLive/TikTools-app') == 'RemakeLive/TikTools-app'");
   expect(job).toContain('!cancelled()');
   expect(job).toContain("needs.version.result == 'success'");
+  expect(job).toContain("needs.publish.outputs.release_promoted == 'true'");
+  expect(workflow).toContain("release_promoted: ${{ steps.promote.outputs.published }}");
+  expect(job).toContain("GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}");
   expect(job).toContain('.isDraft == false and .isPrerelease == false');
   expect(job).toContain('"$GITHUB_SHA"');
   expect(job).toContain('gh release download');
+  expect(job).toContain('--pattern SHA256SUMS.txt');
+  expect(job).toContain('--pattern "tiktools-aggregation-$version.crate"');
+  expect(job).toContain('--pattern "tiktools-competitions-$version.crate"');
+  expect(job.indexOf('.isDraft == false')).toBeLessThan(job.indexOf('gh release download'));
   expect(job).not.toContain('actions/download-artifact');
 });

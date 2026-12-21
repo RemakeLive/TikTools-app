@@ -66,6 +66,7 @@ and provision the registry token in the local environment before running:
 
 ```sh
 export RELEASE_TAG=v4.7.0
+test -n "$CARGO_REGISTRY_TOKEN"
 repo=RemakeLive/TikTools-app
 version="${RELEASE_TAG#v}"
 test "$(gh api "repos/$repo/commits/$RELEASE_TAG" -q .sha)" = "$(git rev-parse HEAD)"

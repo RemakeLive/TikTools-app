@@ -306,6 +306,8 @@ jobs:
     timeout-minutes: 30
     name: publish GitHub release
     needs: [version, build, backend]
+    outputs:
+      release_promoted: ${{ steps.promote.outputs.published }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -423,7 +425,11 @@ jobs:
                   <(cd uploaded-assets && find . -maxdepth 1 -type f -printf '%f\n' | sort)
 
       - name: Publish verified draft
-        run: gh release edit "$RELEASE_TAG" -R "$RELEASE_REPO" --draft=false
+        id: promote
+        run: |
+          set -euo pipefail
+          gh release edit "$RELEASE_TAG" -R "$RELEASE_REPO" --draft=false
+          echo "published=true" >> "$GITHUB_OUTPUT"
 
       # The feed is updated last: it must never reference unpublished assets.
       - name: Publish update feed
@@ -507,7 +513,7 @@ jobs:
     needs: [version, publish]
     # The Actions repository may be an authorized release fork. The registry
     # job is bound to a verified, public release in the canonical repository.
-    if: ${{ !cancelled() && needs.version.result == 'success' && (vars.RELEASE_REPO || 'RemakeLive/TikTools-app') == 'RemakeLive/TikTools-app' && vars.PUBLISH_RUST_CRATES == 'true' && needs.version.outputs.prerelease == 'false' }}
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.publish.outputs.release_promoted == 'true' && (vars.RELEASE_REPO || 'RemakeLive/TikTools-app') == 'RemakeLive/TikTools-app' && vars.PUBLISH_RUST_CRATES == 'true' && needs.version.outputs.prerelease == 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -528,7 +534,7 @@ jobs:
 
       - name: Download verified crates from the immutable public release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
           RELEASE_REPO: RemakeLive/TikTools-app
         run: |
           set -euo pipefail
