@@ -42,6 +42,7 @@ pub struct DesktopApp {
     pending_host_messages: WebviewOutbox,
     pending_batch: Option<ipc::PendingBatch>,
     page_ready: bool,
+    pub(crate) first_run: bool,
     reload: reload::MainReloadSupervisor,
     emitter: Arc<crate::event::EventLoopEmitter>,
     domain_mailbox: Arc<std::sync::Mutex<outbox::ForwardMailbox>>,

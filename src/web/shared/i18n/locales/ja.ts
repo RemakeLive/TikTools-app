@@ -15,6 +15,12 @@ import syncChanges from './sync-changes.ja.ts';
 import exploreCatalog from './explore-catalog.ja.ts';
 import importDialog from './import-dialog.ja.ts';
 export default {
+  pluginWelcome: {
+    title: 'おすすめのプラグイン',
+    description: 'このプラグインは任意です。今すぐ確認するか、後でプラグインメニューから確認できます。',
+    skip: '今はスキップ',
+    view: 'プラグインを見る',
+  },
   providers,
   
   ...remakeUi,
