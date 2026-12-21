@@ -48,7 +48,6 @@ e2e-cloud-origin = ["dep:tiktools-cloud-auth", "tiktools-cloud-auth/e2e-cloud-or
 cloud-sync = ["cloud-auth", "dep:tiktools-cloud-sync"]
 persistence = ["dep:rusqlite"]
 http = ["dep:reqwest", "dep:tokio-tungstenite", "tiktools-plugin-sdk/http-client-no-provider"]
-tiktok-network = ["dep:tokio-tungstenite"]
 native-tiktok = ["provider-runtime"]
 provider-runtime = []
 # Explicit synthetic harness only; excluded from normal release artifacts.
