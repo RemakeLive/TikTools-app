@@ -1,7 +1,7 @@
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { assertNoUnhandledCalls, installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitPush, installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
 import { sonicboomDescriptor, sonicboomStatus } from './fixtures/plugins.ts';
 import { emptyState } from './fixtures/states.ts';
 import { RPC } from '../shared/index.ts';
@@ -105,3 +105,32 @@ test('an installed Event Gateway opens its local plugin details without querying
   expect((await readHostState(page)).calls.some(call => call.method === 'registry.package')).toBe(false);
   await assertNoUnhandledCalls(page);
 });
+
+for (const [tutorial, firstStep] of [
+  ['Overlays', 'Check gateway status'],
+  ['Overlay to OBS', 'Start with the gateway'],
+] as const) {
+  test(`header Help starts "${tutorial}" on Widgets from Integrations`, async ({ page }) => {
+    await openOverlays(page);
+    const integrations = page.getByRole('tab', { name: t('overlays.gateway.integrations') });
+    const widgets = page.getByRole('tab', { name: t('overlays.widgets') });
+    const gatewayTarget = page.locator('[data-guide="overlay-gateway"]');
+    await integrations.click();
+    await expect(integrations).toHaveAttribute('aria-selected', 'true');
+    await expect(gatewayTarget).toHaveCount(0);
+
+    await emitPush(page, { type: 'shell-menu-action', id: 'help:guides' });
+    const dialog = page.getByRole('dialog', { name: t('guides.catalog.title') });
+    await expect(dialog).toBeVisible();
+    await expect(integrations).toHaveAttribute('aria-selected', 'true');
+    await dialog.getByRole('searchbox', { name: t('guides.catalog.search') }).fill(tutorial);
+    await dialog.locator('.tutorial-catalog__card')
+      .filter({ has: page.getByText(tutorial, { exact: true }) }).click();
+    await dialog.getByRole('button', { name: t('guides.catalog.start') }).click();
+
+    await expect(widgets).toHaveAttribute('aria-selected', 'true');
+    await expect(gatewayTarget).toBeVisible();
+    await expect(page.locator('.ui-tour-title')).toHaveText(firstStep);
+    await assertNoUnhandledCalls(page);
+  });
+}
