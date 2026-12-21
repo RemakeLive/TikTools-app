@@ -34,10 +34,16 @@ impl AppCore {
             return false;
         };
         blocked.insert(id.to_owned());
-        drop(guard);
-        self.plugin_state
+        let generation = self
+            .plugin_state
             .activation_revision
             .fetch_add(1, Ordering::AcqRel);
+        if let Some(row) =
+            recover_rwlock_write(&self.plugin_state.activation, "plugin activation").get_mut(id)
+        {
+            row.generation = generation;
+        }
+        drop(guard);
         self.rebuild_processor_index();
         true
     }
@@ -51,13 +57,24 @@ impl AppCore {
         &self,
     ) -> Result<(), crate::db::DatabaseError> {
         let loaded = self.db.plugin_apply_quarantine();
-        *recover_rwlock_write(
+        let mut quarantine = recover_rwlock_write(
             &self.plugin_state.apply_quarantine,
             "plugin apply quarantine",
-        ) = loaded.as_ref().ok().cloned();
-        self.plugin_state
+        );
+        let generation = self
+            .plugin_state
             .activation_revision
             .fetch_add(1, Ordering::AcqRel);
+        for (id, row) in
+            recover_rwlock_write(&self.plugin_state.activation, "plugin activation").iter_mut()
+        {
+            // Lost recovery evidence invalidates every outstanding grant.
+            if loaded.as_ref().map_or(true, |blocked| blocked.contains(id)) {
+                row.generation = generation;
+            }
+        }
+        *quarantine = loaded.as_ref().ok().cloned();
+        drop(quarantine);
         self.rebuild_processor_index();
         loaded.map(|_| ())
     }
@@ -83,11 +100,20 @@ impl AppCore {
     /// Records an install/enable write in the activation snapshot. Callers
     /// must persist first; this only moves the snapshot the hot path reads.
     pub(crate) fn set_plugin_activation(&self, id: &str, installed: bool, enabled: bool) {
-        recover_rwlock_write(&self.plugin_state.activation, "plugin activation")
-            .insert(id.to_owned(), PluginActivation { installed, enabled });
-        self.plugin_state
+        let mut activation =
+            recover_rwlock_write(&self.plugin_state.activation, "plugin activation");
+        let generation = self
+            .plugin_state
             .activation_revision
             .fetch_add(1, Ordering::AcqRel);
+        activation.insert(
+            id.to_owned(),
+            PluginActivation {
+                installed,
+                enabled,
+                generation,
+            },
+        );
     }
 
     #[cfg(feature = "plugin-install")]

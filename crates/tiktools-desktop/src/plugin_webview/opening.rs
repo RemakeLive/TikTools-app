@@ -187,12 +187,7 @@ impl PluginUiWindows {
                     let (mut response, effect) = tokio::select! {
                         biased;
                         _ = cancelled.changed() => return,
-                        result = tokio::time::timeout(std::time::Duration::from_secs(30), broker.handle(&raw)) => {
-                            match result {
-                                Ok(result) => result,
-                                Err(_) => { tracing::warn!(plugin = %plugin_id, "plugin broker host request timed out"); return; },
-                            }
-                        },
+                        result = broker.handle_until_deadline(&raw) => result,
                     };
                     // Rejections are host-side diagnostics (a page that
                     // only sees `broker error` cannot tell a bad method
