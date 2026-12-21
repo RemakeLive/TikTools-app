@@ -235,14 +235,17 @@ export const useBundlesStore = defineStore('cloud-bundles', () => {
     cancelled = false;
     applying.value = true;
     try {
-      await persist(createJournal(id, report.items, Date.now()));
-      let index = nextPending(journal.value as ApplyJournal);
+      let current = createJournal(id, report.items, Date.now());
+      await persist(current);
+      let index = nextPending(current);
       while (index >= 0) {
-        await persist(setEntry(journal.value as ApplyJournal, index, 'running'));
+        current = setEntry(current, index, 'running');
+        await persist(current);
         const outcome = await runEntry(index);
-        await persist(setEntry(journal.value as ApplyJournal, index, outcome.status, outcome.message ?? null));
+        current = setEntry(current, index, outcome.status, outcome.message ?? null);
+        await persist(current);
         if (cancelled) break;
-        index = nextPending(journal.value as ApplyJournal);
+        index = nextPending(current);
       }
       if (cancelled && journal.value) {
         let next = journal.value;

@@ -1,3 +1,4 @@
+import { isJsonValue } from '../../shared/json.ts';
 import type { AutomationEvent, JsonObject, JsonValue } from '../types.ts';
 
 const PLACEHOLDER = /\{\{\s*([^}]+?)\s*\}\}/g;
@@ -112,10 +113,4 @@ export function readEventPath(event: AutomationEvent, path: string): JsonValue |
 function readString(value: JsonValue): string {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
   return JSON.stringify(value);
-}
-
-function isJsonValue(value: unknown): value is JsonValue {
-  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return true;
-  if (Array.isArray(value)) return value.every(isJsonValue);
-  return Boolean(value) && typeof value === 'object' && Object.values(value as Record<string, unknown>).every((entry) => entry === undefined || isJsonValue(entry));
 }

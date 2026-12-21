@@ -27,7 +27,7 @@ const MAX_CONTEXT_KEY = 128;
  * `plugins.options` for contextual option sources. Non-scalar values and
  * oversized strings are dropped, mirroring the host's
  * `sanitize_option_context`. */
-export function optionContext(values: JsonObject | undefined): JsonObject | undefined {
+export function optionContext(values: Record<string, unknown> | undefined): JsonObject | undefined {
   if (!values) return undefined;
   const clean: JsonObject = {};
   let kept = 0;

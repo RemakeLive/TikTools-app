@@ -1,5 +1,6 @@
 /** Broker backend and the host side of one plugin webview frame. */
 
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import type { JsonObject } from '@shared/json.ts';
 import { optionContext } from '../../lib/plugin-options.ts';
@@ -96,6 +97,21 @@ export interface PluginWebviewHostOptions {
 
 type BackendMethod = Exclude<BrokerMethod, 'events.unsubscribe' | 'guides.announce'>;
 
+function isBrokerMethod(method: unknown): method is BrokerMethod {
+  return typeof method === 'string' && BROKER_METHODS.includes(method);
+}
+
+interface PendingRequest {
+  timer: ReturnType<typeof setTimeout> | null;
+  expired: boolean;
+  controller: AbortController;
+}
+
+const MAX_OUTSTANDING = 128;
+const MAX_TOPICS = 32;
+const MAX_EXTENSIONS = 32;
+const MAX_GUIDE_STEPS = 32;
+const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_ID_LENGTH = 128;
 const MAX_TOPIC_LENGTH = 128;
 const MAX_ACTION_LENGTH = 256;
@@ -116,7 +132,7 @@ export class PluginWebviewHost {
   private readonly frameWindow: WindowProxy | null;
   private readonly topics = new Map<string, () => void>();
   private disposed = false;
-  private readonly outstanding = new Set<{ timer: ReturnType<typeof setTimeout> | null; expired: boolean; controller: AbortController }>();
+  private readonly outstanding = new Set<PendingRequest>();
 
   diagnostics(): { pending: number; timers: number; subscriptions: number } {
     return { pending: this.outstanding.size, timers: [...this.outstanding].filter((entry) => entry.timer !== null).length, subscriptions: this.topics.size };
@@ -152,8 +168,8 @@ export class PluginWebviewHost {
   async handleFrameMessage(data: unknown, source: MessageEventSource | null): Promise<void> {
     if (this.disposed) return;
     if (!this.frameWindow || source !== this.frameWindow) return;
-    if (!data || typeof data !== 'object' || Array.isArray(data)) return;
-    const envelope = data as Record<string, unknown>;
+    if (!isPlainRecord(data)) return;
+    const envelope = data;
     if (envelope.apiVersion !== BROKER_API_VERSION) return;
     const id =
       typeof envelope.id === 'string' && envelope.id.length > 0 && envelope.id.length <= MAX_ID_LENGTH
@@ -161,16 +177,16 @@ export class PluginWebviewHost {
         : null;
     if (!id) return;
     const method = envelope.method;
-    if (typeof method !== 'string' || !BROKER_METHODS.includes(method)) {
+    if (!isBrokerMethod(method)) {
       this.respond({ apiVersion: BROKER_API_VERSION, id, ok: false, error: `unknown broker method \`${String(method)}\`` });
       return;
     }
     const params = envelope.params;
-    if (params !== undefined && (typeof params !== 'object' || params === null || Array.isArray(params))) {
+    if (params !== undefined && !isPlainRecord(params)) {
       this.respond({ apiVersion: BROKER_API_VERSION, id, ok: false, error: 'broker params must be an object' });
       return;
     }
-    const claimed = (params as Record<string, unknown> | undefined)?.pluginId;
+    const claimed = params?.pluginId;
     if (claimed !== undefined && claimed !== this.options.pluginId) {
       this.respond({
         apiVersion: BROKER_API_VERSION,
@@ -180,7 +196,7 @@ export class PluginWebviewHost {
       });
       return;
     }
-    const validParams = (params ?? {}) as Record<string, unknown>;
+    const validParams = params ?? {};
     const topics = validParams.topics;
     const tourReadiness = method === 'events.subscribe' && Array.isArray(topics)
       && topics.length === 1 && topics[0] === HOST_TOUR_START_TOPIC;
@@ -201,20 +217,20 @@ export class PluginWebviewHost {
       }
       return;
     }
-    if (this.outstanding.size >= 128) {
+    if (this.outstanding.size >= MAX_OUTSTANDING) {
       this.respond({ apiVersion: BROKER_API_VERSION, id, ok: false, error: 'plugin broker admission full' });
       return;
     }
-    const entry = { timer: null as ReturnType<typeof setTimeout> | null, expired: false, controller: new AbortController() };
+    const entry: PendingRequest = { timer: null, expired: false, controller: new AbortController() };
     this.outstanding.add(entry);
     entry.timer = setTimeout(() => {
       entry.timer = null;
       entry.expired = true;
       this.respond({ apiVersion: BROKER_API_VERSION, id, ok: false, error: 'plugin broker deadline exceeded; operation may still complete' });
       entry.controller.abort();
-    }, this.options.requestTimeoutMs ?? 30_000);
+    }, this.options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS);
     try {
-      const result = await this.route(method as BackendMethod, validParams, entry.controller.signal);
+      const result = await this.route(method, validParams, entry.controller.signal);
       if (this.disposed || entry.expired) return;
       if (result.effect === 'subscribed') {
         this.ensureSubscriptionCapacity(result.topics);
@@ -242,8 +258,8 @@ export class PluginWebviewHost {
 
   private eventTopics(params: Record<string, unknown>): string[] {
     const topics = params.topics;
-    if (!Array.isArray(topics) || topics.length === 0 || topics.length > 32) {
-      throw new Error('events subscription needs 1..=32 topics');
+    if (!Array.isArray(topics) || topics.length === 0 || topics.length > MAX_TOPICS) {
+      throw new Error(`events subscription needs 1..=${MAX_TOPICS} topics`);
     }
     const names: string[] = [];
     for (const topic of topics) {
@@ -263,10 +279,10 @@ export class PluginWebviewHost {
     }
     const clean: PluginGuideAnnouncement[] = [];
     for (const entry of guides) {
-      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      if (!isPlainRecord(entry)) {
         throw new Error('guides.announce entries need id/title/description');
       }
-      const record = entry as Record<string, unknown>;
+      const record = entry;
       if (
         typeof record.id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(record.id)
         || typeof record.title !== 'string' || record.title.length === 0 || record.title.length > 120
@@ -278,7 +294,7 @@ export class PluginWebviewHost {
         id: record.id,
         title: record.title,
         description: record.description,
-        steps: typeof record.steps === 'number' && record.steps > 0 ? Math.min(Math.floor(record.steps), 32) : 1,
+        steps: typeof record.steps === 'number' && record.steps > 0 ? Math.min(Math.floor(record.steps), MAX_GUIDE_STEPS) : 1,
       });
     }
     const pluginId = this.options.pluginId;
@@ -292,7 +308,7 @@ export class PluginWebviewHost {
   }
 
   private ensureSubscriptionCapacity(topics: string[]): void {
-    if (new Set([...this.topics.keys(), ...topics]).size > 32) {
+    if (new Set([...this.topics.keys(), ...topics]).size > MAX_TOPICS) {
       throw new Error('plugin broker subscription capacity exhausted');
     }
   }
@@ -324,10 +340,10 @@ export class PluginWebviewHost {
         return { value: await backend.getSettings(signal), topics: [] };
       case 'settings.set': {
         const values = params.values;
-        if (!values || typeof values !== 'object' || Array.isArray(values)) {
+        if (!isPlainRecord(values)) {
           throw new Error('settings.set needs a values object');
         }
-        return { value: await backend.setSettings(values as Record<string, unknown>, signal), topics: [] };
+        return { value: await backend.setSettings(values, signal), topics: [] };
       }
       case 'actions.execute': {
         const action = params.action;
@@ -335,11 +351,11 @@ export class PluginWebviewHost {
           throw new Error('actions.execute needs an action name');
         }
         const config = params.config;
-        if (config !== undefined && (typeof config !== 'object' || config === null || Array.isArray(config))) {
+        if (config !== undefined && !isPlainRecord(config)) {
           throw new Error('actions.execute needs a config object');
         }
         return {
-          value: await backend.executeAction(action, (config ?? {}) as Record<string, unknown>, signal),
+          value: await backend.executeAction(action, config ?? {}, signal),
           topics: [],
         };
       }
@@ -350,10 +366,10 @@ export class PluginWebviewHost {
         }
         let context: JsonObject | undefined;
         if (params.context !== undefined) {
-          if (typeof params.context !== 'object' || params.context === null || Array.isArray(params.context)) {
+          if (!isPlainRecord(params.context)) {
             throw new Error('options.get context must be an object');
           }
-          context = optionContext(params.context as JsonObject) ?? {};
+          context = optionContext(params.context) ?? {};
         }
         return {
           value: await backend.getOptions(source, params.refresh === true, context, signal),
@@ -375,13 +391,15 @@ export class PluginWebviewHost {
           }
         }
         if (params.extensions !== undefined) {
-          if (!Array.isArray(params.extensions) || params.extensions.length > 32) {
-            throw new Error('media.pick extensions must be an array of at most 32 entries');
+          if (!Array.isArray(params.extensions) || params.extensions.length > MAX_EXTENSIONS) {
+            throw new Error(`media.pick extensions must be an array of at most ${MAX_EXTENSIONS} entries`);
           }
+          const extensions: string[] = [];
           for (const extension of params.extensions) {
             if (typeof extension !== 'string') throw new Error('media.pick extensions must be strings');
+            extensions.push(extension);
           }
-          options.extensions = params.extensions as string[];
+          options.extensions = extensions;
         }
         return { value: await backend.pickMedia(options, signal), topics: [] };
       }

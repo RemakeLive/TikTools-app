@@ -3,6 +3,7 @@ import {
   GENERATED_EVENT_REGISTRY,
 } from './contracts/generated/event-registry.generated.ts';
 import { isAutocompletePathAvailable } from './autocomplete-registry.ts';
+import { isJsonObject, isJsonValue } from '../shared/json.ts';
 import type { AutomationEvent, JsonObject } from './types.ts';
 import type { Localized } from '../shared/localized.ts';
 import type { PluginEventType } from './behavior/types.ts';
@@ -60,8 +61,23 @@ interface RegistryFile {
   events: Record<string, RegistryEventEntry>;
 }
 
-// Generated boundary: the Rust emitter owns this literal; the wrapper only reads it.
-const REGISTRY = GENERATED_EVENT_REGISTRY as unknown as RegistryFile;
+// The generated literal is deeply readonly. Check sample JSON before
+// exposing it through the mutable automation API, and copy field arrays.
+type GeneratedSample = (typeof GENERATED_EVENT_REGISTRY.events)[keyof typeof GENERATED_EVENT_REGISTRY.events]['sampleEvent'];
+function isGeneratedSample(sample: GeneratedSample, key: string): sample is GeneratedSample & AutomationEvent {
+  return sample.type === key && typeof sample.id === 'string' && Number.isFinite(sample.timestamp) && isJsonValue(sample);
+}
+
+function readRegistry(): RegistryFile {
+  const events: RegistryFile['events'] = {};
+  for (const [key, entry] of Object.entries(GENERATED_EVENT_REGISTRY.events)) {
+    const sample = entry.sampleEvent;
+    if (!isGeneratedSample(sample, key)) throw new Error(`Invalid event sample: ${key}`);
+    events[key] = { ...entry, sampleEvent: sample, fields: [...entry.fields] };
+  }
+  return { ...GENERATED_EVENT_REGISTRY, events };
+}
+const REGISTRY = readRegistry();
 
 export const EVENT_REGISTRY_VERSION = GENERATED_EVENT_REGISTRY_VERSION;
 
@@ -72,6 +88,13 @@ export const EVENT_REGISTRY_VERSION = GENERATED_EVENT_REGISTRY_VERSION;
  * both uniformly without touching generated code.
  */
 const PLUGIN_OVERLAY = new Map<string, { entry: RegistryEventEntry; meta: PluginEventType }>();
+
+function syntheticSample(type: string, data: JsonObject): AutomationEvent {
+  if (typeof type !== 'string' || !isJsonObject(data)) throw new Error('Invalid synthetic event sample');
+  // Plugin and custom triggers extend the generated built-in union. Their
+  // sample envelope intentionally provides only the synthetic user identity.
+  return { id: 'sample-event', type, timestamp: Date.now(), user: { uniqueId: 'usuario_demo' }, data } as AutomationEvent;
+}
 
 function overlayEntryFor(type: PluginEventType): RegistryEventEntry {
   const pluginId = type.source.kind === 'plugin' ? type.source.pluginId : 'unknown';
@@ -103,13 +126,7 @@ function overlayEntryFor(type: PluginEventType): RegistryEventEntry {
     dataInterface: 'JsonObject',
     sourceInterface: 'plugin:' + pluginId,
     note: 'Declared by plugin ' + pluginId,
-    sampleEvent: {
-      id: 'sample-event',
-      type: type.type,
-      timestamp: Date.now(),
-      user: { uniqueId: 'usuario_demo' },
-      data,
-    } as AutomationEvent,
+    sampleEvent: syntheticSample(type.type, data),
     fields,
   };
 }
@@ -174,12 +191,7 @@ export function allRegistryFields(options?: { includeDisabled?: boolean }): Regi
 /** Fresh sample event for a trigger (timestamp refreshed, safe to mutate). */
 export function sampleEventForType(eventType: string): AutomationEvent {
   const entry = registryEntryFor(eventType);
-  if (!entry) {
-    return {
-      id: 'sample-event', type: eventType, timestamp: Date.now(),
-      user: { uniqueId: 'usuario_demo' }, data: {},
-    } as AutomationEvent;
-  }
+  if (!entry) return syntheticSample(eventType, {});
   const clone = structuredClone(entry.sampleEvent);
   clone.timestamp = Date.now();
   return clone;
@@ -203,10 +215,10 @@ export function blankEventForType(eventType: string): AutomationEvent {
   }
   return {
     id: 'custom-event',
-    type: eventType,
+    type: sample.type,
     timestamp: sample.timestamp,
     data: clean,
-  } as AutomationEvent;
+  };
 }
 
 /**
