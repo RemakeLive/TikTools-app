@@ -82,28 +82,6 @@ html[data-tiktools-transport='local-web'] .app-layout {
     width: 100%;
   }
 
-  html[data-tiktools-transport='local-web'] .live-feed .base-panel__header {
-    flex-wrap: wrap;
-  }
-
-  html[data-tiktools-transport='local-web'] .live-feed .base-panel__actions {
-    flex-wrap: wrap;
-    width: 100%;
-    min-width: 0;
-    margin-left: 0;
-  }
-
-  html[data-tiktools-transport='local-web'] .live-feed .base-segmented {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-
-  html[data-tiktools-transport='local-web'] .live-feed__search {
-    flex: 1 1 140px;
-    width: auto;
-  }
-
   html[data-tiktools-transport='local-web'] .app-status-bar {
     gap: 8px;
     padding: 0 8px;

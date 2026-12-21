@@ -31,6 +31,12 @@
   background: var(--color-bg-panel-header);
 }
 
+/* The 2px indicator starts one pixel above the tab bottom. Keep both
+   pixels inside the scrollport when overflow-x makes overflow-y auto. */
+.plugin-catalog__tabs > .base-tabs__list > .base-tabs__indicator {
+  top: -1px;
+}
+
 /* Ignore the sliding indicator at its previous position while measuring tabs. */
 .plugin-catalog[data-measuring] .base-tabs__indicator {
   display: none;

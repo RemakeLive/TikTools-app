@@ -14,6 +14,8 @@ test('catalog keeps tabs together and preserves search while resizing', async ({
   for (const width of [1440, 1050, 782, 706, 550, 397, 320, 1440]) {
     await page.setViewportSize({ width, height: 740 });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const extraHeight = await catalog.locator('.base-tabs__list').evaluate(list => list.scrollHeight - list.clientHeight);
+    expect(extraHeight, 'tab strip at ' + width).toBe(0);
     const tops = await tabs.evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
     expect(new Set(tops).size).toBe(1);
     for (const group of ['.base-tabs__list', '.plugin-catalog__bar']) {
