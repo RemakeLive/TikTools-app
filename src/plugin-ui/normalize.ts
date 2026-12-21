@@ -328,8 +328,11 @@ export function normalizeUiDescriptor(value: unknown): PluginUiDescriptor | unde
     return undefined;
   }
   const entry = value.entry;
-  if (mode === 'declarative' && entry !== undefined) return undefined;
-  if (mode === 'webview' && (typeof entry !== 'string' || !isValidUiEntry(entry))) {
+  const renderMode = value.renderMode;
+  if (renderMode !== undefined && renderMode !== 'iframe' && renderMode !== 'integrated') return undefined;
+  if (mode === 'declarative' && (entry !== undefined || renderMode !== undefined)) return undefined;
+  if (mode === 'webview' && ((entry === undefined && renderMode !== 'integrated') ||
+    (entry !== undefined && (typeof entry !== 'string' || !isValidUiEntry(entry))))) {
     return undefined;
   }
   const pages: PluginUiDescriptorPage[] = [];
@@ -362,6 +365,7 @@ export function normalizeUiDescriptor(value: unknown): PluginUiDescriptor | unde
     pages,
   };
   if (typeof entry === 'string') descriptor.entry = entry;
+  if (renderMode !== undefined) descriptor.renderMode = renderMode;
   return descriptor;
 }
 

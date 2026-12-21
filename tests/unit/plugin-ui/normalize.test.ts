@@ -219,3 +219,16 @@ test('collects option sources from lists, selects, and refresh buttons', () => {
   });
   expect(body && collectOptionSources(body)).toEqual(['source-a', 'source-b']);
 });
+
+test('permits an integrated request without an iframe asset but never invents a fallback', () => {
+  const descriptor = {
+    pluginId: 'example.web-api-lab', apiVersion: 1, mode: 'webview',
+    pages: [{ id: 'lab', title: text }],
+  };
+  expect(normalizeUiDescriptor({ ...descriptor, renderMode: 'integrated' })).toMatchObject({
+    renderMode: 'integrated',
+  });
+  expect(normalizeUiDescriptor(descriptor)).toBeUndefined();
+  expect(normalizeUiDescriptor({ ...descriptor, renderMode: 'integrated', entry: '../outside.html' })).toBeUndefined();
+  expect(normalizeUiDescriptor({ ...descriptor, renderMode: 'unknown', entry: 'ui/index.html' })).toBeUndefined();
+});

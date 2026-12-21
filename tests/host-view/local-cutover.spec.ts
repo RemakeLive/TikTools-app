@@ -169,3 +169,44 @@ for (const mode of modes) {
     }
   });
 }
+
+test('runs real browser APIs in the application-bundled integrated view', async ({ page }) => {
+  const state = baseHostState();
+  state.automationSnapshot.pluginUis = [{ ...manifest.ui, pluginId, renderMode: 'integrated' }];
+  await installFakeHost(page, state);
+  await page.addInitScript(() => { window.__TIKTOOLS_LOCAL_TRUSTED_LAB__ = true; });
+  await openApp(page, '/feed');
+  await page.getByRole('link', { name: title.default }).click();
+  const lab = page.getByRole('region', { name: 'Integrated Web API Lab', exact: true });
+  await expect(lab).toBeVisible();
+  await expect(page.locator('iframe.plugin-frame')).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Profile name' }).fill('Native DOM');
+  await page.getByRole('slider', { name: 'Intensity' }).focus();
+  await page.keyboard.press('End');
+  await page.getByRole('button', { name: 'Preview profile' }).click();
+  await expect(lab.getByText('Native DOM · 100% · 1')).toBeVisible();
+  await page.getByRole('button', { name: 'Check browser APIs' }).click();
+  const report = page.getByTestId('native-api-report');
+  for (const api of ['DOMParser', 'URL', 'TextEncoder', 'Canvas', 'FormData', 'CustomEvent', 'AbortController', 'Promise', 'Timer', 'Animation frame']) {
+    await expect(report).toContainText(api + ': OK');
+  }
+  await page.getByRole('link', { name: 'Live feed' }).click();
+  await expect(lab).toHaveCount(0);
+});
+
+test('an external manifest cannot activate the bundled integrated view', async ({ page }) => {
+  const state = baseHostState();
+  state.automationSnapshot.pluginUis = [{
+    ...manifest.ui, pluginId, renderMode: 'integrated',
+  }];
+  await installFakeHost(page, state);
+  await page.addInitScript(() => { window.__TIKTOOLS_PLUGIN_UI_BASE__ = '/__test-frame/'; });
+  await page.route('**/__test-frame/**', route => route.fulfill({
+    contentType: 'text/html', body: '<!doctype html><p>Isolated external view</p>',
+  }));
+  await openApp(page, '/feed');
+  await page.getByRole('link', { name: title.default }).click();
+  await expect(page.frameLocator('iframe.plugin-frame').getByText('Isolated external view')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check browser APIs' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Plugin rendering' })).toContainText('Isolated (iframe)');
+});

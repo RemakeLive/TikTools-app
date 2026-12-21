@@ -22,3 +22,32 @@ global presence probes. The Promise constructor may be present even though
 the current worker protocol does not support asynchronous jobs.
 No direct guest networking, storage, media, or host DOM is provided. An
 eventual capability needs an explicit broker contract and tests.
+
+## Isolated and integrated web modes
+
+A web descriptor may request `ui.renderMode` locally. An omitted value means
+`iframe`; an integrated request without an iframe entry is unavailable if
+the host cannot activate it. This local branch does not yet extend the
+canonical Rust SDK manifest or installed-package host admission.
+
+The Playwright harness can enable one statically bundled and trusted Vue
+sample. It exercises the real browser DOM without loading any installed
+package JavaScript in the parent. A manifest request alone, including one
+with the same sample ID, stays isolated. The package approval policy has
+unit coverage for identity matching and revisions, but this harness does
+not create or persist a production approval.
+
+## First-party migration inventory
+
+At plugins-example-tiktools revision `047795718bfe66de255157ab3e7fcd9533145e14`,
+three distributed plugins have custom web UI:
+
+- Remote Control: prove status and controlled start/stop on disposable
+  loopback state; do not enroll real devices in tests.
+- SonicBoom Server and TTS: prove settings, actions, locale/theme, teardown,
+  queue behavior and actual playback in the packaged Linux app.
+
+Peak and REPO have legacy declarative connection screens. Test their
+replacement separately before removal. The eight other packages do not
+declare a UI and need no render-mode change. The Twitch web sample in the
+app is not one of these distributed packages.
