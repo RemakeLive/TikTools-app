@@ -119,12 +119,16 @@ impl AppCore {
             InstallConsent::Reviewed(token) => token,
             InstallConsent::Automatic => {
                 let receipt = packages.installer.receipt(&prepared.manifest.id)?;
-                let same_publisher = receipt.as_ref().is_some_and(|receipt| {
-                    receipt.signature.is_verified()
-                        && receipt.signature.publisher == preview.signature.publisher
+                let same_installation = receipt.as_ref().is_some_and(|receipt| {
+                    super::updates::matches_installation(
+                        receipt,
+                        &preview.runtime,
+                        preview.signature.publisher.as_deref(),
+                        preview.signature.key_id.as_deref(),
+                    )
                 });
                 if !preview.signature.is_verified()
-                    || !same_publisher
+                    || !same_installation
                     || preview.permission_diff.adds_access()
                 {
                     return Err(InstallError::new(
