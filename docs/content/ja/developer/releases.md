@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4b7488a0adf57ea70032ad7da4aeeb4acd7264e65b3b7118098b6477640de5c8"
-translationRevision: "8c5ba07e7ad2f0145fe1291e747c8c78cb43385c3658f6e2ff1dfe69ce948765"
+sourceRevision: "5b46075f9a55a2c93b0533376ef747d4b1cc2e6c7167a61c529f411a5eb8e898"
+translationRevision: "f6045ede9b28626846dba007bc40e8fc2785f3746c79164f4f8c27e6cb0f86a2"
 order: 220
 ---
 
@@ -34,12 +34,12 @@ bun scripts/task.ts rust build -p tiktools-desktop --release --locked
 公開ドキュメントのリリースカードは `docs/experience/releases.json` を読み込みます。公開後は、次のコマンドでスナップショットを明示的に更新してください。
 
 ```sh
-bun scripts/refresh-docs-releases.ts
+bun scripts/release/refresh-docs-releases.ts
 ```
 
 このコマンドは GitHub API から公開済みリリースを取得し、実際にアップロードされたアセットだけを保持して、カードに表示する確認日を記録します。ビルドはコミット済みスナップショットをオフラインで使用し、GitHub のリリース情報を取得しません。コミット前に、対象 OS のファイル名、リリースチャンネル、ダウンロード URL などの差分を確認してください。ソースのタグだけを根拠にインストーラーのリンクを生成してはいけません。このスナップショットは更新機能のインストールを有効にするものでも、その動作を検証するものでもありません。
 
-リリース作業の一部として、バージョン確認と並べてこの更新を実行してください。CI の `docs` ジョブは `bun scripts/refresh-docs-releases.ts --check` を実行し、最新の公開リリースがスナップショットにない場合や GitHub API を読み取れない場合に失敗します。
+リリース作業の一部として、バージョン確認と並べてこの更新を実行してください。CI の `docs` ジョブは `bun scripts/release/refresh-docs-releases.ts --check` を実行し、最新の公開リリースがスナップショットにない場合や GitHub API を読み取れない場合に失敗します。
 
 過去のものを含む公開リリースノートのリンクには `RemakeLive/TikTools-app` を使い、GitHub の移管時のリダイレクトに依存しないようにしてください。タグ、パス、履歴資料は変更しないでください。
 
@@ -59,7 +59,7 @@ bun scripts/refresh-docs-releases.ts
 
 ## 運用の詳細 {#operational-details}
 
-ローカル portable は source/manifest/binary の版一致と web・release 実行体が必要です。例は現在版を使い、意図した版変更時だけ tag を変えます。`package` は binary/layout を検証し `release/TikTools-<version>-<platform>.tar.gz`（Linux）または `.zip`（Windows）を作ります。`RELEASE_BINARY` で実行体を指定できます。Windows は PowerShell の環境指定と `windows-x86_64` を使います。installer は release workflow の依存・固定 cargo-packager を準備し同じ tag/platform で `bun scripts/package-installers.ts` を実行します。portable だけでは NSIS/DEB/AppImage はできません。
+ローカル portable は source/manifest/binary の版一致と web・release 実行体が必要です。例は現在版を使い、意図した版変更時だけ tag を変えます。`package` は binary/layout を検証し `release/TikTools-<version>-<platform>.tar.gz`（Linux）または `.zip`（Windows）を作ります。`RELEASE_BINARY` で実行体を指定できます。Windows は PowerShell の環境指定と `windows-x86_64` を使います。installer は release workflow の依存・固定 cargo-packager を準備し同じ tag/platform で `bun scripts/release/package-installers.ts` を実行します。portable だけでは NSIS/DEB/AppImage はできません。
 
 コンパイル条件は、checks に `TIKTOOLS_APP_UPDATE_FEED_ENABLED=1` かつ有効 `TIKTOOLS_APP_UPDATE_PUBLIC_KEY`、AppImage はさらに `TIKTOOLS_APP_UPDATE_INSTALL_ENABLED=1` と対応元検出、NSIS はさらに `TIKTOOLS_APP_UPDATE_NSIS_ENABLED=1` が必要です。全てビルド時指定です。workflow は repository 変数 `TIKTOOLS_UPDATE_PUBLIC_KEY` を鍵・feed に対応させます。不在なら assets/checksums だけを公開でき、署名 feed は出しません。有る場合は保護 key/password・正確な manifest/package 署名・公開物検証・認証昇格が必要です。updater・OS installer・plugin 発行鍵の署名は別です。
 

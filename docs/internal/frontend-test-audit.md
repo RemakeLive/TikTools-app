@@ -252,7 +252,7 @@ state, and measure per file.
 ### P9 — CI test-shape test
 
 `tests/bun/scripts/frontend-ci-shape.test.mjs` regex-pins
-`scripts/frontend-ci.ts` source (argv, `Promise.allSettled`, exit code)
+`scripts/ci/frontend-ci.ts` source (argv, `Promise.allSettled`, exit code)
 that `frontend-ci-execution.test.ts` already proves behaviourally with a
 stubbed bun. Move the argv pins (`--workers=3`, `--outDir`,
 `--update-snapshots=none`) into the stub's recorded argv; keep the

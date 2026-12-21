@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { runBoundedBuild } from '../../../scripts/lib/bounded-build.mjs';
 
-const cargoWrapper = fileURLToPath(new URL('../../../scripts/cargo-with-linker.mjs', import.meta.url));
+const cargoWrapper = fileURLToPath(new URL('../../../scripts/build/cargo-with-linker.mjs', import.meta.url));
 const fixtureSource = [
   "import { spawn } from 'node:child_process';",
   "import { writeFileSync } from 'node:fs';",

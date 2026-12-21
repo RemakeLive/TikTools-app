@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planProviderVerification, verifyProviderGraph } from '../../../scripts/verify-tls-providers.mjs';
+import { planProviderVerification, verifyProviderGraph } from '../../../scripts/ci/verify-tls-providers.mjs';
 
 const aws = `tiktools-tls v4.7.0 (/app)|aws-lc-rs
 rustls v0.23.49|std,tls12,aws-lc-rs,aws_lc_rs

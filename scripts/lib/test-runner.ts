@@ -2,7 +2,7 @@
  *
  * Pure parsing/dispatch lives here so `scripts/lib/test-runner.test.ts`
  * can cover it without spawning. Execution reuses the existing runners
- * (Cargo via `scripts/cargo-with-linker.mjs`, Bun, Vitest, Playwright)
+ * (Cargo via `scripts/build/cargo-with-linker.mjs`, Bun, Vitest, Playwright)
  * and never falls back to "run everything" on invalid input.
  */
 
@@ -304,7 +304,7 @@ export function buildTestCommands(
     case 'rust': {
       if (!ctx.workspaceCrates) throw new Error('workspace crate list is required for rust targets');
       validateRustCrate(request.crate, ctx.workspaceCrates);
-      const cmd = [bun, 'scripts/cargo-with-linker.mjs', 'test', '-p', request.crate, '--locked'];
+      const cmd = [bun, 'scripts/build/cargo-with-linker.mjs', 'test', '-p', request.crate, '--locked'];
       if (request.features) cmd.push('--features', request.features);
       if (request.filter) cmd.push(request.filter);
       return [cmd];
@@ -344,7 +344,7 @@ export async function verifyRustFilter(
   check: { crate: string; features?: string; filter: string; lib?: boolean },
 ): Promise<void> {
   const bun = process.execPath;
-  const cmd = [bun, 'scripts/cargo-with-linker.mjs', 'test', '-p', check.crate, '--locked'];
+  const cmd = [bun, 'scripts/build/cargo-with-linker.mjs', 'test', '-p', check.crate, '--locked'];
   if (check.features) cmd.push('--features', check.features);
   if (check.lib) cmd.push('--lib');
   cmd.push('--', '--list');

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { relative, resolve, sep } from 'node:path';
-import { scopeForPaths } from '../../scripts/ci-scope.mjs';
+import { scopeForPaths } from '../../scripts/ci/ci-scope.mjs';
 
 test('changes to every local runtime input of the docs validators select the docs job', async () => {
   const root = resolve(import.meta.dir, '../..');

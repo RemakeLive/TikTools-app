@@ -1,4 +1,4 @@
-import { normalizeVersion } from '../bump-version.ts';
+import { normalizeVersion } from '../release/bump-version.ts';
 
 /** Decide which authenticated feed heads may advance. Missing heads are empty. */
 export function selectUpdateChannels(candidate: string, stable: string | null, beta: string | null): Array<'stable' | 'beta'> {

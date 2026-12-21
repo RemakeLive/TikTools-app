@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4b7488a0adf57ea70032ad7da4aeeb4acd7264e65b3b7118098b6477640de5c8"
-translationRevision: "8d9bf1db3e398c7cbb3f5a5ec22d220a3690ed91b20dc8aba9b094555729213c"
+sourceRevision: "5b46075f9a55a2c93b0533376ef747d4b1cc2e6c7167a61c529f411a5eb8e898"
+translationRevision: "77ec2f39d23ede8e88e9fd229066fd44a905260214ec3e48232aff373710e49e"
 order: 220
 ---
 
@@ -33,12 +33,12 @@ Un cambio intencional de mantenimiento utiliza `bun scripts/task.ts version bump
 Las tarjetas de versiones de la documentación utilizan una instantánea de las publicaciones de GitHub. Actualízala explícitamente cuando quieras incorporar publicaciones nuevas:
 
 ```sh
-bun scripts/refresh-docs-releases.ts
+bun scripts/release/refresh-docs-releases.ts
 ```
 
 Este paso consulta GitHub y conserva únicamente publicaciones y archivos publicados cuya carga haya terminado. Revisa los datos resultantes antes de incluirlos en el sitio. La compilación consume la instantánea local y funciona sin consultar GitHub; las tarjetas muestran su fecha de consulta y enlazan las publicaciones actuales para que el lector compruebe cambios posteriores. Una etiqueta de código sin instaladores publicados no debe convertirse en un botón de descarga inventado.
 
-Actualízala como parte de cada publicación, junto a la comprobación de versión. El job `docs` de CI ejecuta `bun scripts/refresh-docs-releases.ts --check`, que falla cuando la publicación más reciente no está en la instantánea o cuando no se puede leer la API de GitHub.
+Actualízala como parte de cada publicación, junto a la comprobación de versión. El job `docs` de CI ejecuta `bun scripts/release/refresh-docs-releases.ts --check`, que falla cuando la publicación más reciente no está en la instantánea o cuando no se puede leer la API de GitHub.
 
 Usa `RemakeLive/TikTools-app` en los enlaces de las notas de versión públicas, incluidas las antiguas, para no depender de las redirecciones de GitHub tras el cambio de propietario. Conserva las etiquetas, las rutas y los registros históricos.
 
@@ -58,7 +58,7 @@ Ejecuta `bun scripts/task.ts rust test -p tiktools-app-update --locked` para mue
 
 ## Detalles de operación {#operational-details}
 
-Empaquetado portable local exige versiones coincidentes de fuente/manifiestos/binario, web construidos y ejecutable release. El ejemplo usa versión actual; cambia tag solo con cambio intencional. `package` valida binario/layout y escribe `release/TikTools-<version>-<platform>.tar.gz` (Linux) o `.zip` (Windows). `RELEASE_BINARY` elige otro binario. En Windows usa asignaciones PowerShell y `windows-x86_64`. Instaladores requieren dependencias y cargo-packager fijado del workflow; después `bun scripts/package-installers.ts` con mismo tag/plataforma. Portable no produce NSIS/DEB/AppImage.
+Empaquetado portable local exige versiones coincidentes de fuente/manifiestos/binario, web construidos y ejecutable release. El ejemplo usa versión actual; cambia tag solo con cambio intencional. `package` valida binario/layout y escribe `release/TikTools-<version>-<platform>.tar.gz` (Linux) o `.zip` (Windows). `RELEASE_BINARY` elige otro binario. En Windows usa asignaciones PowerShell y `windows-x86_64`. Instaladores requieren dependencias y cargo-packager fijado del workflow; después `bun scripts/release/package-installers.ts` con mismo tag/plataforma. Portable no produce NSIS/DEB/AppImage.
 
 Conjunción compilada: checks exigen `TIKTOOLS_APP_UPDATE_FEED_ENABLED=1` Y `TIKTOOLS_APP_UPDATE_PUBLIC_KEY` válida; AppImage también `TIKTOOLS_APP_UPDATE_INSTALL_ENABLED=1` Y origen compatible detectado; NSIS además `TIKTOOLS_APP_UPDATE_NSIS_ENABLED=1`. Son valores de compilación. El workflow transforma variable de repositorio `TIKTOOLS_UPDATE_PUBLIC_KEY` en clave/feed. Sin ella puede publicar assets/checksums sin feed firmado. Con ella exige clave/password protegidas, firma de manifiesto exacto y paquete, assets publicados verificados y promoción autenticada. Firma updater es distinta de firma OS y editor de plugins.
 

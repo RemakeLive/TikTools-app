@@ -7,11 +7,11 @@ The desktop and headless CLI can ship with any subset of the locked providers. W
 | Goal | Command from the TikTools checkout |
 | --- | --- |
 | Build only the host | `cargo build --locked -p tiktools-cli` |
-| Stage all locked providers next to a debug host | `bun scripts/stage-bundled-providers.ts` |
+| Stage all locked providers next to a debug host | `bun scripts/release/stage-bundled-providers.ts` |
 | Run with Twitch alone | `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.twitch bun run start` |
-| Stage TikTok alone | `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.tiktok bun scripts/stage-bundled-providers.ts` |
-| Stage a build with no bundled providers | `TIKTOOLS_NO_BUNDLED_PROVIDERS=1 bun scripts/stage-bundled-providers.ts` |
-| Use a separate checkout for bundling | `TIKTOOLS_TIKTOK_PROVIDER_SOURCE=../my-provider bun scripts/stage-bundled-providers.ts` |
+| Stage TikTok alone | `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.tiktok bun scripts/release/stage-bundled-providers.ts` |
+| Stage a build with no bundled providers | `TIKTOOLS_NO_BUNDLED_PROVIDERS=1 bun scripts/release/stage-bundled-providers.ts` |
+| Use a separate checkout for bundling | `TIKTOOLS_TIKTOK_PROVIDER_SOURCE=../my-provider bun scripts/release/stage-bundled-providers.ts` |
 | Try the protocol offline | Follow the [mock provider walkthrough](mock/README.md) |
 
 Staging replaces the entire generated `providers` directory in the selected profile. Run it with `--release` for release builds. An explicit `CARGO_BUILD_TARGET` puts the profile directory under the target triple. A provider-free bundle still honors installed and linked packages in the user profile. Set `TIKTOOLS_HOME` to a new temporary directory for an isolated profile.
@@ -30,22 +30,22 @@ Linux and Windows x86-64 builds are published by the provider repositories. The 
 
 1. Run the provider tests on the default branch. Publish a matching version tag such as `v1.0.4` in the provider repository. Its SDK workflow builds each target and signs manifests in a separate job using the repository's `PROVIDER_ED25519_PKCS8` secret.
 2. Review the source revision, manifest, version and protocol. Update the source wrapper and its Cargo.lock, and copy the reviewed provider.json. Keep the provider public key pinned independently of the release assets. Key rotation requires a separately reviewed change of trust.
-3. Update the version in providers.lock and clear only that provider's artifacts map. Run `bun scripts/refresh-provider-releases.ts org.remakelive.tiktok` or use the Twitch ID. The command verifies both binaries before recording manifest digests.
-4. Test `bun scripts/stage-bundled-providers.ts` and the desktop installer with `cargo test -p tiktools-desktop installed_releases_resolve -- --ignored`. Commit the updated lock and wrapper together.
+3. Update the version in providers.lock and clear only that provider's artifacts map. Run `bun scripts/release/refresh-provider-releases.ts org.remakelive.tiktok` or use the Twitch ID. The command verifies both binaries before recording manifest digests.
+4. Test `bun scripts/release/stage-bundled-providers.ts` and the desktop installer with `cargo test -p tiktools-desktop installed_releases_resolve -- --ignored`. Commit the updated lock and wrapper together.
 
 ## Export the pinned standalone TikTok provider
 
 The [packaging workspace](tiktok/Cargo.toml) pins the [standalone provider](https://github.com/RemakeLive/tiktools-provider-tiktok) by commit. The provider owns its Signer dependencies. The export requires Git and network access. The source export pins the external SDK. Start with an empty output directory.
 
 ```sh
-bun scripts/export-tiktok-provider.ts ../my-provider
+bun scripts/release/export-tiktok-provider.ts ../my-provider
 cargo test --locked --manifest-path ../my-provider/Cargo.toml
 ```
 
 To develop against an existing local signer checkout, supply `--signer` instead. The export uses absolute path overrides, which are specific to the current machine. Review upstream API and fixture changes before distributing a new version.
 
 ```sh
-bun scripts/export-tiktok-provider.ts ../local-provider --signer ../tiktok-signer
+bun scripts/release/export-tiktok-provider.ts ../local-provider --signer ../tiktok-signer
 cargo build --locked --manifest-path ../local-provider/Cargo.toml --bin tiktools-provider-tiktok
 cp ../local-provider/provider.json ../local-provider/target/debug/
 target/debug/tiktools provider link ../local-provider/target/debug
@@ -55,7 +55,7 @@ target/debug/tiktools provider unlink org.remakelive.tiktok
 
 On Windows the executable has an additional `.exe` suffix. A link trusts the executable in place, including subsequent rebuilds. Changes apply to the next connection or query. Existing sessions retain their original process. For distribution use [signed packages, updates and rollback](../crates/tiktools-provider-registry/README.md). The offline CLI manages executable trust and installation. Those operations are outside the web control API.
 
-The release lock in [providers.lock](../providers.lock) records the available packages. When updating the bundled signer, review the [automation descriptor snapshot](tiktok/contract-export/README.md), fixtures and the provider lockfile together. Run `bun scripts/check-tiktok-signer-revision.ts` to check the boundary. A separately installed package can support more events than the host's compatibility projections.
+The release lock in [providers.lock](../providers.lock) records the available packages. When updating the bundled signer, review the [automation descriptor snapshot](tiktok/contract-export/README.md), fixtures and the provider lockfile together. Run `bun scripts/ci/check-tiktok-signer-revision.ts` to check the boundary. A separately installed package can support more events than the host's compatibility projections.
 
 ## Implement another provider
 

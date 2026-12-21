@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { exportTikTokProvider } from '../../../scripts/export-tiktok-provider.ts';
+import { exportTikTokProvider } from '../../../scripts/release/export-tiktok-provider.ts';
 
 const app = resolve(import.meta.dir, '../../..');
 

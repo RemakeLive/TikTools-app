@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9d0243816404041983afcdbd02143ad2858b6b113f86d9a960e4c6f3f6a31fe0"
-translationRevision: "8b848350d82e12255908979bed712443455d418867db371ebdef6294a1d3b14b"
+sourceRevision: "b634009c318452d77c711ab76ec5ed5f49551a1fb31282bc54c4cb420d2b6a4a"
+translationRevision: "1baef9b2887f431d05cf9267bce6272f2e16a3f8aa286fd2e38ea3c60bf8c7c3"
 order: 210
 ---
 
@@ -41,7 +41,7 @@ Vue 部品テストは共有の偽制御クライアントを使います。主�
 
 ローカルではファイル・名前フィルターか `bun scripts/task.ts test --changed` から始めます。完全なフロントエンド実行もファイルを分離します。Vitest の `vmThreads` はワーカーごとに DOM ランタイムを再利用しますが、ファイル間のアプリ状態は共有しません。
 
-CI は push・PR の完全な範囲を比較します。確認済み文書パスはネイティブジョブを省き、Vue/demo 変更はフロントエンド条件を実行します。ネイティブソース、ビルド基盤、依存マニフェスト、不明パス、比較不能では全条件を維持します。検証済み選択方針は `scripts/ci-scope.mjs` です。手動 CI は `frontend`、`native`、`full`、再利用呼び出しは既定で完全検証です。最終 CI は選択ジョブの失敗・キャンセルを拒否します。
+CI は push・PR の完全な範囲を比較します。確認済み文書パスはネイティブジョブを省き、Vue/demo 変更はフロントエンド条件を実行します。ネイティブソース、ビルド基盤、依存マニフェスト、不明パス、比較不能では全条件を維持します。検証済み選択方針は `scripts/ci/ci-scope.mjs` です。手動 CI は `frontend`、`native`、`full`、再利用呼び出しは既定で完全検証です。最終 CI は選択ジョブの失敗・キャンセルを拒否します。
 
 Rust キャッシュは役割、OS、ツールチェーン、ロックファイル、ソースリビジョンで分かれます。CI は行テーブルのデバッグ情報を残し、増分セッションを無効化して容量を抑えます。SQLite・プロファイルの共有リソースが独立するまで直列テストを維持し、時間短縮のため保護を外しません。
 
@@ -57,7 +57,7 @@ Rust キャッシュは役割、OS、ツールチェーン、ロックファイ�
 
 ## 運用の詳細 {#operational-details}
 
-Bun 依存の導入だけでは Playwright browser は入りません。以下の固定ローカルコマンドを使い、Linux の `--with-deps` は OS package と権限も必要です。主 `playwright.config.ts` は Vite と fake-host SPA で Wry ではありません。実際のプラグイン UI は任意のカタログを用意して `bun scripts/test-plugin-frame.ts` で手動テストします。widget suite は独自 assets/config、site は `playwright.site.config.ts` と組立済み docs/demo が必要です。先に構築してから公式 `docs test` を行います。これは docs scripts・demo/help・production frontend build・Chromium を実行します。skip は受入ではありません。
+Bun 依存の導入だけでは Playwright browser は入りません。以下の固定ローカルコマンドを使い、Linux の `--with-deps` は OS package と権限も必要です。主 `playwright.config.ts` は Vite と fake-host SPA で Wry ではありません。実際のプラグイン UI は任意のカタログを用意して `bun scripts/dev/test-plugin-frame.ts` で手動テストします。widget suite は独自 assets/config、site は `playwright.site.config.ts` と組立済み docs/demo が必要です。先に構築してから公式 `docs test` を行います。これは docs scripts・demo/help・production frontend build・Chromium を実行します。skip は受入ではありません。
 
 `bun run ci` と workflow は Rust workspace を `-- --test-threads=1` で直列実行します。ローカルは MSRV/OS matrix の代わりではありません。PR はパス別に frontend/native/desktop/MSRV を選び、CodeQL は tag/manual、dependency-review workflow は未登録です。外部 policy は異なり得ます。push 前に docs/site をローカルで確認し、関連するドキュメントとサイトテストのパスでは専用 workflow も実行されます。公式 gate は安定 Bun 1.5.0 を使い、VizePress unit は限定 fixture、`docs check` は全記事を検証します。
 

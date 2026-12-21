@@ -77,7 +77,7 @@ async function fixture(initialDevkit: string | undefined) {
       version: '1.0.0',
     }));
     await mkdir(debug, { recursive: true });
-    await writeFile(join(root, 'scripts', 'cargo-with-linker.mjs'), fixtureCargoWrapper);
+    await writeFile(join(root, 'scripts', 'build', 'cargo-with-linker.mjs'), fixtureCargoWrapper);
     await writeFile(join(root, 'test-current-devkit'), currentDevkit, { mode: 0o755 });
     if (initialDevkit !== undefined) await writeFile(file, initialDevkit, { mode: 0o755 });
     await writeFile(log, '');

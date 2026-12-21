@@ -121,7 +121,7 @@ test('real dispatch shell writes its own exact receipt only when GitHub returns 
       const unknown = run(invalid);
       assert.equal(unknown.status, 0, unknown.stderr);
       assert.match(unknown.stdout, /accepted the documentation dispatch without an exact run ID/u);
-      assert.match(unknown.stdout, /scripts\/release-watch\.ts 100 --site-run <site-run-id>/u);
+      assert.match(unknown.stdout, /scripts\/release\/release-watch\.ts 100 --site-run <site-run-id>/u);
       assert.throws(() => readFileSync(file), { code: 'ENOENT' });
     }
     const result = run('{"workflow_run_id":105}');
@@ -129,7 +129,7 @@ test('real dispatch shell writes its own exact receipt only when GitHub returns 
     assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), receipt);
     assert.match(result.stdout, /\/actions\/runs\/105/u);
     assert.match(readFileSync(join(directory, 'summary'), 'utf8'), /\/actions\/runs\/105 \(release attempt 2\)/u);
-    const recovery = /bun scripts\/release-watch\.ts 100 --site-run 105/u;
+    const recovery = /bun scripts\/release\/release-watch\.ts 100 --site-run 105/u;
     assert.match(result.stdout, recovery);
     assert.match(readFileSync(join(directory, 'summary'), 'utf8'), recovery);
     // A stale/invalid temp path or an unavailable summary must not turn a
@@ -162,7 +162,7 @@ test('the published site and compiler experiment cannot run in the same mode', (
 });
 
 test('release watch uses receipt ownership and exact child attempt rather than listing site runs', () => {
-  const watcher = source('scripts/release-watch.ts');
+  const watcher = source('scripts/release/release-watch.ts');
   assert.match(watcher, /actions\/runs\/\$\{runId\}\/attempts\/\$\{run\.run_attempt\}\/jobs/u);
   assert.match(watcher, /run', 'download', runId, '-R', actionsRepo, '--name', name/u);
   assert.match(watcher, /sitePublicationVerified\(jobs\)/u);
@@ -178,7 +178,7 @@ function checkWatcherMode(mode) {
   const gh = join(directory, 'gh');
   const transcript = join(directory, 'gh-calls');
   const preload = join(directory, 'feed.mjs');
-  const watcher = fileURLToPath(new URL('../../../scripts/release-watch.ts', import.meta.url));
+  const watcher = fileURLToPath(new URL('../../../scripts/release/release-watch.ts', import.meta.url));
   try {
     writeFileSync(preload, `
       globalThis.fetch = async (url) => {

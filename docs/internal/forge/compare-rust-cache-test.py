@@ -21,7 +21,13 @@ case "$(basename "$0")" in
         printf git > "$CARGO_HOME/git/dependency"
         ;;
     node)
-        test "$*" = 'scripts/cargo-with-linker.mjs build -p tiktools-cli --locked --offline'
+        case "$1" in
+            scripts/cargo-with-linker.mjs|scripts/build/cargo-with-linker.mjs) ;;
+            *) exit 1 ;;
+        esac
+        test -f "$1"
+        shift
+        test "$*" = 'build -p tiktools-cli --locked --offline'
         test "$TIKTOOLS_KACHE" = 0
         test "$CARGO_INCREMENTAL" = 0
         test "$CARGO_PROFILE_DEV_DEBUG" = 1
@@ -51,6 +57,8 @@ class ManualReplay(unittest.TestCase):
         self.git("init", "-q")
         (self.repo / "Cargo.lock").write_text("fixture-lock\n", encoding="utf-8")
         (self.repo / "source.txt").write_text("before\n", encoding="utf-8")
+        (self.repo / "scripts").mkdir()
+        (self.repo / "scripts/cargo-with-linker.mjs").touch()
         self.commit("seed")
         self.bin = self.root / "bin"
         self.bin.mkdir()
@@ -85,11 +93,15 @@ class ManualReplay(unittest.TestCase):
 
     def test_replays_both_scopes_on_one_updated_checkout(self):
         (self.repo / "source.txt").write_text("after\n", encoding="utf-8")
+        (self.repo / "scripts/build").mkdir()
+        (self.repo / "scripts/cargo-with-linker.mjs").rename(self.repo / "scripts/build/cargo-with-linker.mjs")
         self.commit("update")
         result = self.replay("--seed", "HEAD^", "--order", "dependencies-first", "--budget", "15")
         report = json.loads(result.stdout)
         self.assertEqual(report["order"], ["dependencies", "full"])
         self.assertNotEqual(report["seedRevision"], report["revision"])
+        self.assertEqual(report["seed"]["command"][1], "scripts/cargo-with-linker.mjs")
+        self.assertEqual(report["command"][1], "scripts/build/cargo-with-linker.mjs")
         self.assertGreater(report["arms"]["full"]["archiveBytes"], report["arms"]["dependencies"]["archiveBytes"])
         for arm, temperature in (("full", "warm"), ("dependencies", "cold")):
             self.assertEqual(report["arms"][arm]["status"], "passed")

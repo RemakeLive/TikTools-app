@@ -193,7 +193,7 @@ fn document_core() -> (AppCore, std::path::PathBuf) {
         }
         let output = std::process::Command::new("bun")
             .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
-            .args(["scripts/install-tools.ts", "--toolchain-path"])
+            .args(["scripts/build/install-tools.ts", "--toolchain-path"])
             .output()
             .expect("resolve pinned widget compiler with Bun");
         assert!(

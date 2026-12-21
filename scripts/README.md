@@ -4,7 +4,7 @@ Most scripts use TypeScript with Bun. Node-based CI tooling uses plain JavaScrip
 
 ## Runtimes
 
-- **Bun** runs `scripts/*.ts` (the task runner `task.ts`, packaging, release and site helpers).
+- **Bun** runs the TypeScript scripts (`task.ts` at the top level; the rest under the `ci/`, `build/`, `dev/` and `release/` cohorts).
 - **Node** runs the dependency-free CI selector, Cargo wrapper, release helpers and their JavaScript tests, including jobs that run before Bun setup. Keep those helpers as `.mjs` so they can run without workspace packages or a transpiler.
 - **Node 22.18 or newer** runs the Termux scripts and the Windows PE checker. Node runs
   these files directly with native type stripping, so they need no build step. Termux
@@ -13,66 +13,66 @@ Most scripts use TypeScript with Bun. Node-based CI tooling uses plain JavaScrip
 Most scripts are not run directly: use `bun scripts/task.ts <task>` (see `bun scripts/task.ts tasks`),
 which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `ci` and `test`.
 
-Frontend lint combines `lint-custom.ts` with the Vize content mapper on TypeScript 7.1.
+Frontend lint combines `ci/lint-custom.ts` with the Vize content mapper on TypeScript 7.1.
 The frontend, demo and widget builds use the Vize Vite plugin. The root
 TypeScript configuration is the source of truth for Vite module aliases.
 Run `bun scripts/task.ts frontend-typecheck:vize` for types alone or
 `bun scripts/task.ts docs check` for documentation checks and native Vue typechecking.
 
-`ci-scope.mjs` selects CI domains from the compared paths. For a change confined
+`ci/ci-scope.mjs` selects CI domains from the compared paths. For a change confined
 to Bun library tests (including installer and provider packaging fixtures),
 `frontend-checks` runs the existing Bun suite without building the native host.
 Production build and release scripts, native integration and cross-platform
 tooling test exceptions, shared lockfiles and unknown paths retain the full
 fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
 
-## Top-level scripts
+## Cohort scripts
 
 | Script | Runtime | Purpose |
 | --- | --- | --- |
 | `task.ts` | Bun | Task runner: build, test, lint, CI, site, release and plugin tasks |
-| `audit-upstream-urls.ts` | Bun | Checks canonical upstream URLs and their allowlist |
-| `frontend-ci.ts` | Bun | Runs frontend checks and the built-app browser suite |
-| `ci-merge.mjs` | Node | Reuses successful CI for the exact tested PR merge |
-| `generate-ci-rust-map.mjs` | Node | Generates the workspace reverse dependency map used for CI scope |
-| `generate-utility-css.ts` | Bun | Compiles and checks generated utility CSS bundles |
-| `build-plugin-ui-host-resources.ts` | Bun | Builds embedded plugin UI browser resources |
-| `install-tools.ts` | Bun | Installs the pinned standalone developer tools |
-| `refresh-provider-releases.ts` | Bun | Refreshes pinned standalone provider releases |
-| `test-plugin-frame.ts` | Bun | Runs the external plugin UI inside a local browser fixture |
-| `start-dev.ts` | Bun | Desktop dev loop: allocates a Vite port, then launches the desktop host against it |
-| `start-web-dev.ts` | Bun | Headless dev loop: a control host plus the Vite server for browser work |
-| `start-packaged.ts` | Bun | Builds `dist/web` and launches the desktop host through the packaged-asset path |
-| `sync-web-assets.ts` | Bun | Replaces the `web/` directory a packaged host reads with a fresh copy of `dist/web` |
-| `cargo-with-linker.mjs` | Node/Bun | Cargo wrapper for platform linkers/caches and explicit `--forge` experiments |
-| `rust-test-sharded.ts` | Bun | Builds once and runs Rust tests in parallel processes |
-| `lint-custom.ts` | Bun | Project-specific lint rules (disclosure primitive, test tokens and readability, imports with four or more parent directories) |
-| `generate-contracts.ts` | Bun | Generates the TypeScript automation event contracts (`bun scripts/task.ts contracts`) |
-| `check-tiktok-signer-revision.ts` | Bun | Checks that Cargo pins the expected TikTok signer crates and revision |
-| `ci-scope.mjs` | Node | Decides which CI gates a change needs from its changed paths |
-| `ci-result.mjs` | Node | Verifies results of the selected CI gates |
-| `ensure-cargo-packager.mjs` | Node | Installs the pinned release packager when needed |
-| `verify-tls-providers.mjs` | Node | Checks native TLS provider feature graphs |
-| `check-version.ts` | Bun | Validates that Cargo, `package.json`, the tag and the binary agree on one version |
-| `bump-version.ts` | Bun | Bumps the version across every manifest |
-| `release-cut.ts` | Bun | Cuts a release: bump, regenerate docs provenance, verify, commit, push and tag |
-| `release-watch.ts` | Bun | Follows a release workflow; `--replacement-site-run` verifies a newer deployment separately when the recorded run was cancelled |
-| `refresh-docs-releases.ts` | Bun | Refreshes the documentation releases snapshot from the GitHub API |
-| `package-release.ts` | Bun | Stages and archives the portable release and its bundled LIVE providers |
-| `stage-bundled-providers.ts` | Bun | Stages signed LIVE providers alongside the local CLI and desktop executables |
-| `export-tiktok-provider.ts` | Bun | Writes a standalone TikTok provider source checkout |
-| `sign-provider-package.mjs` | Node | Creates a signed provider package and exports a raw public key |
-| `package-installers.ts` | Bun | Packages installers from the already verified staging tree |
-| `smoke-appimage.ts` | Bun | Starts an AppImage with disposable data and waits for the real frontend |
-| `check-windows-pe.ts` | Bun or Node | Confirms a Windows executable uses the GUI subsystem |
-| `generate-update-manifest.ts` | Bun | Signs or verifies the upstream-format update manifest for release assets |
-| `stage-update-channels.ts` | Bun | Stages an authenticated stable/beta update-channel snapshot for deployment |
-| `assemble-site.ts` | Bun | Assembles `dist/site` (docs, demo and landing) with build provenance |
-| `check-site.ts` | Bun | Validates links and assets of the assembled site |
-| `preview-site.ts` | Bun | Serves `dist/site` on loopback for preview (`TIKTOOLS_SITE_PORT`) |
-| `publish-site.ts` | Bun | Publishes the site and update feeds to the `gh-pages` branch with checked writes |
-| `build-plugin.ts` | Bun | Builds and packs a plugin for a target (`.plugin` archive) |
-| `dev-plugins.ts` | Bun | Stages development plugins into `.dev-plugins` |
+| `ci/audit-upstream-urls.ts` | Bun | Checks canonical upstream URLs and their allowlist |
+| `ci/frontend-ci.ts` | Bun | Runs frontend checks and the built-app browser suite |
+| `ci/ci-merge.mjs` | Node | Reuses successful CI for the exact tested PR merge |
+| `ci/generate-ci-rust-map.mjs` | Node | Generates the workspace reverse dependency map used for CI scope |
+| `build/generate-utility-css.ts` | Bun | Compiles and checks generated utility CSS bundles |
+| `build/build-plugin-ui-host-resources.ts` | Bun | Builds embedded plugin UI browser resources |
+| `build/install-tools.ts` | Bun | Installs the pinned standalone developer tools |
+| `release/refresh-provider-releases.ts` | Bun | Refreshes pinned standalone provider releases |
+| `dev/test-plugin-frame.ts` | Bun | Runs the external plugin UI inside a local browser fixture |
+| `dev/start-dev.ts` | Bun | Desktop dev loop: allocates a Vite port, then launches the desktop host against it |
+| `dev/start-web-dev.ts` | Bun | Headless dev loop: a control host plus the Vite server for browser work |
+| `dev/start-packaged.ts` | Bun | Builds `dist/web` and launches the desktop host through the packaged-asset path |
+| `build/sync-web-assets.ts` | Bun | Replaces the `web/` directory a packaged host reads with a fresh copy of `dist/web` |
+| `build/cargo-with-linker.mjs` | Node/Bun | Cargo wrapper for platform linkers/caches and explicit `--forge` experiments |
+| `ci/rust-test-sharded.ts` | Bun | Builds once and runs Rust tests in parallel processes |
+| `ci/lint-custom.ts` | Bun | Project-specific lint rules (disclosure primitive, test tokens and readability, imports with four or more parent directories) |
+| `build/generate-contracts.ts` | Bun | Generates the TypeScript automation event contracts (`bun scripts/task.ts contracts`) |
+| `ci/check-tiktok-signer-revision.ts` | Bun | Checks that Cargo pins the expected TikTok signer crates and revision |
+| `ci/ci-scope.mjs` | Node | Decides which CI gates a change needs from its changed paths |
+| `ci/ci-result.mjs` | Node | Verifies results of the selected CI gates |
+| `release/ensure-cargo-packager.mjs` | Node | Installs the pinned release packager when needed |
+| `ci/verify-tls-providers.mjs` | Node | Checks native TLS provider feature graphs |
+| `release/check-version.ts` | Bun | Validates that Cargo, `package.json`, the tag and the binary agree on one version |
+| `release/bump-version.ts` | Bun | Bumps the version across every manifest |
+| `release/release-cut.ts` | Bun | Cuts a release: bump, regenerate docs provenance, verify, commit, push and tag |
+| `release/release-watch.ts` | Bun | Follows a release workflow; `--replacement-site-run` verifies a newer deployment separately when the recorded run was cancelled |
+| `release/refresh-docs-releases.ts` | Bun | Refreshes the documentation releases snapshot from the GitHub API |
+| `release/package-release.ts` | Bun | Stages and archives the portable release and its bundled LIVE providers |
+| `release/stage-bundled-providers.ts` | Bun | Stages signed LIVE providers alongside the local CLI and desktop executables |
+| `release/export-tiktok-provider.ts` | Bun | Writes a standalone TikTok provider source checkout |
+| `release/sign-provider-package.mjs` | Node | Creates a signed provider package and exports a raw public key |
+| `release/package-installers.ts` | Bun | Packages installers from the already verified staging tree |
+| `release/smoke-appimage.ts` | Bun | Starts an AppImage with disposable data and waits for the real frontend |
+| `release/check-windows-pe.ts` | Bun or Node | Confirms a Windows executable uses the GUI subsystem |
+| `release/generate-update-manifest.ts` | Bun | Signs or verifies the upstream-format update manifest for release assets |
+| `release/stage-update-channels.ts` | Bun | Stages an authenticated stable/beta update-channel snapshot for deployment |
+| `build/assemble-site.ts` | Bun | Assembles `dist/site` (docs, demo and landing) with build provenance |
+| `build/check-site.ts` | Bun | Validates links and assets of the assembled site |
+| `dev/preview-site.ts` | Bun | Serves `dist/site` on loopback for preview (`TIKTOOLS_SITE_PORT`) |
+| `release/publish-site.ts` | Bun | Publishes the site and update feeds to the `gh-pages` branch with checked writes |
+| `build/build-plugin.ts` | Bun | Builds and packs a plugin for a target (`.plugin` archive) |
+| `dev/dev-plugins.ts` | Bun | Stages development plugins into `.dev-plugins` |
 
 ## Documentation paths
 
@@ -188,11 +188,11 @@ Run with Node from the checkout root.
 
 ## Linux shell entry points
 
-- `install-linux-deps.sh`: installs native build dependencies in Linux CI.
-- `with-ubuntu-apt.sh`: wraps Ubuntu dependency installation for CI.
-- `verify-live-feed.sh`: verifies the published feed during release and recovery.
-- `forge-pilot.sh`: runs and measures the CI Forge pilot.
-- `verify-forge-pilot.py`: checks the measured Forge pilot results against the recorded CI baseline (Python).
+- `ci/install-linux-deps.sh`: installs native build dependencies in Linux CI.
+- `ci/with-ubuntu-apt.sh`: wraps Ubuntu dependency installation for CI.
+- `release/verify-live-feed.sh`: verifies the published feed during release and recovery.
+- `ci/forge-pilot.sh`: runs and measures the CI Forge pilot.
+- `ci/verify-forge-pilot.py`: checks the measured Forge pilot results against the recorded CI baseline (Python).
 
 ## Other
 
@@ -206,7 +206,7 @@ Portable packaging downloads all locked, signed provider binaries by default. Se
 Packaging verifies the manifest digest, Ed25519 signature and executable SHA-256 before staging. See [provider releases](../providers/README.md#signed-binary-distribution) for the release and cache policy.
 
 Desktop development stages the same selection automatically. For a direct CLI
-or desktop launch, run `bun scripts/stage-bundled-providers.ts` first. Pass
+or desktop launch, run `bun scripts/release/stage-bundled-providers.ts` first. Pass
 `--release` when launching a locally built release binary. Each provider is
 staged in `providers/<id>` next to the chosen build profile.
 
@@ -221,7 +221,7 @@ The export fetches the pinned Git commit, including fixtures, lockfile and the s
 Cargo can then resolve the provider without the TikTools checkout.
 
 ```sh
-bun scripts/export-tiktok-provider.ts ../tiktools-provider-tiktok
+bun scripts/release/export-tiktok-provider.ts ../tiktools-provider-tiktok
 cargo build --manifest-path ../tiktools-provider-tiktok/Cargo.toml --release --locked --bin tiktools-provider-tiktok
 ```
 
@@ -242,10 +242,10 @@ export TIKTOOLS_HOME="$(mktemp -d)"
 keys="$TIKTOOLS_HOME/data/providers/trusted-keys"
 mkdir -p "$keys"
 (umask 077 && openssl genpkey -algorithm ED25519 -out "$TIKTOOLS_HOME/local.pem")
-node scripts/sign-provider-package.mjs public-key "$TIKTOOLS_HOME/local.pem" "$keys/local.pub"
+node scripts/release/sign-provider-package.mjs public-key "$TIKTOOLS_HOME/local.pem" "$keys/local.pub"
 
 cargo build --locked -p tiktools-provider-mock
-node scripts/sign-provider-package.mjs sign providers/mock/provider.json \
+node scripts/release/sign-provider-package.mjs sign providers/mock/provider.json \
   target/debug/tiktools-provider-mock "$TIKTOOLS_HOME/local.pem" "$TIKTOOLS_HOME/mock-package"
 bun run tiktools provider install "$TIKTOOLS_HOME/mock-package" local --first-rollback none
 ```

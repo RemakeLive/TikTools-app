@@ -219,7 +219,7 @@ describe('command dispatch', () => {
       { workspaceCrates: CRATES },
     ));
     expect(cmd?.slice(1)).toEqual([
-      'scripts/cargo-with-linker.mjs',
+      'scripts/build/cargo-with-linker.mjs',
       'test',
       '-p',
       'tiktools-core',

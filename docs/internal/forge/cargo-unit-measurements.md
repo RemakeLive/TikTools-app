@@ -125,7 +125,7 @@ run_cli_sample() {
   local TIMEFORMAT='sample wall seconds: %R'
   time timeout --kill-after=5s 595s bash -c '
     set -euo pipefail
-    node scripts/cargo-with-linker.mjs +1.100.1 build -p tiktools-cli       --locked --offline --timings --message-format=json "$@"
+    node scripts/build/cargo-with-linker.mjs +1.100.1 build -p tiktools-cli       --locked --offline --timings --message-format=json "$@"
     "$CARGO_TARGET_DIR/debug/tiktools" api verify --sandbox
   ' sample "$@"
 }

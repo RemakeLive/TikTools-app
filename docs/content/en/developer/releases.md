@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4b7488a0adf57ea70032ad7da4aeeb4acd7264e65b3b7118098b6477640de5c8"
-translationRevision: "4b7488a0adf57ea70032ad7da4aeeb4acd7264e65b3b7118098b6477640de5c8"
+sourceRevision: "5b46075f9a55a2c93b0533376ef747d4b1cc2e6c7167a61c529f411a5eb8e898"
+translationRevision: "5b46075f9a55a2c93b0533376ef747d4b1cc2e6c7167a61c529f411a5eb8e898"
 order: 220
 ---
 
@@ -33,12 +33,12 @@ A maintainer's intentional version change uses `bun scripts/task.ts version bump
 The public documentation renders release cards from `docs/experience/releases.json`. Refresh that snapshot explicitly after publishing:
 
 ```sh
-bun scripts/refresh-docs-releases.ts
+bun scripts/release/refresh-docs-releases.ts
 ```
 
 This command reads published releases from the GitHub API, retains actual uploaded assets and records the verification date shown on the cards. Builds use the checked-in snapshot offline; they do not fetch GitHub release data. Review the changed snapshot, including platform filenames, release channels and download URLs, before committing it. A source tag alone must not create an installer link, and the snapshot does not enable or verify updater installation.
 
-Refresh it as part of cutting a release, next to the version check. The `docs` CI job runs `bun scripts/refresh-docs-releases.ts --check`, which fails when the newest published release is missing from the snapshot or when the GitHub API cannot be read.
+Refresh it as part of cutting a release, next to the version check. The `docs` CI job runs `bun scripts/release/refresh-docs-releases.ts --check`, which fails when the newest published release is missing from the snapshot or when the GitHub API cannot be read.
 
 Use `RemakeLive/TikTools-app` in public release-note links, including older notes, so they do not rely on GitHub transfer redirects. Keep tags, paths and historical records unchanged.
 
@@ -58,7 +58,7 @@ Run `bun scripts/task.ts rust test -p tiktools-app-update --locked` for local pr
 
 ## Operational details {#operational-details}
 
-Local portable packaging requires matching source/manifest/binary version, built web and the release desktop executable. The example uses the current source version; replace the tag when intentionally changing versions. `package` validates the executable and archive layout and writes `release/TikTools-<version>-<platform>.tar.gz` (Linux) or `.zip` (Windows). `RELEASE_BINARY` can select an explicit binary. On Windows use native PowerShell environment assignments and `windows-x86_64`. Installer packaging additionally needs the platform dependencies and pinned cargo-packager from the release workflow, then `bun scripts/package-installers.ts` with the same tag/platform. Portable packaging alone does not produce NSIS/DEB/AppImage.
+Local portable packaging requires matching source/manifest/binary version, built web and the release desktop executable. The example uses the current source version; replace the tag when intentionally changing versions. `package` validates the executable and archive layout and writes `release/TikTools-<version>-<platform>.tar.gz` (Linux) or `.zip` (Windows). `RELEASE_BINARY` can select an explicit binary. On Windows use native PowerShell environment assignments and `windows-x86_64`. Installer packaging additionally needs the platform dependencies and pinned cargo-packager from the release workflow, then `bun scripts/release/package-installers.ts` with the same tag/platform. Portable packaging alone does not produce NSIS/DEB/AppImage.
 
 Compiled updater conjunction: checks require `TIKTOOLS_APP_UPDATE_FEED_ENABLED=1` AND valid `TIKTOOLS_APP_UPDATE_PUBLIC_KEY`; AppImage install also requires `TIKTOOLS_APP_UPDATE_INSTALL_ENABLED=1` AND detected supported source; NSIS additionally requires `TIKTOOLS_APP_UPDATE_NSIS_ENABLED=1`. These are build-time values. The release workflow maps repository `TIKTOOLS_UPDATE_PUBLIC_KEY` to the build key/feed gate, and the repository variables `TIKTOOLS_UPDATE_INSTALL_ENABLED` and `TIKTOOLS_UPDATE_NSIS_ENABLED` (each exactly `1`) to the two install gates; both are unset by default, so installs stay disabled until a maintainer opts in after testing that platform. Without it, assets/checksums can publish without a signed updater feed. With it, feed publication requires protected signing key/password, signed exact manifest and package bytes, verified published assets and authenticated promotion. Updater signatures are distinct from OS installer signing and plugin publisher keys.
 

@@ -24,7 +24,7 @@ export TIKTOOLS_TEST_BUNDLED_PLUGIN_UI="$sandbox/bundled.mjs"
 export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
 bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser \
   --outfile="$TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
-dbus-run-session -- xvfb-run -a node scripts/cargo-with-linker.mjs --forge test \
+dbus-run-session -- xvfb-run -a node scripts/build/cargo-with-linker.mjs --forge test \
   -p tiktools-desktop --bin tiktools-desktop --locked \
   window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent \
   -- --exact --ignored --test-threads=1
@@ -39,7 +39,7 @@ New-Item -Type Directory $root | Out-Null
 try {
   bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser --outfile="$env:TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
   if ($LASTEXITCODE) { throw "The SDK bundle could not be built" }
-  node scripts/cargo-with-linker.mjs test -p tiktools-desktop --bin tiktools-desktop --locked window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent -- --exact --ignored --test-threads=1
+  node scripts/build/cargo-with-linker.mjs test -p tiktools-desktop --bin tiktools-desktop --locked window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent -- --exact --ignored --test-threads=1
   if ($LASTEXITCODE) { throw "Native WebView smoke failed" }
 } finally {
   Remove-Item -Recurse -Force $root

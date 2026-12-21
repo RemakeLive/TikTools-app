@@ -52,7 +52,7 @@ function ensureDevkitBinary(repositoryRoot: string): string {
   if (!compatibleBinaries.has(binary) || !supportsArtifactProtocol(binary, repositoryRoot)) {
     console.log('Building plugin devkit...');
     run('node', [
-      join(repositoryRoot, 'scripts', 'cargo-with-linker.mjs'), 'build', '--locked', '--manifest-path', toolchainManifest,
+      join(repositoryRoot, 'scripts', 'build', 'cargo-with-linker.mjs'), 'build', '--locked', '--manifest-path', toolchainManifest,
       '-p', 'tiktools-plugin-devkit', '--bin', 'tiktools-plugin', '--target-dir', target,
     ], repositoryRoot);
     if (!supportsArtifactProtocol(binary, repositoryRoot)) {

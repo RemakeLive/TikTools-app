@@ -46,7 +46,7 @@ async function makeRepository(work: string): Promise<string> {
     schemaVersion: 1, id, name: 'TikTok LIVE', version, protocol: 1, executable,
   }));
   // Exercise the real build arguments and staging against a fixture executable.
-  await writeFile(join(work, 'scripts/cargo-with-linker.mjs'), `
+  await writeFile(join(work, 'scripts/build/cargo-with-linker.mjs'), `
     import { mkdirSync, writeFileSync } from 'node:fs';
     import { join } from 'node:path';
     const args = process.argv.slice(2);

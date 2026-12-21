@@ -4,7 +4,7 @@
 //! structs in [`crate::contracts`]; samples do the same, so a test event can
 //! never drift from the shape real events carry (same constructors, same
 //! `camelCase` keys). Values mirror the frontend registry
-//! (`scripts/generate-contracts.ts`): curated identities plus
+//! (`scripts/build/generate-contracts.ts`): curated identities plus
 //! discriminator-correct sentinels (share action 3, plain join action 0,
 //! fresh emit depth 0).
 

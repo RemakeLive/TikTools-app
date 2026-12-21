@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9d0243816404041983afcdbd02143ad2858b6b113f86d9a960e4c6f3f6a31fe0"
-translationRevision: "c651d9367bc8c0a97e52b25c4cb8b7853f4f5dd613fd265f78e2fe668679bb84"
+sourceRevision: "b634009c318452d77c711ab76ec5ed5f49551a1fb31282bc54c4cb420d2b6a4a"
+translationRevision: "77f486e36b5a3645432ce9d61924815bb9ca9a0adae6344248708cc81b398756"
 order: 210
 ---
 
@@ -41,7 +41,7 @@ Para trabalho autorizado no navegador após compilar recursos, use `bun scripts/
 
 Comece localmente com um filtro de arquivo/nome ou `bun scripts/task.ts test --changed`. Uma execução completa de frontend mantém todos os arquivos isolados; Vitest usa `vmThreads` para reutilizar o runtime DOM por worker em vez de compartilhar estado do aplicativo entre arquivos.
 
-A CI compara o intervalo completo do push ou pull request. Caminhos de documentação revisados omitem tarefas nativas; alterações Vue/demo executam a verificação de frontend. Código nativo, infraestrutura de compilação, manifestos de dependências, caminhos desconhecidos ou comparação indisponível mantêm todas as verificações existentes. `scripts/ci-scope.mjs` é a política de seleção testada. CI manual oferece `frontend`, `native` ou `full`; chamadores reutilizáveis usam validação completa por padrão. O status final da CI rejeita tarefas selecionadas que falharam ou foram canceladas.
+A CI compara o intervalo completo do push ou pull request. Caminhos de documentação revisados omitem tarefas nativas; alterações Vue/demo executam a verificação de frontend. Código nativo, infraestrutura de compilação, manifestos de dependências, caminhos desconhecidos ou comparação indisponível mantêm todas as verificações existentes. `scripts/ci/ci-scope.mjs` é a política de seleção testada. CI manual oferece `frontend`, `native` ou `full`; chamadores reutilizáveis usam validação completa por padrão. O status final da CI rejeita tarefas selecionadas que falharam ou foram canceladas.
 
 Caches Rust são separados por papel, sistema operacional, ferramentas, lockfile e revisão de código. A CI mantém informações de depuração de tabelas de linhas e desativa sessões incrementais para reduzir o volume de cache. Testes seriais de SQLite/perfil continuam seriais até seus recursos compartilhados serem isolados independentemente. Não remova essa proteção para obter uma medição mais rápida.
 
@@ -57,7 +57,7 @@ Se um filtro não corresponder a nada, corrija-o em vez de informar sucesso. Se 
 
 ## Detalhes de operação {#operational-details}
 
-Instalar Bun não instala navegadores Playwright. Use o comando local bloqueado abaixo; Linux `--with-deps` também instala pacotes do sistema e exige privilégios OS. `playwright.config.ts` administra Vite e SPA com host falso, não Wry. Para testar a interface real do plugin, execute `bun scripts/test-plugin-frame.ts` manualmente com o catálogo opcional disponível. Suítes widget precisam de assets/configuração própria. Site usa `playwright.site.config.ts` e docs/demo montados: construa antes de `docs test`, que executa scripts, demo/ajuda, frontend produção e Chromium. Skip não é aceitação.
+Instalar Bun não instala navegadores Playwright. Use o comando local bloqueado abaixo; Linux `--with-deps` também instala pacotes do sistema e exige privilégios OS. `playwright.config.ts` administra Vite e SPA com host falso, não Wry. Para testar a interface real do plugin, execute `bun scripts/dev/test-plugin-frame.ts` manualmente com o catálogo opcional disponível. Suítes widget precisam de assets/configuração própria. Site usa `playwright.site.config.ts` e docs/demo montados: construa antes de `docs test`, que executa scripts, demo/ajuda, frontend produção e Chromium. Skip não é aceitação.
 
 `bun run ci` e workflow serializam Rust workspace com `-- --test-threads=1`. CI local não substitui matriz MSRV/OS. PR seleciona frontend/native/desktop/MSRV por caminhos; CodeQL só tag/manual e não há dependency-review versionado. Políticas externas podem variar. Execute docs/site localmente antes de enviar alterações; os caminhos de documentação e testes do site também acionam o fluxo dedicado. Use Bun estável 1.5.0; fixture unitária VizePress limitada e `docs check` valida o corpus completo.
 

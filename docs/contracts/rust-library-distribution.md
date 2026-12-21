@@ -127,7 +127,7 @@ Maintainers can build these distributions without publishing by checking out
 the exact release tag and running:
 
 ```sh
-RELEASE_TAG=v4.7.0 bun scripts/package-backend-release.ts backend-release
+RELEASE_TAG=v4.7.0 bun scripts/release/package-backend-release.ts backend-release
 ```
 
 The release pipeline verifies and attaches these artifacts to the immutable

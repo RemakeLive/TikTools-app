@@ -1,7 +1,7 @@
 # Example: installable remote-control plugin
 
 This is an **example** of the plugin that owns remote control. It is not
-discovered or packaged by `scripts/build-plugin.ts` (which only scans
+discovered or packaged by `scripts/build/build-plugin.ts` (which only scans
 `<plugins-repo>/plugins/*/plugin.json`). It will be published through the
 registry/discovery in the future.
 

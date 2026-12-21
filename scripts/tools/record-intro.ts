@@ -40,7 +40,7 @@ async function waitFor(url: string, ms: number): Promise<void> {
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
-const preview = Bun.spawn([process.execPath, resolve(root, 'scripts/preview-site.ts')], { env: { ...process.env, TIKTOOLS_SITE_PORT: String(port) }, stdout: 'ignore', stderr: 'inherit' });
+const preview = Bun.spawn([process.execPath, resolve(root, 'scripts/dev/preview-site.ts')], { env: { ...process.env, TIKTOOLS_SITE_PORT: String(port) }, stdout: 'ignore', stderr: 'inherit' });
 try {
   await waitFor(`${origin}${base}demo/`, 15_000);
   const browser = await chromium.launch();

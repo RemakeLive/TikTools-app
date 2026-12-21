@@ -38,7 +38,7 @@ jobs:
       - name: Validate release tag and manifest versions
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        run: bun scripts/check-version.ts
+        run: bun scripts/release/check-version.ts
 
       - name: Classify release channel
         id: tag
@@ -117,7 +117,7 @@ jobs:
         run: bun ci
 
       - name: Check the embedded tour engine matches the pinned package
-        run: bun scripts/build-plugin-ui-host-resources.ts --check-tour
+        run: bun scripts/build/build-plugin-ui-host-resources.ts --check-tour
 
       - name: Build frontend assets
         run: bun scripts/task.ts frontend-build
@@ -229,19 +229,19 @@ jobs:
             cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 
       - name: Build release desktop binary
-        run: node scripts/cargo-with-linker.mjs build -p tiktools-desktop --release --locked
+        run: node scripts/build/cargo-with-linker.mjs build -p tiktools-desktop --release --locked
 
       - name: Install pinned cargo-packager
-        run: node scripts/ensure-cargo-packager.mjs
+        run: node scripts/release/ensure-cargo-packager.mjs
 
       - name: Validate compiled desktop version before packaging
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        run: bun scripts/check-version.ts --binary
+        run: bun scripts/release/check-version.ts --binary
 
       - name: Verify Windows release uses the GUI subsystem
         if: runner.os == 'Windows'
-        run: bun scripts/check-windows-pe.ts target/release/tiktools-desktop.exe
+        run: bun scripts/release/check-windows-pe.ts target/release/tiktools-desktop.exe
 
       - name: Assemble and validate portable package
         env:
@@ -259,7 +259,7 @@ jobs:
           RUST_LOG: cargo_packager=debug
           RELEASE_TAG: ${{ github.ref_name }}
           RELEASE_PLATFORM: ${{ matrix.platform }}
-        run: bun scripts/package-installers.ts
+        run: bun scripts/release/package-installers.ts
 
       - name: Start the packaged Linux AppImage with an isolated profile
         if: runner.os == 'Linux'
@@ -270,7 +270,7 @@ jobs:
           WEBKIT_DISABLE_DMABUF_RENDERER: '1'
         run: |
           version="${GITHUB_REF_NAME#v}"
-          dbus-run-session -- xvfb-run -a bun scripts/smoke-appimage.ts \
+          dbus-run-session -- xvfb-run -a bun scripts/release/smoke-appimage.ts \
             "release/TikTools-${version}-x86_64-installer.AppImage" "$version" --extracted-mode
 
       # Keep a failed GUI candidate for local investigation without repeating
@@ -362,7 +362,7 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       - name: Verify asset inventory and generate SHA-256 checksums
-        run: bun scripts/check-release-assets.ts release-assets --backend
+        run: bun scripts/release/check-release-assets.ts release-assets --backend
 
       - name: Install current Rust
         if: env.UPDATE_FEED == '1'
@@ -373,11 +373,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-packager
-          key: cargo-packager-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ensure-cargo-packager.mjs') }}
+          key: cargo-packager-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/release/ensure-cargo-packager.mjs') }}
 
       - name: Install pinned cargo-packager
         if: env.UPDATE_FEED == '1'
-        run: node scripts/ensure-cargo-packager.mjs
+        run: node scripts/release/ensure-cargo-packager.mjs
 
       # Sign before anything is published, so a signing failure never leaves a
       # public release without a matching feed entry.
@@ -391,7 +391,7 @@ jobs:
           mkdir update-candidate
           cp "release-assets/TikTools-${version}-x86_64-installer.AppImage" \
              "release-assets/TikTools-${version}-windows-x86_64-installer.exe" update-candidate/
-          bun scripts/generate-update-manifest.ts --sign update-candidate
+          bun scripts/release/generate-update-manifest.ts --sign update-candidate
 
       - name: Create draft release with immutable assets
         env:
@@ -433,12 +433,12 @@ jobs:
           # Authenticate and select channels again from the current gh-pages
           # heads after each race. Only the four channel files may change;
           # site manifests, CNAME, .nojekyll and foreign files are inherited.
-          bun scripts/publish-site.ts --feed-candidate update-candidate \
+          bun scripts/release/publish-site.ts --feed-candidate update-candidate \
             --repository "$RELEASE_REPO" --publish
 
       - name: Wait for the live update feed
         if: env.UPDATE_FEED == '1'
-        run: bash scripts/verify-live-feed.sh
+        run: bash scripts/release/verify-live-feed.sh
 
       # site.yml only publishes from remake and refreshes the release cards
       # from GitHub during assembly. A tag dispatch skips its publish job.
@@ -460,12 +460,12 @@ jobs:
             | select(type == "number" and . > 0 and . <= 9007199254740991 and . == floor)
           ' <<< "$details")" || [ -z "$site_run" ]; then
             echo "::warning::GitHub accepted the documentation dispatch without an exact run ID. Check the site workflow; do not redispatch blindly."
-            echo "After confirming the exact site run independently, use: bun scripts/release-watch.ts $GITHUB_RUN_ID --site-run <site-run-id>"
+            echo "After confirming the exact site run independently, use: bun scripts/release/release-watch.ts $GITHUB_RUN_ID --site-run <site-run-id>"
             exit 0
           fi
           site_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$site_run"
           echo "Documentation deployment: $site_url"
-          recovery="bun scripts/release-watch.ts $GITHUB_RUN_ID --site-run $site_run"
+          recovery="bun scripts/release/release-watch.ts $GITHUB_RUN_ID --site-run $site_run"
           echo "If the receipt is missing, recover with: $recovery"
           if ! printf 'Documentation deployment: %s (release attempt %s).\n\nRecovery: `%s`\n' \
             "$site_url" "$GITHUB_RUN_ATTEMPT" "$recovery" >> "$GITHUB_STEP_SUMMARY"; then
@@ -533,4 +533,4 @@ jobs:
       - name: Verify dry-run archives and publish pending crates
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: bun scripts/publish-backend-crates.ts "$RUNNER_TEMP/backend-release"
+        run: bun scripts/release/publish-backend-crates.ts "$RUNNER_TEMP/backend-release"

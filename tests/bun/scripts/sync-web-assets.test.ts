@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dir, '..', '..', '..');
 
 function sync(target: string, source: string) {
-  return Bun.spawn([process.execPath, 'scripts/sync-web-assets.ts', target, source], {
+  return Bun.spawn([process.execPath, 'scripts/build/sync-web-assets.ts', target, source], {
     cwd: root,
     stdout: 'pipe',
     stderr: 'pipe',

@@ -8,7 +8,7 @@ async function measureLanes(mode: 'success' | 'lint-fails', args = ['--parallel'
   const root = await mkdtemp(join(tmpdir(), 'frontend-ci-lanes-'));
   try {
     const scripts = join(root, 'scripts');
-    const copies = ['frontend-ci.ts', 'lib/process-runner.ts', 'lib/test-runner.ts', 'lib/frontend-e2e-path.ts', 'lib/external-plugins.ts'];
+    const copies = ['ci/frontend-ci.ts', 'lib/process-runner.ts', 'lib/test-runner.ts', 'lib/frontend-e2e-path.ts', 'lib/external-plugins.ts'];
     for (const name of copies) {
       const target = join(scripts, name);
       await mkdir(dirname(target), { recursive: true });
@@ -19,8 +19,8 @@ async function measureLanes(mode: 'success' | 'lint-fails', args = ['--parallel'
     // Only shell stubs are concurrent here; this never launches a real suite.
     await cp(join(import.meta.dirname, '../../fixtures/ci/frontend-bun-stub.sh'), stub);
     await chmod(stub, 0o700);
-    await writeFile(join(scripts, 'with-ubuntu-apt.sh'), '#!/bin/bash\nexec "$@"\n');
-    const script = join(scripts, 'frontend-ci.ts');
+    await writeFile(join(scripts, 'ci', 'with-ubuntu-apt.sh'), '#!/bin/bash\nexec "$@"\n');
+    const script = join(scripts, 'ci', 'frontend-ci.ts');
     await writeFile(script, (await readFile(script, 'utf8')).replace('const bun = process.execPath;', "const bun = process.env.PROBE_BUN ?? '';"));
     const p = Bun.spawn([process.execPath, script, ...args], {
       cwd: root,
