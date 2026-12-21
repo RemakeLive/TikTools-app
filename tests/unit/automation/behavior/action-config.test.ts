@@ -5,8 +5,8 @@ import {
   normalizeActionConfig,
   schemaForActionType,
   uiHintsForActionType,
-} from '../../../../src/automation/behavior/action-config.ts';
-import type { ActionTypeDefinition } from '../../../../src/automation/behavior/types.ts';
+} from '@automation/behavior/action-config.ts';
+import type { ActionTypeDefinition } from '@automation/behavior/types.ts';
 import { propertyOf } from '../../support/json.ts';
 
 function rangeAction(): ActionTypeDefinition {

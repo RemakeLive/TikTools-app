@@ -17,9 +17,9 @@ import { useRuleProfiles } from '@/entities/rule-template/model/rule-profiles-st
 import { useRuleTemplates } from '@/entities/rule-template/model/rule-templates-state.ts';
 import { applyRuleTemplate, parseRuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, TOPIC, defined } from '@tests/shared/index.ts';
-import { createAutomationHost } from '../../../../support/automation-host.ts';
-import { liveAction, liveEvent } from '../../../../support/automation.ts';
-import { isRecord } from '../../../../support/json.ts';
+import { createAutomationHost } from '@tests/unit/support/automation-host.ts';
+import { liveAction, liveEvent } from '@tests/unit/support/automation.ts';
+import { isRecord } from '@tests/unit/support/json.ts';
 
 interface RawSubmission {
   state: unknown;

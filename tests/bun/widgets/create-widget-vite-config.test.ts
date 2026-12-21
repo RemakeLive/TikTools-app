@@ -11,6 +11,7 @@ describe('createWidgetViteConfig', () => {
     const config = createWidgetViteConfig(join(repositoryRoot, 'src', 'widgets', 'follow'), 'follow');
     expect(config.root).toBe(join(repositoryRoot, 'src', 'widgets', 'follow'));
     expect(config.base).toBe('./');
+    expect(config.resolve?.tsconfigPaths).toBe(true);
     expect(config.define).toEqual({ __TIKTOOLS_WIDGET_VITE__: 'true' });
     expect(config.build).toEqual({
       // Vue stays external so host and templates share the single

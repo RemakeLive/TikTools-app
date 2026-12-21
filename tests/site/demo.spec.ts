@@ -242,6 +242,12 @@ test('button examples reflect Disabled and Loading preview states', async ({ pag
   expect(errors).toEqual([]);
 });
 
+test('the component catalog displays the source of the selected example', async ({ page }) => {
+  await page.goto(demoUrl({ scenario: 'settings', route: '/components/buttons', instance: 'catalog-source' }));
+  await page.getByRole('button', { name: 'Example source', exact: true }).click();
+  await expect(page.locator('.component-catalog code')).toContainText('ButtonsExample');
+});
+
 test('copying a demo URL into another tab isolates preferences and reset', async ({ page, context }) => {
   await page.goto(demoUrl({ scenario: 'settings', route: '/components/buttons', instance: 'copied' }));
   await expect(page.locator(EXAMPLE_BUTTON)).toBeVisible();

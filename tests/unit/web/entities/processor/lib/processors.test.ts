@@ -4,7 +4,7 @@ import type { ProcessorStatusEntry, ProcessorStatusMetrics } from '@shared/messa
 import { sampleEventForType } from '@automation/event-registry.ts';
 import { processorMetricRows, processorPreviewEvent, processorStatusTone } from '@/entities/processor/lib/processors.ts';
 import { EVENT_KIND } from '@tests/shared/index.ts';
-import { isRecord, propertyOf } from '../../../../support/json.ts';
+import { isRecord, propertyOf } from '@tests/unit/support/json.ts';
 
 const metrics: ProcessorStatusMetrics = {
   calls: 10,

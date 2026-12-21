@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createBehavior } from '../../../../src/widgets/runtime/behavior/factory.ts';
-import type { OverlayBehavior } from '../../../../src/widgets/runtime/document.ts';
-import { samplesForBehavior } from '../../../../src/widgets/runtime/samples.ts';
-import { createFakeClock } from '../../../../src/widgets/shared/test-clock.ts';
+import { createBehavior } from '@widgets/runtime/behavior/factory.ts';
+import type { OverlayBehavior } from '@widgets/runtime/document.ts';
+import { samplesForBehavior } from '@widgets/runtime/samples.ts';
+import { createFakeClock } from '@widgets/shared/test-clock.ts';
 import {
   makeTestChatEnvelope,
   makeTestFollowEnvelope,
   makeTestGiftCombo,
-} from '../../../../src/widgets/shared/test-events.ts';
-import type { DomainEventEnvelope } from '../../../../src/widgets/shared/event-types.ts';
+} from '@widgets/shared/test-events.ts';
+import type { DomainEventEnvelope } from '@widgets/shared/event-types.ts';
 import { TOPIC } from '../../../shared/index.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {

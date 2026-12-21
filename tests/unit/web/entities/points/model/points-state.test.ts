@@ -12,7 +12,7 @@ import type { ViewerRecord } from '@shared/messages.ts';
 import { defaultPointsConfig } from '@/entities/points/model/default-config.ts';
 import { createPointsState } from '@/entities/points/model/points-state.ts';
 import { RPC, TOPIC } from '@tests/shared/index.ts';
-import { viewerRecord } from '../../../../support/viewers.ts';
+import { viewerRecord } from '@tests/unit/support/viewers.ts';
 
 const t = translator();
 

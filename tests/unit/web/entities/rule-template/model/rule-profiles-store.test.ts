@@ -6,8 +6,8 @@ import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testin
 import { useRuleProfilesStore } from '@/entities/rule-template/model/rule-profiles-store.ts';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, LIBRARY_OPERATION, RPC, defined } from '@tests/shared/index.ts';
-import { liveAction, liveEvent } from '../../../../support/automation.ts';
-import { createAutomationHost } from '../../../../support/automation-host.ts';
+import { liveAction, liveEvent } from '@tests/unit/support/automation.ts';
+import { createAutomationHost } from '@tests/unit/support/automation-host.ts';
 
 /** The profile sidecar of one empty profile `id`, active. */
 const profileState = (id: string): Record<string, string> => ({

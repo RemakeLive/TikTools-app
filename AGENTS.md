@@ -134,10 +134,12 @@ only with evidence of maintenance, deprecation state, and measured time.
 - Frontend checks run `scripts/lint-custom.ts` and the Vize typecheck.
 - The custom lint enforces project rules, including the disclosure primitive,
   test tokens and readability, assertion boundaries, and utility CSS recipes.
-- Imports with five or more parent directories use the configured aliases.
+- Imports with four or more parent directories use the configured aliases.
   The aliases are declared in the root tsconfig and resolved by Vite
   through `resolve.tsconfigPaths`. Use the domain aliases, `@tests/*` for test
-  modules and `@repo/*` for other repository paths.
+  modules and `@repo/*` for other repository paths. Apply them to Vite glob
+  patterns too. Node and Bun tests can use `repositoryPath` from
+  `@tests/shared/repository-path.ts` for repository fixtures and scripts.
 - TypeScript checks unused locals and parameters using the shared tsconfig.
   General-purpose style rules and Vue template lint rules are reviewed in code.
 - Run code reviews against the existing conventions, including keyed `v-for`,

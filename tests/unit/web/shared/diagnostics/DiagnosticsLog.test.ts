@@ -5,7 +5,7 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import DiagnosticsLog from '@/shared/diagnostics/DiagnosticsLog.vue';
 import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
-import { ACCOUNT_STATE, defined } from '../../../../shared/index.ts';
+import { ACCOUNT_STATE, defined } from '@tests/shared/index.ts';
 
 const t = translator();
 enableAutoUnmount(afterEach);

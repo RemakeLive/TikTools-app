@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { checkToolchainTarget, standaloneTool, tools, verifyTool } from '../../../../scripts/lib/standalone-tools.ts';
-import pins from '../../../../scripts/tools.lock.json';
+import { checkToolchainTarget, standaloneTool, tools, verifyTool } from '@repo/scripts/lib/standalone-tools.ts';
+import pins from '@repo/scripts/tools.lock.json';
 
 test('both supported hosts have a digest for every standalone executable', () => {
   expect(pins.tag).toMatch(/^tools-v\d+\.\d+\.\d+$/);

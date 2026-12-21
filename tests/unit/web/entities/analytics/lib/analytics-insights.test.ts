@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyticsTopViewer as viewer } from '../../../../support/viewers.ts';
+import { analyticsTopViewer as viewer } from '@tests/unit/support/viewers.ts';
 import type { AnalyticsDayRow, AnalyticsHourRow, AnalyticsTotals } from '@shared/messages.ts';
 import {
   activeShare,

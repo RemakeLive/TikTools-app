@@ -1,4 +1,4 @@
-import type { UiEvent } from '../../../../src/shared/messages.ts';
+import type { UiEvent } from '@shared/messages.ts';
 import { isRecord, propertyOf } from '../../support/json.ts';
 
 const KINDS: readonly UiEvent['kind'][] = ['chat', 'gift', 'like', 'member', 'social'];

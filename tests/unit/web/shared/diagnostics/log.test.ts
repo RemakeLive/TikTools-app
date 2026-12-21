@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createDiagnosticLog, formatDiagnostics, redactDiagnostic } from '@/shared/diagnostics/log.ts';
-import { defined } from '../../../../shared/index.ts';
+import { defined } from '@tests/shared/index.ts';
 const failure = { source: 'plugins', level: 'error', code: 'health.failed', entityId: 'game', message: 'unreachable' } as const;
 describe('diagnostic retention and redaction', () => {
   test('redacts before retaining, searching, deduplicating and copying', () => {

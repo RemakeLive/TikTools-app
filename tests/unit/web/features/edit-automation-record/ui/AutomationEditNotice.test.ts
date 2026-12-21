@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { AutomationEdit } from '@/features/edit-automation-record/model/automation-editor.ts';
-import { automationEdit } from '../../../../support/automation.ts';
+import { automationEdit } from '@tests/unit/support/automation.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import AutomationEditNotice from '@/features/edit-automation-record/ui/AutomationEditNotice.vue';

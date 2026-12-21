@@ -3,7 +3,7 @@ import type { PluginStatus } from '@automation/behavior/types.ts';
 import { isMenuAction } from '@/shared/ui/menu/menu-types.ts';
 import { pluginMenu } from '@/entities/plugin/lib/plugin-menu.ts';
 import { findTestConnectionAction } from '@/entities/plugin/lib/plugin-test-action.ts';
-import { actionType } from '../../../../support/automation.ts';
+import { actionType } from '@tests/unit/support/automation.ts';
 
 // Merged by entity (see analytics-lib.test.ts).
 

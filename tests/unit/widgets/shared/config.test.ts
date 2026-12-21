@@ -5,8 +5,8 @@ import {
   DEFAULT_GATEWAY_PORT,
   parseFollowSettings,
   parseGiftSettings,
-} from '../../../../src/widgets/shared/config.ts';
-import { CredentialProvider } from '../../../../src/widgets/shared/credentials.ts';
+} from '@widgets/shared/config.ts';
+import { CredentialProvider } from '@widgets/shared/credentials.ts';
 
 describe('credential provider', () => {
   test('reads token, host, and port from the URL fragment', () => {

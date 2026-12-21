@@ -18,8 +18,8 @@ import {
   resetResolutionPreference,
 } from '@/pages/automations/ui/automations-page-fixture.ts';
 import { ERROR_CODE, LIBRARY_OPERATION, RPC, defined } from '@tests/shared/index.ts';
-import { toElement } from '../../../../support/dom.ts';
-import { isRecord, propertyOf } from '../../../../support/json.ts';
+import { toElement } from '@tests/unit/support/dom.ts';
+import { isRecord, propertyOf } from '@tests/unit/support/json.ts';
 
 beforeEach(() => {
   localStorage.clear();

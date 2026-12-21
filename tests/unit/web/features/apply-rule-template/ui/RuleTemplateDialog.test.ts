@@ -2,7 +2,7 @@ import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, expect, test } from 'vitest';
 import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
-import { actionType, text } from '../../../../support/automation.ts';
+import { actionType, text } from '@tests/unit/support/automation.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import BaseFileDrop from '@/shared/ui/file-drop/BaseFileDrop.vue';

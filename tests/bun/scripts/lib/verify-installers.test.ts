@@ -1,6 +1,6 @@
 import { readFile, chmod, copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import {
   compareGlibcVersions,
@@ -11,7 +11,8 @@ import {
   verifyDebDependencies,
   verifyInstaller,
   verifyLinuxDesktop,
-} from '../../../../scripts/lib/verify-installers.ts';
+} from '@repo/scripts/lib/verify-installers.ts';
+import { repositoryPath } from '@tests/shared/repository-path.ts';
 
 test.skipIf(process.platform !== 'linux')('DEB verifies the bundled provider and rejects changed package files', async () => {
   const root = await mkdtemp(join(tmpdir(), 'tiktools-deb-bundle-'));
@@ -44,7 +45,7 @@ test.skipIf(process.platform !== 'linux')('DEB verifies the bundled provider and
       join(data, 'usr/share/applications/tiktools-desktop.desktop'),
       '[Desktop Entry]\nType=Application\nExec=tiktools-desktop\nIcon=tiktools-desktop\n',
     );
-    await copyFile(resolve(import.meta.dir, '../../../../assets/tiktools-icon.png'), join(data, 'usr/share/icons/hicolor/256x256/apps/tiktools-desktop.png'));
+    await copyFile(repositoryPath('assets/tiktools-icon.png'), join(data, 'usr/share/icons/hicolor/256x256/apps/tiktools-desktop.png'));
     await writeFile(join(control, 'control'), 'Depends: libgtk-3-0, libwebkit2gtk-4.1-0\n');
     await writeFile(join(root, 'debian-binary'), '2.0\n');
     const pack = () => {
@@ -123,7 +124,7 @@ describe('Linux installer metadata', () => {
       const desktop = join(applications, 'tiktools-desktop.desktop');
       await writeFile(desktop, '[Desktop Entry]\nType=Application\nExec=tiktools-desktop\nIcon=tiktools-desktop\n');
       await expect(verifyLinuxDesktop(root)).rejects.toThrow();
-      await copyFile(resolve(import.meta.dir, '../../../../assets/tiktools-icon.png'), join(icons, 'tiktools-desktop.png'));
+      await copyFile(repositoryPath('assets/tiktools-icon.png'), join(icons, 'tiktools-desktop.png'));
       await expect(verifyLinuxDesktop(root)).resolves.toBeUndefined();
       await writeFile(desktop, '[Desktop Entry]\nType=Application\nExec=other\nIcon=tiktools-desktop\n');
       await expect(verifyLinuxDesktop(root)).rejects.toThrow();
@@ -164,7 +165,7 @@ describe('Linux installer metadata', () => {
       await mkdir(gst, { recursive: true });
       // Mirror the distro reality behind the alternatives syntax: only one
       // variant per line exists (jammy carries videoscale, never the merge).
-      const pluginLines = (await readFile(resolve(import.meta.dir, '../../../../scripts/appimage/gstreamer-plugins.txt'), 'utf8'))
+      const pluginLines = (await readFile(repositoryPath('scripts/appimage/gstreamer-plugins.txt'), 'utf8'))
         .trim().split('\n').map((line) => line.trim().split(/\s+/));
       for (const alternatives of pluginLines) await writeFile(join(gst, `libgst${alternatives[alternatives.length - 1]}.so`), elf);
       await expect(verifyAppImageWebKit(root)).rejects.toThrow('missing GStreamer plugin scanner');

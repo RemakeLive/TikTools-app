@@ -19,8 +19,8 @@ import {
   triggerOptions,
 } from '@/entities/automation/lib/automation-records.ts';
 import { ACTION_TYPE, EVENT_KIND, defined } from '@tests/shared/index.ts';
-import { propertyOf } from '../../../../support/json.ts';
-import { actionType, behaviorRun, liveAction, liveEvent, pluginEventType, pluginStatus, text } from '../../../../support/automation.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
+import { actionType, behaviorRun, liveAction, liveEvent, pluginEventType, pluginStatus, text } from '@tests/unit/support/automation.ts';
 
 const t = translator();
 

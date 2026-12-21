@@ -3,7 +3,7 @@ import { enableAutoUnmount, flushPromises, type VueWrapper } from '@vue/test-uti
 import { afterEach, expect, test, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { mediaQueryList } from '../../../../support/media-query.ts';
+import { mediaQueryList } from '@tests/unit/support/media-query.ts';
 import type { ProfilePack } from '@/entities/rule-template/lib/rule-profiles.ts';
 import ProfileToolbar from '@/features/manage-rule-profiles/ui/ProfileToolbar.vue';
 import { defined } from '@tests/shared/index.ts';

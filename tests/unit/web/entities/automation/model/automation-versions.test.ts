@@ -8,7 +8,7 @@ import { ControlCallError, type ControlCallOptions, type RpcParams } from '@/sha
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { useAutomation } from '@/entities/automation/model/automation-state.ts';
 import { ACTION_TYPE, ERROR_CODE, FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
-import { toLiveAction } from '../../../../support/automation.ts';
+import { toLiveAction } from '@tests/unit/support/automation.ts';
 
 beforeEach(() => resetResolutionPreference('manual'));
 afterEach(() => resetResolutionPreference('automatic'));

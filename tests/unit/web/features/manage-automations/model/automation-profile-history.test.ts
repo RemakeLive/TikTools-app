@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { liveAction } from '../../../../support/automation.ts';
+import { liveAction } from '@tests/unit/support/automation.ts';
 import { FIXTURE_ID } from '@tests/shared/index.ts';
 import { decodeScopedChangeId, encodeScopedChangeId, netProfileHistoryChanges, readRecentProfileHistory, readUnreviewedProfileHistory, type AutomationProfileScope } from '@/features/manage-automations/model/automation-profile-history.ts';
 import type { LibraryHistoryEntry, LibraryHistoryPage } from '@/entities/rule-template/model/library-contracts.ts';

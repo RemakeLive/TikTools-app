@@ -4,7 +4,7 @@ import { analyticsDelta } from '@/entities/analytics/lib/analytics-delta.ts';
 import { buildStackedBars } from '@/entities/analytics/lib/chart-geometry.ts';
 import { filterContributors, rankContributors, sortContributors } from '@/entities/analytics/lib/contributors.ts';
 import { defined } from '@tests/shared/index.ts';
-import { analyticsTopViewer } from '../../../../support/viewers.ts';
+import { analyticsTopViewer } from '@tests/unit/support/viewers.ts';
 
 // Merged by entity: these lib tests share no state, and one isolated
 // module setup beats three under `isolate:true`.

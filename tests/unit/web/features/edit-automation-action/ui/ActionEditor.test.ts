@@ -4,7 +4,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveAction } from '@automation/behavior/types.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { actionType, text } from '../../../../support/automation.ts';
+import { actionType, text } from '@tests/unit/support/automation.ts';
 import ActionEditor from '@/features/edit-automation-action/ui/ActionEditor.vue';
 import { defined } from '@tests/shared/index.ts';
 

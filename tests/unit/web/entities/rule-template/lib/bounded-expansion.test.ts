@@ -9,7 +9,7 @@ import {
 import { instantiateProfile, type RuleProfile } from '@/entities/rule-template/model/rule-profiles-state.ts';
 import { TEMPLATE_AGGREGATE_BYTES, TEMPLATE_RECORD_BYTES } from '@/entities/rule-template/lib/bounded-expansion.ts';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, defined } from '@tests/shared/index.ts';
-import { isRecord } from '../../../../support/json.ts';
+import { isRecord } from '@tests/unit/support/json.ts';
 
 function template(value: JsonValue, actions = 1): RuleTemplate {
   const parsed = parseRuleTemplate({ templateVersion: 1, id: 'bounded-template', title: 'Bounded',

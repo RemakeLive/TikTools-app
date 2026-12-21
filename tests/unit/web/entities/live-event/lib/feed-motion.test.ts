@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineComponent, nextTick, ref, type Ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import type { DisplayEvent } from '@/types.ts';
-import { displayEvent } from '../../../../support/display-event.ts';
+import { displayEvent } from '@tests/unit/support/display-event.ts';
 
 const motionState = await vi.hoisted(async () => {
   const { ref: createRef } = await import('vue');

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { assertWidgetBundle, GATEWAY_WIDGET_KINDS } from '../../../../scripts/lib/gateway-widgets.ts';
+import { assertWidgetBundle, GATEWAY_WIDGET_KINDS } from '@repo/scripts/lib/gateway-widgets.ts';
 
 function sandbox(): Promise<string> {
   return mkdtemp(join(tmpdir(), 'tiktools-gateway-widgets-'));

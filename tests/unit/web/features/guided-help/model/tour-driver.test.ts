@@ -2,8 +2,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { createTourDriver } from '@/features/guided-help/model/tour-driver.ts';
 import { defined } from '@tests/shared/index.ts';
-import { expectElement } from '../../../../support/dom.ts';
-import { rectList } from '../../../../support/dom.ts';
+import { expectElement } from '@tests/unit/support/dom.ts';
+import { rectList } from '@tests/unit/support/dom.ts';
 
 function popover(): HTMLElement {
   return expectElement(document.body, '.ui-tour-popover', HTMLElement);

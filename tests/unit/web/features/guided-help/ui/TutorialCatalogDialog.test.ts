@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { testMessage } from '@/shared/i18n/test-message.ts';
-import { toElement } from '../../../../support/dom.ts';
+import { toElement } from '@tests/unit/support/dom.ts';
 import { startDynamicTour, startTour } from '@/features/guided-help/model/coordinator.ts';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { tutorialCard, tutorialCategories, tutorialEntries, tutorialSteps } from '@/features/guided-help/model/tutorial-catalog.ts';

@@ -3,7 +3,7 @@ import {
   EMOTE_CATALOG,
   isKnownEmoteToken,
   type LiveEmote,
-} from '../../../../src/shared/emotes';
+} from '@shared/emotes';
 import {
   MAX_EMOTES_PER_EVENT,
   MAX_EMOTE_URL_LENGTH,
@@ -12,7 +12,7 @@ import {
   normalizeEmotes,
   resolveChatSegments,
   segmentsToPlainText,
-} from '../../../../src/shared/emotes/resolve.ts';
+} from '@shared/emotes/resolve.ts';
 
 const SAFE_URL = 'https://cdn.example.com/emote/laughcry.webp';
 

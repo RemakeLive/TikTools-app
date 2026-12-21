@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, shallowRef } from 'vue';
 import type { DisplayEvent } from '@/types.ts';
 import { mount } from '@vue/test-utils';
-import { toElement } from '../../../../support/dom.ts';
+import { toElement } from '@tests/unit/support/dom.ts';
 import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
 import { createFeedViewport } from '@/entities/live-event/model/feed-viewport.ts';
 

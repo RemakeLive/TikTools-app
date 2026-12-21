@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { parseCliArgs, integerOption, requiredOption } from '../../../../scripts/lib/cli-args.ts';
-import { sha256Bytes, walkFiles, withTemporaryDirectory, writeIfChanged } from '../../../../scripts/lib/fs-artifacts.ts';
-import { parseGitHubRepository } from '../../../../scripts/lib/git-tools.ts';
+import { parseCliArgs, integerOption, requiredOption } from '@repo/scripts/lib/cli-args.ts';
+import { sha256Bytes, walkFiles, withTemporaryDirectory, writeIfChanged } from '@repo/scripts/lib/fs-artifacts.ts';
+import { parseGitHubRepository } from '@repo/scripts/lib/git-tools.ts';
 
 describe('shared script tooling', () => {
   test('parses strict values, inline values, and flags', () => {
