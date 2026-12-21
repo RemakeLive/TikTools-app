@@ -110,6 +110,20 @@ test('one language selector is available on the unlocalized root and keeps the r
   await expect(page.locator('#playground')).toBeVisible();
 });
 
+test('local search opens an included generated RPC section', async ({ page }) => {
+  const method = 'automation.adoption.resolve';
+  const heading = 'rpc-automation-adoption-resolve';
+  const href = `${site.base}en/developer/control-api.html#${heading}`;
+  await page.goto('en/developer/');
+  await page.locator('.VPNavBarSearch button').click();
+  await page.locator('#localsearch-input').fill(method);
+  const result = page.locator(`.VPLocalSearchBox a[href="${href}"]`);
+  await expect(result).toBeVisible();
+  await result.click();
+  await expect(page).toHaveURL((url) => url.pathname + url.hash === href);
+  await expect(page.locator(`#${heading}`)).toContainText(method);
+});
+
 for (const locale of docLocales) {
   test(`${locale}: local search has translated controls and locale-specific results`, async ({ page }) => {
     await page.goto(`${locale}/user/preferences/backups.html`);
