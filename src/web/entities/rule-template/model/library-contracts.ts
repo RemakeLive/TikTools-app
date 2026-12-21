@@ -355,8 +355,9 @@ export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation
   // Import and review drafts may contain Vue proxies. Capture the JSON wire
   // representation so absent fields and array entries match the native hash.
   const serialized = JSON.stringify(mutation);
+  if (new TextEncoder().encode(serialized).length > MAX_MUTATION_BYTES) throw new ControlCallError('too_large', 'The library change exceeds its bounded request size.');
   const cloned: LibraryMutation = JSON.parse(serialized);
-  if (!libraryOperations.includes(cloned.operation) || new TextEncoder().encode(serialized).length > MAX_MUTATION_BYTES) throw new ControlCallError('too_large', 'The library change exceeds its bounded request size.');
+  if (!libraryOperations.includes(cloned.operation)) throw new ControlCallError('too_large', 'The library change exceeds its bounded request size.');
   const fail = (): never => { throw new ControlCallError('invalid_params', 'Invalid reviewed library change.'); };
   const required = {
     'create-profile': ['operation', 'id', 'name', 'description'], 'switch-profile': ['operation', 'id'], 'delete-profile': ['operation', 'id'],

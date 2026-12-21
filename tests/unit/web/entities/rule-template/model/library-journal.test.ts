@@ -88,8 +88,11 @@ test('manual template application reviews and preserves enabled values through c
 test('reactive profile import drafts are captured as detached JSON before review and confirmation', async () => {
   const f = fixture();
   const context = await f.journal.refreshSnapshot();
+  // The hole is serialized as null on the JSON wire.
+  const steps = [1];
+  steps.length = 2;
   const entries = reactive([{
-    actions: [liveAction({ id: 'reactive-action', config: { steps: [1, null], absent: undefined } })],
+    actions: [liveAction({ id: 'reactive-action', config: { steps, absent: undefined } })],
     event: event('reactive-event', ['reactive-action']),
   }]);
   const profile = { id: 'reactive-profile', name: 'Reactive profile', description: '' };
