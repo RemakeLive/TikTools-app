@@ -189,3 +189,39 @@ test('the page template carries no literal user-visible text; all text comes fro
   ).trim();
   expect(visible).toBe('');
 });
+
+test.each([
+  [403, null],
+  [500, 'Internal error'],
+  [502, 'null'],
+  [200, '<html>Unexpected response</html>'],
+  [200, '{}'],
+] as const)('unexpected renewal response %i (%s) reports failure and delays retry', async (status, body) => {
+  const ui = mount();
+  ui.fetch.mockResolvedValueOnce(new Response(body, { status }));
+  ui.renew.click();
+  await vi.waitFor(() => expect(ui.result.textContent).toBe(en('renewFailed')));
+  await vi.advanceTimersByTimeAsync(29_000);
+  ui.renew.click();
+  expect(ui.fetch).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(ui.renew.disabled).toBe(false);
+});
+
+test.each([
+  [null, '45', 45],
+  [{ error: 'cooldown', retryAfterSeconds: -5 }, null, 30],
+  [{ error: 'cooldown', retryAfterSeconds: 500 }, null, 300],
+  [{ error: 'cooldown', retryAfterSeconds: 3 }, '10', 10],
+] as const)('renewal uses the same bounded delay for the message and timer (%j, %s)', async (body, header, seconds) => {
+  const ui = mount();
+  const reply = response(429, body);
+  if (header) reply.headers.set('Retry-After', header);
+  ui.fetch.mockResolvedValueOnce(reply);
+  ui.renew.click();
+  await vi.waitFor(() => expect(ui.result.textContent).toBe(en('waitSeconds', { seconds })));
+  await vi.advanceTimersByTimeAsync((seconds - 1) * 1000);
+  expect(ui.renew.disabled).toBe(true);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(ui.renew.disabled).toBe(false);
+});

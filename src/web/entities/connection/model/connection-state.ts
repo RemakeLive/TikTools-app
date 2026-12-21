@@ -55,6 +55,22 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   const reconnectDelayMs = ref<number | null>(null);
   let revision = 0;
   let statusRefresh = 0;
+  // A connected topic can arrive before the RPC reply. Either can confirm the
+  // current request, but passive sessions and later retries must never navigate.
+  let pendingFeed: { revision: number; target?: string } | undefined;
+  const beginRequest = (target?: string): number => {
+    revision += 1;
+    pendingFeed = openFeedAfterConnect.value ? { revision, target } : undefined;
+    return revision;
+  };
+  const finishRequest = (request: number, connected: boolean, creator?: string | null) => {
+    if (pendingFeed?.revision !== request) return;
+    const { target } = pendingFeed;
+    pendingFeed = undefined;
+    if (!connected || !openFeedAfterConnect.value) return;
+    if (target && creator && normalizeUsername(creator).toLowerCase() !== target.toLowerCase()) return;
+    callbacks.goFeed();
+  };
   const unsubscribers: Array<() => void> = [];
   const subscribe: ControlClient['onTopic'] = (topic, handler) => {
     const unsubscribe = control.onTopic(topic, handler);
@@ -95,11 +111,12 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     clearReconnect();
   });
   subscribe<{ uniqueId?: string | null }>('live.connected', (data) => {
-    revision += 1;
+    const request = revision++;
     status.value = 'connected';
     error.value = '';
     clearReconnect();
     if (data.uniqueId) noteCreatorSeen(normalizeUsername(data.uniqueId), false);
+    finishRequest(request, true, data.uniqueId);
   });
   subscribe('live.disconnected', () => {
     revision += 1;
@@ -112,16 +129,19 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     sessionCookie: string,
     roomId?: string,
   ): Promise<void> => {
-    const requestRevision = ++revision;
+    const requestRevision = beginRequest(target);
     try {
       const result = await control.call<LiveStatusResult>('live.connect', {
         uniqueId: target,
         sessionCookie,
         ...(roomId ? { roomId } : {}),
       });
-      if (requestRevision === revision && !result.connected) status.value = 'disconnected';
+      if (requestRevision !== revision) return;
+      if (!result.connected) status.value = 'disconnected';
+      finishRequest(requestRevision, result.connected, result.uniqueId);
     } catch (failure) {
       if (requestRevision !== revision) return;
+      finishRequest(requestRevision, false);
       status.value = 'error';
       error.value = errorMessage(failure);
     }
@@ -135,7 +155,6 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     uniqueId.value = target;
     saveUsername(target);
     recents.value = addRecentUsername(target);
-    if (openFeedAfterConnect.value) callbacks.goFeed();
   };
 
   const resolveTarget = (userToConnect?: string): string => {
@@ -158,6 +177,8 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     const target = resolveTarget(userToConnect);
     if (!target) return '';
     prepareConnection(target);
+    pendingFeed = undefined;
+    if (openFeedAfterConnect.value) callbacks.goFeed();
     clearReconnect();
     return target;
   };
@@ -167,17 +188,17 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   };
 
   const handlePickLive = (): void => {
-    const requestRevision = ++revision;
+    const requestRevision = beginRequest();
     error.value = '';
     status.value = 'connecting';
     clearReconnect();
     const previousCreator = activeCreatorRef.value;
     activeCreator.value = callbacks.translate('connection.searchingRooms');
-    if (openFeedAfterConnect.value) callbacks.goFeed();
     void control
       .call<LiveStatusResult>('live.pick', { sessionCookie: cookie.value.trim() })
       .then((result) => {
         if (requestRevision !== revision) return;
+        finishRequest(requestRevision, result.connected, result.uniqueId);
         if (!result.connected) {
           status.value = 'disconnected';
           activeCreator.value = previousCreator;
@@ -187,6 +208,7 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
       })
       .catch((failure: unknown) => {
         if (requestRevision !== revision) return;
+        finishRequest(requestRevision, false);
         status.value = 'error';
         error.value = errorMessage(failure);
         activeCreator.value = previousCreator;

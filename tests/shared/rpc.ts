@@ -1,5 +1,7 @@
 /** Control API method names, as sent by `control.call(...)` and announced by `rpc.discover`. */
 export const RPC = {
+  creatorsGet: 'creators.get',
+  creatorsRecent: 'creators.recent',
   cloudStatus: 'cloud.status',
   cloudRestore: 'cloud.restore',
   cloudLoginBegin: 'cloud.login.begin',

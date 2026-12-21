@@ -15,7 +15,9 @@ html[data-demo-frame] #demo-controls,
 html[data-demo-showcase] #demo-controls { display:none; }
 .demo-toolbar { --control-height-md:34px; --space-5:12px; padding:10px 20px 12px; font:13px/1.5 var(--font-family); }
 .demo-toolbar__heading,.demo-toolbar__identity,.demo-toolbar__utilities,.demo-toolbar__playback,.demo-toolbar__guides { display:flex; align-items:center; gap:12px; min-width:0; }
-.demo-toolbar__heading { justify-content:space-between; gap:20px; }
+.demo-toolbar__heading { justify-content:space-between; flex-wrap:wrap; gap:6px 20px; }
+.demo-toolbar__identity { flex-wrap:wrap; }
+.demo-toolbar__utilities { margin-inline-start:auto; flex-wrap:wrap; }
 .demo-toolbar__brand { display:inline-flex; align-items:center; gap:12px; color:var(--color-text); font-weight:600; text-decoration:none; white-space:nowrap; }
 .demo-toolbar__brand > span:last-child { font-weight:400; color:var(--color-text-muted); }
 .demo-toolbar__brand-divider { color:var(--color-border-strong); }
@@ -28,7 +30,7 @@ html[data-demo-showcase] #demo-controls { display:none; }
 .demo-toolbar__live-toggle:focus-visible { outline:2px solid var(--color-accent); outline-offset:1px; border-radius:2px; }
 .demo-toolbar__docs { display:inline-flex; gap:6px; color:var(--color-text-muted); text-decoration:none; white-space:nowrap; }
 .demo-toolbar__docs:hover { color:var(--color-text); }
-.demo-toolbar__language { width:112px; }
+.demo-toolbar__language { min-width:128px; flex:none; }
 
 /* Floating controls keep the workspace free of toolbars and wrap-free on phones. */
 .demo-dock,.demo-dock__trigger { position:fixed; left:16px; bottom:52px; z-index:var(--z-floating,120); }
@@ -51,7 +53,7 @@ html[data-demo-showcase] #demo-controls { display:none; }
   .demo-toolbar__identity { gap:6px; } .demo-toolbar__brand { gap:7px; }
   .demo-toolbar__brand > span:last-child { max-width:110px; overflow:hidden; text-overflow:ellipsis; }
   .demo-toolbar__docs { display:none; }
-  .demo-toolbar__utilities { gap:4px; } .demo-toolbar__language { width:128px; }
+  .demo-toolbar__utilities { gap:4px; }
   .demo-dock,.demo-dock__trigger { left:12px; bottom:48px; }
   .demo-dock { width:min(280px,calc(100vw - 24px)); max-height:calc(100dvh - 64px); }
 }
