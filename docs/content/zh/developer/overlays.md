@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
-translationRevision: "a0df7ebab50b1514154ae02f5f78aaa5ceec2e21c7af5e112228f4548120663c"
+sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
+translationRevision: "e94a2b2a6c3d06b2c5ac83f7507ca361556ab2c680645fdf0d84c22f0b40ca16"
 order: 170
 ---
 
@@ -20,18 +20,17 @@ order: 170
 
 ## 添加模板 {#add-a-template}
 
-1. 在 `WidgetStage` 内定义渲染器；相对于父元素设置尺寸，不要相对于浏览器视口。
-2. 使用 `src/widgets/sdk/template.ts` 中的 `defineWidget`，提供 schema、新建的样例封装及 `create(search, clock)` 工厂。
-3. 返回实现 `handleEnvelope`、`clear` 和 `dispose` 的控制器，以及渲染内容。使用提供的时钟，让预览可保持样例，测试可推进时间。
-4. 在 `sdk/templates.ts` 注册，再添加独立入口、构建配置、网关路由允许列表及打包条目。仅注册不会公开 URL。
-5. 编辑器和独立包使用同一个 `WidgetHost.vue`；本地预览不要嵌入网关 HTML。
+桌面应用不附带 Event Gateway 和 OBS 浏览器资源。仍可在本地预览。
+
+在编辑器中保存 Vue 模板并复制 OBS 地址。浏览器按 ID 加载文档。要修改行为，请在插件仓库中编辑 `src/widgets/runtime/behavior/factory.ts` 和示例，然后在该仓库中执行以下命令。
+
+[RemakeLive/plugins-example-tiktools](https://github.com/RemakeLive/plugins-example-tiktools)
 
 ```sh
-bun scripts/task.ts widgets
-bun scripts/task.ts test bun widgets
+bun install --frozen-lockfile
+bun run widgets
+bun run test
 ```
-
-文本令牌、设计默认值和可编辑字段应保留在模板 schema 中。设计序列化为 JSON，复制的小组件 URL 携带经过验证的快照；后续保存后，需向 OBS 复制更新的 URL。
 
 ## 网关协议 {#gateway-protocol}
 
@@ -43,8 +42,12 @@ bun scripts/task.ts test bun widgets
 
 ## 恢复方法 {#recovery}
 
-本地预览空白时，先检查控制器生命周期、schema 默认值及舞台尺寸，再考虑放宽来源策略。实时输出问题需检查网关健康、小组件凭据及明确缺口。无界面 Chromium 测试不能证明 OBS 浏览器源已通过验收。[小组件 SDK](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk)及共享协议测试是当前实现参考。
+本地预览空白时，先检查控制器生命周期、schema 默认值及舞台尺寸，再考虑放宽来源策略。实时输出问题需检查网关健康、小组件凭据及明确缺口。无界面 Chromium 测试不能证明 OBS 浏览器源已通过验收。[小组件 SDK](https://github.com/RemakeLive/plugins-example-tiktools/tree/main/src/widgets)及共享协议测试是当前实现参考。
 
 ## 运行细节 {#operational-details}
 
-独立 widget 单元测试使用 fixtures；真实 gateway 的 Chromium 测试需要已构建 widget 资源及通过 `TIKTOOLS_PLUGINS_REPO` 选择的外部插件仓库。源码缺失会跳过，必须明确报告 skip。使用 `bun x --no-install playwright test --config src/widgets/playwright.gateway.config.ts` 测试该边界，随后用真实 LIVE 验证 OBS Browser Source、widget 凭据、事件传递和恢复。无头 Chromium 不能证明 OBS/原生验收。
+安装 Rust 和 Chromium 后，在插件仓库中运行真实网关测试。请另行在 OBS 中用直播事件验证地址。
+
+```sh
+bun x --no-install playwright test --config src/widgets/playwright.gateway.config.ts
+```

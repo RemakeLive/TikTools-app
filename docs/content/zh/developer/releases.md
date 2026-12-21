@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "99e3aeda47e267535b143909f8d759a62447ec750c2c89660153cf1cfb83da56"
-translationRevision: "c66f88f1550c56c8e7c171d8aab29383c04d61e46319bf6b66587db6fc3e419c"
+sourceRevision: "4b7488a0adf57ea70032ad7da4aeeb4acd7264e65b3b7118098b6477640de5c8"
+translationRevision: "cb4bdeac12d9216f9934730fee41af9c5a5dfe159c17140f1f81577b29eee883"
 order: 220
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-desktop --release --locked
 ```
 
-维护者有意更改版本时，使用 `bun scripts/task.ts version bump v4.2.3`，并替换为选定的下一版本。完整构建还会创建小组件资源。发布打包将原生可执行文件放在 `web/index.html` 旁，并发布校验和。安装器流程还会构建 NSIS、DEB 和 AppImage，并对照便携式暂存验证资源。插件包仍作为独立运行时安装。
+维护者有意更改版本时，使用 `bun scripts/task.ts version bump v4.2.3`，并替换为选定的下一版本。桌面应用不附带 Event Gateway 和 OBS 浏览器资源。仍可在本地预览。发布打包将原生可执行文件放在 `web/index.html` 旁，并发布校验和。安装器流程还会构建 NSIS、DEB 和 AppImage，并对照便携式暂存验证资源。插件包仍作为独立运行时安装。
 
 公开文档从 `docs/experience/releases.json` 渲染发行版卡片。发布后请明确刷新该快照：
 
@@ -58,14 +58,13 @@ bun scripts/refresh-docs-releases.ts
 
 ## 运行细节 {#operational-details}
 
-本地便携包要求源码/清单/二进制版本一致，已构建 widgets/web 及 release 桌面程序。示例使用当前源码版本；只有有意升级版本时才更改 tag。`package` 检查程序和归档布局，并生成 `release/TikTools-<version>-<platform>.tar.gz`（Linux）或 `.zip`（Windows）。`RELEASE_BINARY` 可选择明确程序。Windows 使用 PowerShell 环境赋值及 `windows-x86_64`。安装器还需 release workflow 的平台依赖和固定 cargo-packager，再以相同 tag/platform 运行 `bun scripts/package-installers.ts`。便携打包本身不产生 NSIS/DEB/AppImage。
+本地便携包要求源码/清单/二进制版本一致，已构建 web 及 release 桌面程序。示例使用当前源码版本；只有有意升级版本时才更改 tag。`package` 检查程序和归档布局，并生成 `release/TikTools-<version>-<platform>.tar.gz`（Linux）或 `.zip`（Windows）。`RELEASE_BINARY` 可选择明确程序。Windows 使用 PowerShell 环境赋值及 `windows-x86_64`。安装器还需 release workflow 的平台依赖和固定 cargo-packager，再以相同 tag/platform 运行 `bun scripts/package-installers.ts`。便携打包本身不产生 NSIS/DEB/AppImage。
 
 编译开关必须同时满足：检查要求 `TIKTOOLS_APP_UPDATE_FEED_ENABLED=1` 和有效 `TIKTOOLS_APP_UPDATE_PUBLIC_KEY`；AppImage 安装还要求 `TIKTOOLS_APP_UPDATE_INSTALL_ENABLED=1` 与已检测的受支持来源；NSIS 另外要求 `TIKTOOLS_APP_UPDATE_NSIS_ENABLED=1`。全部为编译时值。workflow 将仓库变量 `TIKTOOLS_UPDATE_PUBLIC_KEY` 映射为构建公钥/feed 开关。未配置时可发布文件和校验和，但不发布签名更新 feed；配置后需要受保护签名键/密码、准确清单及包签名、已验证发布文件及认证晋升。更新器签名不同于 OS 安装器签名和插件发布者键。
 
 默认测试跳过真实 AppImage 验收。两个 ignored 测试需要报告版本 4.0.0 的真实可丢弃 fixture（当前断言）、FUSE 和 cargo-packager signer；替换测试还需要显示环境。设置 `TIKTOOLS_TEST_APPIMAGE`，列出测试后明确使用 `-- --ignored --nocapture` 运行 `preflight_runs_a_real_appimage` 和 `packager_replaces_a_running_disposable_appimage_without_touching_its_profile`。解压目录不能代替真实挂载。独立观察替换、版本、重启和配置保留。NSIS 需要退出后的独立验收，旧进程不能证明安装成功。
 
 ```sh
-bun scripts/task.ts widgets
 bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-desktop --release --locked
 RELEASE_TAG=v4.2.2 RELEASE_PLATFORM=linux-x86_64 bun scripts/task.ts package

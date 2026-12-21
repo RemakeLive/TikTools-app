@@ -5,14 +5,14 @@ const t = (key: string, params?: Record<string, string | number>): string => tes
 import manifest from '../fixtures/host/connection.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
 
-import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp, releaseLiveProviderList } from './fixtures/tiktools-host.ts';
 import {
   emptyState,
   sonicboomConnectedState,
   sonicboomDisconnectedState,
 } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
-import { RPC, TOPIC } from '../shared/index.ts';
+import { RPC, STORAGE_KEY, TOPIC } from '../shared/index.ts';
 
 async function openConnections(page: Parameters<typeof installFakeHost>[0]) {
   const tab = page.getByRole('link', { name: t('navigation.connections') });
@@ -370,6 +370,63 @@ test('the footer follows one, two and three live sessions across screens', async
     await expect(page.getByRole('navigation', { name: t('providers.title') }).getByRole('button', { name: 'Twitch' }))
       .toHaveAttribute('aria-pressed', 'true');
   });
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
+
+for (const providerEnabled of [false, true]) {
+  test(`legacy Twitch plugin navigation with native provider enabled=${providerEnabled}`, async ({ page }) => {
+    const providerId = 'org.remakelive.twitch';
+    const pluginId = 'tiktools.twitch';
+    const state = emptyState();
+    state.announcedMethods = [RPC.liveProviderList, RPC.liveProviderSessions, RPC.liveProviderConnect];
+    state.livePlatforms = [{ id: providerId, enabled: providerEnabled, manifest: { name: 'Twitch', capabilities: ['live.ingest'] } }];
+    state.automationSnapshot.pluginPages = [{
+      pluginId, id: 'main', title: { default: 'Legacy Twitch', i18key: '' },
+      source: { kind: 'plugin', pluginId },
+      sections: [{ kind: 'text', text: { default: 'Legacy Twitch reference', i18key: '' } }],
+    }];
+    await installFakeHost(page, state, { locale: 'en' });
+    await openApp(page, `/#/plugins/${pluginId}/main`);
+    const legacyLink = page.getByRole('link', { name: 'Legacy Twitch' });
+    if (providerEnabled) {
+      await expect(page).toHaveURL(new RegExp(`/connections\\?provider=${providerId.replaceAll('.', '\\.')}\$`));
+      await expect(legacyLink).toHaveCount(0);
+    } else {
+      await expect(legacyLink).toBeVisible();
+      await expect(page).toHaveURL(/\/plugins\/tiktools\.twitch\/main$/);
+    }
+    await assertNoUnhandledCalls(page);
+  });
+}
+
+
+test('legacy Twitch bookmark waits for the native provider without an installed plugin page', async ({ page }) => {
+  const providerId = 'org.remakelive.twitch';
+  const pluginId = 'example.other-plugin';
+  const state = emptyState();
+  state.announcedMethods = [RPC.liveProviderList, RPC.liveProviderSessions, RPC.liveProviderConnect];
+  state.livePlatforms = [{ id: providerId, enabled: true, manifest: { name: 'Twitch', capabilities: ['live.ingest'] } }];
+  state.holdLiveProviderList = true;
+  state.automationSnapshot.pluginPages = [{
+    pluginId, id: 'main', title: { default: 'Other plugin', i18key: '' },
+    source: { kind: 'plugin', pluginId },
+    sections: [{ kind: 'text', text: { default: 'Other plugin page', i18key: '' } }],
+  }];
+
+  const capture = await installFakeHost(page, state, { locale: 'en' });
+  await openApp(page, '/#/plugins/tiktools.twitch/main');
+  // The sidebar shows that automation has loaded before provider inventory.
+  await expect(page.getByRole('link', { name: 'Other plugin' })).toBeVisible();
+  // A fallback already changes the saved tab even if its lazy route has not rendered.
+  const savedTab = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').tab, STORAGE_KEY.viewState);
+  expect(savedTab).toBe('plugin:tiktools.twitch:main');
+  await expect(page).toHaveURL(/\/plugins\/tiktools\.twitch\/main$/);
+
+  await releaseLiveProviderList(page);
+  await expect(page).toHaveURL(/\/connections\?provider=org\.remakelive\.twitch$/);
+  await expect(page.getByRole('navigation', { name: t('providers.title') }).getByRole('button', { name: 'Twitch' }))
+    .toHaveAttribute('aria-pressed', 'true');
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });

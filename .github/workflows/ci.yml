@@ -331,10 +331,40 @@ jobs:
         if: needs.changes.outputs.rustVariants == 'true'
         run: node scripts/cargo-with-linker.mjs --forge test -p tiktools-cli --features local-web --locked
 
-      - name: Verify control surface end to end
+      - name: Build CLI and verify control surface end to end
         if: needs.changes.outputs.rustVariants == 'true'
         run: |
-          node scripts/cargo-with-linker.mjs --forge run -p tiktools-cli --locked --bin tiktools -- api verify --sandbox
+          set -euo pipefail
+          node scripts/cargo-with-linker.mjs --forge build -p tiktools-cli --locked --bin tiktools --features local-web,serde_json/preserve_order
+          .tiktools-forge/v0.2.3/target/debug/tiktools api verify --sandbox
+
+      - name: Prepare a patch for stale RPC and CLI references
+        id: reference-patch
+        if: github.event_name == 'pull_request' && needs.changes.outputs.rustVariants == 'true' && needs.changes.outputs.docs == 'true'
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          if bun -e 'import { checkControlContract } from "./docs/scripts/control-contract.ts"; await checkControlContract()'; then
+            exit 0
+          fi
+          # Generate with the already verified CLI, not a second Cargo invocation.
+          bun docs/scripts/regenerate-control.ts --binary .tiktools-forge/v0.2.3/target/debug/tiktools
+          git diff --binary -- docs/contracts/control-api.json docs/contracts/cli-help.json docs/contracts/provenance.json > "$RUNNER_TEMP/rpc-cli-reference.patch"
+          if [[ -s "$RUNNER_TEMP/rpc-cli-reference.patch" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo 'Apply the rpc-cli-reference-patch artifact with git apply rpc-cli-reference.patch and commit it.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            rm "$RUNNER_TEMP/rpc-cli-reference.patch"
+          fi
+      - name: Upload the RPC and CLI reference patch
+        if: steps.reference-patch.outputs.available == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rpc-cli-reference-patch
+          path: ${{ runner.temp }}/rpc-cli-reference.patch
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Build and link the Linux desktop with Forge
         if: needs.changes.outputs.desktop == 'true'

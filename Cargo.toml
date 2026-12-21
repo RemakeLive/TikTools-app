@@ -22,7 +22,6 @@ exclude = [
     "providers/twitch",
     # Installable-plugin examples: built on their own, not part of the app workspace.
     "examples/plugin-remote",
-    "examples/plugin-twitch",
     "vendor/ttl-live-proto",
 ]
 resolver = "2"
@@ -50,6 +49,8 @@ version = "4.7.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.100"
+repository = "https://github.com/RemakeLive/TikTools-app"
+homepage = "https://remakelive.github.io/TikTools-app/"
 
 [workspace.dependencies]
 cloud-client = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "8eacc62cce3ac7d479b8960025814122a6655682" }

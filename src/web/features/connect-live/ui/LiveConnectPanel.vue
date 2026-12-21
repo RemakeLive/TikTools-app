@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
 import { computed, markRaw, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
 import LiveConnectionFrame from '@/entities/connection/ui/LiveConnectionFrame.vue';
-import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
@@ -66,6 +66,7 @@ function submit(): void {
 function onRecent(action: MenuAction): void {
   emit('select-recent', action.id);
 }
+useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' }));
 </script>
 
 <template>
@@ -75,12 +76,6 @@ function onRecent(action: MenuAction): void {
     :reconnect-delay-ms="reconnectDelayMs"
     :max-reconnect-attempts="maxReconnectAttempts"
   >
-    <template #tools>
-      <GuideButton
-        tour="connection"
-        :task-state="() => ({ 'connection.connected': status === 'connected' })"
-      />
-    </template>
     <template v-if="error" #status>
       <DiagnosticStatusAction :label="t('diagnostics.connectionFailed')" source="live" />
     </template>

@@ -2,7 +2,7 @@
  * It never calculates or changes scores. Call clear() on reconnect or gap;
  * the gateway periodically republishes the latest host snapshot.
  */
-import { isRecord } from './event-parser.ts';
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
 
 export interface RankingEntry { key: string; rank: number; score: number; label: string; userId?: string; uniqueId?: string; nickname?: string; avatarUrl?: string; giftId?: string; iconUrl?: string }
 export interface RankingSnapshot {
@@ -42,9 +42,9 @@ export function safeImageUrl(value: unknown): string | undefined {
 
 /** Reject unsafe integer values rather than render rounded Rust u64 scores. */
 export function parseRankingSnapshot(envelope: unknown): RankingSnapshot | null {
-  if (!isRecord(envelope) || envelope['topic'] !== 'ranking.updated' || !isRecord(envelope['data'])) return null;
+  if (!isPlainRecord(envelope) || envelope['topic'] !== 'ranking.updated' || !isPlainRecord(envelope['data'])) return null;
   const snapshot = envelope['data']['snapshot'];
-  if (!isRecord(snapshot) || snapshot['schemaVersion'] !== 1 || typeof snapshot['rankingId'] !== 'string'
+  if (!isPlainRecord(snapshot) || snapshot['schemaVersion'] !== 1 || typeof snapshot['rankingId'] !== 'string'
     || !snapshot['rankingId'] || typeof snapshot['creatorId'] !== 'string' || typeof snapshot['roomId'] !== 'string'
     || !integer(snapshot['revision']) || !integer(snapshot['totalScore']) || !integer(snapshot['totalParticipants'])
     || typeof snapshot['paused'] !== 'boolean'
@@ -55,7 +55,7 @@ export function parseRankingSnapshot(envelope: unknown): RankingSnapshot | null 
   if (diagnostics.some((key) => snapshot[key] !== undefined && !integer(snapshot[key]))) return null;
   let window: RankingSnapshot['window'];
   if (snapshot['window'] !== undefined) {
-    if (!isRecord(snapshot['window'])) return null;
+    if (!isPlainRecord(snapshot['window'])) return null;
     if (snapshot['window']['type'] === 'session') window = { type: 'session' };
     else if (snapshot['window']['type'] === 'rolling' && integer(snapshot['window']['durationMs']) && snapshot['window']['durationMs'] > 0 && integer(snapshot['window']['maxEvents']) && snapshot['window']['maxEvents'] > 0) window = { type: 'rolling', durationMs: snapshot['window']['durationMs'], maxEvents: snapshot['window']['maxEvents'] };
     else return null;
@@ -64,7 +64,7 @@ export function parseRankingSnapshot(envelope: unknown): RankingSnapshot | null 
   const keys = new Set<string>();
   let displayedTotal = 0;
   for (const [index, entry] of snapshot['entries'].entries()) {
-    if (!isRecord(entry) || typeof entry['key'] !== 'string' || !entry['key'] || keys.has(entry['key'])
+    if (!isPlainRecord(entry) || typeof entry['key'] !== 'string' || !entry['key'] || keys.has(entry['key'])
       || !integer(entry['rank']) || entry['rank'] !== index + 1 || !integer(entry['score'])) return null;
     displayedTotal += entry['score'];
     if (!Number.isSafeInteger(displayedTotal) || displayedTotal > snapshot['totalScore']) return null;

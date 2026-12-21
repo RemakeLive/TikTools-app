@@ -86,35 +86,15 @@ Declarative pages render that result with the generic `action-status` node. The 
 
 CLI action calls remain dry-run unless `--live` is passed. Use `target/debug/tiktools --json plugin action example.platform.status --live` when verifying real runtime state.
 
-## Twitch reference implementation
+## Twitch provider
 
-`examples/plugin-twitch` is an opt-in plugin-devkit fixture. It demonstrates the following features.
-
-- anonymous read-only Twitch IRC over TLS WebSocket;
-- reconnect handling;
-- bounded IRC parsing;
-- mapping `PRIVMSG` to `live.chat`;
-- mapping subscription `USERNOTICE` messages to `live.subscription`;
-- mapping Bits cheers to `live.gift` with `unit: "twitch_bits"` and no diamond conversion;
-- bounded local queues, explicit gaps and batched host ingestion.
-
-Build it independently because installable examples are intentionally outside the app workspace:
-
-```sh
-cd examples/plugin-twitch
-cargo test
-```
-
-From the TikTools repository root, build and pack the current platform through the devkit, then install the printed archive through the normal CLI path:
-
-```sh
-cargo run -p tiktools-plugin-devkit --bin tiktools-plugin --locked -- \
-  build examples/plugin-twitch --release --out-dir dist/plugins
-target/debug/tiktools --json system info  # exit 0: host is running; exit 3: no IPC host
-target/debug/tiktools plugin install dist/plugins/tiktools.twitch-0.1.0-linux-x64-gnu.plugin --replace
-```
-
-Do not copy `plugin.json` and the executable manually; the installer owns validation, staging, replacement and the running-host refresh. Configure `channel` in the plugin settings or the connect action. No OAuth token is needed because the reference intentionally uses Twitch's historical anonymous read-only IRC login. That behavior is legacy/undocumented and can change without notice; production providers should migrate to authenticated IRC with a user token scoped `chat:read` or to Twitch's recommended EventSub/API path.
+The standalone [Twitch provider](https://github.com/RemakeLive/tiktools-provider-twitch)
+replaces the old app-local plugin reference. In Connections, select Twitch
+and enter a channel. An already-installed `tiktools.twitch` plugin is not
+uninstalled, disabled, or migrated automatically. Its old page remains
+available when the provider is unavailable; when the provider can connect,
+the sidebar omits the duplicate page and old links open Connections. The
+provider does not automatically reuse the legacy plugin's settings or rules.
 
 ## Provider implementation checklist
 

@@ -21,7 +21,6 @@
       "@automation/*": ["./src/automation/*"],
       "@shared/*": ["./src/shared/*"],
       "@plugin-ui/*": ["./src/plugin-ui/*"],
-      "@widgets/*": ["./src/widgets/*"],
       "@tests/*": ["./tests/*"],
       "@repo/*": ["./*"]
     },

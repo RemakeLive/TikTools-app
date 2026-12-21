@@ -181,7 +181,7 @@
       return { ok: true };
     },
     'processors.status': () => ({ processors: state.processors }),
-    'widgets.status': () => ({ state: 'missing', port: 17452, error: null }),
+    'widgets.status': () => state.widgetsStatus ?? { state: 'missing', port: 17452, error: null },
     'widgets.documentsList': () => [...widgetDocuments.values()].map((doc) => ({ id: doc.id, title: doc.title, behaviorType: doc.behavior.type, hasScript: /<script[\s>]/.test(doc.template), updatedAt: doc.updatedAt })),
     'widgets.documentsGet': (params) => {
       const doc = widgetDocuments.get(params.id);
@@ -563,6 +563,12 @@
       if (!handler) {
         state.unhandled.push(message.method);
         fail(message.id, message.method, 'Unhandled TikTools RPC in Playwright host: ' + message.method);
+        return;
+      }
+      if (message.method === 'live.provider.list' && state.holdLiveProviderList) {
+        window.addEventListener('tiktools:e2e:release-live-provider-list', () => {
+          respond(message.id, handler());
+        }, { once: true });
         return;
       }
       try {

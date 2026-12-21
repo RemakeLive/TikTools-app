@@ -158,7 +158,6 @@ async function stagePlugin(source: DevelopmentPluginSource): Promise<boolean> {
     if (await exists(recipes)) await copyFile(recipes, join(stagedDirectory, 'recipes.css'));
     await stagePluginUi(packageDirectory, manifestPath, manifest, stagedDirectory);
     if (id === GATEWAY_PLUGIN_ID) {
-      // Widget bundles are mandatory gateway content and TikTools-owned.
       await stageGatewayWidgets(repositoryRoot, stagedDirectory);
     }
     await writeFile(join(stagedDirectory, 'plugin.json'), `${JSON.stringify(stagedManifest, null, 2)}\n`, 'utf8');
@@ -265,7 +264,7 @@ export async function prepareDevelopmentPlugins(): Promise<string> {
       .filter(Boolean),
   );
   let prepared = 0;
-  for (const source of await developmentPluginSources(repositoryRoot, pluginsRepository)) {
+  for (const source of await developmentPluginSources(pluginsRepository)) {
     const directory = source.packageDirectory;
     try {
       const manifest = JSON.parse(await readFile(join(directory, 'plugin.json'), 'utf8')) as { id?: string };

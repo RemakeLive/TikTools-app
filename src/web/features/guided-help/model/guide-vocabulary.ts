@@ -12,6 +12,7 @@ export const guideScope = {
 } as const;
 
 export const guideAction = {
+  overlays: { selectWidgets: 'overlays.selectWidgets' },
   feed: {
     openInspector: 'feed.openInspector',
     showViewers: 'feed.showViewers',

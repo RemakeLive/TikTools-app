@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "72ce37218d4f3341fccd306bd0b1b4039ec6e1fd3dcfeb16f9096f43576c861d"
-translationRevision: "72ce37218d4f3341fccd306bd0b1b4039ec6e1fd3dcfeb16f9096f43576c861d"
+sourceRevision: "2b6ad525ad6754b09b9e31a44ca1ee832948545fb9da711ac25cc785549bf219"
+translationRevision: "2b6ad525ad6754b09b9e31a44ca1ee832948545fb9da711ac25cc785549bf219"
 order: 0
 ---
 
@@ -22,11 +22,11 @@ TikTools connects a Windows or Linux desktop to a TikTok LIVE, displays its even
 2. [Connect to a LIVE](first-live.md), starting without a TikTok cookie when the room permits guest access.
 3. Use **Live feed** to inspect events. **Points** keeps viewer totals; **Analytics** shows statistics. **Automations** connects triggers to configured actions.
 4. Install optional integrations from **Plugins**. External plugin packages are distributed separately from the application.
-5. Use **Overlays** to prepare a Browser Source for OBS. The gateway integration is required for live widget delivery.
+5. Use **Gateway → Widgets** to prepare a Browser Source for OBS. Install Event Gateway from **Gateway → Integrations** for live widget delivery.
 
 ## Available and experimental features {#available-and-experimental-features}
 
-The main navigation exposes Live feed, Points, Analytics, Connections, Automations, Plugins, Overlays and Settings. Rankings and competitions have a native engine and a direct route, but their management page is still hidden from normal navigation. Do not assume every prototype described in an older design document is a released feature.
+The main navigation exposes Live feed, Points, Analytics, Connections, Automations, Plugins, Gateway and Settings. Rankings and competitions have a native engine and a direct route, but their management page is still hidden from normal navigation. Do not assume every prototype described in an older design document is a released feature.
 
 Cloud plugin changes and reviewed Variables use explicit section controls. Automations currently compares against a local reference copy; that button does not publish profiles to Cloud. Collaboration transports and some installer handoffs remain experimental. A disabled control usually indicates a missing host capability or an unmet prerequisite.
 

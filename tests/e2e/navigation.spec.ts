@@ -4,7 +4,7 @@ const t = (key: string, params?: Record<string, string | number>): string => tes
 import { expect, test } from '@playwright/test';
 
 import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp, readHostState, writeHostState } from './fixtures/tiktools-host.ts';
-import { ttsPageState } from './fixtures/states.ts';
+import { emptyState, ttsPageState } from './fixtures/states.ts';
 import { PLUGIN_TITLE } from './support/selectors.ts';
 import { PLUGIN_ID } from '../shared/index.ts';
 
@@ -39,4 +39,13 @@ test('dynamic plugin tab appears, renders, and falls back when removed', async (
 
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();
+});
+
+test('missing ordinary plugin bookmark falls back to the Plugins page', async ({ page }) => {
+  const capture = await installFakeHost(page, emptyState(), { locale: 'en' });
+  await openApp(page, '/#/plugins/example.missing-plugin/main');
+  await expect(page).toHaveURL(/\/plugins$/);
+  await expect(page.getByRole('link', { name: t('navigation.plugins') })).toHaveAttribute('aria-current', 'page');
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
 });

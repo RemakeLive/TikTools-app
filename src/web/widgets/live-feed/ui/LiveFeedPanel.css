@@ -48,7 +48,6 @@
 
 .feed-header[data-header~="short"] .live-feed__view-label,
 .feed-header[data-header~="overflow"] .live-feed__secondary,
-.feed-header[data-header~="overflow"] .live-feed__controls > span,
 .feed-header:not([data-header~="overflow"]) .live-feed__more {
   display: none;
 }

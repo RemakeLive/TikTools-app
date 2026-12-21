@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "99e3aeda47e267535b143909f8d759a62447ec750c2c89660153cf1cfb83da56"
-translationRevision: "9ffd5fc9fc88b82a7602f3ebb663a006db673878bfb47e0798460db721a21ab4"
+sourceRevision: "4b7488a0adf57ea70032ad7da4aeeb4acd7264e65b3b7118098b6477640de5c8"
+translationRevision: "694c6cb515053f9e17bd718de0bf74e7e71e8a7c60385d1be68aa386766bb1d9"
 order: 220
 ---
 
@@ -28,7 +28,7 @@ bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-desktop --release --locked
 ```
 
-Un changement de version intentionnel du mainteneur utilise `bun scripts/task.ts version bump v4.2.3` avec la prochaine version sélectionnée. La compilation complète crée aussi les ressources des widgets. L’empaquetage de publication place l’exécutable natif à côté de `web/index.html` et publie des sommes de contrôle. Les processus d’installateurs construisent en plus NSIS, DEB et AppImage et vérifient leurs ressources contre la préparation portable. Les paquets de plugins restent des installations distinctes à l’exécution.
+Un changement de version intentionnel du mainteneur utilise `bun scripts/task.ts version bump v4.2.3` avec la prochaine version sélectionnée. L’application est distribuée sans Event Gateway ni les ressources du navigateur OBS. L’aperçu local reste disponible. L’empaquetage de publication place l’exécutable natif à côté de `web/index.html` et publie des sommes de contrôle. Les processus d’installateurs construisent en plus NSIS, DEB et AppImage et vérifient leurs ressources contre la préparation portable. Les paquets de plugins restent des installations distinctes à l’exécution.
 
 
 La documentation publique affiche les cartes de version à partir de `docs/experience/releases.json`. Actualisez explicitement cet instantané après une publication :
@@ -59,14 +59,13 @@ Exécutez `bun scripts/task.ts rust test -p tiktools-app-update --locked` pour l
 
 ## Détails de fonctionnement {#operational-details}
 
-Le paquet portable local exige mêmes versions source/manifestes/binaire, widgets/web construits et exécutable release. L’exemple utilise la version actuelle ; changez le tag seulement lors d’un changement intentionnel. `package` valide binaire/layout et écrit `release/TikTools-<version>-<platform>.tar.gz` (Linux) ou `.zip` (Windows). `RELEASE_BINARY` choisit un autre binaire. Sous Windows utilisez les affectations PowerShell et `windows-x86_64`. Les installateurs exigent dépendances plateforme et cargo-packager épinglé du workflow, puis `bun scripts/package-installers.ts` avec mêmes tag/plateforme. Portable ne produit pas NSIS/DEB/AppImage.
+Le paquet portable local exige mêmes versions source/manifestes/binaire, web construits et exécutable release. L’exemple utilise la version actuelle ; changez le tag seulement lors d’un changement intentionnel. `package` valide binaire/layout et écrit `release/TikTools-<version>-<platform>.tar.gz` (Linux) ou `.zip` (Windows). `RELEASE_BINARY` choisit un autre binaire. Sous Windows utilisez les affectations PowerShell et `windows-x86_64`. Les installateurs exigent dépendances plateforme et cargo-packager épinglé du workflow, puis `bun scripts/package-installers.ts` avec mêmes tag/plateforme. Portable ne produit pas NSIS/DEB/AppImage.
 
 Conjonction compilée : checks exigent `TIKTOOLS_APP_UPDATE_FEED_ENABLED=1` ET `TIKTOOLS_APP_UPDATE_PUBLIC_KEY` valide ; AppImage ajoute `TIKTOOLS_APP_UPDATE_INSTALL_ENABLED=1` ET une source reconnue ; NSIS ajoute encore `TIKTOOLS_APP_UPDATE_NSIS_ENABLED=1`. Valeurs de compilation. Le workflow transforme `TIKTOOLS_UPDATE_PUBLIC_KEY` du dépôt en clé/feed. Sans elle, assets/checksums peuvent être publiés sans feed signé. Avec elle : clé/mot de passe protégés, signature du manifeste exact/paquet, assets publiés vérifiés et promotion authentifiée. Signature updater, signature OS et clé éditeur plugin sont distinctes.
 
 Les tests ordinaires omettent l’acceptation réelle AppImage. Les deux tests ignorés exigent une vraie image jetable annonçant 4.0.0 (assertion actuelle), FUSE et signer cargo-packager ; le remplacement exige un écran. Définissez `TIKTOOLS_TEST_APPIMAGE`, listez puis exécutez explicitement `preflight_runs_a_real_appimage` et `packager_replaces_a_running_disposable_appimage_without_touching_its_profile` avec `-- --ignored --nocapture`. Un arbre extrait ne remplace pas le montage. Observez remplacement, version, redémarrage et profil. NSIS exige une acceptation après sortie ; l’ancien processus ne certifie pas le succès.
 
 ```sh
-bun scripts/task.ts widgets
 bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-desktop --release --locked
 RELEASE_TAG=v4.2.2 RELEASE_PLATFORM=linux-x86_64 bun scripts/task.ts package

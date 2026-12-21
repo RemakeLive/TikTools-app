@@ -54,12 +54,11 @@ type WatchedPlugin = {
 /** A package participates when its manifest declares a webview `ui.entry` —
  * the exact signal `buildPluginUi` keys on — regardless of runtime. */
 async function webviewUiPlugins(
-  repositoryRoot: string,
   pluginsRepository: string | null,
   developmentPluginRoot: string,
 ): Promise<WatchedPlugin[]> {
   const found: WatchedPlugin[] = [];
-  for (const source of await developmentPluginSources(repositoryRoot, pluginsRepository)) {
+  for (const source of await developmentPluginSources(pluginsRepository)) {
     const packageDirectory = source.packageDirectory;
     const manifestPath = join(packageDirectory, 'plugin.json');
     const uiSourceDirectory = join(packageDirectory, 'ui');
@@ -120,7 +119,7 @@ export async function startDevUiWatch(
   pluginsRepository: string | null,
   developmentPluginRoot: string,
 ): Promise<DevUiWatchHandle | null> {
-  const plugins = await webviewUiPlugins(repositoryRoot, pluginsRepository, developmentPluginRoot);
+  const plugins = await webviewUiPlugins(pluginsRepository, developmentPluginRoot);
   if (plugins.length === 0) return null;
 
   // Serial rebuild queue: at most one vite build at a time, trailing-edge

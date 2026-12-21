@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "72ce37218d4f3341fccd306bd0b1b4039ec6e1fd3dcfeb16f9096f43576c861d"
-translationRevision: "0a6890b291813b3745dc16275a79aacfe946cbb112edc0227a48cc2a79175aca"
+sourceRevision: "2b6ad525ad6754b09b9e31a44ca1ee832948545fb9da711ac25cc785549bf219"
+translationRevision: "5f47a276820d10e8f542939d88e78d54d959045ac58230e787a066a57f14f2ef"
 order: 0
 ---
 
@@ -22,11 +22,11 @@ TikTools connecte un ordinateur Windows ou Linux à un TikTok LIVE, affiche ses 
 2. [Connectez-vous à un LIVE](first-live.md), en commençant sans cookie TikTok lorsque la salle autorise l’accès invité.
 3. Utilisez **Live feed** pour examiner les événements. **Points** conserve les totaux des spectateurs ; **Analytics** affiche les statistiques. **Automations** relie des déclencheurs aux actions configurées.
 4. Installez des intégrations facultatives depuis **Plugins**. Les paquets de plugins externes sont distribués séparément de l’application.
-5. Utilisez **Overlays** pour préparer une source navigateur pour OBS. L’intégration de passerelle est nécessaire pour diffuser les widgets en direct.
+5. Utilisez **Passerelle → Widgets** pour préparer une source navigateur pour OBS. Installez Event Gateway depuis **Passerelle → Intégrations** pour transmettre les événements en direct aux widgets.
 
 ## Fonctionnalités disponibles et expérimentales {#available-and-experimental-features}
 
-La navigation principale présente Live feed, Points, Analytics, Connections, Automations, Plugins, Overlays et Settings. Les classements et compétitions disposent d’un moteur natif et d’une route directe, mais leur page de gestion reste masquée dans la navigation habituelle. Ne supposez pas que tous les prototypes décrits dans un ancien document de conception sont des fonctionnalités publiées.
+La navigation principale présente Live feed, Points, Analytics, Connections, Automations, Plugins, Passerelle et Settings. Les classements et compétitions disposent d’un moteur natif et d’une route directe, mais leur page de gestion reste masquée dans la navigation habituelle. Ne supposez pas que tous les prototypes décrits dans un ancien document de conception sont des fonctionnalités publiées.
 
 Les changements Cloud des plugins et les Variables examinées utilisent des commandes explicites par section. Automations effectue actuellement une comparaison avec une copie de référence locale ; ce bouton ne publie pas de profils sur Cloud. Les transports de collaboration et certains transferts vers les installateurs restent expérimentaux. Une commande désactivée indique généralement une capacité absente de l’hôte ou un prérequis non satisfait.
 

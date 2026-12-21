@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
-translationRevision: "245a2a1f6b4afc749e6495aea5dcd56fc5a7684ec2333aadb6422c056023b8da"
+sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
+translationRevision: "1b664e5100eacab64666cf2b0a615568eae75a28cb281df6f62e36ce16f0cfa2"
 order: 170
 ---
 
@@ -20,18 +20,17 @@ Créer un widget partageant son rendu entre l’aperçu local et la sortie OBS. 
 
 ## Ajouter un modèle {#add-a-template}
 
-1. Définissez un moteur de rendu dans `WidgetStage` ; dimensionnez-le relativement à son parent plutôt qu’à la fenêtre du navigateur.
-2. Utilisez `defineWidget` de `src/widgets/sdk/template.ts`. Fournissez son schéma, de nouvelles enveloppes d’exemple et une fabrique `create(search, clock)`.
-3. Renvoyez un contrôleur implémentant `handleEnvelope`, `clear` et `dispose`, ainsi que le rendu. Utilisez l’horloge fournie pour que les aperçus puissent maintenir les échantillons et les tests avancer le temps.
-4. Enregistrez-le dans `sdk/templates.ts`, puis ajoutez l’entrée autonome, la configuration de compilation, la liste de routes autorisées de la passerelle et l’entrée d’empaquetage. L’enregistrement seul n’expose pas d’URL publique.
-5. Utilisez le même `WidgetHost.vue` dans l’éditeur et le bundle autonome ; n’intégrez pas le HTML de la passerelle pour un aperçu local.
+L’application est distribuée sans Event Gateway ni les ressources du navigateur OBS. L’aperçu local reste disponible.
+
+Enregistrez un modèle Vue et copiez son URL OBS. Le navigateur charge le document par identifiant. Pour modifier un comportement, adaptez `src/widgets/runtime/behavior/factory.ts` et ses exemples dans le dépôt des plugins. Exécutez ces commandes dans ce dépôt.
+
+[RemakeLive/plugins-example-tiktools](https://github.com/RemakeLive/plugins-example-tiktools)
 
 ```sh
-bun scripts/task.ts widgets
-bun scripts/task.ts test bun widgets
+bun install --frozen-lockfile
+bun run widgets
+bun run test
 ```
-
-Gardez les jetons de texte, valeurs de conception par défaut et champs modifiables dans le schéma du modèle. Les conceptions se sérialisent en JSON et les URL de widgets copiées portent un instantané validé ; un enregistrement ultérieur exige de copier une URL actualisée dans OBS.
 
 ## Protocole de passerelle {#gateway-protocol}
 
@@ -43,8 +42,12 @@ Les aperçus locaux intégrés et le SDK des widgets sont implémentés. L’éd
 
 ## Récupération {#recovery}
 
-Pour un aperçu local vide, examinez la durée de vie du contrôleur, les valeurs par défaut du schéma et le dimensionnement de la scène avant d’affaiblir la politique d’origine. Pour la sortie en direct, examinez la santé de la passerelle, l’identifiant de widget et les lacunes explicites. Un test Chromium sans interface ne prouve pas la validation d’une source navigateur OBS. Le [SDK des widgets](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) et les tests du protocole partagé sont les références actuelles d’implémentation.
+Pour un aperçu local vide, examinez la durée de vie du contrôleur, les valeurs par défaut du schéma et le dimensionnement de la scène avant d’affaiblir la politique d’origine. Pour la sortie en direct, examinez la santé de la passerelle, l’identifiant de widget et les lacunes explicites. Un test Chromium sans interface ne prouve pas la validation d’une source navigateur OBS. Le [SDK des widgets](https://github.com/RemakeLive/plugins-example-tiktools/tree/main/src/widgets) et les tests du protocole partagé sont les références actuelles d’implémentation.
 
 ## Détails de fonctionnement {#operational-details}
 
-La suite unitaire utilise des fixtures ; Chromium avec gateway réel exige assets construits et dépôt externe via `TIKTOOLS_PLUGINS_REPO`. Sans source, elle est ignorée : signalez ce skip. Lancez `bun x --no-install playwright test --config src/widgets/playwright.gateway.config.ts` pour cette frontière. Vérifiez ensuite OBS réel, clé widget, livraison et reprise LIVE ; Chromium headless ne prouve pas l’acceptation OBS/native.
+Exécutez le test de la passerelle réelle dans le dépôt des plugins avec Rust et Chromium. Vérifiez ensuite l’URL dans OBS avec des événements en direct.
+
+```sh
+bun x --no-install playwright test --config src/widgets/playwright.gateway.config.ts
+```

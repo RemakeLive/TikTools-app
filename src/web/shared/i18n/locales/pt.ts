@@ -80,6 +80,7 @@ export default {
     connections: 'Conexões',
     automations: 'Automações',
     plugins: 'Plugins',
+    gateway: 'Gateway',
     overlays: 'Sobreposições',
     rankings: 'Rankings e competições',
     settings: 'Configurações',
@@ -1181,6 +1182,11 @@ export default {
       reveal: { name: 'Revelação do vencedor', description: 'Mostra o vencedor de um resultado de competição.' },
     },
     gateway: {
+      recommended: 'Recomendamos o Event Gateway para o OBS. A prévia local funciona sem ele.',
+      integrations: 'Integrações',
+      manage: 'Gerenciar Event Gateway',
+      find: 'Procurar Event Gateway',
+      obsWidgets: 'Os widgets de fonte de navegador dependem do Event Gateway para receber eventos ao vivo no OBS.',
       title: 'Gateway de eventos',
       refresh: 'Atualizar status do gateway',
       states: {
