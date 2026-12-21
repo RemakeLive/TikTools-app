@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
-translationRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
+sourceRevision: "4f7e2b348312893d167c9289ced05ffc7074d801e0e0d9fd2358f95e822a82af"
+translationRevision: "4f7e2b348312893d167c9289ced05ffc7074d801e0e0d9fd2358f95e822a82af"
 order: 10
 ---
 
@@ -24,13 +24,13 @@ Set the application language, find the correct configuration area and use suppor
 2. Review the updater controls in General: channel, automatic checks, notifications and a manual check when supported. Automatic checks are optional. Signed update availability depends on the build's published signing configuration.
 3. Use **Account** for Cloud identity and its diagnostics. Use **Collaboration** for owner access configuration, and **Teams** when the host exposes that capability.
 4. Open **Plugins** for plugin-wide preferences and each plugin's Settings/Connection panes. A plugin's service credentials do not belong in General settings.
-5. Open **Automations → Variables** for shared runtime values, **Points** for earning rules and **Gateway → Widgets** for widget design. These configuration surfaces are intentionally located beside the features they affect.
+5. Open **Automations → Variables** for shared runtime values and **Points** for earning rules. These configuration surfaces are intentionally located beside the features they affect.
 
 Automatic installation is experimental and disabled by the current release workflow's build gates. A visible automatic-check preference does not promise automatic installation. Use the documented [update process](../updates.md) and make a [backup](backups.md) before a version change.
 
 ## Use supported keyboard controls {#use-supported-keyboard-controls}
 
-Use Tab and Shift+Tab to move focus through ordinary controls and Enter/Space to activate focused buttons. In the overlay design inspector, Ctrl/Meta+Z undoes and Ctrl/Meta+Shift+Z or Ctrl/Meta+Y redoes. Text inputs retain their own undo behavior. These are editor shortcuts, not global automation hotkeys.
+Use Tab and Shift+Tab to move focus through ordinary controls and Enter/Space to activate focused buttons.
 
 Escape closes the narrow navigation drawer when another control has not consumed it. Dialogs and editors may handle Escape themselves, including an unsaved-change prompt. Global hotkey automation requires a compatible installed plugin and its reported backend capabilities.
 

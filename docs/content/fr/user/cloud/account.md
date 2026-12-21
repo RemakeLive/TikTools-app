@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c7fcb05cfc3468011866f55e3deb74f5e5c2cd37f7ae80581414ad68f7fd4163"
-translationRevision: "2e8a6860246b99feff0e2c025837867f4efc3f353338744452d7eaf068b167a6"
+sourceRevision: "2b7b8371ae51a2a631075d8376a9553f389ee3cd31b459fbf62cd7d735f9e89b"
+translationRevision: "03f82c9dc58165563725ae5fea1e4a7bec436708fc542f096cf766a7ba802807"
 order: 10
 ---
 
@@ -36,7 +36,7 @@ Une fois connecté, **Settings → Account** affiche le panneau **Sauvegarde et 
 1. Dans **Dans le cloud**, gardez le nom proposé ou saisissez le vôtre, puis choisissez **Enregistrer dans le cloud**. La sauvegarde apparaît dans la liste avec sa date, sa taille et son contenu.
 2. Pour conserver une copie sur ce PC, ouvrez **Sur ce PC** et choisissez **Exporter le fichier**, qui télécharge vos données cloud actuelles sous forme de fichier `.json`. **Choisir un fichier…** charge un tel fichier, montre son contenu et vous permet soit de l’**Enregistrer dans mon compte** sous un nom, soit de le restaurer directement.
 3. Chaque sauvegarde enregistrée peut être téléchargée, restaurée ou supprimée. **Restaurer une sauvegarde** indique d’abord combien d’enregistrements, de documents et de fichiers seront importés, et rien ne change tant que vous ne confirmez pas avec **Restaurer maintenant**. La suppression demande confirmation et est irréversible.
-4. Surveillez les jauges **Forfait et stockage** (Espace de travail, Ressources, Overlays et Sauvegardes). Chacune compare un nombre d’éléments et l’espace utilisé aux limites de votre forfait. Quand le nombre de sauvegardes atteint sa limite, l’enregistrement est désactivé jusqu’à ce que vous en supprimiez une.
+4. Surveillez les jauges **Forfait et stockage** (Espace de travail, Ressources et Sauvegardes). Chacune compare un nombre d’éléments et l’espace utilisé aux limites de votre forfait. Quand le nombre de sauvegardes atteint sa limite, l’enregistrement est désactivé jusqu’à ce que vous en supprimiez une.
 
 Une sauvegarde ne contient jamais de secrets, de cookies ni l’historique local du flux. Elle ne remplace pas la copie faite application fermée décrite dans [Sauvegarder et restaurer le travail local](../preferences/backups.md).
 

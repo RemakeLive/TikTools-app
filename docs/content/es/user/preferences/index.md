@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
-translationRevision: "6c208c95eddccf052aa46ca50bcde5ccb7fbff85e34514eac777c297522dce14"
+sourceRevision: "4f7e2b348312893d167c9289ced05ffc7074d801e0e0d9fd2358f95e822a82af"
+translationRevision: "4188fa7571a69b7dcf816369d0a91afc943e968e9e910745d7f49c8fae0b8e9b"
 order: 10
 ---
 
@@ -24,13 +24,13 @@ Configura el idioma, localiza el área de ajustes correcta y utiliza cómodament
 2. Revisa los controles de actualización de General: canal, comprobaciones automáticas, notificaciones y consulta manual cuando sea compatible. Las comprobaciones automáticas son opcionales. La disponibilidad de actualizaciones firmadas depende de la configuración de firma publicada con la compilación.
 3. Usa **Account** para identidad de Cloud y diagnósticos. **Collaboration** configura acceso del propietario; **Teams** aparece cuando el host anuncia esa capacidad.
 4. Abre **Plugins** para preferencias generales de plugins y los paneles Settings/Connection de cada uno. Sus credenciales de servicio no pertenecen a los ajustes generales.
-5. Abre **Automations → Variables** para valores compartidos, **Points** para reglas de obtención y **Gateway → Widgets** para diseños. Estas superficies están junto a las funciones que configuran.
+5. Abre **Automations → Variables** para valores compartidos, **Points** para reglas de obtención. Estas superficies están junto a las funciones que configuran.
 
 La instalación automática es experimental y está desactivada por los controles de compilación del flujo de publicación actual. La opción de consultas automáticas no promete instalar automáticamente. Sigue el [proceso de actualización](../updates.md) y crea una [copia](backups.md) antes de cambiar de versión.
 
 ## Utilizar el teclado {#use-supported-keyboard-controls}
 
-Tab y Shift+Tab mueven el foco entre controles ordinarios; Enter/Espacio activan botones enfocados. En el inspector de diseños, Ctrl/Meta+Z deshace y Ctrl/Meta+Shift+Z o Ctrl/Meta+Y rehace. Los campos de texto conservan su propio deshacer. Son atajos del editor, no disparadores globales de automatización.
+Tab y Shift+Tab mueven el foco entre controles ordinarios; Enter/Espacio activan botones enfocados.
 
 Escape cierra el menú lateral estrecho si otro control no lo ha consumido. Los diálogos y editores pueden manejarlo primero, incluida una confirmación por cambios pendientes. Las automatizaciones con teclas globales requieren un plugin compatible y las capacidades anunciadas por su entorno.
 

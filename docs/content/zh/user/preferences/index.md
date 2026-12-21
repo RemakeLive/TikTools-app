@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "5786f3ece3530187bed8c2cb6b5474c59d9de51e0a07b7a34d0f748ea1ba7fb5"
-translationRevision: "b21b76b771fa81ce22f936fa7fc2b393b9bbbd8f017cdffc1b575bf9685773a3"
+sourceRevision: "4f7e2b348312893d167c9289ced05ffc7074d801e0e0d9fd2358f95e822a82af"
+translationRevision: "faf2ea2aade9ce443cb5dd2bc4619f1f063271421ee6605ab781576526c71f4c"
 order: 10
 ---
 
@@ -24,13 +24,13 @@ order: 10
 2. 查看常规中的更新器控件：通道、自动检查、通知，以及支持时的手动检查。自动检查是可选的。签名更新是否可用，取决于构建已发布的签名配置。
 3. 使用 **账户** 管理 Cloud 身份及诊断。使用 **协作** 配置所有者访问；宿主提供该能力时使用 **团队**。
 4. 打开 **插件** 管理插件通用偏好和各插件的设置/连接面板。插件服务凭据不应填入常规设置。
-5. 打开 **自动化 → 变量** 管理共用运行时值，**积分** 管理获取规则，**网关 → 组件** 设计小组件。这些配置入口有意放在对应功能旁边。
+5. 打开 **自动化 → 变量** 管理共用运行时值，**积分** 管理获取规则。这些配置入口有意放在对应功能旁边。
 
 自动安装仍属实验性，并被当前发布流程的构建门控禁用。可见的自动检查偏好并不承诺自动安装。请使用文档中的[更新流程](../updates.md)，更换版本前做好[备份](backups.md)。
 
 ## 使用支持的键盘操作 {#use-supported-keyboard-controls}
 
-使用 Tab 和 Shift+Tab 在常规控件间移动焦点，用 Enter/空格激活已聚焦的按钮。在叠加层设计检查器中，Ctrl/Meta+Z 撤销，Ctrl/Meta+Shift+Z 或 Ctrl/Meta+Y 重做。文本输入框保留自身的撤销行为。这些是编辑器快捷键，不是全局自动化热键。
+使用 Tab 和 Shift+Tab 在常规控件间移动焦点，用 Enter/空格激活已聚焦的按钮。
 
 如果其他控件尚未处理 Escape，它会关闭窄屏导航抽屉。对话框和编辑器可能自行处理 Escape，包括未保存变更提示。全局热键自动化需要兼容的已安装插件及其报告的后端能力。
 

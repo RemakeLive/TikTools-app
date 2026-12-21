@@ -7,15 +7,15 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
-translationRevision: "f48f54159316e08040cbea1492bbb08d4d670fd48587a55f9b6422e2c8263084"
+sourceRevision: "b1e344cb72d41fbc719c23cb03e922d2520642ef2aa40801bf6bf5e6e5a5f897"
+translationRevision: "a32bd380ff40fda6a23d3d25e72a7e5856a00d386dee0e036c5ba3a9d0f068a9"
 ---
 
 # オーバーレイのパターン {#overlay-patterns}
 
 ## 目的と前提条件 {#purpose}
 
-既存のオーバーレイライブラリダイアログ、ローカルのアニメーションプレビュー、空・読み込み中・エラーの例、サイズ制限付き画像選択を確認します。この例は選んだファイルをアップロードしません。ネイティブゲートウェイと OBS の接続にはインストール済みアプリが必要です。既存の Vue ワークスペースと i18n プロバイダーを使います。プレビューは分離したアプリフレーム内に実際の共有コンポーネントをマウントし、ドキュメントのテーマはデスクトップのグローバル CSS を読み込みません。
+パネルから言語ダイアログを開き、Esc で閉じてフォーカスが戻ることを確認します。
 
 ## サンプルを試す {#example}
 

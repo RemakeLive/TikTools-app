@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
-translationRevision: "1b664e5100eacab64666cf2b0a615568eae75a28cb281df6f62e36ce16f0cfa2"
+sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
+translationRevision: "74078e8b4fd93cbf1a64e6cc7ca55087fc777e8783523174da804b2c10f0e5ee"
 order: 170
 ---
 
@@ -16,11 +16,11 @@ order: 170
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Créer un widget partageant son rendu entre l’aperçu local et la sortie OBS. Utilisez la chaîne Vue installée et comprenez les [événements](events.md). L’aperçu local ne nécessite ni passerelle ni identifiant de compte. La sortie de widgets en direct nécessite le plugin event-gateway installé séparément et son identifiant limité aux widgets.
+Créer un widget partageant son rendu entre l’aperçu local et la sortie OBS.
 
 ## Ajouter un modèle {#add-a-template}
 
-L’application est distribuée sans Event Gateway ni les ressources du navigateur OBS. L’aperçu local reste disponible.
+L’application est distribuée sans Event Gateway ni les ressources du navigateur OBS.
 
 Enregistrez un modèle Vue et copiez son URL OBS. Le navigateur charge le document par identifiant. Pour modifier un comportement, adaptez `src/widgets/runtime/behavior/factory.ts` et ses exemples dans le dépôt des plugins. Exécutez ces commandes dans ce dépôt.
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Résultat attendu et état {#expected-result-and-status}
 
-Les aperçus locaux intégrés et le SDK des widgets sont implémentés. L’édition d’incrustation Cloud et le code source `cloud-overlay` existent, mais la validation OBS réelle, la couverture des illustrations/sources en direct et l’application de paquets gardent des limites. Overlay Changes est un travail ultérieur non fusionné. Rankings reste masqué dans la navigation normale malgré l’existence du code du widget de classement.
+L’extension installée fournit l’éditeur, l’aperçu et les sources navigateur. Testez chaque version compatible avec les URL des documents existants et les anciennes sources avant la mise à jour.
 
 ## Récupération {#recovery}
 

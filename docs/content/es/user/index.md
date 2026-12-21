@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2b6ad525ad6754b09b9e31a44ca1ee832948545fb9da711ac25cc785549bf219"
-translationRevision: "bbf7968f3fc74b9b2a63249ece2fc7b544b2f4beaa99ae82da9fd53dd79e4361"
+sourceRevision: "f9f2e26bf973a8700a9e0bbc2218d32ea5b256504f9a1d4281c21b117b8f5630"
+translationRevision: "b0c9f49724da4da525e316265e642ac7fcd64a6dfdf176df1d1e8e2dfba20e67"
 order: 0
 ---
 
@@ -22,11 +22,11 @@ TikTools conecta un escritorio Windows o Linux a un TikTok LIVE, muestra sus eve
 2. [Conecta con un LIVE](first-live.md), empezando sin cookie de TikTok cuando la sala permita acceso de invitado.
 3. Usa **Live feed** para inspeccionar eventos. **Points** conserva totales por espectador; **Analytics** muestra estadísticas. **Automations** relaciona disparadores con acciones configuradas.
 4. Instala integraciones opcionales desde **Plugins**. Los paquetes externos se distribuyen por separado de la aplicación.
-5. Usa **Gateway → Widgets** para preparar una fuente de navegador de OBS. Instala Event Gateway desde **Gateway → Integraciones** para enviar eventos en vivo a los widgets.
+5. Para OBS, revisa **Overlays** (`tiktools.event-gateway`) en **Plugins**. La instalación es opcional. Omitir la recomendación no cambia la aplicación.
 
 ## Funciones disponibles y experimentales {#available-and-experimental-features}
 
-La navegación principal muestra Live feed, Points, Analytics, Connections, Automations, Plugins, Gateway y Settings. Rankings y competencias tienen un motor nativo y una ruta directa, pero su página de gestión sigue oculta en la navegación normal. Los diseños antiguos pueden describir funciones que todavía no están publicadas.
+La navegación principal muestra Live feed, Points, Analytics, Connections, Automations, Plugins y Settings. Rankings y competencias tienen un motor nativo y una ruta directa, pero su página de gestión sigue oculta en la navegación normal. Los diseños antiguos pueden describir funciones que todavía no están publicadas.
 
 Los cambios de plugins en Cloud y las Variables revisadas usan controles explícitos por sección. Automations compara actualmente contra una referencia local; ese botón no publica perfiles en Cloud. Los transportes de colaboración y algunos procesos de instalación siguen siendo experimentales. Un control deshabilitado suele indicar una capacidad ausente del host o un requisito pendiente.
 

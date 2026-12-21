@@ -7,15 +7,15 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
-translationRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
+sourceRevision: "b1e344cb72d41fbc719c23cb03e922d2520642ef2aa40801bf6bf5e6e5a5f897"
+translationRevision: "b1e344cb72d41fbc719c23cb03e922d2520642ef2aa40801bf6bf5e6e5a5f897"
 ---
 
 # Overlay patterns {#overlay-patterns}
 
 ## Purpose and prerequisites {#purpose}
 
-Inspect the existing overlay-library dialog, local animated previews, empty/loading/error examples and bounded image picker. This example does not upload the selected file. Native gateway and OBS connectivity require the installed application. Use the existing Vue workspace and its i18n provider. The preview mounts the real shared components in an isolated application frame; the documentation theme does not load desktop global CSS.
+Open the language dialog from the panel and close it with Escape to check focus restoration.
 
 ## Try the example {#example}
 

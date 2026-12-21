@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
-translationRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
+sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
+translationRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
 order: 170
 ---
 
@@ -16,11 +16,11 @@ order: 170
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Build a widget that shares rendering between local preview and OBS output. Use the installed Vue toolchain and understand [events](events.md). Local preview needs no gateway or account credential. Live widget output requires the separately installed event-gateway plugin and its widget-scoped credential.
+Build a widget that shares rendering between local preview and OBS output.
 
 ## Add a template {#add-a-template}
 
-The desktop app ships without Event Gateway and OBS browser assets. Local preview stays available.
+The desktop app ships without Event Gateway and OBS browser assets.
 
 Save a Vue template in the editor and copy its OBS URL. The runtime loads the saved document by ID. To change a behavior, edit `src/widgets/runtime/behavior/factory.ts` and its samples in the plugin repository. Run these commands there.
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Expected result and status {#expected-result-and-status}
 
-Built-in local previews and the widget SDK are implemented. Cloud overlay editing and `cloud-overlay` source code exist, but real OBS validation, artwork/live-source coverage and package application retain limits. Overlay Changes is an unmerged follow-up. Rankings remains hidden in normal application navigation even though ranking widget code exists.
+The installed plugin owns the editor, preview and browser sources. Verify each supported version with existing document URLs and legacy sources before upgrading.
 
 ## Recovery {#recovery}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
-translationRevision: "12e4cc084cd67f39ed3d0f4657082542c9e16372acd1dc7d655c1618bde8140b"
+sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
+translationRevision: "48d4ca9730e032214bab605b869f45f7b818c22db3c86fc2a94300dd97317202"
 order: 170
 ---
 
@@ -16,11 +16,11 @@ order: 170
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-ローカルプレビューと OBS 出力で描画を共有するウィジェットを作ります。インストール済み Vue ツールチェーンを使い、[イベント](events.md) を理解します。ローカルプレビューはゲートウェイやアカウント認証情報が不要です。ライブ出力には別途インストールする event-gateway プラグインと、ウィジェット範囲の認証情報が必要です。
+ローカルプレビューと OBS 出力で描画を共有するウィジェットを作ります。
 
 ## テンプレートを追加する {#add-a-template}
 
-アプリには Event Gateway と OBS ブラウザー用のファイルは含まれません。ローカルプレビューは利用できます。
+アプリには Event Gateway と OBS ブラウザー用のファイルは含まれません。
 
 エディターで Vue テンプレートを保存し、OBS 用 URL をコピーします。ブラウザーは ID で文書を読み込みます。動作の変更にはプラグインリポジトリの `src/widgets/runtime/behavior/factory.ts` とサンプルを編集し、そこで次のコマンドを実行します。
 
@@ -38,7 +38,7 @@ bun run test
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 
-組み込みローカルプレビューと SDK は実装済みです。Cloud オーバーレイ編集と `cloud-overlay` のソースはありますが、実際の OBS 検証、画像・ライブソースの対応範囲、パッケージ適用には制限があります。オーバーレイの変更は未マージの別作業です。ランキングウィジェットがあってもランキングとコンテストは通常のナビゲーションから隠されています。
+エディター、プレビュー、ブラウザーソースはインストールしたプラグインが提供します。更新前に各対応バージョンで既存のドキュメント URL と従来のソースを検証してください。
 
 ## 問題が起きたとき {#recovery}
 

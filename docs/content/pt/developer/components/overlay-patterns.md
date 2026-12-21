@@ -7,15 +7,15 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
-translationRevision: "bc365ca6637992c8ff166383dfe2f3dd1de90149e79485ecf9d7e46c2c54e663"
+sourceRevision: "b1e344cb72d41fbc719c23cb03e922d2520642ef2aa40801bf6bf5e6e5a5f897"
+translationRevision: "7789288e7addadca744c739003a4dbe8cd6ffea4536e7edaf5dcaf6c29259fcf"
 ---
 
 # Padrões de overlays {#overlay-patterns}
 
 ## Objetivo e pré-requisitos {#purpose}
 
-Inspecione o diálogo existente da biblioteca de overlays, as prévias animadas locais, os exemplos de estados vazio, carregando e erro e o seletor de imagens com limites. Este exemplo não envia o arquivo selecionado. A conectividade com o gateway nativo e o OBS exige o aplicativo instalado. Use o workspace Vue existente e seu provedor i18n. A prévia monta os componentes compartilhados reais em um quadro isolado do aplicativo; o tema da documentação não carrega o CSS global do desktop.
+Abra a caixa de diálogo de idioma no painel e feche com Escape para verificar o retorno do foco.
 
 ## Experimente o exemplo {#example}
 

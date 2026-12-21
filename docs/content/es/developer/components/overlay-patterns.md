@@ -7,15 +7,15 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
-translationRevision: "c8a9c990e476dc487f310c7654eeebc72315053e5e9d2678e3302e36756fa0fa"
+sourceRevision: "b1e344cb72d41fbc719c23cb03e922d2520642ef2aa40801bf6bf5e6e5a5f897"
+translationRevision: "04a52d8302e17f4840275fcd94736ea7d8208f05b850b76e9d69c61e2f9a523f"
 ---
 
 # Patrones de overlays {#overlay-patterns}
 
 ## Objetivo y requisitos {#purpose}
 
-Inspecciona el diálogo existente de biblioteca, previews animados locales, estados vacío/carga/error y selector de imagen acotado. El ejemplo no sube el archivo seleccionado. El gateway nativo y la conexión con OBS requieren la aplicación instalada. Usa el workspace Vue existente con su proveedor i18n. La vista monta los componentes reales en un iframe aislado de la aplicación; el tema documental no carga el CSS global del escritorio.
+Abre el diálogo de idioma desde el panel y ciérralo con Escape para comprobar que se restaura el foco.
 
 ## Probar el ejemplo {#example}
 

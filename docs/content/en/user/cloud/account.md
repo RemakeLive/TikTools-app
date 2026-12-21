@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c7fcb05cfc3468011866f55e3deb74f5e5c2cd37f7ae80581414ad68f7fd4163"
-translationRevision: "c7fcb05cfc3468011866f55e3deb74f5e5c2cd37f7ae80581414ad68f7fd4163"
+sourceRevision: "2b7b8371ae51a2a631075d8376a9553f389ee3cd31b459fbf62cd7d735f9e89b"
+translationRevision: "2b7b8371ae51a2a631075d8376a9553f389ee3cd31b459fbf62cd7d735f9e89b"
 order: 10
 ---
 
@@ -36,7 +36,7 @@ When you are signed in, **Settings → Account** shows a **Backup and restore** 
 1. On **In the cloud**, keep the suggested name or type your own, then select **Save to the cloud**. The backup appears in the list with its date, size and contents.
 2. To keep a copy on this PC, open **On this PC** and select **Export file**, which downloads your current cloud data as a `.json` file. **Choose file…** loads such a file, shows what it contains and lets you either **Save to my account** under a name or restore it directly.
 3. Each saved backup can be downloaded, restored or deleted. **Restore backup** first shows how many records, documents and files it will import, and nothing changes until you confirm with **Restore now**. Deleting asks for confirmation and cannot be undone.
-4. Check the **Plan and storage** meters (Workspace, Assets, Overlays and Backups). Each one compares an item count and the space used with your plan's limits. When the backup count reaches its limit, saving is disabled until you delete one.
+4. Check the **Plan and storage** meters (Workspace, Assets and Backups). Each one compares an item count and the space used with your plan's limits. When the backup count reaches its limit, saving is disabled until you delete one.
 
 A backup never contains secrets, cookies or the local live-feed history. It is not a replacement for the closed-app copy described in [Back up and restore local work](../preferences/backups.md).
 

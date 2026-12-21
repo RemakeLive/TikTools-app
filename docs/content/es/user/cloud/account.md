@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c7fcb05cfc3468011866f55e3deb74f5e5c2cd37f7ae80581414ad68f7fd4163"
-translationRevision: "f5fd4cf93df2e9e1f72c080e710c40d0f70c0a0f2536a67deb0b1da42007318f"
+sourceRevision: "2b7b8371ae51a2a631075d8376a9553f389ee3cd31b459fbf62cd7d735f9e89b"
+translationRevision: "2cb4f7f19867af7695792f8ea2d1edbc4d42257695e3bd2e5fda643cc476e6db"
 order: 10
 ---
 
@@ -36,7 +36,7 @@ Con la sesión iniciada, **Settings → Account** muestra el panel **Copia de se
 1. En **En la nube**, conserva el nombre sugerido o escribe uno propio y selecciona **Guardar en la nube**. La copia aparece en la lista con su fecha, tamaño y contenido.
 2. Para guardar una copia en este PC, abre **En este PC** y selecciona **Exportar archivo**, que descarga tus datos actuales de la nube como un archivo `.json`. **Elegir archivo…** carga uno de esos archivos, muestra su contenido y te permite **Guardar en mi cuenta** con un nombre o restaurarlo directamente.
 3. Cada copia guardada se puede descargar, restaurar o eliminar. **Restaurar copia** muestra primero cuántos registros, documentos y archivos importará, y nada cambia hasta que confirmes con **Restaurar ahora**. Eliminar pide confirmación y no se puede deshacer.
-4. Revisa los medidores de **Plan y almacenamiento** (Espacio de trabajo, Recursos, Overlays y Copias). Cada uno compara un número de elementos y el espacio usado con los límites de tu plan. Cuando el número de copias alcanza su límite, no puedes guardar más hasta eliminar una.
+4. Revisa los medidores de **Plan y almacenamiento** (Espacio de trabajo, Recursos y Copias). Cada uno compara un número de elementos y el espacio usado con los límites de tu plan. Cuando el número de copias alcanza su límite, no puedes guardar más hasta eliminar una.
 
 Una copia nunca contiene secretos, cookies ni el historial local del feed. No sustituye la copia con la aplicación cerrada descrita en [Respaldar y restaurar el trabajo local](../preferences/backups.md).
 
