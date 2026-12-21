@@ -22,7 +22,7 @@ export const useConnectionStore = defineStore('connection', () => {
   return {
     ...connection,
     ...monitor,
-    dispose: () => { connection.dispose(); monitor.disposeMonitor(); creators.dispose(); },
+    dispose: () => { connection.dispose(); monitor.disposeMonitor(); },
     activeCreatorRecord: creators.activeCreatorRecord,
     recentCreators: creators.recentCreators,
     refreshCreators: creators.refresh,
