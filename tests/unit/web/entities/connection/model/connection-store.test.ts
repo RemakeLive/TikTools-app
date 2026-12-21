@@ -20,6 +20,8 @@ function setup() {
 test('disposing the connection store releases creator updates and ignores replies in flight', async () => {
   const { connection, pending, emitTopic, calls, listenerCount } = setup();
   const request = connection.refreshCreators();
+  expect(calls).toHaveLength(2);
+  calls.length = 0;
   connection.dispose();
   emitTopic(TOPIC.creatorChanged, {});
   void connection.refreshCreators();
@@ -29,7 +31,7 @@ test('disposing the connection store releases creator updates and ignores replie
   expect(connection.recents).toEqual([]);
   expect(connection.activeCreatorRecord).toBeNull();
   expect(listenerCount()).toBe(0);
-  expect(calls.map(({ method }) => method)).toEqual([RPC.creatorsGet, RPC.creatorsRecent]);
+  expect(calls).toHaveLength(0);
 });
 
 test('a slower startup refresh cannot replace a newer creator notification', async () => {
