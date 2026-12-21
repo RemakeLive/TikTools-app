@@ -44,3 +44,22 @@ listeners and text updates), not the browser DOM. Full HTML/CSS and script
 compatibility, framework runtime/Toolchain integration, and native WebView
 acceptance remain open. Bubblewrap is the process boundary; Shadow DOM is
 used to contain styles, not as a security sandbox.
+
+## Three input paths
+
+| Mode | Inputs handed to the preview |
+| --- | --- |
+| `html` | Ready-to-load `panel/index.html`, `style.css`, `script.js`; no compiler runs. |
+| `vue-built` | HTML emitted at build time plus bundled JS and extracted CSS. The preview only reads the output directory. |
+| `vue-source` | `vue/ui/src/Panel.vue` plus a fixture manifest, passed to the pinned TikTools devkit. The guest returns the initial HTML when started. |
+
+`build-vue.mjs` stages the SFC using TikTools' Vize-based Toolchain and
+bundles its output with the vendored Vue runtime. Both Vue modes execute
+the compiled SFC inside rquickjs. The adapter intentionally supports this
+fixture's synchronous native VNodes and event handlers, not arbitrary Vue
+components or the entire browser DOM. Neither path changes the app's
+installed-plugin launcher.
+
+The same keyboard flow, state checks, CSS checks, rejection tests and
+shutdown checks run in all three modes. [Screenshots](evidence/) show the
+final state in real local Chromium (Linux, 720 × 500).

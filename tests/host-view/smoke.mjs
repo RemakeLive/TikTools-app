@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -7,12 +7,15 @@ import { isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium } from '@playwright/test';
 
-const [driver, worker, renderer] = process.argv.slice(2);
+const [driver, worker, renderer, assetDirectory, mode = "html"] = process.argv.slice(2);
 if (![driver, worker, renderer].every(path => path && isAbsolute(path))) {
   throw new Error('Pass absolute paths to the driver, worker and SDK browser bundle.');
 }
-const readAsset = name => readFile(new URL('./panel/' + name, import.meta.url), 'utf8');
-const [html, css, script] = await Promise.all([readAsset('index.html'), readAsset('style.css'), readAsset('script.js')]);
+const readAsset = name => assetDirectory
+  ? readFile(join(assetDirectory, name), 'utf8')
+  : readFile(new URL('./panel/' + name, import.meta.url), 'utf8');
+const [css, script] = await Promise.all([readAsset('style.css'), readAsset('script.js')]);
+const html = mode === 'vue-source' ? undefined : await readAsset('index.html');
 const temp = await mkdtemp(join(tmpdir(), 'tiktools-plugin-view-'));
 const shellQuote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 try {
@@ -24,11 +27,14 @@ try {
     '--ro-bind', worker, '/worker', '--', '/worker'];
   const launcher = join(temp, 'launch');
   await writeFile(launcher, '#!/bin/sh\nexec /usr/bin/bwrap ' + args.map(shellQuote).join(' ') + '\n', { mode: 0o700 });
+  // Report the exact Bubblewrap startup error before the driver hides worker stderr.
+  const ready = execFileSync(launcher, [], { input: '', encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(ready), { type: 'ready', version: 1 });
   const browser = await chromium.launch({
     ...(process.env.HOST_VIEW_BROWSER ? { executablePath: process.env.HOST_VIEW_BROWSER } : {}),
   });
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 720, height: 500 } });
     await page.setContent('<style>.host { color: rgb(2, 3, 4); }</style><p class="host panel">Host content</p><main id="plugin"></main>');
     await page.addScriptTag({ path: renderer });
     const rejected = await page.evaluate(() => {
@@ -44,11 +50,9 @@ try {
       });
     });
     assert.deepEqual(rejected, [true, true, true, true]);
-    const source = await page.evaluate(({ html, css, script }) => {
-      const root = document.querySelector('#plugin');
-      globalThis.pluginView = globalThis.TikToolsHostView.prepareHtmlView(root, html, css);
-      return globalThis.TikToolsHostView.buildHtmlGuest(script);
-    }, { html, css, script });
+    const source = mode === 'html'
+      ? await page.evaluate(script => globalThis.TikToolsHostView.buildHtmlGuest(script), script)
+      : script;
     const sourcePath = join(temp, 'guest.js');
     await writeFile(sourcePath, source);
     const child = spawn(driver, [launcher, sourcePath], { env: {}, stdio: ['pipe', 'pipe', 'inherit'] });
@@ -66,6 +70,10 @@ try {
         return JSON.parse(value);
       };
       const initial = await read();
+      if (mode === 'vue-built') assert.equal(initial.html, html);
+      await page.evaluate(({ markup, css }) => {
+        globalThis.pluginView = globalThis.TikToolsHostView.prepareHtmlView(document.querySelector('#plugin'), markup, css);
+      }, { markup: html ?? initial.html, css });
       let pending = Promise.resolve();
       await page.exposeFunction('sendPluginEvent', event => {
         const job = pending.then(() => {
@@ -110,6 +118,8 @@ try {
       // resulting worker state. A browser-only stub cannot pass this.
       const result = await page.evaluate(() => globalThis.sendPluginEvent({ id: 'preview', type: 'click' }));
       assert.deepEqual(result.patches, [{ id: 'summary', text: 'Demo · 100% · 2' }]);
+      await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+      await page.keyboard.press('Tab');
       if (process.env.HOST_VIEW_SCREENSHOT) await page.screenshot({ path: process.env.HOST_VIEW_SCREENSHOT });
       child.stdin.end();
       assert.deepEqual(await exited, [0, null]);
