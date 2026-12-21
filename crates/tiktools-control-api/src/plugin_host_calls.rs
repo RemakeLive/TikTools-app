@@ -159,15 +159,23 @@ impl PluginHostCalls {
         Ok(discovered.manifest)
     }
 
-    /// Rejects params whose serialized form exceeds the policy limit.
-    fn check_size(&self, params: &Value) -> Result<(), String> {
-        let params_bytes = serde_json::to_vec(params)
-            .map(|value| value.len())
-            .unwrap_or(usize::MAX);
-        if params_bytes > self.policy.max_params_bytes {
-            return Err("host call params are too large".to_owned());
+    // Count serialized bytes without allocating a second copy of a large result.
+    fn check_size(value: &Value, limit: usize, label: &str) -> Result<(), String> {
+        struct Budget(usize);
+        impl std::io::Write for Budget {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                self.0 = self
+                    .0
+                    .checked_sub(bytes.len())
+                    .ok_or(std::io::ErrorKind::FileTooLarge)?;
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
         }
-        Ok(())
+        serde_json::to_writer(Budget(limit), value)
+            .map_err(|_| format!("host call {label} are too large"))
     }
 
     /// Native file selection is host UI. A plugin reaches it only through this
@@ -477,19 +485,16 @@ impl PluginHostCalls {
             .get("operation")
             .and_then(serde_json::Value::as_str)
             .ok_or_else(|| "operation is required".to_owned())?;
-        if !matches!(
-            operation,
-            "live.status"
-                | "workflow.list"
-                | "workflow.get"
-                | "automation.list"
-                | "automation.get"
-                | "competition.list"
-                | "points.info"
-                | "points.leaderboard"
-        ) {
-            return Err(format!("remote operation `{operation}` is not allowed"));
-        }
+        let (method, capability) = match operation {
+            "live.status" => (operation, RemoteCapability::LiveRead),
+            "workflow.list" => ("workflows.list", RemoteCapability::WorkflowsRead),
+            "workflow.get" => ("workflows.get", RemoteCapability::WorkflowsRead),
+            "automation.list" | "automation.get" => (operation, RemoteCapability::AutomationRead),
+            // Full competition definitions are owner-only.
+            "competition.list" => ("competitions.summary", RemoteCapability::CompetitionsRead),
+            "points.info" | "points.leaderboard" => (operation, RemoteCapability::PointsRead),
+            _ => return Err(format!("remote operation `{operation}` is not allowed")),
+        };
         let args = params.get("args").cloned().unwrap_or(serde_json::json!({}));
         if !args.is_object() {
             return Err("args must be an object".to_owned());
@@ -497,20 +502,9 @@ impl PluginHostCalls {
         let raw = json!({
             "jsonrpc": "2.0",
             "id": command_id,
-            "method": operation,
+            "method": method,
             "params": args,
         });
-        let capability = if operation.starts_with("points.") {
-            RemoteCapability::PointsRead
-        } else if operation.starts_with("workflow.") {
-            RemoteCapability::WorkflowsRead
-        } else if operation.starts_with("automation.") {
-            RemoteCapability::AutomationRead
-        } else if operation.starts_with("competition.") {
-            RemoteCapability::CompetitionsRead
-        } else {
-            RemoteCapability::LiveRead
-        };
         let session = RemoteSession::new(
             plugin_id.to_owned(),
             format!("plugin:{plugin_id}:remote:{command_id}"),
@@ -536,9 +530,23 @@ impl PluginHostCalls {
 impl HostCallHandler for PluginHostCalls {
     fn call(&self, plugin_id: &str, method: &str, params: Value) -> Result<Value, String> {
         let manifest = self.authorize(plugin_id, method)?;
-        self.check_size(&params)?;
+        Self::check_size(&params, self.policy.max_params_bytes, "params")?;
+        let result = self.route(&manifest, plugin_id, method, params)?;
+        Self::check_size(&result, self.policy.max_result_bytes, "results")?;
+        Ok(result)
+    }
+}
+
+impl PluginHostCalls {
+    fn route(
+        &self,
+        manifest: &tiktools_plugin_api::PluginManifest,
+        plugin_id: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, String> {
         if method == "media.pick" {
-            return self.pick_media(&manifest, params);
+            return self.pick_media(manifest, params);
         }
         // Login-code operations are intentionally NOT exposed through the
         // generic remote-policy path (all `cloud.login.*` are RemotePolicy::
@@ -861,6 +869,46 @@ mod tests {
             .call("third.party", "live.status", json!({}))
             .unwrap();
         assert_eq!(fixture.calls.next.load(Ordering::Relaxed), 3);
+    }
+
+    #[test]
+    fn host_call_limits_serialized_results_including_escaped_unicode() {
+        let value = json!({"key": "β\n"});
+        let size = serde_json::to_vec(&value).unwrap().len();
+        assert!(PluginHostCalls::check_size(&value, size, "results").is_ok());
+        assert!(PluginHostCalls::check_size(&value, size - 1, "results").is_err());
+        let mut fixture = HostCallFixture::new("host-result", &host_call_plugins());
+        fixture.calls.policy.max_result_bytes = 1;
+        assert_eq!(
+            fixture.call("third.party", "live.status", json!({})),
+            Err("host call results are too large".into())
+        );
+    }
+
+    #[cfg(feature = "cloud-auth")]
+    #[test]
+    fn remote_commands_use_registered_scoped_reads_and_limit_the_wrapper() {
+        let mut fixture = HostCallFixture::new("host-remote", &host_call_plugins());
+        let dispatch = |fixture: &HostCallFixture, operation: &str| {
+            fixture.call(
+                "tiktools.remote-control",
+                "remote.command.dispatch",
+                json!({"commandId":"read", "operation":operation}),
+            )
+        };
+        for (operation, field) in [
+            ("workflow.list", "workflows"),
+            ("competition.list", "competitions"),
+        ] {
+            let response = dispatch(&fixture, operation).unwrap();
+            assert!(response["result"][field].is_array(), "{response}");
+        }
+        assert!(dispatch(&fixture, "competitions.list").is_err());
+        fixture.calls.policy.max_result_bytes = 1;
+        assert_eq!(
+            dispatch(&fixture, "workflow.list"),
+            Err("host call results are too large".into())
+        );
     }
 
     #[test]

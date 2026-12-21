@@ -63,7 +63,22 @@ impl AppCore {
                 .as_ref()
                 .and_then(|version| live.get(version))
                 .map_or(LiveReleaseStatus::Unknown, |entry| entry.status);
-            update.auto_applicable &= update.latest_status == LiveReleaseStatus::Approved;
+            update.auto_applicable = update.auto_applicable
+                && update.latest_status == LiveReleaseStatus::Approved
+                && tiktools_plugin_registry::latest_compatible(
+                    &document,
+                    &receipt.policy.channel,
+                    packages.installer.host(),
+                )
+                .is_some_and(|candidate| {
+                    update.latest.as_ref() == Some(&candidate.release.version)
+                        && matches_installation(
+                            receipt,
+                            &candidate.release.runtime,
+                            document.publisher.as_deref(),
+                            candidate.artifact.key_id.as_deref(),
+                        )
+                });
             report.updates.push(update);
         }
         packages.store_update_report(report.clone());
@@ -157,4 +172,39 @@ pub(super) async fn bounded_update_query<T>(
         return None;
     }
     tokio::time::timeout_at(deadline, query).await.ok()
+}
+
+// Check both the catalog candidate and the independently verified archive.
+pub(super) fn matches_installation(
+    receipt: &InstallReceipt,
+    runtime: &str,
+    publisher: Option<&str>,
+    key: Option<&str>,
+) -> bool {
+    receipt.signature.is_verified()
+        && !runtime.is_empty()
+        && runtime == receipt.runtime
+        && publisher.is_some_and(|name| !name.is_empty())
+        && publisher == receipt.signature.publisher.as_deref()
+        && key.is_some_and(|id| !id.is_empty())
+        && key == receipt.signature.key_id.as_deref()
+}
+
+#[cfg(test)]
+#[test]
+fn automatic_updates_require_the_installed_runtime_publisher_and_key() {
+    let receipt: InstallReceipt = serde_json::from_value(serde_json::json!({
+        "id":"acme.plugin", "version":"1.2.3",
+        "origin":{"kind":"registry", "registry":"official", "url":"https://example.org"},
+        "signature":{"status":"verified", "publisher":"acme", "keyId":"key-a"},
+        "runtime":"process", "installedAt":1, "updatedAt":1
+    }))
+    .unwrap();
+    let matches =
+        |runtime, publisher, key| matches_installation(&receipt, runtime, Some(publisher), key);
+    assert!(matches("process", "acme", Some("key-a")));
+    assert!(!matches("native", "acme", Some("key-a")));
+    assert!(!matches("process", "acme", Some("key-b")));
+    assert!(!matches("process", "other", Some("key-a")));
+    assert!(!matches("process", "acme", None));
 }

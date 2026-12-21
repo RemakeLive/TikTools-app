@@ -504,7 +504,7 @@ async fn update(
         .unwrap_or(Value::Null);
     if !yes {
         return Ok(json!({
-            "confirm": "this update changes what the plugin can access; review it, then re-run with --yes",
+            "confirm": "Review the runtime, signer and permissions before re-running with --yes.",
             "preview": preview,
         }));
     }
