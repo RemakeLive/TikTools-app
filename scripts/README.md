@@ -96,6 +96,7 @@ Opt-in diagnostics, capture and development utilities. Run direct scripts from t
 | `collaboration-lab.ts` | Bun | Prepares an isolated host for manual two-PC HTTPS/WSS acceptance |
 | `profile-live-memory.ts` | Bun | Opt-in process-tree RSS sampler for LIVE memory profiling |
 | `run-live-webview-benchmark.ts` | Bun | Runs one isolated Wry/Vue synthetic case and records memory |
+| `stage-widget-sdk.ts` | Bun | Stage the pinned experimental SDK and Gateway in a temporary Linux workspace. Run `bun scripts/tools/stage-widget-sdk.ts <sdk-checkout> <catalog-checkout> <bun-1.4.4>` with Bun 1.5.0. Builds an unsigned debug package only. |
 | `plugin-tour-testbed.ts` | Bun | Starts a plugin guided-tour browser testbed (`bun scripts/task.ts plugin-tour-testbed`) |
 
 ## Capture The Overlay Editor

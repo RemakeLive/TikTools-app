@@ -91,13 +91,21 @@
     sequence += 1;
     var id = 'plg-' + instanceId + '-' + sequence;
     return new Promise(function (resolve, reject) {
-      var timer = setTimeout(function () {
+      // Native admission owns the document deadline. Once admitted, even
+      // listing can compile several templates. Await the result or teardown.
+      var documentCall = method.indexOf('overlaysV1.') === 0;
+      var timer = documentCall ? undefined : setTimeout(function () {
         pending.delete(id);
         reject(new Error('plugin broker request timed out'));
       }, 30000);
       pending.set(id, { resolve: resolve, reject: reject, timer: timer });
       try {
-        ipc.postMessage(JSON.stringify({ apiVersion: 1, id: id, method: method, params: params || {} }));
+        var payload = JSON.stringify({ apiVersion: 1, id: id, method: method, params: params || {} });
+        // The transport silently drops oversized messages before dispatch.
+        if (documentCall && new TextEncoder().encode(payload).length > /* document-byte-limit */ 1048576) {
+          throw new Error('document request exceeds transport limit');
+        }
+        ipc.postMessage(payload);
       } catch (error) {
         pending.delete(id);
         clearTimeout(timer);
@@ -169,4 +177,17 @@
       theme: function () { return call('host.theme', {}); }
     }
   };
+  // Only the native host can select this script variant. Rust independently
+  // checks the approval, live window and signed package on each operation.
+  if (/* verified-document-page */ false) {
+    window.tiktools.overlaysV1 = Object.freeze({
+      status: function () { return call('overlaysV1.status', {}); },
+      documentsList: function () { return call('overlaysV1.documentsList', {}); },
+      documentsGet: function (input) { return call('overlaysV1.documentsGet', input); },
+      documentsCreate: function (input) { return call('overlaysV1.documentsCreate', input); },
+      documentsSave: function (input) { return call('overlaysV1.documentsSave', input); },
+      documentsDelete: function (input) { return call('overlaysV1.documentsDelete', input); },
+      copyDocumentUrl: function (input) { return call('overlaysV1.copyDocumentUrl', input); }
+    });
+  }
 })();

@@ -17,6 +17,24 @@ impl PluginUiWindows {
         plugin_id: &str,
         page_id: &str,
     ) -> Result<bool, String> {
+        self.open_inner(
+            event_loop,
+            host,
+            plugin_id,
+            page_id,
+            #[cfg(feature = "plugin-install")]
+            None,
+        )
+    }
+
+    pub(super) fn open_inner(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        host: PluginUiHost<'_>,
+        plugin_id: &str,
+        page_id: &str,
+        #[cfg(feature = "plugin-install")] prepared: Option<super::preparation::Prepared>,
+    ) -> Result<bool, String> {
         let PluginUiHost {
             core,
             control,
@@ -47,9 +65,23 @@ impl PluginUiWindows {
         if self.windows.len() >= 32 {
             return Err("native plugin window capacity exhausted (32)".to_owned());
         }
+        #[cfg(feature = "plugin-install")]
+        let (target, session) = match prepared {
+            Some(prepared) => prepared,
+            None if super::AppCore::is_widget_page(plugin_id, page_id) => {
+                self.prepare(host, plugin_id.to_owned(), page_id.to_owned());
+                return Ok(false);
+            }
+            None => (
+                core.plugin_ui_target(plugin_id, page_id)
+                    .map_err(|e| e.to_string())?,
+                None,
+            ),
+        };
+        #[cfg(not(feature = "plugin-install"))]
         let target = core
             .plugin_ui_target(plugin_id, page_id)
-            .map_err(|error| error.to_string())?;
+            .map_err(|e| e.to_string())?;
         let window = event_loop
             .create_window(
                 Window::default_attributes()
@@ -74,7 +106,8 @@ impl PluginUiWindows {
         let ipc_runtime = runtime.clone();
         let ipc_control = control.clone();
         let host_theme = self.host_theme.clone();
-        let ipc_slots = Arc::new(tokio::sync::Semaphore::new(128));
+        let ipc_slots = Arc::new(tokio::sync::Semaphore::new(super::admission::CAPACITY));
+        let busy = Arc::new(super::Mutex::new(super::BusyReplies::default()));
         let handler_slots = Arc::clone(&ipc_slots);
         let generation = Arc::new(AtomicU64::new(
             NEXT_PAGE_GENERATION.fetch_add(1, Ordering::AcqRel),
@@ -95,6 +128,35 @@ impl PluginUiWindows {
             return Err("plugin WebView initialization script unavailable".to_owned());
         }
         let (ipc_shutdown, shutdown_receiver) = tokio::sync::watch::channel(false);
+        #[cfg(feature = "plugin-install")]
+        let verified = session
+            .filter(|_| rfd::MessageDialog::new()
+                .set_title("TikTools")
+                .set_description("Allow this plugin window to read, edit and delete your local widget documents and copy their browser source links?")
+                .set_buttons(rfd::MessageButtons::YesNo)
+                .show() == rfd::MessageDialogResult::Yes)
+            .map(|session| super::broker::VerifiedPage {
+                core: core.clone(),
+                session: Arc::new(session),
+                generation: generation.clone(),
+                shutdown: shutdown_receiver.clone(),
+            });
+        #[cfg(feature = "plugin-install")]
+        let restricted_entry = verified
+            .as_ref()
+            .map(|_| format!("/{}/{}", target.id, target.entry_file));
+        let script = INIT_SCRIPT.to_owned();
+        #[cfg(feature = "plugin-install")]
+        let script = if verified.is_some() {
+            script
+                .replace("/* verified-document-page */ false", "true")
+                .replace(
+                    "/* document-byte-limit */ 1048576",
+                    &tiktools_control_api::MAX_REQUEST_BYTES.to_string(),
+                )
+        } else {
+            script
+        };
         let mut builder = WebViewBuilder::new()
             .with_on_page_load_handler(move |event, url| {
                 if matches!(event, wry::PageLoadEvent::Started) {
@@ -107,9 +169,14 @@ impl PluginUiWindows {
             })
             .with_devtools(cfg!(debug_assertions) || cfg!(feature = "devtools"))
             .with_autoplay(true)
-            .with_initialization_script(INIT_SCRIPT)
+            .with_initialization_script(&script)
             .with_navigation_handler(move |url| {
                 let allowed = allows_navigation(&navigation_plugin, &url);
+                #[cfg(feature = "plugin-install")]
+                let allowed = allowed && restricted_entry.as_ref().is_none_or(|entry| {
+                    url::Url::parse(&url).is_ok_and(|url| url.path() == entry && url.query().is_none()
+                        && url.fragment() == Some("page=overlays"))
+                });
                 if !allowed {
                     tracing::warn!(url = %url, plugin = %navigation_plugin, "blocked plugin WebView navigation");
                 }
@@ -138,15 +205,18 @@ impl PluginUiWindows {
                     tracing::warn!(plugin = %ipc_plugin, "plugin broker request exceeds size limit");
                     return;
                 }
-                let Ok(permit) = Arc::clone(&handler_slots).try_acquire_owned() else {
-                    tracing::warn!(plugin = %ipc_plugin, "plugin broker admission full or closed");
-                    return;
-                };
                 let generation = handler_generation.load(Ordering::Acquire);
+                let Some(permit) = super::BusyReplies::admit(&handler_slots, &busy, generation, request.body(), |busy| {
+                    let _ = ipc_proxy.send_event(DesktopEvent::Command(DesktopCommand::PluginUiBusy {
+                        window_id: ipc_window_id, owner, plugin_id: ipc_plugin.clone(), page_id: ipc_page.clone(), busy,
+                    }));
+                }) else { return; };
                 let task_generation = handler_generation.clone();
                 let mut cancelled = shutdown_receiver.clone();
                 let raw = request.body().clone();
                 let broker = PluginUiBroker::new(ipc_plugin.clone(), ipc_control.clone(), host_theme.clone());
+                #[cfg(feature = "plugin-install")]
+                let broker = broker.bind_page(verified.clone(), generation);
                 let proxy = ipc_proxy.clone();
                 let plugin_id = ipc_plugin.clone();
                 let page_id = ipc_page.clone();
@@ -156,12 +226,7 @@ impl PluginUiWindows {
                     let (mut response, effect) = tokio::select! {
                         biased;
                         _ = cancelled.changed() => return,
-                        result = tokio::time::timeout(std::time::Duration::from_secs(30), broker.handle(&raw)) => {
-                            match result {
-                                Ok(result) => result,
-                                Err(_) => { tracing::warn!(plugin = %plugin_id, "plugin broker host request timed out"); return; },
-                            }
-                        },
+                        result = broker.handle_until_deadline(&raw) => result,
                     };
                     // Rejections are host-side diagnostics (a page that
                     // only sees `broker error` cannot tell a bad method

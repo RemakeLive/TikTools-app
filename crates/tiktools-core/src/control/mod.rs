@@ -113,6 +113,8 @@ mod processors;
 mod rankings;
 mod system;
 mod widgets;
+#[cfg(feature = "plugin-install")]
+pub use widgets::session::{WidgetRequest, WidgetSession};
 mod workflows;
 
 #[cfg(all(test, feature = "persistence"))]
@@ -172,7 +174,9 @@ pub use plugin_packages::{
     RegistryRootKey, RegistryRootPreview,
 };
 pub use plugin_settings::{PluginConnectionResult, PluginProvisionResult, PluginSettingsResult};
-pub use plugins::{PluginActionOutcome, PluginInstallResult, PluginRescanResult, PluginUiStyles};
+pub use plugins::{
+    PluginActionOutcome, PluginInstallResult, PluginRescanResult, PluginUiStyles, PluginUiTarget,
+};
 pub use processors::ProcessorOutcomeDto;
 pub use rankings::{ContributionOutcome, ExternalContribution};
 pub use system::{DoctorCheck, DoctorReport};

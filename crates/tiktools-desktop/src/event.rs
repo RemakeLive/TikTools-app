@@ -59,6 +59,8 @@ pub enum DesktopCommand {
     IpcFailed(String),
     FlushWebviewBatch,
     HostBatchAcknowledged,
+    #[cfg(feature = "plugin-install")]
+    WidgetPrepared,
     OpenPluginUi {
         plugin_id: String,
         page_id: String,
@@ -75,6 +77,13 @@ pub enum DesktopCommand {
     ReloadPluginUi {
         plugin_id: String,
         page_id: String,
+    },
+    PluginUiBusy {
+        window_id: winit::window::WindowId,
+        owner: u64,
+        plugin_id: String,
+        page_id: String,
+        busy: Arc<Mutex<crate::plugin_webview::BusyReplies>>,
     },
     PluginUiRespond {
         window_id: winit::window::WindowId,

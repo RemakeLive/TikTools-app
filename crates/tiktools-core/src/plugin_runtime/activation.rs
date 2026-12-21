@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 /// readiness checks stay off SQLite.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct PluginActivation {
+    /// Last transition for this plugin in this host process.
+    pub(crate) generation: u64,
     pub(crate) installed: bool,
     pub(crate) enabled: bool,
 }
@@ -28,6 +30,7 @@ pub(crate) fn activation_from_snapshot(snapshot: &Value) -> BTreeMap<String, Plu
             activation.insert(
                 id.to_owned(),
                 PluginActivation {
+                    generation: 0,
                     installed: state
                         .get("installed")
                         .and_then(Value::as_bool)

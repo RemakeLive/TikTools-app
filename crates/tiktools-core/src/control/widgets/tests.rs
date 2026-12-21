@@ -180,7 +180,7 @@ fn widget_credential_rejects_placeholders_and_blanks() {
     std::fs::remove_dir_all(&root).ok();
 }
 
-fn document_core() -> (AppCore, std::path::PathBuf) {
+pub(super) fn document_core() -> (AppCore, std::path::PathBuf) {
     use crate::control::test_support::paths_with_dirs;
     use tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID;
 
@@ -228,7 +228,7 @@ fn document_core() -> (AppCore, std::path::PathBuf) {
     (core, root)
 }
 
-fn close_documents(core: AppCore, root: std::path::PathBuf) {
+pub(super) fn close_documents(core: AppCore, root: std::path::PathBuf) {
     core.plugins
         .stop(tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID)
         .unwrap();

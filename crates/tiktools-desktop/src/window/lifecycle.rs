@@ -194,6 +194,23 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
             DesktopEvent::Command(DesktopCommand::ShutdownComplete) => {
                 self.finalize_shutdown(event_loop)
             }
+            #[cfg(feature = "plugin-install")]
+            DesktopEvent::Command(DesktopCommand::WidgetPrepared) => {
+                if self.shutting_down {
+                    return;
+                }
+                if let Err(error) = self.plugin_ui.finish_preparation(
+                    event_loop,
+                    crate::plugin_webview::PluginUiHost {
+                        core: &self.core,
+                        control: &self.control,
+                        runtime: &self.runtime,
+                        proxy: &self.proxy,
+                    },
+                ) {
+                    tracing::warn!(%error, "could not finish plugin UI verification");
+                }
+            }
             DesktopEvent::Command(DesktopCommand::OpenPluginUi { plugin_id, page_id }) => {
                 if self.shutting_down {
                     return;
@@ -224,6 +241,15 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
             DesktopEvent::Command(DesktopCommand::ReloadPluginUi { plugin_id, page_id }) => {
                 self.plugin_ui.reload_page(&plugin_id, &page_id);
             }
+            DesktopEvent::Command(DesktopCommand::PluginUiBusy {
+                window_id,
+                owner,
+                plugin_id,
+                page_id,
+                busy,
+            }) => self
+                .plugin_ui
+                .reject_busy(&plugin_id, &page_id, window_id, owner, busy),
             DesktopEvent::Command(DesktopCommand::PluginUiRespond {
                 window_id,
                 plugin_id,

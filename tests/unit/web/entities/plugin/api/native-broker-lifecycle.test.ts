@@ -7,6 +7,10 @@ import { TOPIC, defined } from '@tests/shared/index.ts';
 /** The page window the broker script decorates: the script assigns the `tiktools` surface and the broker hooks onto it. */
 class FakeWindow {
   tiktools!: {
+    overlaysV1: {
+      documentsList(): Promise<unknown>;
+      documentsSave(input: { template: string }): Promise<unknown>;
+    };
     settings: { get(): Promise<unknown> };
     events: { subscribe(topics: string[], listener: () => void): () => void };
   };
@@ -30,15 +34,16 @@ class FakeWindow {
   removeEventListener = (name: string) => this.listeners.delete(name);
 }
 
-function harness() {
+function harness(documentPage = false) {
   const script = readFileSync(join(process.cwd(), 'crates', 'tiktools-desktop', 'src', 'plugin_webview', 'init.js'), 'utf8');
   const timers = new Map<number, () => void>();
   const listeners = new Map<string, () => void>();
   const requests: Array<{ id: string }> = [];
   let sequence = 0;
   const window = new FakeWindow(requests, listeners);
-  runInNewContext(script, {
+  runInNewContext(documentPage ? script.replace('/* verified-document-page */ false', 'true') : script, {
     window,
+    TextEncoder,
     setTimeout: (callback: () => void) => {
       const id = ++sequence;
       timers.set(id, callback);
@@ -91,4 +96,39 @@ test('native subscriptions bound topic and callback ownership and dispose idempo
   window.__tiktools_broker_dispose__();
   await Promise.resolve();
   expect(window.__tiktools_broker_diagnostics__()).toEqual({ pending: 0, topics: 0, listeners: 0 });
+});
+
+test('document calls retain their native outcome until response or disposal', async () => {
+  const { window, timers, requests } = harness(true);
+  const list = () => window.tiktools.overlaysV1.documentsList();
+  const result = list();
+  expect(timers.size).toBe(0);
+  window.__tiktools_broker_push__({ apiVersion: 1, id: defined(requests[0]).id, ok: true, result: ['saved'] });
+  expect(await result).toEqual(['saved']);
+  const queued = list();
+  window.__tiktools_broker_push__({ apiVersion: 1, id: defined(requests[1]).id, ok: false, error: 'timed out' });
+  await expect(queued).rejects.toThrow('timed out');
+  await expect(window.tiktools.overlaysV1.documentsSave({ template: '文'.repeat(400_000) })).rejects.toThrow('transport limit');
+  expect(requests).toHaveLength(2);
+  const pending = list();
+  window.__tiktools_broker_dispose__();
+  await expect(pending).rejects.toThrow('closed');
+  expect(window.__tiktools_broker_diagnostics__().pending).toBe(0);
+});
+
+test('native saturation settles a document call after a client timeout frees a pending slot', async () => {
+  const { window, timers, requests } = harness(true);
+  const older = Array.from({ length: 128 }, () => window.tiktools.settings.get().catch((error: Error) => error.message));
+  const [timer, timeout] = defined([...timers.entries()][0]);
+  timers.delete(timer);
+  timeout();
+  expect(await older[0]).toContain('timed out');
+  const save = window.tiktools.overlaysV1.documentsSave({ template: 'test' });
+  expect(requests).toHaveLength(129);
+  window.__tiktools_broker_push__({ apiVersion: 1, id: defined(requests[128]).id, ok: false, error: 'plugin broker busy' });
+  await expect(save).rejects.toThrow('plugin broker busy');
+  expect(window.__tiktools_broker_diagnostics__().pending).toBe(127);
+  window.__tiktools_broker_dispose__();
+  await Promise.all(older);
+  expect(window.__tiktools_broker_diagnostics__().pending).toBe(0);
 });

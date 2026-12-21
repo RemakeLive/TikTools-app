@@ -10,6 +10,8 @@
 
 mod documents;
 mod probe;
+#[cfg(feature = "plugin-install")]
+pub(super) mod session;
 mod settings;
 mod status;
 

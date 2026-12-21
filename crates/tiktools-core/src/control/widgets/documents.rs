@@ -38,7 +38,7 @@ fn now_secs() -> u64 {
         .map_or(0, |duration| duration.as_secs())
 }
 
-fn valid_id(id: &str) -> bool {
+pub(super) fn valid_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 64
         && id
@@ -160,7 +160,7 @@ fn stored_css(css: &str) -> String {
 }
 
 impl AppCore {
-    fn documents_index(&self) -> Result<Vec<String>, OperationError> {
+    pub(super) fn documents_index(&self) -> Result<Vec<String>, OperationError> {
         let state = self.app_state_get(Some(std::slice::from_ref(&INDEX_KEY.to_owned())))?;
         let ids = state
             .get(INDEX_KEY)
@@ -367,6 +367,26 @@ impl AppCore {
 
     fn documents_dir(&self) -> Option<std::path::PathBuf> {
         let plugin = self.require_discovered(GATEWAY_PLUGIN_ID).ok()?;
+        // Opted-in packages serve this separate, mutable directory at the
+        // existing documents URL. Never change their signed package tree.
+        #[cfg(feature = "plugin-install")]
+        if plugin
+            .manifest
+            .capabilities
+            .iter()
+            .any(|name| name == super::session::ACCESS)
+        {
+            let root = self.db.paths().plugin_data.join(GATEWAY_PLUGIN_ID);
+            let documents = root.join("documents");
+            for directory in [&root, &documents] {
+                match directory.symlink_metadata() {
+                    Ok(meta) if meta.is_dir() => (),
+                    Err(err) if err.kind() == std::io::ErrorKind::NotFound => (),
+                    _ => return None,
+                }
+            }
+            return Some(documents);
+        }
         SERVED_DIRS
             .iter()
             .map(|relative| plugin.directory.join(relative))
