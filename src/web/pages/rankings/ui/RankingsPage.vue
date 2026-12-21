@@ -162,7 +162,6 @@ onBeforeUnmount(() => { disposed = true; request += 1; snapshotController?.dispo
           @edit="openForm(current)"
           @operation="operation"
           @refresh="loadSnapshot"
-          @notify="notify"
         />
       </div>
       <CompetitionPanel

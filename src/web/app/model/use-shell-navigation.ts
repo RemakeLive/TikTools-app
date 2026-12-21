@@ -12,7 +12,6 @@ import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
-import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
@@ -33,7 +32,6 @@ export function useShellNavigation(
     { tab: 'connect', label: 'navigation.connections', icon: IconLink },
     { tab: 'behavior', label: 'navigation.automations', icon: IconFlow },
     { tab: 'plugins', label: 'navigation.plugins', icon: IconPuzzle },
-    { tab: 'widgets', label: 'navigation.gateway', icon: IconLayers },
     // Rankings & competitions is still in development: the route stays
     // reachable (#/rankings) and the ranking engine feeds the Live feed, but
     // the page is not listed in navigation yet.

@@ -15,7 +15,6 @@ export const builtinTabPaths: Record<BuiltinAppTab, string> = {
   connect: '/connections',
   behavior: '/automations',
   plugins: '/plugins',
-  widgets: '/overlays',
   rankings: '/rankings',
   settings: '/settings',
 };

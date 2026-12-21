@@ -19,7 +19,7 @@ import ReviewModeSetting from '@/features/review-shared/ui/ReviewModeSetting.vue
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 
 /**
- * Settings keeps what belongs to the application itself. Plugin preferences, overlays, webhooks,
+ * Settings keeps what belongs to the application itself. Plugin preferences, webhooks,
  * variables and cloud documents live in the area they configure.
  */
 type SettingsSection = 'general' | 'account';

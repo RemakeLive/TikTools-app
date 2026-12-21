@@ -19,7 +19,6 @@ const BUILTIN_TABS: readonly BuiltinAppTab[] = [
   'connect',
   'behavior',
   'plugins',
-  'widgets',
   // 'rankings' is hidden from navigation while in development; never
   // restore it as the startup tab.
   'settings',
@@ -56,10 +55,6 @@ export interface AnalyticsViewState {
   customEnd?: string;
 }
 
-export interface WidgetsViewState {
-  selectedKind?: 'follow' | 'gift' | 'chat' | 'share' | 'subscribe' | 'likes' | 'ranking';
-}
-
 export interface PluginsViewState {
   view?: 'plugins' | 'processors' | 'cloud' | 'catalog';
   catalog?: 'installed' | 'browse' | 'updates';
@@ -91,7 +86,6 @@ export interface ViewState {
   behavior?: BehaviorViewState;
   points?: PointsViewState;
   analytics?: AnalyticsViewState;
-  widgets?: WidgetsViewState;
   plugins?: PluginsViewState;
   connections?: ConnectionsViewState;
   automationRuns?: AutomationRunsViewState;
@@ -202,14 +196,6 @@ function cleanAnalytics(value: unknown): AnalyticsViewState | undefined {
   return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
-function cleanWidgets(value: unknown): WidgetsViewState | undefined {
-  if (!isRecord(value)) return undefined;
-  const cleaned = pickDefined({
-    selectedKind: oneOf(value['selectedKind'], ['follow', 'gift', 'chat', 'share', 'subscribe', 'likes', 'ranking'] as const),
-  });
-  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
-}
-
 function cleanPlugins(value: unknown): PluginsViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({
@@ -276,7 +262,6 @@ export function loadViewState(): ViewState {
     behavior: cleanBehavior(parsed['behavior']),
     points: cleanPoints(parsed['points']),
     analytics: cleanAnalytics(parsed['analytics']),
-    widgets: cleanWidgets(parsed['widgets']),
     plugins: cleanPlugins(parsed['plugins']),
     connections: cleanConnections(parsed['connections']),
     automationRuns: cleanAutomationRuns(parsed['automationRuns']),

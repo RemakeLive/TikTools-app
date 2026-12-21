@@ -58,12 +58,6 @@ export const routes: RouteRecordRaw[] = [
         name: pluginPageRouteName,
         component: () => import('@/pages/plugin-page/ui/PluginPage.vue'),
       },
-      {
-        path: 'overlays',
-        name: 'overlays',
-        meta: { tab: 'widgets' },
-        component: () => import('@/pages/overlays/ui/OverlaysPage.vue'),
-      },
       { path: 'rankings', name: 'rankings', meta: { tab: 'rankings' }, component: () => import('@/pages/rankings/ui/RankingsPage.vue') },
       {
         path: 'settings',

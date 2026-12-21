@@ -36,14 +36,13 @@ function mountWith(plan: () => unknown) {
 }
 
 describe('CloudPlanUsage', () => {
-  it('lists four areas with one count, one bar and the space used each', async () => {
+  it('lists three areas with one count, one bar and the space used each', async () => {
     const { wrapper, calls } = mountWith(() => freePlan);
     await flushPromises();
     expect(calls.map((call) => call.method)).toContain(RPC.cloudPlanGet);
     expect(wrapper.findAll('.cloud-plan__label').map((node) => node.text())).toEqual([
       t('account.plan.workspace'),
       t('account.plan.assets'),
-      t('account.plan.overlays'),
       t('account.plan.backups'),
     ]);
     expect(wrapper.text()).toContain(`3 ${t('account.plan.of')} 1,000`);
@@ -53,7 +52,7 @@ describe('CloudPlanUsage', () => {
     expect(wrapper.text()).toContain(`0 ${t('account.plan.of')} 3`);
     // One bar per area, filled by whichever of count or space is closer to its limit.
     const bars = wrapper.findAll('progress');
-    expect(bars).toHaveLength(4);
+    expect(bars).toHaveLength(3);
     for (const bar of bars) {
       const label = wrapper.get(`label[for="${bar.attributes('id')}"]`);
       expect(label.text()).toContain(t('account.plan.of'));
@@ -73,7 +72,7 @@ describe('CloudPlanUsage', () => {
       const id = wrapper.get('progress').attributes('id');
       expect(wrapper.get(`label[for="${id}"]`).text()).toContain(t('account.plan.backups'));
       await wrapper.get('button').trigger('click');
-      expect(wrapper.findAll('.cloud-plan__area')).toHaveLength(4);
+      expect(wrapper.findAll('.cloud-plan__area')).toHaveLength(3);
       expect(wrapper.get('button').attributes('aria-expanded')).toBe('true');
     } finally {
       window.matchMedia = original;
