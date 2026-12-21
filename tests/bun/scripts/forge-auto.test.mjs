@@ -72,7 +72,7 @@ test('the unified lane uses full Linux prerequisites', () => {
   }
 });
 
-test('Linux desktop jobs use Forge without changing Windows builds', () => {
+test('desktop jobs use strict Forge while the MSRV stays native', () => {
   assert.doesNotMatch(ci, /plugin-runtime:|tiktools-plugin-loader/u);
   const desktop = job(ci, 'desktop');
   const rust = job(ci, 'rust');
@@ -81,8 +81,22 @@ test('Linux desktop jobs use Forge without changing Windows builds', () => {
   assert.match(rust, /grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK'/u);
   assert.doesNotMatch(desktop, /WebKitGTK|--forge/u);
   assert.match(desktop, /runs-on: windows-latest/u);
-  assert.match(desktop, /check-windows-pe\.ts target\/release\/tiktools-desktop\.exe/u);
+  assert.match(desktop, /forge-windows-pilot\.ps1 -Mode Desktop/u);
+  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  assert.match(windows, /Run-Native \$forge \(@\('build'\) \+ \$strict/u);
+  assert.match(windows, /check-windows-pe\.ts.*CARGO_TARGET_DIR\/release\/tiktools-desktop\.exe/u);
   assert.doesNotMatch(job(ci, 'msrv'), /--forge|uses: \.\/\.github\/actions\/forge/u);
+});
+
+test('Windows pilots can run exact parity and matched workspace controls', () => {
+  const pilot = job(workflow('forge-windows-pilot'), 'compare');
+  assert.match(pilot, /inputs\.suite == 'parity' && '\["Parity"\]'/u);
+  assert.match(pilot, /inputs\.suite == 'workspace' && '\["Workspace"\]'/u);
+  assert.match(pilot, /inputs\.suite == 'workspace-llvm' && '\["WorkspaceLlvm"\]'/u);
+  assert.doesNotMatch(pilot, /CargoLock|CargoPlugin|continue-on-error/u);
+  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  assert.match(windows, /@\('test', '--fast'\) \+ \$options \+ @\('--workspace'/u);
+  assert.match(windows, /Compare-Object \$stock \$native -CaseSensitive/u);
 });
 
 test('CI and manual diagnostics share the same pinned, verified Forge provisioning', () => {

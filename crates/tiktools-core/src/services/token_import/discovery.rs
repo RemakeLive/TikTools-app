@@ -223,7 +223,10 @@ mod tests {
         }
         std::fs::write(
             steam.join("steamapps/libraryfolders.vdf"),
-            format!("\"path\" \"{}\"", library.display()),
+            format!(
+                "\"path\" \"{}\"",
+                library.to_string_lossy().replace('\\', "\\\\")
+            ),
         )
         .unwrap();
         let found = discover_at(&spec(), std::slice::from_ref(&steam), &[manager]).unwrap();
