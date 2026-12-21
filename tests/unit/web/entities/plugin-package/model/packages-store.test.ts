@@ -107,6 +107,44 @@ describe('packages store', () => {
     expect(store.jobs).toEqual([failed]);
   });
 
+  it('orders same-second installer events by creation sequence even when the older event arrives last', async () => {
+    const { store, emitTopic } = harness(() => ({ jobs: [], receipts: [], updates: [] }));
+    await store.initialize();
+    const newer = job({ id: 'job-1-10' });
+    const older = job({ id: 'job-1-9' });
+    emitTopic('plugin.job', { job: newer });
+    emitTopic('plugin.job', { job: older });
+    expect(store.jobs).toEqual([newer, older]);
+  });
+
+  it('keeps the newest 50 jobs when a delayed same-second event races the host list', async () => {
+    const pending = Promise.withResolvers<unknown>();
+    const { store, emitTopic } = harness((method) => {
+      if (method === 'plugins.jobs.list') return pending.promise;
+      return { receipts: [], updates: [] };
+    });
+    const loading = store.initialize();
+    const listed = Array.from({ length: 50 }, (_, index) => job({ id: 'job-1-' + (51 - index) }));
+    emitTopic('plugin.job', { job: job({ id: 'job-1-1' }) });
+    pending.resolve({ jobs: listed });
+    await loading;
+    expect(store.jobs).toEqual(listed);
+
+    const latest = job({ id: 'job-1-52' });
+    emitTopic('plugin.job', { job: latest });
+    emitTopic('plugin.job', { job: job({ id: 'job-1-2' }) });
+    expect(store.jobs).toEqual([latest, ...listed.slice(0, -1)]);
+  });
+
+  it('preserves host order for opaque IDs and IDs whose timestamp disagrees with creation time', async () => {
+    const jobs = [job({ id: 'other-1-2' }), job({ id: 'job-9-7' }), job({ id: 'job-9-8' })];
+    const { store, emitTopic } = harness(() => ({ jobs, receipts: [], updates: [] }));
+    await store.initialize();
+    const updated = job({ id: 'job-9-8', status: 'running', stage: 'verify' });
+    emitTopic('plugin.job', { job: updated });
+    expect(store.jobs).toEqual([jobs[0], jobs[1], updated]);
+  });
+
   it('ignores older list requests that settle after a later refresh', async () => {
     const pending = Promise.withResolvers<unknown>();
     let stale = true;

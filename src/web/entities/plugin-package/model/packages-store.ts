@@ -38,9 +38,30 @@ function compareJobState(a: JobSnapshot, b: JobSnapshot): number {
     || (a.progress?.done ?? 0) - (b.progress?.done ?? 0);
 }
 
-function newestJobs(jobs: JobSnapshot[]): JobSnapshot[] {
-  // JobRegistry.list returns reverse creation order, even for updates to old jobs.
-  return jobs.sort((a, b) => b.createdAt - a.createdAt).slice(0, MAX_JOBS);
+// JobRegistry.start stamps job-<createdAt seconds>-<increasing u64>.
+function installerSequence(job: JobSnapshot): bigint | undefined {
+  const match = /^job-([0-9]+)-([1-9][0-9]{0,19})$/.exec(job.id);
+  if (!match?.[2] || match[1] !== String(job.createdAt)) return undefined;
+  const sequence = BigInt(match[2]);
+  return sequence <= 0xffff_ffff_ffff_ffffn ? sequence : undefined;
+}
+
+// Keep the registry's newest-first list intact. Only place missing events,
+// using the sequence for ties when both IDs follow the installer contract.
+function insertJob(jobs: JobSnapshot[], job: JobSnapshot): void {
+  const sequence = installerSequence(job);
+  let index = 0;
+  for (const [position, entry] of jobs.entries()) {
+    if (entry.createdAt < job.createdAt) break;
+    if (entry.createdAt === job.createdAt) {
+      if (sequence === undefined) break;
+      const other = installerSequence(entry);
+      if (other === undefined) continue;
+      if (other < sequence) break;
+    }
+    index = position + 1;
+  }
+  jobs.splice(index, 0, job);
 }
 
 export type ReviewMode = 'install' | 'update';
@@ -100,8 +121,8 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
     const current = next[index];
     if (current && compareJobState(job, current) < 0) return;
     if (current) next[index] = job;
-    else next.unshift(job);
-    jobs.value = newestJobs(next);
+    else insertJob(next, job);
+    jobs.value = next.slice(0, MAX_JOBS);
     if (job.status === 'succeeded') {
       void automation.refresh();
       void loadReceipts();
@@ -192,7 +213,10 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
           added.push(job);
         }
       }
-      jobs.value = newestJobs([...added, ...listed.values()]);
+      const merged = [...listed.values()];
+      // Insert oldest first so opaque IDs retain their existing relative order.
+      for (const job of added.reverse()) insertJob(merged, job);
+      jobs.value = merged.slice(0, MAX_JOBS);
       jobsError.value = '';
     } catch (failure) {
       if (request === jobsRequest) jobsError.value = errorMessage(failure);
