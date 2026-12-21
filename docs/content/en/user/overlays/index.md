@@ -28,7 +28,7 @@ Use the sample editor to learn the controls before configuring a broadcast. Its 
 
 <DocSteps>
 
-1. **Choose a widget document.** Open **Overlays**, read the gateway status and pick a document, or create one from a starter template (follow, gift, chat, share, subscribe, likes, ranking or reveal).
+1. **Choose a widget document.** Open **Gateway → Widgets**, read the gateway status and pick a document, or create one from a starter template (follow, gift, chat, share, subscribe, likes, ranking or reveal).
 2. **Make it readable.** Edit the template — HTML with Tailwind classes and values such as `{{name}}` or `{{count}}` (the insert-value chips help) — and the behavior options (visible time, limits or ranking). Check contrast and text size at your actual broadcast resolution.
 3. **Inspect the preview and save.** The preview replays sample events with the real renderer. **Save** validates and compiles the template; problems are listed in the panel. Switching documents with unsaved changes asks you to discard them.
 
@@ -71,7 +71,7 @@ Never publish its token in screenshots or support requests. Use the widget-scope
 
 ## Operational details {#operational-details}
 
-Install the separate Event Gateway plugin, enable it and confirm it is running before adding live OBS sources. Widget status guides recovery: missing → install; disabled → enable/check availability; stopped → start; credentialUnavailable → restart the gateway once; assetsMissing → repair/rebuild its packaged widget assets; starting → retry briefly; unreachable → inspect loopback port/service. A ready status or local preview proves neither a real LIVE event nor OBS reception.
+Open **Gateway → Integrations**, review and install the separate Event Gateway plugin, enable it and confirm it is running before adding live OBS sources. Widget status guides recovery: missing → install; disabled → enable/check availability; stopped → start; credentialUnavailable → restart the gateway once; assetsMissing → repair/rebuild its packaged widget assets; starting → retry briefly; unreachable → inspect loopback port/service. A ready status or local preview proves neither a real LIVE event nor OBS reception.
 
 <TourFrame id="overlay" locale="en" title="Guided tour: Overlays" />
 

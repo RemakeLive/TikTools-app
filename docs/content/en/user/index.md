@@ -22,7 +22,7 @@ TikTools connects a Windows or Linux desktop to a TikTok LIVE, displays its even
 2. [Connect to a LIVE](first-live.md), starting without a TikTok cookie when the room permits guest access.
 3. Use **Live feed** to inspect events. **Points** keeps viewer totals; **Analytics** shows statistics. **Automations** connects triggers to configured actions.
 4. Install optional integrations from **Plugins**. External plugin packages are distributed separately from the application.
-5. Use **Overlays** to prepare a Browser Source for OBS. The gateway integration is required for live widget delivery.
+5. Use **Gateway → Widgets** to prepare a Browser Source for OBS. Install Event Gateway from **Gateway → Integrations** for live widget delivery.
 
 ## Available and experimental features {#available-and-experimental-features}
 
