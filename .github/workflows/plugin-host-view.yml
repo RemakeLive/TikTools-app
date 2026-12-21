@@ -1,0 +1,57 @@
+name: Plugin host view
+on:
+  pull_request:
+    paths:
+      - 'tests/host-view/**'
+      - '.github/workflows/plugin-host-view.yml'
+permissions:
+  contents: read
+jobs:
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: RemakeLive/tiktools-js-runtime
+          ref: a5cf6538e9fe070ddcd167af81564bb8c0797905
+          path: conformance-js-runtime
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: RemakeLive/tiktools-plugin-runtime
+          ref: 12a61f1a65f47d414da9bfa9a3a0d255bb5f0ed1
+          path: conformance-plugin-runtime
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: RemakeLive/tiktools-plugin-sdk
+          ref: e5c29157ce3eac0fc813149c5091fd2024632eab
+          path: conformance-sdk
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.5.0
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Build the conformance binaries
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/host-view-target
+        run: |
+          cargo +1.100.1 build --manifest-path conformance-js-runtime/Cargo.toml --locked -p tiktools-js-engine --no-default-features --bin tiktools-view-worker
+          cargo +1.100.1 build --manifest-path conformance-plugin-runtime/Cargo.toml --locked -p tiktools-plugin-loader --no-default-features --example host_view_roundtrip
+      - run: bun ci
+      - run: bun x --no-install playwright install --with-deps chromium
+      - name: Run the cross-repository Chromium check
+        run: |
+          {
+            cat conformance-sdk/packages/host-view/src/index.ts
+            printf '\n%s\n' 'Object.assign(globalThis, { TikToolsHostView: { createHostView } });'
+          } > "$RUNNER_TEMP/host-view-renderer.ts"
+          bun build "$RUNNER_TEMP/host-view-renderer.ts" --target browser --format iife --outfile "$RUNNER_TEMP/host-view-renderer.js"
+          node tests/host-view/smoke.mjs \
+            "$RUNNER_TEMP/host-view-target/debug/examples/host_view_roundtrip" \
+            "$RUNNER_TEMP/host-view-target/debug/tiktools-view-worker" \
+            "$RUNNER_TEMP/host-view-renderer.js"
