@@ -36,8 +36,10 @@ export async function verifiedRegistryChecksums(directory: string, version: stri
     const artifact = `${name}-${version}.crate`;
     const entries = lines.map(line => /^([a-f0-9]{64})  (.+)$/.exec(line)).filter(entry => entry?.[2] === artifact);
     const expected = entries[0]?.[1];
-    if (entries.length !== 1 || !expected || await sha256Artifact(resolve(directory, artifact)) !== expected) {
-      throw new Error(`Release checksum missing, ambiguous or mismatched: ${artifact}`);
+    if (entries.length > 1) throw new Error(`Ambiguous release checksum: ${artifact}`);
+    if (!expected) throw new Error(`Missing release checksum: ${artifact}`);
+    if (await sha256Artifact(resolve(directory, artifact)) !== expected) {
+      throw new Error(`Mismatched release checksum: ${artifact}`);
     }
     result.set(name, expected);
   }
