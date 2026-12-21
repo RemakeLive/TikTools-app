@@ -39,6 +39,7 @@ describe('message catalogs', () => {
   // compiler syntax all check the same flattened catalog.
   it.each(supportedLocales)('%s ships the English keys, labels triggers and compiles', async (locale) => {
     const catalog = flatten((await catalogs[locale]()).default);
+    expect(catalog.get('packages.categories.overlays')?.trim()).toBeTruthy();
     expect([...catalog.keys()].sort(), `${locale} catalog keys`).toEqual([...reference.keys()].sort());
     for (const [key, source] of reference) {
       const translated = defined(catalog.get(key));

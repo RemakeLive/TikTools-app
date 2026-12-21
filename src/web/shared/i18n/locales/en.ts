@@ -1253,6 +1253,7 @@ export default {
       audio: 'Audio',
       chat: 'Chat',
       games: 'Games',
+      overlays: 'Overlays',
       moderation: 'Moderation',
       integrations: 'Integrations',
       utilities: 'Utilities',

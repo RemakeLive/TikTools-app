@@ -1253,6 +1253,7 @@ export default {
       audio: "音声",
       chat: "チャット",
       games: "ゲーム",
+      overlays: "オーバーレイ",
       moderation: "モデレーション",
       integrations: "連携",
       utilities: "ユーティリティ",

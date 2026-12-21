@@ -1253,6 +1253,7 @@ export default {
       audio: "音频",
       chat: "聊天",
       games: "游戏",
+      overlays: "叠加层",
       moderation: "内容管理",
       integrations: "集成",
       utilities: "实用工具",
