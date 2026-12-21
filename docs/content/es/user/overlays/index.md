@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "82d2cc349cefe840d170b9f7313f8d8657d0f43ec4e3ca3a3a482444f55331c2"
+sourceRevision: "8d5a73f7a56225de3e5f7716c696cefdef8eceaeecc99cb71f2d43d601850ad2"
+translationRevision: "d2f7465c5a2980f67fa6902b3d51106e4663fd5157c651f6cdedbf2ef5815ce2"
 order: 10
 ---
 
@@ -20,19 +20,19 @@ Para OBS, revisa **Overlays** (`tiktools.event-gateway`) en **Plugins**. La inst
 
 ## Diseñar y previsualizar {#design-and-preview}
 
-Usa el editor si lo ofrece el plugin instalado. Elige un documento, guarda los cambios y prueba la fuente de navegador en OBS.
+Abre **Gateway → Widgets** en la aplicación de escritorio. El editor integrado permite previsualizar localmente las plantillas sin scripts, incluso sin Event Gateway. Las vistas previas con scripts y la salida en directo a OBS requieren que el plugin esté en ejecución.
 
 ## Respaldo en la nube {#use-the-cloud-library}
 
-Conserva los documentos y las copias de seguridad al actualizar. Comprueba que el plugin permite restaurar una copia antes de modificar el original.
+Usa **Respaldar en la nube** en el editor de escritorio si tu cuenta lo permite. Conserva el documento original hasta comprobar la copia.
 
 ## Resultado esperado y estado {#expected-result-and-status}
 
-El plugin aporta su propia página. La demo pública no incluye el editor.
+El editor sigue disponible en la aplicación de escritorio. La demo pública no incluye el editor.
 
 ## Recuperación {#recovery}
 
-Si falta la página, comprueba la versión instalada y su activación en **Plugins**. Conserva las URL de OBS existentes.
+Si falta la salida en directo, comprueba en **Gateway → Integraciones** que Event Gateway esté en ejecución. Conserva las URL de OBS existentes.
 
 ## Detalles de operación {#operational-details}
 

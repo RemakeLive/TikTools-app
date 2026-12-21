@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f9f2e26bf973a8700a9e0bbc2218d32ea5b256504f9a1d4281c21b117b8f5630"
-translationRevision: "ca257c01b1979dd6e02fab08ec26ab778cf75a3048403b4fe3e1c0f98673c0b9"
+sourceRevision: "4c930fb75433509fc50dd5fd92807ad68feaade389d16082dc9edb554de4e493"
+translationRevision: "bf6740ce19f1b767f3145ac6dde5ab1eb410fca585d3388cdaceb1806c391da2"
 order: 0
 ---
 
@@ -22,11 +22,11 @@ TikTools 可将 Windows 或 Linux 桌面连接到 TikTok LIVE，显示直播事�
 2. [连接直播](first-live.md)。如果直播间允许访客访问，先尝试不提供 TikTok Cookie。
 3. 使用 **实时动态** 查看事件。**积分** 记录观众总积分，**数据分析** 显示统计数据，**自动化** 将触发条件与已配置的操作关联起来。
 4. 在 **插件** 中安装可选集成。外部插件包与应用程序分别分发。
-5. 如需使用 OBS，请在**插件**中查看 **Overlays**（`tiktools.event-gateway`）。安装是可选的，跳过推荐不会更改应用。
+5. 在 **网关 → 组件** 中为 OBS 准备浏览器源。如需实时输出，请在**插件**中查看 **Overlays**（`tiktools.event-gateway`）。安装是可选的，跳过推荐不会更改应用。
 
 ## 可用功能与实验性功能 {#available-and-experimental-features}
 
-主导航包含实时动态、积分、数据分析、连接、自动化、插件和设置。排行榜与竞赛已有原生引擎和可直接访问的路由，但其管理页面仍未出现在常规导航中。旧设计文档中描述的原型不一定都已发布。
+主导航包含实时动态、积分、数据分析、连接、自动化、插件、网关和设置。排行榜与竞赛已有原生引擎和可直接访问的路由，但其管理页面仍未出现在常规导航中。旧设计文档中描述的原型不一定都已发布。
 
 Cloud 插件变更和经审查的变量使用各自明确的分区控制项。自动化目前与本地参考副本比较；该按钮不会将配置发布到 Cloud。协作传输与部分安装器交接流程仍属实验性功能。控件被禁用通常表示宿主缺少相应能力，或尚未满足前置条件。
 

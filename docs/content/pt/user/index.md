@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f9f2e26bf973a8700a9e0bbc2218d32ea5b256504f9a1d4281c21b117b8f5630"
-translationRevision: "6968abe9de7c707e02cfa64a2a14f233b8ab2fe5f6a9b0f29a837e5eb2c8c4e0"
+sourceRevision: "4c930fb75433509fc50dd5fd92807ad68feaade389d16082dc9edb554de4e493"
+translationRevision: "0a0805941c6b4fdb60eca9232d7a0c75875643b1414ef20348ec7ab28cfb3c9e"
 order: 0
 ---
 
@@ -22,11 +22,11 @@ O TikTools conecta um desktop Windows ou Linux a uma LIVE do TikTok, exibe seus 
 2. [Conecte-se a uma LIVE](first-live.md), começando sem cookie do TikTok quando a sala permitir acesso de visitante.
 3. Use **Live feed** para inspecionar eventos. **Points** mantém os totais dos espectadores; **Analytics** mostra estatísticas. **Automations** conecta acionadores a ações configuradas.
 4. Instale integrações opcionais em **Plugins**. Os pacotes de plugins externos são distribuídos separadamente do aplicativo.
-5. Para usar o OBS, confira **Overlays** (`tiktools.event-gateway`) em **Plugins**. A instalação é opcional. Pular a recomendação não altera o aplicativo.
+5. Use **Gateway → Widgets** para preparar uma fonte de navegador no OBS. Para transmitir ao vivo, confira **Overlays** (`tiktools.event-gateway`) em **Plugins**. A instalação é opcional. Pular a recomendação não altera o aplicativo.
 
 ## Recursos disponíveis e experimentais {#available-and-experimental-features}
 
-A navegação principal expõe Live feed, Points, Analytics, Connections, Automations, Plugins e Settings. Rankings e competições têm um mecanismo nativo e uma rota direta, mas sua página de gerenciamento ainda está oculta na navegação normal. Não presuma que todo protótipo descrito em um documento de projeto antigo seja um recurso lançado.
+A navegação principal expõe Live feed, Points, Analytics, Connections, Automations, Plugins, Gateway e Settings. Rankings e competições têm um mecanismo nativo e uma rota direta, mas sua página de gerenciamento ainda está oculta na navegação normal. Não presuma que todo protótipo descrito em um documento de projeto antigo seja um recurso lançado.
 
 Alterações de plugins do Cloud e Variables revisadas usam controles explícitos por seção. Automations atualmente compara com uma cópia de referência local; esse botão não publica perfis no Cloud. Os transportes de colaboração e alguns encaminhamentos para instaladores continuam experimentais. Um controle desativado normalmente indica uma capacidade ausente no host ou um pré-requisito não atendido.
 

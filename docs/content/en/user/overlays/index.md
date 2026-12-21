@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
+sourceRevision: "8d5a73f7a56225de3e5f7716c696cefdef8eceaeecc99cb71f2d43d601850ad2"
+translationRevision: "8d5a73f7a56225de3e5f7716c696cefdef8eceaeecc99cb71f2d43d601850ad2"
 order: 10
 ---
 
@@ -20,19 +20,19 @@ For OBS, review **Overlays** (`tiktools.event-gateway`) in **Plugins**. Installa
 
 ## Design and preview {#design-and-preview}
 
-Use the editor only if your installed plugin provides it. Choose a document, save your changes, then test the browser source in OBS.
+Open **Gateway → Widgets** in the desktop app. The built-in editor previews templates without scripts locally, even without Event Gateway. Scripted previews and live OBS output require the plugin to be running.
 
 ## Back up to the Cloud {#use-the-cloud-library}
 
-Keep existing documents and backups when updating. Check that your plugin version supports restoring a backup before changing the original.
+Use **Back up to cloud** in the desktop editor if your account supports it. Keep the original document until you verify the backup.
 
 ## Expected result and status {#expected-result-and-status}
 
-The plugin supplies its own page. The public demo does not include the editor.
+The desktop editor remains available. The public demo does not include the editor.
 
 ## Recovery {#recovery}
 
-If the page is missing, check the installed version and its enabled state in **Plugins**. Keep your existing OBS URLs.
+If live output is missing, check **Gateway → Integrations** and confirm that Event Gateway is running. Keep your existing OBS URLs.
 
 ## Operational details {#operational-details}
 

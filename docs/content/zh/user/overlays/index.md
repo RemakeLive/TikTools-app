@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "8643ca7be5d916a0bc3ee3f716953eae19a562013f1bb0f97bad090ded306ccb"
+sourceRevision: "8d5a73f7a56225de3e5f7716c696cefdef8eceaeecc99cb71f2d43d601850ad2"
+translationRevision: "0cd23044fac6e25a45246b5f4713393ad136023247b45077d31330982ed9c9e0"
 order: 10
 ---
 
@@ -20,19 +20,19 @@ order: 10
 
 ## 设计与预览 {#design-and-preview}
 
-如果已安装的插件提供编辑器，请选择文档，保存更改，然后在 OBS 中测试浏览器源。
+在桌面应用中打开 **网关 → 组件**。即使未安装 Event Gateway，也可以在内置编辑器中本地预览不含脚本的模板。预览带脚本的模板或在 OBS 中实时显示内容时，需要运行该插件。
 
 ## 备份到云端 {#use-the-cloud-library}
 
-更新时请保留文档和备份。修改原始文档前，请确认插件支持恢复备份。
+如果账号支持，请在桌面编辑器中将文档备份到云端。请在确认备份前保留原文档。
 
 ## 预期结果与状态 {#expected-result-and-status}
 
-插件提供自己的页面。公开演示不包含该编辑器。
+桌面应用仍提供编辑器，公开演示不包含编辑器。
 
 ## 恢复方法 {#recovery}
 
-如果找不到页面，请在**插件**中检查版本和启用状态。请保留原来的 OBS 链接。
+如果没有实时输出，请在 **网关 → 集成** 中确认 Event Gateway 正在运行。请保留现有的 OBS 链接。
 
 ## 运行细节 {#operational-details}
 

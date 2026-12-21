@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "e6087388753032e1f7fdd46175553b56c9e102b8046ff30c8ad4067e18ee2f9f"
+sourceRevision: "8d5a73f7a56225de3e5f7716c696cefdef8eceaeecc99cb71f2d43d601850ad2"
+translationRevision: "6c16b5c76f05ae7ff3479ead3a52826073d00c78cc55ce5718e9b7eafbe38de3"
 order: 10
 ---
 
@@ -20,19 +20,19 @@ Pour OBS, consultez **Overlays** (`tiktools.event-gateway`) dans **Plugins**. L�
 
 ## Concevoir et prévisualiser {#design-and-preview}
 
-Si votre extension propose un éditeur, choisissez un document, enregistrez vos modifications et testez la source navigateur dans OBS.
+Dans l’application de bureau, ouvrez **Passerelle → Widgets**. L’éditeur intégré affiche un aperçu local des modèles sans script, même sans Event Gateway. Pour les aperçus avec script et la diffusion en direct dans OBS, démarrez l’extension.
 
 ## Sauvegarder dans le Cloud {#use-the-cloud-library}
 
-Conservez les documents et les sauvegardes lors des mises à jour. Vérifiez que votre extension peut restaurer une copie avant de modifier l’original.
+Si votre compte le permet, sauvegardez le document dans le cloud depuis l’éditeur de bureau. Conservez l’original jusqu’à la vérification de la sauvegarde.
 
 ## Résultat attendu et état {#expected-result-and-status}
 
-L’extension fournit sa propre page. La démo publique ne propose pas cet éditeur.
+L’éditeur reste disponible dans l’application de bureau. La démo publique ne comprend pas l’éditeur.
 
 ## Récupération {#recovery}
 
-Si la page manque, vérifiez la version et l’activation dans **Plugins**. Conservez les URL OBS existantes.
+Si la diffusion en direct ne fonctionne pas, vérifiez dans **Passerelle → Intégrations** qu’Event Gateway est en cours d’exécution. Conservez vos URL OBS actuelles.
 
 ## Détails de fonctionnement {#operational-details}
 

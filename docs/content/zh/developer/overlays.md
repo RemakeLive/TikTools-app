@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
-translationRevision: "3eb433b35c5b3cfee7f950a2dda119380c42302ab408b6fbdf4789386cd0a458"
+sourceRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
+translationRevision: "87568c61b114fcb58e0489e7c104cc7f9ad801352c292921f67bc5865c00b9bf"
 order: 170
 ---
 
@@ -20,7 +20,7 @@ order: 170
 
 ## 添加模板 {#add-a-template}
 
-桌面应用不附带 Event Gateway 和 OBS 浏览器资源。
+在桌面应用中打开 **网关 → 组件**。即使未安装 Event Gateway，也可以在内置编辑器中本地预览不含脚本的模板。预览带脚本的模板或在 OBS 中实时显示内容时，需要运行该插件。
 
 在编辑器中保存 Vue 模板并复制 OBS 地址。浏览器按 ID 加载文档。要修改行为，请在插件仓库中编辑 `src/widgets/runtime/behavior/factory.ts` 和示例，然后在该仓库中执行以下命令。
 
@@ -38,7 +38,7 @@ bun run test
 
 ## 预期结果与状态 {#expected-result-and-status}
 
-编辑器、预览和浏览器源由安装的插件提供。升级前，请使用现有文档链接和旧版浏览器源验证每个受支持的版本。
+直播前，请在 OBS 中测试已保存文档的网址和现有浏览器源。
 
 ## 恢复方法 {#recovery}
 

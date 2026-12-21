@@ -10,7 +10,7 @@ Keep `src/plugin-ui/` as a host-side domain. Its contracts, normalization, bindi
 
 Keep the deployed browser demo under `src/web/demo/`. This is a production site entry with its own Vite configuration, application bootstrap, fictional runtime, examples and recording tools. Import demo modules from other domains through `@demo/*`, including documentation and test consumers. Pure test-only harnesses belong under `tests/`.
 
-The public demo has no plugin-owned editor or gateway process. Plugin UI is contributed by installed manifests through the shared plugin-page route.
+The desktop editor lives in `src/web/pages/overlays/ui/OverlaysPage.vue`. Its `TemplatePreview.vue` renders templates without scripts locally. Scripted previews and live browser sources use the separately installed Event Gateway plugin.
 
 ## Feature slices
 

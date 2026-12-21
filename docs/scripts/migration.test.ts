@@ -3,10 +3,15 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { disposeMdItInstance } from '@remakelive/vizepress';
 import { migrationErrors } from './migration.ts';
 
 const roots: string[] = [];
-afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))); });
+afterEach(async () => {
+  // VizePress caches the first content root, including temporary fixtures.
+  disposeMdItInstance();
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+});
 async function fixture() {
   const root = await mkdtemp(join(tmpdir(), 'tiktools-docs-migration-')); roots.push(root);
   const original = '# Original guide\n'; const image = 'original image';

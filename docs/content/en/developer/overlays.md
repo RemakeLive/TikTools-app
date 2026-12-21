@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
-translationRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
+sourceRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
+translationRevision: "6c02029c6073690754d3dda71575f72e0e7aae40c2a5269c605c824155c45411"
 order: 170
 ---
 
@@ -20,7 +20,7 @@ Build a widget that shares rendering between local preview and OBS output.
 
 ## Add a template {#add-a-template}
 
-The desktop app ships without Event Gateway and OBS browser assets.
+Open **Gateway → Widgets** in the desktop app. The built-in editor previews templates without scripts locally, even without Event Gateway. Scripted previews and live OBS output require the plugin to be running.
 
 Save a Vue template in the editor and copy its OBS URL. The runtime loads the saved document by ID. To change a behavior, edit `src/widgets/runtime/behavior/factory.ts` and its samples in the plugin repository. Run these commands there.
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Expected result and status {#expected-result-and-status}
 
-The installed plugin owns the editor, preview and browser sources. Verify each supported version with existing document URLs and legacy sources before upgrading.
+Test the saved document URL and any existing browser sources in OBS before going live.
 
 ## Recovery {#recovery}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "beb5e413618d463498a7235b5fc8adb1b6686e1970f44e283801a6860c03952a"
+sourceRevision: "8d5a73f7a56225de3e5f7716c696cefdef8eceaeecc99cb71f2d43d601850ad2"
+translationRevision: "2faf4c8bd076076c6644b48413d5b62551e8cf084674da0433a494f12ba4c054"
 order: 10
 ---
 
@@ -20,19 +20,19 @@ OBS 用の **Overlays**（`tiktools.event-gateway`）は **プラグイン** か
 
 ## 設計とプレビュー {#design-and-preview}
 
-インストールしたプラグインがエディターを提供する場合は、ドキュメントを選んで変更を保存し、OBS でブラウザーソースをテストします。
+デスクトップアプリで **ゲートウェイ → ウィジェット** を開きます。内蔵エディターでは、Event Gateway がなくてもスクリプトを含まないテンプレートをローカルでプレビューできます。スクリプトを含むプレビューと OBS へのライブ出力にはプラグインの起動が必要です。
 
 ## クラウドにバックアップ {#use-the-cloud-library}
 
-更新時にはドキュメントとバックアップを保持します。元のファイルを変更する前に、プラグインが復元に対応していることを確認してください。
+アカウントで利用できる場合は、デスクトップのエディターからクラウドにバックアップします。バックアップを確認するまで元のドキュメントを保持してください。
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 
-専用ページはプラグインが提供します。公開デモにエディターは含まれません。
+デスクトップアプリでは引き続きエディターを利用できます。公開デモには含まれません。
 
 ## 問題が起きたとき {#recovery}
 
-ページが表示されない場合は **プラグイン** でバージョンと有効化状態を確認し、既存の OBS URL は保持してください。
+ライブ出力が表示されない場合は、**ゲートウェイ → 連携** で Event Gateway が起動していることを確認します。既存の OBS URL は保持してください。
 
 ## 運用の詳細 {#operational-details}
 

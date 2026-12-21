@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4f7e2b348312893d167c9289ced05ffc7074d801e0e0d9fd2358f95e822a82af"
-translationRevision: "9b7f63ea6399e1f75821ad8225da2f342589b4433222400686c90b889ddbaf46"
+sourceRevision: "2f1eb4274c72d7c6044ad0919df58c76edf8f7b67c7f2ffda209838a4eadf170"
+translationRevision: "8d225e0b364df45bdc7e55e9631ddb3f34c2b6b7ce3e3d752373fbea0026168b"
 order: 10
 ---
 
@@ -24,7 +24,7 @@ Définir la langue de l’application, trouver le bon espace de configuration et
 2. Examinez les commandes de mise à jour dans General : canal, vérifications automatiques, notifications et vérification manuelle lorsqu’elle est prise en charge. Les vérifications automatiques sont facultatives. La disponibilité des mises à jour signées dépend de la configuration de signature publiée de la compilation.
 3. Utilisez **Account** pour l’identité Cloud et ses diagnostics. Utilisez **Collaboration** pour configurer l’accès du propriétaire, et **Teams** lorsque l’hôte expose cette capacité.
 4. Ouvrez **Plugins** pour les préférences communes aux plugins et les volets Settings/Connection de chaque plugin. Les identifiants du service d’un plugin n’appartiennent pas aux paramètres General.
-5. Ouvrez **Automations → Variables** pour les valeurs d’exécution partagées, **Points** pour les règles d’attribution. Ces espaces de configuration sont volontairement placés à côté des fonctionnalités concernées.
+5. Ouvrez **Automations → Variables** pour les valeurs d’exécution partagées, **Points** pour les règles d’attribution et **Passerelle → Widgets** pour la conception des widgets. Ces espaces de configuration sont volontairement placés à côté des fonctionnalités concernées.
 
 L’installation automatique est expérimentale et désactivée par les conditions de compilation du processus de publication actuel. Une préférence visible de vérification automatique ne promet pas une installation automatique. Utilisez la [procédure de mise à jour](../updates.md) documentée et faites une [sauvegarde](backups.md) avant tout changement de version.
 
