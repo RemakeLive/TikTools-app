@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "476e9dcdf56adba54d19131542678938a0670868",
+  "sourceCommit": "61f4170cb40ff149a0a094dc7beb3c23240c0467",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "8d93cc1791becfcdcd9f2fe4cd297868258bc3df3d78f85b921c13fd8ddb8304",
   "cliHelpSha256": "9dcbcfe6a261a04d73a41c2a77a982da5fc10c8ab9cc32456a5f344730e815ed",
