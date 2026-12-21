@@ -95,6 +95,30 @@ impl PluginUiWindows {
             return Err("plugin WebView initialization script unavailable".to_owned());
         }
         let (ipc_shutdown, shutdown_receiver) = tokio::sync::watch::channel(false);
+        #[cfg(feature = "plugin-install")]
+        let verified = core.widget_session(&target.id, &target.page_id, &target.directory)
+            .filter(|_| rfd::MessageDialog::new()
+                .set_title("TikTools")
+                .set_description("Allow this plugin window to read, edit and delete your local widget documents and copy their browser source links?")
+                .set_buttons(rfd::MessageButtons::YesNo)
+                .show() == rfd::MessageDialogResult::Yes)
+            .map(|session| super::broker::VerifiedPage {
+                core: core.clone(),
+                session: Arc::new(session),
+                generation: generation.clone(),
+                shutdown: shutdown_receiver.clone(),
+            });
+        #[cfg(feature = "plugin-install")]
+        let restricted_entry = verified
+            .as_ref()
+            .map(|_| format!("/{}/{}", target.id, target.entry_file));
+        let script = INIT_SCRIPT.to_owned();
+        #[cfg(feature = "plugin-install")]
+        let script = if verified.is_some() {
+            script.replace("/* verified-document-page */ false", "true")
+        } else {
+            script
+        };
         let mut builder = WebViewBuilder::new()
             .with_on_page_load_handler(move |event, url| {
                 if matches!(event, wry::PageLoadEvent::Started) {
@@ -107,9 +131,14 @@ impl PluginUiWindows {
             })
             .with_devtools(cfg!(debug_assertions) || cfg!(feature = "devtools"))
             .with_autoplay(true)
-            .with_initialization_script(INIT_SCRIPT)
+            .with_initialization_script(&script)
             .with_navigation_handler(move |url| {
                 let allowed = allows_navigation(&navigation_plugin, &url);
+                #[cfg(feature = "plugin-install")]
+                let allowed = allowed && restricted_entry.as_ref().is_none_or(|entry| {
+                    url::Url::parse(&url).is_ok_and(|url| url.path() == entry && url.query().is_none()
+                        && url.fragment() == Some("page=overlays"))
+                });
                 if !allowed {
                     tracing::warn!(url = %url, plugin = %navigation_plugin, "blocked plugin WebView navigation");
                 }
@@ -147,6 +176,8 @@ impl PluginUiWindows {
                 let mut cancelled = shutdown_receiver.clone();
                 let raw = request.body().clone();
                 let broker = PluginUiBroker::new(ipc_plugin.clone(), ipc_control.clone(), host_theme.clone());
+                #[cfg(feature = "plugin-install")]
+                let broker = broker.bind_page(verified.clone(), generation);
                 let proxy = ipc_proxy.clone();
                 let plugin_id = ipc_plugin.clone();
                 let page_id = ipc_page.clone();

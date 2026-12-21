@@ -169,4 +169,17 @@
       theme: function () { return call('host.theme', {}); }
     }
   };
+  // Only the native host can select this script variant. Rust independently
+  // checks the approval, live window and signed package on each operation.
+  if (/* verified-document-page */ false) {
+    window.tiktools.overlaysV1 = Object.freeze({
+      status: function () { return call('overlaysV1.status', {}); },
+      documentsList: function () { return call('overlaysV1.documentsList', {}); },
+      documentsGet: function (input) { return call('overlaysV1.documentsGet', input); },
+      documentsCreate: function (input) { return call('overlaysV1.documentsCreate', input); },
+      documentsSave: function (input) { return call('overlaysV1.documentsSave', input); },
+      documentsDelete: function (input) { return call('overlaysV1.documentsDelete', input); },
+      copyDocumentUrl: function (input) { return call('overlaysV1.copyDocumentUrl', input); }
+    });
+  }
 })();

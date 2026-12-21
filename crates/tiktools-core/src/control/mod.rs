@@ -113,6 +113,8 @@ mod processors;
 mod rankings;
 mod system;
 mod widgets;
+#[cfg(feature = "plugin-install")]
+pub use widgets::session::{WidgetRequest, WidgetSession};
 mod workflows;
 
 #[cfg(all(test, feature = "persistence"))]
