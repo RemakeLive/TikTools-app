@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "9d2f1241670efa8b3c6597d233f82d8a25434c9ed0d6e9da42887799edb74b47"
+sourceRevision: "805fcbfb99a92e7e6cc1b8224350d9a7e452d134046802c1551aafd5461e7afd"
+translationRevision: "c18dac5b3aa5712e7e17962b4e28279c018797b7e4b7d06f28f62b196370fa85"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ Mantenha os documentos e backups ao atualizar. Verifique se o plugin permite res
 
 ## Resultado esperado e status {#expected-result-and-status}
 
-O plugin fornece sua própria página. A demonstração pública não inclui o editor.
+O aplicativo para computador não inclui editor nem prévia. A demonstração pública não inclui o editor.
 
 ## Recuperação {#recovery}
 

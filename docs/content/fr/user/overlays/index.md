@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "e6087388753032e1f7fdd46175553b56c9e102b8046ff30c8ad4067e18ee2f9f"
+sourceRevision: "805fcbfb99a92e7e6cc1b8224350d9a7e452d134046802c1551aafd5461e7afd"
+translationRevision: "93382f7bf384482374fabe025a9c34479a2a39ce8800ee6007d3855b89dbcc31"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ Conservez les documents et les sauvegardes lors des mises à jour. Vérifiez que
 
 ## Résultat attendu et état {#expected-result-and-status}
 
-L’extension fournit sa propre page. La démo publique ne propose pas cet éditeur.
+L’application de bureau ne comprend ni éditeur ni aperçu intégré. La démo publique ne comprend pas l’éditeur.
 
 ## Récupération {#recovery}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "8643ca7be5d916a0bc3ee3f716953eae19a562013f1bb0f97bad090ded306ccb"
+sourceRevision: "805fcbfb99a92e7e6cc1b8224350d9a7e452d134046802c1551aafd5461e7afd"
+translationRevision: "e19b61b7f73d22bb1de05b99f90ff81dcb73c1ac7aedaa135a8598bdafc9a83b"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ order: 10
 
 ## 预期结果与状态 {#expected-result-and-status}
 
-插件提供自己的页面。公开演示不包含该编辑器。
+桌面应用没有内置编辑器或预览功能。公开演示不包含编辑器。
 
 ## 恢复方法 {#recovery}
 

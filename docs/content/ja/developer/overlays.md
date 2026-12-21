@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
-translationRevision: "48d4ca9730e032214bab605b869f45f7b818c22db3c86fc2a94300dd97317202"
+sourceRevision: "fa82dddfdf0458ccac736b8de9844b0046df7260e0cb75a0bad04aa48cfba3ca"
+translationRevision: "33baf468d052cbabd0bb161b42be50ba536b9f0dcce8220465e95f7a1f01ebc8"
 order: 170
 ---
 
@@ -16,7 +16,7 @@ order: 170
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-ローカルプレビューと OBS 出力で描画を共有するウィジェットを作ります。
+デスクトップアプリにはエディターとプレビューが内蔵されていません。次の手順に進む前に、インストール済みのプラグインとアプリが両方の機能に対応しているか確認します。
 
 ## テンプレートを追加する {#add-a-template}
 
@@ -38,7 +38,7 @@ bun run test
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 
-エディター、プレビュー、ブラウザーソースはインストールしたプラグインが提供します。更新前に各対応バージョンで既存のドキュメント URL と従来のソースを検証してください。
+配信前に、保存したドキュメントの URL と既存のブラウザーソースを OBS で確認します。
 
 ## 問題が起きたとき {#recovery}
 

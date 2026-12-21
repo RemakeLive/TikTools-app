@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "82d2cc349cefe840d170b9f7313f8d8657d0f43ec4e3ca3a3a482444f55331c2"
+sourceRevision: "805fcbfb99a92e7e6cc1b8224350d9a7e452d134046802c1551aafd5461e7afd"
+translationRevision: "03c1e05e12cf1382f07438c973e21a68f054550d433db6c25a5f4cb5ae350104"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ Conserva los documentos y las copias de seguridad al actualizar. Comprueba que e
 
 ## Resultado esperado y estado {#expected-result-and-status}
 
-El plugin aporta su propia página. La demo pública no incluye el editor.
+La aplicación de escritorio no incluye editor ni vista previa. La demo pública no incluye el editor.
 
 ## Recuperación {#recovery}
 

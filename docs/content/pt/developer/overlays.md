@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
-translationRevision: "ef9e955200b3232f2b1216eb08016364e1a1af9a92aebaad3eef61e7140a7598"
+sourceRevision: "fa82dddfdf0458ccac736b8de9844b0046df7260e0cb75a0bad04aa48cfba3ca"
+translationRevision: "f7077ef9d7666ba8d02b7b6bc677cf1c197d632b96b97ed9dc2ff3fef6efc549"
 order: 170
 ---
 
@@ -16,7 +16,7 @@ order: 170
 
 ## Objetivo e pré-requisitos {#goal-and-prerequisites}
 
-Crie um widget que compartilhe renderização entre prévia local e saída do OBS.
+O aplicativo para computador não inclui editor nem prévia. Antes de continuar, verifique se o plugin instalado e o aplicativo oferecem suporte às duas funções.
 
 ## Adicione um modelo {#add-a-template}
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Resultado esperado e status {#expected-result-and-status}
 
-O plugin instalado fornece o editor, a prévia e as fontes de navegador. Teste cada versão compatível com as URLs de documentos existentes e fontes antigas antes de atualizar.
+Antes de entrar ao vivo, teste no OBS a URL do documento salvo e as fontes de navegador existentes.
 
 ## Recuperação {#recovery}
 

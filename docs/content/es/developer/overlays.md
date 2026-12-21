@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
-translationRevision: "1d100818eac03abd7a55a90d209fabe7cfab5b5fec06b5e18a42ee601745a806"
+sourceRevision: "fa82dddfdf0458ccac736b8de9844b0046df7260e0cb75a0bad04aa48cfba3ca"
+translationRevision: "bc27e5a35a4c043bb9d2140a793d68f2353ca5abf7004b9e3340fe473ca1228d"
 order: 170
 ---
 
@@ -16,7 +16,7 @@ order: 170
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Construye un widget que comparta renderizado entre vista previa local y salida OBS.
+La aplicación de escritorio no incluye editor ni vista previa. Comprueba que el plugin instalado y la aplicación admitan ambas funciones antes de continuar.
 
 ## Añadir una plantilla {#add-a-template}
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Resultado esperado y estado {#expected-result-and-status}
 
-El plugin instalado aporta el editor, la vista previa y las fuentes de navegador. Prueba cada versión compatible con las URL de documentos existentes y las fuentes antiguas antes de actualizar.
+Prueba la URL del documento guardado y las fuentes de navegador existentes en OBS antes de emitir.
 
 ## Recuperación {#recovery}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
-translationRevision: "3eb433b35c5b3cfee7f950a2dda119380c42302ab408b6fbdf4789386cd0a458"
+sourceRevision: "fa82dddfdf0458ccac736b8de9844b0046df7260e0cb75a0bad04aa48cfba3ca"
+translationRevision: "c512f5ba8e99c543a2c73d193de61771344c289baf334cfe5b979d92f8be9fa6"
 order: 170
 ---
 
@@ -16,7 +16,7 @@ order: 170
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-构建在本地预览和 OBS 输出之间共享渲染的小组件。
+桌面应用没有内置编辑器或预览功能。继续操作前，请确认所安装的插件和应用均支持这两项功能。
 
 ## 添加模板 {#add-a-template}
 
@@ -38,7 +38,7 @@ bun run test
 
 ## 预期结果与状态 {#expected-result-and-status}
 
-编辑器、预览和浏览器源由安装的插件提供。升级前，请使用现有文档链接和旧版浏览器源验证每个受支持的版本。
+直播前，请在 OBS 中测试已保存文档的网址和现有浏览器源。
 
 ## 恢复方法 {#recovery}
 

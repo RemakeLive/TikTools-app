@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "beb5e413618d463498a7235b5fc8adb1b6686e1970f44e283801a6860c03952a"
+sourceRevision: "805fcbfb99a92e7e6cc1b8224350d9a7e452d134046802c1551aafd5461e7afd"
+translationRevision: "04bca25239ff34a088eb8d6724e5c49a09d4f559b94f3016fb36090e8b770307"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ OBS 用の **Overlays**（`tiktools.event-gateway`）は **プラグイン** か
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 
-専用ページはプラグインが提供します。公開デモにエディターは含まれません。
+デスクトップアプリにはエディターとプレビューが内蔵されていません。公開デモには含まれません。
 
 ## 問題が起きたとき {#recovery}
 

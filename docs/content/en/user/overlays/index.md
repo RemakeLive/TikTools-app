@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
-translationRevision: "fdd3923e34f52e6d28e2f6e7e868aae4c83092841735dd38a43a6a6daef4d64e"
+sourceRevision: "805fcbfb99a92e7e6cc1b8224350d9a7e452d134046802c1551aafd5461e7afd"
+translationRevision: "805fcbfb99a92e7e6cc1b8224350d9a7e452d134046802c1551aafd5461e7afd"
 order: 10
 ---
 
@@ -28,7 +28,7 @@ Keep existing documents and backups when updating. Check that your plugin versio
 
 ## Expected result and status {#expected-result-and-status}
 
-The plugin supplies its own page. The public demo does not include the editor.
+The desktop app has no built-in editor or preview. The public demo does not include the editor.
 
 ## Recovery {#recovery}
 

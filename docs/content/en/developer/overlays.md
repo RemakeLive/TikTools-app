@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
-translationRevision: "71da816a2370841a1f1ea2c96cfed7c96a55f1a7eeba1d9d3e613425853789af"
+sourceRevision: "fa82dddfdf0458ccac736b8de9844b0046df7260e0cb75a0bad04aa48cfba3ca"
+translationRevision: "fa82dddfdf0458ccac736b8de9844b0046df7260e0cb75a0bad04aa48cfba3ca"
 order: 170
 ---
 
@@ -16,7 +16,7 @@ order: 170
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Build a widget that shares rendering between local preview and OBS output.
+The desktop app has no built-in editor or preview. Check that the installed plugin and host support both features before following the steps below.
 
 ## Add a template {#add-a-template}
 
@@ -38,7 +38,7 @@ bun run test
 
 ## Expected result and status {#expected-result-and-status}
 
-The installed plugin owns the editor, preview and browser sources. Verify each supported version with existing document URLs and legacy sources before upgrading.
+Test the saved document URL and any existing browser sources in OBS before going live.
 
 ## Recovery {#recovery}
 
