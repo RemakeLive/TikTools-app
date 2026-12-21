@@ -1,0 +1,4 @@
+.panel { max-width: 32rem; padding: 24px; border-width: 1px; border-color: #395674; border-style: solid; border-radius: 14px; background-color: #15283c; color: #edf5ff; font-family: sans-serif; }
+form { display: grid; gap: 10px; }
+button { color: #f1f8ff; background-color: #275ec1; padding: 10px; border-radius: 8px; }
+input { display: block; }
