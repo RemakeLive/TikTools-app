@@ -1,5 +1,6 @@
 import { $ } from 'bun';
-import { cp, mkdir, stat } from 'node:fs/promises';
+import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { resolvePluginsRepository } from './external-plugins.ts';
 import { join } from 'node:path';
 
 export const GATEWAY_WIDGET_KINDS = ['follow', 'gift', 'chat', 'share', 'subscribe', 'likes', 'ranking', 'cloud-overlay'] as const;
@@ -8,30 +9,34 @@ export type GatewayWidgetKind = (typeof GATEWAY_WIDGET_KINDS)[number];
 /** Plugin id of the Event Gateway, which serves the TikTools OBS widgets. */
 export const GATEWAY_PLUGIN_ID = 'tiktools.event-gateway';
 
-/**
- * The OBS widgets are TikTools sources (`src/widgets`, the public widget
- * SDK); the Event Gateway plugin lives in the external plugin repository and
- * only serves them. Builds the bundles and copies them into a staged gateway
- * package (`<packageDirectory>/dist/widgets/`), then verifies every entry
- * page, so a gateway can never stage with `/widgets/*` returning 404.
- */
+/** Only explicit widget and gateway packaging commands require the external checkout. */
 export async function stageGatewayWidgets(repositoryRoot: string, packageDirectory: string): Promise<string> {
-  await $`bun scripts/task.ts widgets`.cwd(repositoryRoot).quiet();
-  const source = join(repositoryRoot, 'dist', 'widgets');
+  const plugins = await resolvePluginsRepository(repositoryRoot);
+  if (!plugins || !(await isFile(join(plugins, 'scripts', 'build-widgets.ts')))) {
+    throw new Error('Set TIKTOOLS_PLUGINS_REPO to an up-to-date plugins-example-tiktools checkout and run bun install there.');
+  }
+  // Only the explicit test build may request the synthetic event hook.
+  const hook = packageDirectory === repositoryRoot ? process.env.VITE_TIKTOOLS_WIDGET_TEST_HOOK : undefined;
+  await $`bun scripts/build-widgets.ts`.cwd(plugins).env({ ...process.env, VITE_TIKTOOLS_WIDGET_TEST_HOOK: hook ?? '0' });
+  const source = join(plugins, 'dist', 'widgets');
   await assertWidgetBundle(source);
   const staged = join(packageDirectory, 'dist', 'widgets');
   await mkdir(staged, { recursive: true });
-  await cp(source, staged, { recursive: true });
+  // Replace only the generated chunks. Never clear sibling document stores.
+  for (const kind of [...GATEWAY_WIDGET_KINDS, 'overlay']) {
+    await rm(join(staged, kind, 'assets'), { recursive: true, force: true });
+    await cp(join(source, kind), join(staged, kind), { recursive: true });
+  }
   await assertWidgetBundle(staged);
   return staged;
 }
 
-/** Fails when any staged widget entry page is absent. */
+/** Validate each entry and its local import map dependencies. */
 export async function assertWidgetBundle(widgetsDir: string): Promise<void> {
   const missing: string[] = [];
   for (const kind of GATEWAY_WIDGET_KINDS) {
-    if (!(await exists(join(widgetsDir, kind, 'index.html')))) {
-      missing.push(`${kind}/index.html`);
+    for (const file of ['index.html', 'vue.js', 'animejs.js']) {
+      if (!(await isFile(join(widgetsDir, kind, file)))) missing.push(`${kind}/${file}`);
     }
   }
   if (missing.length > 0) {
@@ -42,10 +47,9 @@ export async function assertWidgetBundle(widgetsDir: string): Promise<void> {
   }
 }
 
-async function exists(path: string): Promise<boolean> {
+async function isFile(path: string): Promise<boolean> {
   try {
-    await stat(path);
-    return true;
+    return (await stat(path)).isFile();
   } catch {
     return false;
   }

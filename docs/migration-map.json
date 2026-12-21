@@ -9284,7 +9284,7 @@
       "sourceSha256": "772eda68aab8b56d17c2b69a4a3f29a96ff3481afcc8ec353639cb84d3a81257",
       "notes": [
         "Current-source audit at 80c5cb1f: WidgetHost.vue still separates credential-free local preview samples from live gateway delivery and disposes controllers. Preview success does not prove OBS connectivity or delivery from the separately installed Event Gateway plugin.",
-        "Code evidence: src/widgets/sdk/WidgetHost.vue, src/widgets/shared/widget-runtime.ts, scripts/lib/gateway-widgets.ts.",
+        "Current runtime in RemakeLive/plugins-example-tiktools: src/widgets/runtime/WidgetHost.vue and src/widgets/shared/widget-runtime.ts. Host packaging: scripts/lib/gateway-widgets.ts.",
         "The legacy path remains outside the VitePress public srcDir. Bilingual topic links replace the older instructions; the exact original remains available for provenance."
       ],
       "archiveRetention": {

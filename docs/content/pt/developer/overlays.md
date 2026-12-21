@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
-translationRevision: "3dcb6f033091948a93988b342772da01f756794aa4cab10420fc6aed5f828b89"
+sourceRevision: "31a30d62964b12e545c79730c87f9732056c404e1f6fc971874ddebc3086f526"
+translationRevision: "c98cbfaf842a290d54c0afc0318f244c44b6d0b032f963f6332561a88b709e76"
 order: 170
 ---
 
@@ -20,18 +20,17 @@ Crie um widget que compartilhe renderização entre prévia local e saída do OB
 
 ## Adicione um modelo {#add-a-template}
 
-1. Defina um renderizador dentro de `WidgetStage`; dimensione-o em relação ao elemento pai em vez da área de visualização do navegador.
-2. Use `defineWidget` de `src/widgets/sdk/template.ts`. Forneça seu esquema, envelopes de amostra novos e a fábrica `create(search, clock)`.
-3. Retorne um controlador que implemente `handleEnvelope`, `clear` e `dispose`, além da renderização. Use o relógio fornecido para que prévias possam manter amostras e testes possam avançar o tempo.
-4. Registre-o em `sdk/templates.ts` e adicione a entrada independente, configuração de compilação, lista de rotas permitidas do gateway e entrada de empacotamento. O registro sozinho não expõe uma URL pública.
-5. Use o mesmo `WidgetHost.vue` no editor e no bundle independente; não incorpore HTML do gateway para uma prévia local.
+O aplicativo é distribuído sem o Event Gateway e sem os recursos de navegador do OBS. A prévia local continua disponível.
+
+Salve um modelo Vue e copie a URL do OBS. O navegador carrega o documento pelo ID. Para alterar um comportamento, edite `src/widgets/runtime/behavior/factory.ts` e seus exemplos no repositório de plugins. Execute estes comandos lá.
+
+[RemakeLive/plugins-example-tiktools](https://github.com/RemakeLive/plugins-example-tiktools)
 
 ```sh
-bun scripts/task.ts widgets
-bun scripts/task.ts test bun widgets
+bun install --frozen-lockfile
+bun run widgets
+bun run test
 ```
-
-Mantenha tokens de texto, padrões de design e campos editáveis no esquema do modelo. Designs são serializados como JSON e URLs copiadas de widgets carregam um instantâneo validado; um salvamento posterior exige copiar uma URL atualizada para o OBS.
 
 ## Protocolo do gateway {#gateway-protocol}
 
@@ -43,8 +42,12 @@ Prévias locais integradas e o SDK de widgets estão implementados. Edição de 
 
 ## Recuperação {#recovery}
 
-Para uma prévia local em branco, inspecione tempo de vida do controlador, padrões do esquema e dimensionamento do palco antes de enfraquecer a política de origem. Para saída ao vivo, inspecione integridade do gateway, credencial do widget e lacunas explícitas. Um teste Chromium sem interface gráfica não comprova aceitação da fonte de navegador do OBS. O [SDK de widgets](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) e os testes de protocolo compartilhado são as referências atuais da implementação.
+Para uma prévia local em branco, inspecione tempo de vida do controlador, padrões do esquema e dimensionamento do palco antes de enfraquecer a política de origem. Para saída ao vivo, inspecione integridade do gateway, credencial do widget e lacunas explícitas. Um teste Chromium sem interface gráfica não comprova aceitação da fonte de navegador do OBS. O [SDK de widgets](https://github.com/RemakeLive/plugins-example-tiktools/tree/main/src/widgets) e os testes de protocolo compartilhado são as referências atuais da implementação.
 
 ## Detalhes de operação {#operational-details}
 
-A suíte unitária usa fixtures; Chromium com gateway real exige widgets construídos e checkout externo via `TIKTOOLS_PLUGINS_REPO`. Sem fonte ela é omitida: informe skip. Execute `bun x --no-install playwright test --config src/widgets/playwright.gateway.config.ts` para esse limite. Depois confira OBS real, credencial widget, entrega e recuperação com LIVE; Chromium headless não comprova aceitação OBS/nativa.
+Execute o teste do gateway real no repositório de plugins com Rust e Chromium instalados. Verifique a URL no OBS com eventos ao vivo separadamente.
+
+```sh
+bun x --no-install playwright test --config src/widgets/playwright.gateway.config.ts
+```

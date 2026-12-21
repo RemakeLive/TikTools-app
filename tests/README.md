@@ -10,7 +10,7 @@ the code they exercise (Rust `#[cfg(test)]` modules inside `crates/*/src/`,
 tests/
   rust/<crate>/<module>.rs   # Cargo [[test]] targets (path="../../tests/rust/...")
   unit/web/...               # Vitest (happy-dom), migrated from src/web
-  unit/widgets/...           # Vitest (same vitest.config.ts as unit/web)
+  unit/widgets/...           # Host ranking adapter. OBS runtime tests live in plugins-example-tiktools.
   unit/demo|automation|plugin-ui|shared|pairing/...  # Vitest, converted from bun:test
   bun/scripts|packages|widgets/  # `bun test` suites needing Bun-only APIs
   site/                      # Playwright site specs (playwright.site.config.ts)

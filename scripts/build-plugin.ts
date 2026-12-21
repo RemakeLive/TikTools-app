@@ -298,9 +298,7 @@ for (const { directory, manifestPath, manifest } of targets) {
   }
   await buildPluginUi({ directory, manifestPath, manifest, exec: runInherit });
   if (id === GATEWAY_PLUGIN_ID) {
-    // Widget bundles are mandatory gateway content and TikTools-owned:
-    // build and stage them into the package's (gitignored) dist/ before the
-    // packager snapshots it, and fail loudly when missing.
+    // Validate the external runtime before archiving the gateway.
     await stageGatewayWidgets(repositoryRoot, directory);
   }
 

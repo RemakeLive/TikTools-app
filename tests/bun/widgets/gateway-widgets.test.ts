@@ -10,14 +10,18 @@ function sandbox(): Promise<string> {
 }
 
 describe('assertWidgetBundle', () => {
-  test('passes when every widget entry page exists', async () => {
+  test('requires each widget entry and its import map dependencies', async () => {
     const dir = await sandbox();
     try {
       for (const kind of GATEWAY_WIDGET_KINDS) {
         await mkdir(join(dir, kind), { recursive: true });
         await writeFile(join(dir, kind, 'index.html'), '<html></html>');
+        await writeFile(join(dir, kind, 'vue.js'), 'export {}');
+        await writeFile(join(dir, kind, 'animejs.js'), 'export {}');
       }
       await assertWidgetBundle(dir);
+      await rm(join(dir, 'gift', 'vue.js'));
+      await expect(assertWidgetBundle(dir)).rejects.toThrow('gift/vue.js');
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -40,6 +44,16 @@ describe('assertWidgetBundle', () => {
           expect(failure?.message).toContain(`${kind}/index.html`);
         }
       }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('rejects a directory in place of a widget entry page', async () => {
+    const dir = await sandbox();
+    try {
+      await mkdir(join(dir, 'follow', 'index.html'), { recursive: true });
+      await expect(assertWidgetBundle(dir)).rejects.toThrow('follow/index.html');
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

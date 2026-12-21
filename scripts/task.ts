@@ -1,6 +1,6 @@
-import { cp, rm, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { assertWidgetBundle, GATEWAY_WIDGET_KINDS } from './lib/gateway-widgets.ts';
+import { stageGatewayWidgets } from './lib/gateway-widgets.ts';
 import { ProcessCancelled, createProcessRunner, exitCodeForSignal, forwardTerminationSignals } from './lib/process-runner.ts';
 import { fastSuiteCommands, runTargetedTests } from './lib/test-runner.ts';
 import { runSiteTask } from './lib/site-tasks.ts';
@@ -62,25 +62,6 @@ async function utilityCss(check = false): Promise<void> {
   await script('generate-utility-css.ts', ...(check ? ['--check'] : []));
 }
 
-async function widgets(): Promise<void> {
-  await utilityCss();
-  // One schema-driven runtime bundle serves every widget path: the unified
-  // overlay bundle builds once and fans out into each `/widgets/<kind>/`
-  // directory, where the runtime derives the kind and behavior from the URL.
-  await tool('vite', 'build', '--config', 'src/widgets/overlay/vite.config.ts');
-  const built = join(root, 'dist', 'widgets', 'overlay');
-  if (!(await stat(join(built, 'index.html')).then((info) => info.isFile(), () => false)))
-    throw new Error('overlay runtime bundle missing: dist/widgets/overlay/index.html');
-  for (const kind of GATEWAY_WIDGET_KINDS) {
-    const target = join(root, 'dist', 'widgets', kind);
-    await rm(target, { recursive: true, force: true });
-    await cp(built, target, { recursive: true });
-  }
-  // Fail loudly when a widget bundle is absent instead of letting the
-  // gateway or the widget suites serve a 404.
-  await assertWidgetBundle(join(root, 'dist', 'widgets'));
-}
-
 async function frontendLint(checkUpstreamUrls = true): Promise<void> {
   if (checkUpstreamUrls) await script('audit-upstream-urls.ts');
   await script('lint-custom.ts');
@@ -103,8 +84,7 @@ async function rustLint(): Promise<void> {
 }
 
 async function tests(): Promise<void> {
-  // The same two suites as `bun run test`: Bun units and web Vitest (which
-  // includes the widget runtime cases), one invocation each so an unmatched
+  // Run the same suites as `bun run test` separately so an unmatched
   // pattern fails loudly instead of hiding behind a sibling suite that
   // still matches.
   // Plugin packages live in the external plugins-example-tiktools
@@ -135,9 +115,7 @@ async function pairingPage(): Promise<void> {
 }
 
 async function build(): Promise<void> {
-  // Widget bundles are TikTools-owned OBS widgets (served by the external
-  // Event Gateway plugin); build them explicitly first.
-  await widgets();
+  await utilityCss();
   await pairingPage();
   await tool('vite', 'build');
   await assertFile('dist/web/index.html', 'run `bun run build` again');
@@ -294,7 +272,7 @@ try {
       break;
     case 'widgets':
       needNoArgs('widgets', args);
-      await widgets();
+      await stageGatewayWidgets(root, root);
       break;
     case 'plugins':
       await script('build-plugin.ts', ...args);
