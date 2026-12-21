@@ -3,7 +3,7 @@ import { activateLocale, i18n, supportedLocales, type Locale } from '@/shared/i1
 import { BUILTIN_EVENT_TYPES } from '@automation/contracts/events.ts';
 import { triggerMessageKey } from '@/entities/automation/lib/automation-records.ts';
 import english from '@/shared/i18n/locales/en.ts';
-import { defined } from '../../../../shared/index.ts';
+import { defined } from '@tests/shared/index.ts';
 
 type Tree = { [key: string]: string | Tree };
 

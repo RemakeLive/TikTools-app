@@ -1,20 +1,20 @@
 import { describe, expect, test } from 'vitest';
 import {
   FollowController,
-} from '../../../../src/widgets/shared/follow-controller.ts';
+} from '@widgets/shared/follow-controller.ts';
 import {
   ShareController,
-} from '../../../../src/widgets/shared/share-controller.ts';
+} from '@widgets/shared/share-controller.ts';
 import {
   SubscribeController,
-} from '../../../../src/widgets/shared/subscribe-controller.ts';
+} from '@widgets/shared/subscribe-controller.ts';
 import type {
   AlertBase,
   AlertController,
   AlertControllerHandlers,
   AlertControllerOptions,
-} from '../../../../src/widgets/shared/alert-controller.ts';
-import { createFakeClock } from '../../../../src/widgets/shared/test-clock.ts';
+} from '@widgets/shared/alert-controller.ts';
+import { createFakeClock } from '@widgets/shared/test-clock.ts';
 import {
   makeTestFollowEnvelope,
   makeTestGiftEnvelope,
@@ -25,7 +25,7 @@ import {
   type TestFollowOverrides,
   type TestShareOverrides,
   type TestSubscribeOverrides,
-} from '../../../../src/widgets/shared/test-events.ts';
+} from '@widgets/shared/test-events.ts';
 import { FIXTURE_ID, TOPIC, defined } from '../../../shared/index.ts';
 
 type AlertOverrides = TestFollowOverrides | TestShareOverrides | TestSubscribeOverrides;

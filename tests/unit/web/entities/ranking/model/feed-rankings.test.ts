@@ -5,7 +5,7 @@ import { createFakeControlClient } from '@/shared/lib/testing/fake-control-clien
 import type { RankingDefinition } from '@/entities/ranking/types.ts';
 import { createFeedRankings, feedRankingDefinition, FEED_RANKING_IDS } from '@/entities/ranking/model/feed-rankings.ts';
 import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC, defined } from '@tests/shared/index.ts';
-import { isRecord, propertyOf } from '../../../../support/json.ts';
+import { isRecord, propertyOf } from '@tests/unit/support/json.ts';
 
 function isRankingDefinition(value: unknown): value is RankingDefinition {
   return isRecord(value)

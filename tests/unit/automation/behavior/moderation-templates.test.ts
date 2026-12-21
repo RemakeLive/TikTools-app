@@ -5,9 +5,9 @@ import {
   clearConditionTemplates,
   conditionTemplatesFor,
   type ConditionTemplate,
-} from '../../../../src/automation/behavior/condition-templates.ts';
-import { matchesFilter } from '../../../../src/automation/behavior/testing/filter-matcher.ts';
-import { moderationConditionTemplates, registerModerationTemplates } from '../../../../src/automation/behavior/moderation-templates.ts';
+} from '@automation/behavior/condition-templates.ts';
+import { matchesFilter } from '@automation/behavior/testing/filter-matcher.ts';
+import { moderationConditionTemplates, registerModerationTemplates } from '@automation/behavior/moderation-templates.ts';
 import { EVENT_KIND } from '../../../shared/index.ts';
 import { automationEvent, commentIntel } from '../../support/automation-event.ts';
 

@@ -3,7 +3,7 @@ import { i18n } from '@/shared/i18n/i18n.ts';
 import type { DisplayEvent } from '@/types.ts';
 import { cleanHandle, displayName, eventText, formatEventStamp, hasRichText } from '@/entities/live-event/lib/event-text.ts';
 import { filterEvents, windowEvents } from '@/entities/live-event/lib/event-filter.ts';
-import { displayEvent } from '../../../../support/display-event.ts';
+import { displayEvent } from '@tests/unit/support/display-event.ts';
 
 function event(overrides: Partial<DisplayEvent>): DisplayEvent {
   return displayEvent({ author: 'flor', text: 'hello', ...overrides });

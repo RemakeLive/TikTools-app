@@ -1,5 +1,5 @@
 import { translator } from '@/shared/i18n/test-message.ts';
-import { viewerRecord } from '../../../../support/viewers.ts';
+import { viewerRecord } from '@tests/unit/support/viewers.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';

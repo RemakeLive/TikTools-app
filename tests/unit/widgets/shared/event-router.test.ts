@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { routeLiveEvent } from '../../../../src/widgets/shared/event-router.ts';
+import { routeLiveEvent } from '@widgets/shared/event-router.ts';
 import {
   makeTestChatEnvelope,
   makeTestFollowEnvelope,
@@ -9,7 +9,7 @@ import {
   makeTestLikeEnvelope,
   makeTestShareEnvelope,
   makeTestSubscribeEnvelope,
-} from '../../../../src/widgets/shared/test-events.ts';
+} from '@widgets/shared/test-events.ts';
 import { EVENT_KIND, TOPIC } from '../../../shared/index.ts';
 
 describe('event router', () => {

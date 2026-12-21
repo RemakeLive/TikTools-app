@@ -4,11 +4,11 @@ import {
   applySnapshotContributions,
   resetAutocompleteRegistry,
   syncAutocompletePluginStates,
-} from '../../../../src/automation/autocomplete-registry.ts';
-import type { PluginAutocompleteContribution } from '../../../../src/automation/behavior/types.ts';
-import { fieldsForTrigger, findField, operatorsFor, operatorsForPath } from '../../../../src/automation/behavior/fields.ts';
-import { matchesFilter } from '../../../../src/automation/behavior/testing/filter-matcher.ts';
-import { sampleEventForType } from '../../../../src/automation/event-registry.ts';
+} from '@automation/autocomplete-registry.ts';
+import type { PluginAutocompleteContribution } from '@automation/behavior/types.ts';
+import { fieldsForTrigger, findField, operatorsFor, operatorsForPath } from '@automation/behavior/fields.ts';
+import { matchesFilter } from '@automation/behavior/testing/filter-matcher.ts';
+import { sampleEventForType } from '@automation/event-registry.ts';
 import { EVENT_KIND } from '../../../shared/index.ts';
 
 describe('condition fields', () => {

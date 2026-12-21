@@ -14,8 +14,8 @@ import {
   runTargetedTests,
   rustFilterMatchesList,
   validateRustCrate,
-} from '../../../../scripts/lib/test-runner.ts';
-import { ProcessCancelled, createProcessRunner } from '../../../../scripts/lib/process-runner.ts';
+} from '@repo/scripts/lib/test-runner.ts';
+import { ProcessCancelled, createProcessRunner } from '@repo/scripts/lib/process-runner.ts';
 import { defined } from '../../../shared/index.ts';
 
 const CRATES = ['tiktools-cli', 'tiktools-core', 'tiktools-desktop'];

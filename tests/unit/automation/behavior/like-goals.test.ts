@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import type { AutomationEvent } from '../../../../src/automation/types.ts';
-import { matchesFilter } from '../../../../src/automation/behavior/testing/filter-matcher.ts';
-import { applyConditionTemplate } from '../../../../src/automation/behavior/condition-templates.ts';
-import { liveGoalTemplates } from '../../../../src/automation/behavior/live-goal-templates.ts';
-import { normalizeEvent } from '../../../../src/automation/behavior/schema.ts';
-import { parseRuleTemplate } from '../../../../src/web/entities/rule-template/lib/rule-templates.ts';
+import type { AutomationEvent } from '@automation/types.ts';
+import { matchesFilter } from '@automation/behavior/testing/filter-matcher.ts';
+import { applyConditionTemplate } from '@automation/behavior/condition-templates.ts';
+import { liveGoalTemplates } from '@automation/behavior/live-goal-templates.ts';
+import { normalizeEvent } from '@automation/behavior/schema.ts';
+import { parseRuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { ACTION_TYPE, EVENT_KIND, defined } from '../../../shared/index.ts';
 import { automationEvent } from '../../support/automation-event.ts';
 

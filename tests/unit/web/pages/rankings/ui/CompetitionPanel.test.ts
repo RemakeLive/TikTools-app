@@ -5,7 +5,7 @@ import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { RankingDefinition } from '@/entities/ranking/types.ts';
 import CompetitionPanel from '@/pages/rankings/ui/CompetitionPanel.vue';
-import { comboOptionLabels, pickOption } from '../../../../support/form.ts';
+import { comboOptionLabels, pickOption } from '@tests/unit/support/form.ts';
 import { EVENT_KIND, RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();

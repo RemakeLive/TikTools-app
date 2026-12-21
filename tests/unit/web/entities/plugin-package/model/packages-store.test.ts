@@ -6,8 +6,8 @@ import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testin
 import type { JobSnapshot } from '@/entities/plugin-package/api/package-types.ts';
 import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
 import { PLUGIN_ID, RPC } from '@tests/shared/index.ts';
-import { packagePreview } from '../../../../support/package-preview.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { packagePreview } from '@tests/unit/support/package-preview.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 
 function harness(handler: (method: string, params: RpcParams | undefined) => unknown) {
   const { client, calls, emitTopic } = createFakeControlClient(handler);

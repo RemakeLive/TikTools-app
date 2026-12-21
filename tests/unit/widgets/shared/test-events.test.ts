@@ -10,7 +10,7 @@ import {
   isRoomStatsEvent,
   isSocialEvent,
   parseLiveEvent,
-} from '../../../../src/widgets/shared/event-parser.ts';
+} from '@widgets/shared/event-parser.ts';
 import {
   makeTestConnectionEnvelope,
   makeTestEnvelopeFor,
@@ -22,7 +22,7 @@ import {
   makeTestSocialEnvelope,
   makeTestSubscribeEnvelope,
   TEST_EMULATABLE_TYPES,
-} from '../../../../src/widgets/shared/test-events.ts';
+} from '@widgets/shared/test-events.ts';
 import { EVENT_KIND } from '../../../shared/index.ts';
 import { propertyOf } from '../../support/json.ts';
 

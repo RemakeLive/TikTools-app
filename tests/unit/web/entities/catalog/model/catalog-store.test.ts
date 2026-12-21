@@ -6,7 +6,7 @@ import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { DEFAULT_CATALOG_FILTERS } from '@/entities/catalog/model/catalog-query.ts';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 import { ACCOUNT_STATE, ERROR_CODE, FIXTURE_ID, RPC } from '@tests/shared/index.ts';
 
 function item(id: string, kind = 'plugin') {

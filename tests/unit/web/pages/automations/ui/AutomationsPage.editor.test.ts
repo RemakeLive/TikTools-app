@@ -17,7 +17,7 @@ import {
 } from '@/pages/automations/ui/automations-page-fixture.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { ACTION_TYPE, EVENT_KIND, LIBRARY_OPERATION, RPC, STORAGE_KEY, defined } from '@tests/shared/index.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 const itn = (key: string, params?: Record<string, string>) => i18n.global.t(key, params ?? {});
 
 beforeEach(() => {

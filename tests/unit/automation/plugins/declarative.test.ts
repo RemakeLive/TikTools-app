@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 
-import type { PluginPageDescriptor } from '../../../../src/automation/behavior/types.ts';
-import type { JsonValue } from '../../../../src/automation/types.ts';
-import type { PluginUiDescriptor } from '../../../../src/plugin-ui/index.ts';
+import type { PluginPageDescriptor } from '@automation/behavior/types.ts';
+import type { JsonValue } from '@automation/types.ts';
+import type { PluginUiDescriptor } from '@plugin-ui/index.ts';
 import {
   HOST_GIFTS_SOURCE,
   isConnectionOnlyPage,
@@ -21,7 +21,7 @@ import {
   toPluginAutocompleteContribution,
   toPluginPageDescriptor,
   isSecretField,
-} from '../../../../src/automation/plugins/declarative.ts';
+} from '@automation/plugins/declarative.ts';
 import { EVENT_KIND, PLUGIN_ID, PLUGIN_SOURCE } from '../../../shared/index.ts';
 
 test('option source ids round-trip', () => {

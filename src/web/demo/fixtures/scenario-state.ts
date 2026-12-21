@@ -1,7 +1,7 @@
 import type { BehaviorSnapshot } from '../../../automation/behavior/types.ts';
 // The demo host serves the same host-owned catalog the real host stamps
 // into every behavior snapshot, so the template gallery is not empty.
-import hostTemplates from '../../../../crates/tiktools-core/src/services/builtin-templates.json';
+import hostTemplates from '@repo/crates/tiktools-core/src/services/builtin-templates.json';
 import { baseHostState } from './base-host.ts';
 import type { ScenarioId } from '../scenarios.ts';
 import { demoViewers, demoGifts } from './audience.ts';

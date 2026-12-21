@@ -15,9 +15,9 @@ import {
   useRuleProfiles,
 } from '@/entities/rule-template/model/rule-profiles-state.ts';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, RPC, defined } from '@tests/shared/index.ts';
-import { liveAction, liveEvent } from '../../../../support/automation.ts';
-import { createAutomationHost } from '../../../../support/automation-host.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { liveAction, liveEvent } from '@tests/unit/support/automation.ts';
+import { createAutomationHost } from '@tests/unit/support/automation-host.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 
 const TEMPLATE = (id: string, gift: string) => ({
   templateVersion: 1,

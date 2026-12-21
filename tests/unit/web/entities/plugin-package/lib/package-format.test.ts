@@ -11,7 +11,7 @@ import {
   shortDigest,
 } from '@/entities/plugin-package/lib/package-format.ts';
 import { PLUGIN_ID } from '@tests/shared/index.ts';
-import { packagePreview } from '../../../../support/package-preview.ts';
+import { packagePreview } from '@tests/unit/support/package-preview.ts';
 
 function job(overrides: Partial<JobSnapshot>): JobSnapshot {
   return { id: 'j', kind: 'install', stage: 'download', status: 'running', createdAt: 0, updatedAt: 0, ...overrides };

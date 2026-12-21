@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { eventIdentity, type AutomationEventLike } from '../../../../src/widgets/shared/event-types.ts';
+import { eventIdentity, type AutomationEventLike } from '@widgets/shared/event-types.ts';
 import { EVENT_KIND, FIXTURE_ID } from '../../../shared/index.ts';
 import { isRecord } from '../../support/json.ts';
 

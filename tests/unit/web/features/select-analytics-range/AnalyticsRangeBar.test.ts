@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import AnalyticsRangeBar from '@/features/select-analytics-range/ui/AnalyticsRangeBar.vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { defined } from '../../../../shared/index.ts';
+import { defined } from '@tests/shared/index.ts';
 
 function mountBar(range: 'today' | '7d' | '30d' | '90d' | 'custom') {
   const state = { start: ref('2026-11-20'), end: ref('2026-11-26') };

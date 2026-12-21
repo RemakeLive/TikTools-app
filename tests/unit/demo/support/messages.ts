@@ -1,4 +1,4 @@
-import { frameMessageType } from '../../../../src/web/demo/contract.ts';
+import { frameMessageType } from '@/demo/contract.ts';
 import { FIXTURE_ID } from '../../../shared/index.ts';
 
 /** A valid `tiktools.demo.state` message; overrides replace only the fields a test is probing. */

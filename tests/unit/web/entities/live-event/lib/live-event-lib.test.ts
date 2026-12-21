@@ -8,7 +8,7 @@ import {
 } from '@/entities/live-event/lib/emote-failures.ts';
 import { EPHEMERAL_EVENT_MS, isEphemeralEvent, visibleEphemeralEvents } from '@/entities/live-event/lib/event-ephemeral.ts';
 import { createFeedHistory } from '@/entities/live-event/lib/feed-history.ts';
-import { displayEvent } from '../../../../support/display-event.ts';
+import { displayEvent } from '@tests/unit/support/display-event.ts';
 
 // Merged by entity (see analytics-lib.test.ts): ephemeral window, feed
 // history persistence and the emote failure cache share no state beyond

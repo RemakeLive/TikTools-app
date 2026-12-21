@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { AutomationEdit, AutomationReview } from '@/features/edit-automation-record/model/automation-editor.ts';
-import { automationEdit, liveEvent } from '../../../../support/automation.ts';
+import { automationEdit, liveEvent } from '@tests/unit/support/automation.ts';
 import AutomationEditorReview from '@/features/edit-automation-record/ui/AutomationEditorReview.vue';
 import { translator } from '@/shared/i18n/test-message.ts';
 import { EVENT_KIND, defined } from '@tests/shared/index.ts';

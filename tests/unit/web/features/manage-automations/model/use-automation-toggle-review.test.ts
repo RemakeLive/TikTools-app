@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { computed, ref } from 'vue';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import type { AutomationHost, AutomationRecordVersion } from '@/entities/automation/model/record-versions.ts';
-import { liveEvent } from '../../../../support/automation.ts';
+import { liveEvent } from '@tests/unit/support/automation.ts';
 import { useAutomationToggleReview } from '@/features/manage-automations/model/use-automation-toggle-review.ts';
 import { ERROR_CODE, FIXTURE_ID } from '@tests/shared/index.ts';
 

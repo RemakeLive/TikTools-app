@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
-import type { AutomationEvent } from '../../../../src/automation/types.ts';
+import type { AutomationEvent } from '@automation/types.ts';
 import { EVENT_KIND } from '../../../shared/index.ts';
 import { automationEvent } from '../../support/automation-event.ts';
-import { readEventPath, renderJsonTemplate, renderTemplate } from '../../../../src/automation/behavior/templates.ts';
+import { readEventPath, renderJsonTemplate, renderTemplate } from '@automation/behavior/templates.ts';
 
 function chat(comment: string): AutomationEvent {
   return automationEvent({

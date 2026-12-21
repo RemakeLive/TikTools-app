@@ -7,8 +7,8 @@ import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testin
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
-import { createRequest } from '../../../../support/automation.ts';
-import { fieldByLabel, pickOption } from '../../../../support/form.ts';
+import { createRequest } from '@tests/unit/support/automation.ts';
+import { fieldByLabel, pickOption } from '@tests/unit/support/form.ts';
 import CloudLibrary from '@/features/cloud-library/ui/CloudLibrary.vue';
 import { ACCOUNT_STATE, ACTION_TYPE, EVENT_KIND, RPC, defined } from '@tests/shared/index.ts';
 

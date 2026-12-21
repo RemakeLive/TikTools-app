@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useData, withBase } from '@remakelive/vizepress';
 import { docCopy, docLocales, documentLocale, type DocLocale } from '../../../locales.ts';
-import BaseIconSelect from '../../../../src/web/shared/ui/menu/BaseIconSelect.vue';
+import BaseIconSelect from '@/shared/ui/menu/BaseIconSelect.vue';
 
 /** The one language control for the whole site, including the unlocalized root. */
 withDefaults(defineProps<{ placement?: 'bar' | 'screen' }>(), { placement: 'bar' });

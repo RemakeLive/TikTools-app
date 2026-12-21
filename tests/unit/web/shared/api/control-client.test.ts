@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { callWithMeta, createControlClient } from '@/shared/api/control-client.ts';
-import { ACCOUNT_STATE, ERROR_CODE, MESSAGE_TYPE, RPC, TOPIC, defined } from '../../../../shared/index.ts';
+import { ACCOUNT_STATE, ERROR_CODE, MESSAGE_TYPE, RPC, TOPIC, defined } from '@tests/shared/index.ts';
 
 type MockIpc = {
   sent: string[];

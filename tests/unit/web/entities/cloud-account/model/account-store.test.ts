@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import type { AccountStatus } from '@/entities/cloud-account/api/account-types.ts';
 import { ACCOUNT_STATE, FIXTURE_ID, RPC } from '@tests/shared/index.ts';
-import { accountStoreHarness, signedOutStatus } from '../../../../support/cloud-host.ts';
+import { accountStoreHarness, signedOutStatus } from '@tests/unit/support/cloud-host.ts';
 
 describe('account store', () => {
   it('refreshes nonsecret status without touching tokens', async () => {

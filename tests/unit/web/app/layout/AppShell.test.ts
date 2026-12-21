@@ -10,7 +10,7 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { importLibraryDocument } from '@/entities/cloud-bundles/lib/library-import.ts';
 import AppShell from '@/app/layout/AppShell.vue';
-import { ACTION_TYPE, EVENT_KIND, RPC } from '../../../../shared/index.ts';
+import { ACTION_TYPE, EVENT_KIND, RPC } from '@tests/shared/index.ts';
 import { toElement } from '../../../support/dom.ts';
 import { propertyOf } from '../../../support/json.ts';
 

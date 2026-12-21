@@ -5,7 +5,7 @@ import type { AccountPlan, StoredBackup } from '@/entities/cloud-account/api/acc
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { toElement } from '../../../../support/dom.ts';
+import { toElement } from '@tests/unit/support/dom.ts';
 import CloudBackupSection from '@/features/cloud-account/ui/CloudBackupSection.vue';
 import { RPC, defined } from '@tests/shared/index.ts';
 

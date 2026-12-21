@@ -11,7 +11,7 @@ import { writeTourProgress } from '@/features/guided-help/model/progress.ts';
 import { createTourDriver } from '@/features/guided-help/model/tour-driver.ts';
 import type { GuidePause } from '@/features/guided-help/model/types.ts';
 import { defined } from '@tests/shared/index.ts';
-import { expectElement } from '../../../../support/dom.ts';
+import { expectElement } from '@tests/unit/support/dom.ts';
 import { own, useCoordinatorHooks } from '../support/coordinator-harness.ts';
 import { mountGuideScope, mountGuideTargets } from '../support/dom.ts';
 

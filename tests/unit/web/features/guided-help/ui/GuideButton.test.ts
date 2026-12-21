@@ -4,7 +4,7 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { tourCatalogs } from '@/features/guided-help/catalogs';
-import { rectList } from '../../../../support/dom.ts';
+import { rectList } from '@tests/unit/support/dom.ts';
 import { mountGuideScope, mountGuideTargets, removeGuideFixtures } from '../support/dom.ts';
 import { defined } from '@tests/shared/index.ts';
 

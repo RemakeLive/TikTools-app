@@ -6,7 +6,7 @@ import {
   conditionTemplatesFor,
   registerConditionTemplates,
   type ConditionTemplate,
-} from '../../../../src/automation/behavior/condition-templates.ts';
+} from '@automation/behavior/condition-templates.ts';
 import { EVENT_KIND } from '../../../shared/index.ts';
 
 afterEach(() => {

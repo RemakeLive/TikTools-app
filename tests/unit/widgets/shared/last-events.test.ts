@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import { parseLiveEvent } from '../../../../src/widgets/shared/event-parser.ts';
-import { LastEventCache } from '../../../../src/widgets/shared/last-events.ts';
-import { makeTestEnvelopeFor, makeTestGapEnvelope, makeTestGiftEnvelope } from '../../../../src/widgets/shared/test-events.ts';
+import { parseLiveEvent } from '@widgets/shared/event-parser.ts';
+import { LastEventCache } from '@widgets/shared/last-events.ts';
+import { makeTestEnvelopeFor, makeTestGapEnvelope, makeTestGiftEnvelope } from '@widgets/shared/test-events.ts';
 import { EVENT_KIND, TOPIC, defined } from '../../../shared/index.ts';
 import { propertyOf } from '../../support/json.ts';
 

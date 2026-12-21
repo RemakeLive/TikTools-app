@@ -11,7 +11,7 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { controlClientKey } from '@/shared/api/use-control-client.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { translator } from '@/shared/i18n/test-message.ts';
-import { createRequest, isLiveAction } from '../../../../support/automation.ts';
+import { createRequest, isLiveAction } from '@tests/unit/support/automation.ts';
 import OwnerLibraryReview from '@/features/recover-owner-library/ui/OwnerLibraryReview.vue';
 import { ACTION_TYPE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, defined } from '@tests/shared/index.ts';
 

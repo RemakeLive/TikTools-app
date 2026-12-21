@@ -6,7 +6,7 @@ import { createTourCoordinator, MAX_GUIDE_WAIT_MS } from '@/features/guided-help
 import { registerGuideActions } from '@/features/guided-help/model/guide-actions.ts';
 import { readTourProgress, writeTourProgress } from '@/features/guided-help/model/progress.ts';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
-import { rectList } from '../../../../support/dom.ts';
+import { rectList } from '@tests/unit/support/dom.ts';
 import { mountGuideTargets } from '../support/dom.ts';
 import { defined } from '@tests/shared/index.ts';
 import { driverFixture, own, setup, useCoordinatorHooks } from '../support/coordinator-harness.ts';

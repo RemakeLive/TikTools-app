@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { PluginBroker } from '@tiktools/plugin-ui';
-import { PluginWebviewHost, controlBackend } from '../../../../src/web/entities/plugin/api/plugin-webview-host/host.ts';
-import { createControlClient } from '../../../../src/web/shared/api/control-client.ts';
+import { PluginWebviewHost, controlBackend } from '@/entities/plugin/api/plugin-webview-host/host.ts';
+import { createControlClient } from '@/shared/api/control-client.ts';
 
 test('the vendored plugin broker round-trips settings through the app host', async () => {
   type FrameListener = (event: {

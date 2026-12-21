@@ -18,9 +18,16 @@ tests/
   fixtures/ helpers/         # shared spec helpers
 ```
 
-The root Vite configuration files build the application and the public demo.
+The root `vite.config.ts` builds the application and
+`src/web/demo/vite.config.ts` builds the public demo.
 Vitest shares a single `vitest.config.ts` across frontend and widget units.
 Playwright configuration files at the root select independent browser suites.
+
+Use the domain aliases in `tsconfig.json` for imports that would traverse
+four or more parent directories. `@tests` locates test helpers and fixtures;
+`@repo` locates other repository modules. For filesystem paths in Node or Bun
+tests, import `repositoryPath` from `@tests/shared/repository-path.ts` so paths
+remain relative to the repository when the test changes working directory.
 
 Decision rule for Rust: a test module moves to `tests/rust/<crate>/` only when
 it uses the crate's public API. Anything touching private fields/functions (or

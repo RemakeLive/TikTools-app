@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildProviderPackages, providerArtifactRoot, stageProviderPackages } from '../../../../scripts/lib/provider-packaging.ts';
+import { buildProviderPackages, providerArtifactRoot, stageProviderPackages } from '@repo/scripts/lib/provider-packaging.ts';
 
 const fixtureEnv: NodeJS.ProcessEnv = { ...process.env, TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE: '1' };
 const metadata = { name: 'TikTok LIVE', repository: 'tiktools-provider-tiktok', publicKey: 'a'.repeat(64), artifacts: {} };

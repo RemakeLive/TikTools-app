@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { PLUGIN_ID_PATTERN, assertPluginId, isValidPluginId } from '../../../../scripts/lib/plugin-id.ts';
+import { PLUGIN_ID_PATTERN, assertPluginId, isValidPluginId } from '@repo/scripts/lib/plugin-id.ts';
 
 type Corpus = {
   valid: Array<{

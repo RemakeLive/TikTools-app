@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { shouldStageDevelopmentPlugins } from '../../../../scripts/lib/dev-orchestrator.ts';
+import { shouldStageDevelopmentPlugins } from '@repo/scripts/lib/dev-orchestrator.ts';
 
 test('startup requires an explicit catalog or package selection', () => {
   expect(shouldStageDevelopmentPlugins({})).toBe(false);

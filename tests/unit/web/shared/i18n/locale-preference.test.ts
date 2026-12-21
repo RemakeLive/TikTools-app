@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { detectLocale, storedLocale, storeLocale } from '@/shared/i18n/locale-preference.ts';
-import { STORAGE_KEY } from '../../../../shared/index.ts';
+import { STORAGE_KEY } from '@tests/shared/index.ts';
 
 afterEach(() => {
   localStorage.clear();

@@ -40,7 +40,7 @@ Run `bun scripts/task.ts frontend-typecheck:vize` for types alone or
 | `serve-widgets.ts` | Bun | Static loopback server for the built OBS widgets (Playwright and manual checks) |
 | `cargo-with-linker.mjs` | Node/Bun | Cargo wrapper for platform linkers/caches and explicit `--forge` experiments |
 | `rust-test-sharded.ts` | Bun | Builds once and runs Rust tests in parallel processes |
-| `lint-custom.ts` | Bun | Project-specific lint rules (`<details>` ban, test token and readability rules) |
+| `lint-custom.ts` | Bun | Project-specific lint rules (disclosure primitive, test tokens and readability, imports with four or more parent directories) |
 | `generate-contracts.ts` | Bun | Generates the TypeScript automation event contracts (`bun scripts/task.ts contracts`) |
 | `check-tiktok-signer-revision.ts` | Bun | Checks that Cargo pins the expected TikTok signer crates and revision |
 | `ci-scope.mjs` | Node | Decides which CI gates a change needs from its changed paths |

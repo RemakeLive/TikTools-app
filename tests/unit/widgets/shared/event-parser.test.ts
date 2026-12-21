@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { FOLLOW_EVENT_TYPE, GIFT_EVENT_TYPE } from '../../../../src/widgets/shared/config.ts';
+import { FOLLOW_EVENT_TYPE, GIFT_EVENT_TYPE } from '@widgets/shared/config.ts';
 import {
   isDomainEventEnvelope,
   isFollowEvent,
@@ -9,14 +9,14 @@ import {
   isHistoryEvent,
   parseEventGap,
   parseLiveEvent,
-} from '../../../../src/widgets/shared/event-parser.ts';
-import { displayNameFor, handleFor } from '../../../../src/widgets/shared/event-types.ts';
+} from '@widgets/shared/event-parser.ts';
+import { displayNameFor, handleFor } from '@widgets/shared/event-types.ts';
 import {
   makeTestFollowEnvelope,
   makeTestGapEnvelope,
   makeTestGiftEnvelope,
   makeTestUser,
-} from '../../../../src/widgets/shared/test-events.ts';
+} from '@widgets/shared/test-events.ts';
 import { TOPIC } from '../../../shared/index.ts';
 import { isRecord, propertyOf } from '../../support/json.ts';
 

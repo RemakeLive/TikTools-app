@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { NativeLikesController } from '../../../../src/widgets/shared/native-likes-controller.ts';
-import type { LikeBoardEntry } from '../../../../src/widgets/shared/native-likes-controller.ts';
+import { NativeLikesController } from '@widgets/shared/native-likes-controller.ts';
+import type { LikeBoardEntry } from '@widgets/shared/native-likes-controller.ts';
 import { TOPIC } from '../../../shared/index.ts';
 
 describe('native likes snapshot', () => {

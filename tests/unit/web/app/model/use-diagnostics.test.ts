@@ -9,7 +9,7 @@ import { diagnosticLog } from '@/shared/diagnostics/log.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { useDiagnostics } from '@/app/model/use-diagnostics.ts';
-import { ACCOUNT_STATE, defined } from '../../../../shared/index.ts';
+import { ACCOUNT_STATE, defined } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 beforeEach(() => diagnosticLog.clear());

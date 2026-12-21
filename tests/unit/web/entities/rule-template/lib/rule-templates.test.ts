@@ -14,7 +14,7 @@ import {
 } from '@/entities/rule-template/lib/rule-templates.ts';
 import { supportedLocales } from '@/shared/i18n/supported-locales.ts';
 import { ACTION_TYPE, EVENT_KIND } from '@tests/shared/index.ts';
-import { isRecord, propertyOf } from '../../../../support/json.ts';
+import { isRecord, propertyOf } from '@tests/unit/support/json.ts';
 
 const builtinDocuments: unknown[] = JSON.parse(
   readFileSync(join(process.cwd(), 'crates', 'tiktools-core', 'src', 'services', 'builtin-templates.json'), 'utf8'),

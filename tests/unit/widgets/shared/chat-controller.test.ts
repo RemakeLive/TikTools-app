@@ -3,11 +3,11 @@ import { describe, expect, test } from 'vitest';
 import {
   ChatController,
   type ChatMessageView,
-} from '../../../../src/widgets/shared/chat-controller.ts';
+} from '@widgets/shared/chat-controller.ts';
 import {
   makeTestChatEnvelope,
   makeTestGiftEnvelope,
-} from '../../../../src/widgets/shared/test-events.ts';
+} from '@widgets/shared/test-events.ts';
 
 function setup(options: { limit?: number } = {}) {
   const snapshots: ChatMessageView[][] = [];
