@@ -139,6 +139,7 @@ test('does not expose window controls for an integrated request without an ifram
   await openTts(page);
   const info = page.getByRole('region', { name: 'Plugin rendering' });
   await expect(info).toContainText('Unavailable');
+  await expect(page.getByText(t('plugins.page.windowHint'))).toHaveCount(0);
   await expect(page.locator(SEL.pluginFrame)).toHaveCount(0);
   await expect(page.getByRole('button', { name: t('plugins.page.openWindow') })).toHaveCount(0);
 });

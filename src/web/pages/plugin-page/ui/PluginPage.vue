@@ -350,7 +350,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
         :subscribe-topic="backend.subscribeTopic"
       />
       <BaseEmptyState
-        v-else-if="webviewPage"
+        v-else-if="webviewPage && ui?.entry"
         :title="desktop ? t('plugins.page.windowHint') : t('plugins.page.desktopOnly')"
       >
         <template #icon>
@@ -358,7 +358,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
         </template>
       </BaseEmptyState>
       <div
-        v-else-if="declarative"
+        v-else-if="declarative && !webviewPage"
         :class="PLUGIN_PAGE_CLASSES.body"
         :data-plugin-scope="pluginId"
       >
