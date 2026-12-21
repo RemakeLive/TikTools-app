@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f4689110b15bb50cfe3cf4b95b0e93982ec06a139895d5440761b8b047aff4ca"
-translationRevision: "f4689110b15bb50cfe3cf4b95b0e93982ec06a139895d5440761b8b047aff4ca"
+sourceRevision: "8ee20d0f90aeecb3a4c1a337c7ddad2b75a7d0ec152d7f7c929f069d0cb8e79a"
+translationRevision: "8ee20d0f90aeecb3a4c1a337c7ddad2b75a7d0ec152d7f7c929f069d0cb8e79a"
 ---
 
 # Filters and selection {#filters-and-selection}
@@ -30,13 +30,13 @@ Combine search, filters, counts and actions in a wrapping collection toolbar. Fi
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/filters.en.md-->
+<!--@include: @/../.generated/components/filters.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/filters.vue
+<<< @/../examples/filters.vue
 
 ## Accessibility and recovery {#accessibility}
 

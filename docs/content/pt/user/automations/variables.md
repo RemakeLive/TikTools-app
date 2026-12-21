@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1c64b76271cba5b5bb23ef1f671be2bd5bf6c286afb710d2bf85ccf8cecc66b0"
-translationRevision: "ac2414deead78bcf2e10ccd23c34d551e6f08673483ded088edfdafac480fadf"
+sourceRevision: "5f9f40d306c15f8034770c8a12e9d692b4645cc56a31854a9435ffaccc152955"
+translationRevision: "e40623f9f322852fb366282f169218682b973bfc228fbf819d64212ec429f5ec"
 order: 40
 ---
 
@@ -55,7 +55,7 @@ Experimente interativamente antes de tocar na sua configuração real:
 
 Cada operação deste guia também está disponível na CLI — offline, scriptável e apta para agentes. As linhas de uso são sintaxe do parser e permanecem em inglês em todos os idiomas.
 
-<!--@include: ../../../../.generated/cli-domain-globals.pt.md-->
+<!--@include: @/../.generated/cli-domain-globals.pt.md-->
 
 Consulte a [referência completa de comandos](../../developer/cli.md) para as convenções, a saída JSON e os marcadores de operações destrutivas.
 

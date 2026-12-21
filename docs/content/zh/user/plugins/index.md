@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "246a3f2c83ff7f630106422ad5d597148417ea3a4e930a1dbefa9b96d1591fea"
-translationRevision: "db74663a672f6e435f2182bc2e7b1fc6fc02772e5367c86dcb8e21c749f71535"
+sourceRevision: "959f11c42a4314bc8e09730f5fe56cc762f9e826e268f8f761c404b7d8250430"
+translationRevision: "4bf58f9bd60c3e5b22498e84ad8231ad2a24370b4d9b332e1f7d0369499a11b8"
 order: 10
 ---
 
@@ -79,11 +79,11 @@ Webhook 需要[登录 Cloud](../cloud/account.md)，并且独立于插件的服�
 
 本指南中的每个操作也可通过 CLI 使用——离线、可编写脚本、适合代理。用法行是解析器语法,在所有语言中保持英文。
 
-<!--@include: ../../../../.generated/cli-domain-plugin.zh.md-->
+<!--@include: @/../.generated/cli-domain-plugin.zh.md-->
 
-<!--@include: ../../../../.generated/cli-domain-registry.zh.md-->
+<!--@include: @/../.generated/cli-domain-registry.zh.md-->
 
-<!--@include: ../../../../.generated/cli-domain-processor.zh.md-->
+<!--@include: @/../.generated/cli-domain-processor.zh.md-->
 
 查看[完整命令参考](../../developer/cli.md)了解约定、JSON 输出和破坏性操作标记。
 

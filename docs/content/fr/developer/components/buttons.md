@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0143551027872078a3000e0395efd04acfe5c7817443614ce6abeb3d33226f7e"
-translationRevision: "e655d19bdf1a25748646309971b8dbb400a2072de2780ba151d3cb4122b7ce5a"
+sourceRevision: "cd58c77152bd9211486ac02f2a74c8d41807cf7bcde218f5fafc24c8c87e8162"
+translationRevision: "e64e7b8dd72fbd1a62a13c0b9cd850521cc2d9b620e36ed9bab345b4e973beab"
 ---
 
 # Boutons et actions {#buttons-and-actions}
@@ -32,13 +32,13 @@ Exposez une action avec un nom accessible clair. Utilisez primary pour la tâche
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/buttons.fr.md-->
+<!--@include: @/../.generated/components/buttons.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/buttons.vue
+<<< @/../examples/buttons.vue
 
 ## Accessibilité et récupération {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d061de3feeae9f8cfa6d7e1b5156c7e66795f7e46d64e31f4e2edd933465e52c"
-translationRevision: "29da28026befa7cd16324e97c63d66c84f364d7d4d680fcec813b75d7c79bb1e"
+sourceRevision: "fc669a6d1db1d7f6a3ac39de732219897101dc42be2ee11d176c5541955fa066"
+translationRevision: "05013b6d581e374e3ece441757494f5ff475b87a7e85c05a1df73ba4a5a1fb2c"
 ---
 
 # FloatingPanel {#floatingpanel}
@@ -30,13 +30,13 @@ Mantenha os diagnósticos disponíveis enquanto a área de trabalho muda. Mover,
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/floating.pt.md-->
+<!--@include: @/../.generated/components/floating.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/floating.vue
+<<< @/../examples/floating.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

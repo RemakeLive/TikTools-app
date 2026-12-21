@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "116cd7a6c7a48b62cb5ec92b41e8bc3869652ef552f920a92b97722c68779b9d"
-translationRevision: "676b671e286ed930f18ad5ac7a9ecacb7d966bed728ff4b4b6504fbf53260382"
+sourceRevision: "e327ee28def9d35a42be726a1936cdb3d37ae38e32e4ce15a3f8fb4d389fa05a"
+translationRevision: "100f3fc9454e65f06558e37fb3bb000ee1e1e7e4cd2e682161bffc6360364c33"
 order: 20
 ---
 
@@ -42,7 +42,7 @@ La lecture audio locale est disponible lorsque l’hôte annonce la prise en cha
 
 Chaque opération de ce guide est aussi disponible depuis la CLI — hors ligne, scriptable et adaptée aux agents. Les lignes d'usage sont la syntaxe du parseur et restent en anglais dans toutes les langues.
 
-<!--@include: ../../../../.generated/cli-domain-media.fr.md-->
+<!--@include: @/../.generated/cli-domain-media.fr.md-->
 
 Consultez la [référence complète des commandes](../../developer/cli.md) pour les conventions, la sortie JSON et les marqueurs d’opérations destructives.
 

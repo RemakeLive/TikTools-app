@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45424c522635bc6271707b05d18c8d206878efbb9f9657dab9a9e69f3876832e"
-translationRevision: "2a48cef9151d6befba499c0c4c0aa870521bff139962995df3010ee3868ed06e"
+sourceRevision: "520eb15ec5be1c036af75348be17c4f28638e275b24afcdd6856179a533a4600"
+translationRevision: "f0e8bb800a260912b7da7cd39cd3060819d1794a3e4930db0c442e03675ae14c"
 ---
 
 # 列表与表格 {#lists-and-tables}
@@ -30,13 +30,13 @@ translationRevision: "2a48cef9151d6befba499c0c4c0aa870521bff139962995df3010ee386
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/collections.zh.md-->
+<!--@include: @/../.generated/components/collections.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/collections.vue
+<<< @/../examples/collections.vue
 
 ## 无障碍与恢复 {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0d2900f8be78c415674d80b76f48d296eaef1e0bbfe0d5e3754c5f6f904bdc38"
-translationRevision: "198a62b87ddc66d60cf36abeefb260681ee308ac2769530b6f7181be9e640ad8"
+sourceRevision: "71a0252be3d72e7d53569a189a467c3dd385772ce50693b20a0a66993286a40c"
+translationRevision: "127e4e8fbba85f65cc7ed6eb474ad293ba74e0c9ef6e7da445f93bb92fdc6f70"
 ---
 
 # Importação e revisão {#import-and-review}
@@ -30,13 +30,13 @@ Leia um arquivo de tamanho limitado ou um documento colado, prepare os registros
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/import-review.pt.md-->
+<!--@include: @/../.generated/components/import-review.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/import-review.vue
+<<< @/../examples/import-review.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

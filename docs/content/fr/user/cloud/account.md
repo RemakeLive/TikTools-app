@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
-translationRevision: "9c8141ec41700b821eef32f6a5a8cd6489cd7243975b996a81df59c4099043cf"
+sourceRevision: "c7fcb05cfc3468011866f55e3deb74f5e5c2cd37f7ae80581414ad68f7fd4163"
+translationRevision: "2e8a6860246b99feff0e2c025837867f4efc3f353338744452d7eaf068b167a6"
 order: 10
 ---
 
@@ -58,6 +58,6 @@ La déconnexion supprime les identifiants locaux et le contexte avant une tentat
 
 Chaque opération de ce guide est aussi disponible depuis la CLI — hors ligne, scriptable et adaptée aux agents. Les lignes d'usage sont la syntaxe du parseur et restent en anglais dans toutes les langues.
 
-<!--@include: ../../../../.generated/cli-domain-cloud.fr.md-->
+<!--@include: @/../.generated/cli-domain-cloud.fr.md-->
 
 Consultez la [référence complète des commandes](../../developer/cli.md) pour les conventions, la sortie JSON et les marqueurs d’opérations destructives.

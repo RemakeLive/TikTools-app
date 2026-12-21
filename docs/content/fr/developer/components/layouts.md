@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9a9cbc72991ae221165d8b84e5601a68116d34de7e7e02c44d73642f6ea75911"
-translationRevision: "cae2cae7379d8d55f7a2e3e7a0d4b3b835bd661c4263e74d26b86c98d844d635"
+sourceRevision: "663e199bc373a0ca9c8383932e723e00063d5194ef186f4d092d0eb3b3f58e52"
+translationRevision: "27f609e72d449b47f9dab0356ffe1398aefa80f082ccf9e9cd8085b912cbad34"
 ---
 
 # Splitter et MasterDetail {#splitter-and-masterdetail}
@@ -30,13 +30,13 @@ Gardez une collection et son détail montés pendant le redimensionnement. Les d
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/layouts.fr.md-->
+<!--@include: @/../.generated/components/layouts.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/layouts.vue
+<<< @/../examples/layouts.vue
 
 ## Accessibilité et récupération {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a2669421fbbd7518680451321a7764827d1f6fc5334b7aa875dbf1eaf5293f54"
-translationRevision: "bc9a941a274e815332ab1aa3cb7712b1b765cd3d40a259c700dd087cde7ba2bb"
+sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
+translationRevision: "bc365ca6637992c8ff166383dfe2f3dd1de90149e79485ecf9d7e46c2c54e663"
 ---
 
 # Padrões de overlays {#overlay-patterns}
@@ -30,13 +30,13 @@ Inspecione o diálogo existente da biblioteca de overlays, as prévias animadas 
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/overlay-patterns.pt.md-->
+<!--@include: @/../.generated/components/overlay-patterns.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/overlay-patterns.vue
+<<< @/../examples/overlay-patterns.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

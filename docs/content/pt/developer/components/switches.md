@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fa20b0faee8aad6fcf04c58fbc0932d3a99c78667e38bbf3f3be007cadf0fce9"
-translationRevision: "5d9a243864c2ec93e4e46ede54d3f7d43c32049bf20df082bbfb369925911545"
+sourceRevision: "942520dd613638e38f7fd0b02bd816631da4c47e1ecebe72cb62470ea35bb338"
+translationRevision: "fedceef43cbe05dcabd67f1ffce056ce2d23fe81c608e335ace8c3509042c441"
 ---
 
 # Interruptores {#switches}
@@ -30,13 +30,13 @@ Altere uma configuração booleana com um interruptor acessível. Separe altera�
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/switches.pt.md-->
+<!--@include: @/../.generated/components/switches.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/switches.vue
+<<< @/../examples/switches.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

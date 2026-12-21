@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bbf2a26d0d2b51d7eea5245dde57023be2a6a4203b1b348258c5e5206aecbbd3"
-translationRevision: "6a88654e6e96c2a18b0c41c0be66100b606b0d64716a7f7e0e515de2367f6033"
+sourceRevision: "60930935a5adeaac90cd24c5119e993543216a93c03f2b9008ff7fa51df28733"
+translationRevision: "80351f0ce61c7a15941abc31f2295c45994f092d28c1b6b3e8921661db4e412d"
 ---
 
 # TextField e SpinBox {#textfield-and-spinbox}
@@ -30,13 +30,13 @@ Edite texto e valores numéricos com limites. Coloque a validação no recurso r
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/fields.pt.md-->
+<!--@include: @/../.generated/components/fields.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/fields.vue
+<<< @/../examples/fields.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

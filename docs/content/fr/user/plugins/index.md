@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "246a3f2c83ff7f630106422ad5d597148417ea3a4e930a1dbefa9b96d1591fea"
-translationRevision: "b5f36a879d8043d663b6f528d7f8d1e740bbe42d17034b45bf58691629cd0d04"
+sourceRevision: "959f11c42a4314bc8e09730f5fe56cc762f9e826e268f8f761c404b7d8250430"
+translationRevision: "69fd167a6cb50e1ace8c0c875cd7908e487f97d72cf2d8b25ed7c0fef5467615"
 order: 10
 ---
 
@@ -79,11 +79,11 @@ En cas d’échec d’installation, lisez l’erreur de tâche pour identifier u
 
 Chaque opération de ce guide est aussi disponible depuis la CLI — hors ligne, scriptable et adaptée aux agents. Les lignes d'usage sont la syntaxe du parseur et restent en anglais dans toutes les langues.
 
-<!--@include: ../../../../.generated/cli-domain-plugin.fr.md-->
+<!--@include: @/../.generated/cli-domain-plugin.fr.md-->
 
-<!--@include: ../../../../.generated/cli-domain-registry.fr.md-->
+<!--@include: @/../.generated/cli-domain-registry.fr.md-->
 
-<!--@include: ../../../../.generated/cli-domain-processor.fr.md-->
+<!--@include: @/../.generated/cli-domain-processor.fr.md-->
 
 Consultez la [référence complète des commandes](../../developer/cli.md) pour les conventions, la sortie JSON et les marqueurs d’opérations destructives.
 

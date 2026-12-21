@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a2669421fbbd7518680451321a7764827d1f6fc5334b7aa875dbf1eaf5293f54"
-translationRevision: "5c85231edf4787b034a66f76a1501bd9431ef4a3ccbf877913be2eba76a91997"
+sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
+translationRevision: "f48f54159316e08040cbea1492bbb08d4d670fd48587a55f9b6422e2c8263084"
 ---
 
 # オーバーレイのパターン {#overlay-patterns}
@@ -30,13 +30,13 @@ translationRevision: "5c85231edf4787b034a66f76a1501bd9431ef4a3ccbf877913be2eba76
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/overlay-patterns.ja.md-->
+<!--@include: @/../.generated/components/overlay-patterns.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/overlay-patterns.vue
+<<< @/../examples/overlay-patterns.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

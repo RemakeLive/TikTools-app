@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f349a31abdf7624b102acaba5c27285a602d6f46f0fdcd7dac6a440754bb7f8e"
-translationRevision: "11b90f77c1f8205d5568529455ee21b29ec2745cffa90610342b7e7291533f49"
+sourceRevision: "886c87e8e93a5548927a2500b6c37165e052b892ae434be20235e65e298b6dc9"
+translationRevision: "62bc366258a837842748e013a6936e54e5c5a2f6aefdec8dd3f4f6d06c8befff"
 ---
 
 # Alertas, estados vazios e status {#alerts-empty-states-and-status}
@@ -30,13 +30,13 @@ Mostre falhas e progresso na área onde o trabalho acontece. Ofereça uma ação
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/feedback.pt.md-->
+<!--@include: @/../.generated/components/feedback.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/feedback.vue
+<<< @/../examples/feedback.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

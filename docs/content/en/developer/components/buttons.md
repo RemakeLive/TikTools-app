@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0143551027872078a3000e0395efd04acfe5c7817443614ce6abeb3d33226f7e"
-translationRevision: "0143551027872078a3000e0395efd04acfe5c7817443614ce6abeb3d33226f7e"
+sourceRevision: "cd58c77152bd9211486ac02f2a74c8d41807cf7bcde218f5fafc24c8c87e8162"
+translationRevision: "cd58c77152bd9211486ac02f2a74c8d41807cf7bcde218f5fafc24c8c87e8162"
 ---
 
 # Buttons and actions {#buttons-and-actions}
@@ -32,13 +32,13 @@ Expose an action with a clear accessible name. Use primary for the current task 
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/buttons.en.md-->
+<!--@include: @/../.generated/components/buttons.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/buttons.vue
+<<< @/../examples/buttons.vue
 
 ## Accessibility and recovery {#accessibility}
 

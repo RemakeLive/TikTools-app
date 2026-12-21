@@ -140,6 +140,11 @@ only with evidence of maintenance, deprecation state, and measured time.
   modules and `@repo/*` for other repository paths. Apply them to Vite glob
   patterns too. Node and Bun tests can use `repositoryPath` from
   `@tests/shared/repository-path.ts` for repository fixtures and scripts.
+- Documentation uses VizePress content-root paths for generated includes
+  (`<!--@include: @/../.generated/...-->`) and example snippets
+  (`<<< @/../examples/...`). The `@/` prefix resolves to `docs/content`
+  regardless of the language or article nesting. Regenerate references through
+  `bun docs/scripts/generate-references.ts`.
 - TypeScript checks unused locals and parameters using the shared tsconfig.
   General-purpose style rules and Vue template lint rules are reviewed in code.
 - Run code reviews against the existing conventions, including keyed `v-for`,

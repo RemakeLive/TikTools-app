@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9a9cbc72991ae221165d8b84e5601a68116d34de7e7e02c44d73642f6ea75911"
-translationRevision: "9a9cbc72991ae221165d8b84e5601a68116d34de7e7e02c44d73642f6ea75911"
+sourceRevision: "663e199bc373a0ca9c8383932e723e00063d5194ef186f4d092d0eb3b3f58e52"
+translationRevision: "663e199bc373a0ca9c8383932e723e00063d5194ef186f4d092d0eb3b3f58e52"
 ---
 
 # Splitter and MasterDetail {#splitter-and-masterdetail}
@@ -30,13 +30,13 @@ Keep a collection and its detail mounted while resizing. Narrow layouts use expl
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/layouts.en.md-->
+<!--@include: @/../.generated/components/layouts.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/layouts.vue
+<<< @/../examples/layouts.vue
 
 ## Accessibility and recovery {#accessibility}
 

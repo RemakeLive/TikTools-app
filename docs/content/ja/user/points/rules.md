@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7a5005919428a41f471ef978adcefa865ab0ffb09f8d80cff8fee2b0464773ef"
-translationRevision: "a47d18fc3ee3c6863dd3d979dfeb3a39c0e74fdc947eef1d1e35630384e67668"
+sourceRevision: "37d3128b4a65ab73c26a62da63d734036da53d24df8e32ddfeeada3db156e32c"
+translationRevision: "1df76cf7fa7a5c015c7da85deac933a130d0fedb938f61de7004747bccda3142"
 order: 10
 ---
 
@@ -69,7 +69,7 @@ order: 10
 
 このガイドのすべての操作はCLIからも利用できます——オフライン、スクリプト可能、エージェント対応。使用法の行はパーサー構文であり、すべての言語で英語のままです。
 
-<!--@include: ../../../../.generated/cli-domain-points.ja.md-->
+<!--@include: @/../.generated/cli-domain-points.ja.md-->
 
 規約、JSON出力、破壊的操作のマーカーについては[完全なコマンドリファレンス](../../developer/cli.md)を参照してください。
 

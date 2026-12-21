@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "116cd7a6c7a48b62cb5ec92b41e8bc3869652ef552f920a92b97722c68779b9d"
-translationRevision: "4fa28b34ccc9e6d65441fcc0df94e9dd55a2546360ef0902ee58355635bac19b"
+sourceRevision: "e327ee28def9d35a42be726a1936cdb3d37ae38e32e4ce15a3f8fb4d389fa05a"
+translationRevision: "2a540e8e8b4e705c8fe9d24736d2502311cc31fd8a23e6fccf0b4db815461c31"
 order: 20
 ---
 
@@ -42,7 +42,7 @@ SonicBoom では合成、再生受付、聞こえるまでの完了は別の結�
 
 このガイドのすべての操作はCLIからも利用できます——オフライン、スクリプト可能、エージェント対応。使用法の行はパーサー構文であり、すべての言語で英語のままです。
 
-<!--@include: ../../../../.generated/cli-domain-media.ja.md-->
+<!--@include: @/../.generated/cli-domain-media.ja.md-->
 
 規約、JSON出力、破壊的操作のマーカーについては[完全なコマンドリファレンス](../../developer/cli.md)を参照してください。
 

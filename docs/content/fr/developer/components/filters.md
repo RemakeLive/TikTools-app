@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f4689110b15bb50cfe3cf4b95b0e93982ec06a139895d5440761b8b047aff4ca"
-translationRevision: "63a06c1b3b9e514ca72def24ab92163c02d588e84dd552adb2bbfcf7849c853c"
+sourceRevision: "8ee20d0f90aeecb3a4c1a337c7ddad2b75a7d0ec152d7f7c929f069d0cb8e79a"
+translationRevision: "3ceeb08bf8400d1b88bb81af1214ee98651c373b1da6ec915c714cfe6c794289"
 ---
 
 # Filtres et sélection {#filters-and-selection}
@@ -30,13 +30,13 @@ Combinez recherche, filtres, compteurs et actions dans une barre d’outils de c
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/filters.fr.md-->
+<!--@include: @/../.generated/components/filters.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/filters.vue
+<<< @/../examples/filters.vue
 
 ## Accessibilité et récupération {#accessibility}
 

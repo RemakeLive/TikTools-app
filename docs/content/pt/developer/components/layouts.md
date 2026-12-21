@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9a9cbc72991ae221165d8b84e5601a68116d34de7e7e02c44d73642f6ea75911"
-translationRevision: "55d47c90288b1057ba98c0dc6023692bd1609c47efedfb596c7c03982993e59d"
+sourceRevision: "663e199bc373a0ca9c8383932e723e00063d5194ef186f4d092d0eb3b3f58e52"
+translationRevision: "8dc0037ba884b1eb5bc946b1cf3864910a5f3b0b546e86853d6762e29e87b5df"
 ---
 
 # Splitter e MasterDetail {#splitter-and-masterdetail}
@@ -30,13 +30,13 @@ Mantenha uma coleção e seus detalhes montados durante o redimensionamento. Lay
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/layouts.pt.md-->
+<!--@include: @/../.generated/components/layouts.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/layouts.vue
+<<< @/../examples/layouts.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

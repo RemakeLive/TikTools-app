@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "eee7ff4f52d7c40a3493110a8f3ad26becec74679798d185951589e6b3f829eb"
-translationRevision: "250d87713dd4eb9a4598a5f6ca98796065da60618742a67b83cff12f92352ec5"
+sourceRevision: "e3a552e2450f01bb1953d87ae56672ea04507fb482394a9b76f1beca29689424"
+translationRevision: "a51c442c0b8360b40e35248676faf6fe2dc95ea07c09d4e9a1d76b9be053b8e8"
 ---
 
 # メニュー {#menus}
@@ -30,13 +30,13 @@ translationRevision: "250d87713dd4eb9a4598a5f6ca98796065da60618742a67b83cff12f92
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/menus.ja.md-->
+<!--@include: @/../.generated/components/menus.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/menus.vue
+<<< @/../examples/menus.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

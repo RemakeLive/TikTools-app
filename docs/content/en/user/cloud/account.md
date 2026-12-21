@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
-translationRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
+sourceRevision: "c7fcb05cfc3468011866f55e3deb74f5e5c2cd37f7ae80581414ad68f7fd4163"
+translationRevision: "c7fcb05cfc3468011866f55e3deb74f5e5c2cd37f7ae80581414ad68f7fd4163"
 order: 10
 ---
 
@@ -58,6 +58,6 @@ Sign-out deletes local credentials and clears the local account context before a
 
 Every operation in this guide is also available from the CLI — offline, scriptable and agent-friendly. Usage lines are parser syntax and stay in English in every locale.
 
-<!--@include: ../../../../.generated/cli-domain-cloud.en.md-->
+<!--@include: @/../.generated/cli-domain-cloud.en.md-->
 
 See the [full command reference](../../developer/cli.md) for conventions, JSON output and destructive-operation markers.

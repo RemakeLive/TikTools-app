@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f9d8877d583d78c94a8a46a2beb25bc623dd606706f219eef87285c0a249d6a8"
-translationRevision: "f9d8877d583d78c94a8a46a2beb25bc623dd606706f219eef87285c0a249d6a8"
+sourceRevision: "131e96d568a29ee80d2d140e2a7141e453991f57e526ce2d30a3521aa7394451"
+translationRevision: "131e96d568a29ee80d2d140e2a7141e453991f57e526ce2d30a3521aa7394451"
 ---
 
 # JSON view and diff {#json-view-and-diff}
@@ -30,13 +30,13 @@ Inspect bounded JSON as code or a tree and compare changes. Values are escaped; 
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/json.en.md-->
+<!--@include: @/../.generated/components/json.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/json.vue
+<<< @/../examples/json.vue
 
 ## Accessibility and recovery {#accessibility}
 

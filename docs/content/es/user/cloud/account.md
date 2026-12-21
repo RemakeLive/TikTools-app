@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
-translationRevision: "cd38c67bcfa4fc834544afdb9231c34b689b6b0e4c39099315191a53d3ddd438"
+sourceRevision: "c7fcb05cfc3468011866f55e3deb74f5e5c2cd37f7ae80581414ad68f7fd4163"
+translationRevision: "f5fd4cf93df2e9e1f72c080e710c40d0f70c0a0f2536a67deb0b1da42007318f"
 order: 10
 ---
 
@@ -58,6 +58,6 @@ Cerrar sesión elimina credenciales locales y limpia el contexto antes de intent
 
 Cada operación de esta guía también está disponible desde la CLI: sin conexión, scriptable y apta para agentes. Las líneas de uso son sintaxis del parser y permanecen en inglés en todos los idiomas.
 
-<!--@include: ../../../../.generated/cli-domain-cloud.es.md-->
+<!--@include: @/../.generated/cli-domain-cloud.es.md-->
 
 Consulta la [referencia completa de comandos](../../developer/cli.md) para las convenciones, la salida JSON y los marcadores de operaciones destructivas.

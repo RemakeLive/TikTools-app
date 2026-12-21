@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f9d8877d583d78c94a8a46a2beb25bc623dd606706f219eef87285c0a249d6a8"
-translationRevision: "babf820d405f1acdb255b95df84eee5954e2b42acf5230ae1812d530ba012f19"
+sourceRevision: "131e96d568a29ee80d2d140e2a7141e453991f57e526ce2d30a3521aa7394451"
+translationRevision: "6b39fb84ab2126d9d5e494b0cb660183ea4018f098e09b8b25387397bea3d35d"
 ---
 
 # JSON 表示と差分 {#json-view-and-diff}
@@ -30,13 +30,13 @@ translationRevision: "babf820d405f1acdb255b95df84eee5954e2b42acf5230ae1812d530ba
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/json.ja.md-->
+<!--@include: @/../.generated/components/json.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/json.vue
+<<< @/../examples/json.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

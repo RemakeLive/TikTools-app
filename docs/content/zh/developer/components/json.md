@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f9d8877d583d78c94a8a46a2beb25bc623dd606706f219eef87285c0a249d6a8"
-translationRevision: "d705a19f7e6d2b31f4fe92d952a565512837b87fb5ed6a29636eab46b081ba46"
+sourceRevision: "131e96d568a29ee80d2d140e2a7141e453991f57e526ce2d30a3521aa7394451"
+translationRevision: "96e218cd3f1e6e34c77bfb4ef4e94b40678e664128583c8d4f43f6671423237f"
 ---
 
 # JSON 查看与差异比较 {#json-view-and-diff}
@@ -30,13 +30,13 @@ translationRevision: "d705a19f7e6d2b31f4fe92d952a565512837b87fb5ed6a29636eab46b0
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/json.zh.md-->
+<!--@include: @/../.generated/components/json.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/json.vue
+<<< @/../examples/json.vue
 
 ## 无障碍与恢复 {#accessibility}
 

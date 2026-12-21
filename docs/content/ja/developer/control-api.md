@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "16f34fe8e35dc63115339e434b0952fff57fee75fd0295b3eb0e06495e9bf3b3"
-translationRevision: "930302f915f6cda4902d5787d7e22efb9955a1033adc8be2697f44f74400a236"
+sourceRevision: "4d3eb032ec5c3b560ddf275b095b409c797ac92b3bddb1e3264cdf7aaaa3813b"
+translationRevision: "62092a82fba4534d04c9d848de3b7b145a8d89884a635ed218110bf983273d6f"
 order: 70
 ---
 
@@ -51,7 +51,7 @@ target/debug/tiktools api verify --sandbox
 
 コミット済みの機能検出スナップショットから生成しています。実行中のホストが最終的な根拠です。
 
-<!--@include: ../../../.generated/control-api.ja.md-->
+<!--@include: @/../.generated/control-api.ja.md-->
 
 ## 運用の詳細 {#operational-details}
 
@@ -87,6 +87,6 @@ tiktools api event get rose --type gift --author mango --limit 10 --json
 
 このガイドのすべての操作はCLIからも利用できます——オフライン、スクリプト可能、エージェント対応。使用法の行はパーサー構文であり、すべての言語で英語のままです。
 
-<!--@include: ../../../.generated/cli-domain-host.ja.md-->
+<!--@include: @/../.generated/cli-domain-host.ja.md-->
 
 規約、JSON出力、破壊的操作のマーカーについては[完全なコマンドリファレンス](cli.md)を参照してください。

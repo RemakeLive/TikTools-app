@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0d2900f8be78c415674d80b76f48d296eaef1e0bbfe0d5e3754c5f6f904bdc38"
-translationRevision: "0d2900f8be78c415674d80b76f48d296eaef1e0bbfe0d5e3754c5f6f904bdc38"
+sourceRevision: "71a0252be3d72e7d53569a189a467c3dd385772ce50693b20a0a66993286a40c"
+translationRevision: "71a0252be3d72e7d53569a189a467c3dd385772ce50693b20a0a66993286a40c"
 ---
 
 # Import and review {#import-and-review}
@@ -30,13 +30,13 @@ Read a bounded file or pasted document, stage parsed records and ask for explici
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/import-review.en.md-->
+<!--@include: @/../.generated/components/import-review.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/import-review.vue
+<<< @/../examples/import-review.vue
 
 ## Accessibility and recovery {#accessibility}
 

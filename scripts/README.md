@@ -68,6 +68,13 @@ Run `bun scripts/task.ts frontend-typecheck:vize` for types alone or
 | `build-plugin.ts` | Bun | Builds and packs a plugin for a target (`.plugin` archive) |
 | `dev-plugins.ts` | Bun | Stages development plugins into `.dev-plugins` |
 
+## Documentation paths
+
+VizePress Markdown includes (`<!--@include: @/../.generated/...-->`) and
+example snippets (`<<< @/../examples/...`) use `@/` for `docs/content`, so
+the references work across locales and nesting levels. `docs check` generates
+the reference files and checks the public articles for deep relative directives.
+
 ## `tools/`
 
 Opt-in diagnostics, capture and development utilities. Run direct scripts from the checkout root.

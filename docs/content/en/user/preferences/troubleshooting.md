@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
-translationRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
+sourceRevision: "c8fc4b4c4c14fea8203f19ef11942ad76b42b8db931c03978593dcc230f7c83b"
+translationRevision: "c8fc4b4c4c14fea8203f19ef11942ad76b42b8db931c03978593dcc230f7c83b"
 order: 30
 ---
 
@@ -54,6 +54,6 @@ If no window opens, inspect native `tiktools.log` in `%LOCALAPPDATA%/TikTools/lo
 
 Every operation in this guide is also available from the CLI — offline, scriptable and agent-friendly. Usage lines are parser syntax and stay in English in every locale.
 
-<!--@include: ../../../../.generated/cli-domain-system.en.md-->
+<!--@include: @/../.generated/cli-domain-system.en.md-->
 
 See the [full command reference](../../developer/cli.md) for conventions, JSON output and destructive-operation markers.

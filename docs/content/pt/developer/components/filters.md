@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f4689110b15bb50cfe3cf4b95b0e93982ec06a139895d5440761b8b047aff4ca"
-translationRevision: "cd86c38de4df2ad94b81a3b78918281f66b5036bebce118f5511e4eaffc2ca90"
+sourceRevision: "8ee20d0f90aeecb3a4c1a337c7ddad2b75a7d0ec152d7f7c929f069d0cb8e79a"
+translationRevision: "2ee0b0cc66746409f46d232d2a7bf151bb0570cf41ea7beb385ade20bdb20857"
 ---
 
 # Filtros e seleção {#filters-and-selection}
@@ -30,13 +30,13 @@ Combine pesquisa, filtros, contagens e ações em uma barra de ferramentas de co
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/filters.pt.md-->
+<!--@include: @/../.generated/components/filters.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/filters.vue
+<<< @/../examples/filters.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6dc5181ece21f73c6569b5d8e54c896c6df86390333a5240ef0696257e5e56d5"
-translationRevision: "d696706e290bcba455fcc08c60da2a141f9bda5eabc6572080b9f3643257343d"
+sourceRevision: "0610c74fd725a7899e85733925f1594c286bc5d0cc2b936f595f0338316242cf"
+translationRevision: "f03f32509bb251e8848807696c1dc8f7d6829fe958eca67d7b43b65f870d6443"
 ---
 
 # ComboBox et SearchSelect {#combobox-and-searchselect}
@@ -30,13 +30,13 @@ Choisissez une valeur stable parmi des options libellées. SearchSelect recherch
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/selects.fr.md-->
+<!--@include: @/../.generated/components/selects.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/selects.vue
+<<< @/../examples/selects.vue
 
 ## Accessibilité et récupération {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45424c522635bc6271707b05d18c8d206878efbb9f9657dab9a9e69f3876832e"
-translationRevision: "e5fe3debe1969717cba2076a49ce88afd5afd6a1c39c05b6c8df23b0572c7c95"
+sourceRevision: "520eb15ec5be1c036af75348be17c4f28638e275b24afcdd6856179a533a4600"
+translationRevision: "8b387037be31286b82d60f316ef9171c2bcb1483c49e7315796c205a63a59330"
 ---
 
 # Listes et tableaux {#lists-and-tables}
@@ -30,13 +30,13 @@ Sélectionnez des clés stables et activez les enregistrements au clavier ou au 
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/collections.fr.md-->
+<!--@include: @/../.generated/components/collections.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/collections.vue
+<<< @/../examples/collections.vue
 
 ## Accessibilité et récupération {#accessibility}
 

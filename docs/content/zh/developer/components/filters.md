@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f4689110b15bb50cfe3cf4b95b0e93982ec06a139895d5440761b8b047aff4ca"
-translationRevision: "a1534c4f348748697d1f1da2a32d1042b46fa537ecd16dd44a86e82cd431f0c1"
+sourceRevision: "8ee20d0f90aeecb3a4c1a337c7ddad2b75a7d0ec152d7f7c929f069d0cb8e79a"
+translationRevision: "cabfa8af98122f673ab5077c82d3b22fa970ba28d0e1403d9f7b0e5b80343e12"
 ---
 
 # 筛选与选择 {#filters-and-selection}
@@ -30,13 +30,13 @@ translationRevision: "a1534c4f348748697d1f1da2a32d1042b46fa537ecd16dd44a86e82cd4
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/filters.zh.md-->
+<!--@include: @/../.generated/components/filters.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/filters.vue
+<<< @/../examples/filters.vue
 
 ## 无障碍与恢复 {#accessibility}
 

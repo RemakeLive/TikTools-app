@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0d2900f8be78c415674d80b76f48d296eaef1e0bbfe0d5e3754c5f6f904bdc38"
-translationRevision: "bb59fe38b93a2373abe46d8b19ce3ac2be6a54ec8e3bc24ecb379062eed69b6c"
+sourceRevision: "71a0252be3d72e7d53569a189a467c3dd385772ce50693b20a0a66993286a40c"
+translationRevision: "7c858d1036156afd85e9a814864df38a2749d19f0ea232a010e776e38aa58f69"
 ---
 
 # 导入与审查 {#import-and-review}
@@ -30,13 +30,13 @@ translationRevision: "bb59fe38b93a2373abe46d8b19ce3ac2be6a54ec8e3bc24ecb379062ee
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/import-review.zh.md-->
+<!--@include: @/../.generated/components/import-review.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/import-review.vue
+<<< @/../examples/import-review.vue
 
 ## 无障碍与恢复 {#accessibility}
 

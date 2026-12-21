@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "eee7ff4f52d7c40a3493110a8f3ad26becec74679798d185951589e6b3f829eb"
-translationRevision: "e12d50ba57200d4c7cefff0be35abd4862da004f520f8b6b9a46ba2bc15587b5"
+sourceRevision: "e3a552e2450f01bb1953d87ae56672ea04507fb482394a9b76f1beca29689424"
+translationRevision: "c5e8e52ce742f8ad277ded566df89aa05396fb97b0fb3b88e864d15b4f002e75"
 ---
 
 # Menús {#menus}
@@ -30,13 +30,13 @@ Agrupa comandos secundarios en un menú anclado. Mantén disponible el disparado
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/menus.es.md-->
+<!--@include: @/../.generated/components/menus.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/menus.vue
+<<< @/../examples/menus.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

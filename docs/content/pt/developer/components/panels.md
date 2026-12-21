@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9e2ce8a6d2139599d1d9ce5afe82fc181154cf9d2689131eae52a8952a4351f4"
-translationRevision: "b18ac34fc7a06810c5c78394fd1868630057ca992bc63f36afaf02e52147ff7f"
+sourceRevision: "d5b47fc31e5d23919f854b212395e6c85cfc5e8d2260e0b0f5b845d63ee44d8e"
+translationRevision: "2b545739eeaec5c0a79ece234fbd8536a0218f773053ba329aa4c56eb7f2c18c"
 ---
 
 # Painéis e diálogos {#panels-and-dialogs}
@@ -30,13 +30,13 @@ Use um painel para conteúdo relacionado e um diálogo para uma tarefa explícit
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/panels.pt.md-->
+<!--@include: @/../.generated/components/panels.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/panels.vue
+<<< @/../examples/panels.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

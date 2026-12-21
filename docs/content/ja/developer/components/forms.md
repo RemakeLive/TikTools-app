@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45f58248a1b11283e61965ea97ddca26e664ef977cbe2115a601d3a029abab05"
-translationRevision: "1089c0b282dd7dba651aadb66e4c946ea4c63f20359aa3b9676de4f4a4ee89a6"
+sourceRevision: "9162e790fe71544fde20d5c907fc82c96c373d71a9290fc3ed0fec31cb6fa525"
+translationRevision: "aa72e866a79db05a995267c75a0ded31492319ed29f28dcb7fae1c325b6d407b"
 ---
 
 # フォーム {#forms}
@@ -30,13 +30,13 @@ translationRevision: "1089c0b282dd7dba651aadb66e4c946ea4c63f20359aa3b9676de4f4a4
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/forms.ja.md-->
+<!--@include: @/../.generated/components/forms.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/forms.vue
+<<< @/../examples/forms.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

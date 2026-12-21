@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0d2900f8be78c415674d80b76f48d296eaef1e0bbfe0d5e3754c5f6f904bdc38"
-translationRevision: "ebe153f277861b675f22e430ce99a9fe55e3df0a817bf310a7950a9fb7c77a61"
+sourceRevision: "71a0252be3d72e7d53569a189a467c3dd385772ce50693b20a0a66993286a40c"
+translationRevision: "84814ba4e65ea5a750bd865f9ef0fc9e3cd11dc5f8f509d56f528fd255d37dc1"
 ---
 
 # Importation et examen {#import-and-review}
@@ -30,13 +30,13 @@ Lisez un fichier de taille bornée ou un document collé, préparez les enregist
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/import-review.fr.md-->
+<!--@include: @/../.generated/components/import-review.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/import-review.vue
+<<< @/../examples/import-review.vue
 
 ## Accessibilité et récupération {#accessibility}
 

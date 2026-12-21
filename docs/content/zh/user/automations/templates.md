@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "57fc8b4820dc7176ec53095a0591af7b18ff6cf07931197ac568a7b39bb367be"
-translationRevision: "7205c1492d195ae647c9f5fe8269868baaeec201b324bcea4465c599515e319e"
+sourceRevision: "dc5485abfced4bcc60c3560a33abcffeef65760daa6fa9467e4c963378dbbb74"
+translationRevision: "4a1e67caf37dff88080c28daa0249023d6c511b8227826c60740e273f94e1522"
 order: 50
 ---
 
@@ -57,7 +57,7 @@ JSON 无效时，请依据报告的解析错误及预期文档类型修正；重
 
 本指南中的每个操作也可通过 CLI 使用——离线、可编写脚本、适合代理。用法行是解析器语法,在所有语言中保持英文。
 
-<!--@include: ../../../../.generated/cli-domain-template.zh.md-->
+<!--@include: @/../.generated/cli-domain-template.zh.md-->
 
 查看[完整命令参考](../../developer/cli.md)了解约定、JSON 输出和破坏性操作标记。
 

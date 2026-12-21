@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9e2ce8a6d2139599d1d9ce5afe82fc181154cf9d2689131eae52a8952a4351f4"
-translationRevision: "9e2ce8a6d2139599d1d9ce5afe82fc181154cf9d2689131eae52a8952a4351f4"
+sourceRevision: "d5b47fc31e5d23919f854b212395e6c85cfc5e8d2260e0b0f5b845d63ee44d8e"
+translationRevision: "d5b47fc31e5d23919f854b212395e6c85cfc5e8d2260e0b0f5b845d63ee44d8e"
 ---
 
 # Panels and dialogs {#panels-and-dialogs}
@@ -30,13 +30,13 @@ Use a panel for related content and a dialog for an explicit task. Dialogs own f
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/panels.en.md-->
+<!--@include: @/../.generated/components/panels.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/panels.vue
+<<< @/../examples/panels.vue
 
 ## Accessibility and recovery {#accessibility}
 

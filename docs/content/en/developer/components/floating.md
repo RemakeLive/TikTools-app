@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d061de3feeae9f8cfa6d7e1b5156c7e66795f7e46d64e31f4e2edd933465e52c"
-translationRevision: "d061de3feeae9f8cfa6d7e1b5156c7e66795f7e46d64e31f4e2edd933465e52c"
+sourceRevision: "fc669a6d1db1d7f6a3ac39de732219897101dc42be2ee11d176c5541955fa066"
+translationRevision: "fc669a6d1db1d7f6a3ac39de732219897101dc42be2ee11d176c5541955fa066"
 ---
 
 # FloatingPanel {#floatingpanel}
@@ -30,13 +30,13 @@ Keep diagnostics available while the workspace changes. Moving, minimizing and r
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/floating.en.md-->
+<!--@include: @/../.generated/components/floating.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/floating.vue
+<<< @/../examples/floating.vue
 
 ## Accessibility and recovery {#accessibility}
 

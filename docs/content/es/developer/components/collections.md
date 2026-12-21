@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45424c522635bc6271707b05d18c8d206878efbb9f9657dab9a9e69f3876832e"
-translationRevision: "94876bb6f71badabcdcb82ff41c657515f43ccb2929a653fa1f85a9a9306b36d"
+sourceRevision: "520eb15ec5be1c036af75348be17c4f28638e275b24afcdd6856179a533a4600"
+translationRevision: "b37714de59696b15515001079852c5e00a400f6bb8f9546e23b0c514db357505"
 ---
 
 # Listas y tablas {#lists-and-tables}
@@ -30,13 +30,13 @@ Selecciona claves estables y activa registros con teclado o puntero. Ordenar cam
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/collections.es.md-->
+<!--@include: @/../.generated/components/collections.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/collections.vue
+<<< @/../examples/collections.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

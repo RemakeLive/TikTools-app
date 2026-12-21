@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "45424c522635bc6271707b05d18c8d206878efbb9f9657dab9a9e69f3876832e"
-translationRevision: "45424c522635bc6271707b05d18c8d206878efbb9f9657dab9a9e69f3876832e"
+sourceRevision: "520eb15ec5be1c036af75348be17c4f28638e275b24afcdd6856179a533a4600"
+translationRevision: "520eb15ec5be1c036af75348be17c4f28638e275b24afcdd6856179a533a4600"
 ---
 
 # Lists and tables {#lists-and-tables}
@@ -30,13 +30,13 @@ Select stable keys and activate records with keyboard or pointer. Sorting change
 
 The following props, defaults, events, slots and model declarations are generated from the component source. Imported types remain linked to that source instead of being manually duplicated. Undeclared attributes follow the component's forwarding contract; review its source before attaching a native event to a wrapper.
 
-<!--@include: ../../../../.generated/components/collections.en.md-->
+<!--@include: @/../.generated/components/collections.en.md-->
 
 ## Executable source {#source}
 
 This exact file is both compiled for the preview and included as the snippet. Its small state belongs to the example. Account, plugin and host logic stays in features/entities rather than shared UI.
 
-<<< ../../../../examples/collections.vue
+<<< @/../examples/collections.vue
 
 ## Accessibility and recovery {#accessibility}
 

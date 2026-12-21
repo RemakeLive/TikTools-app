@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "eee7ff4f52d7c40a3493110a8f3ad26becec74679798d185951589e6b3f829eb"
-translationRevision: "6893da848d5cb2494d89cfc40a2026b4a869598128ac61a8c15058da84bcd90a"
+sourceRevision: "e3a552e2450f01bb1953d87ae56672ea04507fb482394a9b76f1beca29689424"
+translationRevision: "dc38bdd7b3b02c78e9dbe82914fe5a33e9aaffeebddc59ac5207589bfaef4541"
 ---
 
 # Menus {#menus}
@@ -30,13 +30,13 @@ Regroupez les commandes secondaires dans un menu ancré. Gardez le déclencheur 
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/menus.fr.md-->
+<!--@include: @/../.generated/components/menus.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/menus.vue
+<<< @/../examples/menus.vue
 
 ## Accessibilité et récupération {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "f349a31abdf7624b102acaba5c27285a602d6f46f0fdcd7dac6a440754bb7f8e"
-translationRevision: "f2c2fa709c739d0853957db45af59309c8950e6020b03ea3baafc330202f93a9"
+sourceRevision: "886c87e8e93a5548927a2500b6c37165e052b892ae434be20235e65e298b6dc9"
+translationRevision: "84f49d8a0a345dc1226834121e861f4876e22dc76fd76d1d5ef696cb4fb3b6a4"
 ---
 
 # Alertes, états vides et états d’opération {#alerts-empty-states-and-status}
@@ -30,13 +30,13 @@ Affichez les échecs et la progression à l’endroit où le travail a lieu. Fou
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/feedback.fr.md-->
+<!--@include: @/../.generated/components/feedback.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/feedback.vue
+<<< @/../examples/feedback.vue
 
 ## Accessibilité et récupération {#accessibility}
 

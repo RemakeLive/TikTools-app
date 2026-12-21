@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0143551027872078a3000e0395efd04acfe5c7817443614ce6abeb3d33226f7e"
-translationRevision: "25c9ed6116425bf9412d7492943d51ed7f33fa4b8473cfa685a333904dc8faab"
+sourceRevision: "cd58c77152bd9211486ac02f2a74c8d41807cf7bcde218f5fafc24c8c87e8162"
+translationRevision: "99d83d6c5091fff75eb5d2bde80ee261ccd8f0cfa259760c1de614ccbe878199"
 ---
 
 # ボタンとアクション {#buttons-and-actions}
@@ -32,13 +32,13 @@ translationRevision: "25c9ed6116425bf9412d7492943d51ed7f33fa4b8473cfa685a333904d
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/buttons.ja.md-->
+<!--@include: @/../.generated/components/buttons.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/buttons.vue
+<<< @/../examples/buttons.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
-translationRevision: "029a8e48cffc3aaeac2b5865677a1d15337a7a80ee3251f73a3544e9471ef8c2"
+sourceRevision: "c7fcb05cfc3468011866f55e3deb74f5e5c2cd37f7ae80581414ad68f7fd4163"
+translationRevision: "b0754e8dc3f90fd6678dcb6f0911dae5804f5914d0bd50af79014f33dd074b5f"
 order: 10
 ---
 
@@ -58,6 +58,6 @@ Cloud 認証付きでビルドされたホストでは、ネイティブのサ�
 
 このガイドのすべての操作はCLIからも利用できます——オフライン、スクリプト可能、エージェント対応。使用法の行はパーサー構文であり、すべての言語で英語のままです。
 
-<!--@include: ../../../../.generated/cli-domain-cloud.ja.md-->
+<!--@include: @/../.generated/cli-domain-cloud.ja.md-->
 
 規約、JSON出力、破壊的操作のマーカーについては[完全なコマンドリファレンス](../../developer/cli.md)を参照してください。

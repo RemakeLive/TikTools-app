@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "16f34fe8e35dc63115339e434b0952fff57fee75fd0295b3eb0e06495e9bf3b3"
-translationRevision: "16f34fe8e35dc63115339e434b0952fff57fee75fd0295b3eb0e06495e9bf3b3"
+sourceRevision: "4d3eb032ec5c3b560ddf275b095b409c797ac92b3bddb1e3264cdf7aaaa3813b"
+translationRevision: "4d3eb032ec5c3b560ddf275b095b409c797ac92b3bddb1e3264cdf7aaaa3813b"
 order: 70
 ---
 
@@ -51,7 +51,7 @@ On `method_not_found`, compare discovery and client/host versions. On `revision_
 
 Generated from the checked-in discovery snapshot; the running host remains authoritative.
 
-<!--@include: ../../../.generated/control-api.en.md-->
+<!--@include: @/../.generated/control-api.en.md-->
 
 ## Operational details {#operational-details}
 
@@ -87,6 +87,6 @@ tiktools api event get rose --type gift --author mango --limit 10 --json
 
 Every operation in this guide is also available from the CLI — offline, scriptable and agent-friendly. Usage lines are parser syntax and stay in English in every locale.
 
-<!--@include: ../../../.generated/cli-domain-host.en.md-->
+<!--@include: @/../.generated/cli-domain-host.en.md-->
 
 See the [full command reference](cli.md) for conventions, JSON output and destructive-operation markers.

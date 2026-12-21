@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d061de3feeae9f8cfa6d7e1b5156c7e66795f7e46d64e31f4e2edd933465e52c"
-translationRevision: "761f4184c22173f306c5b7d17a366c29635b33b8e083bad87645ba8329700800"
+sourceRevision: "fc669a6d1db1d7f6a3ac39de732219897101dc42be2ee11d176c5541955fa066"
+translationRevision: "46442fdbd75418576520e74d24a13c72ba444a1a2c0f6405e0c7d6706c958eb1"
 ---
 
 # FloatingPanel {#floatingpanel}
@@ -30,13 +30,13 @@ Mantén diagnósticos disponibles al cambiar de vista. Mover, minimizar y restau
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/floating.es.md-->
+<!--@include: @/../.generated/components/floating.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/floating.vue
+<<< @/../examples/floating.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

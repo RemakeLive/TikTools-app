@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bf7ec29cb7f2d62e4f376ffa5ed22c815258937b6ccd34a4804a491803078f41"
-translationRevision: "bf7ec29cb7f2d62e4f376ffa5ed22c815258937b6ccd34a4804a491803078f41"
+sourceRevision: "cbcf45b2b944946dcf62755fb41941764046db049d7bcc9c9ad6aebe95c54dee"
+translationRevision: "cbcf45b2b944946dcf62755fb41941764046db049d7bcc9c9ad6aebe95c54dee"
 order: 90
 ---
 
@@ -71,6 +71,6 @@ Local `event` envelopes contain `{topic,data?}`; unit variants can omit data. Re
 
 Every operation in this guide is also available from the CLI — offline, scriptable and agent-friendly. Usage lines are parser syntax and stay in English in every locale.
 
-<!--@include: ../../../.generated/cli-domain-web.en.md-->
+<!--@include: @/../.generated/cli-domain-web.en.md-->
 
 See the [full command reference](cli.md) for conventions, JSON output and destructive-operation markers.

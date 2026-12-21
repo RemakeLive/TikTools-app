@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0143551027872078a3000e0395efd04acfe5c7817443614ce6abeb3d33226f7e"
-translationRevision: "24f68dd2405d5a2202b73430054639f474a4a5e0640746ee965eddef617a0a55"
+sourceRevision: "cd58c77152bd9211486ac02f2a74c8d41807cf7bcde218f5fafc24c8c87e8162"
+translationRevision: "ce3da6a8ca684fc3406f8915a4fc4f90ebe7e941099528c741d84c3dc012fe2a"
 ---
 
 # Botões e ações {#buttons-and-actions}
@@ -32,13 +32,13 @@ Exponha uma ação com um nome acessível claro. Use primary para a tarefa atual
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/buttons.pt.md-->
+<!--@include: @/../.generated/components/buttons.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/buttons.vue
+<<< @/../examples/buttons.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

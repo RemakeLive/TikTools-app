@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4d8fb71c9205ed2d4589032f27af4a09de49aba9b0a60408a8952c5cf169b0ac"
-translationRevision: "05cd54b6b7235fc6b99f180fa1a4befee461fc41d92b21dd53550eebcd0981a6"
+sourceRevision: "1c8cdaa1c06cbce0a046b8481c1e876215fa123c37165bc88f1e4d0352274eea"
+translationRevision: "33a48e7ac901d81688d172567f13b1845caaf00045ac9e9c4784c8fc4b9c18a3"
 order: 75
 ---
 
@@ -36,7 +36,7 @@ tiktools help --json
 
 `docs/contracts/cli-help.json` にチェックインされた CLI ヘルプスナップショットから生成されます。バイナリが権威であり続けます。使用法行はパーサーの構文であり、すべてのロケールで英語のままです。要約と規約は CLI 自身の翻訳カタログから来るため、このリファレンスは `tiktools help` が同じ言語で出力する内容から逸脱しません。破壊的とマークされた動詞は状態を変更または破棄します。スクリプトは実行前に確認すべきです。
 
-<!--@include: ../../../.generated/cli.ja.md-->
+<!--@include: @/../.generated/cli.ja.md-->
 
 ## 運用上の詳細 {#operational-details}
 

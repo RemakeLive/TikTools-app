@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "116cd7a6c7a48b62cb5ec92b41e8bc3869652ef552f920a92b97722c68779b9d"
-translationRevision: "16f85db81b6c8e3d1cad12fb9c9bd4ff544df285fcc17c13344c64180e44e129"
+sourceRevision: "e327ee28def9d35a42be726a1936cdb3d37ae38e32e4ce15a3f8fb4d389fa05a"
+translationRevision: "b17b03377c38129728a40ba92c2f4d1683d93036e16b97934b905413ec323026"
 order: 20
 ---
 
@@ -42,7 +42,7 @@ order: 20
 
 本指南中的每个操作也可通过 CLI 使用——离线、可编写脚本、适合代理。用法行是解析器语法,在所有语言中保持英文。
 
-<!--@include: ../../../../.generated/cli-domain-media.zh.md-->
+<!--@include: @/../.generated/cli-domain-media.zh.md-->
 
 查看[完整命令参考](../../developer/cli.md)了解约定、JSON 输出和破坏性操作标记。
 

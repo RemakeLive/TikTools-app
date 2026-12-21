@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "5b0e511f4fa03dad427affc989231e8c9c028a849cf9f48942f09a8fcddead93"
-translationRevision: "1c51542ba68025d6d5d72740b674a779fe9b1017a46a4bbd4a151d6b76be4c50"
+sourceRevision: "ea16b84d37e8c2b72e9ac4bad76dc803ca7e8235e556abbfc1dd3a601c5c9226"
+translationRevision: "df1e55a0e80626f05a78a1b7704ffc98f523651766377c351b0f1adc7e8e7a0e"
 order: 280
 ---
 
@@ -62,8 +62,8 @@ bun -e 'const r = await Bun.file("verification.json").json(); if (r.signature?.s
 
 Chaque opération de ce guide est aussi disponible depuis la CLI — hors ligne, scriptable et adaptée aux agents. Les lignes d'usage sont la syntaxe du parseur et restent en anglais dans toutes les langues.
 
-<!--@include: ../../../../.generated/cli-domain-publisher.fr.md-->
+<!--@include: @/../.generated/cli-domain-publisher.fr.md-->
 
-<!--@include: ../../../../.generated/cli-domain-registry.fr.md-->
+<!--@include: @/../.generated/cli-domain-registry.fr.md-->
 
 Consultez la [référence complète des commandes](../cli.md) pour les conventions, la sortie JSON et les marqueurs d’opérations destructives.

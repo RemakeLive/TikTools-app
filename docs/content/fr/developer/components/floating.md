@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d061de3feeae9f8cfa6d7e1b5156c7e66795f7e46d64e31f4e2edd933465e52c"
-translationRevision: "de4b719c95357401292d5e889f9c901ac4911eb7d9f6f428b250e7193fafa752"
+sourceRevision: "fc669a6d1db1d7f6a3ac39de732219897101dc42be2ee11d176c5541955fa066"
+translationRevision: "a5ef49bb6b1edb244c369fa5a0597ac759926ca382e7b8c65cb983e46684b6de"
 ---
 
 # FloatingPanel {#floatingpanel}
@@ -30,13 +30,13 @@ Gardez les diagnostics disponibles pendant les changements de l’espace de trav
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/floating.fr.md-->
+<!--@include: @/../.generated/components/floating.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/floating.vue
+<<< @/../examples/floating.vue
 
 ## Accessibilité et récupération {#accessibility}
 

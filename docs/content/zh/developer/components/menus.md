@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "eee7ff4f52d7c40a3493110a8f3ad26becec74679798d185951589e6b3f829eb"
-translationRevision: "8e448aa11facf53bf7bf62c9aab837e62250eec74b2544d916262ca24e2ed898"
+sourceRevision: "e3a552e2450f01bb1953d87ae56672ea04507fb482394a9b76f1beca29689424"
+translationRevision: "014d4c65802e476204d72861f5b600c79901e84c26a949611a532a443a2b356d"
 ---
 
 # 菜单 {#menus}
@@ -30,13 +30,13 @@ translationRevision: "8e448aa11facf53bf7bf62c9aab837e62250eec74b2544d916262ca24e
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/menus.zh.md-->
+<!--@include: @/../.generated/components/menus.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/menus.vue
+<<< @/../examples/menus.vue
 
 ## 无障碍与恢复 {#accessibility}
 

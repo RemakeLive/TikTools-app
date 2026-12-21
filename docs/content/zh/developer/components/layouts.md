@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9a9cbc72991ae221165d8b84e5601a68116d34de7e7e02c44d73642f6ea75911"
-translationRevision: "8b45985b2a2b01d3ea08af5a6a3a3db9b5a48bc979eb37c2dc7c77e744393063"
+sourceRevision: "663e199bc373a0ca9c8383932e723e00063d5194ef186f4d092d0eb3b3f58e52"
+translationRevision: "ae8134b6aa022528fc5bf8f9e8b46f3428b6a654df7635dd32ff33624eb0102b"
 ---
 
 # Splitter 与 MasterDetail {#splitter-and-masterdetail}
@@ -30,13 +30,13 @@ translationRevision: "8b45985b2a2b01d3ea08af5a6a3a3db9b5a48bc979eb37c2dc7c77e744
 
 以下 props、默认值、事件、插槽和模型声明从组件源码生成。导入的类型保留与源码的关联，不会手工复制。未声明属性遵循组件的转发契约；给包装元素绑定原生事件前，请先审查源码。
 
-<!--@include: ../../../../.generated/components/layouts.zh.md-->
+<!--@include: @/../.generated/components/layouts.zh.md-->
 
 ## 可执行源码 {#source}
 
 下面的同一文件既编译用于预览，也作为代码片段包含在此。少量状态属于示例本身。账户、插件和宿主逻辑应留在 features/entities 中，不应放入共享 UI。
 
-<<< ../../../../examples/layouts.vue
+<<< @/../examples/layouts.vue
 
 ## 无障碍与恢复 {#accessibility}
 

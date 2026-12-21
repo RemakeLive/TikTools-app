@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9e2ce8a6d2139599d1d9ce5afe82fc181154cf9d2689131eae52a8952a4351f4"
-translationRevision: "c357a85ef88075ca654e161eba24776cbd933a710d548b076813d68944ad5ffc"
+sourceRevision: "d5b47fc31e5d23919f854b212395e6c85cfc5e8d2260e0b0f5b845d63ee44d8e"
+translationRevision: "33e94363170de6f516f6f3570cdd768feacbf9325d97cfa5cd95246914b02d7d"
 ---
 
 # Paneles y diálogos {#panels-and-dialogs}
@@ -30,13 +30,13 @@ Usa un panel para contenido relacionado y un diálogo para una tarea explícita.
 
 Las propiedades, valores por defecto, eventos, slots y modelos siguientes se generan desde el componente. Los tipos importados conservan su referencia al código sin duplicarse manualmente. Los atributos no declarados siguen el contrato de reenvío del componente; revisa el código antes de asociar un evento nativo a un contenedor.
 
-<!--@include: ../../../../.generated/components/panels.es.md-->
+<!--@include: @/../.generated/components/panels.es.md-->
 
 ## Código ejecutable {#source}
 
 Este archivo se compila para la vista y se incluye como snippet. El estado pequeño pertenece al ejemplo. La lógica de cuentas, plugins y host permanece en features/entities, fuera de shared/ui.
 
-<<< ../../../../examples/panels.vue
+<<< @/../examples/panels.vue
 
 ## Accesibilidad y recuperación {#accessibility}
 

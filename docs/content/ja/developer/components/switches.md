@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fa20b0faee8aad6fcf04c58fbc0932d3a99c78667e38bbf3f3be007cadf0fce9"
-translationRevision: "892546bb07a6f9f942a7b677b934c36f875382d120fa11a25b94b511b95dcec5"
+sourceRevision: "942520dd613638e38f7fd0b02bd816631da4c47e1ecebe72cb62470ea35bb338"
+translationRevision: "08b1b673564097066e60f498b38e22942bc2c84c540f5e0ab271e9eb739a8621"
 ---
 
 # スイッチ {#switches}
@@ -30,13 +30,13 @@ translationRevision: "892546bb07a6f9f942a7b677b934c36f875382d120fa11a25b94b511b9
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/switches.ja.md-->
+<!--@include: @/../.generated/components/switches.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/switches.vue
+<<< @/../examples/switches.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

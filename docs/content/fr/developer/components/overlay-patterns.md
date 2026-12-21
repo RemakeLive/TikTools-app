@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a2669421fbbd7518680451321a7764827d1f6fc5334b7aa875dbf1eaf5293f54"
-translationRevision: "ec720a01c14f0385720d842cc9b885f65bb7f7210dfe28ee452af18664fdb23a"
+sourceRevision: "8173d6e357b7b997c75d3892b7ab380cd91e3d96e895b8d6c7ca5f8726bd7fd1"
+translationRevision: "681f0fbd19cd3d36f0081534774b7093f911a6806a3ce6d8baea471e9756f053"
 ---
 
 # Modèles d’incrustation {#overlay-patterns}
@@ -30,13 +30,13 @@ Examinez la boîte de dialogue existante de bibliothèque d’incrustations, les
 
 Les props, valeurs par défaut, événements, slots et déclarations de modèle suivants sont générés depuis la source du composant. Les types importés restent liés à cette source au lieu d’être dupliqués manuellement. Les attributs non déclarés suivent le contrat de transfert du composant ; examinez sa source avant d’attacher un événement natif à une enveloppe.
 
-<!--@include: ../../../../.generated/components/overlay-patterns.fr.md-->
+<!--@include: @/../.generated/components/overlay-patterns.fr.md-->
 
 ## Source exécutable {#source}
 
 Ce fichier exact est à la fois compilé pour l’aperçu et inclus comme extrait. Son petit état appartient à l’exemple. La logique de compte, de plugin et d’hôte reste dans features/entities plutôt que dans l’interface partagée.
 
-<<< ../../../../examples/overlay-patterns.vue
+<<< @/../examples/overlay-patterns.vue
 
 ## Accessibilité et récupération {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4d8fb71c9205ed2d4589032f27af4a09de49aba9b0a60408a8952c5cf169b0ac"
-translationRevision: "99554ff7a58f3fcf6f0bfda7a28713f00524a2e9589c92ad9aa8f31046108692"
+sourceRevision: "1c8cdaa1c06cbce0a046b8481c1e876215fa123c37165bc88f1e4d0352274eea"
+translationRevision: "8d8654a8b23f887c8ce8d83ad6eeb5e2de8100ec11ee7233ad43f42713f675ef"
 order: 75
 ---
 
@@ -36,7 +36,7 @@ tiktools help --json
 
 从 `docs/contracts/cli-help.json` 中签入的 CLI 帮助快照生成；二进制文件仍然是权威来源。用法行是解析器语法，在所有语言环境中保持英文；摘要和约定来自 CLI 自身的翻译目录，因此本参考不会与 `tiktools help` 以相同语言打印的内容产生偏差。标记为破坏性的动词会修改或销毁状态；脚本在执行前应进行确认。
 
-<!--@include: ../../../.generated/cli.zh.md-->
+<!--@include: @/../.generated/cli.zh.md-->
 
 ## 操作细节 {#operational-details}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "246a3f2c83ff7f630106422ad5d597148417ea3a4e930a1dbefa9b96d1591fea"
-translationRevision: "246a3f2c83ff7f630106422ad5d597148417ea3a4e930a1dbefa9b96d1591fea"
+sourceRevision: "959f11c42a4314bc8e09730f5fe56cc762f9e826e268f8f761c404b7d8250430"
+translationRevision: "959f11c42a4314bc8e09730f5fe56cc762f9e826e268f8f761c404b7d8250430"
 order: 10
 ---
 
@@ -79,11 +79,11 @@ For installation failure, read the job error for compatibility, signature, runti
 
 Every operation in this guide is also available from the CLI — offline, scriptable and agent-friendly. Usage lines are parser syntax and stay in English in every locale.
 
-<!--@include: ../../../../.generated/cli-domain-plugin.en.md-->
+<!--@include: @/../.generated/cli-domain-plugin.en.md-->
 
-<!--@include: ../../../../.generated/cli-domain-registry.en.md-->
+<!--@include: @/../.generated/cli-domain-registry.en.md-->
 
-<!--@include: ../../../../.generated/cli-domain-processor.en.md-->
+<!--@include: @/../.generated/cli-domain-processor.en.md-->
 
 See the [full command reference](../../developer/cli.md) for conventions, JSON output and destructive-operation markers.
 

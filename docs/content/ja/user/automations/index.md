@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4b3afb8ff9602033e4ffeba505da980bc2a9d617796853f59645c0f40eaf53ad"
-translationRevision: "29d23959712e99b98be429a94df9647bb9b94c408a24f4b3a7905aaac0c4969e"
+sourceRevision: "2565d1d3b568f1fd423125ca576d52154f852d84f990300dd889e964518fd97d"
+translationRevision: "8864a0f6b80e05d0707ba126664730eb284b4d8575912cf320db8e2b79144175"
 order: 10
 ---
 
@@ -53,9 +53,9 @@ LIVE のイベントに反応する、小さく分かりやすいライブラリ
 
 このガイドのすべての操作はCLIからも利用できます——オフライン、スクリプト可能、エージェント対応。使用法の行はパーサー構文であり、すべての言語で英語のままです。
 
-<!--@include: ../../../../.generated/cli-domain-automation.ja.md-->
+<!--@include: @/../.generated/cli-domain-automation.ja.md-->
 
-<!--@include: ../../../../.generated/cli-domain-workflow.ja.md-->
+<!--@include: @/../.generated/cli-domain-workflow.ja.md-->
 
 規約、JSON出力、破壊的操作のマーカーについては[完全なコマンドリファレンス](../../developer/cli.md)を参照してください。
 

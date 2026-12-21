@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bbf2a26d0d2b51d7eea5245dde57023be2a6a4203b1b348258c5e5206aecbbd3"
-translationRevision: "1b1ea29973ba852a41e98fe744201100a352580092bb60d42b1fb207499e0377"
+sourceRevision: "60930935a5adeaac90cd24c5119e993543216a93c03f2b9008ff7fa51df28733"
+translationRevision: "3baed57826ee837971e18e77f0991d5a99fe0eb516869e2a9061d8b6c33f91cb"
 ---
 
 # TextField と SpinBox {#textfield-and-spinbox}
@@ -30,13 +30,13 @@ translationRevision: "1b1ea29973ba852a41e98fe744201100a352580092bb60d42b1fb20749
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/fields.ja.md-->
+<!--@include: @/../.generated/components/fields.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/fields.vue
+<<< @/../examples/fields.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

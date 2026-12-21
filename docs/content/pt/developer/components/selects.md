@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6dc5181ece21f73c6569b5d8e54c896c6df86390333a5240ef0696257e5e56d5"
-translationRevision: "6e19d340be14c921f5c39ad15a02bd1327f177e7b36b2c5c42db4bf07cc85324"
+sourceRevision: "0610c74fd725a7899e85733925f1594c286bc5d0cc2b936f595f0338316242cf"
+translationRevision: "ce7b45a12681382abd272b44aec3fd3edc7d985232458d51cd221c07f52a5439"
 ---
 
 # ComboBox e SearchSelect {#combobox-and-searchselect}
@@ -30,13 +30,13 @@ Escolha um valor estável entre opções rotuladas. SearchSelect busca rótulos 
 
 As propriedades, os valores padrão, eventos, slots e declarações de modelo a seguir são gerados a partir do código-fonte do componente. Os tipos importados continuam vinculados a esse código, em vez de serem duplicados manualmente. Os atributos não declarados seguem o contrato de encaminhamento do componente; revise seu código antes de associar um evento nativo a um elemento envolvente.
 
-<!--@include: ../../../../.generated/components/selects.pt.md-->
+<!--@include: @/../.generated/components/selects.pt.md-->
 
 ## Código-fonte executável {#source}
 
 Este mesmo arquivo é compilado para a prévia e incluído como trecho de código. Seu pequeno estado pertence ao exemplo. A lógica de contas, plugins e host permanece em features/entities, fora da interface compartilhada.
 
-<<< ../../../../examples/selects.vue
+<<< @/../examples/selects.vue
 
 ## Acessibilidade e recuperação {#accessibility}
 

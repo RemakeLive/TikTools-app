@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
-translationRevision: "9bb8620a69418fefbc3cbf3a28ec303e5a20506fa8d93b3262510a052183cbfd"
+sourceRevision: "c8fc4b4c4c14fea8203f19ef11942ad76b42b8db931c03978593dcc230f7c83b"
+translationRevision: "57faf7c7701a73e03ef71ee6beb87cddfbf986518eb09a13d9f3ad3f5f1b6303"
 order: 30
 ---
 
@@ -54,6 +54,6 @@ Sans fenêtre, cherchez le journal natif `tiktools.log` dans `%LOCALAPPDATA%/Tik
 
 Chaque opération de ce guide est aussi disponible depuis la CLI — hors ligne, scriptable et adaptée aux agents. Les lignes d'usage sont la syntaxe du parseur et restent en anglais dans toutes les langues.
 
-<!--@include: ../../../../.generated/cli-domain-system.fr.md-->
+<!--@include: @/../.generated/cli-domain-system.fr.md-->
 
 Consultez la [référence complète des commandes](../../developer/cli.md) pour les conventions, la sortie JSON et les marqueurs d’opérations destructives.

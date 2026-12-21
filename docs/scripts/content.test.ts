@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { createMarkdownRenderer } from '@remakelive/vizepress';
 import { docLocales, type DocLocale } from '../locales.ts';
+import { generateReferences } from './generate-references.ts';
 import { articleWordCount, contentHash, contentRoot, metadataErrors, readArticles, type Article, type ArticleStructure } from './content.ts';
 
 const en = '# Install TikTools\n\n' + 'Read the release notes and choose the correct package for your operating system. '.repeat(4);
@@ -18,6 +21,36 @@ describe('public documentation metadata', () => {
     const articles = await readArticles([resolve(contentRoot, 'en/user/installation.md')]);
     expect(articles.find((entry) => entry.relativePath === 'en/user/installation.md')?.frontmatter.docId).toBe('user.start.installation');
   }, 30_000);
+  test('renders generated fragments and executable examples through content-root paths', async () => {
+    await generateReferences();
+    const relativePath = 'en/developer/components/buttons.md';
+    const path = resolve(contentRoot, relativePath);
+    const source = await readFile(path, 'utf8');
+    const md = await createMarkdownRenderer(contentRoot);
+    const includes: string[] = [];
+    const env = { path, relativePath, includes };
+
+    expect(source).toContain('<!--@include: @/../.generated/components/buttons.en.md-->');
+    expect(source).toContain('<<< @/../examples/buttons.vue');
+    const html = await md.renderAsync(source, env);
+    expect(html).toContain('BaseButton.vue');
+    expect(html).toContain('ButtonsExample');
+    expect(env.includes).toEqual([
+      resolve(contentRoot, '../.generated/components/buttons.en.md'),
+      resolve(contentRoot, '../examples/buttons.vue'),
+    ]);
+  }, 30_000);
+  test('rejects deep file directives while preserving relative Markdown links', () => {
+    const error = 'en/user/install.md: use VizePress content-root paths';
+    const body = en + '\n\n[Reference](../../../reference.md)';
+    expect(metadataErrors([article('en', body)]).join('\n')).not.toContain(error);
+    for (const directive of [
+      '<!--@include: ../../../.generated/reference.en.md-->',
+      '<<< ../../../../examples/example.vue',
+    ]) {
+      expect(metadataErrors([article('en', `${body}\n\n${directive}`)]).join('\n')).toContain(error);
+    }
+  });
   test('detects a localized edit after review without changing English', () => {
     const all = translations();
     all.find((item) => item.frontmatter.locale === 'es')!.body += ' Una instrucción cambiada.';

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0d2900f8be78c415674d80b76f48d296eaef1e0bbfe0d5e3754c5f6f904bdc38"
-translationRevision: "ace2ca52f495a7b61f729f3d1c0804d27be763bcd83d32599026aec96f68b695"
+sourceRevision: "71a0252be3d72e7d53569a189a467c3dd385772ce50693b20a0a66993286a40c"
+translationRevision: "b5a317f3144cb4070ca2037735c67765b72465c7d88c44a5b8139a87c8a9b23f"
 ---
 
 # インポートと確認 {#import-and-review}
@@ -30,13 +30,13 @@ translationRevision: "ace2ca52f495a7b61f729f3d1c0804d27be763bcd83d32599026aec96f
 
 以下の props、既定値、イベント、スロット、モデル宣言はコンポーネントのソースから生成されます。インポートされた型は手作業で複製せず、元のソースに関連付けたままにします。未宣言の属性はコンポーネントの転送契約に従います。ラッパーにネイティブイベントを結び付ける前にソースを確認してください。
 
-<!--@include: ../../../../.generated/components/import-review.ja.md-->
+<!--@include: @/../.generated/components/import-review.ja.md-->
 
 ## 実行されるソース {#source}
 
 この同じファイルをプレビュー用にコンパイルし、コード例としても読み込みます。小さな状態はサンプルに属します。アカウント、プラグイン、ホストのロジックは共有 UI に入れず、features/entities に置きます。
 
-<<< ../../../../examples/import-review.vue
+<<< @/../examples/import-review.vue
 
 ## アクセシビリティと対処 {#accessibility}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
-translationRevision: "f3858e81a5a46ebd3a77ef739c408c8b4245abecf969612dc672446563e1e386"
+sourceRevision: "c7fcb05cfc3468011866f55e3deb74f5e5c2cd37f7ae80581414ad68f7fd4163"
+translationRevision: "6142a28481f01a5dbc42ec79f390e63e911b0efa7a4d3d73d1a78d692f56a9f8"
 order: 10
 ---
 
@@ -58,6 +58,6 @@ Sair apaga credenciais locais e limpa o contexto antes de tentar revogação rem
 
 Cada operação deste guia também está disponível na CLI — offline, scriptável e apta para agentes. As linhas de uso são sintaxe do parser e permanecem em inglês em todos os idiomas.
 
-<!--@include: ../../../../.generated/cli-domain-cloud.pt.md-->
+<!--@include: @/../.generated/cli-domain-cloud.pt.md-->
 
 Consulte a [referência completa de comandos](../../developer/cli.md) para as convenções, a saída JSON e os marcadores de operações destrutivas.
