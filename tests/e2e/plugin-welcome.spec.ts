@@ -14,6 +14,9 @@ test('a new desktop profile can skip, reopen and review the optional package wit
   await expect(welcome).toContainText('Overlays');
   await welcome.getByRole('button', { name: t('pluginWelcome.skip') }).click();
   await expect(welcome).toBeHidden();
+  // Navigation resets the fake host, so inspect the initial session before leaving it.
+  const skipped = await readHostState(page);
+  expect(skipped.calls.filter(call => /install|enable|^widgets\.|^registry\.package$/.test(call.method))).toEqual([]);
   await openApp(page, ROUTE.plugins);
   await expect(welcome).toBeHidden();
   expect((await readHostState(page)).calls.some(call => call.method === 'registry.package')).toBe(false);
