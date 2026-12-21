@@ -34,8 +34,8 @@ workflow includes an opt-in registry job for stable releases. Maintainers
 must provision `CARGO_REGISTRY_TOKEN` and set the repository variable
 `PUBLISH_RUST_CRATES=true` when ready to publish. Each candidate has no local
 crate dependencies, so both can be published independently; the job uses the
-inventory order (aggregation, competitions), performs both dry-runs first,
-and verifies the standalone archives against the packaged release artifacts.
+inventory order (aggregation, competitions), verifies the standalone archives against the packaged release artifacts,
+and completes both dry-runs before attempting any upload.
 On a retry it accepts an already published version only when its checksum
 matches the verified archive. Ownership and the first actual upload still
 require registry access. The remaining public Rust libraries depend on other

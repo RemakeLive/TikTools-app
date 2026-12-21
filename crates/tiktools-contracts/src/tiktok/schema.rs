@@ -7,7 +7,7 @@ use super::validation::{cardinality_name, protobuf_type_name, validate_projectio
 
 /// Stamps protobuf provenance onto the TikTok contract definitions.
 ///
-/// Post-schemars `$defs` step: for each [`PROJECTIONS`] entry it resolves the
+/// Post-schemars `$defs` step: for each `PROJECTIONS` entry it resolves the
 /// source path against the pinned registry, asserts the emitted JSON type
 /// still matches the normalized contract, validates the transform against the
 /// descriptor's logical type, and writes `x-native-method` on the definition

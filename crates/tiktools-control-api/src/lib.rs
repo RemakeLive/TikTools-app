@@ -1,7 +1,7 @@
 //! Headless control plane for TikTools.
 //!
 //! Every client speaks the same JSON-RPC-style protocol and every method
-//! funnels into one [`AppCore`](tiktools_core::AppCore) operation:
+//! funnels into one [`AppCore`] operation:
 //!
 //! ```text
 //! client -> ControlApi -> AppCore service

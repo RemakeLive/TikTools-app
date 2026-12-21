@@ -50,10 +50,13 @@ async function main(): Promise<void> {
       console.log(`Already published and verified: ${name} ${version}`);
       continue;
     }
-    cargo('publish', '--dry-run', '--locked', '-p', name);
+    // cargo publish --dry-run uses a temporary archive, while cargo package
+    // exposes the verified archive at the stable target/package path.
+    cargo('package', '--locked', '-p', name);
     if (await sha256Artifact(join(root, 'target', 'package', artifact)) !== checksum) {
-      throw new Error(`Dry-run archive differs from release artifact: ${artifact}`);
+      throw new Error(`Packaged archive differs from release artifact: ${artifact}`);
     }
+    cargo('publish', '--dry-run', '--locked', '-p', name);
     packages.push(name);
   }
   // No crate depends on the other; verify all pending packages before uploading either.
