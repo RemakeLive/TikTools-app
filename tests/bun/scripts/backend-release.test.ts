@@ -126,3 +126,42 @@ test('the registry sparse index returns only the checksum for the requested vers
   const invalid = async () => new Response(JSON.stringify({ vers: version, cksum: 'invalid' }));
   await expect(publishedChecksum(name, version, invalid)).rejects.toThrow('Invalid registry checksum');
 });
+
+test('registry recovery verifies both crate archives against the published checksum manifest', async () => {
+  const { verifiedRegistryChecksums } = await import('@repo/scripts/publish-backend-crates.ts');
+  const directory = await mkdtemp(join(tmpdir(), 'release-crates-'));
+  try {
+    const assets = releaseAssetNames(version, true).filter(name => name.endsWith('.crate'));
+    expect(assets).toHaveLength(2);
+    for (const asset of assets) await writeFile(join(directory, asset), asset);
+    const sums = await Promise.all(assets.map(async asset => `${await sha256Artifact(join(directory, asset))}  ${asset}\n`));
+    const manifest = join(directory, 'SHA256SUMS.txt');
+    await writeFile(manifest, sums.join(''));
+    expect((await verifiedRegistryChecksums(directory, version)).size).toBe(2);
+    const first = assets[0];
+    if (!first) throw new Error('Expected a crate archive');
+    await writeFile(join(directory, first), 'changed package');
+    await expect(verifiedRegistryChecksums(directory, version)).rejects.toThrow('mismatched');
+    await writeFile(join(directory, first), first);
+    await writeFile(manifest, sums.slice(1).join(''));
+    await expect(verifiedRegistryChecksums(directory, version)).rejects.toThrow('missing');
+    await writeFile(manifest, sums.concat(sums).join(''));
+    await expect(verifiedRegistryChecksums(directory, version)).rejects.toThrow('ambiguous');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('registry job opts in from the release repository destination and recovers public assets', async () => {
+  const workflow = await Bun.file(repositoryPath('.github/workflows/release.yml')).text();
+  const job = workflow.split('\n  publish-crates:\n')[1];
+  if (!job) throw new Error('Missing registry publication job');
+  expect(job).toContain("vars.PUBLISH_RUST_CRATES == 'true'");
+  expect(job).toContain("(vars.RELEASE_REPO || 'RemakeLive/TikTools-app') == 'RemakeLive/TikTools-app'");
+  expect(job).toContain('!cancelled()');
+  expect(job).toContain("needs.version.result == 'success'");
+  expect(job).toContain('.isDraft == false and .isPrerelease == false');
+  expect(job).toContain('"$GITHUB_SHA"');
+  expect(job).toContain('gh release download');
+  expect(job).not.toContain('actions/download-artifact');
+});

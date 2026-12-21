@@ -31,15 +31,24 @@ Workspace integration tests remain in the application source tree.
 
 The two registry names are candidates for first publication. The release
 workflow includes an opt-in registry job for stable releases. Maintainers
-must provision `CARGO_REGISTRY_TOKEN` and set the repository variable
-`PUBLISH_RUST_CRATES=true` when ready to publish. Each candidate has no local
-crate dependencies, so both can be published independently; the job uses the
-inventory order (aggregation, competitions), verifies the standalone archives against the packaged release artifacts,
-and completes both dry-runs before attempting any upload.
-On a retry it accepts an already published version only when its checksum
-matches the verified archive. Ownership and the first actual upload still
-require registry access. The remaining public Rust libraries depend on other
-workspace crates or Git pins without matching published registry versions.
+must provision `CARGO_REGISTRY_TOKEN` and set the variable
+`PUBLISH_RUST_CRATES=true` in the authorized Actions repository (including the
+release fork) when ready to publish. Publication requires the canonical public
+release at the exact tagged source commit. Each candidate has no local crate
+dependencies, so both can be published independently. The job uses the inventory
+order (aggregation, competitions), verifies the standalone archives against
+the packaged release artifacts, and completes both dry-runs before attempting
+any upload.
+The job downloads the registry packages and checksums from the immutable public
+release, so a retry can use the release even after temporary workflow artifacts
+expire. It accepts an already published version only when its checksum matches
+the verified archive. A feed or documentation dispatch failure after the
+release becomes public does not prevent registry verification. Ownership and
+the first actual upload still require registry access. Registry publication
+is reported separately in the Actions job status; a skipped optional job
+means the crates are available only as GitHub assets. The remaining public Rust
+libraries depend on other workspace crates or Git pins without matching
+published registry versions.
 In particular, contracts requires the external plugin API, and control API
 and client require the host/runtime and application core.
 
@@ -47,6 +56,29 @@ Plugin package, registry, installer and toolchain contracts, provider SDK,
 Cloud client and Cloud contracts are owned by their separate upstream
 repositories. Their revision pins in the application source are authoritative
 for compatibility.
+
+### Resume registry publication
+
+If a stable release is already public and its registry job could not finish,
+rerun just the registry job. For an older release whose workflow run can no
+longer be retried, use a clean checkout of the exact canonical release tag
+and provision the registry token in the local environment before running:
+
+```sh
+export RELEASE_TAG=v4.7.0
+repo=RemakeLive/TikTools-app
+version="${RELEASE_TAG#v}"
+test "$(gh api "repos/$repo/commits/$RELEASE_TAG" -q .sha)" = "$(git rev-parse HEAD)"
+gh release view "$RELEASE_TAG" -R "$repo" --json isDraft,isPrerelease \
+  | jq -e '.isDraft == false and .isPrerelease == false'
+gh release download "$RELEASE_TAG" -R "$repo" --dir backend-release \
+  --pattern SHA256SUMS.txt --pattern "tiktools-aggregation-$version.crate" \
+  --pattern "tiktools-competitions-$version.crate"
+bun scripts/publish-backend-crates.ts backend-release
+```
+
+The publisher verifies the exact archive checksums and does not replace any
+published version. This recovery does not create or edit the GitHub release.
 
 ## Version matrix
 
