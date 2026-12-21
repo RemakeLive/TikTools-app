@@ -10,10 +10,10 @@ import { packagePreview } from '@tests/unit/support/package-preview.ts';
 import { propertyOf } from '@tests/unit/support/json.ts';
 
 function harness(handler: (method: string, params: RpcParams | undefined) => unknown) {
-  const { client, calls, emitTopic } = createFakeControlClient(handler);
+  const { client, calls, emitTopic, emitGap } = createFakeControlClient(handler);
   const stores = createStoreHarness(client);
   const store = stores.use(() => usePackagesStore());
-  return { store, calls, emitTopic };
+  return { store, calls, emitTopic, emitGap };
 }
 
 function job(overrides: Partial<JobSnapshot>): JobSnapshot {
@@ -44,6 +44,64 @@ describe('packages store', () => {
     expect(store.receiptsError).toBe('offline');
     await store.loadReceipts();
     expect(store.receiptsError).toBe('');
+  });
+
+  it.each([0, 3])('reconciles missed completions on reconnect or gap (lost %i)', async (lost) => {
+    let offline = false;
+    let current = job({ status: 'running', stage: 'activate' });
+    const { store, emitGap, calls } = harness((method) => {
+      if (offline) throw new Error('offline');
+      if (method === 'plugins.jobs.list') return { jobs: [current] };
+      const version = current.status === 'succeeded' ? '2.0.0' : '1.0.0';
+      return { receipts: [{ id: PLUGIN_ID.acmeTts, version }], updates: [] };
+    });
+    await store.initialize();
+    offline = true;
+    await store.loadJobs();
+    expect(store.activeJobs).toEqual([current]);
+    expect(store.jobsError).toBe('offline');
+
+    offline = false;
+    current = job({ status: 'succeeded', stage: 'done' });
+    emitGap(lost);
+    await flushPromises();
+    expect(store.activeJobs).toEqual([]);
+    expect(store.jobs).toEqual([current]);
+    expect(store.jobsError).toBe('');
+    expect(store.receipts[PLUGIN_ID.acmeTts]?.version).toBe('2.0.0');
+    store.$dispose();
+    const count = calls.length;
+    emitGap(lost);
+    expect(calls).toHaveLength(count);
+  });
+
+  it.each([true, false])('reconciles an older policy reply when a reinstall read is pending: %s', async (pending) => {
+    const policy = Promise.withResolvers<unknown>();
+    const refresh = Promise.withResolvers<unknown>();
+    const old = { id: PLUGIN_ID.acmeTts, version: '1.0.0', updatedAt: 1, policy: { pinned: true } };
+    const installed = { ...old, version: '2.0.0', policy: { pinned: false } };
+    let reads = 0;
+    const { store, emitTopic } = harness((method) => {
+      if (method === 'plugins.packages.policy') return policy.promise;
+      if (method !== 'plugins.packages.receipts') return { jobs: [], updates: [] };
+      reads += 1;
+      if (reads === 1) return { receipts: [{ ...old, policy: { pinned: false } }] };
+      if (reads === 2) return refresh.promise;
+      return { receipts: [installed] };
+    });
+    await store.initialize();
+    const saving = store.setPolicy(old.id, old.policy);
+    emitTopic('plugin.job', { job: job({ status: 'succeeded', stage: 'done' }) });
+    if (!pending) {
+      refresh.resolve({ receipts: [installed] });
+      await flushPromises();
+    }
+    policy.resolve({ receipt: old });
+    await flushPromises();
+    refresh.resolve({ receipts: [installed] });
+    await saving;
+    await flushPromises();
+    expect(store.receipts[old.id]).toEqual(installed);
   });
 
   it('keeps job notifications and policy changes while loading unrelated history', async () => {

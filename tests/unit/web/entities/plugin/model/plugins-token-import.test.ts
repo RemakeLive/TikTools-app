@@ -1,3 +1,7 @@
+import { activateLocale, i18n } from '@/shared/i18n/i18n.ts';
+import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
+import ProvisionTokenDialog from '@/features/configure-plugin-connection/ui/ProvisionTokenDialog.vue';
+import PluginConnectionEditor from '@/features/configure-plugin-connection/ui/PluginConnectionEditor.vue';
 import { testMessage } from '@/shared/i18n/test-message.ts';
 import { HOST_MESSAGES } from '@/shared/testing/host-messages.ts';
 import { flushPromises } from '@vue/test-utils';
@@ -18,15 +22,33 @@ function harness(result: Promise<unknown>, translate = (key: string) => key) {
 }
 
 test.each([
-  { ok: true, key: 'plugins.messages.tokenSaved' },
-  { ok: false, key: 'plugins.messages.provisionFailed' },
-])('translates advanced provisioning result $key', async ({ ok, key }) => {
-  const result = Promise.resolve({ pluginId: PLUGIN_ID.repoGame, ok });
+  { ok: true, key: 'plugins.messages.tokenSaved', error: '' },
+  { ok: false, key: 'plugins.messages.provisionFailed', error: '' },
+  { ok: false, key: '', error: 'plugins.messages.tokenSaved' },
+])('updates provisioning text on locale change but leaves host errors verbatim ($key, $error)', async ({ ok, key, error }) => {
+  const result = Promise.resolve({ pluginId: PLUGIN_ID.repoGame, ok, error });
   const { plugins } = harness(result, (name) => testMessage('es', name));
+  const previous = i18n.global.locale.value;
+  await activateLocale('es');
   plugins.handleProvisionPluginToken(PLUGIN_ID.repoGame, '', '');
   await flushPromises();
-  expect(plugins.pluginProvision.value[PLUGIN_ID.repoGame]?.message).toBe(testMessage('es', key));
-  plugins.dispose();
+  const wrapper = mountWithPlugins(PluginConnectionEditor, { props: {
+    pluginId: PLUGIN_ID.repoGame, pluginName: 'Game', actionOptions: {}, supportsProvisioning: true,
+    supportsTokenImport: true, provisionState: plugins.pluginProvision.value[PLUGIN_ID.repoGame],
+  } });
+  try {
+    const dialog = wrapper.getComponent(ProvisionTokenDialog);
+    expect(dialog.props('result')?.message).toBe(error || testMessage('es', key));
+    expect(wrapper.text()).toContain(error || testMessage('es', key));
+    await activateLocale('en');
+    await flushPromises();
+    expect(dialog.props('result')?.message).toBe(error || testMessage('en', key));
+    expect(wrapper.text()).toContain(error || testMessage('en', key));
+  } finally {
+    await activateLocale(previous);
+    wrapper.unmount();
+    plugins.dispose();
+  }
 });
 
 test('token import sends only plugin ID and refreshes masked settings and connection', async () => {

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { computed, ref, shallowRef } from 'vue';
+import { computed, onScopeDispose, ref, shallowRef } from 'vue';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
@@ -157,6 +157,13 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
       }
     }
   }
+
+  // The control client reports both event loss and transport recovery via onGap.
+  onScopeDispose(client.onGap(() => {
+    if (!subscribed) return;
+    void loadJobs();
+    void loadReceipts();
+  }));
 
   function subscribe(): void {
     if (subscribed) return;
@@ -335,11 +342,15 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
   }
 
   async function setPolicy(pluginId: string, patch: Partial<UpdatePolicy>): Promise<void> {
+    const request = receiptsRequest;
     try {
       const result = await client.call<{ receipt: InstallReceipt }>('plugins.packages.policy', {
         pluginId,
         ...patch,
       });
+      // A policy response can describe the previous installation. Policy writes
+      // do not advance updatedAt, so reconcile overlapping reads at the host.
+      if (request !== receiptsRequest) return loadReceipts();
       receipts.value = { ...receipts.value, [pluginId]: result.receipt };
     } catch (failure) {
       versionsError.value = { ...versionsError.value, [pluginId]: installFailure(failure).message };

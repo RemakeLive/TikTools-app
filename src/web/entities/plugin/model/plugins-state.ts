@@ -326,9 +326,9 @@ export function usePlugins(control: ControlClient, callbacks: PluginsCallbacks) 
           [result.pluginId]: {
             working: false,
             ok: result.ok,
-            message: result.ok
-              ? callbacks.translate('plugins.messages.tokenSaved')
-              : (result.error || callbacks.translate('plugins.messages.provisionFailed')),
+            message: result.ok ? '' : (result.error ?? ''),
+            messageKey: result.ok ? 'plugins.messages.tokenSaved'
+              : result.error ? undefined : 'plugins.messages.provisionFailed',
           },
         };
         if (result.ok) {
