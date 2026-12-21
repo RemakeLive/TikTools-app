@@ -45,6 +45,11 @@ pub enum WidgetRequest {
 }
 
 impl AppCore {
+    /// Cheap routing predicate only. A candidate still requires full verification.
+    pub fn is_widget_page(plugin: &str, page: &str) -> bool {
+        plugin == GATEWAY_PLUGIN_ID && page == "overlays"
+    }
+
     /// Called before loading the native window, never by a plugin RPC.
     pub fn widget_session(
         &self,
@@ -52,9 +57,7 @@ impl AppCore {
         page: &str,
         directory: &Path,
     ) -> Option<WidgetSession> {
-        if plugin != GATEWAY_PLUGIN_ID
-            || page != "overlays"
-            || directory != self.db.paths().plugins.join(plugin)
+        if !Self::is_widget_page(plugin, page) || directory != self.db.paths().plugins.join(plugin)
         {
             return None;
         }
@@ -118,8 +121,25 @@ impl AppCore {
         if serde_json::to_value(parsed).ok()? != serde_json::to_value(manifest).ok()? {
             return None;
         }
-        let activation = self.widget_activation()?;
+        let activation = self.ensure_widget_activation()?;
         apply(WidgetSession { proof, activation })
+    }
+
+    // Only after verifying the package under the invocation gate. Fresh
+    // installs default to enabled without a persisted activation row.
+    fn ensure_widget_activation(&self) -> Option<u64> {
+        let mut activation = self.plugin_state.activation.write().ok()?;
+        let row = activation
+            .entry(GATEWAY_PLUGIN_ID.to_owned())
+            .or_insert_with(|| crate::plugin_runtime::PluginActivation {
+                installed: true,
+                enabled: true,
+                generation: self
+                    .plugin_state
+                    .activation_revision
+                    .fetch_add(1, std::sync::atomic::Ordering::AcqRel),
+            });
+        (row.installed && row.enabled).then_some(row.generation)
     }
 
     fn widget_activation(&self) -> Option<u64> {
@@ -222,21 +242,24 @@ mod tests {
     #[test]
     fn only_the_owning_activation_invalidates_document_access() {
         let (core, root) = document_core();
-        core.set_plugin_activation(GATEWAY_PLUGIN_ID, true, true);
-        let original = core.widget_activation().unwrap();
+        assert_eq!(core.widget_activation(), None);
+        let original = core.ensure_widget_activation().unwrap();
+        assert_eq!(core.ensure_widget_activation(), Some(original));
         core.set_plugin_activation("example.other", true, true);
         core.set_plugin_activation("example.other", true, false);
         core.clear_plugin_activation("example.other");
         assert_eq!(core.widget_activation(), Some(original));
         core.set_plugin_activation(GATEWAY_PLUGIN_ID, true, false);
+        assert_eq!(core.ensure_widget_activation(), None);
         assert_eq!(core.widget_activation(), None);
         core.set_plugin_activation(GATEWAY_PLUGIN_ID, true, true);
         let enabled = core.widget_activation().unwrap();
         assert_ne!(enabled, original);
         core.clear_plugin_activation(GATEWAY_PLUGIN_ID);
         assert_eq!(core.widget_activation(), None);
-        core.set_plugin_activation(GATEWAY_PLUGIN_ID, true, true);
-        assert_ne!(core.widget_activation(), Some(enabled));
+        let reinstalled = core.ensure_widget_activation().unwrap();
+        assert_ne!(reinstalled, enabled);
+        assert_ne!(reinstalled, original);
         close_documents(core, root);
     }
 
