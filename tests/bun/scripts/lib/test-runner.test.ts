@@ -168,19 +168,20 @@ describe('workspace metadata and crate validation', () => {
 });
 
 describe('command dispatch', () => {
-  test('default builds the two fast suites through the shared builder', () => {
+  test('default builds the fast suites and isolated provider export through the shared builder', () => {
     const cmds = buildTestCommands({ area: 'default', watch: false, changed: false }, {});
     expect(cmds).toEqual(fastSuiteCommands());
-    expect(cmds).toHaveLength(2);
-    expect(cmds[0]?.slice(1)).toEqual(['test', BUN_TEST_PARALLELISM, ...FAST_BUN_ROOTS.map(bunPathArg)]);
-    expect(cmds[0]?.[3]).toBe('./tests/bun');
-    expect(cmds[1]?.slice(1)).toEqual(['x', '--no-install', 'vitest', 'run']);
+    expect(cmds).toHaveLength(3);
+    expect(cmds[0]?.slice(1)).toEqual(['test', BUN_TEST_PARALLELISM, '--path-ignore-patterns=**/export-tiktok-provider.test.ts', ...FAST_BUN_ROOTS.map(bunPathArg)]);
+    expect(cmds[1]?.slice(1)).toEqual(['test', './tests/bun/scripts/export-tiktok-provider.test.ts']);
+    expect(cmds[2]?.slice(1)).toEqual(['x', '--no-install', 'vitest', 'run']);
   });
 
   test('--changed reaches every fast suite and filters stay name based', () => {
     const cmds = fastSuiteCommands({ bun: 'bun', changed: true });
-    expect(cmds[0]).toEqual(['bun', 'test', BUN_TEST_PARALLELISM, '--changed', ...FAST_BUN_ROOTS.map(bunPathArg)]);
-    expect(cmds[1]).toEqual(['bun', 'x', '--no-install', 'vitest', 'run', '--changed']);
+    expect(cmds[0]).toEqual(['bun', 'test', BUN_TEST_PARALLELISM, '--path-ignore-patterns=**/export-tiktok-provider.test.ts', '--changed', ...FAST_BUN_ROOTS.map(bunPathArg)]);
+    expect(cmds[1]).toEqual(['bun', 'test', '--changed', './tests/bun/scripts/export-tiktok-provider.test.ts']);
+    expect(cmds[2]).toEqual(['bun', 'x', '--no-install', 'vitest', 'run', '--changed']);
     expect(buildTestCommands({ area: 'default', watch: false, changed: true }, {})).toEqual(fastSuiteCommands({ changed: true }));
   });
 

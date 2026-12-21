@@ -69,3 +69,5 @@ For local platforms without Forge, the sharded runner keeps each shard in a
 separate process and uses serial test threads for targets with process-global
 state. Unit tests that leave `TIKTOOLS_HOME` unset use a per-process temp dir,
 never the real data root.
+
+The provider export integration test runs separately after the parallel Bun suite. It fetches the pinned provider and checks the exported lockfile with Cargo metadata. Its 30-second deadline accounts for network latency (#431).

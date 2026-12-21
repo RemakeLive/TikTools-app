@@ -51,7 +51,7 @@ test('exports a provider workspace that resolves independently with its original
   } finally {
     await rm(work, { recursive: true, force: true });
   }
-});
+}, 30_000); // Real pinned Git fetch and Cargo metadata, tracked in #431.
 
 test('rejects export into an existing checkout and preserves its files', async () => {
   const work = await mkdtemp(join(tmpdir(), 'tiktools-provider-source-'));
