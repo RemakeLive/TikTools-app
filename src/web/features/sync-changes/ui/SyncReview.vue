@@ -185,68 +185,72 @@ function actionsOf(change: SyncChange): { apply: boolean; withdraw: boolean; res
             </BaseIconButton>
           </div>
 
+        </template>
+      </template>
+      <template #resolution="{ item }">
+        <div
+          v-if="conflict && conflict.change.id === item.id && (conflict.change.canResolveLocal !== false || conflict.change.canResolveCloud !== false)"
+          class="sync-panel__conflict"
+        >
+          <span class="sync-panel__muted">{{ conflict.merge ? t('syncChanges.conflictHelp') : t('syncChanges.conflictBoth') }}</span>
           <div
-            v-if="conflict && conflict.change.id === item.id && (conflict.change.canResolveLocal !== false || conflict.change.canResolveCloud !== false)"
-            class="sync-panel__conflict"
+            v-for="(field, fieldIndex) in conflict.fields"
+            :key="field.key"
+            class="sync-panel__field"
           >
-            <span class="sync-panel__muted">{{ conflict.merge ? t('syncChanges.conflictHelp') : t('syncChanges.conflictBoth') }}</span>
+            <span class="sync-panel__mono sync-panel__key">{{ field.key === ROOT_FIELD ? t('syncChanges.rootField') : field.key }}</span>
             <div
-              v-for="(field, fieldIndex) in conflict.fields"
-              :key="field.key"
-              class="sync-panel__field"
+              class="sync-panel__choices"
+              role="radiogroup"
+              :aria-label="field.key === ROOT_FIELD ? t('syncChanges.rootField') : field.key"
             >
-              <span class="sync-panel__mono sync-panel__key">{{ field.key === ROOT_FIELD ? t('syncChanges.rootField') : field.key }}</span>
-              <div
-                class="sync-panel__choices"
-                role="radiogroup"
-                :aria-label="field.key === ROOT_FIELD ? t('syncChanges.rootField') : field.key"
+              <BaseRadio
+                v-for="side in (['base', 'local', 'cloud'] as const)"
+                :key="side"
+                class="sync-panel__choice"
+                :name="`${conflictRadioId}-${fieldIndex}`"
+                :value="side"
+                :model-value="picks[field.key]"
+                :title="t(`syncChanges.${side === 'cloud' ? 'cloudHint' : `${side}Hint`}`)"
+                @update:model-value="$event && (picks = { ...picks, [field.key]: $event })"
               >
-                <BaseRadio
-                  v-for="side in (['base', 'local', 'cloud'] as const)"
-                  :key="side"
-                  class="sync-panel__choice"
-                  :name="`${conflictRadioId}-${fieldIndex}`"
-                  :value="side"
-                  :model-value="picks[field.key]"
-                  :title="t(`syncChanges.${side === 'cloud' ? 'cloudHint' : `${side}Hint`}`)"
-                  @update:model-value="$event && (picks = { ...picks, [field.key]: $event })"
-                >
-                  <span class="sync-panel__muted">{{ t(`syncChanges.${side === 'cloud' ? 'cloudSide' : side}`) }}</span>
-                  <span class="sync-panel__mono sync-panel__preview">{{ preview(field[side]) }}</span>
-                </BaseRadio>
-              </div>
-            </div>
-            <div class="sync-panel__actions">
-              <BaseButton
-                v-if="conflict.merge"
-                variant="primary"
-                :disabled="panel.busy.value"
-                @click="applyMerge"
-              >
-                <template #icon>
-                  <IconGitMerge />
-                </template>
-                {{ t('syncChanges.applyMerge') }}
-              </BaseButton>
-              <BaseButton
-                v-if="conflict.change.canResolveLocal !== false"
-                :title="adapter.resolveLabels?.local ?? t('syncChanges.allLocalHint')"
-                :disabled="panel.busy.value"
-                @click="caps.merge ? setAll('local') : panel.resolve(conflict.change.id, { choice: 'local' })"
-              >
-                {{ adapter.resolveLabels?.local ?? t('syncChanges.allLocal') }}
-              </BaseButton>
-              <BaseButton
-                v-if="conflict.change.canResolveCloud !== false"
-                :title="adapter.resolveLabels?.cloud ?? t('syncChanges.allCloudHint')"
-                :disabled="panel.busy.value"
-                @click="caps.merge ? setAll('cloud') : panel.resolve(conflict.change.id, { choice: 'cloud' })"
-              >
-                {{ adapter.resolveLabels?.cloud ?? t('syncChanges.allCloud') }}
-              </BaseButton>
+                <span class="sync-panel__muted">{{ t(`syncChanges.${side === 'cloud' ? 'cloudSide' : side}`) }}</span>
+                <span class="sync-panel__mono sync-panel__preview">{{ preview(field[side]) }}</span>
+              </BaseRadio>
             </div>
           </div>
-        </template>
+          <div class="sync-panel__actions">
+            <BaseButton
+              v-if="conflict.merge"
+              variant="primary"
+              :disabled="panel.busy.value"
+              @click="applyMerge"
+            >
+              <template #icon>
+                <IconGitMerge />
+              </template>
+              {{ t('syncChanges.applyMerge') }}
+            </BaseButton>
+            <BaseButton
+              v-if="conflict.change.canResolveLocal !== false"
+              :title="adapter.resolveLabels?.local ? undefined : t('syncChanges.allLocalHint')"
+              :disabled="panel.busy.value"
+              @click="caps.merge ? setAll('local') : panel.resolve(conflict.change.id, { choice: 'local' })"
+            >
+              <template v-if="!caps.merge" #icon><IconUpload /></template>
+              {{ adapter.resolveLabels?.local ?? t('syncChanges.allLocal') }}
+            </BaseButton>
+            <BaseButton
+              v-if="conflict.change.canResolveCloud !== false"
+              :title="adapter.resolveLabels?.cloud ? undefined : t('syncChanges.allCloudHint')"
+              :disabled="panel.busy.value"
+              @click="caps.merge ? setAll('cloud') : panel.resolve(conflict.change.id, { choice: 'cloud' })"
+            >
+              <template v-if="!caps.merge" #icon><IconDownload /></template>
+              {{ adapter.resolveLabels?.cloud ?? t('syncChanges.allCloud') }}
+            </BaseButton>
+          </div>
+        </div>
       </template>
     </ChangeReviewWorkspace>
   </div>

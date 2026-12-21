@@ -62,6 +62,9 @@ const records = computed(() => profileReviewItems(props.items, !!props.profileFi
         :item="item"
       />
     </template>
+    <template #resolution="{ item }">
+      <slot name="resolution" :item="item" />
+    </template>
     <template
       v-if="$slots.actions"
       #actions

@@ -37,7 +37,14 @@ for (const locale of ['es', 'en'] as const) {
       await expect(page.locator('.condition-builder__value [role=combobox]').first()).toHaveValue('Galaxy');
     });
     await test.step('the field popup has its own opaque scrollable surface', async () => {
-      await page.locator('.condition-builder__field [role=combobox]').first().click();
+      const field = page.locator('.condition-builder__field [role=combobox]').first();
+      await expect(field).toHaveAttribute('title', 'event.data.giftName');
+      await field.fill('diamondCount');
+      await expect(page.locator('.base-search-select__listbox').getByRole('option')).toHaveCount(1);
+      await field.press('Escape');
+      await expect(field).toHaveAttribute('title', 'event.data.giftName');
+      if (locale === 'es') await expect(field).toHaveValue(testMessage(locale, 'automation.event.field.event.data.giftName.label'));
+      await page.locator('.condition-builder__operator [role=combobox]').first().click();
       const list = page.locator('.base-combo-box__listbox');
       await expect(list).toBeVisible();
       await expect(list).toHaveCSS('overflow-y', 'auto');
@@ -46,3 +53,14 @@ for (const locale of ['es', 'en'] as const) {
     });
   });
 }
+
+test('the narrow inspector keeps its close action next to its title', async ({ page }) => {
+  await page.setViewportSize({ width: 503, height: 637 });
+  await page.goto(demoUrl({ scenario: 'feed', locale: 'es', instance: instanceId('inspector', 'es') }));
+  const header = page.locator('.feed-inspector .base-panel__header');
+  await expect(header).toBeVisible();
+  const centers = await header.locator('h2, button').evaluateAll(items =>
+    items.map(item => item.getBoundingClientRect().y + item.getBoundingClientRect().height / 2));
+  expect(centers).toHaveLength(2);
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(2);
+});

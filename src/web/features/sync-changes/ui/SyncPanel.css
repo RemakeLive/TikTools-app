@@ -74,8 +74,41 @@
   gap: var(--space-3);
 }
 
-.sync-panel__spacer {
-  flex: 1;
+.sync-panel__cloud > strong { flex: none; }
+
+.sync-panel__status .sync-panel__cloud {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sync-panel--review {
+  height: fit-content;
+}
+
+.sync-panel--review .base-dialog__body,
+.sync-panel--review .sync-panel__body,
+.sync-panel--review .sync-review {
+  flex: 0 1 auto;
+  height: auto;
+}
+
+.sync-panel--review .base-dialog__body {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.sync-panel--review .sync-panel__body {
+  min-height: min-content;
+}
+
+.sync-panel--review .sync-panel__actions > button {
+  flex: 1 1 12rem;
+  height: auto;
+  min-height: var(--control-height-md);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .sync-panel__muted {
@@ -256,8 +289,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  padding: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  background: var(--color-bg-panel-header);
 }
 
 .sync-panel__field {

@@ -6,10 +6,6 @@ import { ACTION_TYPE, EVENT_KIND, ROUTE, RPC, TOPIC, defined } from '../shared/i
 import { SEL } from './support/selectors.ts';
 import { isRecord } from '../unit/support/json.ts';
 
-/**
- * The edit notices float over the editor's header actions;
- * close them so those actions are reachable.
- */
 async function dismissNotices(page: Page): Promise<void> {
   const toast = page.locator('.automation-edit-notice__toast');
   while (await toast.count() > 0) await toast.first().getByRole('button').click();

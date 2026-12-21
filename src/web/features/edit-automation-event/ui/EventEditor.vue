@@ -10,7 +10,7 @@ import { blankEventForType } from '@automation/event-registry.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import RecordEditorActions from '@/features/edit-automation-record/ui/RecordEditorActions.vue';
-import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
+import BaseSearchSelect from '@/shared/ui/search-select/BaseSearchSelect.vue';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import IconCode from '@/shared/ui/icon/icons/IconCode.vue';
@@ -57,7 +57,7 @@ const emit = defineEmits<{
 
 const dirty = defineModel<boolean>('dirty', { default: false });
 
-const { t, triggers } = useAutomationText();
+const { t, triggers, triggerName } = useAutomationText();
 const id = useId();
 const draft = ref<LiveEvent>(normalizeEventDraft(cloneRecord(props.event)));
 const deleteOpen = ref(false);
@@ -84,12 +84,21 @@ function onCustomValidation(result: { value?: Record<string, unknown>; error: st
 const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.baseline ?? props.event));
 // A new record may be saved with its defaults, but it is not "unsaved" until edited.
 const canSave = computed(() => props.isNew || changed.value);
-const triggerOptions = computed(() =>
-  triggers(props.eventTypes).map((option) => ({
+const conditionSamples = computed(() => props.testRuns
+  .filter(run => run.eventId === draft.value.id && run.eventName === draft.value.trigger)
+  .map(run => run.eventData));
+const triggerOptions = computed(() => {
+  const options: SearchOption[] = triggers(props.eventTypes).map((option) => ({
     value: option.value,
     label: option.plugin ? `${option.label} (${option.plugin})` : option.label,
-  })),
-);
+  }));
+  // Legacy provider triggers remain readable without offering them for new rules.
+  const value = draft.value.trigger;
+  if (value && !options.some(option => option.value === value)) {
+    options.unshift({ value, label: triggerName(value, props.eventTypes), disabled: true });
+  }
+  return options;
+});
 
 watch(
   () => props.event,
@@ -213,11 +222,13 @@ function runCustom(kind: 'test' | 'fire'): void {
               :aria-label="t('automations.editor.name')"
               @update:model-value="update({ name: $event })"
             />
-            <BaseComboBox
+            <BaseSearchSelect
               :id="`${id}-trigger`"
               data-guide="event-editor-trigger"
               :model-value="draft.trigger"
               :options="triggerOptions"
+              :title="draft.trigger"
+              :aria-description="draft.trigger"
               :aria-label="t('automations.event.trigger')"
               @update:model-value="$event && update({ trigger: $event })"
             />
@@ -225,6 +236,7 @@ function runCustom(kind: 'test' | 'fire'): void {
 
           <EventConditionsSection
             :event="draft"
+            :samples="conditionSamples"
             :gifts="gifts"
             :viewers="viewers"
             :hotkey-status="hotkeyStatus"
