@@ -20,6 +20,7 @@ fn activation_snapshot_defaults_missing_rows_to_active() {
     assert_eq!(
         activation["on"],
         PluginActivation {
+            generation: 0,
             installed: true,
             enabled: true,
         }
@@ -28,6 +29,7 @@ fn activation_snapshot_defaults_missing_rows_to_active() {
     assert_eq!(
         activation["partial"],
         PluginActivation {
+            generation: 0,
             installed: true,
             enabled: true,
         }
