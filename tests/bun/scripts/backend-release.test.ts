@@ -51,7 +51,11 @@ test('staged SDK includes byte-exact pinned plugin distributions and generated c
   const destination = await mkdtemp(join(tmpdir(), 'release-sdk-'));
   try {
     await stageSdk(repositoryPath('.'), destination, version, sourceCommit);
-    const manifest: { applicationVersion: string; sourceCommit: string; sha256: Record<string, string> } =
+    const manifest: {
+      applicationVersion: string;
+      sourceCommit: string;
+      sha256: Record<string, string>;
+    } =
       JSON.parse(await readFile(join(destination, 'release-provenance.json'), 'utf8'));
     expect(manifest.applicationVersion).toBe(version);
     expect(manifest.sourceCommit).toBe(sourceCommit);
