@@ -16,6 +16,7 @@ export function checkoutToolchain(root: string, destination: string): void {
 
 function checkoutPinned(wrapper: string, destination: string, name: string, repo: string, timeoutMs = 120_000): void {
   // Use one deadline across all steps. A test timer cannot interrupt execFileSync.
+  // The timeout targets the direct Cargo/Git child, not any helpers it starts.
   const deadline = performance.now() + timeoutMs;
   function run(command: string, args: string[], cwd?: string): string {
     const timeout = Math.ceil(deadline - performance.now());
