@@ -27,8 +27,40 @@ struct AwardJob {
     unique_id: String,
     action: PointAction,
     options: AwardOptions,
-    answer: oneshot::Sender<Option<PointAward>>,
+    answer: oneshot::Sender<AwardReply>,
 }
+// A successful send can still lose its caller before the next poll.
+// Only taking the award out of the reply acknowledges delivery.
+struct AwardReply {
+    award: Option<PointAward>,
+    unclaimed: Arc<AtomicU64>,
+}
+
+impl Drop for AwardReply {
+    fn drop(&mut self) {
+        if self.award.is_some() {
+            self.unclaimed.fetch_add(1, Ordering::Relaxed);
+            tracing::warn!("LIVE points award applied without an active caller");
+        }
+    }
+}
+
+// An award already admitted to synchronous execution cannot be rolled back.
+// Record its actual outcome separately from the abandoned ingress effect.
+fn run_award(
+    answer: oneshot::Sender<AwardReply>,
+    unclaimed_awards: &Arc<AtomicU64>,
+    award: impl FnOnce() -> Option<PointAward>,
+) {
+    if answer.is_closed() {
+        return;
+    }
+    let _ = answer.send(AwardReply {
+        award: award(),
+        unclaimed: Arc::clone(unclaimed_awards),
+    });
+}
+
 pub(crate) struct PointsWorkService {
     sender: Mutex<Option<mpsc::Sender<AwardJob>>>,
     worker: Mutex<Option<std::thread::JoinHandle<()>>>,
@@ -36,6 +68,7 @@ pub(crate) struct PointsWorkService {
     /// Workers abandoned past the join deadline (outcome unknown). Zero in
     /// the healthy case; reported by [`Self::shutdown`] when it expires.
     abandoned_joins: Arc<AtomicU64>,
+    unclaimed_awards: Arc<AtomicU64>,
     /// Test-only: simulates a wedged synchronous SQLite award so shutdown
     /// ladders and stall policies can be exercised deterministically. The
     /// gate always releases when shutdown begins, so a stall can delay
@@ -60,6 +93,8 @@ impl PointsWorkService {
         let stall_hard = Arc::new(AtomicBool::new(false));
         #[cfg(test)]
         let hard_for_worker = Arc::clone(&stall_hard);
+        let unclaimed_awards = Arc::new(AtomicU64::new(0));
+        let applied = Arc::clone(&unclaimed_awards);
         let worker = std::thread::Builder::new()
             .name("live-points".into())
             .spawn(move || {
@@ -86,12 +121,9 @@ impl PointsWorkService {
                     }
                     #[cfg(not(test))]
                     let _ = &stopping_for_worker;
-                    // Dropped queued callers never cause delayed effects.
-                    if job.answer.is_closed() {
-                        continue;
-                    }
-                    let result = points.award_points(&job.unique_id, job.action, job.options);
-                    let _ = job.answer.send(result);
+                    run_award(job.answer, &applied, || {
+                        points.award_points(&job.unique_id, job.action, job.options)
+                    });
                 }
             });
         match worker {
@@ -100,6 +132,7 @@ impl PointsWorkService {
                 worker: Mutex::new(Some(worker)),
                 stopping,
                 abandoned_joins: Arc::new(AtomicU64::new(0)),
+                unclaimed_awards,
                 #[cfg(test)]
                 stall_ms,
                 #[cfg(test)]
@@ -112,6 +145,7 @@ impl PointsWorkService {
                     worker: Mutex::new(None),
                     stopping,
                     abandoned_joins: Arc::new(AtomicU64::new(0)),
+                    unclaimed_awards,
                     #[cfg(test)]
                     stall_ms,
                     #[cfg(test)]
@@ -161,6 +195,7 @@ impl PointsWorkService {
         // cannot move to a later event while an earlier effect is unresolved.
         response
             .await
+            .map(|mut reply| reply.award.take())
             .map_err(|_| "LIVE points execution worker failed".into())
     }
     pub(crate) async fn shutdown(&self) -> bool {
@@ -216,7 +251,7 @@ impl PointsWorkService {
     }
     pub(crate) fn diagnostics(&self) -> serde_json::Value {
         let sender = crate::recover_mutex(&self.sender, "LIVE points sender");
-        serde_json::json!({ "capacity": CAPACITY, "queued": sender.as_ref().map_or(0, |sender| CAPACITY - sender.capacity()), "stopping": self.stopping.is_cancelled(), "available": sender.as_ref().is_some_and(|sender| !sender.is_closed()), "abandonedJoins": self.abandoned_join_count() })
+        serde_json::json!({ "capacity": CAPACITY, "queued": sender.as_ref().map_or(0, |sender| CAPACITY - sender.capacity()), "stopping": self.stopping.is_cancelled(), "available": sender.as_ref().is_some_and(|sender| !sender.is_closed()), "abandonedJoins": self.abandoned_join_count(), "unclaimedAwards": self.unclaimed_awards.load(Ordering::Relaxed) })
     }
 }
 impl Drop for PointsWorkService {
@@ -228,6 +263,31 @@ impl Drop for PointsWorkService {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn queued_disconnect_skips_work_and_in_flight_disconnect_counts_the_applied_award() {
+        let points = PointsService::default();
+        let applied = Arc::new(AtomicU64::new(0));
+        let (answer, caller) = oneshot::channel();
+        drop(caller);
+        run_award(answer, &applied, || panic!("cancelled before admission"));
+        assert_eq!(applied.load(Ordering::Relaxed), 0);
+
+        let (answer, caller) = oneshot::channel();
+        run_award(answer, &applied, || {
+            drop(caller);
+            points.award_points("viewer", PointAction::Chat, AwardOptions::default())
+        });
+        assert_eq!(points.viewer("viewer").unwrap()["totalChats"], 1);
+        assert_eq!(applied.load(Ordering::Relaxed), 1);
+
+        let (answer, caller) = oneshot::channel();
+        run_award(answer, &applied, || {
+            points.award_points("viewer", PointAction::Chat, AwardOptions::default())
+        });
+        drop(caller);
+        assert_eq!(applied.load(Ordering::Relaxed), 2);
+    }
+
     #[tokio::test]
     async fn wedged_worker_is_abandoned_at_the_join_deadline_instead_of_hanging() {
         let points = Arc::new(PointsService::default());

@@ -25,11 +25,16 @@ impl DatabaseManager {
     }
     pub(crate) fn save_app_state(&self, key: &str, value: &str) -> Result<(), DatabaseError> {
         let connection = self.open(&self.points_path())?;
-        connection.execute(
+        let changed = connection.execute(
             "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?)
              ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
             params![key, value, now()],
         )?;
+        if changed != 1 {
+            return Err(DatabaseError::Invalid(
+                "app state write was not confirmed".into(),
+            ));
+        }
         Ok(())
     }
     pub(crate) fn load_app_state_prefix(

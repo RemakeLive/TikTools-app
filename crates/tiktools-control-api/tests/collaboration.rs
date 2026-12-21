@@ -40,7 +40,7 @@ async fn owner_administration_uses_the_shared_store_and_never_grants_remote_admi
             .code,
             "unsupported_remote"
         );
-        core.set_collaboration_gateway_available(true);
+        core.set_collaboration_gateway_available(true).unwrap();
         assert!(api
             .execute(request(
                 "collaboration.configure",

@@ -62,34 +62,31 @@ impl AppCore {
             .publish_domain(crate::events::DomainEvent::Shutdown);
         self.publish_disconnected_event().await;
         self.live.disconnect().await;
-        let task = recover_mutex(&self.plugin_state.poll_task, "plugin poll task").take();
-        if let Some(mut task) = task {
+        for (name, slot) in [
+            ("plugin poll task", &self.plugin_state.poll_task),
+            ("plugin push task", &self.plugin_state.push_task),
+            (
+                "plugin event observer task",
+                &self.plugin_state.observer_task,
+            ),
+        ] {
+            let Some(mut task) = recover_mutex(slot, name).take() else {
+                continue;
+            };
             match tokio::time::timeout(std::time::Duration::from_secs(2), &mut task).await {
-                Ok(Ok(())) => {}
+                Ok(Ok(())) => continue,
                 Ok(Err(error)) => {
-                    self.shutdown_update_safe.store(false, Ordering::Release);
-                    tracing::error!(%error, "plugin poll task failed; application update is unsafe");
+                    tracing::error!(name, %error, "plugin task failed during shutdown")
                 }
                 Err(_) => {
                     task.abort();
-                    self.shutdown_update_safe.store(false, Ordering::Release);
                     tracing::error!(
-                        "plugin poll did not stop within two seconds; application update is unsafe"
+                        name,
+                        "plugin task exceeded the two second shutdown deadline"
                     );
                 }
             }
-        }
-        let push_task = recover_mutex(&self.plugin_state.push_task, "plugin push task").take();
-        if let Some(task) = push_task {
-            let _ = task.await;
-        }
-        let observer_task = recover_mutex(
-            &self.plugin_state.observer_task,
-            "plugin event observer task",
-        )
-        .take();
-        if let Some(task) = observer_task {
-            let _ = task.await;
+            self.shutdown_update_safe.store(false, Ordering::Release);
         }
         if !self.plugins.stop_all_checked() {
             self.shutdown_update_safe.store(false, Ordering::Release);

@@ -101,6 +101,18 @@ impl AppCore {
     pub fn system_health(&self) -> Value {
         #[cfg(feature = "persistence")]
         let analytics = self.analytics_writer.diagnostics();
+        #[cfg(all(
+            feature = "cloud-sync",
+            feature = "plugin-install",
+            feature = "persistence"
+        ))]
+        let apply_failures = self.sync.apply_failures.load(Ordering::Relaxed);
+        #[cfg(not(all(
+            feature = "cloud-sync",
+            feature = "plugin-install",
+            feature = "persistence"
+        )))]
+        let apply_failures = 0u64;
         #[cfg(not(feature = "persistence"))]
         let analytics = Value::Null;
         #[cfg(feature = "persistence")]
@@ -336,6 +348,7 @@ impl AppCore {
                 "running": running,
                 "unavailable": unavailable,
                 "droppedEvents": dropped_plugin_events,
+                "pulledApplyFailures": apply_failures,
                 "eventWorkers": self.plugin_state.observer_worker_count.load(Ordering::Acquire),
                 "outstandingCalls": self.plugins.outstanding_call_count(),
                 "delivery": plugin_delivery,
@@ -520,11 +533,15 @@ impl AppCore {
         if super::owner_library::LIBRARY_STATE_KEYS.contains(&key) {
             return self.library_app_state_set(key, value);
         }
-        self.app_state.set(key.to_owned(), value.to_owned());
+        // Order durable writes and cache publication without blocking readers on SQLite.
         #[cfg(feature = "persistence")]
-        if let Err(error) = self.db.save_app_state(key, value) {
+        let _write = recover_mutex(&self.app_state.write_gate, "app state writes");
+        #[cfg(feature = "persistence")]
+        self.db.save_app_state(key, value).map_err(|error| {
             tracing::warn!(%error, "could not persist app state");
-        }
+            OperationError::unavailable("could not persist app state")
+        })?;
+        self.app_state.set(key.to_owned(), value.to_owned());
         Ok([(key.to_owned(), value.to_owned())].into_iter().collect())
     }
 }
