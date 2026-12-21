@@ -17,6 +17,24 @@ impl PluginUiWindows {
         plugin_id: &str,
         page_id: &str,
     ) -> Result<bool, String> {
+        self.open_inner(
+            event_loop,
+            host,
+            plugin_id,
+            page_id,
+            #[cfg(feature = "plugin-install")]
+            None,
+        )
+    }
+
+    pub(super) fn open_inner(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        host: PluginUiHost<'_>,
+        plugin_id: &str,
+        page_id: &str,
+        #[cfg(feature = "plugin-install")] prepared: Option<super::preparation::Prepared>,
+    ) -> Result<bool, String> {
         let PluginUiHost {
             core,
             control,
@@ -47,9 +65,23 @@ impl PluginUiWindows {
         if self.windows.len() >= 32 {
             return Err("native plugin window capacity exhausted (32)".to_owned());
         }
+        #[cfg(feature = "plugin-install")]
+        let (target, session) = match prepared {
+            Some(prepared) => prepared,
+            None if super::AppCore::is_widget_page(plugin_id, page_id) => {
+                self.prepare(host, plugin_id.to_owned(), page_id.to_owned());
+                return Ok(false);
+            }
+            None => (
+                core.plugin_ui_target(plugin_id, page_id)
+                    .map_err(|e| e.to_string())?,
+                None,
+            ),
+        };
+        #[cfg(not(feature = "plugin-install"))]
         let target = core
             .plugin_ui_target(plugin_id, page_id)
-            .map_err(|error| error.to_string())?;
+            .map_err(|e| e.to_string())?;
         let window = event_loop
             .create_window(
                 Window::default_attributes()
@@ -96,7 +128,7 @@ impl PluginUiWindows {
         }
         let (ipc_shutdown, shutdown_receiver) = tokio::sync::watch::channel(false);
         #[cfg(feature = "plugin-install")]
-        let verified = core.widget_session(&target.id, &target.page_id, &target.directory)
+        let verified = session
             .filter(|_| rfd::MessageDialog::new()
                 .set_title("TikTools")
                 .set_description("Allow this plugin window to read, edit and delete your local widget documents and copy their browser source links?")
@@ -115,7 +147,12 @@ impl PluginUiWindows {
         let script = INIT_SCRIPT.to_owned();
         #[cfg(feature = "plugin-install")]
         let script = if verified.is_some() {
-            script.replace("/* verified-document-page */ false", "true")
+            script
+                .replace("/* verified-document-page */ false", "true")
+                .replace(
+                    "/* document-byte-limit */ 1048576",
+                    &tiktools_control_api::MAX_REQUEST_BYTES.to_string(),
+                )
         } else {
             script
         };
