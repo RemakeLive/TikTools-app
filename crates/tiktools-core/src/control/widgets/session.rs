@@ -4,7 +4,7 @@ use super::{documents::valid_id, GATEWAY_PLUGIN_ID};
 use crate::AppCore;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::{path::Path, sync::atomic::Ordering};
+use std::path::Path;
 use tiktools_plugin_installer::InstalledPackageEvidence;
 
 pub(super) const ACCESS: &str = "widgets.documents";
@@ -118,21 +118,14 @@ impl AppCore {
         if serde_json::to_value(parsed).ok()? != serde_json::to_value(manifest).ok()? {
             return None;
         }
-        let activation = self
-            .plugin_state
-            .activation_revision
-            .load(Ordering::Acquire);
-        if !self
-            .plugin_state
-            .activation
-            .read()
-            .ok()?
-            .get(id)
-            .is_some_and(|a| a.enabled && a.installed)
-        {
-            return None;
-        }
+        let activation = self.widget_activation()?;
         apply(WidgetSession { proof, activation })
+    }
+
+    fn widget_activation(&self) -> Option<u64> {
+        let activation = self.plugin_state.activation.read().ok()?;
+        let row = activation.get(GATEWAY_PLUGIN_ID)?;
+        (row.installed && row.enabled).then_some(row.generation)
     }
 
     /// Must run on a blocking worker. Revalidate the issuing page after
@@ -142,19 +135,14 @@ impl AppCore {
         session: &WidgetSession,
         request: WidgetRequest,
         live: impl Fn() -> bool,
+        admit: impl FnOnce() -> bool,
     ) -> Option<Value> {
         self.with_widget_grant(|current| {
-            if &current != session || !live() {
+            if &current != session || !live() || !admit() {
                 return None;
             }
             let result = self.apply_widget_request(request)?;
-            (live()
-                && self
-                    .plugin_state
-                    .activation_revision
-                    .load(Ordering::Acquire)
-                    == session.activation)
-                .then_some(result)
+            (live() && self.widget_activation() == Some(session.activation)).then_some(result)
         })
     }
 
@@ -230,6 +218,27 @@ fn only_typed_operations_and_closed_fields_are_admitted() {
 mod tests {
     use super::*;
     use crate::control::widgets::tests::{close_documents, document_core};
+
+    #[test]
+    fn only_the_owning_activation_invalidates_document_access() {
+        let (core, root) = document_core();
+        core.set_plugin_activation(GATEWAY_PLUGIN_ID, true, true);
+        let original = core.widget_activation().unwrap();
+        core.set_plugin_activation("example.other", true, true);
+        core.set_plugin_activation("example.other", true, false);
+        core.clear_plugin_activation("example.other");
+        assert_eq!(core.widget_activation(), Some(original));
+        core.set_plugin_activation(GATEWAY_PLUGIN_ID, true, false);
+        assert_eq!(core.widget_activation(), None);
+        core.set_plugin_activation(GATEWAY_PLUGIN_ID, true, true);
+        let enabled = core.widget_activation().unwrap();
+        assert_ne!(enabled, original);
+        core.clear_plugin_activation(GATEWAY_PLUGIN_ID);
+        assert_eq!(core.widget_activation(), None);
+        core.set_plugin_activation(GATEWAY_PLUGIN_ID, true, true);
+        assert_ne!(core.widget_activation(), Some(enabled));
+        close_documents(core, root);
+    }
 
     #[test]
     fn only_indexed_documents_can_be_changed_and_duplicates_keep_the_source() {

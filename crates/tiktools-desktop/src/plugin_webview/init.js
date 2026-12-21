@@ -91,10 +91,13 @@
     sequence += 1;
     var id = 'plg-' + instanceId + '-' + sequence;
     return new Promise(function (resolve, reject) {
+      // A document operation may enter the host just before the 30s
+      // admission deadline and still need its compiler budget to finish.
+      var documentCall = method.indexOf('overlaysV1.') === 0;
       var timer = setTimeout(function () {
         pending.delete(id);
-        reject(new Error('plugin broker request timed out'));
-      }, 30000);
+        reject(new Error(documentCall ? 'Document request timed out. Refresh documents before retrying.' : 'plugin broker request timed out'));
+      }, documentCall ? 65000 : 30000);
       pending.set(id, { resolve: resolve, reject: reject, timer: timer });
       try {
         ipc.postMessage(JSON.stringify({ apiVersion: 1, id: id, method: method, params: params || {} }));

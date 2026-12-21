@@ -573,6 +573,7 @@ mod tests {
         core.plugin_state.activation.write().unwrap().insert(
             "demo".into(),
             crate::plugin_runtime::PluginActivation {
+                generation: 0,
                 installed: true,
                 enabled: false,
             },
