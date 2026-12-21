@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { computed, ref, shallowRef } from 'vue';
+import { computed, onScopeDispose, ref, shallowRef } from 'vue';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
@@ -8,6 +8,7 @@ import type {
   InstallError,
   InstallReceipt,
   JobSnapshot,
+  JobStage,
   PackagePreview,
   PackageSpecInput,
   PluginVersions,
@@ -20,6 +21,48 @@ import { createPackageRegistryState } from './package-registry-state.ts';
 import { createPackageUpdateReport } from './package-update-report.ts';
 
 const MAX_JOBS = 50;
+const JOB_STAGES: JobStage[] = ['queued', 'resolve', 'download', 'verify', 'extract', 'activate', 'cleanup', 'done'];
+
+function jobPhase(job: JobSnapshot): number {
+  if (job.status === 'queued') return 0;
+  if (job.status === 'running') return 1;
+  return 2;
+}
+
+// The installer timestamps in whole seconds. Failures and cancellations retain
+// their last stage, and progress resets when the installer changes stages.
+function compareJobState(a: JobSnapshot, b: JobSnapshot): number {
+  return a.updatedAt - b.updatedAt
+    || jobPhase(a) - jobPhase(b)
+    || JOB_STAGES.indexOf(a.stage) - JOB_STAGES.indexOf(b.stage)
+    || (a.progress?.done ?? 0) - (b.progress?.done ?? 0);
+}
+
+// JobRegistry.start stamps job-<createdAt seconds>-<increasing u64>.
+function installerSequence(job: JobSnapshot): bigint | undefined {
+  const match = /^job-([0-9]+)-([1-9][0-9]{0,19})$/.exec(job.id);
+  if (!match?.[2] || match[1] !== String(job.createdAt)) return undefined;
+  const sequence = BigInt(match[2]);
+  return sequence <= 0xffff_ffff_ffff_ffffn ? sequence : undefined;
+}
+
+// Keep the registry's newest-first list intact. Only place missing events,
+// using the sequence for ties when both IDs follow the installer contract.
+function insertJob(jobs: JobSnapshot[], job: JobSnapshot): void {
+  const sequence = installerSequence(job);
+  let index = 0;
+  for (const [position, entry] of jobs.entries()) {
+    if (entry.createdAt < job.createdAt) break;
+    if (entry.createdAt === job.createdAt) {
+      if (sequence === undefined) break;
+      const other = installerSequence(entry);
+      if (other === undefined) continue;
+      if (other < sequence) break;
+    }
+    index = position + 1;
+  }
+  jobs.splice(index, 0, job);
+}
 
 export type ReviewMode = 'install' | 'update';
 
@@ -55,6 +98,10 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
 
   const jobs = shallowRef<JobSnapshot[]>([]);
   const receipts = ref<Record<string, InstallReceipt>>({});
+  const receiptsError = ref('');
+  const jobsError = ref('');
+  let receiptsRequest = 0;
+  let jobsRequest = 0;
   const versions = ref<Record<string, PluginVersions>>({});
   const versionsError = ref<Record<string, string>>({});
   const review = ref<ReviewState>(closedReview());
@@ -69,8 +116,13 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
   const activeJobs = computed(() => jobs.value.filter(isActiveJob));
 
   function upsertJob(job: JobSnapshot): void {
-    const rest = jobs.value.filter((entry) => entry.id !== job.id);
-    jobs.value = [job, ...rest].slice(0, MAX_JOBS);
+    const next = [...jobs.value];
+    const index = next.findIndex((entry) => entry.id === job.id);
+    const current = next[index];
+    if (current && compareJobState(job, current) < 0) return;
+    if (current) next[index] = job;
+    else insertJob(next, job);
+    jobs.value = next.slice(0, MAX_JOBS);
     if (job.status === 'succeeded') {
       void automation.refresh();
       void loadReceipts();
@@ -106,6 +158,13 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
     }
   }
 
+  // The control client reports both event loss and transport recovery via onGap.
+  onScopeDispose(client.onGap(() => {
+    if (!subscribed) return;
+    void loadJobs();
+    void loadReceipts();
+  }));
+
   function subscribe(): void {
     if (subscribed) return;
     subscribed = true;
@@ -127,20 +186,47 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
   }
 
   async function loadReceipts(): Promise<void> {
+    const request = ++receiptsRequest;
+    const previous = receipts.value;
     try {
       const result = await client.call<{ receipts: InstallReceipt[] }>('plugins.packages.receipts', {});
-      receipts.value = Object.fromEntries(result.receipts.map((receipt) => [receipt.id, receipt]));
-    } catch {
-      receipts.value = {};
+      if (request !== receiptsRequest) return;
+      const next = Object.fromEntries(result.receipts.map((receipt) => [receipt.id, receipt]));
+      // setPolicy replaces individual receipts while this snapshot is in flight.
+      for (const [id, receipt] of Object.entries(receipts.value)) {
+        if (receipt !== previous[id]) next[id] = receipt;
+      }
+      receipts.value = next;
+      receiptsError.value = '';
+    } catch (failure) {
+      if (request === receiptsRequest) receiptsError.value = errorMessage(failure);
     }
   }
 
   async function loadJobs(): Promise<void> {
+    const request = ++jobsRequest;
+    const previous = new Set(jobs.value);
     try {
       const result = await client.call<{ jobs: JobSnapshot[] }>('plugins.jobs.list', {});
-      jobs.value = result.jobs.slice(0, MAX_JOBS);
-    } catch {
-      jobs.value = [];
+      if (request !== jobsRequest) return;
+      const listed = new Map(result.jobs.map((job) => [job.id, job]));
+      const added: JobSnapshot[] = [];
+      for (const job of jobs.value) {
+        const snapshot = listed.get(job.id);
+        if (snapshot) {
+          if (compareJobState(job, snapshot) > 0) listed.set(job.id, job);
+        } else if (!previous.has(job)) {
+          // Only keep unlisted jobs that arrived during this request.
+          added.push(job);
+        }
+      }
+      const merged = [...listed.values()];
+      // Insert oldest first so opaque IDs retain their existing relative order.
+      for (const job of added.reverse()) insertJob(merged, job);
+      jobs.value = merged.slice(0, MAX_JOBS);
+      jobsError.value = '';
+    } catch (failure) {
+      if (request === jobsRequest) jobsError.value = errorMessage(failure);
     }
   }
 
@@ -256,11 +342,15 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
   }
 
   async function setPolicy(pluginId: string, patch: Partial<UpdatePolicy>): Promise<void> {
+    const request = receiptsRequest;
     try {
       const result = await client.call<{ receipt: InstallReceipt }>('plugins.packages.policy', {
         pluginId,
         ...patch,
       });
+      // A policy response can describe the previous installation. Policy writes
+      // do not advance updatedAt, so reconcile overlapping reads at the host.
+      if (request !== receiptsRequest) return loadReceipts();
       receipts.value = { ...receipts.value, [pluginId]: result.receipt };
     } catch (failure) {
       versionsError.value = { ...versionsError.value, [pluginId]: installFailure(failure).message };
@@ -270,8 +360,10 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
   return {
     ...registry,
     jobs,
+    jobsError,
     activeJobs,
     receipts,
+    receiptsError,
     updates,
     updateCount,
     checkingUpdates,

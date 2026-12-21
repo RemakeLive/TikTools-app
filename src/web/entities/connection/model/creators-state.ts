@@ -25,17 +25,20 @@ export function useCreators(control: ControlClient, callbacks: CreatorsCallbacks
   const activeCreatorRecord = ref<CreatorRecord | null>(null);
   const recentCreators = ref<CreatorRecord[]>([]);
 
-  control.onTopic('creator.changed', () => {
+  let disposed = false;
+  const unsubscribe = control.onTopic('creator.changed', () => {
     void refresh().catch((failure: unknown) => {
       console.warn(`creators refresh failed: ${errorMessage(failure)}`);
     });
   });
 
   const refresh = async (): Promise<void> => {
+    if (disposed) return;
     const [current, recent] = await Promise.all([
       control.call<CreatorGetResult>('creators.get', {}),
       control.call<CreatorsRecentResult>('creators.recent', { limit: 10 }),
     ]);
+    if (disposed) return;
     activeCreatorRecord.value = current.creator;
     recentCreators.value = recent.creators;
     if (current.creator?.uniqueId) {
@@ -56,5 +59,10 @@ export function useCreators(control: ControlClient, callbacks: CreatorsCallbacks
     activeCreatorRecord,
     recentCreators,
     refresh: refreshQuiet,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      unsubscribe();
+    },
   };
 }

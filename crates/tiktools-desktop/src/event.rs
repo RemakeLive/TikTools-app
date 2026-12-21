@@ -78,6 +78,13 @@ pub enum DesktopCommand {
         plugin_id: String,
         page_id: String,
     },
+    PluginUiBusy {
+        window_id: winit::window::WindowId,
+        owner: u64,
+        plugin_id: String,
+        page_id: String,
+        busy: Arc<Mutex<crate::plugin_webview::BusyReplies>>,
+    },
     PluginUiRespond {
         window_id: winit::window::WindowId,
         plugin_id: String,

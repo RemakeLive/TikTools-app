@@ -70,7 +70,7 @@ const providerConnections = computed(() => providers.rows.value.flatMap<LiveConn
     status: providerSessionStatus[session.state],
   }));
 }));
-const { pluginPages, pluginUis } = storeToRefs(useAutomationStore());
+const { pluginPages, pluginUis, snapshotReady } = storeToRefs(useAutomationStore());
 const localeStore = useLocaleStore();
 const { locale } = storeToRefs(localeStore);
 
@@ -80,7 +80,7 @@ const pluginNavigationPages = computed(() => mergePluginNavigationPages(pluginPa
   .filter(page => !nativeTwitchAvailable.value || page.pluginId !== legacyTwitchPluginId));
 const { route, router, routeTab, sections, menuPages, navigate } = useShellNavigation(pluginNavigationPages, {
   activeTab, open: navigation.open,
-}, drawerOpen);
+}, drawerOpen, snapshotReady);
 
 // Keep installed legacy packages and settings untouched. Redirect their old
 // UI routes only when the replacement provider can actually connect.
