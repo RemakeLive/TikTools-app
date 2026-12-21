@@ -1746,6 +1746,22 @@
   padding: var(--space-4) var(--space-3);
   color: var(--color-text-subtle);
 }
+
+.rm-metric-group,
+.rm-metric-group__item {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-metric-group {
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
 .rm-adaptive-data-table {
   display: flex;
   flex-direction: column;
@@ -8144,21 +8160,6 @@ body:has(.ui-tour-popover) .rm-spotlight {
   white-space: nowrap;
 }
 
-.profile-toolbar__stats {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.profile-toolbar__stat {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .profile-toolbar__chevron {
   flex: none;
   color: var(--color-text-muted);
@@ -8222,9 +8223,8 @@ body:has(.ui-tour-popover) .rm-spotlight {
   list-style: none;
 }
 
-.profile-panel__option {
-  display: flex;
-  align-items: center;
+.profile-panel__option.rm-catalog-row {
+  flex-wrap: nowrap;
   gap: var(--space-3);
   min-height: var(--control-height-lg);
   margin: 0 var(--space-2);
@@ -8234,12 +8234,11 @@ body:has(.ui-tour-popover) .rm-spotlight {
   cursor: pointer;
 }
 
-.profile-panel__option:hover {
-  background: var(--color-bg-hover);
+.profile-panel__option .rm-catalog-row__open {
+  flex: 1 1 0;
 }
 
-.profile-panel__option--active,
-.profile-panel__option--active:hover {
+.profile-panel__option.rm-catalog-row.profile-panel__option--active {
   border-color: var(--color-profile-active-border);
   background: var(--color-profile-active-bg);
   box-shadow: inset 3px 0 0 var(--color-profile-active-bar);
@@ -8247,8 +8246,7 @@ body:has(.ui-tour-popover) .rm-spotlight {
 
 .profile-panel__option--active .profile-panel__stats,
 .profile-panel__option--active .profile-panel__kebab {
-  border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
+  color: var(--color-profile-active-muted);
 }
 
 .profile-panel__kebab:hover:not(:disabled) {
@@ -8349,20 +8347,6 @@ body:has(.ui-tour-popover) .rm-spotlight {
   font-weight: var(--font-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.profile-peek__stats {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-}
-
-.profile-peek__stat {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
 }
 
 .profile-peek__section {

@@ -392,6 +392,7 @@ onBeforeUnmount(() => {
       @open-plugins="automation.openPlugins()"
     />
     <RuleTemplateDialog
+      :gifts="automation.gifts.value"
       v-model:open="templatesOpen"
       v-model:tab="templatesTab"
       :snapshot="snapshot"

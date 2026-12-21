@@ -48,7 +48,7 @@ export function usePortableSchema() {
       meta: {
         iconUrl: option.meta?.iconUrl,
         detail: typeof option.meta?.diamondCount === 'number'
-          ? t('schemaForm.diamonds', { count: n(option.meta.diamondCount) })
+          ? t(option.meta.diamondCount === 1 ? 'schemaForm.diamond' : 'schemaForm.diamonds', { count: n(option.meta.diamondCount) })
           : undefined,
       },
     }));

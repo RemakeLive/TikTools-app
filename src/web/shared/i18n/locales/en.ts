@@ -656,6 +656,7 @@ export default {
     insertVariable: 'Insert variable',
     captureVariable: 'Condition capture',
     captureVariableHint: 'Resolves only when the condition matched',
+    diamond: '{count} diamond',
     diamonds: '{count} diamonds',
   },
   automations: {
