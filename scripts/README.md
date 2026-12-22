@@ -287,6 +287,15 @@ Update the app revision and Cargo.lock together, then run
 The portable test exercises the backend validator and the desktop adapter
 on the same v2 snapshot, including v1 preferences, additive plugin settings
 and unsupported versions. Preserve local extensions outside the wire data.
+The workspace test also round-trips the shared v1 template with the optional
+variables collection. To verify both consumers, use a clean backend worktree
+at the pinned revision. Compare the two copies of
+`tests/fixtures/templates/minecraft-gift-command.tiktemplate.json` with `cmp`.
+Copy `crates/tiktools-cloud-sync/tests/contract/workspace.rs` into that worktree
+at `crates/cloud-contracts/tests/contract/workspace.rs`, add
+`include!("contract/workspace.rs");` to a temporary `tests/desktop.rs` in
+that crate and run the locked backend tests above. Keep this harness in the
+temporary worktree only.
 For rollback restore the previous revision and lockfile together, rerun
 the same suites and check payload compatibility before deployment.
 
@@ -334,13 +343,13 @@ release packaging performance remain unmeasured.
   It exits nonzero when a package is absent, differs or cannot be checked.
   Publication belongs to the standalone SDK repository. A repacked archive
   requires a separate review before switching sources.
-- Linux tray evaluation (#285) traced the loader to `tray-icon` 0.26.1,
-  `libappindicator` 0.9.0 and `libappindicator-sys`. The loader opens the
-  GTK 3 indicator library and has no GLib-only backend selector. The menu
-  relies on GTK events. A distro library rename alone cannot migrate this
-  integration. Exercise the command mapping with
-  `bun scripts/task.ts rust test -p tiktools-desktop tray_actions` and verify
-  hide, Show and Quit in a real tray before replacing the backend.
+- Linux uses the StatusNotifierItem backend of tray-icon 0.26.1 (`ksni`).
+  The default backend loads the deprecated GTK 3 AppIndicator library and
+  has no GLib-only selector. Keep the WebView GTK dependencies separate.
+  Run `bun scripts/task.ts rust test -p tiktools-desktop tray_actions`,
+  then hide the window, restore via both primary activation and Show,
+  recreate the icon and repeat before choosing Quit. Use a desktop with
+  a StatusNotifierWatcher on the session bus.
 
 ### Reproducing the CI timing window
 

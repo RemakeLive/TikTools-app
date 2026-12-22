@@ -26,7 +26,7 @@ export default {
   "automation.action.core.log.title": "メッセージをログに記録",
   "automation.action.core.log.description": "自動化ログに1行記録します。",
   "automation.action.core.code.title": "コード",
-  "automation.action.core.code.description": "napi-vmで制限付きのJavaScriptを実行し、JSON形式の実行要求を返します。",
+  "automation.action.core.code.description": "QuickJSで制限付きのJavaScriptを実行し、JSON形式の実行要求を返します。",
   "automation.action.core.decision.title": "判定",
   "automation.action.core.decision.description": "一致したメッセージに対するホストのモデレーション判定を設定します。",
   "automation.action.core.decision.field.action.label": "判定",

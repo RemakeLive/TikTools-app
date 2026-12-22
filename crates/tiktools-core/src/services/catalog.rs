@@ -188,8 +188,8 @@ pub fn builtin_action_types() -> Vec<Value> {
             "id": "core.code",
             "version": 1,
             "title": text("Code", "automation.action.core.code.title"),
-            "description": text("Run bounded JavaScript in napi-vm and return a JSON intent.", "automation.action.core.code.description"),
-            "tag": "napi-vm",
+            "description": text("Run bounded JavaScript in QuickJS and return a JSON intent.", "automation.action.core.code.description"),
+            "tag": "quickjs",
             "source": {"kind": "builtin"},
             "requiredCapabilities": [],
             "fields": [field("source", "Script", "code", "return { log: [`${event.user.uniqueId} · ${event.type}`] };", "automation.action.core.code.field.source.label", json!({}))]
@@ -365,6 +365,24 @@ fn flow_output() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn code_action_identifies_the_embedded_engine_in_every_locale() {
+        let actions = builtin_action_types();
+        let code = actions
+            .iter()
+            .find(|item| item["id"] == "core.code")
+            .unwrap();
+        assert_eq!(code["tag"], "quickjs");
+        let translations = builtin_translations();
+        for locale in ["en", "es", "fr", "ja", "pt", "zh"] {
+            let description = &translations[locale]["automation.action.core.code.description"];
+            assert!(
+                description.as_str().unwrap().contains("QuickJS"),
+                "{locale}"
+            );
+        }
+    }
 
     #[test]
     fn builtins_are_runtime_neutral_json() {
