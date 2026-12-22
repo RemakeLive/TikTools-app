@@ -428,8 +428,8 @@ bun scripts/tools/migrate-live-v1.ts definitions.json new-directory --confirm
 bun scripts/tools/migrate-live-v1.ts new-directory --restore restored-copy.json
 ```
 
-The preview reports IDs only. The output directory contains the original
-bytes, a versioned report and a separate definitions file for owner review.
+Use a local filesystem with hard-link support. The preview reports IDs only. The output directory contains the original
+bytes, a versioned report with a SHA-256 checksum and a separate definitions file for owner review.
 Active catalog aliases acquire an exact platform condition. OR alternatives
 retain their own groups and capture order. Inactive types, ambiguous references,
 and rules with insufficient filter capacity stay unchanged for review. Keep

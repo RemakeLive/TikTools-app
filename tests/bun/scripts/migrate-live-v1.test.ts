@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { migrateDefinitions, migrateFile } from '../../../scripts/tools/migrate-live-v1.ts';
+import { migrateDefinitions, migrateFile, restoreFile } from '../../../scripts/tools/migrate-live-v1.ts';
 import { recordOutcome } from '../../../src/automation/behavior/filter-simulation.ts';
 import { normalizeEvent } from '../../../src/automation/behavior/schema.ts';
 import { EVENT_KIND } from '../../shared/index.ts';
@@ -63,6 +63,12 @@ test('migration saves an exact backup and restores it without replacing existing
     expect(restore().exitCode).not.toBe(0);
     expect(await readFile(restored, 'utf8')).toBe(original);
     expect(await readFile(input, 'utf8')).toBe(original);
+    const incomplete = join(root, 'incomplete.json');
+    await writeFile(join(output, 'original.json'), original.slice(0, 12));
+    await expect(restoreFile(output, incomplete)).rejects.toThrow('damaged');
+    await rm(join(output, 'report.json'));
+    await expect(restoreFile(output, incomplete)).rejects.toThrow();
+    expect(await Bun.file(incomplete).exists()).toBe(false);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -80,6 +86,15 @@ test('a platform guard never replaces a positional capture from an alternative g
 test('fallback capture templates keep the original rule pending review', () => {
   const actions = [{ id: 'fallback', config: { text: '{{ user.nickname || match.0 }}' } }];
   const events = [{ ...chat, actionIds: ['fallback'] }];
+  const { definitions, report } = migrateDefinitions({ events, actions });
+  expect(definitions.events).toEqual(events);
+  expect(report.changed).toEqual([]);
+  expect(report.review).toHaveLength(2);
+});
+
+test('whole capture objects and fallback expressions require owner review', () => {
+  const actions = [{ id: 'all', config: { text: "{{ match || 'none' }}" } }];
+  const events = [{ ...chat, filters: [], actionIds: ['all'] }];
   const { definitions, report } = migrateDefinitions({ events, actions });
   expect(definitions.events).toEqual(events);
   expect(report.changed).toEqual([]);

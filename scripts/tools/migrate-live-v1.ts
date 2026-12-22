@@ -1,6 +1,7 @@
 /** Offline migration for owner-exported, unsigned automation definitions. */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { link, mkdir, open, readFile, unlink } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { EVENT_CATALOG, EVENT_CATALOG_VERSION } from '../../src/automation/contracts/events.ts';
 
 const nativePlatform = 'org.remakelive.tiktok';
@@ -55,7 +56,7 @@ export function migrateDefinitions(input: unknown) {
   const events = records(input.events);
   const review: { family: string; id: unknown; reason: string }[] = [];
   const changed: unknown[] = [];
-  const ambiguous = /tiktok\.|\b(?:event\.type|match\.)/;
+  const ambiguous = /tiktok\.|\b(?:event\.type|match\b)/;
   const actionIds = new Set(actions.map(action => action.id));
   const sensitive = new Set<unknown>();
   for (const action of actions) {
@@ -86,16 +87,43 @@ export function migrateDefinitions(input: unknown) {
   };
 }
 
+const checksum = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+
+async function publish(path: string, data: string | Buffer) {
+  const staging = join(dirname(path), randomUUID() + '.tmp');
+  const handle = await open(staging, 'wx', 0o600);
+  try {
+    try {
+      await handle.writeFile(data);
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    await link(staging, path);
+  } finally {
+    await unlink(staging);
+  }
+}
+
 export async function migrateFile(path: string, folder: string) {
   const original = await readFile(path);
   const result = migrateDefinitions(JSON.parse(original.toString('utf8')));
+  const report = { ...result.report, originalSha256: checksum(original) };
   await mkdir(folder, { mode: 0o700 });
-  const write = (name: string, data: string | Buffer) =>
-    writeFile(join(folder, name), data, { flag: 'wx', mode: 0o600 });
-  await write('original.json', original);
-  await write('report.json', JSON.stringify(result.report, null, 2) + '\n');
-  await write('definitions.json', JSON.stringify(result.definitions, null, 2) + '\n');
-  return result.report;
+  await publish(join(folder, 'original.json'), original);
+  await publish(join(folder, 'definitions.json'), JSON.stringify(result.definitions, null, 2) + '\n');
+  // Only complete runs have a report. An interrupted directory is never reused.
+  await publish(join(folder, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  return report;
+}
+
+export async function restoreFile(folder: string, destination: string) {
+  const report: unknown = JSON.parse(await readFile(join(folder, 'report.json'), 'utf8'));
+  const original = await readFile(join(folder, 'original.json'));
+  if (!isRow(report) || report.migration !== 1 || report.originalSha256 !== checksum(original)) {
+    throw Error('Incomplete or damaged migration backup');
+  }
+  await publish(destination, original);
 }
 
 if (import.meta.main) {
@@ -104,7 +132,7 @@ if (import.meta.main) {
   if (!folder) {
     console.log(JSON.stringify(migrateDefinitions(JSON.parse(await readFile(path, 'utf8'))).report, null, 2));
   } else if (folder === '--restore' && confirm && process.argv.length === 5) {
-    await writeFile(confirm, await readFile(join(path, 'original.json')), { flag: 'wx', mode: 0o600 });
+    await restoreFile(path, confirm);
   } else if (confirm === '--confirm' && process.argv.length === 5) {
     console.log(JSON.stringify(await migrateFile(path, folder)));
   } else throw Error('Expected INPUT NEW_DIRECTORY --confirm or DIRECTORY --restore NEW_FILE');

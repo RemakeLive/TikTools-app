@@ -18,7 +18,8 @@ TIMEOUT = 15
 def launch():
     with tempfile.TemporaryDirectory() as home:
         env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home,
-                   XDG_DATA_HOME=home, GDK_BACKEND="x11", LIBGL_ALWAYS_SOFTWARE="1")
+                   XDG_DATA_HOME=home, GDK_BACKEND="x11", LIBGL_ALWAYS_SOFTWARE="1",
+                   LANGUAGE="en", LANG="C.UTF-8", LC_ALL="C.UTF-8")
         env.pop("WAYLAND_DISPLAY", None)
         subprocess.run(["xvfb-run", "-a", sys.executable, __file__, "--isolated"],
                        cwd=ROOT, env=env, check=True, timeout=90)
@@ -36,9 +37,10 @@ def smoke():
     fixture = subprocess.check_output(["bun", "-e", """
         import { emptyState } from './tests/e2e/fixtures/states.ts';
         import { RANKINGS_HOST } from './tests/e2e/fixtures/rankings-host.ts';
-        console.log(JSON.stringify([emptyState(), RANKINGS_HOST]));
+        import { STORAGE_KEY } from './tests/shared/index.ts';
+        console.log(JSON.stringify([emptyState(), RANKINGS_HOST, STORAGE_KEY.locale]));
     """], text=True)
-    state, rankings = json.loads(fixture)
+    state, rankings, locale_key = json.loads(fixture)
     host = Path("tests/e2e/fixtures/host-init.js").read_text()
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=WEB)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -48,7 +50,8 @@ def smoke():
 
     def open_page(route):
         manager = WebKit2.UserContentManager()
-        script = "window.__TIKTOOLS_E2E_STATE__=" + json.dumps(state) + ";\n" + host + "\n" + rankings
+        script = f"localStorage.setItem({json.dumps(locale_key)}, 'en');\n"
+        script += "window.__TIKTOOLS_E2E_STATE__=" + json.dumps(state) + ";\n" + host + "\n" + rankings
         manager.add_script(WebKit2.UserScript.new(script, WebKit2.UserContentInjectedFrames.TOP_FRAME,
                                                    WebKit2.UserScriptInjectionTime.START, None, None))
         view = WebKit2.WebView.new_with_user_content_manager(manager)
