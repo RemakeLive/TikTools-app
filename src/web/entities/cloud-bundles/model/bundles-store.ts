@@ -8,7 +8,6 @@ import { usePackagesStore } from '@/entities/plugin-package/model/packages-store
 import type { JobSnapshot } from '@/entities/plugin-package/api/package-types.ts';
 import { packagePreflight, uploadAsset, type AssetRecord, type PackagePreflight } from '../api/bundles-api.ts';
 import { useLibraryImport } from './use-library-import.ts';
-import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import {
   createJournal,
   nextPending,
@@ -165,62 +164,13 @@ export const useBundlesStore = defineStore('cloud-bundles', () => {
     }
   }
 
-  /**
-   * A widget backup is applied by reading the pinned revision and restoring
-   * it as a local widget document. The host re-validates the template on
-   * save, so a backup that no longer compiles fails here instead of
-   * silently shipping a broken widget.
-   */
-  async function runOverlay(id: string, revision: number | null): Promise<Outcome> {
-    if (revision === null) return { status: 'failed', message: 'the overlay has no revision' };
-    try {
-      // Own overlays read owner-scoped first; another user's published
-      // overlay (review-gated) reads from the public catalog at the pinned
-      // revision. Restore was consented at preflight when it is scripted.
-      let record: { revision: number; document: unknown };
-      try {
-        record = await client.call<{ revision: number; document: unknown }>('bundles.overlays.read', { id });
-      } catch (failure) {
-        if (!(failure instanceof ControlCallError) || (failure.code !== 'not_found' && failure.code !== 'forbidden')) throw failure;
-        record = await client.call<{ revision: number; document: unknown }>('bundles.overlays.publicRead', { id, revision });
-      }
-      if (record.revision !== revision) return { status: 'failed', message: 'the overlay changed since it was packaged' };
-      const document = record.document;
-      if (!isPlainRecord(document)
-        || typeof document.title !== 'string'
-        || !isPlainRecord(document.behavior)
-        || typeof document.behavior.type !== 'string'
-        || typeof document.template !== 'string'
-        || document.template.length > 32 * 1024) {
-        return { status: 'failed', message: 'this overlay cannot be read by this version of the app' };
-      }
-      const saved = await client.call<{ diagnostics?: unknown }>('widgets.documentsSave', {
-        title: document.title,
-        behavior: document.behavior,
-        template: document.template,
-      });
-      if (Array.isArray(saved.diagnostics) && saved.diagnostics.length > 0) {
-        return { status: 'failed', message: 'this overlay no longer compiles in this version of the app' };
-      }
-      // Scripted backups restore like any other, but the journal says so:
-      // the code was validated (allowlisted imports) by both sides, never
-      // executed by the Cloud, and runs only from the local document.
-      if (/<script[\s>]/.test(document.template)) {
-        return { status: 'done', message: 'scripted plugin document restored — review its <script setup> code before use' };
-      }
-      return { status: 'done' };
-    } catch (failure) {
-      return { status: 'failed', message: errorMessage(failure) };
-    }
-  }
-
   async function runEntry(index: number): Promise<Outcome> {
     const entry = journal.value?.entries[index];
     if (!entry) return { status: 'failed', message: 'the journal entry is missing' };
     if (entry.kind === 'plugin') return runPlugin(entry.id, entry.version);
     if (entry.kind === 'template') return runLibrary('template', entry.id, entry.revision);
     if (entry.kind === 'profile') return runLibrary('profile', entry.id, entry.revision);
-    return runOverlay(entry.id, entry.revision);
+    return { status: 'failed', message: 'unsupported package item' };
   }
 
   /**

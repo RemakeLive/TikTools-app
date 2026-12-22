@@ -2,7 +2,6 @@ import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkViteDependencies } from './lib/dev-launch.ts';
-import { stageGatewayWidgets } from './lib/gateway-widgets.ts';
 import { ProcessCancelled, createProcessRunner, exitCodeForSignal, forwardTerminationSignals } from './lib/process-runner.ts';
 import { fastSuiteCommands, runTargetedTests } from './lib/test-runner.ts';
 import { runDemoTask } from './lib/site-tasks.ts';
@@ -19,7 +18,7 @@ const USAGE =
   '`test web [filter] [--watch|--changed]`, `test bun <area> [filter]`,\n' +
   '`test plugin <name> [filter]`, `test e2e [filter]`, `test --changed`.\n' +
   'Internal steps used by CI and guides: frontend-lint, frontend-typecheck:vize, frontend-test, frontend-build,\n' +
-  'rust-lint, rust <cargo args>, rust-forge <build|test|run|check|clippy>, rust-test-sharded, widgets, pairing:check, utility-css, utility-css:check, plugins <args>, plugin-tour-testbed [--build] [--port=N], tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
+  'rust-lint, rust <cargo args>, rust-forge <build|test|run|check|clippy>, rust-test-sharded, pairing:check, utility-css, utility-css:check, plugins <args>, plugin-tour-testbed [--build] [--port=N], tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
   'version [check|bump <v>], release [cut <v>|watch [run-id]], contracts [args], serve [args], packaged, prepare-plugins, sync-web [target-web-directory].\n' +
   'Demo tasks: demo dev|build. Documentation lives in RemakeLive/TikTools-site.';
 
@@ -91,7 +90,7 @@ async function tests(): Promise<void> {
   // still matches.
   // Plugin packages live in the external plugins-example-tiktools
   // repository and run their own suites there.
-  // Browser specs (tests/e2e, widget/gateway .e2e.ts) need
+  // Browser specs (tests/e2e) need
   // built assets and Playwright browsers; run them explicitly with
   // `bun scripts/task.ts e2e ...` after `bun run build`.
   for (const cmd of fastSuiteCommands({ bun })) await run(...cmd);
@@ -284,10 +283,6 @@ try {
     case 'rust-test-sharded':
       needNoArgs('rust-test-sharded', args);
       await script('ci/rust-test-sharded.ts');
-      break;
-    case 'widgets':
-      needNoArgs('widgets', args);
-      await stageGatewayWidgets(root, root);
       break;
     case 'plugins':
       await script('build/build-plugin.ts', ...args);

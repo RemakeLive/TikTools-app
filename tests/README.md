@@ -10,9 +10,9 @@ the code they exercise (Rust `#[cfg(test)]` modules inside `crates/*/src/`,
 tests/
   rust/<crate>/<module>.rs   # Cargo [[test]] targets (path="../../tests/rust/...")
   unit/web/...               # Vitest (happy-dom), migrated from src/web
-  unit/widgets/...           # Host ranking adapter. OBS runtime tests live in plugins-example-tiktools.
+  unit/web/entities/ranking/...           # Host ranking adapter. OBS runtime tests live in plugins-example-tiktools.
   unit/demo|automation|plugin-ui|shared|pairing/...  # Vitest, converted from bun:test
-  bun/scripts|packages|widgets/  # `bun test` suites needing Bun-only APIs
+  bun/scripts|packages/  # `bun test` suites needing Bun-only APIs
   site/                      # moved to RemakeLive/TikTools-site (Playwright site specs)
   e2e/                       # Playwright e2e specs (playwright.config.ts)
   fixtures/ helpers/         # shared spec helpers
@@ -20,7 +20,7 @@ tests/
 
 The root `vite.config.ts` builds the application and
 `src/web/demo/vite.config.ts` builds the public demo.
-Vitest shares a single `vitest.config.ts` across frontend and widget units.
+Vitest shares a single `vitest.config.ts` across frontend units.
 Playwright configuration files at the root select independent browser suites.
 
 Use the domain aliases in `tsconfig.json` for imports that would traverse

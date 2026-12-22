@@ -47,7 +47,7 @@ const actionTypes: ActionTypeDefinition[] = [
   {
     id: 'deck.run',
     title: text('Switch scene'),
-    description: text('Switches the scene in OBS.'),
+    description: text('Switches the active scene.'),
     tag: 'scenes',
     source: { kind: 'plugin', pluginId: 'deck' },
     requiredCapabilities: [],

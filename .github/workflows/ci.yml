@@ -298,7 +298,7 @@ jobs:
           fi
           test "$(command -v udevadm)" != ''
           echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
-      - name: Verify the widget compiler before Forge
+      - name: Verify the plugin compiler before Forge
         if: needs.changes.outputs.rust == 'true'
         run: bun scripts/build/install-tools.ts --toolchain-path
 
@@ -456,7 +456,7 @@ jobs:
           fi
           test "$(command -v udevadm)" != ''
           echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
-      - name: Verify the widget compiler before testing
+      - name: Verify the plugin compiler before testing
         run: bun scripts/build/install-tools.ts --toolchain-path
       - name: Build and run with Forge, without Nextest
         shell: bash

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { RankingController, parseRankingSnapshot } from '@/entities/ranking/model/ranking-controller.ts';
-import { TOPIC, defined } from '../../../shared/index.ts';
+import { TOPIC, defined } from '@tests/shared/index.ts';
 
 const snapshot = (revision: number, score = 5) => ({ topic: TOPIC.rankingUpdated, data: { snapshot: {
   rankingId: 'r', schemaVersion: 1, creatorId: 'c', roomId: 'room', revision, integrityStatus: 'unknown', paused: false,

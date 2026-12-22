@@ -41,7 +41,7 @@ pub fn builtin_action_types() -> Vec<Value> {
                 })),
                 field("timeoutMs", "Timeout (ms)", "number", "5000", "automation.action.core.fetch.field.timeoutMs.label", json!({"advanced": true})),
                 field("emitResponseAs", "Emit the response as", "text", "", "automation.action.core.fetch.field.emitResponseAs.label", json!({
-                    "placeholder": "overlay.webhook.done",
+                    "placeholder": "custom.webhook.done",
                     "advanced": true,
                     "hint": text("Publish the response as an internal event.", "automation.action.core.fetch.field.emitResponseAs.hint")
                 })),
@@ -60,7 +60,7 @@ pub fn builtin_action_types() -> Vec<Value> {
             "source": {"kind": "builtin"},
             "requiredCapabilities": [],
             "fields": [
-                field("type", "Internal event", "text", "overlay.alert", "automation.action.core.emit.field.type.label", json!({})),
+                field("type", "Internal event", "text", crate::helpers::DEFAULT_EMIT_TOPIC, "automation.action.core.emit.field.type.label", json!({})),
                 field("data", "Data", "keyvalue", "texto={{ event.user.nickname }}", "automation.action.core.emit.field.data.label", json!({"template": true}))
             ]
         }),

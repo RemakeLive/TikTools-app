@@ -35,7 +35,8 @@ export interface PreflightEntry {
   readonly status: string;
 }
 
-const KINDS = new Set(['plugin', 'template', 'profile', 'overlay']);
+// Read past journal entries even when their item kind is no longer supported for new packages.
+const STORED_KINDS = new Set(['plugin', 'template', 'profile', 'overlay']);
 const STATUSES = new Set<EntryStatus>(['pending', 'running', 'done', 'failed', 'skipped', 'interrupted']);
 const MAX_ENTRIES = 256;
 const MAX_MESSAGE = 240;
@@ -119,7 +120,7 @@ export function parseJournal(text: string): ApplyJournal | null {
   const entries: JournalEntry[] = [];
   for (const raw of value.entries) {
     if (!isPlainRecord(raw)) return null;
-    if (typeof raw.kind !== 'string' || !KINDS.has(raw.kind)) return null;
+    if (typeof raw.kind !== 'string' || !STORED_KINDS.has(raw.kind)) return null;
     if (typeof raw.id !== 'string') return null;
     if (typeof raw.status !== 'string' || !STATUSES.has(raw.status as EntryStatus)) return null;
     entries.push({

@@ -15,8 +15,7 @@ use reqwest::Method;
 use serde_json::json;
 use tiktools_cloud_auth::CloudAuth;
 
-/// Deletes a package. A package is only a list of pins, so this also releases
-/// the overlays it pinned.
+/// Delete the package and release its pinned items.
 pub async fn delete_package(
     auth: &CloudAuth,
     params: PackageIdParams,
@@ -92,11 +91,15 @@ pub async fn preflight_package(
         None,
     )
     .await?;
-    let report: PackagePreflight = decode(value)?;
+    let mut report: PackagePreflight = decode(value)?;
     if report.apply_mode != "clientJournal" {
         return Err(OperationError::internal(
             "cloud sent an unexpected apply mode",
         ));
     }
+    report.can_apply &= report
+        .items
+        .iter()
+        .all(|item| super::KINDS.contains(&item.kind.as_str()));
     Ok(report)
 }

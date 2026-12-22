@@ -38,28 +38,7 @@ pub enum SubscriptionEffect {
     Unsubscribe(Vec<String>),
 }
 
-#[cfg(feature = "plugin-install")]
-#[derive(Clone)]
-pub(super) struct VerifiedPage {
-    pub core: Arc<tiktools_core::AppCore>,
-    pub session: Arc<tiktools_core::control::WidgetSession>,
-    pub generation: Arc<std::sync::atomic::AtomicU64>,
-    pub shutdown: tokio::sync::watch::Receiver<bool>,
-}
-
-#[cfg(feature = "plugin-install")]
-impl VerifiedPage {
-    fn live(&self, expected: u64) -> bool {
-        !*self.shutdown.borrow()
-            && self.shutdown.has_changed().is_ok()
-            && self.generation.load(std::sync::atomic::Ordering::Acquire) == expected
-    }
-}
-
 pub struct PluginUiBroker {
-    request: Arc<super::request::Request>,
-    #[cfg(feature = "plugin-install")]
-    page: Option<(VerifiedPage, u64)>,
     plugin_id: String,
     control: Arc<ControlApi>,
     host_theme: Arc<Mutex<Option<AppTheme>>>,
@@ -72,58 +51,24 @@ impl PluginUiBroker {
         host_theme: Arc<Mutex<Option<AppTheme>>>,
     ) -> Self {
         Self {
-            request: Arc::new(super::request::Request::new(
-                tokio::time::Instant::now() + std::time::Duration::from_secs(30),
-            )),
-            #[cfg(feature = "plugin-install")]
-            page: None,
             plugin_id,
             control,
             host_theme,
         }
     }
 
-    #[cfg(feature = "plugin-install")]
-    pub(super) fn bind_page(mut self, page: Option<VerifiedPage>, generation: u64) -> Self {
-        self.page = page.map(|page| (page, generation));
-        self
-    }
-
-    #[cfg(feature = "plugin-install")]
-    async fn document_request(&self, method: &str, params: Value) -> Option<Value> {
-        let (page, generation) = self.page.clone()?;
-        if !page.live(generation) {
-            return None;
-        }
-        // WidgetRequest is a closed serde enum. No control method or plugin
-        // identity is selected by user-supplied fields.
-        let request = serde_json::from_value::<tiktools_core::control::WidgetRequest>(
-            serde_json::json!({"method":method,"params":params}),
-        )
-        .ok()?;
-        let admission = self.request.clone();
-        tokio::task::spawn_blocking(move || {
-            page.core.run_widget_request(
-                &page.session,
-                request,
-                || page.live(generation),
-                || admission.admit(),
-            )
-        })
-        .await
-        .ok()?
-    }
-
     pub(super) async fn handle_until_deadline(
         &self,
         raw: &str,
     ) -> (String, Option<SubscriptionEffect>) {
-        self.request.run(self.handle(raw)).await.unwrap_or_else(|| {
-            (
-                error_response(&extract_id(raw), "plugin broker request timed out"),
-                None,
-            )
-        })
+        tokio::time::timeout(std::time::Duration::from_secs(30), self.handle(raw))
+            .await
+            .unwrap_or_else(|_| {
+                (
+                    error_response(&extract_id(raw), "plugin broker request timed out"),
+                    None,
+                )
+            })
     }
 
     /// Handles one raw broker request, returning the serialized response
@@ -174,20 +119,6 @@ impl PluginUiBroker {
             }
         }
         match method {
-            #[cfg(feature = "plugin-install")]
-            "overlaysV1.status"
-            | "overlaysV1.documentsList"
-            | "overlaysV1.documentsGet"
-            | "overlaysV1.documentsCreate"
-            | "overlaysV1.documentsSave"
-            | "overlaysV1.documentsDelete"
-            | "overlaysV1.copyDocumentUrl" => {
-                let response = match self.document_request(method, params).await {
-                    Some(value) => ok_response(&id, value),
-                    None => error_response(&id, "document operation unavailable"),
-                };
-                (response, None)
-            }
             "settings.get" => (self.settings_get(&id).await, None),
             "settings.set" => (self.settings_set(&id, &params).await, None),
             "actions.execute" => (self.action_execute(&id, &params).await, None),
@@ -521,7 +452,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn document_operations_require_a_native_verified_page() {
+    async fn retired_document_methods_are_unavailable_even_to_the_former_gateway() {
         for plugin in ["tiktools.event-gateway", "example"] {
             let broker = broker_for(plugin);
             for method in [

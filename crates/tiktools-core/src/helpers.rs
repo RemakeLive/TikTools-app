@@ -26,6 +26,8 @@ pub(crate) fn is_identifier(value: &str) -> bool {
         })
 }
 
+pub(crate) const DEFAULT_EMIT_TOPIC: &str = "custom.event";
+
 pub(crate) fn normalize_emit_type(value: &str) -> Result<String, String> {
     let normalized = value
         .trim()

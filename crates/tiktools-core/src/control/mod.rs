@@ -112,9 +112,6 @@ pub use points::{valid_currency, PointsAdjustment};
 mod processors;
 mod rankings;
 mod system;
-mod widgets;
-#[cfg(feature = "plugin-install")]
-pub use widgets::session::{WidgetRequest, WidgetSession};
 mod workflows;
 
 #[cfg(all(test, feature = "persistence"))]
@@ -180,10 +177,6 @@ pub use plugins::{
 pub use processors::ProcessorOutcomeDto;
 pub use rankings::{ContributionOutcome, ExternalContribution};
 pub use system::{DoctorCheck, DoctorReport};
-pub use widgets::{
-    WidgetDocument, WidgetDocumentSaveResult, WidgetDocumentSummary, WidgetsCopyResult,
-    WidgetsState, WidgetsStatusResult, GATEWAY_PLUGIN_ID,
-};
 
 /// Machine-readable operation failure. The control API maps this 1:1 onto
 /// the JSON-RPC error envelope (`code` + `message`).

@@ -10,7 +10,7 @@ including Termux on Android.
 [Latest stable](https://github.com/RemakeLive/TikTools-app/releases/latest) ·
 [Interactive demo](https://remakelive.github.io/TikTools-app/demo/)
 
-[![TikTools: connect to a LIVE, watch events, automate reactions, preview OBS overlays and reward viewers](assets/intro.webp)](https://remakelive.github.io/TikTools-app/demo/)
+[![TikTools: connect to a LIVE, watch events, automate reactions and reward viewers](assets/intro.webp)](https://remakelive.github.io/TikTools-app/demo/)
 
 Documentation in your language:
 [English](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/index.md) ·
@@ -31,14 +31,13 @@ Released binaries do not need Rust, Cargo or Bun. The path:
    [installation guide](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/installation.md).
 2. **Connect** — enter a creator who is LIVE in
    [your first LIVE](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/first-live.md).
-3. **Explore** — feed, points, automations, overlays and plugins:
+3. **Explore** — feed, points, automations and plugins:
 
 | Guide | What it covers |
 | --- | --- |
 | [Live feed](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/live/feed.md) | Inspect events, filters and the viewer inspector |
 | [Points](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/points/rules.md) | Viewer point rules, rankings and statistics |
 | [Automations](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/automations/index.md) | Events, actions, variables and templates |
-| [Overlays](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/overlays/index.md) | Widgets and Browser Sources for OBS |
 | [Plugins](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/plugins/index.md) | Install optional integrations |
 | [Cloud](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/cloud/account.md) | Account, cloud backups with restore review, plan usage and shared library |
 | [Settings](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/preferences/index.md) | Preferences, local backups and restores |

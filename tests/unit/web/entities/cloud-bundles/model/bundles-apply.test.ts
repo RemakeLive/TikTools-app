@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ControlCallError } from '@/shared/api/control-client.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
@@ -8,11 +7,11 @@ import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.
 import { createJournal, parseJournal, serializeJournal, setEntry } from '@/entities/cloud-bundles/model/apply-journal.ts';
 import { JOURNAL_KEY, useBundlesStore } from '@/entities/cloud-bundles/model/bundles-store.ts';
 import { propertyOf } from '@tests/unit/support/json.ts';
-import { ACCOUNT_STATE, ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
+import { ACCOUNT_STATE, ACTION_TYPE, EVENT_KIND, FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
 
 const id = '3f2c9a1e-8b7d-4c6e-9a0b-1d2e3f4a5b6c';
 
-function host(preflight: unknown, stored: Record<string, string> = {}, ownerRead?: () => unknown) {
+function host(preflight: unknown, stored: Record<string, string> = {}) {
   const writes: Array<{
     key: string;
     value: string
@@ -20,11 +19,6 @@ function host(preflight: unknown, stored: Record<string, string> = {}, ownerRead
   const { client, calls } = createFakeControlClient((method, params) => {
     if (method === RPC.rpcDiscover) return { methods: [{ name: RPC.bundlesPackagesPreflight }] };
     if (method === RPC.bundlesPackagesPreflight) return preflight;
-    if (ownerRead && method === RPC.bundlesOverlaysRead) return ownerRead();
-    if (ownerRead && method === RPC.bundlesOverlaysPublicRead) {
-      return { revision: 2, document: { title: 'Overlay', behavior: { type: 'static' }, template: '<div />' } };
-    }
-    if (ownerRead && method === RPC.widgetsDocumentsSave) return { diagnostics: [] };
     if (method === RPC.appStateSet) {
       const key = String(propertyOf(params, 'key'));
       const value = String(propertyOf(params, 'value'));
@@ -40,51 +34,6 @@ function host(preflight: unknown, stored: Record<string, string> = {}, ownerRead
 
 const report = (items: unknown[], canApply: boolean) => ({ packageVersion: 1, items, blocking: [], canApply, applyMode: 'clientJournal' });
 
-describe('overlay owner read', () => {
-  async function restore(ownerRead: () => unknown) {
-    const item = { kind: 'overlay', id, version: null, revision: 2, required: true, status: 'ready', permissions: 'none' };
-    const { stores, calls } = host(report([item], true), {}, ownerRead);
-    await stores.use(() => useCapabilityStore()).refresh(FIXTURE_ID.hostA);
-    const bundles = stores.use(() => useBundlesStore());
-    await bundles.checkPackage(id);
-    await bundles.applyPackage();
-    return {
-      entry: bundles.journal?.entries[0],
-      reads: calls.filter((call) => call.method === RPC.bundlesOverlaysPublicRead),
-      saves: calls.filter((call) => call.method === RPC.widgetsDocumentsSave),
-    };
-  }
-
-  it.each([ERROR_CODE.notFound, 'forbidden'])('reads the pinned public revision once for %s', async (code) => {
-    const result = await restore(() => { throw new ControlCallError(code, 'owner read failed'); });
-
-    expect(result.reads.map((call) => call.params)).toEqual([{ id, revision: 2 }]);
-    expect(result.saves).toHaveLength(1);
-    expect(result.entry?.status).toBe('done');
-  });
-
-  it.each([
-    new ControlCallError('unavailable', 'offline'),
-    new ControlCallError('internal', 'internal failure'),
-    new ControlCallError('unknown', ERROR_CODE.notFound),
-    Object.assign(new Error('unexpected failure'), { code: 'forbidden' }),
-  ])('preserves $message without public reads or writes', async (failure) => {
-    const result = await restore(() => { throw failure; });
-
-    expect(result.reads).toHaveLength(0);
-    expect(result.saves).toHaveLength(0);
-    expect(result.entry).toMatchObject({ status: 'failed', message: failure.message });
-  });
-
-  it('fails a changed owner revision without trying a public copy', async () => {
-    const result = await restore(() => ({ revision: 3 }));
-
-    expect(result.reads).toHaveLength(0);
-    expect(result.saves).toHaveLength(0);
-    expect(result.entry).toMatchObject({ status: 'failed', message: 'the overlay changed since it was packaged' });
-  });
-});
-
 describe('package apply', () => {
   it('refuses to apply a package whose last check did not allow it', async () => {
     const { stores, writes } = host(
@@ -97,20 +46,18 @@ describe('package apply', () => {
     expect(writes).toHaveLength(0);
   });
 
-  it('checks overlays and profiles against their pinned revisions and persists every step', async () => {
-    const { stores, writes } = host(report([
+  it('rejects legacy mixed packages before persisting or applying any entry', async () => {
+    const { stores, writes, calls } = host(report([
       { kind: 'overlay', id, version: null, revision: 2, required: true, status: 'ready', permissions: 'none' },
       { kind: 'profile', id, version: null, revision: 1, required: false, status: 'ready', permissions: 'none' },
     ], true));
     await stores.use(() => useCapabilityStore()).refresh(FIXTURE_ID.hostA);
     const bundles = stores.use(() => useBundlesStore());
-    await bundles.checkPackage(id);
-    expect(await bundles.applyPackage()).toBe(true);
-    const journal = bundles.journal;
-    expect(journal?.entries.map((entry) => entry.status)).toEqual(['failed', 'failed']);
-    expect(journal?.entries[1]?.message).toBe('sign in to Cloud to import this profile');
-    expect(writes.length).toBeGreaterThanOrEqual(4);
-    expect(writes.every((write) => write.key === JOURNAL_KEY)).toBe(true);
+    expect(await bundles.checkPackage(id)).toBe(true);
+    expect(bundles.preflight?.canApply).toBe(false);
+    expect(await bundles.applyPackage()).toBe(false);
+    expect(writes).toHaveLength(0);
+    expect(calls.some(call => /^(widgets|bundles\.overlays)\./.test(call.method))).toBe(false);
   });
 
   it('fails a template step without a signed-in account and keeps the failure visible', async () => {

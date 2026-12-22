@@ -70,9 +70,6 @@ export const RPC = {
   syncV2VariablesWithdraw: 'sync.v2.variables.withdraw',
   pluginsTokenImport: 'plugins.token.import',
   liveChannels: 'live.channels',
-  bundlesOverlaysRead: 'bundles.overlays.read',
-  bundlesOverlaysPublicRead: 'bundles.overlays.publicRead',
-  bundlesOverlaysCreate: 'bundles.overlays.create',
   pluginsPackagesInstall: 'plugins.packages.install',
   pluginsPackagesUpdate: 'plugins.packages.update',
   cloudLoginOpen: 'cloud.login.open',
@@ -87,13 +84,5 @@ export const RPC = {
   pluginsPackagesInspect: 'plugins.packages.inspect',
   pluginsUpdatesList: 'plugins.updates.list',
   bundlesPackagesPreflight: 'bundles.packages.preflight',
-  widgetsStatus: 'widgets.status',
-  widgetsDocumentsList: 'widgets.documentsList',
-  widgetsDocumentsGet: 'widgets.documentsGet',
-  widgetsDocumentsCreate: 'widgets.documentsCreate',
-  widgetsDocumentsEnsure: 'widgets.documentsEnsure',
-  widgetsDocumentsSave: 'widgets.documentsSave',
-  widgetsDocumentsDelete: 'widgets.documentsDelete',
-  widgetsCopyDocumentUrl: 'widgets.copyDocumentUrl',
 } as const;
 export type Rpc = (typeof RPC)[keyof typeof RPC];

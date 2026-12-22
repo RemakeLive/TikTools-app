@@ -4,8 +4,7 @@ import type { PluginCatalogProps } from '../model/catalog-types.ts';
 import { usePluginCatalogRows } from '../model/use-plugin-catalog-rows.ts';
 import PluginCatalogRow from './PluginCatalogRow.vue';
 
-import { recommendationKey } from '@/entities/plugin/lib/recommendation.ts';
-import { computed, inject, ref, useId, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import { isPluginCommand, pluginMenu, type PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
@@ -35,7 +34,6 @@ import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
-const recommendation = inject(recommendationKey, null);
 const props = defineProps<PluginCatalogProps>();
 
 const emit = defineEmits<{
@@ -78,7 +76,6 @@ function moreItems(overflow: boolean): MenuEntry[] {
     }
     entries.push({ type: 'separator', id: 'compact-tools' });
   }
-  if (recommendation) entries.push({ id: 'recommendations', label: t('pluginWelcome.title'), icon: IconCompass });
   entries.push({ id: 'preferences', label: t('plugins.catalog.preferences'), icon: IconGear });
   return entries;
 }
@@ -86,7 +83,6 @@ function toggleMore(event: MouseEvent): void { moreAnchor.value = event.currentT
 function onMore(action: MenuAction): void {
   if (action.id === 'install') requestInstall();
   else if (action.id === 'sync') syncButton.value?.open();
-  else if (action.id === 'recommendations' && recommendation) recommendation.open.value = true;
   else if (action.id === 'preferences') emit('preferences');
 }
 const titleId = useId();

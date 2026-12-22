@@ -44,8 +44,11 @@ pub enum Capability {
     PluginSettingsWrite,
     #[serde(rename = "plugins.action.execute")]
     PluginActionExecute,
+    // Decode stored grants without advertising or reissuing retired permissions.
+    #[schemars(skip)]
     #[serde(rename = "widgets.read")]
     WidgetsRead,
+    #[schemars(skip)]
     #[serde(rename = "widgets.configure")]
     WidgetsConfigure,
     #[serde(rename = "commands.read")]
@@ -111,6 +114,7 @@ pub enum ResourceKind {
     Workflow,
     Automation,
     Plugin,
+    #[schemars(skip)]
     Widget,
 }
 
@@ -251,6 +255,14 @@ impl Grant {
     }
 
     pub fn validate(&self) -> Result<(), crate::Error> {
+        if self.capabilities.contains(&Capability::WidgetsRead)
+            || self.capabilities.contains(&Capability::WidgetsConfigure)
+            || self.resources.contains_key(&ResourceKind::Widget)
+        {
+            return Err(crate::Error::Invalid(
+                "retired grant capability or resource",
+            ));
+        }
         self.effects.validate()?;
         if let Some(policy) = &self.automation_delegation {
             if policy.effects.is_empty()
@@ -862,4 +874,19 @@ mod tests {
         assert!(!empty.allows_automation(AutomationFamily::Event, "same"));
         assert!(Grant::default().allows_automation(AutomationFamily::Action, "same"));
     }
+}
+
+#[test]
+fn old_widget_permissions_decode_but_cannot_be_reissued() {
+    for name in ["widgets.read", "widgets.configure"] {
+        let capability = serde_json::from_value(serde_json::json!(name)).unwrap();
+        let mut grant = Grant::viewer();
+        grant.capabilities.insert(capability);
+        assert!(grant.validate().is_err());
+    }
+    let mut grant = Grant::viewer();
+    grant
+        .resources
+        .insert(ResourceKind::Widget, BTreeSet::new());
+    assert!(grant.validate().is_err());
 }

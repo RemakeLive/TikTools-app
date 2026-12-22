@@ -59,8 +59,6 @@ pub enum DesktopCommand {
     IpcFailed(String),
     FlushWebviewBatch,
     HostBatchAcknowledged,
-    #[cfg(feature = "plugin-install")]
-    WidgetPrepared,
     OpenPluginUi {
         plugin_id: String,
         page_id: String,

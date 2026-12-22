@@ -218,7 +218,7 @@ fn classify_emit(
     let topic = config
         .get("type")
         .and_then(Value::as_str)
-        .unwrap_or("overlay.alert");
+        .unwrap_or(crate::helpers::DEFAULT_EMIT_TOPIC);
     match crate::helpers::normalize_emit_type(topic) {
         Ok(topic) => {
             if subjects

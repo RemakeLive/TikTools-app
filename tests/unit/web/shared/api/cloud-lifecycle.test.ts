@@ -8,7 +8,6 @@ const fail = (code: string, reason?: string) => new ControlCallError(code, 'host
 describe('lifecycle failure mapping', () => {
   it('maps the conflicts the host explains by reason', () => {
     expect(lifecycleFailure(fail('conflict', 'assetReferenced'))).toBe('assetReferenced');
-    expect(lifecycleFailure(fail('conflict', 'overlayPinned'))).toBe('overlayPinned');
     expect(lifecycleFailure(fail('conflict', 'alreadyInLibrary'))).toBe('alreadyInLibrary');
     expect(lifecycleFailure(fail('conflict'))).toBe('other');
     expect(lifecycleFailure(fail('conflict', 'somethingNew'))).toBe('other');

@@ -23,7 +23,7 @@ export const toolchainManifest = resolve(process.env.TIKTOOLS_TOOLCHAIN_REPO || 
 export const usePrebuilt = process.env.TIKTOOLS_PREBUILT_TOOLS === '1' ||
   (process.env.TIKTOOLS_PREBUILT_TOOLS !== '0' && process.arch === 'x64' && ['linux', 'win32'].includes(process.platform));
 
-export async function widgetCompiler(profile: 'debug' | 'release' = 'debug'): Promise<string> {
+export async function pluginCompiler(profile: 'debug' | 'release' = 'debug'): Promise<string> {
   if (profile === 'debug' && process.env.TIKTOOLS_TOOLCHAIN_BIN) return realpath(process.env.TIKTOOLS_TOOLCHAIN_BIN);
   const downloaded = await standaloneTool('tiktools-toolchain');
   if (downloaded) return downloaded;

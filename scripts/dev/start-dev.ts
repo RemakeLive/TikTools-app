@@ -1,4 +1,4 @@
-import { widgetCompiler } from '../lib/standalone-tools.ts';
+import { pluginCompiler } from '../lib/standalone-tools.ts';
 import { repositoryRoot } from './dev-plugins.ts';
 import { developmentPluginRoot as stageDevelopmentPluginRoot, ensureNoStaleHost, runInherited, spawnOwned } from '../lib/dev-orchestrator.ts';
 import { resolvePluginsRepository } from '../lib/external-plugins.ts';
@@ -32,7 +32,7 @@ try {
   fail(`${error instanceof Error ? error.message : String(error)}. Close the existing desktop before starting dev.`);
 }
 refuseStaleOwners('on this machine');
-const compiler = await widgetCompiler();
+const compiler = await pluginCompiler();
 if (!process.env.TIKTOOLS_BUNDLED_PROVIDERS_DIR) {
   await runInherited([process.execPath, 'scripts/release/stage-bundled-providers.ts'], { cwd: repositoryRoot });
 }

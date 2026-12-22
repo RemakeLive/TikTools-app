@@ -38,7 +38,6 @@ pub mod system;
 pub mod teams;
 pub mod ui;
 pub mod updates;
-pub mod widgets;
 pub mod workflows;
 
 use schemars::JsonSchema;

@@ -24,10 +24,7 @@ mod events;
 mod lifecycle;
 mod opening;
 mod output;
-#[cfg(feature = "plugin-install")]
-mod preparation;
 mod recovery;
-mod request;
 
 #[cfg(test)]
 use broker_delivery::apply_topics;
@@ -142,8 +139,6 @@ pub fn init_script_available() -> bool {
 
 #[derive(Default)]
 pub struct PluginUiWindows {
-    #[cfg(feature = "plugin-install")]
-    preparing: Option<preparation::Pending>,
     windows: HashMap<(String, String), PluginUiWindow>,
     host_theme: Arc<Mutex<Option<AppTheme>>>,
     flush_cursor: usize,

@@ -127,8 +127,6 @@ pub fn broad_grant() -> Grant {
             Capability::PluginSettingsRead,
             Capability::PluginSettingsWrite,
             Capability::PluginActionExecute,
-            Capability::WidgetsRead,
-            Capability::WidgetsConfigure,
             Capability::CommandsRead,
         ]
         .into(),

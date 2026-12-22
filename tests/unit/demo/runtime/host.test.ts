@@ -13,12 +13,12 @@ import { DEMO_ACTIVITY_LENGTH } from '@demo/fixtures/audience.ts';
 import { ERROR_CODE, EVENT_KIND, RPC, TOPIC, defined } from '../../../shared/index.ts';
 
 describe('public demo host', () => {
-  it('keeps the complete account quota contract without installing an editor', async () => {
+  it('exposes backup quotas without an overlay editor', async () => {
     const { client, dispose } = createDemoFixture('settings');
     try {
       await expect(client.call(RPC.cloudPlanGet, {})).resolves.toMatchObject({
-        limits: { maxOverlays: 50, maxOverlayBytes: 16_777_216 },
-        usage: { overlays: 0, overlayBytes: 0 },
+        limits: { maxBackups: 3, maxBackupBytes: 16_777_216 },
+        usage: { records: 0, assets: 0 },
       });
     } finally {
       dispose();
@@ -195,7 +195,7 @@ describe('public demo host', () => {
     await expect(
       client.call('plugins.action.execute', { actionType: 'http', config: { url: 'https://example.com' } }),
     ).rejects.toMatchObject({ code: 'demo_unsupported' });
-    for (const method of [RPC.widgetsStatus, RPC.widgetsDocumentsList, 'bundles.overlays.list']) {
+    for (const method of ['widgets.status', 'widgets.documentsList', 'bundles.overlays.list']) {
       await expect(client.call(method, {})).rejects.toMatchObject({ code: ERROR_CODE.methodNotFound });
     }
     await expect(client.call('shell.execute', {})).rejects.toMatchObject({ code: ERROR_CODE.methodNotFound });
