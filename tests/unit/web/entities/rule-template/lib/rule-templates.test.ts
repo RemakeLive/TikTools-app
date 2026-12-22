@@ -38,11 +38,16 @@ test('host templates parse, stay available on installed types, and round-trip', 
     const requirements = missingRuleTemplateRequirements(
       template,
       available,
-      [EVENT_KIND.tiktokGift, EVENT_KIND.tiktokChat],
+      [EVENT_KIND.liveGift, EVENT_KIND.liveChat],
     );
     expect(requirements).toEqual({ missingTypeIds: [], unknownTrigger: false });
     const reparsed = parseRuleTemplate(JSON.parse(exportRuleTemplate(template)));
     expect(reparsed.ok).toBe(true);
+    if (!reparsed.ok) throw new Error('Invalid builtin template');
+    expect(reparsed.template.event.filters.at(-1)).toMatchObject({
+      path: 'event.platform', operator: 'eq', value: 'org.remakelive.tiktok',
+    });
+    expect(reparsed.template.event.matchMode).not.toBe('or');
   }
 });
 

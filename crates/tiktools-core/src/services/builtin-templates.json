@@ -25,7 +25,11 @@
         "allowPrivateNetwork": false
       }
     }],
-    "event": { "name": "Gift webhook", "trigger": "tiktok.gift" }
+    "event": {
+      "name": "Gift webhook",
+      "trigger": "live.gift",
+      "filters": [{ "path": "event.platform", "operator": "eq", "value": "org.remakelive.tiktok" }]
+    }
   },
   {
     "templateVersion": 1,
@@ -53,7 +57,11 @@
         "allowPrivateNetwork": false
       }
     }],
-    "event": { "name": "Chat webhook", "trigger": "tiktok.chat" }
+    "event": {
+      "name": "Chat webhook",
+      "trigger": "live.chat",
+      "filters": [{ "path": "event.platform", "operator": "eq", "value": "org.remakelive.tiktok" }]
+    }
   },
   {
     "templateVersion": 1,
@@ -76,8 +84,11 @@
     }],
     "event": {
       "name": "Gift sound",
-      "trigger": "tiktok.gift",
-      "filters": [{ "path": "event.data.giftName", "operator": "eq", "value": "{{ params.giftName }}" }]
+      "trigger": "live.gift",
+      "filters": [
+        { "path": "event.data.giftName", "operator": "eq", "value": "{{ params.giftName }}" },
+        { "path": "event.platform", "operator": "eq", "value": "org.remakelive.tiktok" }
+      ]
     }
   },
   {
@@ -98,7 +109,11 @@
       "typeId": "core.points",
       "config": { "uniqueId": "{{ event.user.uniqueId }}", "delta": "{{ params.delta }}" }
     }],
-    "event": { "name": "Chat points", "trigger": "tiktok.chat" }
+    "event": {
+      "name": "Chat points",
+      "trigger": "live.chat",
+      "filters": [{ "path": "event.platform", "operator": "eq", "value": "org.remakelive.tiktok" }]
+    }
   },
   {
     "templateVersion": 1,
@@ -121,8 +136,11 @@
     }],
     "event": {
       "name": "Moderation penalty",
-      "trigger": "tiktok.chat",
-      "filters": [{ "path": "event.intel.comment.composition.repetitionScore", "operator": "gte", "value": "{{ params.threshold }}" }]
+      "trigger": "live.chat",
+      "filters": [
+        { "path": "event.intel.comment.composition.repetitionScore", "operator": "gte", "value": "{{ params.threshold }}" },
+        { "path": "event.platform", "operator": "eq", "value": "org.remakelive.tiktok" }
+      ]
     }
   }
 ]
