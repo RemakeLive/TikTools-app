@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { devkitBinary } from '../lib/devkit.ts';
-import { mkdir, rm, readFile, writeFile } from 'node:fs/promises';
+import { compilePluginArtifacts, devkitBinary } from '../lib/devkit.ts';
+import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serveStaticFiles } from '../lib/static-server.ts';
 import vize from '@vizejs/vite-plugin';
@@ -10,6 +10,7 @@ const root = join(import.meta.dir, '../..');
 const outputRoot = join(root, 'dist/plugin-tour-testbed');
 const workRoot = join(outputRoot, 'work');
 const distDir = join(outputRoot, 'public');
+const stagedRoot = join(outputRoot, 'staged');
 const args = process.argv.slice(2);
 const buildOnly = args.includes('--build');
 const portArg = args.find((arg) => arg.startsWith('--port='));
@@ -81,8 +82,12 @@ function hostSource(): string {
 async function writeInputs(): Promise<void> {
   const scaffold = join(outputRoot, 'scaffold');
   await rm(scaffold, { recursive: true, force: true });
+  await rm(stagedRoot, { recursive: true, force: true });
+  await rm(workRoot, { recursive: true, force: true });
   await mkdir(outputRoot, { recursive: true });
   execFileSync(await devkitBinary(root), ['new', 'tiktools.guide-test', '--template', 'webview-ui', '--name', 'Plugin guide testbed', '--dir', scaffold]);
+  await cp(scaffold, stagedRoot, { recursive: true });
+  await compilePluginArtifacts(root, scaffold, stagedRoot);
   const templateDir = join(scaffold, 'ui');
   let frame = await readFile(join(templateDir, 'index.html'), 'utf8');
   for (const directive of ['script-src', 'style-src', 'img-src', 'font-src', 'media-src']) {
@@ -93,6 +98,12 @@ async function writeInputs(): Promise<void> {
     '<script type="module" src="/reporter.js"></script>\n    <script type="module" src="/src/main.ts"></script>',
   );
   await mkdir(join(workRoot, 'src/helpers'), { recursive: true });
+  const hostStyles = join(workRoot, 'public', '__tiktools');
+  await mkdir(hostStyles, { recursive: true });
+  for (const stylesheet of ['style.css', 'sfc.css']) {
+    await cp(join(stagedRoot, '.devcache', stylesheet), join(hostStyles, stylesheet));
+    frame = frame.replaceAll(`./__tiktools/${stylesheet}`, `/__tiktools/${stylesheet}`);
+  }
   await mkdir(distDir, { recursive: true });
   await writeFile(join(workRoot, 'src/main.ts'), "import { createApp } from 'vue';\nimport App from './App.vue';\ncreateApp(App).mount(document.getElementById('app'));\n");
   const component = await readFile(join(templateDir, 'App.vue'), 'utf8');
@@ -106,7 +117,7 @@ async function buildHarness(): Promise<void> {
   await writeInputs();
   await build({
     root: workRoot,
-    publicDir: false,
+    publicDir: join(workRoot, 'public'),
     logLevel: 'warn',
     plugins: [vize()],
     build: {
