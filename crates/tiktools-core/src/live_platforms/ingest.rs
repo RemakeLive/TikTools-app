@@ -6,7 +6,7 @@ use super::validate::{
 };
 use crate::services::{AwardOptions, PointAction};
 use crate::{events, recover_mutex, AppCore, AutomationEvent};
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 use std::sync::Arc;
 use tiktools_live::{
     identity_key, ChannelIdentity, LiveEnvelope, LiveEventInput, LiveIngestBatch, LivePayload,
@@ -133,40 +133,42 @@ impl AppCore {
                         handle: channel.handle,
                         room_id,
                     };
-                    let entry = sessions.entry(key).or_insert_with(|| {
-                        let sequence = self.next_sequence();
-                        PlatformSessionSnapshot {
-                            session_id: format!("platform-session-{sequence}"),
-                            connection_id: format!("platform-connection-{sequence}"),
-                            platform: plugin_id.to_owned(),
-                            stream: stream.clone(),
-                            state: SessionState::Connecting,
-                            ended: false,
-                            channel: None,
-                            capabilities: capabilities.clone(),
-                            reconnect_attempt: 0,
-                            retry_after_ms: None,
-                            error: None,
-                            started_at: now,
-                            updated_at: now,
+                    // A retry cannot grant new capabilities, retarget an active stream,
+                    // reset reconnect state or dispatch another connection event.
+                    if let Some(active) = sessions.get(&key) {
+                        if !active.ended
+                            && active.channel.as_ref() == Some(&channel)
+                            && active.capabilities == capabilities
+                        {
+                            return Ok(false);
                         }
-                    });
-                    entry.ended = false;
-                    entry.channel = Some(channel);
-                    entry.capabilities = capabilities;
-                    entry.state = SessionState::Connected;
-                    entry.error = None;
-                    entry.retry_after_ms = None;
-                    entry.updated_at = now;
-                    entry.clone()
+                        return Err("end the active stream before replacing its session".into());
+                    }
+                    let sequence = self.next_sequence();
+                    let snapshot = PlatformSessionSnapshot {
+                        session_id: format!("platform-session-{sequence}"),
+                        connection_id: format!("platform-connection-{sequence}"),
+                        platform: plugin_id.to_owned(),
+                        stream,
+                        state: SessionState::Connected,
+                        ended: false,
+                        channel: Some(channel),
+                        capabilities,
+                        reconnect_attempt: 0,
+                        retry_after_ms: None,
+                        error: None,
+                        started_at: now,
+                        updated_at: now,
+                    };
+                    sessions.insert(key, snapshot.clone());
+                    snapshot
                 };
                 self.events
                     .publish_domain(events::DomainEvent::LivePlatformSession {
                         session: snapshot.clone(),
                     });
-                if let Some(input) = system_event_input(LivePayload::Connected) {
-                    self.ingest_session_event(plugin_id, &snapshot.stream, input)
-                        .await?;
+                if let Some(event) = system_envelope(&snapshot, LivePayload::Connected) {
+                    self.handle_live_platform_event(event).await?;
                 }
                 Ok(true)
             }
@@ -189,6 +191,9 @@ impl AppCore {
                     let session = sessions
                         .get_mut(&(plugin_id.to_owned(), stream.clone()))
                         .ok_or_else(|| "platform session does not exist".to_owned())?;
+                    if session.ended || state == SessionState::Disconnected {
+                        return Err("use SessionEnd to disconnect an active stream".into());
+                    }
                     session.state = state;
                     session.reconnect_attempt = reconnect_attempt;
                     session.retry_after_ms = retry_after_ms.filter(|ms| *ms <= 3_600_000);
@@ -213,6 +218,9 @@ impl AppCore {
                     let session = sessions
                         .get_mut(&(plugin_id.to_owned(), stream.clone()))
                         .ok_or_else(|| "platform session does not exist".to_owned())?;
+                    if session.ended {
+                        return Ok(false);
+                    }
                     session.ended = true;
                     session.state = if error.is_some() {
                         SessionState::Error
@@ -223,13 +231,22 @@ impl AppCore {
                     session.updated_at = tiktools_live::now_millis();
                     session.clone()
                 };
-                if let Some(input) = system_event_input(LivePayload::Disconnected) {
-                    let _ = self.ingest_session_event(plugin_id, &stream, input).await;
-                }
                 self.events
-                    .publish_domain(events::DomainEvent::LivePlatformSession { session: snapshot });
-                recover_mutex(&self.live_platforms.sessions, "live platform sessions")
-                    .remove(&(plugin_id.to_owned(), stream));
+                    .publish_domain(events::DomainEvent::LivePlatformSession {
+                        session: snapshot.clone(),
+                    });
+                if let Some(event) = system_envelope(&snapshot, LivePayload::Disconnected) {
+                    let _ = self.handle_live_platform_event(event).await;
+                }
+                let mut sessions =
+                    recover_mutex(&self.live_platforms.sessions, "live platform sessions");
+                let key = (plugin_id.to_owned(), stream);
+                if sessions
+                    .get(&key)
+                    .is_some_and(|current| current.session_id == snapshot.session_id)
+                {
+                    sessions.remove(&key);
+                }
                 Ok(true)
             }
             PlatformIngestMessage::Gap { stream, lost } => {
@@ -256,6 +273,12 @@ impl AppCore {
                 if !valid_stream(&stream) {
                     return Err("invalid stream key".into());
                 }
+                if matches!(
+                    event.payload,
+                    LivePayload::Connected | LivePayload::Disconnected
+                ) {
+                    return Err("only the host projects session lifecycle events".into());
+                }
                 self.ingest_session_event(plugin_id, &stream, *event).await
             }
         }
@@ -272,18 +295,11 @@ impl AppCore {
             let sessions = recover_mutex(&self.live_platforms.sessions, "live platform sessions");
             sessions
                 .get(&(plugin_id.to_owned(), stream.to_owned()))
-                .filter(|session| {
-                    !session.ended || matches!(input.payload, LivePayload::Disconnected)
-                })
+                .filter(|session| !session.ended)
                 .cloned()
         }
         .ok_or_else(|| "platform session does not exist".to_owned())?;
-        if session.state != SessionState::Connected
-            && !matches!(
-                input.payload,
-                LivePayload::Connected | LivePayload::Disconnected
-            )
-        {
+        if session.state != SessionState::Connected {
             return Err("platform session is not connected".into());
         }
         if !valid_capabilities(&input.payload, &session.capabilities) {
@@ -523,15 +539,4 @@ impl AppCore {
             }
         }
     }
-}
-
-fn system_event_input(payload: LivePayload) -> Option<LiveEventInput> {
-    Some(LiveEventInput {
-        source_event_id: None,
-        occurred_at: None,
-        is_history: false,
-        user: None,
-        payload,
-        extensions: Map::new(),
-    })
 }

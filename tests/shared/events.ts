@@ -1,5 +1,7 @@
 /** Event kinds and trigger types used by the live feed and automations. */
 export const EVENT_KIND = {
+  tiktokSubscribe: 'tiktok.subscribe',
+  tiktokQuestion: 'tiktok.question',
   tiktokChat: 'tiktok.chat',
   tiktokGift: 'tiktok.gift',
   tiktokLike: 'tiktok.like',

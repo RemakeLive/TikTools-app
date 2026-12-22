@@ -170,7 +170,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             None,
         ),
         "tiktok.subscribe" => (
-            sample_data(crate::contracts::SubscribeAutomationData {
+            crate::live_events::subscription_data(crate::contracts::SubscribeAutomationData {
                 sub_month: 1,
                 subscribe_type: 0,
                 old_subscribe_status: 0,

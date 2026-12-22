@@ -7,6 +7,7 @@ mod handlers;
 #[cfg(feature = "provider-runtime")]
 pub(crate) mod ingress;
 mod mapping;
+pub(crate) use mapping::subscription_data;
 mod publish;
 pub(crate) mod pump;
 mod session;

@@ -187,11 +187,12 @@ pub(super) fn automation_envelope(event: &LiveEnvelope, event_id: &str) -> Value
             "secUid":"",
         })
     });
-    let mut automation = json!({
+    json!({
         "id":event_id,
         "type":topic,
         "timestamp":event.occurred_at,
         "connectionId":event.connection_id,
+        "sessionId":event.session_id,
         "creator":{
             "uniqueId":identity_key(&event.platform,&event.channel.id),
             "roomId":event.channel.room_id,
@@ -201,14 +202,7 @@ pub(super) fn automation_envelope(event: &LiveEnvelope, event_id: &str) -> Value
         "platform":event.platform,
         "sourceEventId":event.source_event_id,
         "extensions":event.extensions,
-    });
-    if let Some(fields) = automation.as_object_mut() {
-        // Host-owned provenance is explicit; plugin-controlled extension
-        // data can never overwrite these top-level fields because they are
-        // written after deserialization into a fresh envelope.
-        fields.insert("platform".into(), json!(event.platform));
-    }
-    automation
+    })
 }
 
 pub(super) fn system_envelope(

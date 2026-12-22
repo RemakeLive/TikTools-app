@@ -151,8 +151,11 @@ impl AppCore {
             let record_trigger = record.get("trigger").and_then(Value::as_str);
             // Same one-way projection as live matching: a generic live.*
             // draft consumes a native tiktok.* fire, never the reverse.
-            let trigger_matches = record_trigger == Some(trigger)
-                || tiktools_live::canonical_trigger(trigger) == record_trigger;
+            let trigger_matches = record_trigger.is_some_and(|saved| {
+                saved == trigger
+                    || crate::services::AutomationService::generic_live_trigger(trigger)
+                        == Some(saved)
+            });
             trigger_matches
                 && self
                     .automation
