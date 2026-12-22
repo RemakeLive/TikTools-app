@@ -102,9 +102,6 @@ url.workspace = true
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
 
-[target.'cfg(not(target_os = "android"))'.dependencies]
-arboard = { version = "3.7.0", default-features = false }
-
 [dev-dependencies]
 # Integration tests use the same fixtures as the unit tests.
 tiktools-core = { path = ".", features = ["test-support"] }

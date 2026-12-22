@@ -88,6 +88,7 @@ impl CollaborationService {
         };
         let principal_id = Uuid::new_v4().to_string();
         if approve {
+            serde_json::from_str::<crate::Grant>(&grant_json)?.validate_for_issue()?;
             let count: i64 =
                 tx.query_row("SELECT count(*) FROM principals WHERE revoked=0", [], |r| {
                     r.get(0)

@@ -87,7 +87,7 @@ impl CollaborationService {
     }
 
     pub fn set_grant(&self, input: GrantSet) -> Result<(), Error> {
-        input.grant.validate()?;
+        input.grant.validate_for_issue()?;
         let revision: i64 = input
             .expected_revision
             .parse()

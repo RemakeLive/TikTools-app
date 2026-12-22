@@ -1,4 +1,4 @@
-import { checkToolchainTarget, widgetCompiler, usePrebuilt } from '../lib/standalone-tools.ts';
+import { checkToolchainTarget, pluginCompiler, usePrebuilt } from '../lib/standalone-tools.ts';
 import { cp, mkdir, rm, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { buildProviderPackages, stageProviderPackages } from '../lib/provider-packaging.ts';
@@ -96,7 +96,7 @@ const override = process.env.RELEASE_TOOLCHAIN_BINARY?.trim();
 if (!override && usePrebuilt) checkToolchainTarget(platformValue);
 const toolchainBinaryPath = resolve(
   repositoryRoot,
-  override || await widgetCompiler('release'),
+  override || await pluginCompiler('release'),
 );
 if (!(await isFile(toolchainBinaryPath))) {
   fail(`compiled toolchain binary is missing ${toolchainBinaryPath}`);
