@@ -193,6 +193,12 @@ async fn prepare_actual_native_chat(
         },
         gift: None,
     });
+    if is_history {
+        assert!(effect.is_none());
+        assert_eq!(slots.available_permits(), available);
+        assert!(core.automation_runs().is_empty());
+        return serde_json::Value::Null;
+    }
     assert!(effect.is_some(), "the native replay cache must admit input");
     // prepare_live_event has already queued the real normalized automation
     // envelope. Do not apply its separate ordinary chat-point persistence
@@ -212,7 +218,16 @@ async fn prepare_actual_native_chat(
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn actual_native_adapter_preserves_approved_points_identity_on_historical_restart_replay() {
+async fn actual_native_adapter_preserves_approved_points_identity_on_live_restart_retry() {
+    check_restart(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn actual_native_adapter_skips_approved_points_on_historical_restart_replay() {
+    check_restart(true).await;
+}
+
+async fn check_restart(history: bool) {
     let mut f = Fixture::new();
     seed(&f, "alice", 0.0);
     approved_points_rule(
@@ -235,8 +250,12 @@ async fn actual_native_adapter_preserves_approved_points_identity_on_historical_
         f.paths.clone(),
     )));
     let mut projection = f.core().events.subscribe_projection();
-    let retained = prepare_actual_native_chat(&f, 42, "restarted-connection", true).await;
-    assert_retained(&retained);
+    let retained = prepare_actual_native_chat(&f, 42, "restarted-connection", history).await;
+    if history {
+        assert!(retained.is_null());
+    } else {
+        assert_retained(&retained);
+    }
     assert_eq!(balance(&f, "alice"), 2.0);
     assert!(drain_points(&mut projection).is_empty());
     let fresh = prepare_actual_native_chat(&f, 43, "restarted-connection", false).await;

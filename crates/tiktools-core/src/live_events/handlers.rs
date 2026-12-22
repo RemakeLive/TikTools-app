@@ -55,6 +55,13 @@ impl AppCore {
                         .is_verified_live_generation(generation, &context.unique_id)
                 })
         });
+        // Reserve the message identity above, including for unseen history.
+        // Replays may repair the feed but must not change scoring high-water
+        // marks, route competitions, enqueue actions or issue durable effects.
+        if event.is_history() {
+            self.publish_prepared_live_event(&event, context.as_ref(), &Value::Null, generation);
+            return None;
+        }
         // Local high-water marks must not merge unrelated unverified rooms,
         // but their caller-provided creator label is never authority. If the
         // context is missing entirely, isolate by the native generation.
