@@ -36,7 +36,7 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.match(rust, /--forge build -p tiktools-cli --locked --bin tiktools --profile test --features local-web,serde_json\/preserve_order/u);
   const referenceBinary = `${FORGE_OUTPUT_ROOT}/target/debug/tiktools`;
   assert.ok(rust.includes(`${referenceBinary} api verify --sandbox`));
-  assert.ok(rust.includes(`bun docs/scripts/regenerate-control.ts --binary ${referenceBinary}`));
+  assert.ok(rust.includes(`bun scripts/build/regenerate-control.ts --binary ${referenceBinary}`));
   assert.match(rust, /if: steps.reference-patch.outputs.available == 'true'/u);
   assert.doesNotMatch(rust, /git (?:push|commit)\b/u);
   assert.doesNotMatch(rust, /continue-on-error|rust-test-sharded|\.\/target\/debug\/tiktools/u);
@@ -158,7 +158,7 @@ test('CI and manual diagnostics share the same pinned, verified Forge provisioni
   assert.match(action, /[a-f0-9]{64} {2}\$artifact" \| sha256sum --check[\s\S]+tar -xzf/u);
   assert.doesNotMatch(action, /CARGO_NET_OFFLINE:\s*['"]?false/u);
   assert.match(action, /CARGO_NET_GIT_FETCH_WITH_CLI: 'true'\s+run: cargo \+[\d.]+ fetch --locked/u);
-  assert.match(job(workflow('site'), 'forge-compiler'), /uses: \.\/\.github\/actions\/forge/u);
+  assert.match(job(workflow('forge'), 'forge-compiler'), /uses: \.\/\.github\/actions\/forge/u);
   assert.doesNotMatch(job(ci, "frontend"), /utilitycss-bin-forge/u);
   assert.ok(FORGE_OUTPUT_ROOT.endsWith(FORGE_VERSION));
 });
@@ -170,7 +170,7 @@ test('Ubuntu 22.04 is confined to release packaging with an isolated AppImage sm
     assert.match(source, /xvfb-run -a bun .*smoke-appimage\.ts/u);
     assert.doesNotMatch(source, /--forge|rust-test-sharded|\bnextest\b/u);
   }
-  for (const name of ['ci', 'site', 'codeql', 'feed']) {
+  for (const name of ['ci', 'demo-publish', 'codeql', 'feed']) {
     assert.doesNotMatch(workflow(name), /ubuntu:22\.04/u);
   }
   assert.match(workflow('codeql'), /build-mode: none/u);

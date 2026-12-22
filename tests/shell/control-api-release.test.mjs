@@ -23,10 +23,10 @@ test('schema release requires a version tag and its publisher only accepts the d
 test('schema staging accepts the checked-in snapshot and rejects a modified schema', () => {
   const directory = mkdtempSync(join(tmpdir(), 'tiktools-schema-release-'));
   try {
-    const contracts = join(directory, 'docs', 'contracts');
+    const contracts = join(directory, 'contracts');
     mkdirSync(contracts, { recursive: true });
     for (const name of ['control-api.json', 'provenance.json']) {
-      copyFileSync(join('docs', 'contracts', name), join(contracts, name));
+      copyFileSync(join('contracts', name), join(contracts, name));
     }
     const stage = step('Verify and stage the tagged schema snapshot');
     expect(shell(stage, directory).exitCode).toBe(0);

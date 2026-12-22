@@ -1,0 +1,235 @@
+name: Demo and site artifacts
+
+# App-owned slice of the published site: the demo bundle under demo/ and
+# the versioned data contract under api/v1/. Documentation and the landing
+# page live in RemakeLive/TikTools-site and publish under their own
+# manifest (site) to the same gh-pages branch; neither writer touches the
+# other's paths (multi-owner manifests in scripts/release/publish-site.ts).
+
+on:
+  pull_request:
+    branches: [remake]
+    paths:
+      - 'src/web/**'
+      - 'contracts/**'
+      - 'scripts/build/generate-site-artifacts.ts'
+      - 'scripts/build/assemble-app-site.ts'
+      - 'scripts/lib/site-artifacts.ts'
+      - 'scripts/lib/site-config.ts'
+      - 'scripts/lib/build-provenance.ts'
+      - 'scripts/release/publish-site.ts'
+      - '.github/workflows/demo-publish.yml'
+  push:
+    branches: [remake]
+    paths:
+      - 'src/web/**'
+      - 'contracts/**'
+      - 'scripts/build/generate-site-artifacts.ts'
+      - 'scripts/build/assemble-app-site.ts'
+      - 'scripts/lib/site-artifacts.ts'
+      - 'scripts/lib/site-config.ts'
+      - 'scripts/lib/build-provenance.ts'
+      - 'scripts/release/publish-site.ts'
+      - '.github/workflows/demo-publish.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish demo/ and api/ to gh-pages and notify TikTools-site'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.5.0
+  TIKTOOLS_SITE_BASE: /TikTools-app/
+  TIKTOOLS_SITE_ORIGIN: https://remakelive.github.io
+
+jobs:
+  build:
+    name: Generate artifacts and build demo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/bun-ci
+
+      - name: Check publisher types
+        run: >-
+          bun x --no-install tsc --ignoreConfig --noEmit --strict --skipLibCheck --types bun
+          --module preserve --moduleResolution bundler --target esnext
+          --allowImportingTsExtensions scripts/release/publish-site.ts tests/bun/scripts/publish-site.test.ts
+
+      - name: Run artifact and publisher tests
+        run: >-
+          bun test tests/bun/scripts/publish-site.test.ts
+          tests/bun/scripts/generate-site-artifacts.test.ts
+          tests/bun/scripts/control-contract.test.ts
+          tests/bun/scripts/lib/site-tasks.test.ts
+
+      - name: Generate api/v1 artifacts and build the demo
+        run: |
+          bun scripts/build/generate-site-artifacts.ts
+          bun scripts/task.ts demo build
+          bun scripts/build/assemble-app-site.ts
+
+      - name: Retain assembled review artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tiktools-app-site-${{ github.sha }}
+          path: dist/app-site/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish app-owned paths with CAS
+    needs: build
+    timeout-minutes: 20
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/remake' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pages: write
+    concurrency:
+      group: gh-pages-${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
+      cancel-in-progress: false
+    env:
+      RELEASE_REPO: ${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
+      GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
+      HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN != '' }}
+    steps:
+      - name: Check cross-repository authentication
+        run: |
+          if [ "$RELEASE_REPO" != "$GITHUB_REPOSITORY" ] && [ "$HAS_RELEASE_TOKEN" != "true" ]; then
+            echo "::error::Cross-repository publication requires RELEASE_REPO_TOKEN with Contents read/write and Pages read/write on the target."
+            exit 1
+          fi
+
+      - name: Check out the artifact's source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pinned Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Download the verified app artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tiktools-app-site-${{ github.sha }}
+          path: app-artifact
+
+      - name: Configure token-backed Git authentication
+        run: gh auth setup-git --hostname github.com
+
+      - name: Verify the existing legacy Pages destination
+        id: pages
+        run: |
+          set -euo pipefail
+          expected_url="$(bun -e 'import { siteConfig } from "./scripts/lib/site-config.ts"; console.log(siteConfig().url)')"
+          gh api "repos/$RELEASE_REPO/pages" > "$RUNNER_TEMP/tiktools-pages-settings.json"
+          if ! jq -e --arg expected "$expected_url" '
+            .build_type == "legacy"
+            and .source.branch == "gh-pages"
+            and .source.path == "/"
+            and (.cname == null or .cname == "")
+            and (.html_url | type == "string")
+            and (.html_url | rtrimstr("/")) == ($expected | rtrimstr("/"))
+          ' "$RUNNER_TEMP/tiktools-pages-settings.json" > /dev/null; then
+            echo "::error::Pages must already use legacy gh-pages:/, no custom domain, and the configured site URL. No branch publication was attempted."
+            exit 1
+          fi
+          echo "url=$expected_url" >> "$GITHUB_OUTPUT"
+
+      # First migration only: seed this owner's manifest from the legacy
+      # single-writer manifest, keeping demo/ and api/ at their exact hashes.
+      - name: Derive the ownership seed from the legacy manifest
+        id: seed
+        run: |
+          set -euo pipefail
+          if gh api "repos/$RELEASE_REPO/contents/site-manifest.app.json?ref=gh-pages" >/dev/null 2>&1; then
+            echo "App manifest already exists; no seed needed."
+            exit 0
+          fi
+          if ! gh api "repos/$RELEASE_REPO/contents/site-manifest.json?ref=gh-pages" --jq '.content' | base64 -d > "$RUNNER_TEMP/legacy-manifest.json"; then
+            echo "No legacy manifest found; publishing without a seed."
+            exit 0
+          fi
+          jq '{version, owner: "app", sourceCommit, dirty, base,
+            files: (.files | with_entries(select((.key | test("^(demo/|api/)")) and (.key | test("^site-manifest") | not))))}' \
+            "$RUNNER_TEMP/legacy-manifest.json" > "$RUNNER_TEMP/ownership-seed.json"
+          echo "seed=$RUNNER_TEMP/ownership-seed.json" >> "$GITHUB_OUTPUT"
+
+      - name: Publish app files to gh-pages
+        run: |
+          seed=()
+          if [ -n "${{ steps.seed.outputs.seed }}" ]; then
+            seed=(--ownership-seed "${{ steps.seed.outputs.seed }}")
+          fi
+          bun scripts/release/publish-site.ts --artifact app-artifact \
+            --repository "$RELEASE_REPO" --source-commit "$GITHUB_SHA" \
+            --owner app "${seed[@]}" --publish
+
+      - name: Request the legacy GitHub Pages build
+        run: |
+          set -uo pipefail
+          if gh api --method POST "repos/$RELEASE_REPO/pages/builds" --jq '.status'; then
+            exit 0
+          fi
+          echo "Explicit Pages build request unavailable; relying on the gh-pages push and verifying the live manifest."
+
+      - name: Verify the published app manifest
+        timeout-minutes: 12
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.url }}
+        run: |
+          set -euo pipefail
+          pages_deadline=$((SECONDS + 600))
+          pages_attempt=0
+          live_manifest="$RUNNER_TEMP/tiktools-live-app-manifest.json"
+          while (( SECONDS < pages_deadline )); do
+            pages_attempt=$((pages_attempt + 1))
+            if curl --fail --silent --show-error --connect-timeout 5 --max-time 15 \
+              --header 'Cache-Control: no-cache' \
+              "${PAGES_URL}site-manifest.app.json?deployment=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${pages_attempt}" \
+              --output "$live_manifest" \
+              && jq -e --arg source "$GITHUB_SHA" --arg base "$TIKTOOLS_SITE_BASE" '
+                .version == 1 and .owner == "app" and .sourceCommit == $source and .dirty == false and .base == $base
+              ' "$live_manifest" > /dev/null \
+              && cmp --silent app-artifact/site-manifest.app.json "$live_manifest"; then
+              echo "Verified live Pages artifact from $GITHUB_SHA at $PAGES_URL"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Pages did not serve the exact verified artifact for $GITHUB_SHA within ten minutes. No files or feeds were rolled back."
+          exit 1
+
+  notify-site:
+    name: Notify TikTools-site of new api artifacts
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch site rebuild with the published api version
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::SITE_DISPATCH_TOKEN is not configured; TikTools-site was not notified. Its next manual or scheduled build pins the new api/v1 snapshot."
+            exit 0
+          fi
+          jq -n --arg publish true --arg source "$GITHUB_SHA" \
+            '{event_type: "site-api-updated", client_payload: {publish: $publish, source: $source}}' \
+            > "$RUNNER_TEMP/dispatch.json"
+          gh api --method POST repos/RemakeLive/TikTools-site/dispatches --input "$RUNNER_TEMP/dispatch.json"
+          echo "Dispatched site-api-updated to RemakeLive/TikTools-site."

@@ -14,10 +14,6 @@ const PATTERNS = [
   /raw\.githubusercontent\.com\/(?:nglmercer|memelser)\/TikTools-app/gi,
 ];
 const ALLOWLIST_EXACT = new Set([
-  'docs/migration-map.json',
-  'docs/inventory.json',
-  'docs/scripts/migration.ts',
-  'docs/scripts/migration.test.ts',
   'tests/rust/tiktools-app-update/manifest.rs',
   'crates/tiktools-app-update/src/manifest.rs',
   'scripts/ci/audit-upstream-urls.ts',
@@ -26,7 +22,6 @@ const ALLOWLIST_EXACT = new Set([
 
 export function classifyPath(relativePath: string): string {
   if (ALLOWLIST_EXACT.has(relativePath)) return 'allowlist-exact';
-  if (relativePath.startsWith('docs/internal/archive/')) return 'allowlist-archive';
   return 'violation';
 }
 

@@ -152,13 +152,13 @@ test('real dispatch shell writes its own exact receipt only when GitHub returns 
   }
 });
 
-test('the published site and compiler experiment cannot run in the same mode', () => {
-  const workflow = source('.github/workflows/site.yml');
-  assert.match(workflow, /run-name:.*'Forge compiler \(manual\)'/u);
-  assert.match(workflow, /build:\n    name: Check and assemble static site\n    if: inputs.mode != 'forge'/u);
-  assert.match(workflow, /inputs.mode != 'forge' && inputs.publish/u);
-  assert.match(workflow, /forge-compiler:(?:.|\n)*?if: inputs.mode == 'forge'(?:.|\n)*?timeout-minutes: 10/u);
-  assert.match(workflow, /Refuse publication in Forge mode\n        if: inputs.publish/u);
+test('site publication and the compiler experiment are separate workflows', () => {
+  const publish = source('.github/workflows/demo-publish.yml');
+  const forge = source('.github/workflows/forge.yml');
+  assert.match(publish, /inputs.publish && github\.ref == 'refs\/heads\/remake'/u);
+  assert.doesNotMatch(publish, /forge/iu);
+  assert.match(forge, /forge-compiler:(?:.|\n)*?timeout-minutes: 10/u);
+  assert.doesNotMatch(forge, /publish/u);
 });
 
 test('release watch uses receipt ownership and exact child attempt rather than listing site runs', () => {

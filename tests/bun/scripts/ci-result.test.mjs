@@ -20,7 +20,7 @@ function dependencyResults(scope = fullScope()) {
 }
 
 test('accepts full, docs-only and explicitly selected CI plans', () => {
-  const docs = scopeForPaths(['docs/content/es/user/live/feed.md']);
+  const docs = scopeForPaths(['contracts/control-api.json']);
   assert.doesNotThrow(() => requireSelectedChecks(dependencyResults(docs)));
   assert.doesNotThrow(() => requireSelectedChecks(dependencyResults()));
   for (const suite of ['docs', 'frontend', 'native', 'full']) {
@@ -80,7 +80,7 @@ test('fails when a selected native matrix lane is unsuccessful', () => {
 });
 
 test('rejects unexpected execution of an unselected job', () => {
-  const jobs = dependencyResults(scopeForPaths(['docs/index.md']));
+  const jobs = dependencyResults(scopeForPaths(['contracts/control-api.json']));
   jobs.rust.result = 'success';
   assert.throws(() => requireSelectedChecks(jobs), /rust: expected skipped, got success/);
 });

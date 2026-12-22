@@ -23,7 +23,7 @@ test('leaves short imports, aliases and filesystem paths alone', () => {
   const source = [
     `import '${short}';`,
     "import '@repo/src/module.ts';",
-    "import.meta.glob('@repo/docs/examples/*.vue');",
+    "import.meta.glob('@repo/src/web/demo/examples/*.vue');",
     `resolve(import.meta.dirname, '${long}');`,
   ].join('\n');
 

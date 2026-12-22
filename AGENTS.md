@@ -65,7 +65,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and
 - Contracts: `contracts --check` (or the `bun run check` shortcut). This checks
   generated automation-contract drift; it is not the whole verification suite.
 - Rust: `rust-lint`, or `rust <cargo args>` for the wrapped Cargo passthrough.
-- Docs/site: `docs check`, `docs test` and `site build`.
+- Docs/site: lives in [RemakeLive/TikTools-site](https://github.com/RemakeLive/TikTools-site) (`docs:check`, `site:build` there). This repo: `demo build` plus `scripts/build/generate-site-artifacts.ts` for the published `api/v1/` snapshot.
 
 - Start with focused checks, then run the gates relevant to the changed area.
   A filter that matches zero tests is not evidence. Report the commands run,
@@ -142,10 +142,11 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and
   aliases: domain aliases, `@tests/*` for tests and `@repo/*` for other
   repository paths, including Vite glob patterns. Node/Bun tests can use
   `repositoryPath` from `@tests/shared/repository-path.ts`.
-- Documentation includes and snippets use VizePress content-root paths such as
-  `<!--@include: @/../.generated/...-->` and `<<< @/../examples/...`; `@/`
-  resolves to `docs/content`. Regenerate references with
-  `bun docs/scripts/generate-references.ts`.
+- Documentation, its VizePress includes/snippets and generated references
+  live in RemakeLive/TikTools-site. Component references there render from
+  the pinned `api/v1/site-api.json` snapshot this repo publishes; refresh
+  it with `bun scripts/build/generate-site-artifacts.ts` after changing
+  demo tours, showcase steps or documented component APIs.
 - For UI design, use the development app's **Design** inspector and copy the
   previewed props/classes back into source before closing it. Follow
   `BaseButton.vue` for visual props: `useDesignProps` behind `designEnabled`,
@@ -187,8 +188,9 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and
 
 ## Showcase, tours and duplication
 
-- The intro video records the real demo through `?showcase=1`: build the site,
-  then run `bun scripts/task.ts site record-intro` (Playwright Chromium and
+- The intro video records the real demo through `?showcase=1`: in
+  TikTools-site, build the site, stage the published demo, then run
+  `bun scripts/record-intro.ts` (Playwright Chromium and
   `ffmpeg` required). Do not reintroduce `document.startViewTransition`: it
   crashed headless Chromium inside the scaled docs iframe and is missing from
   older WebKitGTK.

@@ -35,14 +35,14 @@ jobs:
         with:
           persist-credentials: false
           ref: refs/tags/${{ inputs.app_tag }}
-          sparse-checkout: docs/contracts
+          sparse-checkout: contracts
       - name: Verify and stage the tagged schema snapshot
         run: |
-          jq -e '.methods | type == "array" and length > 0' docs/contracts/control-api.json >/dev/null
-          expected=$(jq -er '.schemaSha256 | select(type == "string" and test("^[a-f0-9]{64}$"))' docs/contracts/provenance.json)
-          printf '%s  docs/contracts/control-api.json\n' "$expected" | sha256sum --check
+          jq -e '.methods | type == "array" and length > 0' contracts/control-api.json >/dev/null
+          expected=$(jq -er '.schemaSha256 | select(type == "string" and test("^[a-f0-9]{64}$"))' contracts/provenance.json)
+          printf '%s  contracts/control-api.json\n' "$expected" | sha256sum --check
           mkdir release-assets
-          cp docs/contracts/{control-api,provenance}.json release-assets/
+          cp contracts/{control-api,provenance}.json release-assets/
           (cd release-assets && sha256sum control-api.json provenance.json > SHA256SUMS.txt)
       - name: Publish verified GitHub release
         shell: bash

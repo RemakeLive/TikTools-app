@@ -54,17 +54,20 @@ of the matching guide.
 
 ## Documentation site and demo
 
-The full documentation and an interactive demo with fictional data live in
-this repository. To browse them locally:
+The full documentation, landing page and an interactive demo with
+fictional data are published at
+[remakelive.github.io/TikTools-app](https://remakelive.github.io/TikTools-app/en/user/).
+Documentation sources live in
+[RemakeLive/TikTools-site](https://github.com/RemakeLive/TikTools-site);
+this repo publishes the demo bundle and the `api/v1/` data contract it
+consumes. To run the demo locally:
 
 ```sh
-TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build
-bun scripts/task.ts site preview
+bun scripts/task.ts demo dev
 ```
 
-Then open [the docs](http://127.0.0.1:4173/TikTools-app/en/user/) or
-[the demo](http://127.0.0.1:4173/TikTools-app/demo/). Details:
-[docs and demo development](docs/content/en/developer/demo.md).
+Then open the demo at `http://127.0.0.1:4174/TikTools-app/demo/`. Details:
+[docs and demo development](https://remakelive.github.io/TikTools-app/en/developer/demo.html).
 
 <span id="commands"></span><span id="commands-"></span>
 <span id="development-quality"></span><span id="development--quality"></span><span id="development--quality-"></span>
