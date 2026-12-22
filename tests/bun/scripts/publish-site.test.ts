@@ -339,6 +339,8 @@ test('site publication is manual, branch-bound and coordinated with the release 
   expect(workflow).toContain("vars.RELEASE_REPO || 'RemakeLive/TikTools-app'");
   expect(workflow).toContain('bun scripts/build/generate-site-artifacts.ts');
   expect(workflow).toContain('bun scripts/task.ts demo build');
+  expect(workflow).toContain('TIKTOOLS_DEMO_RELAY_ORIGIN: ${{ vars.TIKTOOLS_DEMO_RELAY_ORIGIN }}');
+  expect(workflow).toContain('unset TIKTOOLS_DEMO_RELAY_ORIGIN');
   expect(workflow).toContain('--owner app');
   expect(workflow).not.toMatch(/\bcargo(?:-with-linker\.mjs)?\s/u);
   const release = await readFile(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');

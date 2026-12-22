@@ -396,7 +396,13 @@ or a private remote store.
   each byte to the pinned local package. Do not switch sources on metadata alone.
 - To stage a demo relay cutover set `TIKTOOLS_DEMO_RELAY_ORIGIN` to a bare
   HTTPS origin for `bun scripts/task.ts demo build`. The build derives both
-  HTTPS and WSS policy entries from that origin. Verify connect, snapshot and
-  the live socket before publishing. Keep the existing worker operational.
-  To roll back, unset the variable, rebuild and redeploy the previous demo.
-  The old host remains the default until a project-owned route is verified.
+  HTTPS and WSS policy entries from that origin. Set the same GitHub repository
+  variable before dispatching the demo workflow with publication disabled.
+  Check the retained artifact for the selected origin, then verify connect,
+  snapshot, the live socket and Explore search at `/v1/discovery/channels`.
+  Follow a returned cursor to a second page and check the end of results.
+  The selected origin owns all requests. There is no per-request failover.
+  Keep the existing worker operational. Dispatch publication with the same
+  variable and revision after verification. To roll back, remove the repository
+  variable and rebuild and republish the demo. The old host remains the default
+  until a project-owned route is verified.

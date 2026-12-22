@@ -856,6 +856,31 @@ async fn fire_synthetic_event_runs_disabled_draft_once() {
 }
 
 #[tokio::test]
+async fn live_gift_sample_matches_repeat_count_in_dry_run_and_fire() {
+    isolated_test_home();
+    let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
+    core.automation.upsert_action(serde_json::json!({
+        "id": "gift-log", "name": "Gift log", "enabled": true,
+        "typeId": "core.log", "config": {"message": "sample gift"}
+    }));
+    let draft = serde_json::json!({
+        "id": "generic-gift", "name": "Generic gift", "enabled": false,
+        "trigger": "live.gift",
+        "filters": [{"path": "event.data.repeatCount", "operator": "gte", "value": "1"}],
+        "cooldownMs": 0, "actionIds": ["gift-log"], "runMode": "all"
+    });
+    let dry = core.test_event(&draft, None).await;
+    assert_eq!(dry["eventSource"], "sample", "{dry}");
+    assert_eq!(dry["status"], "ok", "{dry}");
+    let fire = core
+        .fire_synthetic_event("live.gift", None, Some(&draft))
+        .await;
+    assert_eq!(fire["eventSource"], "sample", "{fire}");
+    assert_eq!(fire["draftMatched"], true, "{fire}");
+    assert_eq!(fire["matched"], 1);
+}
+
+#[tokio::test]
 async fn fire_synthetic_event_pins_sample_to_draft_filters() {
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));

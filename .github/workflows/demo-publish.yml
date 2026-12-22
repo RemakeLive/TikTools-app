@@ -73,7 +73,10 @@ jobs:
           tests/bun/scripts/lib/site-tasks.test.ts
 
       - name: Generate api/v1 artifacts and build the demo
+        env:
+          TIKTOOLS_DEMO_RELAY_ORIGIN: ${{ vars.TIKTOOLS_DEMO_RELAY_ORIGIN }}
         run: |
+          if [ -z "$TIKTOOLS_DEMO_RELAY_ORIGIN" ]; then unset TIKTOOLS_DEMO_RELAY_ORIGIN; fi
           bun scripts/build/generate-site-artifacts.ts
           bun scripts/task.ts demo build
           bun scripts/build/assemble-app-site.ts
