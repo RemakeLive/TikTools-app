@@ -108,3 +108,19 @@ tokens (128 bytes each), and invalid artwork URLs (HTTPS, no credentials,
 up to 2048 bytes). Accepted entries reach automation in `data.emotes`.
 The feed keeps the original text when images are disabled or fail to load.
 Providers that omit the extension can continue sending plain chat.
+
+### Browse before connecting
+
+From a running local host, use `tiktools --json provider channels <id> [keyword]`
+or call `live.provider.channels` with `{"providerId":"org.remakelive.kick","keyword":""}`.
+An enabled provider must declare guest authentication and `live.discovery`.
+This read-only method takes no credentials and returns at most 50 rooms. The
+provider may filter just its current public page. Entries can go offline.
+Pass the chosen `uniqueId` to `provider connect`. Never use a directory room ID
+to attribute chat or to establish the connected room. TikTok keeps its own
+`live.channels` method and session handling.
+
+In Connections, choose Explore to request a page. Selecting a row fills the
+channel field. Only Connect starts chat. Older installed providers without
+discovery retain manual entry. A local provider link overrides a bundled
+release until unlinked, so only link a trusted build in a private directory.

@@ -5,6 +5,7 @@ export default {
   enableNamed: "启用 {platform}",
   removeNamed: "移除 {platform}",
   removeMessage: "将移除已安装的软件包或本地链接。TikTools 自带的软件包仍可使用。",
+  directorySource: "从 {source} 选择频道，然后连接。",
   discoveryGuide: "手动连接",
   discoveryUnavailable: "TikTools 暂不支持探索 {platform} 的直播。",
   discoveryChoosePlatform: "请添加或选择一个平台。",

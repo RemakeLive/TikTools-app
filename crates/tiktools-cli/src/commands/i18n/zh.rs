@@ -89,6 +89,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.live.connect" => Some("连接到直播房间"),
         "verb.live.disconnect" => Some("断开当前房间的连接"),
         "verb.live.history" => Some("读取有界直播事件历史（内存+磁盘，含被抑制的事件）"),
+        "verb.provider.channels" => Some("以访客身份浏览公开直播频道"),
         "verb.provider.list" => Some("列出直播提供方"),
         "verb.provider.sessions" => Some("列出提供方的活跃直播流"),
         "verb.provider.connect" => Some("连接提供方的直播流"),

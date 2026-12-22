@@ -128,6 +128,70 @@ impl AppCore {
             .collect();
         serde_json::to_value(snapshots).map_err(|e| e.to_string())
     }
+    /// Guest discovery never forwards the native provider's session or starts a stream.
+    pub async fn browse_live_provider(
+        &self,
+        id: String,
+        keyword: String,
+    ) -> Result<crate::control::LiveChannelsResult, OperationError> {
+        use crate::control::{LiveChannel, LiveChannelsResult};
+        if id == TIKTOK_PROVIDER_ID
+            || id.is_empty()
+            || id.len() > 128
+            || keyword.chars().count() > 64
+            || keyword.chars().any(char::is_control)
+        {
+            return Err(OperationError::invalid("invalid provider or search term"));
+        }
+        static BROWSES: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+        let _permit = BROWSES
+            .try_acquire()
+            .map_err(|_| OperationError::unavailable("directory busy"))?;
+        if self
+            .shutdown_started
+            .load(std::sync::atomic::Ordering::Acquire)
+        {
+            return Err(OperationError::unavailable("host is shutting down"));
+        }
+        let client = tiktools_provider_host::ProviderClient::new(config(self, &id));
+        let page = tokio::time::timeout(
+            std::time::Duration::from_secs(10),
+            client.live_channels_page("", keyword.trim(), 0),
+        )
+        .await
+        .map_err(|_| OperationError::unavailable("directory timed out"))?
+        .map_err(|_| OperationError::unavailable("provider directory unavailable"))?;
+        let mut seen = std::collections::HashSet::new();
+        let rooms = page
+            .into_iter()
+            .filter(|room| {
+                !room.unique_id.is_empty()
+                    && room.unique_id.len() <= 256
+                    && room.unique_id.trim() == room.unique_id
+                    && !room.unique_id.chars().any(char::is_control)
+                    && room.room_id.len() <= 256
+                    && room.nickname.len() <= 512
+                    && room.title.len() <= 1024
+                    && room.viewers <= 9_007_199_254_740_991
+                    && seen.insert(room.unique_id.to_lowercase())
+            })
+            .take(50)
+            .map(|room| LiveChannel {
+                unique_id: room.unique_id,
+                room_id: room.room_id,
+                nickname: room.nickname,
+                title: room.title,
+                viewers: room.viewers,
+            })
+            .collect();
+        Ok(LiveChannelsResult {
+            rooms,
+            next_offset: None,
+            fetched_at: crate::helpers::now_millis(),
+            source: id,
+        })
+    }
+
     pub async fn connect_live_provider(
         self: &Arc<Self>,
         id: String,
