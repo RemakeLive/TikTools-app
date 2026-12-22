@@ -202,6 +202,29 @@ fn live_matching_uses_only_active_v1_destinations_and_retains_native_scope() {
 }
 
 #[test]
+fn migrated_live_filters_preserve_the_original_provider_and_or_conditions() {
+    let service = AutomationService::default();
+    service.upsert_event(json!({
+        "id":"scoped","enabled":true,"trigger":"live.chat","matchMode":"or",
+        "filters":[{"path":"data.comment","operator":"eq","value":"yes"},
+                   {"path":"data.comment","operator":"eq","value":"ok"}],
+        "anyOf":[[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}]],
+        "actionIds":[]
+    }));
+    let matching = |kind: &str, provider: &str, text: &str| {
+        service
+            .matching_events(&json!({"type":kind,"platform":provider,"data":{"comment":text}}))
+            .len()
+    };
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    assert_eq!(matching("tiktok.chat", native, "yes"), 1);
+    assert_eq!(matching("live.chat", native, "ok"), 1);
+    assert_eq!(matching("live.chat", native, "no"), 0);
+    assert_eq!(matching("live.chat", "acme.twitch", "yes"), 0);
+    assert_eq!(matching("live.chat", "", "yes"), 0);
+}
+
+#[test]
 fn canonical_live_trigger_aliases_are_indexed_and_one_way() {
     let service = AutomationService::default();
     service.upsert_event(json!({

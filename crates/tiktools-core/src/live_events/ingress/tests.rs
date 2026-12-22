@@ -303,6 +303,7 @@ async fn contradictory_connected_identity_never_authorizes_lifecycle_events() {
                 "tiktok.connected" | "tiktok.disconnected"
             ) {
                 lifecycle_events += 1;
+                assert_eq!(event["platform"], crate::live_platforms::TIKTOK_PROVIDER_ID);
                 assert!(event.get("creator").is_none());
             }
         }

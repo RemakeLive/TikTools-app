@@ -18,7 +18,6 @@ mod emotes;
 mod ingest;
 mod project;
 mod sidecar;
-#[cfg(feature = "provider-runtime")]
 pub(crate) use sidecar::TIKTOK_PROVIDER_ID;
 mod validate;
 
