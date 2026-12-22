@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ruleImportLabels } from '@/entities/rule-template/model/import-labels.ts';
 import type { RuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { parseRuleTemplateImport } from '@/entities/rule-template/model/rule-templates-state.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
@@ -15,15 +16,7 @@ export function useRuleTemplateImport(submit: (templates: RuleTemplate[], done: 
     (staged.value?.templates ?? []).map((template) => ({ key: template.id, label: localizedText(template.title) })),
   );
   const importLabels = computed(() => ({
-    dropTitle: t('automations.import.dropTitle'),
-    dropHint: t('automations.import.dropHint'),
-    browse: t('automations.import.browse'),
-    paste: t('automations.import.paste'),
-    pasteBlocked: t('automations.import.pasteBlocked'),
-    clipboard: t('automations.import.clipboard'),
-    unreadable: t('automations.import.unreadable'),
-    staged: t('automations.import.staged', { count: stagedItems.value.length }),
-    clear: t('automations.import.clear'),
+    ...ruleImportLabels(t, stagedItems.value.length),
     run: t('automations.import.run'),
   }));
 

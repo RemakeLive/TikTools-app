@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ruleImportLabels } from '@/entities/rule-template/model/import-labels.ts';
 import type { JsonObject } from '@automation/types.ts';
 import type { AppliedRuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import {
@@ -52,15 +53,7 @@ const stagedItems = computed<StagedImportItem[]>(() =>
     : [],
 );
 const labels = computed(() => ({
-  dropTitle: t('automations.import.dropTitle'),
-  dropHint: t('automations.import.dropHint'),
-  browse: t('automations.import.browse'),
-  paste: t('automations.import.paste'),
-  pasteBlocked: t('automations.import.pasteBlocked'),
-  clipboard: t('automations.import.clipboard'),
-  unreadable: t('automations.import.unreadable'),
-  staged: t('automations.import.staged', { count: stagedItems.value.length }),
-  clear: t('automations.import.clear'),
+  ...ruleImportLabels(t, stagedItems.value.length),
   close: t('common.cancel'),
 }));
 const importLabel = computed(() =>
