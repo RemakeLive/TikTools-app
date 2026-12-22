@@ -35,3 +35,39 @@ test('the release source carries the original pinned SDK bytes', () => {
     expect(lock.packages[name][2]).toBe(`sha512-${integrity}`);
   }
 });
+
+test('published plugin entry points resolve from the installed archives', async () => {
+  const sdk = await import('@tiktools/plugin-sdk');
+  const ui = await import('@tiktools/plugin-ui');
+  expect(sdk.PLUGIN_PROTOCOL_VERSION).toBe(1);
+  expect(ui.BROKER_API_VERSION).toBe(1);
+  expect(sdk.actionResult('ready').summary).toBe('ready');
+  for (const name of names) {
+    const pkg: {
+      name: string;
+      version: string;
+      exports: Record<string, string>;
+    } =
+      JSON.parse(readFileSync(resolve(root, 'node_modules', name, 'package.json'), 'utf8'));
+    expect(pkg.name).toBe(name);
+    const filename = name.slice(1).replace('/', '-') + '-' + pkg.version + '.tgz';
+    expect(readFileSync(resolve(root, vendor, filename)).length).toBeGreaterThan(0);
+    for (const [key, target] of Object.entries(pkg.exports)) {
+      const specifier = key === '.' ? name : name + key.slice(1);
+      expect(Bun.resolveSync(specifier, root).replaceAll('\\', '/')).toEndWith(target.slice(1));
+    }
+  }
+});
+
+test('registry parity requires the exact package, version and archive bytes', async () => {
+  const { comparePublication } = await import('../../../scripts/ci/check-plugin-distribution.ts');
+  const bytes = Buffer.from('example');
+  const name = names[0];
+  const version = '1.0.0';
+  const dist = { integrity: 'sha512-' + createHash('sha512').update(bytes).digest('base64') };
+  const metadata = { name, version, dist };
+  expect(comparePublication(name, version, bytes, metadata)).toBe('identical');
+  expect(comparePublication(name, '1.1.0', bytes, metadata)).toBe('invalid metadata');
+  expect(comparePublication(names[1], version, bytes, metadata)).toBe('invalid metadata');
+  expect(comparePublication(name, version, Buffer.from('other'), metadata)).toBe('different archive');
+});

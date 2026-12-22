@@ -5,6 +5,23 @@ import { resolve } from 'node:path';
 
 const root = resolve(process.cwd(), 'src/web');
 
+// CSS is extracted before final chunk rendering. Check the dependency graph
+// so that styles, lazy imports and scripts are covered without scanning maps.
+function excludeDesignInspector(): Plugin {
+  return {
+    name: 'tiktools-exclude-design-inspector',
+    apply: 'build',
+    generateBundle() {
+      for (const id of this.getModuleIds()) {
+        const path = id.replaceAll('\\', '/');
+        if (/\/(?:app\/design-devtools|@remakelive\/ui\/packages\/devtools)\//.test(path)) {
+          this.error('Development inspector in production graph: ' + path);
+        }
+      }
+    },
+  };
+}
+
 function localBrowserDevelopment(): Plugin {
   return {
     name: 'tiktools-local-browser-development',
@@ -38,7 +55,7 @@ const devOrigin = `http://127.0.0.1:${process.env.TIKTOOLS_WEB_PORT}`;
 
 export default defineConfig({
   root,
-  plugins: [vize(), localBrowserDevelopment()],
+  plugins: [vize(), localBrowserDevelopment(), excludeDesignInspector()],
   resolve: { tsconfigPaths: true },
   define: {
     __VUE_I18N_FULL_INSTALL__: true,

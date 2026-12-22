@@ -289,3 +289,55 @@ on the same v2 snapshot, including v1 preferences, additive plugin settings
 and unsupported versions. Preserve local extensions outside the wire data.
 For rollback restore the previous revision and lockfile together, rerun
 the same suites and check payload compatibility before deployment.
+
+### Repeatable Rust CI measurements (#159, #232, #234, #322, #430)
+
+Use the latest attempt of a successful full run. The report refuses partial
+job pages, mixed attempts, missing lanes and failed runs. It prints elapsed
+seconds for each successful step, from first job start through the required
+check, and summed runner seconds across the workflow, excluding queue time.
+It does not download logs or need any remote store credentials.
+
+```sh
+gh api 'repos/RemakeLive/TikTools-app/actions/runs/51089321673/jobs?filter=latest&per_page=100' |
+  node scripts/ci/rust-lane-report.mjs
+```
+
+| Run | Required check | Runner sum | Linux Forge | Windows Forge | MSRV |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 51055782612 | 729 | 2075 | 667 | 698 | 331 |
+| 51058561117 | 652 | 1726 | 629 | 311 | 448 |
+| 51069982498 | 664 | 1507 | 622 | 261 | 274 |
+| 51073677303 | 744 | 1790 | 716 | 421 | 276 |
+| 51082553932 | 867 | 2237 | 686 | 824 | 355 |
+| 51089321673 | 551 | 1696 | 522 | 260 | 275 |
+
+On 51089321673 the Actions store restore took 65s on Linux and 45s on
+Windows. Linux workspace tests took 183s, Clippy 49s, optional local browser
+37s, CLI build and verification 34s and desktop build 33s. Windows CLI and
+desktop build with subsystem verification took 139s. The MSRV workspace
+check took 79s and client/CLI testing 131s. These step times include
+execution overhead. Runs have different inputs and cache states. Use them
+as a baseline only. A build layout change still needs matched cold and warm
+inputs, unit-level comparison and preserved test coverage. Remote store and
+release packaging performance remain unmeasured.
+
+### Runtime boundaries
+
+- Run `bun test tests/bun/scripts/runtime-pins.test.ts tests/bun/scripts/web-sdk-artifacts.test.ts`
+  to verify the Rust SDK, JS runtime and headless host dependency graph,
+  compare the host client version, and load packaged plugin exports. For
+  rollback restore the previous source pins, vendor archives, provenance
+  and both lockfiles together before running `bun ci` and the same checks.
+- `bun scripts/ci/check-plugin-distribution.ts` optionally compares the exact
+  package versions and SHA-512 integrity metadata on the public npm registry.
+  It exits nonzero when a package is absent, differs or cannot be checked.
+  Publication belongs to the standalone SDK repository. A repacked archive
+  requires a separate review before switching sources.
+- Linux tray evaluation (#285) traced the loader to `tray-icon` 0.26.1,
+  `libappindicator` 0.9.0 and `libappindicator-sys`. The loader opens the
+  GTK 3 indicator library and has no GLib-only backend selector. The menu
+  relies on GTK events. A distro library rename alone cannot migrate this
+  integration. Exercise the command mapping with
+  `bun scripts/task.ts rust test -p tiktools-desktop tray_actions` and verify
+  hide, Show and Quit in a real tray before replacing the backend.
