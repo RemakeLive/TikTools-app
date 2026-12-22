@@ -74,11 +74,10 @@ test('only the installed webview descriptor supplies the Overlays navigation ent
   await expect(page.locator('iframe.plugin-frame')).toHaveCount(0);
 });
 
-test('desktop still exposes the built-in Gateway editor after opening an existing profile', async ({ page }) => {
+test('an existing profile does not open the plugin page from a stale bookmark when the package is absent', async ({ page }) => {
   await installFakeHost(page, emptyState(), { locale: 'en' });
-  await openApp(page);
-  const gateway = page.locator('#app-sidebar').getByRole('link', { name: t('navigation.gateway'), exact: true });
-  await expect(gateway).toBeVisible();
-  await gateway.click();
-  await expect(page.getByRole('tab', { name: t('overlays.widgets'), exact: true })).toBeVisible();
+  await openApp(page, '/#/plugins/tiktools.event-gateway/overlays');
+  await expect(page.locator('#app-sidebar').getByRole('link', { name: /gateway|overlays/i })).toHaveCount(0);
+  await expect(page.locator('iframe.plugin-frame')).toHaveCount(0);
+  expect((await readHostState(page)).calls.filter(call => /install|enable|^widgets\./.test(call.method))).toEqual([]);
 });
