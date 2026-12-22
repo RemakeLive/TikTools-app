@@ -1464,7 +1464,7 @@ export default {
       restart: 'Reiniciar plugin',
       restartHint: 'Relê o manifesto e reinicia o runtime do plugin',
       uninstallTitle: 'Desinstalar {name}?',
-      uninstallMessage: 'O pacote do plugin e suas configurações serão removidos. | 1 ação o utiliza e deixará de funcionar. | {count} ações o utilizam e deixarão de funcionar.',
+      uninstallMessage: 'O pacote do plugin será removido. Os dados serão mantidos a menos que você escolha excluí-los. | O pacote do plugin será removido. Os dados serão mantidos a menos que você escolha excluí-los. 1 ação o utiliza e deixará de funcionar. | O pacote do plugin será removido. Os dados serão mantidos a menos que você escolha excluí-los. {count} ações o utilizam e deixarão de funcionar.',
       uninstallConfirm: 'Desinstalar',
       purgeData: 'Excluir também os dados salvos',
     },

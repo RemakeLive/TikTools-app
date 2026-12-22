@@ -43,10 +43,16 @@ const plugin = shape({
     permissions: strings, actionTypeIds: strings, eventTypeIds: strings,
   }),
 });
-const actionType = shape({
-  id: string, title: localized, description: localized, tag: string, source, requiredCapabilities: strings,
+// Plugin manifests may omit presentation metadata. Built-in actions still
+// require both fields and every supplied field must have the correct shape.
+const actionFields = {
+  id: string, title: localized, source, requiredCapabilities: strings,
   fields: optional(list(isPlainRecord)), configSchema: optional(isPlainRecord), uiHints: optional(isPlainRecord),
-});
+};
+const builtinAction = shape({ ...actionFields, description: localized, tag: string });
+const pluginAction = shape({ ...actionFields, source: shape({ kind: oneOf('plugin'), pluginId: string }),
+  description: optional(localized), tag: text });
+const actionType: Check = v => builtinAction(v) || pluginAction(v);
 const behavior = shape({
   actions: list(action), events: list(event), plugins: list(plugin), actionTypes: list(actionType),
   translations: dictionary(dictionary(string)),

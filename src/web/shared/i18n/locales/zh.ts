@@ -1462,7 +1462,7 @@ export default {
       restart: "重启插件",
       restartHint: "重新读取清单并重启插件运行时",
       uninstallTitle: "卸载 {name}？",
-      uninstallMessage: "插件包及其设置将被移除。 | 1 个操作使用此插件，将停止工作。 | {count} 个操作使用此插件，将停止工作。",
+      uninstallMessage: "将移除插件包。除非你选择删除，否则会保留已保存的数据。 | 将移除插件包。除非你选择删除，否则会保留已保存的数据。 1 个操作使用此插件，将停止工作。 | 将移除插件包。除非你选择删除，否则会保留已保存的数据。 {count} 个操作使用此插件，将停止工作。",
       uninstallConfirm: "卸载",
       purgeData: "同时删除其已保存的数据",
     },

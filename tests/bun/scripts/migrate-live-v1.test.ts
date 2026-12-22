@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { migrateDefinitions, migrateFile, restoreFile } from '../../../scripts/tools/migrate-live-v1.ts';
+import { migrateDefinitions, migrateDocument, migrateFile, restoreFile } from '../../../scripts/tools/migrate-live-v1.ts';
 import { recordOutcome } from '../../../src/automation/behavior/filter-simulation.ts';
 import { normalizeEvent } from '../../../src/automation/behavior/schema.ts';
 import { EVENT_KIND } from '../../shared/index.ts';
@@ -99,4 +99,52 @@ test('whole capture objects and fallback expressions require owner review', () =
   expect(definitions.events).toEqual(events);
   expect(report.changed).toEqual([]);
   expect(report.review).toHaveLength(2);
+});
+
+test('v1 profile conversion preserves parameters and leaves unsafe flat rules for review', () => {
+  const template = { templateVersion: 1, id: chat.id, actions: [], event: { trigger: chat.trigger } };
+  const params = { count: 3 };
+  const unsafe = [
+    { matchMode: 'or', filters: chat.filters },
+    { anyOf: [[country]] },
+    { filters: Array(12).fill(country) },
+  ].map(fields => ({ template: { ...template, event: { ...template.event, ...fields } } }));
+  const profile = { profileVersion: 1, params, templates: [{ template, params }, ...unsafe] };
+  const { definitions, report } = migrateDocument(profile);
+  const filters = [{ path: 'event.platform', operator: 'eq', value: provider }];
+  const converted = { ...template, event: { trigger: EVENT_KIND.liveChat, filters } };
+  expect(definitions).toEqual({ ...profile, templates: [{ template: converted, params }, ...unsafe] });
+  expect(report.changed).toEqual(['0/' + chat.id]);
+  expect(report.review).toHaveLength(3);
+  expect(migrateDocument(definitions).definitions).toEqual(definitions);
+  expect(migrateDocument(template).definitions).toEqual(converted);
+  expect(() => migrateDocument({ ...profile, signature: 'signed' })).toThrow('unsigned');
+  expect(() => migrateDocument({ ...template, templateVersion: 2 })).toThrow('v1');
+});
+
+test('profile migration reviews indirect provider references and honors entry overrides', () => {
+  const event = { trigger: chat.trigger, filters: [{ ...country, value: '{{ params.kind }}' }] };
+  const template = { templateVersion: 1, id: chat.id, actions: [], event };
+  const dynamic = { ...event, filters: [{ ...country, path: '{{ params.field }}' }] };
+  const templates = [
+    { template },
+    { template, params: { kind: 'event.type' } },
+    { template, params: { kind: 'PE' } },
+    { template: { ...template, event: dynamic }, params: { field: 'type' } },
+  ];
+  const profile = { profileVersion: 1, params: { kind: chat.trigger }, templates };
+  const { report } = migrateDocument(profile);
+  expect(report.changed).toEqual(['2/' + chat.id]);
+  expect(report.review.map(row => row.id)).toEqual(['0/' + chat.id, '1/' + chat.id, '3/' + chat.id]);
+  expect(() => migrateDocument({ ...profile, params: [] })).toThrow('parameter object');
+});
+
+test('profile parameters cannot hide match captures from action review', () => {
+  const actions = [{ config: { message: '{{ params.text }}' } }];
+  const template = { templateVersion: 1, id: chat.id, actions, event: { trigger: chat.trigger } };
+  const profile = { profileVersion: 1, params: { text: '{{ match }}' }, templates: [{ template }] };
+  const result = migrateDocument(profile);
+  expect(result.report.changed).toEqual([]);
+  expect(result.report.review).toHaveLength(1);
+  expect(result.definitions).toEqual(profile);
 });

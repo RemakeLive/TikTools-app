@@ -88,3 +88,16 @@ temporary home. It drives the production web bundle with the shared fictional
 host, checks keyboard and label navigation in Rankings and toggles a dummy
 secret. It prints the WebKit version, commit and assertion names. These tests
 do not install a desktop package or use a real account.
+
+### Linux desktop controls with native IPC
+
+Stage a Linux portable package with a current debug desktop binary
+(`RELEASE_BINARY=target/debug/tiktools-desktop`) and production frontend
+using `scripts/release/package-release.ts`. Run
+`python3 tests/shell/desktop-controls.py` with GTK, WebKitGTK, PyGObject,
+AT-SPI 2, dbus-run-session, Xvfb and xdotool installed. The script launches
+its own display, session bus and empty home. It serves the staged web assets
+on loopback to open the intentionally hidden Rankings route through the debug
+URL option. It uses the actual native IPC host, OS keyboard and accessibility
+tree. Release binaries reject this URL override. Separately smoke the default
+entry point of published packages without an override.

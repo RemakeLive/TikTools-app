@@ -87,6 +87,63 @@ export function migrateDefinitions(input: unknown) {
   };
 }
 
+// Template v1 only serializes a flat filter list. Never rely on anyOf for
+// provider isolation here, since the importer would silently discard it.
+export function migrateDocument(input: unknown) {
+  if (!isRow(input) || !('templateVersion' in input || 'profileVersion' in input)) {
+    return migrateDefinitions(input);
+  }
+  const report: ReturnType<typeof migrateDefinitions>['report'] = {
+    migration: 1, catalogVersion: EVENT_CATALOG_VERSION, changed: [], review: [],
+  };
+  const sensitive = /"[^"]*(?:approval|authority|signature|persistedRevision)[^"]*"\s*:/i;
+  if (sensitive.test(JSON.stringify(input))) throw Error('Expected an unsigned export');
+  function convert(template: unknown, index?: number, params: Row = {}) {
+    if (!isRow(template) || template.templateVersion !== 1 || typeof template.id !== 'string'
+      || !isRow(template.event) || !Array.isArray(template.actions) || !template.actions.every(isRow)) {
+      throw Error('Expected a v1 rule template');
+    }
+    const event = template.event;
+    if (typeof event.trigger !== 'string' || !event.trigger.startsWith('tiktok.')) return template;
+    const id = index === undefined ? template.id : index + '/' + template.id;
+    const trigger = destinations.get(event.trigger);
+    const filters = event.filters ?? [];
+    const references = JSON.stringify([template.actions, template.params, event.filters]);
+    const ambiguous = /tiktok\.|\b(?:event\.(?:type|platform)|match\b)/;
+    // Import substitutes profile parameters into both filters and actions.
+    // A dynamic path may even assemble an event field from several spans.
+    const indirect = /\{\{\s*params\./.test(references) && ambiguous.test(JSON.stringify(params));
+    const converted = trigger && safeFilters(filters) && filters.length < 12
+      && !('anyOf' in event) && !('actionIds' in event)
+      && (event.matchMode === undefined || event.matchMode === 'and')
+      && !filters.some(filter => filter.path.includes('{{'))
+      && !ambiguous.test(references) && !indirect
+      ? scope(event, trigger) : undefined;
+    if (!converted) {
+      report.review.push({ family: 'template', id, reason: trigger ? 'review-scope-or-actions' : 'inactive-trigger' });
+      return template;
+    }
+    report.changed.push(id);
+    return { ...template, event: converted };
+  }
+  if (!('profileVersion' in input)) return { definitions: convert(input), report };
+  if (input.profileVersion !== 1 || 'templateVersion' in input || !Array.isArray(input.templates)) {
+    throw Error('Expected a v1 profile');
+  }
+  function parameters(value: unknown): Row {
+    if (value === undefined) return {};
+    if (!isRow(value)) throw Error('Expected a parameter object');
+    return value;
+  }
+  const shared = parameters(input.params);
+  const templates = input.templates.map((entry, index) => {
+    if (!isRow(entry)) throw Error('Expected a profile template entry');
+    const params = { ...shared, ...parameters(entry.params) };
+    return { ...entry, template: convert(entry.template, index, params) };
+  });
+  return { definitions: { ...input, templates }, report };
+}
+
 const checksum = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 
 async function publish(path: string, data: string | Buffer) {
@@ -107,7 +164,7 @@ async function publish(path: string, data: string | Buffer) {
 
 export async function migrateFile(path: string, folder: string) {
   const original = await readFile(path);
-  const result = migrateDefinitions(JSON.parse(original.toString('utf8')));
+  const result = migrateDocument(JSON.parse(original.toString('utf8')));
   const report = { ...result.report, originalSha256: checksum(original) };
   await mkdir(folder, { mode: 0o700 });
   await publish(join(folder, 'original.json'), original);
@@ -130,7 +187,7 @@ if (import.meta.main) {
   const [, , path, folder, confirm] = process.argv;
   if (!path) throw Error('Expected a definitions file');
   if (!folder) {
-    console.log(JSON.stringify(migrateDefinitions(JSON.parse(await readFile(path, 'utf8'))).report, null, 2));
+    console.log(JSON.stringify(migrateDocument(JSON.parse(await readFile(path, 'utf8'))).report, null, 2));
   } else if (folder === '--restore' && confirm && process.argv.length === 5) {
     await restoreFile(path, confirm);
   } else if (confirm === '--confirm' && process.argv.length === 5) {
