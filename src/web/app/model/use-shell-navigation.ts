@@ -12,7 +12,6 @@ import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
-import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
@@ -27,7 +26,7 @@ export function useShellNavigation(
   const route = useRoute();
   const router = useRouter();
   const { activeTab } = navigation;
-  // Match the public demo build and its route guard; desktop still owns Gateway.
+  // Match the public demo build for its extra reference pages.
   const publicDemo = import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT === '1';
   const builtinPages: ReadonlyArray<{ tab: BuiltinAppTab; label: string; icon: Component }> = [
     { tab: 'feed', label: 'navigation.feed', icon: IconChat },
@@ -36,7 +35,6 @@ export function useShellNavigation(
     { tab: 'connect', label: 'navigation.connections', icon: IconLink },
     { tab: 'behavior', label: 'navigation.automations', icon: IconFlow },
     { tab: 'plugins', label: 'navigation.plugins', icon: IconPuzzle },
-    { tab: 'widgets', label: 'navigation.gateway', icon: IconLayers },
     // Rankings & competitions is still in development: the route stays
     // reachable (#/rankings) and the ranking engine feeds the Live feed, but
     // the page is not listed in navigation yet.
@@ -45,7 +43,7 @@ export function useShellNavigation(
   ];
 
   const builtinItems = computed<NavigationItem[]>(() =>
-    builtinPages.filter((page) => !publicDemo || page.tab !== 'widgets').map((page) => ({
+    builtinPages.map((page) => ({
       id: page.tab,
       label: t(page.label),
       icon: markRaw(page.icon),

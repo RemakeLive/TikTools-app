@@ -5,17 +5,12 @@
 export const guideScope = {
   feed: 'feed',
   automations: 'automations',
-  overlays: 'overlays',
   points: 'points',
   plugins: 'plugins',
   analytics: 'analytics',
 } as const;
 
 export const guideAction = {
-  overlays: {
-    selectWidgets: 'overlays.selectWidgets',
-    selectIntegrations: 'overlays.selectIntegrations',
-  },
   settings: { selectGeneral: 'settings.selectGeneral' },
   account: { selectCloud: 'account.selectCloud', selectLocal: 'account.selectLocal' },
   rankings: {

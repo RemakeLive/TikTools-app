@@ -65,13 +65,13 @@ describe('ExploreList', () => {
     const { wrapper, calls } = await mountList(() => ({
       items: [
         wire('plugin', PLUGIN_ID.acmeTts, 'Acme TTS'),
-        wire('template', FIXTURE_ID.tpl1, t('overlays.kinds.gift.name')),
+        wire('template', FIXTURE_ID.tpl1, 'Gift alert'),
         wire('profile', FIXTURE_ID.prof1, 'Starter pack'),
       ],
       nextCursor: null,
     }));
     expect(calls.find((call) => call.method === RPC.catalogItems)?.params).toMatchObject({ limit: 25 });
-    expect(rowTitles(wrapper)).toEqual(['Acme TTS', t('overlays.kinds.gift.name'), 'Starter pack']);
+    expect(rowTitles(wrapper)).toEqual(['Acme TTS', 'Gift alert', 'Starter pack']);
     const [plugin, template, profile] = wrapper.findAll('.explore-list__row');
     expect(defined(plugin).get('[role="img"]').attributes('aria-label')).toBe('Plugin');
     expect(defined(template).get('[role="img"]').attributes('aria-label')).toBe('Template');
@@ -157,7 +157,7 @@ describe('ExploreList', () => {
     imports.importTemplate.mockResolvedValue(undefined);
     imports.importProfile.mockResolvedValue(undefined);
     const { wrapper } = await mountList(() => ({
-      items: [wire('template', FIXTURE_ID.tpl1, t('overlays.kinds.gift.name')), wire('profile', FIXTURE_ID.prof1, 'Starter pack')],
+      items: [wire('template', FIXTURE_ID.tpl1, 'Gift alert'), wire('profile', FIXTURE_ID.prof1, 'Starter pack')],
       nextCursor: null,
     }));
     await wrapper.get('button[aria-label="Import template Gift alert"]').trigger('click');
@@ -171,7 +171,7 @@ describe('ExploreList', () => {
 
   it('asks to sign in when the import needs an account', async () => {
     imports.importTemplate.mockRejectedValue(new ControlCallError('signed_out', 'not signed in'));
-    const { wrapper } = await mountList(() => ({ items: [wire('template', FIXTURE_ID.tpl1, t('overlays.kinds.gift.name'))], nextCursor: null }));
+    const { wrapper } = await mountList(() => ({ items: [wire('template', FIXTURE_ID.tpl1, 'Gift alert')], nextCursor: null }));
     await wrapper.get('button[aria-label="Import template Gift alert"]').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain(t('exploreCatalog.signInToImport'));
@@ -214,9 +214,9 @@ describe('ExploreList', () => {
 
     it('still renders templates and profiles, with a neutral note for the plugins', async () => {
       const { wrapper } = await mountList(() => ({
-        items: [wire('template', FIXTURE_ID.tpl1, t('overlays.kinds.gift.name'))], nextCursor: null, dataState: 'noActiveGeneration',
+        items: [wire('template', FIXTURE_ID.tpl1, 'Gift alert')], nextCursor: null, dataState: 'noActiveGeneration',
       }));
-      expect(rowTitles(wrapper)).toEqual([t('overlays.kinds.gift.name')]);
+      expect(rowTitles(wrapper)).toEqual(['Gift alert']);
       expect(wrapper.text()).toContain(t('exploreCatalog.noPlugins'));
       expect(wrapper.text()).not.toContain('not available');
     });

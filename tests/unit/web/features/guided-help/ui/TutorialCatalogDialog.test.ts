@@ -47,7 +47,13 @@ it('opens a catalog of category cards with the icon category select', () => {
   expect(wrapper.find('[role="combobox"]').exists()).toBe(true);
   expect(wrapper.find('.tutorial-catalog__pager').exists()).toBe(false);
   expect(wrapper.find('.tutorial-catalog__screen--catalog').exists()).toBe(true);
-  expect(wrapper.findAll('.tutorial-catalog__category-card')).toHaveLength(tutorialCategories.length);
+  const cards = wrapper.findAll('.tutorial-catalog__category-card');
+  const categoriesWithGuides = tutorialCategories.filter((category) => entriesByCategory(category).length > 0);
+  expect(cards).toHaveLength(categoriesWithGuides.length);
+  for (const [index, category] of categoriesWithGuides.entries()) {
+    expect(defined(cards[index]).text()).toContain(testMessage('en', `guides.catalog.tags.${category}`));
+  }
+  expect(categoriesWithGuides).not.toContain('overlays');
   expect(wrapper.get('.tutorial-catalog__wizard').text()).toContain(testMessage('en', 'guides.catalog.screens.catalog'));
   wrapper.unmount();
 });

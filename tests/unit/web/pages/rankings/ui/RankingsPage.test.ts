@@ -79,20 +79,12 @@ describe('rankings management', () => {
     expect(wrapper.text()).toContain('Bob — 5');
     expect(wrapper.text()).not.toContain('Alice — 5');
   });
-  it('loads an authoritative snapshot and requests a ranking document OBS URL', async () => {
+  it('loads an authoritative snapshot without invoking a gateway', async () => {
     const { wrapper, calls } = await setup();
     await wrapper.get('[data-item="top"]').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Alice — 5');
-    await pickOption(fieldByLabel(wrapper, t('rankingsPage.detail.visualization')), t('rankingsPage.detail.visualizations.donut'));
-    const percentages = defined(wrapper.findAll('label').find((label) => label.text().includes(t('rankingsPage.detail.showPercentages'))));
-    await percentages.get('input').setValue(true);
-    await button(wrapper, t('rankingsPage.detail.copyUrl')).trigger('click');
-    await flushPromises();
-    expect(calls.find((call) => call.method === RPC.widgetsDocumentsEnsure)?.params).toEqual({
-      kind: 'ranking',
-      rankingId: 'top',
-    });
+    expect(calls.some((call) => call.method.startsWith('widgets.'))).toBe(false);
   });
   it('creates a backend definition from the metric controls', async () => {
     const { wrapper, calls } = await setup();

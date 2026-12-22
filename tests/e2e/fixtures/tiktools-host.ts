@@ -176,11 +176,6 @@ export interface E2EHostState {
     code: string;
     message: string
   }>;
-  widgetsStatus?: {
-    state: 'missing' | 'ready';
-    port: number;
-    error: string | null;
-  };
   /** Artificial delay (ms) for `plugins.action.execute` responses. */
   actionDelayMs: number;
   /** Every RPC call received, in order. */

@@ -56,14 +56,6 @@ const groups = computed(() => {
       ]),
     },
     {
-      key: 'overlays',
-      title: t('account.plan.overlays'),
-      meters: described([
-        { key: 'overlays', label: t('account.plan.count'), used: usage.overlays, max: limits.maxOverlays, format: items },
-        { key: 'overlay-bytes', label: t('account.plan.storage'), used: usage.overlayBytes, max: limits.maxOverlayBytes, format: bytes },
-      ]),
-    },
-    {
       key: 'backups',
       title: t('account.plan.backups'),
       meters: described([

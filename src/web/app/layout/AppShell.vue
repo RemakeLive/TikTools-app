@@ -102,7 +102,6 @@ const cachedTabPages = [
   'ConnectionsPage',
   'AutomationsPage',
   'PluginsPage',
-  'OverlaysPage',
   'RankingsPage',
   'SettingsPage',
 ];

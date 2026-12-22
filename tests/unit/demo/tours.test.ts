@@ -10,10 +10,10 @@ describe('demo tour recommendations', () => {
     }
   });
 
-  it('keeps desktop overlay tutorials and the ranking OBS step out of public demo URLs', () => {
-    expect(tourRegistry.overlay.route).toBe('/overlays');
-    expect(tourRegistry.overlayObs.steps.map((step) => step.id)).toContain('url');
-    expect(tourRegistry.rankings.steps.map((step) => step.id)).toContain('obs');
+  it('rejects retired overlay tours and keeps the internal ranking tour out of public demo URLs', () => {
+    expect(tourRegistry).not.toHaveProperty('overlay');
+    expect(tourRegistry).not.toHaveProperty('overlayObs');
+    expect(tourRegistry.rankings.steps.map((step) => step.id)).not.toContain('obs');
     expect(parseDemoOptions('?tour=connection').tour).toBe('connection');
     for (const tour of ['overlay', 'overlayObs', 'rankings']) {
       expect(() => parseDemoOptions(`?tour=${tour}`)).toThrow('Invalid demo parameters.');

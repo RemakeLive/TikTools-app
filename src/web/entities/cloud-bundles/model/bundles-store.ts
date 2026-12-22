@@ -206,7 +206,7 @@ export const useBundlesStore = defineStore('cloud-bundles', () => {
       // the code was validated (allowlisted imports) by both sides, never
       // executed by the Cloud, and runs only from the local document.
       if (/<script[\s>]/.test(document.template)) {
-        return { status: 'done', message: 'scripted overlay restored — review its <script setup> code before using it in OBS' };
+        return { status: 'done', message: 'scripted plugin document restored — review its <script setup> code before use' };
       }
       return { status: 'done' };
     } catch (failure) {

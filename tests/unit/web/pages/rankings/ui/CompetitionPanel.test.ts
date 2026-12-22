@@ -243,13 +243,7 @@ describe('competition controls', () => {
     await wrapper.get('[data-item="poll"]').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain(t('competitionsPanel.lifecycle.draft'));
-    await defined(wrapper.findAll('button').find((item) => item.text() === t('competitionsPanel.operate.copyReveal'))).trigger('click');
-    await flushPromises();
-    expect(calls.find((call) => call.method === RPC.widgetsDocumentsEnsure)?.params).toEqual({
-      kind: 'reveal',
-      rankingId: 'vote',
-      competitionId: 'poll',
-    });
+    expect(calls.some((call) => call.method.startsWith('widgets.'))).toBe(false);
     await defined(wrapper.findAll('button').find((item) => item.text() === t('competitionsPanel.operate.start'))).trigger('click');
     await flushPromises();
     expect(calls.find((call) => call.method === 'competitions.start')?.params).toEqual({ id: 'poll' });

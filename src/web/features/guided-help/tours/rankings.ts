@@ -15,7 +15,6 @@ export default defineTour({
     { id: 'list', target: 'rankings-list', policy: 'skip', prepareActions: [guideAction.rankings.selectRankings] },
     { id: 'form', target: 'rankings-form', policy: 'skip', prepareActions: [guideAction.rankings.selectRankings] },
     { id: 'detail', target: 'rankings-detail', policy: 'skip', prepareActions: [guideAction.rankings.selectRankings] },
-    { id: 'obs', target: 'rankings-obs', policy: 'skip', prepareActions: [guideAction.rankings.selectRankings] },
     { id: 'competitionsTab', target: 'rankings-tab-competitions', policy: 'skip' },
     { id: 'competitions', target: 'rankings-competitions', policy: 'skip', prepareActions: [guideAction.rankings.selectCompetitions] },
   ],
@@ -59,14 +58,6 @@ export default defineTour({
       fr: ['Définissez le score', 'Si le formulaire est ouvert, vérifiez la métrique, la fenêtre temporelle et ses règles. Enregistrez seulement quand elles représentent le résultat à mesurer.'],
       ja: ['得点条件を定義', 'フォームを開いている場合は指標、時間枠、ルールを確認します。測りたい結果を正しく表していることを確認して保存します。'],
       zh: ['定义计分方式', '如果已打开表单，请检查指标、时间窗口和计分规则。确保其符合想要测量的结果时再保存。'],
-    },
-    obs: {
-      es: ['Prepara la fuente de OBS', 'Selecciona visualización y etiquetas antes de copiar la URL del ranking. Esta opción necesita Event Gateway instalado y listo para usar.'],
-      en: ['Prepare the OBS source', 'Choose a visualization and labels before copying the ranking URL. This option requires the Event Gateway plugin installed and ready.'],
-      pt: ['Prepare a fonte do OBS', 'Escolha a visualização e os rótulos antes de copiar a URL do ranking. Esta opção exige o plugin Event Gateway instalado e pronto.'],
-      fr: ['Préparez la source OBS', 'Choisissez une visualisation et des libellés avant de copier l’URL du classement. Cette option nécessite le plugin Event Gateway installé et prêt.'],
-      ja: ['OBSソースを準備', '表示形式とラベルを選んでからランキングURLをコピーします。この操作には準備済みのEvent Gatewayプラグインが必要です。'],
-      zh: ['准备 OBS 源', '复制排行榜 URL 前选择可视化方式和标签。此选项要求已安装且就绪的 Event Gateway 插件。'],
     },
     competitionsTab: {
       es: ['Abre competiciones', 'Esta pestaña reúne las pruebas que organizas sobre rankings. Una competición no sustituye las reglas de puntuación de su ranking.'],

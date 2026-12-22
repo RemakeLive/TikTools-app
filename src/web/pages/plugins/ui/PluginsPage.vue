@@ -5,7 +5,7 @@ import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-co
 import InstallPluginDialog from '@/features/install-plugin/ui/InstallPluginDialog.vue';
 import type { PluginCatalogTab, PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import type { PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
-import { EVENT_GATEWAY_PLUGIN_ID } from '@/entities/overlay/lib/overlay-host.ts';
+import { recommendationKey } from '@/entities/plugin/lib/recommendation.ts';
 import { OFFICIAL_REGISTRY, parseRemoteSelection, remoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
 import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
 import { useProcessorsStore } from '@/entities/processor/model/processors-store.ts';
@@ -133,20 +133,15 @@ watch(selected, (next, previous) => {
 });
 watch(detailsTab, (next) => { if (next !== 'settings') pluginSettingsDirty.value = false; });
 
-// Gateway opens the exact installed item or the existing signed catalog review.
+const recommendation = inject(recommendationKey, null);
 watch(
-  [
-    () => route?.query.official,
-    () => behavior.value.plugins.some(plugin => plugin.installed && plugin.descriptor.id === EVENT_GATEWAY_PLUGIN_ID),
-  ],
-  ([official, installed], previous) => {
-    if (official !== EVENT_GATEWAY_PLUGIN_ID) return;
-    const remoteGateway = remoteSelection(OFFICIAL_REGISTRY, EVENT_GATEWAY_PLUGIN_ID);
-    if (previous?.[0] === official && selected.value !== EVENT_GATEWAY_PLUGIN_ID && selected.value !== remoteGateway) return;
+  [() => route?.query.official, () => behavior.value.plugins.some(plugin => plugin.installed && plugin.descriptor.id === recommendation?.id)],
+  ([official, installed]) => {
+    if (!recommendation || official !== recommendation.id) return;
     preferencesOpen.value = false;
     view.value = 'plugins';
     catalog.value = installed ? 'installed' : 'browse';
-    selected.value = installed ? EVENT_GATEWAY_PLUGIN_ID : remoteGateway;
+    selected.value = installed ? official : remoteSelection(OFFICIAL_REGISTRY, official);
   },
   { immediate: true },
 );
@@ -162,7 +157,7 @@ function closePreferences(): void {
 function closeDetails(): void {
   selected.value = null;
   detailsRequest.value = null;
-  if (route?.query.official === EVENT_GATEWAY_PLUGIN_ID) {
+  if (recommendation && route?.query.official === recommendation.id) {
     const { official: _official, ...query } = route.query;
     void router?.replace({ query });
   }

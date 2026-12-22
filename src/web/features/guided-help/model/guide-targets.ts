@@ -76,15 +76,6 @@ export const guideTargets = {
   'plugin-settings': { zone: 'editor', ...leftStart },
   'plugin-connection': { zone: 'detail', ...leftStart },
 
-  // Overlays.
-  'overlay-integrations': { zone: 'detail', ...leftStart },
-  'overlay-new': { zone: 'editor', ...leftStart },
-  'overlay-save': { zone: 'editor', ...leftStart },
-  'overlay-widgets': { zone: 'list', ...rightStart },
-  'overlay-preview': { zone: 'preview', ...leftStart },
-  'overlay-design': { zone: 'editor', ...leftStart },
-  'overlay-url': { zone: 'editor', ...bottomStart },
-  'overlay-gateway': { zone: 'toolbar', ...bottomStart },
 
   // Points, analytics and diagnostics.
   'points-rule-values': { zone: 'editor', ...leftStart },
@@ -122,7 +113,6 @@ export const guideTargets = {
   // a lifecycle change, not another layout reinterpretation.
   'rankings-form': { zone: 'editor', ...leftStart },
   'rankings-tab-competitions': { zone: 'tabs', ...bottomStart },
-  'rankings-obs': { zone: 'toolbar', ...bottomStart },
   'rankings-tabs': { zone: 'tabs', ...bottomStart },
   'rankings-list': { zone: 'list', ...rightStart },
   'rankings-detail': { zone: 'detail', ...leftStart },

@@ -115,7 +115,6 @@ const overviewTutorialIds = new Set<string>([
   'automationVariables',
   'connection',
   'plugin',
-  'overlay',
   'points',
   'diagnostics',
   'feed',
