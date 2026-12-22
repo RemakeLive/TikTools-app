@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -226,3 +226,39 @@ function checkWatcherMode(mode) {
 for (const mode of watcherModes) {
   test(`release watch: ${mode}`, { skip: maybeSkip('bun') }, () => checkWatcherMode(mode));
 }
+
+test('app artifact publication notifies the standalone site for validation only', {
+  skip: maybeSkip('bash', 'jq'),
+}, () => {
+  const workflow = source('.github/workflows/demo-publish.yml');
+  const script = workflow
+    .split('      - name: Dispatch site validation without publication\n')[1]
+    ?.split('        run: |\n')[1];
+  assert.ok(script);
+  const directory = mkdtempSync(join(tmpdir(), 'tiktools-site-notification-test-'));
+  try {
+    const stub = `gh() {
+      test "$1" = api && test "$2" = --method && test "$3" = POST &&
+      test "$4" = repos/RemakeLive/TikTools-site/dispatches &&
+      test "$5" = --input && test "$6" = "$RUNNER_TEMP/dispatch.json" || return 2
+    }`;
+    const run = (token) => spawnSync('bash', ['-c', `${stub}\n${script}`], {
+      encoding: 'utf8',
+      env: { ...process.env, GH_TOKEN: token, GITHUB_SHA: sha, RUNNER_TEMP: directory },
+    });
+    const skipped = run('');
+    assert.equal(skipped.status, 0, skipped.stderr);
+    assert.match(skipped.stdout, /validation was not requested/u);
+    const payload = join(directory, 'dispatch.json');
+    assert.throws(() => readFileSync(payload), { code: 'ENOENT' });
+
+    const notified = run('fixture-only');
+    assert.equal(notified.status, 0, notified.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(payload, 'utf8')), {
+      event_type: 'site-api-updated',
+      client_payload: { source: sha },
+    });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

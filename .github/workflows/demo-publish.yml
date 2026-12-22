@@ -34,7 +34,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Publish demo/ and api/ to gh-pages and notify TikTools-site'
+        description: 'Publish demo/ and api/ to gh-pages (optionally notify TikTools-site for validation)'
         type: boolean
         default: false
 
@@ -214,22 +214,24 @@ jobs:
           exit 1
 
   notify-site:
-    name: Notify TikTools-site of new api artifacts
+    name: Notify TikTools-site to validate new api artifacts
     needs: publish
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Dispatch site rebuild with the published api version
+      - name: Dispatch site validation without publication
         env:
           GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::SITE_DISPATCH_TOKEN is not configured; TikTools-site was not notified. Its next manual or scheduled build pins the new api/v1 snapshot."
+            echo "::warning::SITE_DISPATCH_TOKEN is not configured; TikTools-site validation was not requested. Refresh its pinned api/v1 snapshot and publish separately when ready."
             exit 0
           fi
-          jq -n --arg publish true --arg source "$GITHUB_SHA" \
-            '{event_type: "site-api-updated", client_payload: {publish: $publish, source: $source}}' \
+          # This is a validation notification only; the site has its own
+          # manual publish workflow and does not deploy from this payload.
+          jq -n --arg source "$GITHUB_SHA" \
+            '{event_type: "site-api-updated", client_payload: {source: $source}}' \
             > "$RUNNER_TEMP/dispatch.json"
           gh api --method POST repos/RemakeLive/TikTools-site/dispatches --input "$RUNNER_TEMP/dispatch.json"
-          echo "Dispatched site-api-updated to RemakeLive/TikTools-site."
+          echo "Dispatched site-api-updated to validate RemakeLive/TikTools-site without publication."
