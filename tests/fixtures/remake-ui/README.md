@@ -6,7 +6,11 @@ recipes, theme tokens and inspector labels, then runs the regular Vize typecheck
 ## Type regression coverage (#374)
 
 Vize 0.898.0 lost generic model keys in `models.mts` ([upstream report](https://github.com/ubugueeei-prod/vize/issues/14943)).
-Vize 0.924.0 passes all four generic model checks with the official mapper.
+Vize 0.928.0 with TypeScript 7.1.2 passes all four generic model checks
+and the CompactSelect fixture. The same fixtures also passed a separate
+vue-tsc 3.4.4 check with TypeScript 5.9.3. Changing only `ariaLabel` to
+`aria-label` still produces TS2345 in that vue-tsc check, while Vize accepts
+it. Repeat both checks on upgrades without changing the app's compiler.
 The fixture files are now part of `tsconfig.json`, so every frontend
 typecheck exercises the regression on platforms supported by Vize.
 Keep the typed application adapters until a separate cleanup has verified

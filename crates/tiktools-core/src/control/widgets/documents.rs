@@ -182,7 +182,11 @@ impl AppCore {
         }
         let key = doc_key(id);
         let state = self.app_state_get(Some(std::slice::from_ref(&key)))?;
-        let Some(raw) = state.get(&key).filter(|raw| !raw.is_empty()) else {
+        Self::decode_document(state.get(&key))
+    }
+
+    fn decode_document(raw: Option<&String>) -> Result<Option<WidgetDocument>, OperationError> {
+        let Some(raw) = raw.filter(|raw| !raw.is_empty()) else {
             return Ok(None);
         };
         let document: WidgetDocument = serde_json::from_str(raw).map_err(|error| {
@@ -394,20 +398,29 @@ impl AppCore {
             .map(|path| path.join("documents"))
     }
 
-    pub fn widgets_documents_list(&self) -> Result<Vec<WidgetDocumentSummary>, OperationError> {
+    fn load_indexed_documents(&self) -> Result<Vec<WidgetDocument>, OperationError> {
         let mut ids = self.documents_index()?;
         if ids.is_empty() {
             self.seed_default_documents()?;
             ids = self.documents_index()?;
         }
-        let mut summaries = Vec::new();
-        for id in ids {
-            if let Some(document) = self.load_document_raw(&id)? {
+        let mut documents = Vec::new();
+        // app_state_get accepts at most 256 keys. Iterate chunks in index
+        // order and reuse each batch for all of its documents.
+        for ids in ids.chunks(256) {
+            let keys: Vec<_> = ids.iter().map(|id| doc_key(id)).collect();
+            let state = self.app_state_get(Some(&keys))?;
+            for key in keys {
+                let Some(document) = Self::decode_document(state.get(&key))? else {
+                    continue;
+                };
                 // Self-heal: restaging the gateway bundle replaces the
                 // served directory and wipes documents/ artifacts while
                 // app state keeps the sources — rewrite missing ones.
                 if let Some(dir) = self.documents_dir() {
-                    if !dir.join(format!("{}.js", document.id)).exists() {
+                    if ["js", "css", "json"].iter().any(|extension| {
+                        !dir.join(format!("{}.{extension}", document.id)).is_file()
+                    }) {
                         let _ = self.compile_and_write(
                             &document.id,
                             &document.behavior,
@@ -415,20 +428,26 @@ impl AppCore {
                         );
                     }
                 }
-                summaries.push(WidgetDocumentSummary {
-                    behavior_type: behavior_type(&document.behavior)
-                        .unwrap_or_default()
-                        .to_owned(),
-                    has_script: tiktools_toolchain_contract::template_has_script(
-                        &document.template,
-                    ),
-                    id: document.id,
-                    title: document.title,
-                    updated_at: document.updated_at,
-                });
+                documents.push(document);
             }
         }
-        Ok(summaries)
+        Ok(documents)
+    }
+
+    pub fn widgets_documents_list(&self) -> Result<Vec<WidgetDocumentSummary>, OperationError> {
+        Ok(self
+            .load_indexed_documents()?
+            .into_iter()
+            .map(|document| WidgetDocumentSummary {
+                behavior_type: behavior_type(&document.behavior)
+                    .unwrap_or_default()
+                    .to_owned(),
+                has_script: tiktools_toolchain_contract::template_has_script(&document.template),
+                id: document.id,
+                title: document.title,
+                updated_at: document.updated_at,
+            })
+            .collect())
     }
 
     /// Creates a new local document from the built-in starter template of a
@@ -444,12 +463,24 @@ impl AppCore {
         kind: &str,
         ranking_id: Option<&str>,
     ) -> Result<WidgetDocument, OperationError> {
+        self.create_widget_starter(kind, ranking_id, None)
+    }
+
+    fn create_widget_starter(
+        &self,
+        kind: &str,
+        ranking_id: Option<&str>,
+        competition_id: Option<&str>,
+    ) -> Result<WidgetDocument, OperationError> {
         if !DEFAULT_KINDS.contains(&kind) {
             return Err(OperationError::invalid("unknown widget kind"));
         }
-        let behavior =
+        let mut behavior =
             tiktools_toolchain_contract::default_behavior(kind, ranking_id.unwrap_or("preview"))
                 .ok_or_else(|| OperationError::internal("missing default behavior"))?;
+        if let Some(competition_id) = competition_id {
+            behavior["competitionId"] = Value::from(competition_id);
+        }
         let template = tiktools_toolchain_contract::default_template(kind)
             .ok_or_else(|| OperationError::internal("missing default template"))?;
         let mut ids = self.documents_index()?;
@@ -457,7 +488,10 @@ impl AppCore {
         while id.is_empty() || ids.contains(&id) {
             id = format!("doc-{}-{:08x}", now_secs() % 100_000, fastrand::u32(..));
         }
-        let (_, css) = self.compile_and_write(&id, &behavior, template)?;
+        let (diagnostics, css) = self.compile_and_write(&id, &behavior, template)?;
+        if competition_id.is_some() && !diagnostics.is_empty() {
+            return Err(OperationError::internal("starter template did not compile"));
+        }
         let document = WidgetDocument {
             id: id.clone(),
             title: format!("{} widget", kind),
@@ -489,42 +523,23 @@ impl AppCore {
         if ranking_id.trim().is_empty() || ranking_id.len() > 128 {
             return Err(OperationError::invalid("rankingId is required"));
         }
-        for summary in self.widgets_documents_list()? {
-            let Some(document) = self.load_document_raw(&summary.id)? else {
-                continue;
-            };
+        if let Some(id) = competition_id {
+            if kind != "reveal" || id.trim().is_empty() || id.len() > 128 {
+                return Err(OperationError::invalid(
+                    "competitionId requires a reveal and a valid id",
+                ));
+            }
+        }
+        for document in self.load_indexed_documents()? {
             let behavior = &document.behavior;
-            let same_kind = behavior_type(behavior) == Some(kind)
-                || (kind == "ranking" && behavior_type(behavior) == Some("ranking"));
-            let same_ranking =
-                behavior.get("rankingId").and_then(Value::as_str) == Some(ranking_id);
-            let same_competition = competition_id.is_none()
-                || behavior.get("competitionId").and_then(Value::as_str) == competition_id
-                || behavior.get("competitionId").is_none();
-            if same_kind && same_ranking && same_competition {
+            if behavior_type(behavior) == Some(kind)
+                && behavior.get("rankingId").and_then(Value::as_str) == Some(ranking_id)
+                && behavior.get("competitionId").and_then(Value::as_str) == competition_id
+            {
                 return Ok(document);
             }
         }
-        let document = self.widgets_documents_create_with(kind, Some(ranking_id))?;
-        if let Some(competition_id) = competition_id {
-            let mut behavior = document.behavior.clone();
-            if let Some(object) = behavior.as_object_mut() {
-                object.insert("competitionId".to_owned(), Value::from(competition_id));
-            }
-            let (diagnostics, css) =
-                self.compile_and_write(&document.id, &behavior, &document.template)?;
-            if !diagnostics.is_empty() {
-                return Err(OperationError::internal("starter template did not compile"));
-            }
-            let updated = WidgetDocument {
-                behavior: behavior.clone(),
-                css,
-                ..document.clone()
-            };
-            self.persist_document(&updated)?;
-            return Ok(updated);
-        }
-        Ok(document)
+        self.create_widget_starter(kind, Some(ranking_id), competition_id)
     }
 
     pub fn widgets_documents_get(&self, id: &str) -> Result<WidgetDocument, OperationError> {

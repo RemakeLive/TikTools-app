@@ -1,3 +1,4 @@
+import { standaloneRustTest } from './contract-inputs.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -29,7 +30,7 @@ export async function contractSources(): Promise<Record<string, string>> {
   // Keep crate manifests, but exclude the workspace lockfile/root manifest:
   // Dependabot bumps otherwise require regenerating this docs contract even
   // when no RPC/CLI source or crate feature surface changed.
-  const paths = execFileSync('git', ['ls-files', 'crates'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter((path) => path.endsWith('.rs') || path.endsWith('Cargo.toml'));
+  const paths = execFileSync('git', ['ls-files', 'crates'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter((path) => (path.endsWith('.rs') && !standaloneRustTest(path)) || path.endsWith('Cargo.toml'));
   const manifest = Bun.TOML.parse(await readFile(resolve(root, 'Cargo.toml'), 'utf8')) as {
     workspace: { dependencies: Record<string, { git?: string; rev?: string }> };
   };

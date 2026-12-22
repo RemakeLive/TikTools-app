@@ -141,7 +141,9 @@ diagnostic budget, run `node scripts/ci/verify-tls-providers.mjs --check-app cli
 (or choose `desktop` and `default`). It checks only that graph and binary;
 run the default command separately for both HTTPS fixtures. The verifier stops
 the build process tree on timeout and reports separately if cleanup could not
-be confirmed. No extra hosted workflows are required.
+be confirmed. To run all four binary checks and both HTTPS fixtures
+on Ubuntu 24.04, select `verify_tls` when dispatching CI. This opt-in job
+runs alongside the selected suite and is skipped on pull requests.
 
 ## Test text conventions
 
@@ -275,3 +277,65 @@ that the local environment cannot run.
 
 The [exact original contributor guide](https://github.com/RemakeLive/TikTools-site/blob/main/docs/internal/archive/CONTRIBUTING.md)
 is retained with its hashes in the [migration map](https://github.com/RemakeLive/TikTools-site/blob/main/docs/migration-map.json).
+
+## Preparing Dependabot Cargo updates
+
+When a dependency PR edits a crate manifest, check out its exact head in a
+clean worktree. Review the manifest and lockfile diff first. Run the following
+from the repository root with the pinned toolchain and an isolated profile.
+
+```sh
+bun scripts/build/regenerate-control.ts
+git diff -- contracts/control-api.json contracts/cli-help.json contracts/provenance.json
+bun -e 'import { checkControlContract } from "./scripts/lib/control-contract.ts"; await checkControlContract()'
+bun scripts/task.ts contracts --check
+```
+
+The first command builds the CLI with the generator features. Verify any
+schema or help changes against the dependency update. A manifest-only
+feature or version change can alter just the source fingerprints. Commit the
+generated changes to the update branch and rerun **Contracts and site
+artifacts**. If the bot branch is read-only, prepare the same update on a
+maintainer branch. Resolve build failures before generating the snapshot.
+Repeat after Dependabot rebases or rewrites the branch.
+
+## Environment reference
+
+Set overrides before starting the indicated process. Unless specified, paths
+come from the active profile or packaged layout. Crash fixtures, benchmark
+controls, internal CI selectors, plugin protocol fields and subprocess test
+hooks are internal implementation details. The site preview server and its
+port configuration live in TikTools-site.
+
+| Audience and reader | Variables | Effect and default |
+| --- | --- | --- |
+| Operator, host and CLI | `TIKTOOLS_HOME`, `TIKTOOLS_IPC_NAME` | Override profile root and IPC identity. Use matching settings for the host and its CLI. |
+| Operator, host paths | `TIKTOOLS_DATA_DIR`, `TIKTOOLS_TEMP_DIR`, `TIKTOOLS_LOG_DIR` | Override database, temporary and log directories individually. |
+| Operator, plugin loader | `TIKTOOLS_BUILTIN_PLUGINS_DIR`, `TIKTOOLS_PLUGINS_DIR`, `TIKTOOLS_PLUGIN_DATA_DIR`, `TIKTOOLS_BUNDLED_PROVIDERS_DIR` | Override built-in packages, installed packages, mutable plugin data or bundled providers respectively. |
+| Operator, CLI | `TIKTOOLS_LANG`, `TIKTOOLS_SESSION_COOKIE` | Override the system locale for human help or supply private LIVE session material. |
+| Operator, SQLite | `TIKTOOLS_SQLITE_SYNCHRONOUS` | FULL by default, NORMAL trades durability for speed. OFF is intended for disposable tests. |
+| Operator, points | `TIKTOOLS_POINTS_CACHE_CAPACITY` | Hot viewer capacity at startup, default 10,000. |
+| Operator, rankings | `TIKTOOLS_RANKING_PUBLISH_INTERVAL_MS`, `TIKTOOLS_RANKING_CHECKPOINT_INTERVAL_MS` | Publish every 250 ms (50–1,000), checkpoint every 10,000 ms (1,000–300,000). |
+| Operator, LIVE shutdown | `TIKTOOLS_LIVE_PUMP_STOP_DEADLINE_MS`, `TIKTOOLS_LIVE_DRAIN_DEADLINE_MS`, `TIKTOOLS_LIVE_INGRESS_STOP_DEADLINE_MS` | Budget for pump stop, graceful drain and emergency stop, respectively 5,000, 10,000 and 5,000 ms. |
+| Operator, desktop | `TIKTOOLS_WEBKIT_CPU`, `TIKTOOLS_DIAGNOSTICS`, `TIKTOOLS_THEME` | Set the first for software rendering on Linux, the second for diagnostic logging. The third selects light or dark plugin appearance. |
+| Developer, desktop | `TIKTOOLS_DEV_URL`, `TIKTOOLS_FRONTEND_URL`, `TIKTOOLS_WEB_ROOT` | Debug frontend URL, fallback URL and local asset root override. |
+| Developer, web launcher | `TIKTOOLS_WEB_PORT`, `TIKTOOLS_DEV_WEB_ADAPTER` | Vite port and launcher-provided local adapter URL. Playwright defaults to port 3000. |
+| Developer, Cloud | `TIKTOOLS_CLOUD_ORIGIN`, `TIKTOOLS_E2E_CLOUD_ORIGIN` | Debug origin override and feature-gated loopback test origin. Normal builds use the configured Cloud origin. |
+| Developer, plugins | `TIKTOOLS_PLUGINS_REPO`, `TIKTOOLS_DEV_PLUGINS_DIR`, `TIKTOOLS_SKIP_DEV_PLUGINS` | Locate the examples checkout, override staged directory or set the skip switch to 1 to disable staging. |
+| Developer, staging | `TIKTOOLS_DEV_PLUGINS_ONLY`, `TIKTOOLS_DEV_PLUGINS_SKIP`, `TIKTOOLS_DEV_PLUGINS_RELEASE` | Comma-separated allow, skip and release-build lists. Release defaults to moderation and textintel. An empty release list stages debug builds. |
+| Developer, desktop launcher | `TIKTOOLS_DEV_UI_WATCH` | Set to 0 to disable automatic UI reload during development. |
+| Developer, tooling | `TIKTOOLS_PREBUILT_TOOLS`, `TIKTOOLS_TOOLCHAIN_REPO`, `TIKTOOLS_TOOLCHAIN_BIN` | Prefer pinned binaries on Linux/Windows x64, set 0 for source builds. Override the sibling toolchain checkout or debug compiler path. |
+| Developer, Cargo wrapper | `TIKTOOLS_CARGO_WRAPPER_QUIET`, `TIKTOOLS_KACHE`, `TIKTOOLS_JS_CACHE_DIR` | Suppress wrapper diagnostics, select compiler caching (0 disables) or locate cached JS runtime assets. |
+| Developer, Forge | `TIKTOOLS_FORGE_DIST`, `TIKTOOLS_FORGE_BUILD_JOBS` | Absolute verified distribution directory and compilation concurrency (1–3, default 1). |
+| Test, Rust runner | `TIKTOOLS_RUST_TEST_FILTER`, `TIKTOOLS_RUST_TEST_PARALLEL` | Comma-separated filters and additional parallel targets. By default run all selected targets with the built-in parallel list. |
+| Test, Rust runner | `TIKTOOLS_RUST_TEST_POOL`, `TIKTOOLS_RUST_TEST_SHARDS`, `TIKTOOLS_RUST_TEST_SHARD_THRESHOLD` | Worker pool and shard count default to 8 each (1–16), sharding threshold to 200 tests. |
+| Test, browser | `TIKTOOLS_E2E_BUILT_APP`, `TIKTOOLS_E2E_OWN_SERVER`, `TIKTOOLS_E2E_WORKERS` | Select built preview, force a fresh server or override two workers. Defaults to development with server reuse. |
+| Test, CLI | `TIKTOOLS_BIN`, `TIKTOOLS_VERIFY_UPDATE_BIN` | Override the Termux smoke CLI or use an existing update verifier executable. |
+| Test, capture | `TIKTOOLS_CAPTURE_URL`, `TIKTOOLS_CAPTURE_OUT` | Override the capture target and output directory described in scripts/README.md. |
+| Release, providers | `TIKTOOLS_BUNDLED_PROVIDERS`, `TIKTOOLS_NO_BUNDLED_PROVIDERS` | All locked providers by default. Select comma-separated IDs or set the second flag to 1 for an empty bundle. |
+| Release, providers | `TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE`, `TIKTOOLS_TIKTOK_PROVIDER_SOURCE` | Opt into source builds or specify a local TikTok checkout instead of downloading locked binaries. |
+| Release, trust configuration | `TIKTOOLS_OFFICIAL_REGISTRY_ROOT_KEYS`, `TIKTOOLS_UPDATE_PUBLIC_KEY`, `TIKTOOLS_TIKTOK_BUNDLE_SHA256` | Registry trust roots, updater verification key and expected provider bundle digest. |
+| Release, cut and watch | `TIKTOOLS_ACTIONS_REMOTE`, `TIKTOOLS_RELEASE_REMOTE` | Actions and publication remotes default to fork and origin. The corresponding uppercase remote name in `TIKTOOLS_<REMOTE>_REPO` identifies the intended repository. |
+| Release, site assembly | `TIKTOOLS_SITE_BASE`, `TIKTOOLS_SITE_ORIGIN`, `TIKTOOLS_SITE_ALLOW_DIRTY` | Defaults to /TikTools-app/ on https://remakelive.github.io. Set the last flag to 1 only for a local preview with pending changes. |
+| Release, update generator | `TIKTOOLS_RELEASE_MANIFESTS` | Read versions from a recovered checkout. Defaults to the current tree. |
+| CI, Forge pilot | `TIKTOOLS_FORGE_STORE`, `TIKTOOLS_FORGE_STORE_PROBE` | Opt into the store or its diagnostic probe with 1. |

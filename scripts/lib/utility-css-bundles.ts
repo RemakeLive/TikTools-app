@@ -88,7 +88,6 @@ export const APP_RECIPE_MODULES = [
   'src/web/shared/ui/search-select/BaseSearchSelect.css',
   'src/web/shared/ui/section/BaseSection.css',
   'src/web/shared/ui/segmented/BaseSegmented.css',
-  'src/web/shared/ui/settings-disclosure/SettingsDisclosure.css',
   'src/web/shared/ui/settings-row/SettingsRow.css',
   'src/web/shared/ui/slider/BaseSlider.css',
   'src/web/shared/ui/spin-box/BaseSpinBox.css',
@@ -109,7 +108,6 @@ export const APP_RECIPE_MODULES = [
   'src/web/shared/ui/tooltip/tooltip.css',
   'src/web/shared/ui/spotlight/spotlight.css',
   'src/web/entities/analytics/ui/AnalyticsContributorsTable.css',
-  'src/web/entities/analytics/ui/AnalyticsFacts.css',
   'src/web/entities/analytics/ui/AnalyticsHourlyChart.css',
   'src/web/entities/analytics/ui/AnalyticsInsights.css',
   'src/web/entities/analytics/ui/AnalyticsSessionsTable.css',
@@ -190,7 +188,6 @@ export const APP_RECIPE_MODULES = [
   'src/web/pages/ui-kit/ui/UiKitSync.css',
   'src/web/pages/ui-kit/ui/UiKitWorkspace.css',
   'src/web/demo/catalog/ComponentCatalog.css',
-  'src/web/shared/ui/editor/EditorDocumentBar.css',
   'src/web/shared/ui/editor/EditorWorkspace.css',
 ] as const;
 

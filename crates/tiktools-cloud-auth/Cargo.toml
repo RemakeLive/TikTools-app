@@ -41,3 +41,7 @@ tiktools-route-stub.workspace = true
 reqwest = { workspace = true, features = ["rustls"] }
 
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util"] }
+
+[lints]
+# Unix FIFO fixtures require direct FFI.
+clippy.correctness = { level = "deny", priority = -1 }

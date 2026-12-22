@@ -226,3 +226,11 @@ test('collects option sources from lists, selects, and refresh buttons', () => {
   });
   expect(body && collectOptionSources(body)).toEqual(['source-a', 'source-b']);
 });
+
+test.each(['host.state', 'invalid source', 'plugin-action-options:a:'])(
+  'rejects unsupported option source %s before collecting requests',
+  (optionsFrom) => {
+    expect(normalizeNode({ type: 'list', optionsFrom })).toBeUndefined();
+    expect(normalizeNode({ type: 'select', bind: 'settings.v', optionsFrom })).toBeUndefined();
+  },
+);

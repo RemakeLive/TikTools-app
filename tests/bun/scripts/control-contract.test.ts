@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { contractManifestInput, digest } from '../../../scripts/lib/control-contract.ts';
+import { contractManifestInput, contractSources, digest } from '../../../scripts/lib/control-contract.ts';
 
 const fingerprint = (source: string) => digest(contractManifestInput(source));
 const source = `[package]
@@ -36,4 +36,12 @@ test('feature, dependency, package identity and build changes still invalidate r
   ]) {
     expect(fingerprint(variant)).not.toBe(fingerprint(source));
   }
+});
+
+test('reference inputs retain crate code and manifests while excluding standalone tests', async () => {
+  const sources = await contractSources();
+  expect(sources['crates/tiktools-control-api/src/lib.rs']).toBeTruthy();
+  expect(sources['crates/tiktools-control-api/Cargo.toml']).toBeTruthy();
+  expect(sources['crates/tiktools-control-api/tests/remote_points_commands.rs']).toBeUndefined();
+  expect(sources['crates/tiktools-core/src/control/widgets/tests.rs']).toBeTruthy();
 });

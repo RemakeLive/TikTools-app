@@ -41,3 +41,7 @@ path = "../../tests/rust/tiktools-app-update/manifest.rs"
 [[test]]
 name = "state"
 path = "../../tests/rust/tiktools-app-update/state.rs"
+
+[lints]
+# Native updater and platform process calls require direct FFI.
+clippy.correctness = { level = "deny", priority = -1 }

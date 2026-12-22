@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// Staged for the owner Cloud library route pending revision recovery (#487).
 import { failureText } from '@/shared/api/cloud-failure.ts';
 import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';

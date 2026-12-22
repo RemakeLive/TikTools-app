@@ -3,6 +3,7 @@ use super::*;
 use crate::automation_runtime::context::ExecutionContext;
 use crate::control::{AutomationKind, AutomationMutation, EffectKind, EffectState};
 use serde_json::json;
+#[cfg(feature = "http")]
 use tokio::{io::AsyncWriteExt, net::TcpListener};
 
 fn script_grant() -> Grant {

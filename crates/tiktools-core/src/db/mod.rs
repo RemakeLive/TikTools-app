@@ -48,7 +48,7 @@ pub(crate) use sqlite::validate_owner_definition_input;
 pub(crate) use sqlite::ActionClaimOutcome;
 #[cfg(feature = "persistence")]
 pub use sqlite::DatabaseError;
-#[cfg(all(feature = "persistence", feature = "cloud-auth"))]
+#[cfg(all(feature = "persistence", feature = "cloud-sync"))]
 pub(crate) use sqlite::PluginCutoverSource;
 #[cfg(all(feature = "persistence", any(test, feature = "cloud-auth")))]
 pub(crate) use sqlite::{AutomationLibrarySyncBatch, AutomationLibrarySyncChange};
@@ -69,7 +69,7 @@ pub(crate) use sqlite::{CompetitionExecutionAdmission, CompetitionExecutionFence
 pub(crate) use sqlite::{DeliveryToken, PendingDelivery};
 #[cfg(all(feature = "persistence", feature = "provider-runtime"))]
 pub(crate) use sqlite::{GiftInput, GiftOutcome, ScoredInput, ScoredOutcome};
-#[cfg(all(feature = "persistence", feature = "cloud-auth"))]
+#[cfg(all(feature = "persistence", feature = "cloud-sync"))]
 pub(crate) use sqlite::{LocalPluginSyncIntent, PluginSyncOutboxEntry, UntrackedPluginReview};
 #[cfg(all(
     feature = "persistence",
@@ -77,7 +77,7 @@ pub(crate) use sqlite::{LocalPluginSyncIntent, PluginSyncOutboxEntry, UntrackedP
     feature = "cloud-auth"
 ))]
 pub(crate) use sqlite::{PackageMutationIntent, PackageMutationKind, PackageMutationPhase};
-#[cfg(all(feature = "persistence", feature = "cloud-auth"))]
+#[cfg(all(feature = "persistence", feature = "cloud-sync"))]
 pub(crate) use sqlite::{PluginApplyIntent, PluginApplyPhase, PluginApplyReason};
 
 #[cfg(feature = "persistence")]

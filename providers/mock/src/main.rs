@@ -1,7 +1,5 @@
 //! Deterministic, offline sample of the TikTools LIVE provider protocol.
 
-#![forbid(unsafe_code)]
-
 use std::io;
 
 use tiktools_provider_sdk::{

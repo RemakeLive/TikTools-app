@@ -40,7 +40,11 @@ export function auditRoot(root: string): { counts: Record<string, number>; viola
     const bytes = readFileSync(path);
     if (bytes.subarray(0, 8192).includes(0)) continue;
     const text = bytes.toString('utf8');
-    for (const pattern of PATTERNS) {
+    // Check resolved sources, since a Cargo patch must still name the old URL.
+    const patterns = relativePath === 'Cargo.lock' || relativePath === 'bun.lock'
+      ? [...PATTERNS, /github\.com\/(?:nglmercer|memelser)\/[\w.-]+/gi]
+      : PATTERNS;
+    for (const pattern of patterns) {
       for (const match of text.matchAll(pattern)) {
         const bucket = classifyPath(relativePath);
         counts[bucket] = (counts[bucket] ?? 0) + 1;

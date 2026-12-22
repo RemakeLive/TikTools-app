@@ -1,3 +1,4 @@
+import { standaloneRustTest } from '../lib/contract-inputs.mjs';
 import { checkout, proofFor, verifiedRun } from './ci-merge.mjs';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -118,6 +119,7 @@ export function scopeForPaths(paths) {
     // Rust sources are covered by the reverse graph. Other crate files can
     // contain shared frontend resources, fixtures or manifest/build inputs.
     if (crate && Object.hasOwn(rustMap, crate[1]) && crate[2].endsWith('.rs')) {
+      if (!standaloneRustTest(path)) scope.docs = true;
       // The frontend locale contract reads this native message catalog.
       if (path === 'crates/tiktools-core/src/services/catalog.rs') scope.frontend = true;
       for (const name of rustMap[crate[1]]) affected.add(name);
@@ -126,8 +128,6 @@ export function scopeForPaths(paths) {
     return fullScope();
   }
   if (affected.size) {
-    // The documentation reference provenance tracks Rust source hashes.
-    scope.docs = true;
     scope.rust = true;
     scope.rustVariants = affected.has('tiktools-cli');
     scope.desktop = affected.has('tiktools-desktop');
@@ -154,7 +154,7 @@ export function selectScope({ eventName, forceFull = false, suite, changedPaths 
     if (suite === 'native') return { ...fullScope(), docs: false, frontend: false };
     return fullScope();
   }
-  return Array.isArray(changedPaths) ? scopeForPaths(changedPaths) : fullScope();
+  return Array.isArray(changedPaths) && changedPaths.length > 0 ? scopeForPaths(changedPaths) : fullScope();
 }
 
 function comparePaths(comparison) {

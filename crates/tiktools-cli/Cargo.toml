@@ -50,3 +50,6 @@ rand = { version = "0.10.4", optional = true }
 tiktools-tls = { path = "../tiktools-tls", features = ["aws-lc-rs"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["process"] }
+
+[lints]
+workspace = true

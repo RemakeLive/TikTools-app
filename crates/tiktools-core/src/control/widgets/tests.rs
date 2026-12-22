@@ -237,6 +237,51 @@ pub(super) fn close_documents(core: AppCore, root: std::path::PathBuf) {
 }
 
 #[test]
+fn documents_list_preserves_index_order_across_key_batches() {
+    let root = gateway_root();
+    let paths = crate::control::test_support::paths_with_dirs(&root, "plugins", "packages");
+    let core = AppCore::with_paths(Arc::new(NullEmitter), Arc::new(crate::NoopMediaHost), paths);
+    let ids: Vec<_> = (0..257).rev().map(|index| format!("doc-{index}")).collect();
+    core.app_state_set(
+        "widgets.documents.index",
+        &serde_json::to_string(&ids).unwrap(),
+    )
+    .unwrap();
+    core.app_state_set("unrelated.state", &"x".repeat(65536))
+        .unwrap();
+    for id in [&ids[0], &ids[1], &ids[256]] {
+        let document = WidgetDocument {
+            id: id.clone(),
+            title: id.clone(),
+            behavior: serde_json::json!({"type": "ranking", "rankingId": id}),
+            template: String::new(),
+            css: String::new(),
+            updated_at: 1,
+        };
+        core.app_state_set(
+            &format!("widgets.document.{id}"),
+            &serde_json::to_string(&document).unwrap(),
+        )
+        .unwrap();
+    }
+    let summaries = core.widgets_documents_list().unwrap();
+    let listed: Vec<_> = summaries
+        .iter()
+        .map(|summary| summary.id.as_str())
+        .collect();
+    assert_eq!(
+        listed,
+        [ids[0].as_str(), ids[1].as_str(), ids[256].as_str()]
+    );
+    let ensured = core
+        .widgets_documents_ensure("ranking", &ids[256], None)
+        .unwrap();
+    assert_eq!(ensured.id, ids[256]);
+    drop(core);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn documents_seed_defaults_and_round_trip_locally() {
     let (core, root) = document_core();
     std::fs::create_dir_all(root.join("packages/gateway/dist/widgets/cloud-overlay"))
@@ -317,11 +362,38 @@ fn missing_artifacts_are_rewritten_on_list() {
         )
         .unwrap();
     assert!(saved.diagnostics.is_empty(), "{:?}", saved.diagnostics);
-    let artifact = served.join("documents").join(format!("{}.js", saved.id));
-    assert!(artifact.exists());
-    std::fs::remove_file(&artifact).unwrap();
-    let _ = core.widgets_documents_list().unwrap();
-    assert!(artifact.exists(), "listing rewrites missing artifacts");
+    for extension in ["css", "json", "js"] {
+        let artifact = served
+            .join("documents")
+            .join(format!("{}.{extension}", saved.id));
+        assert!(artifact.is_file());
+        std::fs::remove_file(&artifact).unwrap();
+        core.widgets_documents_list().unwrap();
+        assert!(artifact.is_file(), "listing rewrites missing {extension}");
+    }
+    close_documents(core, root);
+}
+
+#[test]
+fn reveal_setup_reuses_only_the_requested_competition() {
+    let (core, root) = document_core();
+    std::fs::create_dir_all(root.join("packages/gateway/dist/widgets/cloud-overlay")).unwrap();
+    let ensure = |id| {
+        core.widgets_documents_ensure("reveal", "board", id)
+            .unwrap()
+    };
+    let generic = ensure(None);
+    let first = ensure(Some("first"));
+    let second = ensure(Some("second"));
+    assert_ne!(generic.id, first.id);
+    assert_ne!(first.id, second.id);
+    assert_eq!(first.behavior["competitionId"], "first");
+    assert_eq!(second.behavior["competitionId"], "second");
+    assert_eq!(ensure(Some("first")).id, first.id);
+    assert_eq!(ensure(None).id, generic.id);
+    assert!(core
+        .widgets_documents_ensure("ranking", "board", Some("first"))
+        .is_err());
     close_documents(core, root);
 }
 

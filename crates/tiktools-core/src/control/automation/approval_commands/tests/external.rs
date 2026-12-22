@@ -2,9 +2,8 @@
 //! roots never dispatch twice.
 use super::*;
 use crate::automation_runtime::context::ExecutionContext;
-use crate::control::{AutomationKind, AutomationMutation, EffectState};
+use crate::control::AutomationKind;
 use serde_json::json;
-use std::sync::Arc;
 
 fn activate(f: &Fixture, auth: &Authorization, id: &str, type_id: &str, config: Value) {
     f.draft(
@@ -102,6 +101,8 @@ async fn approved_audio_still_rejects_out_of_scope_files_and_unavailable_output(
 #[cfg(feature = "http")]
 mod http {
     use super::*;
+    use crate::control::{AutomationMutation, EffectState};
+    use std::sync::Arc;
     use tokio::{io::AsyncWriteExt, net::TcpListener, sync::Notify};
     fn http_grant(origin: String) -> Grant {
         let mut allowed = grant();

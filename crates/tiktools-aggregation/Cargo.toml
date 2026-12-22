@@ -28,3 +28,6 @@ path = "../../tests/rust/tiktools-aggregation/engine.rs"
 [[test]]
 name = "ranking"
 path = "../../tests/rust/tiktools-aggregation/ranking.rs"
+
+[lints]
+workspace = true

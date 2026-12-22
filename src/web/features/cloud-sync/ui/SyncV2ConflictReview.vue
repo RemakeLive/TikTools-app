@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// Staged for the Sync page pending reviewed application of conflicts (#427).
 import { useI18n } from 'vue-i18n';
 import type { SyncV2Conflicts } from '../model/use-sync-v2-conflicts.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';

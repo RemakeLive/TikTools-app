@@ -20,6 +20,14 @@ on:
         type: choice
         options: [docs, frontend, native, full, forge-pilot]
         default: full
+      verify_tls:
+        description: 'Check Linux CLI and desktop TLS configurations and loopback HTTPS'
+        type: boolean
+        default: false
+      visual_evidence:
+        description: 'Save Chromium frames for the frontend connection flow (frontend or full suite)'
+        type: boolean
+        default: false
       forge_warm:
         description: 'Run a second pass with clean Cargo output and the same Forge store'
         type: boolean
@@ -190,7 +198,27 @@ jobs:
       - uses: ./.github/actions/bun-ci
 
       - name: Run browser specs on this shard
+        env:
+          TIKTOOLS_VISUAL_EVIDENCE: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_evidence && '1' || '0' }}
         run: bun scripts/ci/frontend-ci.ts --browser-only --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Upload connection flow evidence
+        id: frames
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.visual_evidence && hashFiles('test-results/connection-flow/*.png') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chromium-connections-${{ matrix.shard }}
+          path: test-results/connection-flow/*.png
+          retention-days: 3
+          overwrite: true
+
+      - name: Link connection flow evidence
+        if: ${{ !cancelled() && steps.frames.outputs.artifact-url }}
+        env:
+          FRAME_URL: ${{ steps.frames.outputs.artifact-url }}
+        run: |
+          echo "Linux Chromium · Connections → SonicBoom · $GITHUB_SHA · ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Download checkpoint PNGs]($FRAME_URL)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload shard blob report
         if: ${{ !cancelled() }}
@@ -439,6 +467,40 @@ jobs:
         if: inputs.forge_warm
         shell: bash
         run: bash scripts/ci/forge-pilot.sh warm
+
+  tls-providers:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_tls
+    name: Linux TLS providers (CLI and desktop)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build dependencies
+        timeout-minutes: 30
+        uses: ./.github/actions/linux-deps
+
+      - name: Install pinned Rust
+        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
+
+      - name: Restore Cargo dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-inputs-linux-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-inputs-linux-v1-${{ runner.arch }}-
+
+      - name: Verify provider graphs, binary targets and trusted HTTPS
+        run: node scripts/ci/verify-tls-providers.mjs --check-apps
 
   msrv:
     timeout-minutes: 60

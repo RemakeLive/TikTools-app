@@ -422,3 +422,32 @@ test('shared JSON changes retain frontend checks and rebuild contract artifacts'
     ...scopeForPaths([]), docs: true, frontend: true,
   });
 });
+
+test('empty automatic comparisons and unknown publisher paths retain full validation', () => {
+  assert.deepEqual(selectScope({ eventName: 'pull_request', changedPaths: [] }), fullScope());
+  assert.deepEqual(selectScope({ eventName: 'push', changedPaths: [] }), fullScope());
+  assert.deepEqual(scopeForPaths(['.github/workflows/site.yml']), fullScope());
+});
+
+test('standalone Rust tests retain native gates and production changes invalidate references', () => {
+  const integration = 'crates/tiktools-control-api/tests/remote_points_commands.rs';
+  const production = 'crates/tiktools-control-api/src/lib.rs';
+  const native = scopeForPaths([production]);
+  assert.equal(native.docs, true);
+  assert.equal(native.rust, true);
+  assert.deepEqual(scopeForPaths([integration]), { ...native, docs: false });
+  assert.deepEqual(scopeForPaths([integration, production]), native);
+  assert.deepEqual(scopeForPaths([production, integration]), native);
+});
+
+test('Linux dependencies rotate APT archives and write refreshed downloads back to the cache', () => {
+  const action = readFileSync('.github/actions/linux-deps/action.yml', 'utf8');
+  const installer = readFileSync('scripts/ci/install-linux-deps.sh', 'utf8');
+  const key = action.split('\n').find(line => line.trimStart().startsWith('key:'));
+  assert.ok(key);
+  assert.ok(key.includes('runner.arch'));
+  assert.ok(key.includes("hashFiles('scripts/ci/install-linux-deps.sh'"));
+  assert.ok(key.includes('steps.apt-cache-period.outputs.week'));
+  assert.ok(action.includes('week=$(date -u +%G-%V)'));
+  assert.ok(installer.includes('cp -f /var/cache/apt/archives/*.deb "$RUNNER_TEMP/apt-archives/"'));
+});
