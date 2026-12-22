@@ -17,6 +17,35 @@ export function comparePublication(name: string, version: string, bytes: Uint8Ar
   return metadata.dist.integrity === expected ? 'identical' : 'different archive';
 }
 
+// Fetch only the canonical registry path derived from local provenance.
+// A matching metadata digest alone does not prove the tarball is available.
+export async function verifyArchive(
+  name: string, version: string, bytes: Uint8Array, metadata: unknown,
+  download: (url: URL) => Promise<Response>,
+) {
+  const result = comparePublication(name, version, bytes, metadata);
+  if (result !== 'identical') return result;
+  const filename = name.slice(name.lastIndexOf('/') + 1) + '-' + version + '.tgz';
+  const url = new URL(name + '/-/' + filename, 'https://registry.npmjs.org/');
+  const response = await download(url);
+  if (!response.ok || !response.body) return 'archive unavailable';
+  const reader = response.body.getReader();
+  let offset = 0;
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) return offset === bytes.length ? 'identical' : 'truncated archive';
+      const end = offset + chunk.value.length;
+      if (end > bytes.length || !Buffer.from(chunk.value).equals(bytes.subarray(offset, end))) {
+        return 'different archive';
+      }
+      offset = end;
+    }
+  } finally {
+    await reader.cancel();
+  }
+}
+
 if (import.meta.main) {
   for (const [name, archive] of Object.entries(provenance.packages)) {
     try {
@@ -26,7 +55,8 @@ if (import.meta.main) {
       if (!version) throw new Error('unexpected archive version');
       const url = new URL(encodeURIComponent(name) + '/' + version, 'https://registry.npmjs.org/');
       const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10_000) });
-      const result = response.ok ? comparePublication(name, version, bytes, await response.json())
+      const result = response.ok ? await verifyArchive(name, version, bytes, await response.json(),
+        target => fetch(target, { redirect: 'error', signal: AbortSignal.timeout(15_000) }))
         : response.status === 404 ? 'not publicly available' : 'registry returned ' + response.status;
       console.log(name, version, result);
       if (result !== 'identical') process.exitCode = 1;

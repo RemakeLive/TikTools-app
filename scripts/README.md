@@ -341,3 +341,62 @@ release packaging performance remain unmeasured.
   integration. Exercise the command mapping with
   `bun scripts/task.ts rust test -p tiktools-desktop tray_actions` and verify
   hide, Show and Quit in a real tray before replacing the backend.
+
+### Reproducing the CI timing window
+
+Run `node scripts/ci/rust-lane-window.mjs jobs/*.json` on complete first-attempt
+jobs responses fetched as above, one file per successful full workflow run.
+The report refuses duplicate run IDs and retries. It uses nearest ranks,
+counts a step only when it ran successfully and lists required checks taking
+at least 30 minutes. Step names stay separate across workflow revisions.
+
+On December 21–22, 2026, 35 of the 42 green first attempts in the latest 70
+CI runs included all four lanes. Seven lacked a successful Linux Forge lane.
+The window spans [50880181012](https://github.com/RemakeLive/TikTools-app/actions/runs/50880181012)
+through [51094986595](https://github.com/RemakeLive/TikTools-app/actions/runs/51094986595).
+These are elapsed seconds, excluding initial queue time. Failed and partial
+runs are outside this baseline.
+
+| Measurement | Samples | p50 | p95 |
+| --- | ---: | ---: | ---: |
+| First start through required check | 35 | 542 | 744 |
+| Summed runner time | 35 | 1555 | 2075 |
+| Linux workspace tests | 35 | 209 | 269 |
+| Linux Clippy | 35 | 25 | 94 |
+| Linux local browser feature | 35 | 17 | 59 |
+| Linux CLI build and verification | 35 | 8 | 50 |
+| Linux desktop link and build | 35 | 9 | 49 |
+| Windows strict Forge build and GUI check | 35 | 143 | 191 |
+| MSRV workspace check | 35 | 75 | 104 |
+| MSRV client and CLI tests | 35 | 129 | 178 |
+| MSRV compiled dependency restore | 11 | 0 | 6 |
+| Linux compiled Forge restore | 35 | 54 | 63 |
+| Windows compiled Forge restore under the current step name | 11 | 65 | 81 |
+| WebKitGTK broker smoke | 11 | 37 | 47 |
+| WebView2 broker smoke | 11 | 195 | 243 |
+
+The required check p99 was 867s, the maximum at this sample size. No run
+crossed 30 minutes. Prioritize measuring test compilation and WebView2
+setup before changing coverage. Cache step duration cannot establish a hit.
+Use matching toolchains, feature sets, fingerprints and known cache states
+for a cold/warm comparison. These observations do not measure release builds
+or a private remote store.
+
+### Runtime and demo verification
+
+- After `cargo fetch --locked`, compare the pinned JS client inventory with
+  published asset digests. Run
+  `gh api repos/RemakeLive/tiktools-js-runtime/releases/tags/v0.1.2 | node scripts/ci/check-js-release.mjs`.
+  Use the tag in the pinned client's `runtimes.lock` after an upgrade.
+  All six targets, the inventory, its signature and public key matched for
+  v0.1.2. Its release commit `6dcbaca639ad6622c18c778fdc47e9a416747fc5`
+  locks rquickjs 0.15.0. The client build still verifies the signature and
+  selected binary. An Android device run is a separate check.
+- The SDK registry check also streams the canonical npm archive and compares
+  each byte to the pinned local package. Do not switch sources on metadata alone.
+- To stage a demo relay cutover set `TIKTOOLS_DEMO_RELAY_ORIGIN` to a bare
+  HTTPS origin for `bun scripts/task.ts demo build`. The build derives both
+  HTTPS and WSS policy entries from that origin. Verify connect, snapshot and
+  the live socket before publishing. Keep the existing worker operational.
+  To roll back, unset the variable, rebuild and redeploy the previous demo.
+  The old host remains the default until a project-owned route is verified.

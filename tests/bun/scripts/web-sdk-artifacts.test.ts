@@ -71,3 +71,20 @@ test('registry parity requires the exact package, version and archive bytes', as
   expect(comparePublication(names[1], version, bytes, metadata)).toBe('invalid metadata');
   expect(comparePublication(name, version, Buffer.from('other'), metadata)).toBe('different archive');
 });
+
+test('registry parity also requires a complete byte-identical download from the package path', async () => {
+  const { verifyArchive } = await import('../../../scripts/ci/check-plugin-distribution.ts');
+  const bytes = Buffer.from('archive');
+  const name = names[0];
+  const version = '1.0.0';
+  const dist = { integrity: 'sha512-' + createHash('sha512').update(bytes).digest('base64') };
+  const check = (response: Response) => verifyArchive(name, version, bytes, { name, version, dist }, async url => {
+    expect(url.href).toBe('https://registry.npmjs.org/@tiktools/plugin-sdk/-/plugin-sdk-1.0.0.tgz');
+    return response;
+  });
+  expect(await check(new Response(bytes))).toBe('identical');
+  expect(await check(new Response('arch'))).toBe('truncated archive');
+  expect(await check(new Response('archive!'))).toBe('different archive');
+  expect(await check(new Response('altered'))).toBe('different archive');
+  expect(await check(new Response(null, { status: 404 }))).toBe('archive unavailable');
+});
