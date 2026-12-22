@@ -39,8 +39,8 @@ fn cumulative_progress_final_and_missing_groups() {
     // An old incomplete combo can expire; observed units were already
     // accounted before expiry and no synthetic gift must be published.
     let mut state = recover_mutex(&totals.0, "test totals");
-    for (_, _, touched) in state.combos.values_mut() {
-        *touched = Instant::now() - RETENTION;
+    for progress in state.combos.values_mut() {
+        progress.touched = Instant::now() - RETENTION;
     }
     drop(state);
     if let CanonicalLiveEvent::Gift(g) = &mut event.base {

@@ -194,7 +194,8 @@ async fn prepare_actual_native_chat(
         gift: None,
     });
     if is_history {
-        assert!(effect.is_none());
+        let history = effect.expect("verified history must reach competition gap accounting");
+        assert!(core.route_live_competitions(history).await.is_none());
         assert_eq!(slots.available_permits(), available);
         assert!(core.automation_runs().is_empty());
         return serde_json::Value::Null;

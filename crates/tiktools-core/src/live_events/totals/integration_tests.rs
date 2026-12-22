@@ -729,6 +729,13 @@ async fn matching_live_commands_are_persisted_once_after_native_dedup() {
         },
         gift: None,
     };
+    let mut history = event.clone();
+    history.metadata.msg_id -= 1;
+    history.metadata.is_history = true;
+    core.handle_live_event(history).await;
+    let incomplete = core.ranking_snapshot("rank").unwrap();
+    assert_eq!(incomplete.integrity_status, "degraded");
+    assert_eq!(incomplete.total_score, 0);
     core.handle_live_event(event.clone()).await;
     core.handle_live_event(event.clone()).await;
     assert_eq!(core.competitions.diagnostics()["accepted"], 1);
@@ -1987,5 +1994,34 @@ async fn gift_progress_finalization_and_replay_award_only_incremental_coins() {
     assert_eq!(coins() - before, 6);
     assert_eq!(core.live_ingress.ui_published.load(Ordering::Relaxed), 3);
     assert_eq!(core.live_dedup.duplicate_count(), 1);
+    let mut combo = NativeLiveEvent {
+        base: CanonicalLiveEvent::Gift(GiftEvent {
+            user: EventUser {
+                id: 71,
+                unique_id: "gift-delta-accounting-viewer".into(),
+                ..Default::default()
+            },
+            gift_id: 1,
+            group_id: 94,
+            repeat_count: 5,
+            ..Default::default()
+        }),
+        metadata: EventMetadata {
+            method: "WebcastGiftMessage".into(),
+            msg_id: 8010,
+            is_history: true,
+        },
+        gift: None,
+    };
+    core.handle_live_event(combo.clone()).await;
+    assert_eq!(coins() - before, 6);
+    if let CanonicalLiveEvent::Gift(gift) = &mut combo.base {
+        gift.repeat_count = 6;
+        gift.diamond_count = 2;
+    }
+    combo.metadata.msg_id += 1;
+    combo.metadata.is_history = false;
+    core.handle_live_event(combo).await;
+    assert_eq!(coins() - before, 8);
     core.shutdown().await;
 }

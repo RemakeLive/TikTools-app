@@ -21,11 +21,22 @@ type LivePointsAward = (String, PointAction, AwardOptions, &'static str);
 impl AppCore {
     pub(crate) async fn handle_live_event(self: &Arc<Self>, event: NativeLiveEvent) {
         if let Some(effect) = self.prepare_live_event(event) {
-            self.route_live_competition_command(&effect).await;
-            self.route_live_competition_score(&effect).await;
-            self.apply_live_effect(effect).await;
+            if let Some(effect) = self.route_live_competitions(effect).await {
+                self.apply_live_effect(effect).await;
+            }
         }
     }
+    // Both routers reject history but mark gaps for matching active routes.
+    // Never forward a historical observation to the analytics/points queue.
+    pub(crate) async fn route_live_competitions(
+        self: &Arc<Self>,
+        effect: LiveEffect,
+    ) -> Option<LiveEffect> {
+        self.route_live_competition_command(&effect).await;
+        self.route_live_competition_score(&effect).await;
+        (!effect.event.is_history()).then_some(effect)
+    }
+
     pub(crate) fn prepare_live_event(
         self: &Arc<Self>,
         event: NativeLiveEvent,
@@ -55,16 +66,6 @@ impl AppCore {
                         .is_verified_live_generation(generation, &context.unique_id)
                 })
         });
-        // Reserve the message identity above, including for unseen history.
-        // Replays may repair the feed but must not change scoring high-water
-        // marks, route competitions, enqueue actions or issue durable effects.
-        if event.is_history() {
-            if let Some(context) = context.as_ref() {
-                self.observe_native_ranking(&event, context, &Value::Null);
-            }
-            self.publish_prepared_live_event(&event, context.as_ref(), &Value::Null, generation);
-            return None;
-        }
         // Local high-water marks must not merge unrelated unverified rooms,
         // but their caller-provided creator label is never authority. If the
         // context is missing entirely, isolate by the native generation.
@@ -86,6 +87,32 @@ impl AppCore {
                     creator_verified: false,
                 })
             });
+        if event.is_history() {
+            // Retain only combo evidence. In particular, a historical like
+            // must not increase the room or viewer counters.
+            if matches!(
+                &event.base,
+                tiktools_provider_host::events::CanonicalLiveEvent::Gift(_)
+            ) {
+                self.live_totals.observe(&event, totals_context.as_ref());
+            }
+            if let Some(context) = context.as_ref() {
+                self.observe_native_ranking(&event, context, &Value::Null);
+            }
+            let (correlation, _) = self.publish_prepared_live_event(
+                &event,
+                context.as_ref(),
+                &Value::Null,
+                generation,
+            );
+            return context.map(|context| LiveEffect {
+                correlation,
+                event,
+                totals: Value::Null,
+                context: Some(context),
+                points: None,
+            });
+        }
         let totals = self.live_totals.observe(&event, totals_context.as_ref());
         if let Some(context) = context.as_ref() {
             self.observe_native_ranking(&event, context, &totals);
