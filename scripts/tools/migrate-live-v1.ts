@@ -37,7 +37,9 @@ function scope(record: Row, trigger: string): Row | undefined {
   if (paths.some(path => /^(event\.)?(type|platform)$/.test(path))) return;
   // Keep capture indices intact. A guard in an OR list would grant an
   // unrelated provider access whenever any of the original filters matched.
-  if (record.matchMode !== 'or' && filters.length < 12) {
+  // Root captures take precedence over group captures at the same index.
+  // Preserve the existing positions by adding the guard after group filters.
+  if (!groups.length && record.matchMode !== 'or' && filters.length < 12) {
     return { ...record, trigger, filters: [...filters, guard] };
   }
   if (!groups.length) return { ...record, trigger, anyOf: [[guard]] };
@@ -53,7 +55,7 @@ export function migrateDefinitions(input: unknown) {
   const events = records(input.events);
   const review: { family: string; id: unknown; reason: string }[] = [];
   const changed: unknown[] = [];
-  const ambiguous = /tiktok\.|\{\{\s*(?:event\.type|match\.)/;
+  const ambiguous = /tiktok\.|\b(?:event\.type|match\.)/;
   const actionIds = new Set(actions.map(action => action.id));
   const sensitive = new Set<unknown>();
   for (const action of actions) {

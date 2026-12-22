@@ -67,3 +67,21 @@ test('migration saves an exact backup and restores it without replacing existing
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('a platform guard never replaces a positional capture from an alternative group', () => {
+  const rule = { ...chat, matchMode: 'and', filters: [], anyOf: [[country]] };
+  const { definitions } = migrateDefinitions({ events: [rule], actions: [] });
+  const saved = normalizeEvent(definitions.events[0]);
+  const input = { platform: provider, user: { country: 'PE' } };
+  expect(recordOutcome(saved, input).captures['0']).toBe('PE');
+  expect(recordOutcome(saved, { ...input, platform: 'other' }).matched).toBe(false);
+});
+
+test('fallback capture templates keep the original rule pending review', () => {
+  const actions = [{ id: 'fallback', config: { text: '{{ user.nickname || match.0 }}' } }];
+  const events = [{ ...chat, actionIds: ['fallback'] }];
+  const { definitions, report } = migrateDefinitions({ events, actions });
+  expect(definitions.events).toEqual(events);
+  expect(report.changed).toEqual([]);
+  expect(report.review).toHaveLength(2);
+});
