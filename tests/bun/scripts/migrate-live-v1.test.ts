@@ -138,3 +138,13 @@ test('profile migration reviews indirect provider references and honors entry ov
   expect(report.review.map(row => row.id)).toEqual(['0/' + chat.id, '1/' + chat.id, '3/' + chat.id]);
   expect(() => migrateDocument({ ...profile, params: [] })).toThrow('parameter object');
 });
+
+test('profile parameters cannot hide match captures from action review', () => {
+  const actions = [{ config: { message: '{{ params.text }}' } }];
+  const template = { templateVersion: 1, id: chat.id, actions, event: { trigger: chat.trigger } };
+  const profile = { profileVersion: 1, params: { text: '{{ match }}' }, templates: [{ template }] };
+  const result = migrateDocument(profile);
+  expect(result.report.changed).toEqual([]);
+  expect(result.report.review).toHaveLength(1);
+  expect(result.definitions).toEqual(profile);
+});

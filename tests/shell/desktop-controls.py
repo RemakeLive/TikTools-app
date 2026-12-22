@@ -4,6 +4,8 @@ import http.server
 import os
 from pathlib import Path
 import shutil
+import signal
+from contextlib import suppress
 import subprocess
 import sys
 import tempfile
@@ -22,8 +24,21 @@ def launch():
                    XDG_RUNTIME_DIR=home, XDG_DATA_HOME=home + "/data", TIKTOOLS_CLOUD_ORIGIN="",
                    GDK_BACKEND="x11", WEBKIT_DISABLE_DMABUF_RENDERER="1", LIBGL_ALWAYS_SOFTWARE="1",
                    LANG="C.UTF-8", LANGUAGE="en")
-        subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1440x960x24", "dbus-run-session",
-                        "--", sys.executable, __file__, "--isolated"], env=env, check=True, timeout=150)
+        run_isolated(["xvfb-run", "-a", "-s", "-screen 0 1440x960x24", "dbus-run-session",
+                      "--", sys.executable, __file__, "--isolated"], env, 150)
+
+
+def run_isolated(command, env, timeout):
+    with subprocess.Popen(command, env=env, start_new_session=True) as runner:
+        try:
+            if runner.wait(timeout=timeout):
+                raise subprocess.CalledProcessError(runner.returncode, command)
+        finally:
+            # A wrapper can exit before Xvfb, the session bus or the desktop.
+            with suppress(ProcessLookupError):
+                os.killpg(runner.pid, signal.SIGTERM)
+                time.sleep(0.3)
+                os.killpg(runner.pid, signal.SIGKILL)
 
 
 def exercise():
@@ -101,7 +116,10 @@ def exercise():
 
 
 def isolated():
-    registry = shutil.which("at-spi2-registryd") or "/usr/lib/at-spi2-registryd"
+    registry = shutil.which("at-spi2-registryd") or shutil.which(
+        "at-spi2-registryd", path="/usr/libexec:/usr/lib")
+    if registry is None:
+        raise RuntimeError("Install the AT-SPI 2 registry daemon")
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=STAGE / "web")
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()

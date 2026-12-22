@@ -1462,7 +1462,7 @@ export default {
       restart: 'Restart plugin',
       restartHint: 'Re-read the manifest and restart this plugin runtime',
       uninstallTitle: 'Uninstall {name}?',
-      uninstallMessage: 'The plugin package will be removed. Saved data is kept unless you choose to delete it. | 1 action uses it and will stop working. | {count} actions use it and will stop working.',
+      uninstallMessage: 'The plugin package will be removed. Saved data is kept unless you choose to delete it. | The plugin package will be removed. Saved data is kept unless you choose to delete it. 1 action uses it and will stop working. | The plugin package will be removed. Saved data is kept unless you choose to delete it. {count} actions use it and will stop working.',
       uninstallConfirm: 'Uninstall',
       purgeData: 'Also delete its saved data',
     },
