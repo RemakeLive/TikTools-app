@@ -3,7 +3,7 @@ import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, markRaw, ref, shallowRef, useId, watch } from 'vue';
 import type { BehaviorRun, LiveAction, LiveEvent, PluginEventType } from '@automation/behavior/types.ts';
 import type { HotkeyStatusData } from '@shared/messages.ts';
-import { cloneRecord, normalizeEventDraft } from '@/entities/automation/lib/automation-records.ts';
+import { automationTriggerMatches, cloneRecord, normalizeEventDraft } from '@/entities/automation/lib/automation-records.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import TestRunList from '@/entities/automation/ui/TestRunList.vue';
 import { blankEventForType } from '@automation/event-registry.ts';
@@ -85,8 +85,9 @@ const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(pr
 // A new record may be saved with its defaults, but it is not "unsaved" until edited.
 const canSave = computed(() => props.isNew || changed.value);
 const conditionSamples = computed(() => props.testRuns
-  .filter(run => run.eventId === draft.value.id && run.eventName === draft.value.trigger)
+  .filter(run => run.eventId === draft.value.id && automationTriggerMatches(draft.value.trigger, run.eventName))
   .map(run => run.eventData));
+const lastTestData = computed(() => conditionSamples.value.findLast(data => data !== undefined));
 const triggerOptions = computed(() => {
   const options: SearchOption[] = triggers(props.eventTypes).map((option) => ({
     value: option.value,
@@ -140,7 +141,7 @@ function pickRun(action: MenuAction): void {
 }
 
 function useLastTestData(): void {
-  const lastData = [...props.testRuns].reverse().find((run) => run.eventData !== undefined)?.eventData;
+  const lastData = lastTestData.value;
   if (lastData === undefined) return;
   // Run snapshots are the `data` object; the RPC expects a full envelope.
   customText.value = JSON.stringify({ type: draft.value.trigger, data: lastData }, null, 2);
@@ -282,7 +283,7 @@ function runCustom(kind: 'test' | 'fire'): void {
         @validation="onCustomValidation"
       />
       <BaseButton
-        v-if="testRuns.some((run) => run.eventData !== undefined)"
+        v-if="lastTestData !== undefined"
         variant="ghost"
         size="sm"
         class="event-editor__custom-reuse"

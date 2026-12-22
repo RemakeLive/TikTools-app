@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { LiveAction } from '@automation/behavior/types.ts';
 import {
   actionNames,
+  automationTriggerMatches,
   availableActionTypeIds,
   createActionFromType,
   createEvent,
@@ -75,7 +76,7 @@ describe('automation records', () => {
     const created = createActionFromType(defined(types[0]), localize);
     expect(created).toMatchObject({ schemaVersion: 2, name: 'Log', typeId: ACTION_TYPE.coreLog, enabled: true });
     expect(created.id).toBeTruthy();
-    expect(createEvent('New event')).toMatchObject({ name: 'New event', enabled: false, trigger: EVENT_KIND.tiktokGift, actionIds: [] });
+    expect(createEvent('New event')).toMatchObject({ name: 'New event', enabled: false, trigger: EVENT_KIND.liveGift, actionIds: [] });
   });
 
   it('summarizes action configuration', () => {
@@ -139,4 +140,12 @@ describe('automation records', () => {
     expect(moveId(['a', 'b', 'c'], 'c', -1)).toEqual(['a', 'c', 'b']);
     expect(moveId(['a', 'b'], 'a', -1)).toEqual(['a', 'b']);
   });
+});
+
+it('uses native samples only in the matching direction for a LIVE rule', () => {
+  expect(automationTriggerMatches(EVENT_KIND.liveGift, undefined)).toBe(false);
+  expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.tiktokGift)).toBe(true);
+  expect(automationTriggerMatches(EVENT_KIND.tiktokGift, EVENT_KIND.liveGift)).toBe(false);
+  expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.tiktokChat)).toBe(false);
+  expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.liveGift)).toBe(true);
 });

@@ -111,7 +111,7 @@ it('offers the sync panel for the events and for the actions, but not on the var
     expect(calls.find((call) => call.method === RPC.automationLibraryEnqueue)?.params?.mutation).toMatchObject({
       operation: LIBRARY_OPERATION.saveRecord,
       kind: 'event',
-      record: { name: 'Followers', trigger: EVENT_KIND.tiktokGift },
+      record: { name: 'Followers', trigger: EVENT_KIND.liveGift },
     });
     expect(calls.some((call) => call.method === RPC.automationDefinitionSubmit)).toBe(false);
   });

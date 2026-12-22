@@ -3,7 +3,9 @@ import vize from '@vizejs/vite-plugin';
 import { resolve } from 'node:path';
 import { siteConfig } from '../../../scripts/lib/site-config.ts';
 import { buildProvenance } from '../../../scripts/lib/build-provenance.ts';
+import { relayCsp, relayOrigin } from './runtime/relay-origin.ts';
 
+const relay = relayOrigin(process.env.TIKTOOLS_DEMO_RELAY_ORIGIN);
 const root = import.meta.dirname;
 const repository = resolve(root, '../../..');
 
@@ -20,10 +22,13 @@ function developmentHmrCsp(): Plugin {
 }
 
 export default defineConfig({
-  root, base: `${siteConfig().base}demo/`, plugins: [vize(), developmentHmrCsp(), { name: 'demo-provenance', generateBundle() { this.emitFile({ type: 'asset', fileName: '.build-info.json', source: JSON.stringify(buildProvenance('demo')) + '\n' }); } }],
+  root, base: `${siteConfig().base}demo/`, plugins: [vize(), {
+    name: 'demo-relay-csp',
+    transformIndexHtml: { order: 'pre', handler: html => relayCsp(html, relay) },
+  }, developmentHmrCsp(), { name: 'demo-provenance', generateBundle() { this.emitFile({ type: 'asset', fileName: '.build-info.json', source: JSON.stringify(buildProvenance('demo')) + '\n' }); } }],
   publicDir: resolve(repository, 'src/web/demo/public'),
   resolve: { tsconfigPaths: true },
-  define: { 'import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT': JSON.stringify('1'), __VUE_I18N_FULL_INSTALL__: true, __VUE_I18N_LEGACY_API__: false, __INTLIFY_PROD_DEVTOOLS__: false },
+  define: { 'import.meta.env.VITE_TIKTOOLS_DEMO_RELAY': JSON.stringify(relay), 'import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT': JSON.stringify('1'), __VUE_I18N_FULL_INSTALL__: true, __VUE_I18N_LEGACY_API__: false, __INTLIFY_PROD_DEVTOOLS__: false },
   build: { outDir: resolve(repository, 'dist/demo'), emptyOutDir: true, sourcemap: false },
   // The docs proxy has its own port. Keep HMR on the demo socket allowed by its dev CSP.
   server: { host: '127.0.0.1', port: 4174, strictPort: true, hmr: { host: '127.0.0.1', clientPort: 4174 } },

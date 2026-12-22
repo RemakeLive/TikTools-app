@@ -16,8 +16,22 @@ async function check() {
         if (values.length === 2) resolve(values);
       });
     }));
+    const themes = brokers.map(broker => new Promise(resolve => {
+      const values = [];
+      broker.watchTheme(value => {
+        values.push(value);
+        if (values.length === 2) resolve(values);
+      });
+    }));
+    const tours = brokers.map(broker => new Promise(resolve => broker.onTourStart(resolve)));
     const settings = await Promise.all(brokers.map(broker => broker.getSettings()));
     const locales = await Promise.all(locale);
+    if (!(await Promise.all(themes)).every(values => values.join(',') === 'light,dark')) {
+      throw new Error('theme snapshot or live event missing');
+    }
+    if (!(await Promise.all(tours)).every(id => id === 'fixture-guide')) {
+      throw new Error('guide launch missing');
+    }
     if (!settings.every(snapshot => snapshot.preset === 'fixture')) {
       throw new Error('settings did not round trip');
     }

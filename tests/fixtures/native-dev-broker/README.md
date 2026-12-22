@@ -3,7 +3,8 @@
 This opt-in test uses an ephemeral loopback development shell, actual
 `DesktopApp`/Wry construction, the production plugin custom protocol and a
 disposable declarative fixture. It verifies read-only settings, initial and
-live locale updates, one shared subscription across the modern hosted, legacy
+live locale and theme updates, tour launch delivery, one shared subscription
+and one release per topic across the modern hosted, legacy
 hosted, and self-bundled broker, both initialization orders, and the sandbox's
 opaque execution origin. No backend plugin process is started.
 

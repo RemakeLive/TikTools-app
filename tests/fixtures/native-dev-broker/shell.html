@@ -7,6 +7,7 @@ const modes = ['hosted-first', 'bundled-first'];
 const frames = new Map();
 const reported = new Set();
 const phases = new Set(['frame-script-running', 'frame-boot-error', 'modules-loaded', 'descriptor-loaded', 'descriptor-error']);
+const topics = ['host.locale', 'host.theme', 'host.tour-start'];
 let passed = 0;
 function progress(phase) {
   if (reported.has(phase)) return;
@@ -32,7 +33,8 @@ window.addEventListener('message', ({ source, data, origin }) => {
     return;
   }
   if (data.type === 'native-dev-probe-passed' && !record.passed) {
-    if (record.subscriptions !== 1 || record.snapshots !== 3 || record.releases !== 1) {
+    if (topics.some(topic => record.subscriptions.get(topic) !== 1 || record.releases.get(topic) !== 1)
+      || record.snapshots.get('host.locale') !== 3 || record.snapshots.get('host.theme') !== 3) {
       progress('topic-registry-not-shared');
       signal('topic-registry-not-shared');
       return;
@@ -45,22 +47,28 @@ window.addEventListener('message', ({ source, data, origin }) => {
   }
   if (data.apiVersion !== 1 || typeof data.id !== 'string') return;
   const reply = result => source.postMessage({ apiVersion: 1, id: data.id, ok: true, result }, '*');
+  const topic = data.params?.topics?.[0];
   if (data.method === 'settings.get') {
     progress('settings-request');
     reply({ preset: 'fixture' });
   } else if (data.method === 'events.subscribe') {
     progress('subscribe-request');
-    record.subscriptions += 1;
+    record.subscriptions.set(topic, (record.subscriptions.get(topic) ?? 0) + 1);
     reply(null);
-  } else if (data.method === 'host.locale' && record.subscriptions > 0) {
+    if (topic === 'host.tour-start') {
+      source.postMessage({ apiVersion: 1, event: topic, data: 'fixture-guide' }, '*');
+    }
+  } else if (['host.locale', 'host.theme'].includes(data.method) && record.subscriptions.has(data.method)) {
     progress('snapshot-request');
-    record.snapshots += 1;
-    reply('en');
-    if (record.snapshots === 3) {
-      source.postMessage({ apiVersion: 1, event: 'host.locale', data: 'es' }, '*');
+    const count = (record.snapshots.get(data.method) ?? 0) + 1;
+    record.snapshots.set(data.method, count);
+    const locale = data.method === 'host.locale';
+    reply(locale ? 'en' : 'light');
+    if (count === 3) {
+      source.postMessage({ apiVersion: 1, event: data.method, data: locale ? 'es' : 'dark' }, '*');
     }
   } else if (data.method === 'events.unsubscribe') {
-    record.releases += 1;
+    record.releases.set(topic, (record.releases.get(topic) ?? 0) + 1);
     reply(null);
   }
 });
@@ -75,7 +83,7 @@ for (const mode of modes) {
   frame.referrerPolicy = 'no-referrer';
   frame.addEventListener('load', () => progress('frame-loaded'), { once: true });
   document.body.append(frame);
-  frames.set(frame.contentWindow, { subscriptions: 0, snapshots: 0, releases: 0, passed: false });
+  frames.set(frame.contentWindow, { subscriptions: new Map(), snapshots: new Map(), releases: new Map(), passed: false });
   frame.src = `${pluginOrigin}/native_dev_probe/index.html#${mode}`;
 }
 </script>

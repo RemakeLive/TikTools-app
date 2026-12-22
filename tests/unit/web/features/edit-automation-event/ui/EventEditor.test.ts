@@ -1,3 +1,5 @@
+import { behaviorRun } from '@tests/unit/support/automation.ts';
+import EventConditionsSection from '@/features/edit-automation-event/ui/EventConditionsSection.vue';
 import { DOMWrapper, enableAutoUnmount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
@@ -284,4 +286,19 @@ it('falls back to execCommand when the clipboard API rejects', async () => {
   expect(wrapper.findAll('button').some(
     (item) => item.attributes('aria-label') === t('common.copied'),
   )).toBe(true);
+});
+
+it('keeps matching native samples in a generic rule and excludes other events and triggers', () => {
+  const event = createEvent('Generic gift');
+  const eventId = event.id;
+  const eventName = EVENT_KIND.tiktokGift;
+  const testRuns = [
+    behaviorRun({ id: 'native', eventId, eventName, eventData: { count: 3 } }),
+    behaviorRun({ id: 'unrelated', eventId: 'another', eventName, eventData: { count: 4 } }),
+    behaviorRun({ id: 'old', eventId, eventName: EVENT_KIND.tiktokChat, eventData: { text: 'old' } }),
+  ];
+  const wrapper = mountWithPlugins(EventEditor, { props: {
+    event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns,
+  } });
+  expect(wrapper.getComponent(EventConditionsSection).props('samples')).toEqual([{ count: 3 }]);
 });

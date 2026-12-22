@@ -68,7 +68,7 @@ export function createEvent(name: string): LiveEvent {
     id: createEventId(),
     name,
     enabled: false,
-    trigger: 'tiktok.gift',
+    trigger: 'live.gift',
     filters: [],
     cooldownMs: 0,
     cooldownScope: 'user',
@@ -144,6 +144,11 @@ export const GENERIC_TRIGGER_ALIASES: Readonly<Record<string, string>> = {
   'tiktok.connected': 'live.connected',
   'tiktok.disconnected': 'live.disconnected',
 };
+
+export function automationTriggerMatches(ruleTrigger: string, eventType: string | undefined): boolean {
+  if (!eventType) return false;
+  return ruleTrigger === eventType || GENERIC_TRIGGER_ALIASES[eventType] === ruleTrigger;
+}
 
 const behaviorTriggerList: readonly string[] = BEHAVIOR_TRIGGERS;
 
