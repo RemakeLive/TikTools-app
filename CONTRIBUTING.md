@@ -141,7 +141,9 @@ diagnostic budget, run `node scripts/ci/verify-tls-providers.mjs --check-app cli
 (or choose `desktop` and `default`). It checks only that graph and binary;
 run the default command separately for both HTTPS fixtures. The verifier stops
 the build process tree on timeout and reports separately if cleanup could not
-be confirmed. No extra hosted workflows are required.
+be confirmed. To run all four binary checks and both HTTPS fixtures
+on Ubuntu 24.04, select `verify_tls` when dispatching CI. This opt-in job
+runs alongside the selected suite and is skipped on pull requests.
 
 ## Test text conventions
 
