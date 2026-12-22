@@ -3,7 +3,8 @@
 use super::TikToolsClient;
 use tiktools_control_api::modules::live::{
     LiveChannelsParams, LiveChannelsResult, LiveConnectParams, LiveMonitorStartParams,
-    LiveMonitorStatus, LivePickParams, LiveStatus, ProviderConnectParams, ProviderDisconnectParams,
+    LiveMonitorStatus, LivePickParams, LiveStatus, ProviderChannelsParams, ProviderConnectParams,
+    ProviderDisconnectParams,
 };
 use tiktools_control_api::modules::ui::LiveHistoryParams;
 use tiktools_control_api::modules::Empty;
@@ -15,6 +16,7 @@ use tiktools_control_api::ClientError;
 pub(crate) const METHODS: &[&str] = &[
     LIVE_PROVIDER_LIST,
     LIVE_PROVIDER_SESSIONS,
+    LIVE_PROVIDER_CHANNELS,
     LIVE_PROVIDER_CONNECT,
     LIVE_PROVIDER_DISCONNECT,
     LIVE_CONNECT,
@@ -31,6 +33,7 @@ pub(crate) const METHODS: &[&str] = &[
 
 const LIVE_PROVIDER_LIST: &str = "live.provider.list";
 const LIVE_PROVIDER_SESSIONS: &str = "live.provider.sessions";
+const LIVE_PROVIDER_CHANNELS: &str = "live.provider.channels";
 const LIVE_PROVIDER_CONNECT: &str = "live.provider.connect";
 const LIVE_PROVIDER_DISCONNECT: &str = "live.provider.disconnect";
 const LIVE_CONNECT: &str = "live.connect";
@@ -53,6 +56,14 @@ impl TikToolsClient {
     /// RPC method `live.provider.sessions`.
     pub async fn live_provider_sessions(&self) -> Result<serde_json::Value, ClientError> {
         self.call(LIVE_PROVIDER_SESSIONS, Empty::default()).await
+    }
+
+    /// RPC method `live.provider.channels`.
+    pub async fn live_provider_channels(
+        &self,
+        params: ProviderChannelsParams,
+    ) -> Result<LiveChannelsResult, ClientError> {
+        self.call(LIVE_PROVIDER_CHANNELS, params).await
     }
 
     /// RPC method `live.provider.connect`.

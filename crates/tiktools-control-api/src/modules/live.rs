@@ -51,6 +51,14 @@ pub struct LiveMonitorStartParams {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProviderChannelsParams {
+    pub provider_id: String,
+    #[serde(default)]
+    pub keyword: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProviderConnectParams {
     pub provider_id: String,
     pub stream: String,
@@ -94,6 +102,16 @@ pub fn register(router: &mut ControlRouter) {
         |core: Arc<AppCore>, _: Empty| async move {
             core.list_live_provider_sessions()
                 .map_err(ApiError::internal)
+        },
+    );
+    router.register_typed::<ProviderChannelsParams, LiveChannelsResult, _, _>(
+        "live.provider.channels",
+        "Browse a provider's public live directory as a guest without connecting",
+        false,
+        |core: Arc<AppCore>, params: ProviderChannelsParams| async move {
+            core.browse_live_provider(params.provider_id, params.keyword)
+                .await
+                .map_err(ApiError::from)
         },
     );
     router.register_typed::<ProviderConnectParams, serde_json::Value, _, _>(
@@ -210,6 +228,7 @@ mod provider_policy_tests {
         for method in [
             "live.provider.list",
             "live.provider.sessions",
+            "live.provider.channels",
             "live.provider.connect",
             "live.provider.disconnect",
         ] {
