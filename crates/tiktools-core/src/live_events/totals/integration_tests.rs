@@ -1579,12 +1579,24 @@ async fn ranking_updates_publish_snapshot_and_reconnect_can_read_it() {
     assert_eq!(refresh, snapshot);
     core.shutdown().await;
 }
-#[cfg(not(feature = "persistence"))]
 #[tokio::test]
 async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
     use tiktools_aggregation::model::{Definition, SourceRule};
     use tiktools_provider_host::events::LikeEvent;
+    #[cfg(not(feature = "persistence"))]
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
+    #[cfg(feature = "persistence")]
+    let root = std::env::temp_dir().join(format!(
+        "ranking-coverage-{}-{}",
+        std::process::id(),
+        fastrand::u64(..)
+    ));
+    #[cfg(feature = "persistence")]
+    let core = Arc::new(AppCore::with_paths(
+        Arc::new(Emitter),
+        Arc::new(crate::NoopMediaHost),
+        crate::db::test_templates::materialize(&root),
+    ));
     *core.connection_context.write().unwrap() = Some(LiveContext {
         unique_id: "creator".into(),
         room_id: "room".into(),
@@ -1732,6 +1744,11 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
         "unseen historical packets must report a gap"
     );
     core.shutdown().await;
+    #[cfg(feature = "persistence")]
+    {
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }
 #[cfg(not(feature = "persistence"))]
 #[tokio::test]
