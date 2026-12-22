@@ -5,20 +5,17 @@ import { resolve } from 'node:path';
 
 const root = resolve(process.cwd(), 'src/web');
 
-// Inspect emitted modules and assets, including lazy chunks. Source maps can
-// legitimately contain the development-only import in the original source.
+// CSS is extracted before final chunk rendering. Check the dependency graph
+// so that styles, lazy imports and scripts are covered without scanning maps.
 function excludeDesignInspector(): Plugin {
   return {
     name: 'tiktools-exclude-design-inspector',
     apply: 'build',
-    generateBundle(_, bundle) {
-      for (const output of Object.values(bundle)) {
-        if (output.type === 'chunk') {
-          const inspector = output.moduleIds.find(id =>
-            /\/(?:app\/design-devtools|@remakelive\/ui\/packages\/devtools)\//.test(id.replaceAll('\\', '/')));
-          if (inspector) this.error('Development inspector in ' + output.fileName + ' from ' + inspector);
-        } else if (output.fileName.endsWith('.css') && String(output.source).includes('data-design-devtools')) {
-          this.error('Development inspector styles in ' + output.fileName);
+    generateBundle() {
+      for (const id of this.getModuleIds()) {
+        const path = id.replaceAll('\\', '/');
+        if (/\/(?:app\/design-devtools|@remakelive\/ui\/packages\/devtools)\//.test(path)) {
+          this.error('Development inspector in production graph: ' + path);
         }
       }
     },

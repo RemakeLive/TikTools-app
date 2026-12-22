@@ -141,6 +141,33 @@ async fn validated_batches_create_sessions_feed_rows_and_deduplicate_sources() {
         2
     );
 
+    // A full cache must still recognize its oldest live entry. Fill the
+    // remaining slots directly so the regression does not emit 50k events.
+    {
+        let mut seen = recover_mutex(&core.live_platforms.dedup, "live platform dedup");
+        let oldest = seen.1.front().unwrap().clone();
+        assert_eq!(oldest.source, "source-1");
+        for index in seen.0.len()..DEDUP_CAPACITY {
+            let key = DedupKey {
+                source: format!("filler-{index}"),
+                ..oldest.clone()
+            };
+            seen.0.insert(key.clone(), Instant::now());
+            seen.1.push_back(key);
+        }
+    }
+    let retry = core
+        .ingest_live_platform_batch("acme.twitch", batch(json!([chat("source-1")])))
+        .await
+        .unwrap();
+    assert_eq!((retry.accepted, retry.duplicates), (0, 1));
+    let viewer = core
+        .points
+        .viewer(&identity_key("acme.twitch", "user-1"))
+        .unwrap();
+    assert_eq!(viewer["totalChats"], 2);
+    assert_eq!(viewer["points"], 2.0);
+
     let _ = std::fs::remove_dir_all(root);
 }
 

@@ -95,22 +95,28 @@ impl LivePlatformService {
             source: source.to_owned(),
         };
         let mut seen = recover_mutex(&self.dedup, "live platform dedup");
-        while let Some(front) = seen.1.front().cloned() {
+        let now = Instant::now();
+        // A retry must not displace the oldest live observation at capacity.
+        if seen
+            .0
+            .get(&key)
+            .is_some_and(|at| now.duration_since(*at) < DEDUP_TTL)
+        {
+            return true;
+        }
+        while let Some(front) = seen.1.front() {
             if seen.0.len() < DEDUP_CAPACITY
                 && seen
                     .0
-                    .get(&front)
-                    .is_some_and(|at| at.elapsed() < DEDUP_TTL)
+                    .get(front)
+                    .is_some_and(|at| now.duration_since(*at) < DEDUP_TTL)
             {
                 break;
             }
-            seen.1.pop_front();
-            seen.0.remove(&front);
+            let oldest = seen.1.pop_front().expect("front was present");
+            seen.0.remove(&oldest);
         }
-        if seen.0.contains_key(&key) {
-            return true;
-        }
-        seen.0.insert(key.clone(), Instant::now());
+        seen.0.insert(key.clone(), now);
         seen.1.push_back(key);
         false
     }
