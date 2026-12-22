@@ -89,6 +89,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.live.connect" => Some("se connecter à une salle en direct"),
         "verb.live.disconnect" => Some("se déconnecter de la salle actuelle"),
         "verb.live.history" => Some("lire l'historique borné des événements en direct (mémoire+disque, y compris les supprimés)"),
+        "verb.provider.channels" => Some("parcourir les chaînes publiques en direct en tant qu’invité"),
         "verb.provider.list" => Some("lister les fournisseurs"),
         "verb.provider.sessions" => Some("lister les flux actifs des fournisseurs"),
         "verb.provider.connect" => Some("connecter un flux du fournisseur"),

@@ -56,12 +56,17 @@ async function refresh() {
             v-for="room in visible"
             :key="room.uniqueId"
             :disabled="disabled"
-            :aria-pressed="channel === room.uniqueId"
+            class="provider-directory__room"
+            block
+            :pressed="channel === room.uniqueId"
             :variant="channel === room.uniqueId ? 'primary' : 'ghost'"
             @click="$emit('select', room.uniqueId)"
           >
-            <span class="truncate" :title="room.title">{{ room.nickname || room.uniqueId }} · {{ room.title }}</span>
-            <span>{{ n(room.viewers) }} {{ t('connections.explore.viewers') }}</span>
+            <span class="truncate" :title="room.title">
+              <bdi>{{ room.nickname || room.uniqueId }}</bdi>
+              <template v-if="room.title"> · <bdi>{{ room.title }}</bdi></template>
+            </span>
+            <span class="shrink-0">{{ n(room.viewers) }} {{ t('connections.explore.viewers') }}</span>
           </BaseButton>
         </div>
       </template>
