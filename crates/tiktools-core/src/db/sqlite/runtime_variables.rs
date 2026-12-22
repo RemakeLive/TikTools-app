@@ -18,7 +18,7 @@ fn storage_error(error: impl Into<super::DatabaseError>) -> OperationError {
 }
 
 impl DatabaseManager {
-    #[cfg(feature = "cloud-auth")]
+    #[cfg(feature = "cloud-sync")]
     pub(crate) fn runtime_variable_secret_names(
         &self,
     ) -> Result<std::collections::BTreeSet<String>, OperationError> {

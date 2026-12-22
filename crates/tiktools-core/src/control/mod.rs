@@ -105,7 +105,7 @@ mod plugins;
     feature = "plugin-install"
 ))]
 pub(crate) use plugins::with_fenced_plugin_removal;
-#[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+#[cfg(all(feature = "cloud-sync", feature = "persistence"))]
 pub(crate) use plugins::PluginSyncRuntimeGuard;
 mod points;
 pub use points::{valid_currency, PointsAdjustment};

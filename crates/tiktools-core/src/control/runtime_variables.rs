@@ -24,7 +24,7 @@ impl AppCore {
         snapshot
     }
 
-    #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+    #[cfg(all(feature = "cloud-sync", feature = "persistence"))]
     pub(crate) fn runtime_variable_secret_names(
         &self,
     ) -> Result<std::collections::BTreeSet<String>, OperationError> {
@@ -39,7 +39,7 @@ impl AppCore {
         // The network dispatcher retains a shared emission lease until its
         // bounded request finishes. Classification cannot change to secret
         // after admission while that request is still allowed to emit.
-        #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+        #[cfg(all(feature = "cloud-sync", feature = "persistence"))]
         let _emission = if write {
             Some(
                 tiktools_cloud_sync::ProductEmissionFence::open(

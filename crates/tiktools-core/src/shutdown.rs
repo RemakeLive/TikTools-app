@@ -26,7 +26,7 @@ impl AppCore {
         self.automation_write_settled.notify_waiters();
         #[cfg(feature = "persistence")]
         {
-            #[cfg(feature = "cloud-auth")]
+            #[cfg(feature = "cloud-sync")]
             self.stop_cloud_sync_worker().await;
             self.stop_coordination().await;
             self.stop_owner_library_worker().await;
