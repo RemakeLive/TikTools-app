@@ -39,3 +39,7 @@ path = "tests/contract/workspace.rs"
 [[test]]
 name = "cloud_contract_portable"
 path = "tests/contract/portable.rs"
+
+[lints]
+# Unix filesystem fixtures require direct FFI.
+clippy.correctness = { level = "deny", priority = -1 }

@@ -19,3 +19,7 @@ thiserror.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[lints]
+# Windows filesystem operations require direct FFI.
+clippy.correctness = { level = "deny", priority = -1 }

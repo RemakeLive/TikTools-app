@@ -39,3 +39,6 @@ tempfile.workspace = true
 [[test]]
 name = "automation_approval"
 path = "../../tests/rust/tiktools-client/automation_approval.rs"
+
+[lints]
+workspace = true

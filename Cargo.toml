@@ -41,6 +41,12 @@ opt-level = 3
 [profile.test.package.aws-lc-sys]
 opt-level = 3
 
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+correctness = { level = "deny", priority = -1 }
+
 [workspace.package]
 version = "4.7.0"
 edition = "2021"

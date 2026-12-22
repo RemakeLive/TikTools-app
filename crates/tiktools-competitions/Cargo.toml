@@ -21,3 +21,6 @@ getrandom.workspace = true
 [[test]]
 name = "competitions"
 path = "../../tests/rust/tiktools-competitions/competitions.rs"
+
+[lints]
+workspace = true

@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 //! The application-owned automation contract layer.
 //!
 //! The native TikTok crate owns the wire-normalized live-event values. These

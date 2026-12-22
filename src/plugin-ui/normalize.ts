@@ -10,6 +10,7 @@
 
 import type { Localized } from '../shared/localized.ts';
 import type { JsonObject, JsonValue } from '../shared/json.ts';
+import { normalizeOptionsFrom } from './option-sources.ts';
 import { normalizeAction } from './actions.ts';
 import { parseBinding } from './bindings.ts';
 import {
@@ -58,9 +59,7 @@ function readNodeKey(value: JsonValue | undefined): string | undefined {
 
 function readOptionsFrom(value: JsonValue | undefined): string | undefined {
   if (typeof value !== 'string') return undefined;
-  const source = value.trim();
-  if (!source || source.length > 256) return undefined;
-  return source;
+  return normalizeOptionsFrom(value);
 }
 
 function normalizeChildren(value: JsonValue | undefined, depth: number): PluginUiNode[] | undefined {
