@@ -362,11 +362,38 @@ fn missing_artifacts_are_rewritten_on_list() {
         )
         .unwrap();
     assert!(saved.diagnostics.is_empty(), "{:?}", saved.diagnostics);
-    let artifact = served.join("documents").join(format!("{}.js", saved.id));
-    assert!(artifact.exists());
-    std::fs::remove_file(&artifact).unwrap();
-    let _ = core.widgets_documents_list().unwrap();
-    assert!(artifact.exists(), "listing rewrites missing artifacts");
+    for extension in ["css", "json", "js"] {
+        let artifact = served
+            .join("documents")
+            .join(format!("{}.{extension}", saved.id));
+        assert!(artifact.is_file());
+        std::fs::remove_file(&artifact).unwrap();
+        core.widgets_documents_list().unwrap();
+        assert!(artifact.is_file(), "listing rewrites missing {extension}");
+    }
+    close_documents(core, root);
+}
+
+#[test]
+fn reveal_setup_reuses_only_the_requested_competition() {
+    let (core, root) = document_core();
+    std::fs::create_dir_all(root.join("packages/gateway/dist/widgets/cloud-overlay")).unwrap();
+    let ensure = |id| {
+        core.widgets_documents_ensure("reveal", "board", id)
+            .unwrap()
+    };
+    let generic = ensure(None);
+    let first = ensure(Some("first"));
+    let second = ensure(Some("second"));
+    assert_ne!(generic.id, first.id);
+    assert_ne!(first.id, second.id);
+    assert_eq!(first.behavior["competitionId"], "first");
+    assert_eq!(second.behavior["competitionId"], "second");
+    assert_eq!(ensure(Some("first")).id, first.id);
+    assert_eq!(ensure(None).id, generic.id);
+    assert!(core
+        .widgets_documents_ensure("ranking", "board", Some("first"))
+        .is_err());
     close_documents(core, root);
 }
 
