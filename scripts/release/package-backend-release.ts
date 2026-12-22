@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { constants } from 'node:fs';
 import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
-import { checkControlContract } from '../../docs/scripts/control-contract.ts';
+import { checkControlContract } from '../lib/control-contract.ts';
 import { normalizeVersion, readWorkspaceVersion } from './bump-version.ts';
 import { backendReleaseAssetNames, documentedCrates, registryPackageCrates, sha256Artifact } from '../lib/release-assets.ts';
 
@@ -35,10 +35,10 @@ export async function stageSdk(source: string, destination: string, version: str
 
   const files: Array<[string, string]> = [
     ['LICENSE', 'LICENSE'],
-    ['docs/contracts/rust-library-distribution.md', 'README.md'],
+    ['contracts/rust-library-distribution.md', 'README.md'],
     ...automationFiles.map((file): [string, string] => [`${generated}/${file}`, `${generated}/${file}`]),
     ['src/shared/json.ts', 'src/shared/json.ts'],
-    ...contractFiles.map((file): [string, string] => [`docs/contracts/${file}`, `control-api/${file}`]),
+    ...contractFiles.map((file): [string, string] => [`contracts/${file}`, `control-api/${file}`]),
     [`${vendor}/README.md`, 'plugin-sdk/README.md'],
     [`${vendor}/provenance.json`, 'plugin-sdk/provenance.json'],
   ];

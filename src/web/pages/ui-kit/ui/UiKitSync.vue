@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { defineSyncAdapter, type SyncChange } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import SyncPanel from '@/features/sync-changes/ui/SyncPanel.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import { exampleText } from '@repo/docs/examples/text.ts';
+import { exampleText } from '@demo/examples/text.ts';
 const { t, locale } = useI18n();
 const copy = computed(() => exampleText(locale.value));
 // This is a presentational adapter with real memory mutations. It announces

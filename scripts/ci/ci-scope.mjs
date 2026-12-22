@@ -90,12 +90,14 @@ export function scopeForPaths(paths) {
   const affected = new Set();
   for (const path of paths) {
     if (!isComparisonPath(path)) return fullScope();
-    if (path === 'src/shared/json.ts' || /^(docs\/|src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\/)/.test(path)) scope.docs = true;
-    if (path.startsWith('docs/examples/')) { scope.frontend = true; continue; }
-    if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)
+    if (path === 'src/shared/json.ts') scope.docs = true;
+    if (/^(contracts\/|scripts\/(build\/(generate-site-artifacts|assemble-app-site|regenerate-control)|lib\/(site-artifacts|control-contract)))/.test(path)) { scope.docs = true; continue; }
+    if (/^src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\//.test(path)) scope.docs = true;
+    if (/^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)
         || repositoryDocumentationPaths.has(path)) continue;
-    // Site specs run in the dedicated documentation and demo workflow.
-    if (path === '.github/workflows/site.yml' || path === 'playwright.site.config.ts' || path.startsWith('tests/site/')) continue;
+    // The demo/api publication workflow has its own checks; the Forge workflow is manual-only.
+    if (path === '.github/workflows/demo-publish.yml') { scope.docs = true; continue; }
+    if (path === '.github/workflows/forge.yml') continue;
     // The selector runs the publisher's focused tests regardless of scope (#410).
     if (path === '.github/workflows/control-api-release.yml' || path === 'tests/shell/control-api-release.test.mjs') continue;
     if (path === 'tests/shell/verify-live-feed.sh') continue; // Covered in the selector job.

@@ -21,7 +21,7 @@ function developmentHmrCsp(): Plugin {
 
 export default defineConfig({
   root, base: `${siteConfig().base}demo/`, plugins: [vize(), developmentHmrCsp(), { name: 'demo-provenance', generateBundle() { this.emitFile({ type: 'asset', fileName: '.build-info.json', source: JSON.stringify(buildProvenance('demo')) + '\n' }); } }],
-  publicDir: resolve(repository, 'docs/content/public/demo-assets'),
+  publicDir: resolve(repository, 'src/web/demo/public'),
   resolve: { tsconfigPaths: true },
   define: { 'import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT': JSON.stringify('1'), __VUE_I18N_FULL_INSTALL__: true, __VUE_I18N_LEGACY_API__: false, __INTLIFY_PROD_DEVTOOLS__: false },
   build: { outDir: resolve(repository, 'dist/demo'), emptyOutDir: true, sourcemap: false },

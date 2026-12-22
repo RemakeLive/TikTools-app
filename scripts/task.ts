@@ -5,7 +5,7 @@ import { checkViteDependencies } from './lib/dev-launch.ts';
 import { stageGatewayWidgets } from './lib/gateway-widgets.ts';
 import { ProcessCancelled, createProcessRunner, exitCodeForSignal, forwardTerminationSignals } from './lib/process-runner.ts';
 import { fastSuiteCommands, runTargetedTests } from './lib/test-runner.ts';
-import { runSiteTask } from './lib/site-tasks.ts';
+import { runDemoTask } from './lib/site-tasks.ts';
 import { getTask, listTasks, registerPluginTasks } from './lib/task-registry.ts';
 
 const root = join(import.meta.dir, '..');
@@ -21,7 +21,7 @@ const USAGE =
   'Internal steps used by CI and guides: frontend-lint, frontend-typecheck:vize, frontend-test, frontend-build,\n' +
   'rust-lint, rust <cargo args>, rust-forge <build|test|run|check|clippy>, rust-test-sharded, widgets, pairing:check, utility-css, utility-css:check, plugins <args>, plugin-tour-testbed [--build] [--port=N], tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
   'version [check|bump <v>], release [cut <v>|watch [run-id]], contracts [args], serve [args], packaged, prepare-plugins, sync-web [target-web-directory].\n' +
-  'Site tasks: docs dev|check|build|test|preview, demo dev|build, site dev|build|preview.';
+  'Demo tasks: demo dev|build. Documentation lives in RemakeLive/TikTools-site.';
 
 // Every spawned child is tracked by the shared runner so SIGINT/SIGTERM stop
 // the whole launcher tree (Vite, the desktop host, cargo) instead of orphaning
@@ -176,10 +176,8 @@ async function versionCommand(args: string[]): Promise<void> {
 const [command, ...args] = process.argv.slice(2);
 try {
   switch (command) {
-    case 'docs':
     case 'demo':
-    case 'site':
-      await runSiteTask(command, args, { run, script, tool, bun });
+      await runDemoTask(args, { run, script, tool, bun });
       break;
     case 'start':
       needNoArgs('start', args);

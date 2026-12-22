@@ -116,7 +116,9 @@ jobs:
         run: bun scripts/ci/audit-upstream-urls.ts
 
   docs:
-    name: Documentation content
+    # The `docs` scope output now gates the contracts/site-artifact checks;
+    # documentation content itself is checked in RemakeLive/TikTools-site.
+    name: Contracts and site artifacts
     needs: changes
     if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-24.04
@@ -126,14 +128,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/bun-ci
-      - name: Check links, translations, tour coverage and contracts
-        run: bun docs/scripts/check.ts
-      - name: Test documentation validators
-        run: bun test ./docs/scripts
-      - name: Check the release snapshot lists the newest published release
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bun scripts/release/refresh-docs-releases.ts --check
+      - name: Check RPC and CLI contract freshness
+        run: bun -e 'import { checkControlContract } from "./scripts/lib/control-contract.ts"; await checkControlContract()'
+      - name: Test site artifact generation
+        run: >-
+          bun test tests/bun/scripts/generate-site-artifacts.test.ts
+          tests/bun/scripts/control-contract.test.ts
+          tests/bun/scripts/lib/site-tasks.test.ts
+      - name: Generate the published api artifacts
+        run: |
+          bun scripts/build/generate-site-artifacts.ts --output "$RUNNER_TEMP/site-api"
+          test -f "$RUNNER_TEMP/site-api/v1/site-api.json"
+          test -f "$RUNNER_TEMP/site-api/v1/contracts/control-api.json"
 
   frontend-checks:
     name: Frontend lint and unit checks
@@ -357,12 +363,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if bun -e 'import { checkControlContract } from "./docs/scripts/control-contract.ts"; await checkControlContract()'; then
+          if bun -e 'import { checkControlContract } from "./scripts/lib/control-contract.ts"; await checkControlContract()'; then
             exit 0
           fi
           # Generate with the already verified CLI, not a second Cargo invocation.
-          bun docs/scripts/regenerate-control.ts --binary .tiktools-forge/v0.2.3/target/debug/tiktools
-          git diff --binary -- docs/contracts/control-api.json docs/contracts/cli-help.json docs/contracts/provenance.json > "$RUNNER_TEMP/rpc-cli-reference.patch"
+          bun scripts/build/regenerate-control.ts --binary .tiktools-forge/v0.2.3/target/debug/tiktools
+          git diff --binary -- contracts/control-api.json contracts/cli-help.json contracts/provenance.json > "$RUNNER_TEMP/rpc-cli-reference.patch"
           if [[ -s "$RUNNER_TEMP/rpc-cli-reference.patch" ]]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
             echo 'Apply the rpc-cli-reference-patch artifact with git apply rpc-cli-reference.patch and commit it.' >> "$GITHUB_STEP_SUMMARY"

@@ -49,7 +49,7 @@ function* walk(dir: string): Generator<string> {
 
 const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length;
 
-for (const scope of ['src', 'tests', 'scripts', 'docs/examples', 'docs/scripts', 'docs/.vizepress', 'examples', 'manual']) {
+for (const scope of ['src', 'tests', 'scripts', 'examples', 'manual']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:[cm]?[jt]sx?|vue)$/.test(file) || file.includes(`${sep}vendor${sep}`)) continue;
     const source = readFileSync(file, 'utf8');
@@ -87,8 +87,10 @@ for (const scope of ['src']) {
 
 // Application styles are compiled through tiktools-utilitycss. Vue SFCs do not
 // carry style blocks, and runtime code may import only generated artifacts.
+// The demo component-catalog examples are fixtures with example-local scoped
+// styles (they preview families in isolation), so they are exempt here.
 for (const file of walk(join(root, 'src/web'))) {
-  if (file.endsWith('.vue') && readFileSync(file, 'utf8').includes('<style')) {
+  if (file.endsWith('.vue') && !file.includes(`${sep}demo${sep}examples${sep}`) && readFileSync(file, 'utf8').includes('<style')) {
     problems.push(`${file} move component styles into the co-located recipe module for this component (registered in scripts/lib/utility-css-bundles.ts) instead of a Vue style block`);
   }
   if (!/\.(?:ts|vue)$/.test(file)) continue;
@@ -210,7 +212,7 @@ const parenDelta = (line: string) => {
   const code = withoutLiterals(line);
   return (code.match(/\(/g)?.length ?? 0) - (code.match(/\)/g)?.length ?? 0);
 };
-for (const scope of ['unit', 'e2e', 'site']) {
+for (const scope of ['unit', 'e2e']) {
   for (const file of walk(join(root, 'tests', scope))) {
     if (!file.endsWith('.ts') || PAGE_SIDE_FILES.some((suffix) => file.endsWith(suffix))) continue;
     let pageDepth = 0;
@@ -329,6 +331,8 @@ const TYPE_ASSERTION_BASELINE: Record<string, number> = {
   'src/web/app/router/routes.ts': 1,
   'src/web/demo/DemoToolbar.vue': 6,
   'src/web/demo/catalog/ComponentCatalog.vue': 3,
+  'src/web/demo/examples/change-review.vue': 1,
+  'src/web/demo/examples/text.ts': 2,
   'src/web/demo/fixtures/base-host.ts': 1,
   'src/web/demo/frame-messages.ts': 6,
   'src/web/demo/mount-demo.ts': 3,

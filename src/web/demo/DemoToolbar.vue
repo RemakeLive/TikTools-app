@@ -23,7 +23,7 @@ import type { DemoLocale, EmbeddedPanel } from './scenarios.ts';
 import { demoPreviewUrl as buildDemoPreviewUrl } from './preview-url.ts';
 import { toolbarCopy } from './toolbar-copy.ts';
 import { demoTestId } from './test-ids.ts';
-import { experienceCopy } from '../../../docs/experience/copy.ts';
+import { connectionCopy } from './connection-copy.ts';
 
 const props = defineProps<{
   locale: DemoLocale;
@@ -66,11 +66,11 @@ const emit = defineEmits<{
 
 const { t: translate } = useI18n();
 const t = computed(() => toolbarCopy[props.locale]);
-const copy = computed(() => experienceCopy[props.locale]);
+const copy = computed(() => connectionCopy[props.locale]);
 const recommended = computed(() => props.recommendedTour ?? 'connection');
 const guidesLabel = computed(() => translate('guides.catalog.button'));
 const recommendedTitle = computed(() => tutorialCard(isLocale(props.locale) ? props.locale : 'en', recommended.value).title);
-const connectionOptions = computed(() => (['normal', 'offline', 'auth'] as const).map((value) => ({ value, label: copy.value.connectionStates[value] })));
+const connectionOptions = computed(() => (['normal', 'offline', 'auth'] as const).map((value) => ({ value, label: copy.value[value] })));
 const playbackLabel = computed(() => {
   const labels = { ready: t.value.ready, connecting: t.value.connecting, playing: t.value.playing, paused: t.value.paused, disconnected: t.value.disconnected, limit: t.value.limitReached, error: t.value.playbackError };
   return labels[props.status];
@@ -187,8 +187,8 @@ function demoPreviewUrl(id: string): string {
         <label
           v-if="showCases && !liveMode"
           class="demo-toolbar__field demo-toolbar__case"
-        ><span>{{ copy.connectionStates.label }}</span><BaseComboBox
-          :aria-label="copy.connectionStates.label"
+        ><span>{{ copy.label }}</span><BaseComboBox
+          :aria-label="copy.label"
           :options="connectionOptions"
           :model-value="connectionCase ?? 'normal'"
           :disabled="!ready || busy"

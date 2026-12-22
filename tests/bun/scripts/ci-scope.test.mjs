@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { eventComparison, fullScope, scopeForPaths, selectScope, shouldCheckLiveFeed, shouldCheckNativeDevBroker } from '../../../scripts/ci/ci-scope.mjs';
 
 test('content, translations and checker changes run only documentation checks', () => {
-  for (const path of ['docs/content/es/user/live/feed.md', 'docs/scripts/check.ts', 'docs/locales.ts', 'docs/package.json']) {
+  for (const path of ['contracts/control-api.json', 'scripts/build/generate-site-artifacts.ts', 'scripts/lib/site-artifacts.ts', 'scripts/build/assemble-app-site.ts']) {
     const { docs, ...other } = scopeForPaths([path]);
     assert.equal(docs, true);
     assert.ok(Object.values(other).every(value => !value));
@@ -20,7 +20,7 @@ test('recipe parsers select the docs tests alongside the frontend', () => {
 });
 
 test('demo and guided help changes check documentation alongside the frontend', () => {
-  for (const path of ['src/web/demo/tours.ts', 'src/web/features/guided-help/tours/index.ts', 'docs/examples/ButtonsExample.vue']) {
+  for (const path of ['src/web/demo/tours.ts', 'src/web/features/guided-help/tours/index.ts', 'src/web/demo/examples/buttons.vue']) {
     const scope = scopeForPaths([path]);
     assert.equal(scope.docs, true);
     assert.equal(scope.frontend, true);
@@ -59,25 +59,17 @@ test('the alias lint helper and demo recording tool select frontend, and the URL
 });
 
 test('real Vue, demo and browser tests keep the frontend gate', () => {
-  for (const path of ['src/web/app/main.ts', 'src/web/demo/main.ts', 'docs/examples/ButtonsExample.vue', 'tests/e2e/demo.spec.ts', 'vitest.config.ts', 'src/web/demo/vite.config.ts']) {
+  for (const path of ['src/web/app/main.ts', 'src/web/demo/main.ts', 'src/web/demo/examples/buttons.vue', 'tests/e2e/demo.spec.ts', 'vitest.config.ts', 'src/web/demo/vite.config.ts']) {
     const scope = scopeForPaths([path]); assert.equal(scope.frontend, true); assert.equal(scope.rust, false);
   }
 });
-test('site specs and their configuration use only the dedicated site workflow', () => {
-  for (const path of ['tests/site/demo.spec.ts', 'playwright.site.config.ts', '.github/workflows/site.yml']) {
-    assert.deepEqual(scopeForPaths([path]), scopeForPaths([]));
-  }
-  assert.deepEqual(scopeForPaths(['tests/site/demo.spec.ts', 'tests/e2e/demo.spec.ts']), {
-    ...scopeForPaths([]), frontend: true,
+test('site publication workflows select only their dedicated checks', () => {
+  // Site specs and their configuration now live in RemakeLive/TikTools-site.
+  assert.deepEqual(scopeForPaths(['.github/workflows/demo-publish.yml']), { ...scopeForPaths([]), docs: true });
+  assert.deepEqual(scopeForPaths(['.github/workflows/forge.yml']), scopeForPaths([]));
+  assert.deepEqual(scopeForPaths(['.github/workflows/demo-publish.yml', 'tests/e2e/demo.spec.ts']), {
+    ...scopeForPaths([]), docs: true, frontend: true,
   });
-  const site = readFileSync('.github/workflows/site.yml', 'utf8');
-  for (const trigger of ['schedule:', 'pull_request:', 'push:', 'workflow_dispatch:']) {
-    assert.ok(site.includes(trigger));
-  }
-  assert.ok(site.includes("'tests/site/**'"));
-  assert.match(site, /bun scripts\/ci\/lint-custom.ts/);
-  assert.ok(site.includes("inputs.publish && '-publish'"));
-  assert.ok(site.includes("cancel-in-progress: ${{ !inputs.publish }}"));
   assert.match(readFileSync('playwright.config.ts', 'utf8'), /testDir: '\.\/tests\/e2e'/);
 });
 
@@ -153,7 +145,7 @@ test('standalone provider source, lockfiles and packaging select host contract v
   ]) assert.equal(selectScope({ eventName: 'pull_request', changedPaths: [path] }).rust, true, path);
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'native' }).rust, true);
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'frontend' }).rust, false);
-  assert.equal(selectScope({ eventName: 'push', changedPaths: ['docs/index.md'] }).rust, false);
+  assert.equal(selectScope({ eventName: 'push', changedPaths: ['contracts/control-api.json'] }).rust, false);
 });
 
 test('mixed changes, deletions and renames cannot hide a native change', () => {
@@ -165,11 +157,11 @@ test('manual full/native/frontend modes and unreliable comparisons are explicit'
   assert.deepEqual(selectScope({ eventName: 'workflow_dispatch', suite: 'full', changedPaths: [] }), fullScope());
   assert.deepEqual(
     selectScope({ eventName: 'workflow_dispatch', suite: 'docs' }),
-    scopeForPaths(['docs/content/en/index.md']),
+    scopeForPaths(['contracts/control-api.json']),
   );
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'native' }).rust, true);
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'frontend' }).rust, false);
-  assert.deepEqual(selectScope({ eventName: 'push', forceFull: true, changedPaths: ['docs/index.md'] }), fullScope());
+  assert.deepEqual(selectScope({ eventName: 'push', forceFull: true, changedPaths: ['contracts/control-api.json'] }), fullScope());
 });
 test('PR selection compares the tested merge to its base, excluding unrelated base changes', () => {
   const event = { pull_request: { base: { sha: 'base' }, head: { sha: 'outdated-branch' } } };
@@ -329,7 +321,7 @@ test('an import-alias migration like #432 selects frontend and docs without nati
     'tests/shared/repository-path.ts',
     'tests/unit/automation/behavior/filter-corpus.test.ts',
     'src/web/demo/catalog/ComponentCatalog.vue',
-    'docs/.vizepress/theme/components/DemoFrame.vue',
+    'contracts/control-api.json',
   ];
   const frontendAndDocs = { ...scopeForPaths([]), frontend: true, docs: true };
   assert.deepEqual(selectScope({ eventName: 'pull_request', changedPaths: paths }), frontendAndDocs);
@@ -423,4 +415,10 @@ test('desktop lanes require explicit native inline fixture completion within a b
     assert.match(webview, /if \(-not \(\$lines -cmatch 'NATIVE_INLINE_BROKER_OK WebView2'\)\) \{ throw /u);
     assert.doesNotMatch(webview, /Run-Native cargo|--llvm/u);
   }
+});
+
+test('shared JSON changes retain frontend checks and rebuild contract artifacts', () => {
+  assert.deepEqual(scopeForPaths(['src/shared/json.ts']), {
+    ...scopeForPaths([]), docs: true, frontend: true,
+  });
 });

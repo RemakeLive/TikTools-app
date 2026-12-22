@@ -17,7 +17,7 @@ import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
 import { createDemoPlayback, type PlaybackState } from './playback.ts';
 import { demoTourScenarios, demoTourUrl, isDemoTour, scenarioTour, tourForRoute, demoTutorialIds } from './tours.ts';
 import type { GuideOutcome } from '@/features/guided-help/model/types.ts';
-import { experienceCopy } from '../../../docs/experience/copy.ts';
+import { connectionCopy } from './connection-copy.ts';
 import { useNavigationStore } from '@/shared/model/navigation-store.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import type { BuiltinAppTab } from '@/types.ts';
@@ -52,7 +52,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     playback.pause();
     await client.call('live.disconnect', {});
     toolbarState.connectionCase = kind;
-    const copy = experienceCopy[options.locale].connectionStates;
+    const copy = connectionCopy[options.locale];
     host.setConnectionExample(kind, kind === 'offline' ? copy.offlineHelp : kind === 'auth' ? copy.authHelp : '');
     publishFrameState();
   }

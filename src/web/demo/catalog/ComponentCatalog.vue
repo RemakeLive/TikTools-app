@@ -5,15 +5,15 @@ import { useI18n } from 'vue-i18n';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseDisclosure from '@/shared/ui/disclosure/BaseDisclosure.vue';
-import { exampleText, familyTitle } from '@repo/docs/examples/text.ts';
+import { exampleText, familyTitle } from '../examples/text.ts';
 import { catalogCopy } from './copy.ts';
 import { demoLocales, demoRoute, type DemoLocale } from '../scenarios.ts';
 const exampleName = (path: string) => (path.split('/').at(-1) ?? '').replace(/\.vue$/, '');
-const examples = import.meta.glob<Component>('@repo/docs/examples/*.vue', { import: 'default' });
+const examples = import.meta.glob<Component>('../examples/*.vue', { import: 'default' });
 const components = Object.fromEntries(
   Object.entries(examples).map(([path, loader]) => [exampleName(path), defineAsyncComponent(loader)]),
 );
-const sources = import.meta.glob<string>('@repo/docs/examples/*.vue', { query: '?raw', import: 'default', eager: true });
+const sources = import.meta.glob<string>('../examples/*.vue', { query: '?raw', import: 'default', eager: true });
 const source = Object.fromEntries(
   Object.entries(sources).map(([path, content]) => [exampleName(path), content]),
 );
