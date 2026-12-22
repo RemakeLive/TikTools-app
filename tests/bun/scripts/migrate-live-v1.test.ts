@@ -121,3 +121,20 @@ test('v1 profile conversion preserves parameters and leaves unsafe flat rules fo
   expect(() => migrateDocument({ ...profile, signature: 'signed' })).toThrow('unsigned');
   expect(() => migrateDocument({ ...template, templateVersion: 2 })).toThrow('v1');
 });
+
+test('profile migration reviews indirect provider references and honors entry overrides', () => {
+  const event = { trigger: chat.trigger, filters: [{ ...country, value: '{{ params.kind }}' }] };
+  const template = { templateVersion: 1, id: chat.id, actions: [], event };
+  const dynamic = { ...event, filters: [{ ...country, path: '{{ params.field }}' }] };
+  const templates = [
+    { template },
+    { template, params: { kind: 'event.type' } },
+    { template, params: { kind: 'PE' } },
+    { template: { ...template, event: dynamic }, params: { field: 'type' } },
+  ];
+  const profile = { profileVersion: 1, params: { kind: chat.trigger }, templates };
+  const { report } = migrateDocument(profile);
+  expect(report.changed).toEqual(['2/' + chat.id]);
+  expect(report.review.map(row => row.id)).toEqual(['0/' + chat.id, '1/' + chat.id, '3/' + chat.id]);
+  expect(() => migrateDocument({ ...profile, params: [] })).toThrow('parameter object');
+});

@@ -98,7 +98,7 @@ export function migrateDocument(input: unknown) {
   };
   const sensitive = /"[^"]*(?:approval|authority|signature|persistedRevision)[^"]*"\s*:/i;
   if (sensitive.test(JSON.stringify(input))) throw Error('Expected an unsigned export');
-  function convert(template: unknown, index?: number) {
+  function convert(template: unknown, index?: number, params: Row = {}) {
     if (!isRow(template) || template.templateVersion !== 1 || typeof template.id !== 'string'
       || !isRow(template.event) || !Array.isArray(template.actions) || !template.actions.every(isRow)) {
       throw Error('Expected a v1 rule template');
@@ -109,10 +109,15 @@ export function migrateDocument(input: unknown) {
     const trigger = destinations.get(event.trigger);
     const filters = event.filters ?? [];
     const references = JSON.stringify([template.actions, template.params, event.filters]);
+    const ambiguous = /tiktok\.|\b(?:event\.(?:type|platform)|match\b)/;
+    // Import substitutes profile parameters into both filters and actions.
+    // A dynamic path may even assemble an event field from several spans.
+    const indirect = /\{\{\s*params\./.test(references) && ambiguous.test(JSON.stringify(params));
     const converted = trigger && safeFilters(filters) && filters.length < 12
       && !('anyOf' in event) && !('actionIds' in event)
       && (event.matchMode === undefined || event.matchMode === 'and')
-      && !/tiktok\.|\b(?:event\.type|match\b)/.test(references)
+      && !filters.some(filter => filter.path.includes('{{'))
+      && !ambiguous.test(references) && !indirect
       ? scope(event, trigger) : undefined;
     if (!converted) {
       report.review.push({ family: 'template', id, reason: trigger ? 'review-scope-or-actions' : 'inactive-trigger' });
@@ -125,9 +130,16 @@ export function migrateDocument(input: unknown) {
   if (input.profileVersion !== 1 || 'templateVersion' in input || !Array.isArray(input.templates)) {
     throw Error('Expected a v1 profile');
   }
+  function parameters(value: unknown): Row {
+    if (value === undefined) return {};
+    if (!isRow(value)) throw Error('Expected a parameter object');
+    return value;
+  }
+  const shared = parameters(input.params);
   const templates = input.templates.map((entry, index) => {
     if (!isRow(entry)) throw Error('Expected a profile template entry');
-    return { ...entry, template: convert(entry.template, index) };
+    const params = { ...shared, ...parameters(entry.params) };
+    return { ...entry, template: convert(entry.template, index, params) };
   });
   return { definitions: { ...input, templates }, report };
 }
