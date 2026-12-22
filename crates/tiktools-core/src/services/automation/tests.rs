@@ -239,6 +239,18 @@ fn canonical_live_trigger_aliases_are_indexed_and_one_way() {
         })
         .collect();
     assert_eq!(generic_matches, ["generic-chat"]);
+
+    // Rebuilding after an edit must replace the derived entry, not append
+    // another copy or leave the old native binding behind.
+    for _ in 0..2 {
+        service.upsert_event(json!({
+            "id":"generic-chat","enabled":true,"trigger":"live.follow","filters":[],"actionIds":[]
+        }));
+        assert_eq!(service.matching_events(&tiktok).len(), 1);
+        assert!(service.matching_events(&generic).is_empty());
+        let follow = json!({"type":"tiktok.follow","data":{}});
+        assert_eq!(service.matching_events(&follow).len(), 1);
+    }
 }
 
 #[test]

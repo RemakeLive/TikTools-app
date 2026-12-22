@@ -72,8 +72,8 @@ struct BehaviorIndex {
     identity: std::sync::Arc<()>,
     actions: BTreeMap<String, IndexedRecord>,
     events: BTreeMap<String, IndexedRecord>,
-    /// Event ids grouped by their declared trigger, in the same id order as
-    /// `events`. Rebuilt only when the catalog changes so live dispatch does
+    /// Candidate IDs by input trigger, direct rules before generic rules,
+    /// sorted by ID within each group. Rebuilt on catalog changes so dispatch does
     /// not scan unrelated rules for every incoming event.
     events_by_trigger: BTreeMap<String, Vec<String>>,
     trigger_owners: BTreeMap<String, String>,
