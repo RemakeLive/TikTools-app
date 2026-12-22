@@ -1,14 +1,11 @@
-#[cfg(not(target_os = "linux"))]
 use crate::event::CoalescedSignals;
 use tray_icon::{
     menu::{Menu, MenuItem},
     Icon, TrayIcon, TrayIconBuilder,
 };
-#[cfg(not(target_os = "linux"))]
 use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
 use winit::event_loop::EventLoopProxy;
 
-#[cfg(not(target_os = "linux"))]
 use crate::event::DesktopCommand;
 use crate::{
     event::{DesktopEvent, TRAY_MENU_DEVTOOLS_ID, TRAY_MENU_QUIT_ID, TRAY_MENU_SHOW_ID},
@@ -19,19 +16,28 @@ pub struct TrayController {
     _icon: TrayIcon,
 }
 
-impl Drop for TrayController {
-    fn drop(&mut self) {
-        // tray-icon dispatches this callback globally. Clear it whenever the
-        // one active tray is destroyed so a later recreation cannot leave a
-        // callback holding an old event-loop proxy alive. Menu events use the
-        // process-wide dispatcher installed at startup instead.
-        #[cfg(not(target_os = "linux"))]
-        TrayIconEvent::set_event_handler(None::<fn(TrayIconEvent)>);
-    }
+// tray-icon stores the event handler in a process-wide OnceCell. Register it
+// before the first icon exists and reuse the same ID when the tray is rebuilt.
+const TRAY_ID: &str = "tiktools-tray";
+
+pub fn install_click_handler(proxy: EventLoopProxy<DesktopEvent>) {
+    TrayIconEvent::set_event_handler(Some(move |event| {
+        if let TrayIconEvent::Click {
+            id,
+            button: MouseButton::Left,
+            button_state: MouseButtonState::Up,
+            ..
+        } = event
+        {
+            if id.as_ref() == TRAY_ID {
+                send_command(&proxy, DesktopCommand::ShowWindow, "tray click");
+            }
+        }
+    }));
 }
 
 impl TrayController {
-    pub fn create(proxy: EventLoopProxy<DesktopEvent>) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn create() -> Result<Self, Box<dyn std::error::Error>> {
         let menu = Menu::new();
         let show = MenuItem::with_id(TRAY_MENU_SHOW_ID, "Show TikTools", true, None);
         let quit = MenuItem::with_id(TRAY_MENU_QUIT_ID, "Quit", true, None);
@@ -46,33 +52,11 @@ impl TrayController {
         menu.append(&quit)?;
 
         let icon = TrayIconBuilder::new()
+            .with_id(TRAY_ID)
             .with_icon(Icon::from_rgba(icon::rgba(), icon::SIZE, icon::SIZE)?)
             .with_tooltip("TikTools")
             .with_menu(Box::new(menu))
             .build()?;
-
-        // The AppIndicator backend used by tray-icon on Linux does not emit
-        // TrayIconEvent click notifications. Keep the native click handler on
-        // platforms that support it and use the menu event for Linux.
-        #[cfg(not(target_os = "linux"))]
-        {
-            let tray_id = icon.id().clone();
-            TrayIconEvent::set_event_handler(Some(move |event| {
-                if let TrayIconEvent::Click {
-                    id,
-                    button: MouseButton::Left,
-                    button_state: MouseButtonState::Up,
-                    ..
-                } = event
-                {
-                    if id == tray_id {
-                        send_command(&proxy, DesktopCommand::ShowWindow, "tray click");
-                    }
-                }
-            }));
-        }
-        #[cfg(target_os = "linux")]
-        let _ = proxy;
 
         // Menu activation is process-global in muda and handled by the
         // dispatcher installed in `event::install_menu_event_handler`.
@@ -80,7 +64,6 @@ impl TrayController {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
 fn send_command(
     proxy: &EventLoopProxy<DesktopEvent>,
     command: DesktopCommand,

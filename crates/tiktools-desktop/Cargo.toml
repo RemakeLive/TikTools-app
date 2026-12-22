@@ -50,7 +50,6 @@ percent-encoding = "2.3.2"
 url.workspace = true
 winit = "0.30.13"
 wry = { version = "0.57.3", features = ["tracing"] }
-tray-icon = "0.26.1"
 rfd.workspace = true
 open.workspace = true
 
@@ -64,6 +63,7 @@ tempfile.workspace = true
 tiktools-plugin-loader = { workspace = true, features = ["native-plugins", "napi-vm-node-api"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+tray-icon = { version = "0.26.1", default-features = false, features = ["ksni"] }
 # Wry 0.57 / WebKitGTK 2.0 require the GTK 0.18 ABI; 0.19 conflicts on gdk-3.
 gtk = "0.18.2"
 webkit2gtk = "2.0.2"
@@ -81,3 +81,6 @@ windows-sys = { workspace = true, features = [
 [lints]
 # Native window and tray APIs require direct FFI.
 clippy.correctness = { level = "deny", priority = -1 }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tray-icon = "0.26.1"

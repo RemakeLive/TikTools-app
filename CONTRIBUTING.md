@@ -18,7 +18,7 @@ owners' work. User installation belongs in the
 - Windows: MSVC Build Tools, WebView2 and native Strawberry Perl for vendored
   OpenSSL. LLVM `lld-link` is optional; the Cargo wrapper discovers it when
   available. MSYS/Cygwin Perl is unsuitable for this MSVC build path.
-- Linux desktop development: GTK 3, WebKitGTK 4.1, ALSA, appindicator, libxdo
+- Linux desktop development: GTK 3, WebKitGTK 4.1, ALSA, libxdo
   and `pkg-config` development packages. Use the current CI dependency list
   and [platform setup](https://remakelive.github.io/TikTools-app/en/developer/setup.html).
 - Android/Termux: use the native Android Rust toolchain and the

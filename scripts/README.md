@@ -343,13 +343,13 @@ release packaging performance remain unmeasured.
   It exits nonzero when a package is absent, differs or cannot be checked.
   Publication belongs to the standalone SDK repository. A repacked archive
   requires a separate review before switching sources.
-- Linux tray evaluation (#285) traced the loader to `tray-icon` 0.26.1,
-  `libappindicator` 0.9.0 and `libappindicator-sys`. The loader opens the
-  GTK 3 indicator library and has no GLib-only backend selector. The menu
-  relies on GTK events. A distro library rename alone cannot migrate this
-  integration. Exercise the command mapping with
-  `bun scripts/task.ts rust test -p tiktools-desktop tray_actions` and verify
-  hide, Show and Quit in a real tray before replacing the backend.
+- Linux uses the StatusNotifierItem backend of tray-icon 0.26.1 (`ksni`).
+  The default backend loads the deprecated GTK 3 AppIndicator library and
+  has no GLib-only selector. Keep the WebView GTK dependencies separate.
+  Run `bun scripts/task.ts rust test -p tiktools-desktop tray_actions`,
+  then hide the window, restore via both primary activation and Show,
+  recreate the icon and repeat before choosing Quit. Use a desktop with
+  a StatusNotifierWatcher on the session bus.
 
 ### Reproducing the CI timing window
 
