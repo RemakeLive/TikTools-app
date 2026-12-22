@@ -90,7 +90,8 @@ export function scopeForPaths(paths) {
   const affected = new Set();
   for (const path of paths) {
     if (!isComparisonPath(path)) return fullScope();
-    if (path === 'src/shared/json.ts' || /^(contracts\/|scripts\/(build\/(generate-site-artifacts|assemble-app-site|regenerate-control)|lib\/(site-artifacts|control-contract)))/.test(path)) { scope.docs = true; continue; }
+    if (path === 'src/shared/json.ts') scope.docs = true;
+    if (/^(contracts\/|scripts\/(build\/(generate-site-artifacts|assemble-app-site|regenerate-control)|lib\/(site-artifacts|control-contract)))/.test(path)) { scope.docs = true; continue; }
     if (/^src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\//.test(path)) scope.docs = true;
     if (/^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)
         || repositoryDocumentationPaths.has(path)) continue;

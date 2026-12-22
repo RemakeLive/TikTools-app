@@ -35,14 +35,22 @@ jobs:
         with:
           persist-credentials: false
           ref: refs/tags/${{ inputs.app_tag }}
-          sparse-checkout: contracts
+          sparse-checkout: |
+            contracts
+            docs/contracts
       - name: Verify and stage the tagged schema snapshot
         run: |
-          jq -e '.methods | type == "array" and length > 0' contracts/control-api.json >/dev/null
-          expected=$(jq -er '.schemaSha256 | select(type == "string" and test("^[a-f0-9]{64}$"))' contracts/provenance.json)
-          printf '%s  contracts/control-api.json\n' "$expected" | sha256sum --check
+          # Select one layout from the tagged tree. Never fall back from a
+          # present canonical layout if either file is missing or invalid.
+          snapshot=contracts
+          if [[ ! -d "$snapshot" ]]; then
+            snapshot=docs/contracts
+          fi
+          jq -e '.methods | type == "array" and length > 0' "$snapshot/control-api.json" >/dev/null
+          expected=$(jq -er '.schemaSha256 | select(type == "string" and test("^[a-f0-9]{64}$"))' "$snapshot/provenance.json")
           mkdir release-assets
-          cp contracts/{control-api,provenance}.json release-assets/
+          cp "$snapshot"/{control-api,provenance}.json release-assets/
+          printf '%s  release-assets/control-api.json\n' "$expected" | sha256sum --check
           (cd release-assets && sha256sum control-api.json provenance.json > SHA256SUMS.txt)
       - name: Publish verified GitHub release
         shell: bash

@@ -13,12 +13,12 @@ including Termux on Android.
 [![TikTools: connect to a LIVE, watch events, automate reactions, preview OBS overlays and reward viewers](assets/intro.webp)](https://remakelive.github.io/TikTools-app/demo/)
 
 Documentation in your language:
-[English](docs/content/en/user/index.md) ·
-[Español](docs/content/es/user/index.md) ·
-[Português](docs/content/pt/user/index.md) ·
-[Français](docs/content/fr/user/index.md) ·
-[简体中文](docs/content/zh/user/index.md) ·
-[日本語](docs/content/ja/user/index.md)
+[English](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/index.md) ·
+[Español](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/es/user/index.md) ·
+[Português](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/pt/user/index.md) ·
+[Français](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/fr/user/index.md) ·
+[简体中文](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/zh/user/index.md) ·
+[日本語](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/ja/user/index.md)
 
 <span id="what-it-includes"></span><span id="what-it-includes-"></span>
 <span id="quick-start"></span><span id="quick-start-"></span>
@@ -28,22 +28,22 @@ Documentation in your language:
 Released binaries do not need Rust, Cargo or Bun. The path:
 
 1. **Install** — pick a release asset for your system and follow the
-   [installation guide](docs/content/en/user/installation.md).
+   [installation guide](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/installation.md).
 2. **Connect** — enter a creator who is LIVE in
-   [your first LIVE](docs/content/en/user/first-live.md).
+   [your first LIVE](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/first-live.md).
 3. **Explore** — feed, points, automations, overlays and plugins:
 
 | Guide | What it covers |
 | --- | --- |
-| [Live feed](docs/content/en/user/live/feed.md) | Inspect events, filters and the viewer inspector |
-| [Points](docs/content/en/user/points/rules.md) | Viewer point rules, rankings and statistics |
-| [Automations](docs/content/en/user/automations/index.md) | Events, actions, variables and templates |
-| [Overlays](docs/content/en/user/overlays/index.md) | Widgets and Browser Sources for OBS |
-| [Plugins](docs/content/en/user/plugins/index.md) | Install optional integrations |
-| [Cloud](docs/content/en/user/cloud/account.md) | Account, cloud backups with restore review, plan usage and shared library |
-| [Settings](docs/content/en/user/preferences/index.md) | Preferences, local backups and restores |
-| [Termux](docs/content/en/user/termux.md) | Native CLI workflow on Android |
-| [Updates](docs/content/en/user/updates.md) | Manual updates and their limits |
+| [Live feed](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/live/feed.md) | Inspect events, filters and the viewer inspector |
+| [Points](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/points/rules.md) | Viewer point rules, rankings and statistics |
+| [Automations](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/automations/index.md) | Events, actions, variables and templates |
+| [Overlays](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/overlays/index.md) | Widgets and Browser Sources for OBS |
+| [Plugins](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/plugins/index.md) | Install optional integrations |
+| [Cloud](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/cloud/account.md) | Account, cloud backups with restore review, plan usage and shared library |
+| [Settings](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/preferences/index.md) | Preferences, local backups and restores |
+| [Termux](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/termux.md) | Native CLI workflow on Android |
+| [Updates](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/user/updates.md) | Manual updates and their limits |
 
 Something broken? In the desktop app, Diagnostics has no sidebar entry: select
 **View logs** on the failing status (LIVE connection, plugin server, account or
@@ -78,7 +78,7 @@ Then open the demo at `http://127.0.0.1:4174/TikTools-app/demo/`. Details:
 ## For developers
 
 Requirements: Bun 1.5.0, Rust 1.95+, platform toolchain per
-[development setup](docs/content/en/developer/setup.md).
+[development setup](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/setup.md).
 
 ```sh
 bun ci          # install from the committed lockfile
@@ -87,15 +87,15 @@ bun run start   # desktop host + Vite dev server
 
 | Guide | What it covers |
 | --- | --- |
-| [Developer overview](docs/content/en/developer/index.md) | Architecture and how to choose your dev loop |
-| [Setup](docs/content/en/developer/setup.md) | Platform toolchains and first build |
-| [Testing](docs/content/en/developer/testing.md) | Unit, contract, E2E and site verification |
-| [Control API](docs/content/en/developer/control-api.md) | Typed JSON-RPC surface every client uses; [versioned schemas](docs/contracts/README.md) |
-| [Agents & SDK](docs/content/en/developer/agents.md) | Build scripts/agents against the host |
+| [Developer overview](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/index.md) | Architecture and how to choose your dev loop |
+| [Setup](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/setup.md) | Platform toolchains and first build |
+| [Testing](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/testing.md) | Unit, contract, E2E and site verification |
+| [Control API](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/control-api.md) | Typed JSON-RPC surface every client uses; [versioned schemas](contracts/README.md) |
+| [Agents & SDK](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/agents.md) | Build scripts/agents against the host |
 | [LIVE providers](providers/README.md) | Bundle, replace or develop a standalone LIVE provider |
-| [Plugins](docs/content/en/developer/plugins/quickstart.md) | Author runtime plugin packages |
-| [Frontend](docs/content/en/developer/frontend.md) | Vue structure, stores and conventions |
-| [Contributing](docs/content/en/developer/contributing.md) | Checks, CI requirements and release policy |
+| [Plugins](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/plugins/quickstart.md) | Author runtime plugin packages |
+| [Frontend](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/frontend.md) | Vue structure, stores and conventions |
+| [Contributing](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/contributing.md) | Checks, CI requirements and release policy |
 
 Example plugins live in the separate
 [`plugins-example-tiktools`](https://github.com/RemakeLive/plugins-example-tiktools)

@@ -416,3 +416,9 @@ test('desktop lanes require explicit native inline fixture completion within a b
     assert.doesNotMatch(webview, /Run-Native cargo|--llvm/u);
   }
 });
+
+test('shared JSON changes retain frontend checks and rebuild contract artifacts', () => {
+  assert.deepEqual(scopeForPaths(['src/shared/json.ts']), {
+    ...scopeForPaths([]), docs: true, frontend: true,
+  });
+});
