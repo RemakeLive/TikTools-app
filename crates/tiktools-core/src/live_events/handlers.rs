@@ -59,6 +59,9 @@ impl AppCore {
         // Replays may repair the feed but must not change scoring high-water
         // marks, route competitions, enqueue actions or issue durable effects.
         if event.is_history() {
+            if let Some(context) = context.as_ref() {
+                self.observe_native_ranking(&event, context, &Value::Null);
+            }
             self.publish_prepared_live_event(&event, context.as_ref(), &Value::Null, generation);
             return None;
         }

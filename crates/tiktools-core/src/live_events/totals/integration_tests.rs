@@ -1675,7 +1675,7 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
         },
         gift: None,
     };
-    core.handle_live_event(gift).await;
+    core.handle_live_event(gift.clone()).await;
     assert_eq!(core.ranking_snapshot("gifts").unwrap().total_score, 1);
     let diamonds = core.ranking_snapshot("diamonds").unwrap();
     assert_eq!(diamonds.total_score, 0);
@@ -1684,6 +1684,13 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
         core.ranking_snapshot("gifts").unwrap().integrity_status,
         "unknown"
     );
+    let mut historical_gift = gift;
+    historical_gift.metadata.is_history = true;
+    historical_gift.metadata.msg_id = 1000;
+    core.handle_live_event(historical_gift).await;
+    let gifts = core.ranking_snapshot("gifts").unwrap();
+    assert_eq!(gifts.total_score, 1);
+    assert_eq!(gifts.integrity_status, "degraded");
     let mut share = NativeLiveEvent {
         base: CanonicalLiveEvent::Social(tiktools_provider_host::events::SocialEvent {
             user: EventUser {
