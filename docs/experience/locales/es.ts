@@ -27,12 +27,6 @@ export default {
       task: 'Revisa el evento de chat, la acción vinculada y su historial de ejecución.',
       result: 'Cada ejecución muestra su resultado. Los datos y efectos de esta demo son simulados.',
     },
-    overlays: {
-      title: 'Prepara tu escena en OBS',
-      description: 'Edita un diseño y comprueba su vista previa.',
-      task: 'Elige un widget, cambia sus propiedades y repite la vista previa.',
-      result: 'El diseño refleja tus cambios. La recepción en OBS se comprueba después en la aplicación instalada.',
-    },
     points: {
       title: 'Configura los puntos de tu audiencia',
       description: 'Revisa las reglas, los saldos y los niveles.',

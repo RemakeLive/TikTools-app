@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
-translationRevision: "cd024ce4c8c056a70122c095915e47e2a9a743f52a6ac558638ff57dc6290361"
+sourceRevision: "b5e2c2f6b61fe57d427c7079e907ea9e393e9a7a8a1bbe9236a69c2c4a76c18c"
+translationRevision: "4c0eaa29378bde331734749c93ce3fa83142d8f2466094126370b3944739e5db"
 order: 10
 ---
 
@@ -18,13 +18,11 @@ order: 10
 
 设计易读的小组件，检查预览，并将浏览器源连接到 OBS。你需要运行 TikTools，具备叠加层网关能力，并在同一台电脑上运行 OBS，才能使用默认回环地址。实时输出还需要对应的传入事件或已配置的排行榜来源。
 
-<DocCallout title="先预览设计" tone="tip">
-
-配置直播前，先用示例编辑器熟悉控件。虚构预览用于评估外观，不能证明真实直播数据已送达或 OBS 已接收。
-
-</DocCallout>
+如需使用 OBS，请在**插件**中查看 **Overlays**（`tiktools.event-gateway`）。安装是可选的，跳过推荐不会更改应用。
 
 ## 设计与预览 {#design-and-preview}
+
+在桌面应用中打开 **网关 → 组件**。即使未安装 Event Gateway，也可以在内置编辑器中本地预览不含脚本的模板。预览带脚本的模板或在 OBS 中实时显示内容时，需要运行该插件。
 
 <DocSteps>
 
@@ -33,8 +31,6 @@ order: 10
 3. **检查预览并保存。** 预览会用真实渲染器重播示例事件。点击 **保存** 会验证并编译模板，问题会显示在面板中。文档有未保存更改时切换会提示放弃。
 
 </DocSteps>
-
-<DemoFrame scenario="overlays" locale="zh" panel="overlays" title="试用叠加层设计控件" />
 
 <DocSteps>
 
@@ -59,6 +55,8 @@ order: 10
 
 本地文档、网关控件和按能力开放的云端备份均可使用。请在目标操作系统中检查 OBS 小组件，并确认真实直播输出。
 
+桌面应用仍提供编辑器，公开演示不包含编辑器。
+
 ## 恢复方法 {#recovery}
 
 缺少输出时，请检查网关状态、凭据、源 URL 及所选文档。如果预览一片空白，请重新保存文档，让宿主重新编译。通过[诊断](../preferences/troubleshooting.md)报告网关错误。
@@ -72,7 +70,3 @@ order: 10
 ## 运行细节 {#operational-details}
 
 添加实时 OBS 来源前，打开 **网关 → 集成**，审核并安装单独分发的 Event Gateway 插件，启用插件并确认它正在运行。各状态对应的恢复方法：missing → 安装；disabled → 启用并检查可用性；stopped → 启动；credentialUnavailable → 重启网关一次；assetsMissing → 修复或重建打包的小组件资源；starting → 稍后重试；unreachable → 检查回环端口及服务。ready 状态或本地预览都不能证明真实直播事件已送达或 OBS 已接收。
-
-<TourFrame id="overlay" locale="zh" title="交互式指南：叠加层" />
-
-<TourFrame id="overlayObs" locale="zh" title="交互式指南：将悬浮层添加到 OBS" />

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
-translationRevision: "7b325135cfacd020d3f64c3330fdcbd803fed3f636605863e97b59123ca31c97"
+sourceRevision: "b5e2c2f6b61fe57d427c7079e907ea9e393e9a7a8a1bbe9236a69c2c4a76c18c"
+translationRevision: "40bc8ec75fb028460bd001acfa8e8026a63d1c1ed3ac7c8542342fe88829f367"
 order: 10
 ---
 
@@ -18,13 +18,11 @@ order: 10
 
 Projete um widget legível, inspecione sua prévia e conecte sua fonte de navegador ao OBS. Você precisa do TikTools em execução, da capacidade de gateway de overlays e do OBS no mesmo computador para o endereço de loopback padrão. A saída ao vivo também precisa do evento recebido relevante ou de uma fonte de ranking configurada.
 
-<DocCallout title="Visualize o design primeiro" tone="tip">
-
-Use o editor de exemplo para aprender os controles antes de configurar uma transmissão. A prévia fictícia ajuda a avaliar a aparência; ela não comprova a entrega real de eventos da LIVE nem a recepção no OBS.
-
-</DocCallout>
+Para usar o OBS, confira **Overlays** (`tiktools.event-gateway`) em **Plugins**. A instalação é opcional. Pular a recomendação não altera o aplicativo.
 
 ## Projete e visualize {#design-and-preview}
+
+No aplicativo para computador, abra **Gateway → Widgets**. O editor integrado oferece prévia local de modelos sem scripts, mesmo sem o Event Gateway. Para visualizar modelos com scripts e transmitir ao vivo pelo OBS, inicie o plugin.
 
 <DocSteps>
 
@@ -33,8 +31,6 @@ Use o editor de exemplo para aprender os controles antes de configurar uma trans
 3. **Inspecione a prévia e salve.** A prévia reproduz eventos de exemplo com o renderizador real. **Salvar** valida e compila o modelo; os problemas aparecem no painel. Trocar de documento com alterações não salvas solicita que você as descarte.
 
 </DocSteps>
-
-<DemoFrame scenario="overlays" locale="pt" panel="overlays" title="Experimente o editor de sobreposições" />
 
 <DocSteps>
 
@@ -59,6 +55,8 @@ Restaurar um backup (de **Meus overlays** na biblioteca do Cloud, diretamente ou
 
 Documentos locais, controles de gateway e backups do Cloud condicionados às capacidades estão disponíveis. Valide o widget no OBS e confirme a saída real da LIVE no sistema operacional pretendido.
 
+O editor continua disponível no aplicativo para computador. A demonstração pública não inclui o editor.
+
 ## Recuperação {#recovery}
 
 Para saída ausente, verifique estado do gateway, credenciais, URL da fonte e documento selecionado. Se a prévia estiver em branco, salve o documento novamente para o host recompilá-lo. Informe erros do gateway pelos [diagnósticos](../preferences/troubleshooting.md).
@@ -72,7 +70,3 @@ Nunca publique o token dela em capturas de tela nem em solicitações de suporte
 ## Detalhes de operação {#operational-details}
 
 Abra **Gateway → Integrações**, revise e instale o plugin Event Gateway separado, habilite-o e confirme que ele está em execução antes de adicionar fontes ao vivo no OBS. O status do widget orienta a recuperação: missing → instalar; disabled → habilitar e conferir a disponibilidade; stopped → iniciar; credentialUnavailable → reiniciar o gateway uma vez; assetsMissing → reparar ou reconstruir seus assets de widgets empacotados; starting → tentar novamente em instantes; unreachable → inspecionar a porta e o serviço de loopback. Um status pronto ou uma prévia local não provam um evento real da LIVE nem a recepção no OBS.
-
-<TourFrame id="overlay" locale="pt" title="Guia interativo: Overlays" />
-
-<TourFrame id="overlayObs" locale="pt" title="Guia interativo: Overlay para o OBS" />

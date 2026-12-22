@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
-translationRevision: "596778f516b5b40b6265767909722117f2414359de47faf5e5790a698415279a"
+sourceRevision: "b5e2c2f6b61fe57d427c7079e907ea9e393e9a7a8a1bbe9236a69c2c4a76c18c"
+translationRevision: "4f1c71b597f144a869e2ae5022b99a34e0cdb581d13be0370f0f271a38f14974"
 order: 10
 ---
 
@@ -18,13 +18,11 @@ order: 10
 
 Concevez un widget lisible, examinez son aperçu et connectez sa source navigateur à OBS. Il faut TikTools en cours d’exécution, la capacité de passerelle d’incrustation et OBS sur le même ordinateur pour l’adresse de bouclage par défaut. La sortie en direct nécessite aussi l’événement entrant concerné ou une source de classement configurée.
 
-<DocCallout title="Vérifiez d’abord le design dans l’aperçu" tone="tip">
-
-Utilisez l’éditeur d’exemple pour apprendre les commandes avant de configurer une diffusion. Son aperçu fictif aide à évaluer l’apparence ; il ne prouve ni la diffusion LIVE réelle ni la réception dans OBS.
-
-</DocCallout>
+Pour OBS, consultez **Overlays** (`tiktools.event-gateway`) dans **Plugins**. L’installation est facultative. Ignorer la suggestion ne modifie pas l’application.
 
 ## Concevoir et prévisualiser {#design-and-preview}
+
+Dans l’application de bureau, ouvrez **Passerelle → Widgets**. L’éditeur intégré affiche un aperçu local des modèles sans script, même sans Event Gateway. Pour les aperçus avec script et la diffusion en direct dans OBS, démarrez l’extension.
 
 <DocSteps>
 
@@ -33,8 +31,6 @@ Utilisez l’éditeur d’exemple pour apprendre les commandes avant de configur
 3. **Examinez l’aperçu et enregistrez.** L’aperçu rejoue des événements exemples avec le vrai moteur de rendu. **Enregistrer** valide et compile le modèle ; les problèmes s’affichent dans le panneau. Changer de document avec des modifications non enregistrées demande de les abandonner.
 
 </DocSteps>
-
-<DemoFrame scenario="overlays" locale="fr" panel="overlays" title="Essayer les commandes de design des incrustations" />
 
 <DocSteps>
 
@@ -59,6 +55,8 @@ La restauration d’une sauvegarde (depuis **Mes overlays** dans la bibliothèqu
 
 Les documents locaux, commandes de passerelle et sauvegardes Cloud conditionnées aux capacités sont disponibles. Validez le widget dans OBS et confirmez la sortie LIVE réelle sur le système d’exploitation prévu.
 
+L’éditeur reste disponible dans l’application de bureau. La démo publique ne comprend pas l’éditeur.
+
 ## Récupération {#recovery}
 
 En l’absence de sortie, vérifiez l’état de la passerelle, les identifiants secrets, l’URL de source et le document sélectionné. Si l’aperçu est vide, enregistrez à nouveau le document pour que l’hôte le recompile. Signalez les erreurs de passerelle via les [diagnostics](../preferences/troubleshooting.md).
@@ -72,7 +70,3 @@ Ne publiez jamais son jeton dans des captures d’écran ou des demandes d’ass
 ## Détails de fonctionnement {#operational-details}
 
 Ouvrez **Passerelle → Intégrations**, examinez puis installez le plugin Event Gateway séparé, activez-le et vérifiez qu’il est en cours d’exécution avant d’ajouter des sources OBS en direct. Les états guident la récupération : missing → installer ; disabled → activer/vérifier la disponibilité ; stopped → démarrer ; credentialUnavailable → redémarrer une fois ; assetsMissing → réparer/reconstruire les ressources de widgets empaquetées ; starting → réessayer brièvement ; unreachable → vérifier le port et le service de bouclage. Un état prêt ou un aperçu local ne prouvent ni un événement LIVE réel ni la réception dans OBS.
-
-<TourFrame id="overlay" locale="fr" title="Guide interactif : Overlays" />
-
-<TourFrame id="overlayObs" locale="fr" title="Guide interactif : Overlay vers OBS" />

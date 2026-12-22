@@ -7,7 +7,6 @@ const copy: ExperienceCopy = {
   topics: {
     connection: { title: '连接你的直播', description: '选择主播，查看传入的观众事件。', task: '连接 demo_creator，再查看一条传入事件。', result: '连接状态变为已连接，虚构事件出现在实时动态中。' },
     automation: { title: '将事件转为操作', description: '创建聊天规则，检查执行结果。', task: '查看示例操作，运行测试，再检查运行结果。', result: '自动化历史中显示已完成的运行及其渲染结果。' },
-    overlays: { title: '为直播设计叠加层', description: '预览小组件，准备 OBS 浏览器源。', task: '选择小组件，调整外观，再重播预览。', result: '预览反映你的设计。向真实 OBS 输出仍需运行中的网关。' },
     points: { title: '奖励你的观众', description: '设置积分规则，了解观众余额。', task: '查看积分规则，对比事件发生前后的观众余额。', result: '示例余额会更新。演示采用固定的示例奖励；真实倍率需在直播中验证。' },
   },
   otherTasks: {

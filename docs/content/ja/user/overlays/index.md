@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
-translationRevision: "b3bdd9c6a386428904eeef86097a03d2298403c6f2c0d301f2d497d2955fb3b8"
+sourceRevision: "b5e2c2f6b61fe57d427c7079e907ea9e393e9a7a8a1bbe9236a69c2c4a76c18c"
+translationRevision: "1f93d869f39d4e3c8d29316d27d3a435d6f4a9dfcae4e0872c15d4837f6a3e6a"
 order: 10
 ---
 
@@ -18,13 +18,11 @@ order: 10
 
 読みやすいウィジェットを設計し、プレビューを確認してから、ブラウザーソースを OBS に接続します。起動中の TikTools とオーバーレイゲートウェイ機能が必要です。既定のループバックアドレスを使う場合、OBS は同じ PC で動かします。ライブ出力には、対応する受信イベントか設定済みランキングソースも必要です。
 
-<DocCallout title="まずデザインをプレビューする" tone="tip">
-
-配信を設定する前に、サンプルエディターで操作を試してください。架空のプレビューは見た目の確認に使えますが、実際の LIVE 配信や OBS の受信を証明するものではありません。
-
-</DocCallout>
+OBS 用の **Overlays**（`tiktools.event-gateway`）は **プラグイン** から確認できます。インストールは任意です。スキップしてもアプリは変更されません。
 
 ## 設計とプレビュー {#design-and-preview}
+
+デスクトップアプリで **ゲートウェイ → ウィジェット** を開きます。内蔵エディターでは、Event Gateway がなくてもスクリプトを含まないテンプレートをローカルでプレビューできます。スクリプトを含むプレビューと OBS へのライブ出力にはプラグインの起動が必要です。
 
 <DocSteps>
 
@@ -33,8 +31,6 @@ order: 10
 3. **プレビューを確認して保存します。** プレビューは実際のレンダラーでサンプルイベントを再生します。**保存** するとテンプレートを検証してコンパイルし、問題はパネルに表示されます。未保存でドキュメントを変えると破棄確認が表示されます。
 
 </DocSteps>
-
-<DemoFrame scenario="overlays" locale="ja" panel="overlays" title="オーバーレイのデザインを操作する" />
 
 <DocSteps>
 
@@ -59,6 +55,8 @@ order: 10
 
 ローカルドキュメント、ゲートウェイ操作、ホスト機能に応じた Cloud バックアップを利用できます。使用する OS 上の OBS でウィジェットと実際の LIVE 出力を確認してください。
 
+デスクトップアプリでは引き続きエディターを利用できます。公開デモには含まれません。
+
 ## 問題が起きたとき {#recovery}
 
 出力がなければゲートウェイ、認証情報、URL、選択中のドキュメントを確認します。プレビューが真っ白な場合は、ドキュメントをもう一度保存してホストに再コンパイルさせてください。ゲートウェイのエラーは[診断](../preferences/troubleshooting.md) から報告してください。
@@ -72,7 +70,3 @@ order: 10
 ## 運用の詳細 {#operational-details}
 
 LIVE 用の OBS ソースを追加する前に、**ゲートウェイ → 連携** を開いて別配布の Event Gateway プラグインの内容を確認し、インストールして有効にし、実行中であることを確認します。状態ごとの対処は、`missing` → 導入、`disabled` → 有効化・対応状況の確認、`stopped` → 起動、`credentialUnavailable` → ゲートウェイを一度再起動、`assetsMissing` → 同梱ウィジェットアセットの修復・再構築、`starting` → 少し待って再試行、`unreachable` → ループバックのポートとサービスを確認、です。準備完了の状態やローカルプレビューだけでは、実際の LIVE イベントや OBS での受信を確認できません。
-
-<TourFrame id="overlay" locale="ja" title="インタラクティブガイド: オーバーレイ" />
-
-<TourFrame id="overlayObs" locale="ja" title="インタラクティブガイド: オーバーレイをOBSへ" />

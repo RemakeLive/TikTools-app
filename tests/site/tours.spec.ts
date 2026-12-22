@@ -98,8 +98,8 @@ for (const locale of cjkLocales) test(`${locale}: playback and a selected walkth
   await expect(page.getByTestId(demoTestId.playbackStatus)).toHaveAttribute('data-status', 'playing');
   await expect(page.getByTestId(demoTestId.eventCount)).toContainText(`1 / ${demoLimits.maxTicks}`);
   await page.getByTestId(demoTestId.play).click();
-  await launchFromCatalog(page, catalogCard(locale, 'overlay').title);
-  await expect(page.locator(driver.title)).toHaveText(tourCatalogs[locale].overlay.gateway.title);
+  await launchFromCatalog(page, catalogCard(locale, 'points').title);
+  await expect(page.locator(driver.title)).toHaveText(tourCatalogs[locale].points.rules.title);
   await expect(page.locator(driver.next)).toHaveText(tourCatalogs[locale].controls.next);
   await page.locator(driver.close).click();
   await expect(page.getByTestId(demoTestId.guideStatus)).toHaveAttribute('data-status', 'dismissed');
@@ -119,10 +119,10 @@ test('the in-app demo catalog keeps unsupported tours out and delegates scenario
   await expect(page.locator(catalog.categoryCard)).toHaveCount(visibleCategories.size);
   await expect(page.locator(catalog.categoryCard).filter({ hasText: 'Account' })).toHaveCount(0);
   const dialog = page.locator(catalog.dialog);
-  const overlayTitle = catalogCard('en', 'overlayObs').title;
-  await pickCatalogTour(page, overlayTitle);
+  const pointsTitle = catalogCard('en', 'points').title;
+  await pickCatalogTour(page, pointsTitle);
   const preview = dialog.frameLocator('.rm-tutorial-frame iframe');
-  await expect(preview.locator(driver.title)).toHaveText(tourCatalogs.en.overlayObs.gateway.title);
+  await expect(preview.locator(driver.title)).toHaveText(tourCatalogs.en.points.rules.title);
   const stepButtons = dialog.locator('.rm-tutorial-steps button');
   await stepButtons.nth(1).click();
   await expect(preview.locator(driver.title)).toHaveText(await stepButtons.nth(1).locator('span').last().innerText());
@@ -130,7 +130,7 @@ test('the in-app demo catalog keeps unsupported tours out and delegates scenario
   await expect(stepButtons.first()).toHaveAttribute('aria-current', 'step');
   await dialog.locator(catalog.start).click();
   await expect(page.locator(driver.popover)).toBeVisible();
-  expect(new URL(page.url()).searchParams.get('scenario')).toBe('overlays');
+  expect(new URL(page.url()).searchParams.get('scenario')).toBe('points');
   await page.locator(driver.close).click();
 });
 
@@ -234,7 +234,7 @@ for (const id of ['automationActionMedia', 'automationActionTts', 'automationAct
 
 for (const id of [
   'automationEventChat', 'automationEventGift', 'automationEventSocial', 'automationEventRoom', 'automationTemplates',
-  'connection', 'connectionRecovery', 'plugin', 'overlay', 'overlayObs',
+  'connection', 'connectionRecovery', 'plugin',
   'points', 'analytics', 'diagnostics', 'feed', 'settings',
 ] as const) {
   test(`orientation and remaining automation tours can walk every available prepared step: ${id}`, async ({ page }) => {

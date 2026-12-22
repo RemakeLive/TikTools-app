@@ -133,28 +133,6 @@ test('plugin enablement and reversible installation round-trip through catalog a
   await expectSettled(page);
 });
 
-test('local widget document editing saves and survives switching documents', async ({ page }) => {
-  await test.step('open the seeded gift document', async () => {
-    await openDemo(page, 'overlays', 'overlay-documents');
-    await page.getByRole('button', { name: /Gift alert/ }).click();
-    await expect(page.locator('textarea')).toHaveValue(/sent \{\{ gift \}\}/);
-  });
-
-  await test.step('edit the template and save it through the demo host', async () => {
-    await page.locator('textarea').fill('<template><p>Thanks {{ name }}!</p></template>');
-    await page.getByRole('button', { name: t('overlays.editor.save'), exact: true }).click();
-    await expect(page.getByText(t('overlays.editor.saved'), { exact: true })).toBeVisible();
-  });
-
-  await test.step('switching away and back retains the saved template', async () => {
-    await page.getByRole('button', { name: /Chat message/ }).click();
-    await expect(page.locator('textarea')).toHaveValue(/\{\{ message \}\}/);
-    await page.getByRole('button', { name: /Gift alert/ }).click();
-    await expect(page.locator('textarea')).toHaveValue(/Thanks \{\{ name \}\}!/);
-    await expectSettled(page);
-  });
-});
-
 test('Variables fence unsaved edits, then resolve to the reviewed Cloud value', async ({ page }) => {
   await openDemo(page, 'cloud', 'variables-cloud');
   const greeting = greetingRow(page);
@@ -194,6 +172,26 @@ test('Variables local resolution clears only the comparison and preserves the sa
   await page.getByRole('button', { name: t('syncChanges.button'), exact: true }).click();
   await expect(page.getByRole('dialog', { name: CHANGES_VARIABLES, exact: true })).toContainText(t('changeReview.empty'));
   await expectSettled(page);
+});
+
+test('the public demo retains Plugins but does not advertise the retired Gateway view', async ({ page }) => {
+  await openDemo(page, 'feed', 'without-gateway');
+  const sidebar = page.locator('#app-sidebar');
+  await expect(sidebar.getByRole('link', { name: t('navigation.plugins'), exact: true })).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: t('navigation.gateway'), exact: true })).toHaveCount(0);
+});
+
+test('Account renders finite quota values through the demo transport', async ({ page }) => {
+  await openDemo(page, 'settings', 'account-plan');
+  await page.getByRole('tab', { name: t('settingsLayout.labels.account'), exact: true }).click();
+  const plan = page.locator('[data-guide="account-plan"]');
+  await expect(plan).toContainText(t('account.plan.backups'));
+  await expect(plan).not.toContainText(/NaN|Infinity/);
+  const bars = plan.locator('progress');
+  expect(await bars.count()).toBeGreaterThan(0);
+  for (const bar of await bars.all()) {
+    await expect(bar).toHaveAttribute('value', /^0(?:\.0+)?$/);
+  }
 });
 
 test('updater preferences work locally while native checking and installation remain explicitly unavailable', async ({ page }) => {

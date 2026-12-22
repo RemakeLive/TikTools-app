@@ -7,7 +7,6 @@ const copy: ExperienceCopy = {
   topics: {
     connection: { title: 'Connect your LIVE', description: 'Choose a creator and see audience events arrive.', task: 'Connect demo_creator, then inspect an incoming event.', result: 'The connection becomes active and fictional events appear in the feed.' },
     automation: { title: 'Turn events into actions', description: 'Build a chat rule and inspect its execution.', task: 'Explore the sample action, test it, and inspect the run result.', result: 'The automation history shows a completed run with its rendered result.' },
-    overlays: { title: 'Design for your broadcast', description: 'Preview a widget and prepare its OBS browser source.', task: 'Choose a widget, adjust its appearance, and replay the preview.', result: 'The preview reflects your design. Real OBS delivery needs a running gateway.' },
     points: { title: 'Reward your audience', description: 'Set earning rules and understand viewer balances.', task: 'Inspect the earning rules and compare a viewer’s balance after an event.', result: 'The sample balance updates. The demo uses fixed example awards; real rates need a LIVE check.' },
   },
   otherTasks: {

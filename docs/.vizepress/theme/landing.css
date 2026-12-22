@@ -32,7 +32,7 @@
 .product-stage__tour-toggle { display:grid; place-items:center; width:30px; height:30px; padding:6px; border:1px solid var(--site-border); border-radius:6px; background:var(--vp-c-bg); color:var(--vp-c-text-1); cursor:pointer; }
 .product-stage__tour-toggle:hover { border-color:var(--vp-c-brand-1); }
 .product-stage__tour-toggle svg { width:15px; height:15px; }
-.product-stage__steps { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:0 0 12px; padding:0; list-style:none; }
+.product-stage__steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:0 0 12px; padding:0; list-style:none; }
 .product-stage__steps li { margin:0; min-width:0; }
 .product-stage__step { position:relative; display:flex; align-items:center; gap:8px; width:100%; min-width:0; padding:12px 0 0; border:0; background:none; color:var(--site-muted); font:500 12px/1.4 var(--vp-font-family-base); text-align:left; cursor:pointer; }
 .product-stage__step::before { content:''; position:absolute; inset:0 0 auto; height:3px; border-radius:3px; background:var(--site-border); transition:background-color .3s ease; }
@@ -56,7 +56,7 @@
 .docs-home__section-kicker { display:block; margin-bottom:12px; color:var(--vp-c-brand-1); font:10px var(--vp-font-family-mono); letter-spacing:.06em; text-transform:uppercase; }
 .docs-home__section-heading h2 { font-size:30px; line-height:1.2; font-weight:600; letter-spacing:-.04em; max-width:650px; }
 .docs-home__section-heading > p { max-width:460px; color:var(--site-muted); font-size:13px; line-height:1.8; }
-.docs-home__topic-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 40px; }
+.docs-home__topic-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 40px; }
 .docs-topic { display:flex; align-items:flex-start; gap:24px; min-width:0; padding:28px 0; border-top:1px solid var(--site-border); }
 .docs-topic__icon { display:flex; flex-direction:column; align-items:center; gap:18px; flex:0 0 48px; padding-top:4px; color:var(--vp-c-brand-1); }
 .docs-topic__icon svg { width:25px; height:25px; }

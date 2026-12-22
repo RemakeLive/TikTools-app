@@ -7,7 +7,6 @@ const copy: ExperienceCopy = {
   topics: {
     connection: { title: 'Connecter votre LIVE', description: 'Choisissez un créateur et découvrez les événements de votre audience.', task: 'Connectez demo_creator, puis examinez un événement entrant.', result: 'La connexion devient active et des événements fictifs apparaissent dans le flux.' },
     automation: { title: 'Transformer les événements en actions', description: 'Créez une règle de chat et examinez son exécution.', task: 'Explorez l’action d’exemple, lancez un test et examinez son résultat.', result: 'L’historique des automatisations affiche une exécution terminée et son résultat rendu.' },
-    overlays: { title: 'Préparer votre habillage de diffusion', description: 'Prévisualisez un widget et préparez sa source navigateur pour OBS.', task: 'Choisissez un widget, modifiez son apparence et rejouez l’aperçu.', result: 'L’aperçu reflète votre design. La diffusion réelle dans OBS nécessite une passerelle active.' },
     points: { title: 'Récompenser votre audience', description: 'Définissez les règles d’attribution et comprenez les soldes des spectateurs.', task: 'Examinez les règles et comparez le solde d’un spectateur après un événement.', result: 'Le solde d’exemple évolue. Les attributions de la démo sont fixes ; les taux réels se vérifient lors d’un LIVE.' },
   },
   otherTasks: {

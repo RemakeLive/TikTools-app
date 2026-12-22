@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
-translationRevision: "fcb28e6f2ab4fc0aba0cd05d6a820bcd573b81ae3af56aa791698f7fc3770a7b"
+sourceRevision: "b5e2c2f6b61fe57d427c7079e907ea9e393e9a7a8a1bbe9236a69c2c4a76c18c"
+translationRevision: "6df905f77f828bfdb410231d378df8d289317b07ce2ae63641c646bb6a4ebbc3"
 order: 10
 ---
 
@@ -18,13 +18,11 @@ order: 10
 
 Diseña un widget legible, inspecciona su vista previa y conecta su fuente de navegador a OBS. Necesitas TikTools en ejecución, la capacidad de pasarela de overlays y OBS en el mismo equipo para la dirección de loopback predeterminada. La salida en directo también requiere el evento entrante pertinente o una fuente de ranking configurada.
 
-<DocCallout title="Previsualiza primero el diseño" tone="tip">
-
-Usa el editor de ejemplo para aprender los controles antes de configurar una emisión. Su vista previa ficticia ayuda a valorar el aspecto; no demuestra la entrega LIVE real ni la recepción en OBS.
-
-</DocCallout>
+Para OBS, revisa **Overlays** (`tiktools.event-gateway`) en **Plugins**. La instalación es opcional. Omitir la recomendación no cambia la aplicación.
 
 ## Diseñar y previsualizar {#design-and-preview}
+
+Abre **Gateway → Widgets** en la aplicación de escritorio. El editor integrado permite previsualizar localmente las plantillas sin scripts, incluso sin Event Gateway. Las vistas previas con scripts y la salida en directo a OBS requieren que el plugin esté en ejecución.
 
 <DocSteps>
 
@@ -33,8 +31,6 @@ Usa el editor de ejemplo para aprender los controles antes de configurar una emi
 3. **Inspecciona la vista previa y guarda.** La vista previa reproduce eventos de muestra con el renderizador real. **Guardar** valida y compila la plantilla; los problemas aparecen en el panel. Cambiar de documento con modificaciones sin guardar solicita descartarlas.
 
 </DocSteps>
-
-<DemoFrame scenario="overlays" locale="es" panel="overlays" title="Prueba el editor y la vista previa de overlays" />
 
 <DocSteps>
 
@@ -59,6 +55,8 @@ Restaurar un respaldo (desde **Mis overlays** en la biblioteca Cloud, directamen
 
 Están disponibles los documentos locales, los controles de la pasarela y los respaldos Cloud según las capacidades. Valida el widget en OBS y confirma la salida LIVE real en el sistema operativo previsto.
 
+El editor sigue disponible en la aplicación de escritorio. La demo pública no incluye el editor.
+
 ## Recuperación {#recovery}
 
 Si falta salida, revisa el estado de la pasarela, las credenciales, la URL de la fuente y el documento seleccionado. Si la vista previa está en blanco, guarda el documento otra vez para que el host lo recompile. Informa de los errores de la pasarela mediante los [diagnósticos](../preferences/troubleshooting.md).
@@ -72,7 +70,3 @@ No publiques su token en capturas ni en solicitudes de soporte. Usa la credencia
 ## Detalles de operación {#operational-details}
 
 Abre **Gateway → Integraciones**, revisa e instala el plugin Event Gateway por separado, habilítalo y comprueba que esté en ejecución antes de añadir fuentes de OBS en directo. El estado del widget orienta la recuperación: missing → instalar; disabled → habilitar y revisar la disponibilidad; stopped → iniciar; credentialUnavailable → reiniciar la pasarela una vez; assetsMissing → reparar o reconstruir sus recursos de widgets empaquetados; starting → reintentar en breve; unreachable → revisar el puerto y el servicio de loopback. Un estado listo o una vista previa local no prueban ni un evento LIVE real ni la recepción en OBS.
-
-<TourFrame id="overlay" locale="es" title="Guía interactiva: Overlays" />
-
-<TourFrame id="overlayObs" locale="es" title="Guía interactiva: Overlay hacia OBS" />

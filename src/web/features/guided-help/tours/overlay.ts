@@ -6,6 +6,7 @@ export default defineTour({
   version: 2,
   route: '/overlays',
   scope: guideScope.overlays,
+  demo: false,
   task: 'overlay.previewed',
   tags: ['overlays'],
   icon: 'layers',

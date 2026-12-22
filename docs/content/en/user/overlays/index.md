@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
-translationRevision: "76bee8b9e38144f722e6d67cd53313cac8e09bf7d62acf78137a1d9754ba85b8"
+sourceRevision: "b5e2c2f6b61fe57d427c7079e907ea9e393e9a7a8a1bbe9236a69c2c4a76c18c"
+translationRevision: "b5e2c2f6b61fe57d427c7079e907ea9e393e9a7a8a1bbe9236a69c2c4a76c18c"
 order: 10
 ---
 
@@ -18,13 +18,11 @@ order: 10
 
 Design a readable widget, inspect its preview, and connect its browser source to OBS. You need TikTools running, the overlay gateway capability and OBS on the same computer for the default loopback address. Live output also needs the relevant incoming event or configured ranking source.
 
-<DocCallout title="Preview the design first" tone="tip">
-
-Use the sample editor to learn the controls before configuring a broadcast. Its fictional preview helps assess appearance; it does not establish real LIVE delivery or OBS reception.
-
-</DocCallout>
+For OBS, review **Overlays** (`tiktools.event-gateway`) in **Plugins**. Installation is optional. Skipping the recommendation leaves the application unchanged.
 
 ## Design and preview {#design-and-preview}
+
+Open **Gateway → Widgets** in the desktop app. The built-in editor previews templates without scripts locally, even without Event Gateway. Scripted previews and live OBS output require the plugin to be running.
 
 <DocSteps>
 
@@ -33,8 +31,6 @@ Use the sample editor to learn the controls before configuring a broadcast. Its 
 3. **Inspect the preview and save.** The preview replays sample events with the real renderer. **Save** validates and compiles the template; problems are listed in the panel. Switching documents with unsaved changes asks you to discard them.
 
 </DocSteps>
-
-<DemoFrame scenario="overlays" locale="en" panel="overlays" title="Try the overlay design controls" />
 
 <DocSteps>
 
@@ -59,6 +55,8 @@ Restoring a backup (from **My overlays** in the cloud library, directly or throu
 
 Local widget documents, gateway controls and capability-gated Cloud backups are available. Validate the widget in OBS and confirm real LIVE output on the intended operating system.
 
+The desktop editor remains available. The public demo does not include the editor.
+
 ## Recovery {#recovery}
 
 For missing output, check gateway state, credentials, source URL and selected document. If the preview is blank, save the document again so the host recompiles it. Report gateway errors through [diagnostics](../preferences/troubleshooting.md).
@@ -72,7 +70,3 @@ Never publish its token in screenshots or support requests. Use the widget-scope
 ## Operational details {#operational-details}
 
 Open **Gateway → Integrations**, review and install the separate Event Gateway plugin, enable it and confirm it is running before adding live OBS sources. Widget status guides recovery: missing → install; disabled → enable/check availability; stopped → start; credentialUnavailable → restart the gateway once; assetsMissing → repair/rebuild its packaged widget assets; starting → retry briefly; unreachable → inspect loopback port/service. A ready status or local preview proves neither a real LIVE event nor OBS reception.
-
-<TourFrame id="overlay" locale="en" title="Guided tour: Overlays" />
-
-<TourFrame id="overlayObs" locale="en" title="Guided tour: Overlay to OBS" />

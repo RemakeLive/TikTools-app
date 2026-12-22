@@ -1,5 +1,5 @@
 import { supportedLocales, normalizeLocale, type Locale } from '../shared/i18n/supported-locales.ts';
-import { tourRegistry } from '@/features/guided-help/model/registry.ts';
+import { isDemoTourParameter } from './tour-availability.ts';
 import { demoLimits, demoParam, FLAG_ON } from './contract.ts';
 
 /** One name per demo section; scenarios, embedded panels and the route guard all derive from it. */
@@ -9,7 +9,6 @@ export const demoRoute = {
   automations: '/automations',
   points: '/points',
   analytics: '/analytics',
-  overlays: '/overlays',
   plugins: '/plugins',
   settings: '/settings',
   debug: '/debug',
@@ -26,7 +25,6 @@ export const scenarios = {
   automation: { route: demoRoute.automations, en: 'First automation', es: 'Primera automatización', pt: 'Primeira automação', fr: 'Première automatisation', zh: '首条自动化规则', ja: '初めての自動化' },
   points: { route: demoRoute.points, en: 'Points', es: 'Puntos', pt: 'Pontos', fr: 'Points', zh: '积分', ja: 'ポイント' },
   analytics: { route: demoRoute.analytics, en: 'Statistics', es: 'Estadísticas', pt: 'Estatísticas', fr: 'Statistiques', zh: '统计', ja: '統計' },
-  overlays: { route: demoRoute.overlays, en: 'Overlays / OBS', es: 'Overlays / OBS', pt: 'Overlays / OBS', fr: 'Overlays / OBS', zh: '叠加层 / OBS', ja: 'オーバーレイ / OBS' },
   plugins: { route: demoRoute.plugins, en: 'Plugins', es: 'Plugins', pt: 'Plugins', fr: 'Plugins', zh: '插件', ja: 'プラグイン' },
   cloud: { route: cloudRoute, en: 'Cloud changes', es: 'Cambios Cloud', pt: 'Alterações Cloud', fr: 'Modifications Cloud', zh: 'Cloud 更改', ja: 'Cloud の変更' },
   settings: { route: demoRoute.settings, en: 'Preferences', es: 'Preferencias', pt: 'Preferências', fr: 'Préférences', zh: '偏好设置', ja: '環境設定' },
@@ -35,7 +33,7 @@ export const scenarios = {
 export type ScenarioId = keyof typeof scenarios;
 export const demoLocales = supportedLocales;
 export type DemoLocale = Locale;
-export const embeddedPanels = { connection: demoRoute.connections, feed: demoRoute.feed, automation: demoRoute.automations, points: demoRoute.points, overlays: demoRoute.overlays } as const;
+export const embeddedPanels = { connection: demoRoute.connections, feed: demoRoute.feed, automation: demoRoute.automations, points: demoRoute.points } as const;
 export type EmbeddedPanel = keyof typeof embeddedPanels;
 export function isScenario(value: string): value is ScenarioId { return Object.hasOwn(scenarios, value); }
 export const demoRoutes = Object.values(demoRoute);
@@ -79,7 +77,7 @@ export function parseDemoOptions(search: string) {
   const route = params.get(demoParam.route) ?? (panel ? embeddedPanels[panel] : isScenario(scenario) ? scenarios[scenario].route : '');
   const instance = params.get(demoParam.instance) ?? 'standalone';
   const tour = params.get(demoParam.tour);
-  if (!isScenario(scenario) || !locale || !validDemoRoute(route) || !/^[a-zA-Z0-9_-]{1,64}$/.test(instance) || (tour !== null && !Object.hasOwn(tourRegistry, tour))) throw new Error('Invalid demo parameters.');
+  if (!isScenario(scenario) || !locale || !validDemoRoute(route) || !/^[a-zA-Z0-9_-]{1,64}$/.test(instance) || (tour !== null && !isDemoTourParameter(tour))) throw new Error('Invalid demo parameters.');
   if (panel && (route !== embeddedPanels[panel] || tour)) throw new Error('Embedded panels require their focused route without a tour.');
   if (showcase && (panel || tour || preview || scenario !== 'feed')) throw new Error('The showcase runs on the feed scenario without a tour, panel or preview.');
   return { scenario, locale, route, instance, tour, embed: panel, initialEvents, framed, preview, showcase, record, pace, live };

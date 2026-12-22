@@ -1,4 +1,4 @@
-export type Topic = 'connection' | 'automation' | 'overlays' | 'points';
+export type Topic = 'connection' | 'automation' | 'points';
 export interface ExperienceCopy {
   interactive: string; fictional: string; tryIt: string; reset: string; openFull: string; close: string;
   preview: string; loading: string; task: string; success: string;

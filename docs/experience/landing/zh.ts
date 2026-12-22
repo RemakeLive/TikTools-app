@@ -7,7 +7,7 @@ const copy: LandingCopy = {
   inspectorHint: '打开任意观众，查看其资料、积分和礼物。',
   featuresEyebrow: '围绕你的直播而设计',
   featuresTitle: '让观众的每次互动都有回应。',
-  featuresDescription: '连接直播、自动响应、设计 OBS 叠加层并奖励观众。在这里探索控件，再跟随指南完成真实配置。',
+  featuresDescription: '连接直播、自动响应、并奖励观众。在这里探索控件，再跟随指南完成真实配置。',
   desktop: '适用于 Windows 和 Linux 的桌面应用',
   localDemo: '使用虚构数据试用，无需安装或注册账户。',
 };

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e7a5ebafb53332405e957b5250279958eaae2643f70b47f7e37921c32b36a41d"
-translationRevision: "8c56431bc549cc9b42d9521936b3174e49daf0b42dbd344e9a3a4f84f7af2373"
+sourceRevision: "e0e697f449a405f988cfe4541e5d27eab10bee23dd97831029060c4281b980be"
+translationRevision: "59108b93c33a020a35ab1a4e45340bd97995f340ca8f44ff08ab2056af5e8a73"
 order: 140
 ---
 
@@ -34,7 +34,7 @@ bun scripts/task.ts site preview
 
 `src/web/app/mount-workspace.ts` 提供共享 app/Pinia/router 工厂；导入它不会挂载应用或选择传输。明确的演示引导在共享 `ControlTransport`/控制客户端边界提供 `src/web/demo/runtime/transport.ts`。纯种子夹具位于 `demo/fixtures/base-host.ts`，独立于 Playwright。`shared/lib/app-storage.ts` 和 `demo/storage.ts` 提供隔离存储适配器，确保重置不会清除原生偏好或其他演示实例。页面、小组件和功能应使用现有 entity store 及 `src/web/shared/api` 调用。不要创建第二套仿制应用、向普通原生启动注入假原生 API，或让演示请求穿透到真实宿主。
 
-`demo/scenarios.ts` 验证 11 个场景 ID 以及允许的路由、语言和导览。聚焦示例还接受 `embed=connection|feed|automation|points|overlays`。每个嵌入面板都必须使用匹配的路由，且不能启动导览；无效组合无法通过验证。聚焦入口省略工作区导航，同时保留真实页面组件、store 和模拟运行时。所有文档 iframe 还会设置 `framed=1`，隐藏框架内的大型 `DemoToolbar`。紧凑的播放/暂停、下一个事件、重置控件及预定义连接恢复场景选择器位于父级 `DemoFrame`；独立演示保留完整工具栏。`runtime/host.ts` 注册明确的方法处理器；发现列出这些处理器，`rpc-response` 回传请求 ID，不支持的效果立即返回错误。宿主填充虚构记录，每次下一个事件将固定时钟推进一个刻度。播放和下一个事件会在需要时先通过模拟 RPC 连接虚构主播，再立即投递事件。播放此后每两秒继续一次；暂停停止生成。独立工具栏或文档框架的父级紧凑控件显示播放状态和事件数。流在 300 个刻度后停止，最多保留 60 条事件流记录和 60 次运行。响应队列及存储记录另有各自限制。从 Connections 页面连接时默认停留在该页；高亮的 Feed 链接就是指引。可选开关位于 Connections 页面，并按 demo 实例保存；默认关闭。
+`demo/scenarios.ts` 验证 9 个场景 ID 以及允许的路由、语言和导览。聚焦示例还接受 `embed=connection|feed|automation|points`。每个嵌入面板都必须使用匹配的路由，且不能启动导览；无效组合无法通过验证。聚焦入口省略工作区导航，同时保留真实页面组件、store 和模拟运行时。所有文档 iframe 还会设置 `framed=1`，隐藏框架内的大型 `DemoToolbar`。紧凑的播放/暂停、下一个事件、重置控件及预定义连接恢复场景选择器位于父级 `DemoFrame`；独立演示保留完整工具栏。`runtime/host.ts` 注册明确的方法处理器；发现列出这些处理器，`rpc-response` 回传请求 ID，不支持的效果立即返回错误。宿主填充虚构记录，每次下一个事件将固定时钟推进一个刻度。播放和下一个事件会在需要时先通过模拟 RPC 连接虚构主播，再立即投递事件。播放此后每两秒继续一次；暂停停止生成。独立工具栏或文档框架的父级紧凑控件显示播放状态和事件数。流在 300 个刻度后停止，最多保留 60 条事件流记录和 60 次运行。响应队列及存储记录另有各自限制。从 Connections 页面连接时默认停留在该页；高亮的 Feed 链接就是指引。可选开关位于 Connections 页面，并按 demo 实例保存；默认关闭。
 
 文档控件通过受限的消息桥与 iframe 通信，该桥检查消息来源域、发送窗口和实例 ID。它只接受播放、暂停、推进事件、重置，以及选择预定义连接恢复场景的固定命令，不开放任意 RPC 调用。
 
@@ -56,7 +56,7 @@ bun scripts/task.ts site preview
 
 `panel` 属性选择聚焦的 `embed` 查询参数和路由。激活前，文章示例显示包含标题和加载控件的中性启动区，不仿制应用界面。点击后才加载真实界面。每个框架都有独立的实例 ID，重置只清空当前实例。完整演示链接移除聚焦嵌入及 framed 模式，并打开包含独立工具栏的完整工作区。请在 Markdown 中保留操作步骤和预期结果，确保未加载示例时文章仍然实用。
 
-首页使用 `autoload` 和 `minimal` 自动加载真实工作区。五个工作流程标签页分别选择连接、实时活动、自动化、叠加层或积分，每次只挂载一个活动 iframe。切换标签页会替换当前框架，不会同时运行五个应用。首页不使用仿制界面或场景预览。
+主页使用单个 iframe，分四步展示动态、观众信息、自动化和积分。
 
 ```vue
 <DemoFrame scenario="connection" locale="zh" panel="connection" title="试用 TikTools" autoload minimal />
