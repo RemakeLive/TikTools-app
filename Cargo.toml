@@ -106,3 +106,9 @@ base64 = "0.23.1"
 getrandom = "0.4.3"
 rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
 tiktools-js-client = { git = "https://github.com/RemakeLive/tiktools-js-runtime", rev = "7b9c2f68de3917ef2988446b9e680564fee4d0c6", features = ["embedded"] }
+
+# RemakeBackend 8eacc62 still points to the pre-transfer repositories.
+# Remove these overrides when its workspace pins the canonical source (#183).
+[patch."https://github.com/nglmercer/better-auth-rs.git"]
+better-auth = { git = "https://github.com/RemakeLive/better-auth-rs.git", rev = "a2bfb5d8a06e28cfb9bd09c40925a0470078586c" }
+better-auth-core = { git = "https://github.com/RemakeLive/better-auth-rs.git", rev = "a2bfb5d8a06e28cfb9bd09c40925a0470078586c" }
