@@ -486,7 +486,11 @@ impl AppCore {
         #[cfg(feature = "persistence")]
         let state = {
             let mut state = state;
-            match self.db.load_app_state() {
+            let persisted = match keys {
+                Some(keys) => self.db.load_app_state_keys(keys),
+                None => self.db.load_app_state(),
+            };
+            match persisted {
                 Ok(persisted) => {
                     state = persisted
                         .into_iter()

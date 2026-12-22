@@ -182,7 +182,11 @@ impl AppCore {
         }
         let key = doc_key(id);
         let state = self.app_state_get(Some(std::slice::from_ref(&key)))?;
-        let Some(raw) = state.get(&key).filter(|raw| !raw.is_empty()) else {
+        Self::decode_document(state.get(&key))
+    }
+
+    fn decode_document(raw: Option<&String>) -> Result<Option<WidgetDocument>, OperationError> {
+        let Some(raw) = raw.filter(|raw| !raw.is_empty()) else {
             return Ok(None);
         };
         let document: WidgetDocument = serde_json::from_str(raw).map_err(|error| {
@@ -394,15 +398,22 @@ impl AppCore {
             .map(|path| path.join("documents"))
     }
 
-    pub fn widgets_documents_list(&self) -> Result<Vec<WidgetDocumentSummary>, OperationError> {
+    fn load_indexed_documents(&self) -> Result<Vec<WidgetDocument>, OperationError> {
         let mut ids = self.documents_index()?;
         if ids.is_empty() {
             self.seed_default_documents()?;
             ids = self.documents_index()?;
         }
-        let mut summaries = Vec::new();
-        for id in ids {
-            if let Some(document) = self.load_document_raw(&id)? {
+        let mut documents = Vec::new();
+        // app_state_get accepts at most 256 keys. Iterate chunks in index
+        // order and reuse each batch for all of its documents.
+        for ids in ids.chunks(256) {
+            let keys: Vec<_> = ids.iter().map(|id| doc_key(id)).collect();
+            let state = self.app_state_get(Some(&keys))?;
+            for key in keys {
+                let Some(document) = Self::decode_document(state.get(&key))? else {
+                    continue;
+                };
                 // Self-heal: restaging the gateway bundle replaces the
                 // served directory and wipes documents/ artifacts while
                 // app state keeps the sources — rewrite missing ones.
@@ -415,20 +426,26 @@ impl AppCore {
                         );
                     }
                 }
-                summaries.push(WidgetDocumentSummary {
-                    behavior_type: behavior_type(&document.behavior)
-                        .unwrap_or_default()
-                        .to_owned(),
-                    has_script: tiktools_toolchain_contract::template_has_script(
-                        &document.template,
-                    ),
-                    id: document.id,
-                    title: document.title,
-                    updated_at: document.updated_at,
-                });
+                documents.push(document);
             }
         }
-        Ok(summaries)
+        Ok(documents)
+    }
+
+    pub fn widgets_documents_list(&self) -> Result<Vec<WidgetDocumentSummary>, OperationError> {
+        Ok(self
+            .load_indexed_documents()?
+            .into_iter()
+            .map(|document| WidgetDocumentSummary {
+                behavior_type: behavior_type(&document.behavior)
+                    .unwrap_or_default()
+                    .to_owned(),
+                has_script: tiktools_toolchain_contract::template_has_script(&document.template),
+                id: document.id,
+                title: document.title,
+                updated_at: document.updated_at,
+            })
+            .collect())
     }
 
     /// Creates a new local document from the built-in starter template of a
@@ -489,10 +506,7 @@ impl AppCore {
         if ranking_id.trim().is_empty() || ranking_id.len() > 128 {
             return Err(OperationError::invalid("rankingId is required"));
         }
-        for summary in self.widgets_documents_list()? {
-            let Some(document) = self.load_document_raw(&summary.id)? else {
-                continue;
-            };
+        for document in self.load_indexed_documents()? {
             let behavior = &document.behavior;
             let same_kind = behavior_type(behavior) == Some(kind)
                 || (kind == "ranking" && behavior_type(behavior) == Some("ranking"));

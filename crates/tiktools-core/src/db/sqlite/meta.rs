@@ -23,6 +23,28 @@ impl DatabaseManager {
         }
         Ok(state)
     }
+    pub(crate) fn load_app_state_keys(
+        &self,
+        keys: &[String],
+    ) -> Result<Map<String, Value>, DatabaseError> {
+        if keys.is_empty() {
+            return self.load_app_state();
+        }
+        let connection = self.open(&self.points_path())?;
+        let placeholders = vec!["?"; keys.len()].join(",");
+        let mut statement = connection.prepare(&format!(
+            "SELECT key, value FROM app_state WHERE key IN ({placeholders}) AND key NOT IN ('behavior.profiles.packs','behavior.profiles.active','behavior.templates.custom')"
+        ))?;
+        let rows = statement.query_map(rusqlite::params_from_iter(keys), |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
+        let mut state = Map::new();
+        for row in rows {
+            let (key, value) = row?;
+            state.insert(key, Value::String(value));
+        }
+        Ok(state)
+    }
     pub(crate) fn save_app_state(&self, key: &str, value: &str) -> Result<(), DatabaseError> {
         let connection = self.open(&self.points_path())?;
         let changed = connection.execute(
