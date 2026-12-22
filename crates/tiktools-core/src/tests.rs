@@ -974,6 +974,35 @@ async fn fire_synthetic_event_names_draft_mismatch() {
 }
 
 #[tokio::test]
+async fn fire_replays_native_subscription_for_generic_draft_only_when_compatible() {
+    let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
+    for trigger in ["tiktok.subscribe", "live.subscription"] {
+        let mut event = sample_automation_event(trigger);
+        assert_eq!(event["data"]["action"], 3);
+        assert_eq!(event["data"]["memberCount"], 0);
+        event["data"]["months"] = serde_json::json!(9);
+        core.remember_automation_event(&AutomationEvent::owner(event));
+    }
+    let mut draft = serde_json::json!({
+        "id":"subscription-draft", "name":"Subscription", "enabled":false,
+        "trigger":"live.subscription", "actionIds":[], "runMode":"all",
+        "filters":[{"path":"event.data.months","operator":"gte","value":"6"}]
+    });
+    let fire = core
+        .fire_synthetic_event("tiktok.subscribe", None, Some(&draft))
+        .await;
+    assert_eq!(fire["eventSource"], "live", "{fire}");
+    assert_eq!(fire["draftMatched"], true);
+    assert_eq!(fire["eventData"]["months"], 9);
+    draft["trigger"] = serde_json::json!("tiktok.subscribe");
+    let reverse = core
+        .fire_synthetic_event("live.subscription", None, Some(&draft))
+        .await;
+    assert_eq!(reverse["eventSource"], "sample");
+    assert_eq!(reverse["draftMatched"], false);
+}
+
+#[tokio::test]
 async fn fire_prefers_compatible_live_but_falls_back_to_pinned_sample() {
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));

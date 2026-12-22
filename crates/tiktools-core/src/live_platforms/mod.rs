@@ -37,6 +37,9 @@ struct DedupKey {
 #[derive(Default)]
 pub(crate) struct LivePlatformService {
     sessions: Mutex<BTreeMap<(String, String), PlatformSessionSnapshot>>,
+    // Shared by retries until the start commits or the stream ends.
+    #[cfg(feature = "persistence")]
+    pending_starts: Mutex<BTreeMap<String, Arc<Mutex<bool>>>>,
     sidecars: Mutex<BTreeMap<(String, String), (u64, tokio_util::sync::CancellationToken)>>,
     sidecars_changed: tokio::sync::Notify,
     dedup: Mutex<(HashMap<DedupKey, Instant>, VecDeque<DedupKey>)>,

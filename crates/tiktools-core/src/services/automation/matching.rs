@@ -8,6 +8,17 @@ use super::{
 };
 
 impl AutomationService {
+    /// The SDK identifies eligible native inputs. Only the active V1 catalog
+    /// defines their destinations. This lookup never grants ingress authority.
+    pub(crate) fn generic_live_trigger(trigger: &str) -> Option<&'static str> {
+        tiktools_live::canonical_trigger(trigger)?;
+        tiktools_contracts::event_catalog::EVENTS
+            .iter()
+            .find(|entry| entry.v1 && entry.legacy_id == Some(trigger))
+            .map(|entry| entry.id)
+            .filter(|id| tiktools_live::is_live_trigger(id))
+    }
+
     pub fn matching_events(&self, event: &Value) -> Vec<Value> {
         self.matching_records(event)
             .into_iter()
@@ -46,7 +57,7 @@ impl AutomationService {
             return Vec::new();
         };
         let direct = index.events_by_trigger.get(trigger);
-        let aliased = tiktools_live::canonical_trigger(trigger)
+        let aliased = Self::generic_live_trigger(trigger)
             .filter(|canonical| *canonical != trigger)
             .and_then(|canonical| index.events_by_trigger.get(canonical));
         if direct.is_none() && aliased.is_none() {
@@ -134,7 +145,7 @@ impl AutomationService {
             return Vec::new();
         };
         let direct = index.events_by_trigger.get(trigger);
-        let aliased = tiktools_live::canonical_trigger(trigger)
+        let aliased = Self::generic_live_trigger(trigger)
             .filter(|canonical| *canonical != trigger)
             .and_then(|canonical| index.events_by_trigger.get(canonical));
         if direct.is_none() && aliased.is_none() {

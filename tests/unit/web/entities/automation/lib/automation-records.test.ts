@@ -120,6 +120,8 @@ describe('automation records', () => {
     expect(values).toContain(EVENT_KIND.tiktokEmoteChat);
     expect(values).toContain(EVENT_KIND.tiktokSocial);
     expect(values).toContain(EVENT_KIND.liveSubscription);
+    expect(values).not.toContain(EVENT_KIND.tiktokSubscribe);
+    expect(values).toContain(EVENT_KIND.tiktokQuestion);
     const labels = triggerOptions([], (trigger) => `builtin:${trigger}`, localize);
     const chat = labels.find((option) => option.value === EVENT_KIND.liveChat);
     expect(chat?.label).toBe(`builtin:${EVENT_KIND.liveChat}`);
@@ -143,6 +145,8 @@ describe('automation records', () => {
 });
 
 it('uses native samples only in the matching direction for a LIVE rule', () => {
+  expect(automationTriggerMatches(EVENT_KIND.liveSubscription, EVENT_KIND.tiktokSubscribe)).toBe(true);
+  expect(automationTriggerMatches(EVENT_KIND.tiktokSubscribe, EVENT_KIND.liveSubscription)).toBe(false);
   expect(automationTriggerMatches(EVENT_KIND.liveGift, undefined)).toBe(false);
   expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.tiktokGift)).toBe(true);
   expect(automationTriggerMatches(EVENT_KIND.tiktokGift, EVENT_KIND.liveGift)).toBe(false);

@@ -16,13 +16,11 @@ fn automation_data(event: &LiveEnvelope) -> Value {
             tier,
             months,
             gifted,
-        } => json!({
-            "action":3,
-            "memberCount":0,
+        } => crate::live_events::subscription_fields(json!({
             "tier":tier,
             "months":months,
             "gifted":gifted,
-        }),
+        })),
         LivePayload::Gift {
             id,
             name,
@@ -187,11 +185,12 @@ pub(super) fn automation_envelope(event: &LiveEnvelope, event_id: &str) -> Value
             "secUid":"",
         })
     });
-    let mut automation = json!({
+    json!({
         "id":event_id,
         "type":topic,
         "timestamp":event.occurred_at,
         "connectionId":event.connection_id,
+        "sessionId":event.session_id,
         "creator":{
             "uniqueId":identity_key(&event.platform,&event.channel.id),
             "roomId":event.channel.room_id,
@@ -201,21 +200,18 @@ pub(super) fn automation_envelope(event: &LiveEnvelope, event_id: &str) -> Value
         "platform":event.platform,
         "sourceEventId":event.source_event_id,
         "extensions":event.extensions,
-    });
-    if let Some(fields) = automation.as_object_mut() {
-        // Host-owned provenance is explicit; plugin-controlled extension
-        // data can never overwrite these top-level fields because they are
-        // written after deserialization into a fresh envelope.
-        fields.insert("platform".into(), json!(event.platform));
-    }
-    automation
+    })
 }
 
 pub(super) fn system_envelope(
     session: &PlatformSessionSnapshot,
     payload: LivePayload,
 ) -> Option<LiveEnvelope> {
-    let now = tiktools_live::now_millis();
+    let now = if matches!(payload, LivePayload::Connected) {
+        session.started_at
+    } else {
+        tiktools_live::now_millis()
+    };
     Some(LiveEnvelope {
         schema_version: SCHEMA_VERSION,
         platform: session.platform.clone(),
