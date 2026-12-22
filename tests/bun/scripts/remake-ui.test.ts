@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { APP_RECIPE_MODULES } from '../../../scripts/lib/utility-css-bundles.ts';
+import { controlInventory } from '../../../scripts/ci/control-inventory.ts';
 import { supportedLocales } from '../../../src/web/shared/i18n/supported-locales.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -117,23 +118,16 @@ describe('Remake UI component translations', () => {
   }
 });
 
-test('app controls outside shared UI keep reviewed native semantics', () => {
-  const nativeSites: string[] = [];
-  const surfaces = new Bun.Glob('src/web/**/*.vue');
-  for (const path of surfaces.scanSync({ cwd: root })) {
-    const relative = path.replaceAll('\\', '/').slice('src/web/'.length);
-    if (/^(demo|shared\/ui|pages\/ui-kit)\//.test(relative)) continue;
-    const source = read(path).replace(/<!--[\s\S]*?-->/g, '');
-    for (const match of source.matchAll(/<(button|input|textarea|select)\b/g)) {
-      nativeSites.push(relative + '#' + match[1]);
-    }
-  }
-  expect(nativeSites.sort()).toEqual([
-    // Native file selection and resetting the same file on the next import.
-    'features/cloud-account/ui/CloudBackupSection.vue#input',
-    // Composite profile summary anchors the popover and receives restored focus.
-    'features/manage-rule-profiles/ui/ProfileToolbar.vue#button',
-    // Selectable plain text when the clipboard API is unavailable.
-    'shared/diagnostics/DiagnosticsLog.vue#textarea',
-  ]);
+test('eligible application controls use shared adapters and keep reviewed native exceptions', () => {
+  const sites = controlInventory();
+  const eligible = sites.filter(site => site.kind !== 'exception');
+  const shared = eligible.filter(site => site.kind === 'shared');
+  expect(eligible.filter(site => site.kind === 'unreviewed')).toEqual([]);
+  const keys = shared.map(site => site.key);
+  expect(keys).toContain('features/manage-rule-profiles/ui/ProfileToolbar.vue#BaseButton:1');
+  expect(keys).toContain('features/select-analytics-range/ui/AnalyticsRangeBar.vue#DateRangePresets:1');
+  expect(keys).toContain('features/cloud-account/ui/CloudBackupFileDialog.vue#BaseTextField:1');
+  expect(keys).toContain('features/guided-help/ui/tutorial-catalog/TutorialDetailScreen.vue#TutorialSteps:1');
+  expect(new Set(sites.map(site => site.key)).size).toBe(sites.length);
+  expect(sites.filter(site => site.kind === 'exception')).toHaveLength(6);
 });

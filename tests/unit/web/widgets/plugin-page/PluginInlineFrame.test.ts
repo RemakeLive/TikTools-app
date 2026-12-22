@@ -19,6 +19,7 @@ vi.mock('@/entities/plugin/api/plugin-webview-host.ts', () => ({
 }));
 
 enableAutoUnmount(afterEach);
+afterEach(() => vi.restoreAllMocks());
 
 const backend: BrokerBackend = {
   getSettings: () => Promise.resolve({}),
@@ -56,4 +57,29 @@ describe('PluginInlineFrame', () => {
     expect(wrapper.text()).not.toContain('Loading plugin view…');
     expect(wrapper.get('iframe').attributes('style') ?? '').not.toContain('display: none');
   });
+});
+
+test('only the mounted opaque frame can use the broker until a new document loads', async () => {
+  hostMock.handleFrameMessage.mockClear();
+  vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get').mockReturnValue(window);
+  hostMock.dispose.mockClear();
+  const wrapper = mountFrame();
+  const frame = wrapper.get('iframe');
+  const source = frame.element.contentWindow;
+  if (!source) throw new Error('Expected a frame window');
+  const send = (origin: string, sender: Window | null) => {
+    window.dispatchEvent(new MessageEvent('message', { source: sender, origin, data: { topic: 'host.theme' } }));
+  };
+
+  await frame.trigger('load');
+  send('https://example.org', source);
+  send('null', null);
+  expect(hostMock.handleFrameMessage).not.toHaveBeenCalled();
+  send('null', source);
+  expect(hostMock.handleFrameMessage).toHaveBeenCalledTimes(1);
+
+  await frame.trigger('load');
+  expect(hostMock.dispose).toHaveBeenCalledOnce();
+  send('null', source);
+  expect(hostMock.handleFrameMessage).toHaveBeenCalledTimes(1);
 });

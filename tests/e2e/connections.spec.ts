@@ -5,7 +5,7 @@ const t = (key: string, params?: Record<string, string | number>): string => tes
 import manifest from '../fixtures/host/connection.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
 
-import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp, releaseLiveProviderList } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp, readHostState, releaseLiveProviderList } from './fixtures/tiktools-host.ts';
 import {
   emptyState,
   sonicboomConnectedState,
@@ -427,6 +427,58 @@ test('legacy Twitch bookmark waits for the native provider without an installed 
   await expect(page).toHaveURL(/\/connections\?provider=org\.remakelive\.twitch$/);
   await expect(page.getByRole('navigation', { name: t('providers.title') }).getByRole('button', { name: 'Twitch' }))
     .toHaveAttribute('aria-pressed', 'true');
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
+
+test('provider feed opt-in waits for the requested stream and never redirects on retries', async ({ page }) => {
+  const state = emptyState();
+  const provider = 'org.remakelive.kick';
+  state.announcedMethods = [RPC.liveProviderList, RPC.liveProviderSessions, RPC.liveProviderConnect];
+  state.livePlatforms = [
+    { id: provider, enabled: true, manifest: { name: 'Kick', capabilities: ['live.ingest'] } },
+    { id: 'org.remakelive.twitch', enabled: true, manifest: { name: 'Twitch', capabilities: ['live.ingest'] } },
+  ];
+  const capture = await installFakeHost(page, state, { locale: 'en' });
+  await openApp(page);
+  await openConnections(page);
+  const panel = page.locator('.connections-page__live');
+  const preference = panel.getByRole('switch', { name: t('connections.live.openFeedAfterConnect') });
+  const nav = page.getByRole('navigation', { name: t('providers.title') });
+
+  await test.step('keep the choice independent for each provider', async () => {
+    await expect(preference).not.toBeChecked();
+    await preference.click();
+    await nav.getByRole('button', { name: 'Twitch' }).click();
+    await expect(preference).not.toBeChecked();
+    await nav.getByRole('button', { name: 'Kick' }).click();
+    await expect(preference).toBeChecked();
+  });
+
+  await panel.getByRole('textbox').fill('live-channel');
+  await panel.getByRole('button', { name: t('connection.connect'), exact: true }).click();
+  await expect(panel.getByText(t('providers.requested'))).toBeVisible();
+  const { calls } = await readHostState(page);
+  const stream = calls.find(call => call.method === RPC.liveProviderConnect)?.params.stream;
+  if (typeof stream !== 'string') throw new Error('Expected the requested stream identifier');
+  const session = {
+    sessionId: 'chosen', platform: 'provider:' + provider, stream, state: 'connected',
+    channel: { handle: 'live-channel', roomId: 'chosen-room' },
+  };
+
+  await test.step('ignore other streams and wait for a confirmed connection', async () => {
+    await emitTopic(page, TOPIC.livePlatformSession, { session: { ...session, sessionId: 'other', stream: 'other' } });
+    await emitTopic(page, TOPIC.livePlatformSession, { session: { ...session, state: 'connecting' } });
+    await expect(panel).toBeVisible();
+    await emitTopic(page, TOPIC.livePlatformSession, { session });
+    await expect(page.getByRole('log', { name: t('feed.title') + ' · Kick' })).toBeVisible();
+    await expect(page).toHaveURL(/room=chosen-room/);
+  });
+
+  await openConnections(page);
+  await emitTopic(page, TOPIC.livePlatformSession, { session: { ...session, state: 'reconnecting' } });
+  await emitTopic(page, TOPIC.livePlatformSession, { session });
+  await expect(panel).toBeVisible();
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });

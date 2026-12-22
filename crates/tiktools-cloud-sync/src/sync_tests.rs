@@ -21,7 +21,7 @@ use std::{
 use tiktools_cloud_auth::{CloudAuth, MemoryTokenStore, TokenStore};
 use tokio::io::AsyncWriteExt;
 #[path = "../../shared/http_request.rs"]
-mod http_request;
+pub(crate) mod http_request;
 
 use crate::{PluginSelection, ProtocolFenceError, SyncCoordError, SyncCoordinator};
 

@@ -5,6 +5,14 @@ use tokio::io::AsyncRead;
 mod http_frame;
 use http_frame::{BODY_LIMIT, HEADER_LIMIT};
 
+pub(crate) async fn read_bounded(
+    reader: impl AsyncRead + Unpin,
+    header_limit: usize,
+    body_limit: usize,
+) -> Result<String> {
+    http_frame::read_bounded(reader, header_limit, body_limit).await
+}
+
 pub(super) async fn read_request(
     reader: impl AsyncRead + Unpin,
 ) -> Result<tiktools_route_stub::ParsedRequest> {
@@ -59,5 +67,21 @@ async fn premature_eof_and_unsupported_or_oversized_requests_fail_explicitly() {
             read_request(raw.as_bytes()).await.unwrap_err().kind(),
             ErrorKind::InvalidData
         );
+    }
+}
+
+#[tokio::test]
+async fn per_fixture_limits_apply_before_reading_a_declared_body() {
+    let head = "PUT / HTTP/1.1\r\nContent-Length: 3\r\n\r\n";
+    let raw = format!("{head}abc");
+    assert_eq!(
+        read_bounded(raw.as_bytes(), head.len(), 3).await.unwrap(),
+        raw
+    );
+    for (headers, body) in [(head.len() - 1, 3), (head.len(), 2)] {
+        let error = read_bounded(head.as_bytes(), headers, body)
+            .await
+            .unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::InvalidData);
     }
 }

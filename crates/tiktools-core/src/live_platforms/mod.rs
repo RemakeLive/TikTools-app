@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tiktools_live::{LiveEnvelope, PlatformSessionSnapshot, SessionState, INGEST_EVENT_TYPE};
 
+mod emotes;
 mod ingest;
 mod project;
 mod sidecar;

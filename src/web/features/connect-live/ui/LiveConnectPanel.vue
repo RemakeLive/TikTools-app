@@ -15,9 +15,11 @@ import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BasePasswordField from '@/shared/ui/text-field/BasePasswordField.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import type { ProviderManager } from '@/entities/connection/model/provider-manager.ts';
 import type { ConnectionStatus } from '@/types.ts';
 
 const props = defineProps<{
+  options?: ReturnType<ProviderManager['connectionOptions']>;
   packageError?: string;
   status: ConnectionStatus;
   recents: readonly string[];
@@ -118,13 +120,14 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
         </span>
       </span>
       <BaseSwitch
+        v-if="!options || options.authentication"
         v-model="useCookie"
         :disabled="locked"
       >
         {{ t('connections.live.useCookie') }}
       </BaseSwitch>
       <BasePasswordField
-        v-if="useCookie"
+        v-if="useCookie && (!options || options.authentication)"
         id="live-cookie"
         v-model="cookie"
         :placeholder="t('connections.live.cookiePlaceholder')"
@@ -133,7 +136,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
         :disabled="locked"
         autocomplete="off"
       />
-      <span data-guide="connection-options" :title="t('connections.monitor.startHint')">
+      <span v-if="!options || options.autoConnect || monitorEnabled" data-guide="connection-options" :title="t('connections.monitor.startHint')">
         <BaseSwitch
           v-model="autoConnect"
           :disabled="monitorBusy || (!monitorEnabled && (live || busy))"
@@ -142,6 +145,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
         </BaseSwitch>
       </span>
       <BaseSwitch
+        v-if="!options || options.openFeed"
         v-model="openFeedAfterConnect"
         data-testid="connection-open-feed"
       >

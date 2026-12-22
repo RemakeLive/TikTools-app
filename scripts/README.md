@@ -243,3 +243,49 @@ Use the Windows executable's `.exe` filename on Windows. Sign on the intended
 host platform so the manifest carries its target and the copied executable's
 SHA-256. The tool requires a new package directory and a new public key file.
 Keep the private PEM outside the package when sharing the signed files.
+
+### Cargo cache measurements (#223)
+
+Times in seconds from Actions job logs, measured from cache lookup or
+save-key selection to completion (including extraction or compression and
+transfer). Linux and Windows cache Cargo inputs. The MSRV column measures
+only its separate compiled dependency archive. A dash means no save.
+
+| Actions run | Linux restore/save | Windows restore/save | MSRV restore/save |
+| --- | ---: | ---: | ---: |
+| [remake 51055782612](https://github.com/RemakeLive/TikTools-app/actions/runs/51055782612) | 20.0/12.2 | 19.2/35.1 | miss/7.3 |
+| [#489 first](https://github.com/RemakeLive/TikTools-app/actions/runs/51058561117) | 25.6/– | 20.0/– | miss/– |
+| [#489 update](https://github.com/RemakeLive/TikTools-app/actions/runs/51069982498) | 15.8/13.8 | 19.8/– | miss/– |
+| [remake 51073677303](https://github.com/RemakeLive/TikTools-app/actions/runs/51073677303) | 27.5/13.4 | 19.1/30.6 | miss/5.0 |
+| [#490](https://github.com/RemakeLive/TikTools-app/actions/runs/51078524903) | 23.8/– | 19.1/– | miss/– |
+| [remake 51082553932](https://github.com/RemakeLive/TikTools-app/actions/runs/51082553932) | 19.6/14.4 | 21.8/51.8 | miss/6.9 |
+
+Both #489 runs restored the same Linux (1,287,051,484 bytes) and Windows
+(614,967,631 bytes) inputs. The update saved 1,287,072,390 bytes on Linux.
+The next two remake runs saved 1,286,984,082 and 1,287,064,786 bytes on Linux,
+616,283,003 and 616,332,705 on Windows, and 435,056,191 and 422,168,753 for
+MSRV. [#491](https://github.com/RemakeLive/TikTools-app/actions/runs/51084472691)
+restored the last Windows inputs in 24.2s and the MSRV job restored the last
+Linux inputs in 23.6s. Compiled MSRV misses alone cannot establish eviction.
+
+Keep the current single Linux input writer and push-only Windows and MSRV
+saves. Preserve runner, compiler and profile boundaries. The historical
+full-target saves cost 124s and 146s for 6,479,560,933 and 6,742,027,535 bytes
+on #207 and #222. A [remake restore](https://github.com/RemakeLive/TikTools-app/actions/runs/48933750511/job/150502086055)
+took 199s. Restoring full targets on PRs would need matched compile savings
+to justify that cost. These observations support keeping the current policy
+without claiming a wall-clock speedup or changing coverage.
+
+### Cloud wire contract updates (#171)
+
+RemakeBackend owns the wire types, portable collection rules and version
+changes. TikTools consumes that exact Git revision from the workspace
+manifest and keeps native preferences, storage and session handling local.
+Test changes in the backend checkout with `cargo test --locked -p cloud-contracts`.
+Update the app revision and Cargo.lock together, then run
+`bun scripts/task.ts rust test --locked -p tiktools-cloud-sync`.
+The portable test exercises the backend validator and the desktop adapter
+on the same v2 snapshot, including v1 preferences, additive plugin settings
+and unsupported versions. Preserve local extensions outside the wire data.
+For rollback restore the previous revision and lockfile together, rerun
+the same suites and check payload compatibility before deployment.

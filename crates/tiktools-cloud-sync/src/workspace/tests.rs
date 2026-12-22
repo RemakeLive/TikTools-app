@@ -9,7 +9,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
+    io::AsyncWriteExt,
     net::{TcpListener, TcpStream},
     sync::oneshot,
     task::JoinHandle,
@@ -99,18 +99,10 @@ impl Drop for Server {
     }
 }
 async fn read_request(socket: &mut TcpStream) -> Request {
-    let mut bytes = Vec::new();
-    let end = loop {
-        let mut chunk = [0; 4096];
-        let n = socket.read(&mut chunk).await.unwrap();
-        assert!(n > 0);
-        bytes.extend_from_slice(&chunk[..n]);
-        if let Some(index) = bytes.windows(4).position(|v| v == b"\r\n\r\n") {
-            break index + 4;
-        }
-        assert!(bytes.len() < 16 * 1024);
-    };
-    let text = std::str::from_utf8(&bytes[..end]).unwrap();
+    let frame = crate::sync_tests::http_request::read_bounded(socket, 16 * 1024, 256 * 1024 + 1024)
+        .await
+        .expect("complete workspace request");
+    let (text, body) = frame.split_once("\r\n\r\n").unwrap();
     let mut lines = text.split("\r\n");
     let mut first = lines.next().unwrap().split_whitespace();
     let method = first.next().unwrap().to_owned();
@@ -119,21 +111,10 @@ async fn read_request(socket: &mut TcpStream) -> Request {
         .filter_map(|line| line.split_once(':'))
         .map(|(k, v)| (k.to_ascii_lowercase(), v.trim().to_owned()))
         .collect();
-    let length = headers
-        .get("content-length")
-        .map(|v| v.parse::<usize>().unwrap())
-        .unwrap_or(0);
-    assert!(length <= 256 * 1024 + 1024);
-    while bytes.len() < end + length {
-        let mut chunk = [0; 4096];
-        let n = socket.read(&mut chunk).await.unwrap();
-        assert!(n > 0);
-        bytes.extend_from_slice(&chunk[..n]);
-    }
-    let body = if length == 0 {
+    let body = if body.is_empty() {
         Value::Null
     } else {
-        serde_json::from_slice(&bytes[end..end + length]).unwrap()
+        serde_json::from_str(body).unwrap()
     };
     Request {
         method,

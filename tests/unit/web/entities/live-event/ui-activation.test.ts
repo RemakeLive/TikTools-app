@@ -4,6 +4,7 @@ import type { DisplayEvent } from '@/types.ts';
 import { expect, it } from 'vitest';
 import EventCard from '@/entities/live-event/ui/EventCard.vue';
 import EventRow from '@/entities/live-event/ui/EventRow.vue';
+import EventDetails from '@/entities/live-event/ui/EventDetails.vue';
 
 const t = translator();
 const event: DisplayEvent = { id: 1, receivedAt: 1000, kind: 'chat', author: 'alice', nickname: 'Alice', text: 'hello' };
@@ -31,6 +32,28 @@ it.each([
     await content.trigger('click');
     expect(wrapper.emitted('select')).toEqual([[event]]);
     expect(wrapper.emitted('open-viewer')).toHaveLength(1);
+  } finally {
+    wrapper.unmount();
+  }
+});
+
+it.each([
+  { name: 'card', component: EventCard },
+  { name: 'row', component: EventRow },
+  { name: 'inspector', component: EventDetails },
+])('shows provider artwork only at the selected occurrence in the $name', async ({ component }) => {
+  const chat: DisplayEvent = {
+    ...event,
+    text: '🙂 Kappa Kappa',
+    emotes: [{ id: '25', source: 'provider', index: 9, shortcode: 'Kappa', imageUrl: 'https://example.org/k.png' }],
+  };
+  const wrapper = mountWithPlugins(component, { props: { event: chat, images: true } });
+  try {
+    expect(wrapper.findAll('img.chat-emote')).toHaveLength(1);
+    expect(wrapper.text()).toContain('🙂 Kappa');
+    await wrapper.setProps({ images: false });
+    expect(wrapper.find('img.chat-emote').exists()).toBe(false);
+    expect(wrapper.text()).toContain(chat.text);
   } finally {
     wrapper.unmount();
   }

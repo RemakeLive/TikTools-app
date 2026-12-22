@@ -4597,6 +4597,7 @@ dependencies = [
 name = "tiktools-provider-mock"
 version = "4.7.0"
 dependencies = [
+ "serde_json",
  "tempfile",
  "tiktools-core",
  "tiktools-provider-registry",

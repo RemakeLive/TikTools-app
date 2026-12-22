@@ -51,6 +51,13 @@ async fn mock_provider_connects_projects_all_events_and_cleans_up_after_failure(
             match events.recv().await.unwrap() {
                 DomainEvent::LivePlatformEvent { event } if event.platform == OWNER => {
                     let kind = event.payload.event_type();
+                    if kind == "live.chat" {
+                        let emote = &event.extensions["chatEmotes"][0];
+                        assert_eq!(emote["shortcode"], "Hello");
+                        assert_eq!(emote["index"], 0);
+                    } else {
+                        assert!(!event.extensions.contains_key("chatEmotes"));
+                    }
                     if kind == "live.disconnected" {
                         disconnected += 1;
                     }

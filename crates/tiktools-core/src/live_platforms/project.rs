@@ -9,7 +9,7 @@ fn automation_data(event: &LiveEnvelope) -> Value {
     let mut data = match &event.payload {
         LivePayload::Chat { comment } => json!({
             "comment": comment,
-            "emotes": [],
+            "emotes": event.extensions.get("chatEmotes").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default(),
         }),
         LivePayload::Follow => json!({"action":1,"followCount":0,"shareCount":0}),
         LivePayload::Subscription {
@@ -141,6 +141,15 @@ pub(super) fn ui_event(event: &LiveEnvelope, correlation: &str) -> Option<Value>
         "i18nKey":key,
         "i18nParams":params,
     });
+    if matches!(event.payload, LivePayload::Chat { .. }) {
+        if let Some(Value::Array(entries)) = event.extensions.get("chatEmotes") {
+            let mut emotes = entries.clone();
+            for emote in &mut emotes {
+                emote["source"] = json!("provider");
+            }
+            ui["emotes"] = Value::Array(emotes);
+        }
+    }
     if let LivePayload::Gift {
         id,
         name,

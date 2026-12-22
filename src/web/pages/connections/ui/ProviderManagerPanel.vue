@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref, useId, watch } from 'vue';
+import { computed, onDeactivated, reactive, ref, useId, watch } from 'vue';
+import { useOpenFeedPreference } from '@/entities/connection/model/open-feed-preference.ts';
 import { useI18n } from 'vue-i18n';
 import { errorMessage } from '@/shared/api/control-contracts.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
@@ -21,7 +22,7 @@ import {
 } from '@/entities/connection/model/provider-manager.ts';
 
 const props = defineProps<{ manager: ProviderManager; keepTiktok?: boolean; hasControls?: boolean; preferredProvider?: string }>();
-const emit = defineEmits<{ 'select-platform': [id: string] }>();
+const emit = defineEmits<{ 'select-platform': [id: string]; 'open-feed': [provider: string, name: string, room?: string] }>();
 const { t } = useI18n();
 const catalog = ref<CatalogItem[]>([]);
 const selected = ref('');
@@ -120,7 +121,7 @@ const sessionLabel = computed(() => {
 function disconnectSingle(): void {
   const session = singleSession.value;
   const id = selected.value;
-  if (session && canDisconnectSingle.value) void run(id, () => props.manager.disconnect(id, session.stream, session.sessionId));
+  if (session && canDisconnectSingle.value) disconnect(id, session);
 }
 
 const installed = computed(() => props.manager.desktop ? props.manager.rows.value.flatMap(({ entry }) => entry ? [entry] : []) : []);
@@ -187,10 +188,56 @@ function add(item: CatalogItem): void {
   });
 }
 
+const openFeed = useOpenFeedPreference(() => selected.value);
+let intent: { stream: string; acknowledged: boolean; seen: boolean } | undefined;
+function cancelNavigation() {
+  intent = undefined;
+}
+onDeactivated(cancelNavigation);
+watch([selected, openFeed], cancelNavigation, { flush: 'sync' });
+
+function disconnect(id: string, session: { stream: string; sessionId: string }): void {
+  if (intent?.stream === session.stream) cancelNavigation();
+  void run(id, () => props.manager.disconnect(id, session.stream, session.sessionId));
+}
+
+// Observe transitions synchronously, including ones preceding the RPC reply.
+// An ended or retrying stream must never navigate from a later snapshot.
+function confirmConnection() {
+  const row = current.value;
+  if (!intent) return;
+  if (!row) return cancelNavigation();
+  const session = row.sessions.find(item => item.stream === intent?.stream);
+  if (!session) {
+    if (intent.seen) cancelNavigation();
+    return;
+  }
+  intent.seen = true;
+  if (session.ended || session.state === 'error' || session.state === 'reconnecting') return cancelNavigation();
+  if (session.state !== 'connected' || !intent.acknowledged) return;
+  cancelNavigation();
+  emit('open-feed', row.id, platformName(row.id), session.channel?.roomId);
+}
+watch(current, confirmConnection, { flush: 'sync' });
+
 function connect(id: string): void {
   const channel = channelFor(id).trim();
-  if (!channel || !props.manager.canConnect(id) || channelAlreadyActive.value) return;
-  void run(id, () => props.manager.connect(id, channel), true);
+  if (!channel || !props.manager.canConnect(id) || channelAlreadyActive.value || pending.has(id)) return;
+  const stream = props.manager.newStream();
+  intent = openFeed.value && props.manager.connectionOptions(id).openFeed
+    ? { stream, acknowledged: false, seen: false } : undefined;
+  void run(id, async () => {
+    try {
+      await props.manager.connect(id, channel, stream);
+    } catch (error) {
+      if (intent?.stream === stream) cancelNavigation();
+      throw error;
+    }
+    if (intent?.stream === stream) {
+      intent.acknowledged = true;
+      confirmConnection();
+    }
+  }, true);
 }
 </script>
 
@@ -248,6 +295,12 @@ function connect(id: string): void {
           >
             <template #prefix>@</template>
           </BaseTextField>
+          <BaseSwitch
+            v-if="manager.connectionOptions(id).openFeed"
+            v-model="openFeed"
+          >
+            {{ t('connections.live.openFeedAfterConnect') }}
+          </BaseSwitch>
           <p
             v-if="showSessionInField && singleSession?.error && !requested.has(id)"
             class="m-0 text-[color:var(--color-text-muted)] [overflow-wrap:anywhere]"
@@ -273,7 +326,7 @@ function connect(id: string): void {
               v-if="manager.canDisconnect.value && !session.ended"
               size="sm"
               :disabled="pending.has(id)"
-              @click="run(id, () => manager.disconnect(id, session.stream, session.sessionId))"
+              @click="disconnect(id, session)"
             >
               {{ t('connection.disconnect') }}
             </BaseButton>

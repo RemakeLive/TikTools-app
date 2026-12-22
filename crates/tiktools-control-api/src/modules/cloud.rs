@@ -78,15 +78,28 @@ pub struct CloudBackupNameParams {
     pub manifest: Option<serde_json::Value>,
 }
 
+fn deserialize_backup_id<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<String, D::Error> {
+    let value = String::deserialize(deserializer)?;
+    tiktools_core::control::backup_id(&value)
+        .map(|id| id.to_string())
+        .map_err(|_| serde::de::Error::custom("invalid backup ID"))
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CloudBackupIdParams {
+    #[serde(deserialize_with = "deserialize_backup_id")]
+    #[schemars(extend("format" = "uuid"))]
     pub id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CloudBackupStoredRestoreParams {
+    #[serde(deserialize_with = "deserialize_backup_id")]
+    #[schemars(extend("format" = "uuid"))]
     pub id: String,
     #[serde(default = "default_backup_mode")]
     pub mode: String,

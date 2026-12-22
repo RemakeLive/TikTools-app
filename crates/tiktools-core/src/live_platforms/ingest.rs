@@ -330,8 +330,9 @@ impl AppCore {
 
     async fn handle_live_platform_event(
         self: &Arc<Self>,
-        event: LiveEnvelope,
+        mut event: LiveEnvelope,
     ) -> Result<(), String> {
+        super::emotes::normalize(&mut event);
         self.events
             .publish_domain(events::DomainEvent::LivePlatformEvent {
                 event: Box::new(event.clone()),
@@ -371,6 +372,7 @@ impl AppCore {
                 && ui["kind"] == "chat"
             {
                 ui["text"] = json!("");
+                ui["emotes"] = json!([]);
                 ui["i18nParams"]["comment"] = json!("");
                 ui["moderation"] = json!({
                     "action": "redact",
