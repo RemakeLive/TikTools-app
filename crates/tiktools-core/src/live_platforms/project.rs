@@ -16,13 +16,11 @@ fn automation_data(event: &LiveEnvelope) -> Value {
             tier,
             months,
             gifted,
-        } => json!({
-            "action":3,
-            "memberCount":0,
+        } => crate::live_events::subscription_fields(json!({
             "tier":tier,
             "months":months,
             "gifted":gifted,
-        }),
+        })),
         LivePayload::Gift {
             id,
             name,
@@ -209,7 +207,11 @@ pub(super) fn system_envelope(
     session: &PlatformSessionSnapshot,
     payload: LivePayload,
 ) -> Option<LiveEnvelope> {
-    let now = tiktools_live::now_millis();
+    let now = if matches!(payload, LivePayload::Connected) {
+        session.started_at
+    } else {
+        tiktools_live::now_millis()
+    };
     Some(LiveEnvelope {
         schema_version: SCHEMA_VERSION,
         platform: session.platform.clone(),

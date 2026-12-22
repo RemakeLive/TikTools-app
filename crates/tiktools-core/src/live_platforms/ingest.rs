@@ -108,7 +108,7 @@ impl AppCore {
                 }
                 validate_channel(&channel)?;
                 let now = tiktools_live::now_millis();
-                let snapshot = {
+                let (snapshot, duplicate) = {
                     let mut sessions =
                         recover_mutex(&self.live_platforms.sessions, "live platform sessions");
                     let plugin_count = sessions
@@ -136,33 +136,54 @@ impl AppCore {
                     // A retry cannot grant new capabilities, retarget an active stream,
                     // reset reconnect state or dispatch another connection event.
                     if let Some(active) = sessions.get(&key) {
-                        if !active.ended
-                            && active.channel.as_ref() == Some(&channel)
-                            && active.capabilities == capabilities
+                        if active.ended
+                            || active.channel.as_ref() != Some(&channel)
+                            || active.capabilities != capabilities
                         {
-                            return Ok(false);
+                            return Err("end the active stream before replacing its session".into());
                         }
-                        return Err("end the active stream before replacing its session".into());
+                        (active.clone(), true)
+                    } else {
+                        let sequence = self.next_sequence();
+                        let snapshot = PlatformSessionSnapshot {
+                            session_id: format!("platform-session-{sequence}"),
+                            connection_id: format!("platform-connection-{sequence}"),
+                            platform: plugin_id.to_owned(),
+                            stream,
+                            state: SessionState::Connected,
+                            ended: false,
+                            channel: Some(channel),
+                            capabilities,
+                            reconnect_attempt: 0,
+                            retry_after_ms: None,
+                            error: None,
+                            started_at: now,
+                            updated_at: now,
+                        };
+                        #[cfg(feature = "persistence")]
+                        recover_mutex(
+                            &self.live_platforms.pending_starts,
+                            "pending analytics starts",
+                        )
+                        .insert(snapshot.session_id.clone(), Arc::default());
+                        sessions.insert(key, snapshot.clone());
+                        (snapshot, false)
                     }
-                    let sequence = self.next_sequence();
-                    let snapshot = PlatformSessionSnapshot {
-                        session_id: format!("platform-session-{sequence}"),
-                        connection_id: format!("platform-connection-{sequence}"),
-                        platform: plugin_id.to_owned(),
-                        stream,
-                        state: SessionState::Connected,
-                        ended: false,
-                        channel: Some(channel),
-                        capabilities,
-                        reconnect_attempt: 0,
-                        retry_after_ms: None,
-                        error: None,
-                        started_at: now,
-                        updated_at: now,
-                    };
-                    sessions.insert(key, snapshot.clone());
-                    snapshot
                 };
+                if duplicate {
+                    #[cfg(feature = "persistence")]
+                    if recover_mutex(
+                        &self.live_platforms.pending_starts,
+                        "pending analytics starts",
+                    )
+                    .contains_key(&snapshot.session_id)
+                    {
+                        if let Some(event) = system_envelope(&snapshot, LivePayload::Connected) {
+                            self.persist_platform_activity(&event).await?;
+                        }
+                    }
+                    return Ok(false);
+                }
                 self.events
                     .publish_domain(events::DomainEvent::LivePlatformSession {
                         session: snapshot.clone(),
@@ -344,6 +365,63 @@ impl AppCore {
         Ok(true)
     }
 
+    #[cfg(feature = "persistence")]
+    async fn persist_platform_activity(
+        self: &Arc<Self>,
+        event: &LiveEnvelope,
+    ) -> Result<(), String> {
+        let core = Arc::clone(self);
+        let record = event.clone();
+        let recorded = tokio::task::spawn_blocking(move || core.record_platform_activity(&record))
+            .await
+            .map_err(|_| "platform analytics task failed".to_owned())?;
+        recorded.map_err(|_| {
+            self.events
+                .publish_domain(events::DomainEvent::LivePlatformGap {
+                    connection_id: event.connection_id.clone(),
+                    lost: 1,
+                });
+            "platform analytics persistence failed".to_owned()
+        })
+    }
+
+    #[cfg(feature = "persistence")]
+    fn record_platform_activity(
+        &self,
+        event: &LiveEnvelope,
+    ) -> Result<(), crate::db::DatabaseError> {
+        // Serialize only this session's opening write. Never hold the registry
+        // lock during SQLite I/O. A late retry cannot reopen a closed session.
+        let pending = || {
+            recover_mutex(
+                &self.live_platforms.pending_starts,
+                "pending analytics starts",
+            )
+        };
+        match event.payload {
+            LivePayload::Connected => {
+                let Some(start) = pending().get(&event.session_id).cloned() else {
+                    return Ok(());
+                };
+                let mut finished = recover_mutex(&start, "analytics start");
+                if !*finished {
+                    self.db.record_platform_activity(event)?;
+                    *finished = true;
+                    pending().remove(&event.session_id);
+                }
+                Ok(())
+            }
+            LivePayload::Disconnected => {
+                let start = pending().remove(&event.session_id);
+                if let Some(start) = start {
+                    *recover_mutex(&start, "analytics start") = true;
+                }
+                self.db.record_platform_activity(event)
+            }
+            _ => self.db.record_platform_activity(event),
+        }
+    }
+
     async fn handle_live_platform_event(
         self: &Arc<Self>,
         mut event: LiveEnvelope,
@@ -408,22 +486,7 @@ impl AppCore {
             return Ok(());
         }
         #[cfg(feature = "persistence")]
-        {
-            let db = self.db.clone();
-            let record = event.clone();
-            let recorded =
-                tokio::task::spawn_blocking(move || db.record_platform_activity(&record))
-                    .await
-                    .map_err(|_| "platform analytics task failed".to_owned())?;
-            if recorded.is_err() {
-                self.events
-                    .publish_domain(events::DomainEvent::LivePlatformGap {
-                        connection_id: event.connection_id.clone(),
-                        lost: 1,
-                    });
-                return Err("platform analytics persistence failed".into());
-            }
-        }
+        self.persist_platform_activity(&event).await?;
         let suppress_points = admission_decisions
             .iter()
             .any(|decision| decision.blocks_target(tiktools_plugin_api::DecisionTarget::Points));
@@ -530,7 +593,7 @@ impl AppCore {
                 );
             }
             #[cfg(feature = "persistence")]
-            if self.db.record_platform_activity(&event).is_err() {
+            if self.record_platform_activity(&event).is_err() {
                 self.events
                     .publish_domain(events::DomainEvent::LivePlatformGap {
                         connection_id: event.connection_id,

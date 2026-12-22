@@ -10,6 +10,14 @@ use crate::AppCore;
 use crate::NativeLiveEvent;
 use serde_json::json;
 
+/// Shared subscription discriminator and member-count sentinel used by
+/// the editor when the source does not report a total.
+pub(crate) fn subscription_fields(mut value: serde_json::Value) -> serde_json::Value {
+    value["action"] = json!(3);
+    value["memberCount"] = json!(0);
+    value
+}
+
 /// Keep the native fields for saved rules. Only project facts available
 /// on the native notice, without inferring a tier or gifted status.
 pub(crate) fn subscription_data(
@@ -18,7 +26,7 @@ pub(crate) fn subscription_data(
     let months = data.sub_month;
     let mut value = serde_json::to_value(data).expect("subscribe automation data must serialize");
     value["months"] = json!(months);
-    value
+    subscription_fields(value)
 }
 
 #[cfg(feature = "provider-runtime")]
@@ -1420,6 +1428,8 @@ mod regression_tests {
             if expected_type == "tiktok.subscribe" {
                 assert_eq!(automation["data"]["subMonth"], 3);
                 assert_eq!(automation["data"]["months"], 3);
+                assert_eq!(automation["data"]["action"], 3);
+                assert_eq!(automation["data"]["memberCount"], 0);
             }
             assert_eq!(automation["type"], expected_type);
             assert_eq!(automation["data"]["msgId"], event.msg_id().to_string());

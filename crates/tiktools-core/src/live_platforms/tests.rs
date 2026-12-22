@@ -539,3 +539,51 @@ async fn history_carries_host_identity_and_cannot_award_points_on_retry() {
     drop(core);
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[cfg(feature = "persistence")]
+#[tokio::test]
+async fn identical_start_repairs_failed_analytics_once_without_replaying_connection() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    let owner = "acme.twitch";
+    let mut domain = core.events.subscribe_domain();
+    let database = rusqlite::Connection::open(core.db.analytics_path()).unwrap();
+    database
+        .execute_batch(
+            "CREATE TRIGGER reject_start BEFORE INSERT ON live_sessions
+         BEGIN SELECT RAISE(ABORT, 'fixture unavailable'); END;",
+        )
+        .unwrap();
+    let start = || core.ingest_live_platform_batch(owner, batch(json!([session_start()])));
+    assert_eq!(start().await.unwrap().rejected, 1);
+    let original = core.live_platform_sessions().remove(0);
+    assert_eq!(start().await.unwrap().rejected, 1);
+    database.execute_batch("DROP TRIGGER reject_start").unwrap();
+    let (left, right) = tokio::join!(start(), start());
+    assert_eq!(left.unwrap().duplicates, 1);
+    assert_eq!(right.unwrap().duplicates, 1);
+    assert_eq!(start().await.unwrap().duplicates, 1);
+    assert_eq!(
+        core.live_platform_sessions()[0].session_id,
+        original.session_id
+    );
+    let row: (i64, i64, Option<i64>) = database
+        .query_row(
+            "SELECT COUNT(*), started_at, ended_at FROM live_sessions WHERE room_id = 'room-1'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(row, (1, (original.started_at / 1000) as i64, None));
+    let mut connections = 0;
+    while let Ok(event) = domain.try_recv() {
+        if let crate::events::DomainEvent::LivePlatformEvent { event } = event {
+            if matches!(event.payload, tiktools_live::LivePayload::Connected) {
+                connections += 1;
+            }
+        }
+    }
+    assert_eq!(connections, 1);
+    drop(database);
+    drop(core);
+    let _ = std::fs::remove_dir_all(root);
+}

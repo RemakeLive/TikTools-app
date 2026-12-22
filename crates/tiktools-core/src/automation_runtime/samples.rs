@@ -169,6 +169,13 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
+        "live.subscription" => (
+            crate::live_events::subscription_fields(json!({
+                "months": 1, "tier": null, "gifted": false,
+                "method": method(), "msgId": msg_id(), "isHistory": false,
+            })),
+            user(),
+        ),
         "tiktok.subscribe" => (
             crate::live_events::subscription_data(crate::contracts::SubscribeAutomationData {
                 sub_month: 1,

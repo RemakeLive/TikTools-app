@@ -9,6 +9,11 @@ use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
+fn trigger_matches(saved: &str, incoming: &str) -> bool {
+    saved == incoming
+        || crate::services::AutomationService::generic_live_trigger(incoming) == Some(saved)
+}
+
 impl AppCore {
     /// Event the test harness replays for `trigger`: the last live envelope
     /// of that type when it satisfies the record under test (real user, real
@@ -27,7 +32,7 @@ impl AppCore {
                 record
                     .get("trigger")
                     .and_then(Value::as_str)
-                    .is_none_or(|record_trigger| record_trigger == trigger)
+                    .is_none_or(|saved| trigger_matches(saved, trigger))
                     && self.automation.runtime_event_record_matches(record, &event)
             });
             if compatible {
@@ -151,12 +156,7 @@ impl AppCore {
             let record_trigger = record.get("trigger").and_then(Value::as_str);
             // Same one-way projection as live matching: a generic live.*
             // draft consumes a native tiktok.* fire, never the reverse.
-            let trigger_matches = record_trigger.is_some_and(|saved| {
-                saved == trigger
-                    || crate::services::AutomationService::generic_live_trigger(trigger)
-                        == Some(saved)
-            });
-            trigger_matches
+            record_trigger.is_some_and(|saved| trigger_matches(saved, trigger))
                 && self
                     .automation
                     .runtime_event_record_matches(record, enriched)
