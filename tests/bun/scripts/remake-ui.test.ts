@@ -23,6 +23,12 @@ describe('Remake UI compatibility with the WindRust host', () => {
     expect(css('src/web/app/styles/tokens.css')).toBe(tokens.replaceAll('.rm-theme', ':root'));
   });
 
+  // These upstream controls have no host adapter after #195. Require a
+  // recipe review if either returns to the app, including direct imports.
+  const upstreamOnly = new Set([
+    'advanced/ui/editor/EditorDocumentBar.css',
+    'advanced/ui/settings-disclosure/SettingsDisclosure.css',
+  ]);
   for (const [group, count] of [['primitives', 22], ['advanced', 47]] as const) {
     const imports = [...css(`${ui}/src/${group}.css`).matchAll(/@import ['"]\.\/(.+?\.css)['"];/g)];
     test(`${group} recipe manifest covers the reviewed controls`, () => expect(imports).toHaveLength(count));
@@ -30,6 +36,15 @@ describe('Remake UI compatibility with the WindRust host', () => {
       if (!file) throw new Error('Missing Remake UI recipe path');
       test(file, () => {
         const name = file === 'advanced/icon.css' ? 'BaseIcon.css' : basename(file);
+        if (upstreamOnly.has(file)) {
+          const component = basename(file, '.css');
+          expect(APP_RECIPE_MODULES.some(path => basename(path) === name)).toBe(false);
+          expect(css(`${ui}/src/${file}`)).toMatch(/\S/);
+          for (const path of new Bun.Glob('src/web/**/*.{vue,ts}').scanSync({ cwd: root })) {
+            expect(read(path), path).not.toMatch(new RegExp(`\\b${component}\\b`));
+          }
+          return;
+        }
         expect(host(name)).toBe(css(`${ui}/src/${file}`));
       });
     }
@@ -100,4 +115,25 @@ describe('Remake UI component translations', () => {
       checkTranslations(englishMessages, messages);
     });
   }
+});
+
+test('app controls outside shared UI keep reviewed native semantics', () => {
+  const nativeSites: string[] = [];
+  const surfaces = new Bun.Glob('src/web/**/*.vue');
+  for (const path of surfaces.scanSync({ cwd: root })) {
+    const relative = path.replaceAll('\\', '/').slice('src/web/'.length);
+    if (/^(demo|shared\/ui|pages\/ui-kit)\//.test(relative)) continue;
+    const source = read(path).replace(/<!--[\s\S]*?-->/g, '');
+    for (const match of source.matchAll(/<(button|input|textarea|select)\b/g)) {
+      nativeSites.push(relative + '#' + match[1]);
+    }
+  }
+  expect(nativeSites.sort()).toEqual([
+    // Native file selection and resetting the same file on the next import.
+    'features/cloud-account/ui/CloudBackupSection.vue#input',
+    // Composite profile summary anchors the popover and receives restored focus.
+    'features/manage-rule-profiles/ui/ProfileToolbar.vue#button',
+    // Selectable plain text when the clipboard API is unavailable.
+    'shared/diagnostics/DiagnosticsLog.vue#textarea',
+  ]);
 });
