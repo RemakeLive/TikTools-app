@@ -5,7 +5,6 @@
 //! ```text
 //! TikToolsClient -> ControlApi -> AppCore        (direct, in-process)
 //! TikToolsClient -> IPC -> ControlApi -> AppCore (connected, local socket)
-//! TikToolsClient -> HTTPS/WSS -> ControlApi      (optional remote, no client core)
 //! ```
 //!
 //! Typed methods mirror the registry one-to-one: each RPC name has one

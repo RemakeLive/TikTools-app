@@ -232,8 +232,10 @@ export function resolveWindowsPerlEnvironment({
 // Test runs get tmpfs temp dirs (where available) and OFF SQLite
 // synchronous so storage latency stops dominating fixture setup and
 // runtime writes. Both are inherited by every test process Cargo spawns.
-function applyTestRunEnvironment(environment, cargoArguments) {
-  const subcommand = cargoArguments[0];
+export function applyTestRunEnvironment(environment, cargoArguments) {
+  // rustup consumes the leading +toolchain before Cargo sees the subcommand.
+  const [first, next] = cargoArguments;
+  const subcommand = first?.startsWith('+') ? next : first;
   if (subcommand !== 'test') {
     return;
   }

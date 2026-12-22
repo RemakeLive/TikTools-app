@@ -42,6 +42,7 @@ async fn scoped_deactivation_and_deletion_are_durable_without_enabling_definitio
     std::env::set_var("TIKTOOLS_DEV_PLUGINS_DIR", home.join("dev"));
     std::env::set_var("TIKTOOLS_PLUGIN_DATA_DIR", home.join("plugin-data"));
     std::env::set_var("TIKTOOLS_CLOUD_ORIGIN", "");
+    tiktools_tls::ensure_default_crypto_provider();
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
     let api = ControlApi::new(core.clone());
     let service = core.collaboration().unwrap();

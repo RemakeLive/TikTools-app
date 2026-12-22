@@ -1,0 +1,84 @@
+name: Forge store
+description: Restore cumulative compiler units and publish successful remake builds
+inputs:
+  phase:
+    description: restore before compiling or save after validation
+    required: true
+  cache-key:
+    description: Primary key returned by the restore phase
+    default: ''
+outputs:
+  cache-key:
+    description: Primary key for this run, empty when the image is unidentified
+    value: ${{ steps.restore.outputs.cache-primary-key }}
+runs:
+  using: composite
+  steps:
+    - id: store
+      shell: bash
+      env:
+        PHASE: ${{ inputs.phase }}
+      run: |
+        set -euo pipefail
+        [[ "$PHASE" == restore || "$PHASE" == save ]] || exit 2
+        version=v0.2.3
+        case "$RUNNER_OS" in
+          Linux)
+            store_home=".tiktools-forge/$version/home"
+            platform="ubuntu24-$RUNNER_ARCH"
+            ;;
+          Windows)
+            # Native MSVC units are specific to the hosted image.
+            if [[ ! ${ImageOS:-} =~ ^[a-zA-Z0-9._-]+$ || ! ${ImageVersion:-} =~ ^[a-zA-Z0-9._-]+$ ]]; then
+              echo "Missing Windows image identity, skipping Forge cache."
+              exit 0
+            fi
+            store_home=D:/fw-forge-home
+            platform="msvc-$RUNNER_ARCH-$ImageOS-$ImageVersion"
+            ;;
+          *) exit 2 ;;
+        esac
+        echo "home=$store_home" >> "$GITHUB_OUTPUT"
+        echo "prefix=forge-store-$version-rust$RUSTUP_TOOLCHAIN-$platform-" >> "$GITHUB_OUTPUT"
+
+    # Forge validates individual units even across lockfile changes.
+    - id: restore
+      if: inputs.phase == 'restore' && steps.store.outputs.prefix != ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.store.outputs.home }}/store
+        key: ${{ steps.store.outputs.prefix }}${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: ${{ steps.store.outputs.prefix }}
+
+    # The Windows build script provisions its executable and reports both statuses.
+    - name: Record Linux store status
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        FORGE_HOME: ${{ github.workspace }}/${{ steps.store.outputs.home }}
+      run: |
+        export CARGO_TARGET_DIR="${FORGE_HOME%/*}/target"
+        "$TIKTOOLS_FORGE_DIST/bin/forge" store status
+
+    - id: trim
+      if: >-
+        inputs.phase == 'save' && github.event_name == 'push' && github.ref == 'refs/heads/remake' &&
+        steps.store.outputs.prefix != '' && startsWith(inputs.cache-key, steps.store.outputs.prefix)
+      shell: bash
+      env:
+        STORE_HOME: ${{ steps.store.outputs.home }}
+      run: |
+        if [[ "$RUNNER_OS" == Windows ]]; then
+          export FORGE_HOME="$STORE_HOME" FORGE_NATIVE_CACHE=0 FORGE_OFFLINE=1
+          forge=$(cygpath -u "$TIKTOOLS_WINDOWS_FORGE_EXE")
+        else
+          export FORGE_HOME="$GITHUB_WORKSPACE/$STORE_HOME"
+          forge="$TIKTOOLS_FORGE_DIST/bin/forge"
+        fi
+        "$forge" store gc --max-size 10G
+
+    - if: steps.trim.outcome == 'success'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.store.outputs.home }}/store
+        key: ${{ inputs.cache-key }}

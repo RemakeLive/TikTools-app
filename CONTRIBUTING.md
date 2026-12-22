@@ -14,7 +14,7 @@ owners' work. User installation belongs in the
 
 - Bun 1.5.0, pinned by `package.json`, and Node.js compatible with the locked
   Vite toolchain.
-- Rust 1.95.0 or newer. The workspace MSRV is 1.95; CI uses Rust 1.99.1.
+- Rust 1.100.0 or newer. Native CI uses Rust 1.100.1 and checks MSRV 1.100.0.
 - Windows: MSVC Build Tools, WebView2 and native Strawberry Perl for vendored
   OpenSSL. LLVM `lld-link` is optional; the Cargo wrapper discovers it when
   available. MSYS/Cygwin Perl is unsuitable for this MSVC build path.
@@ -112,10 +112,14 @@ Report what changed, which checks ran, their results and any remaining
 environment limits. A filter that runs zero tests is not evidence. A fake-host
 browser pass does not establish native Wry, real-account or physical two-PC
 acceptance. Pull requests to `remake` run the applicable frontend, Rust,
-desktop, MSRV and plugin-runtime jobs. The versioned CodeQL workflow runs on
-release tags or manually, not on PRs. No dependency-review workflow is
-versioned here; externally administered checks depend on repository policy.
-Do not wait for a check this checkout does not configure.
+desktop and MSRV jobs. CodeQL runs after CI and release succeed for the
+same commit or by manual dispatch.
+
+On Linux x86-64, run `bash scripts/ci/check-rust-dependencies.sh` to reproduce
+the Rust job's dependency checks. It verifies the downloaded tools, runs
+`cargo deny --locked check` with the workspace policy in [deny.toml](deny.toml)
+and checks every workspace member with `cargo machete --with-metadata`.
+Review new Git sources and license requirements when changing dependencies.
 
 For changes to the Rust TLS feature graph, run the opt-in provider check:
 

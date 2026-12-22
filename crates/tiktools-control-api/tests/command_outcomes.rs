@@ -10,6 +10,7 @@ impl HostEmitter for Emitter {
     fn emit(&self, _: HostMessage) {}
 }
 fn boot() -> (Arc<AppCore>, Arc<ControlApi>) {
+    tiktools_tls::ensure_default_crypto_provider();
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
     let api = Arc::new(ControlApi::new(core.clone()));
     (core, api)

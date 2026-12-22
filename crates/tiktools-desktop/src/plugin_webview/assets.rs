@@ -809,6 +809,7 @@ mod tests {
 
     fn webview_core(root: &std::path::Path) -> Arc<AppCore> {
         use tiktools_plugin_loader::{PluginManager, PluginRoot, PluginSource};
+        tiktools_tls::ensure_default_crypto_provider();
         let dir = root.join("webui");
         fs::create_dir_all(dir.join("ui/dist")).unwrap();
         fs::write(

@@ -34,6 +34,7 @@ async fn scoped_competition_summary_is_bounded_redacted_and_reauthorized() {
         logs: root.join("logs"),
         temp: root.join("temp"),
     };
+    tiktools_tls::ensure_default_crypto_provider();
     let core = Arc::new(AppCore::with_paths(
         Arc::new(Emitter),
         Arc::new(NoopMediaHost),

@@ -23,6 +23,7 @@ async fn remote_identity_is_host_supplied_and_policy_filters_calls_and_discovery
     ));
     std::env::set_var("TIKTOOLS_HOME", &home);
     std::env::set_var("TIKTOOLS_BUILTIN_PLUGINS_DIR", home.join("builtins"));
+    tiktools_tls::ensure_default_crypto_provider();
     let core = Arc::new(AppCore::new(Arc::new(NullEmitter)));
     let api = ControlApi::new(core.clone());
     let session = RemoteSession::new(

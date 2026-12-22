@@ -13,6 +13,5 @@ tiktools-provider-api.workspace = true
 tiktools-provider-registry = { path = "../tiktools-provider-registry" }
 tiktools-plugin-api.workspace = true
 tokio = { workspace = true, features = ["process"] }
-tracing.workspace = true
 tokio-util.workspace = true
 serde.workspace = true

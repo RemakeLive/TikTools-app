@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "ab_glyph"
-version = "0.2.32"
+version = "0.2.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "01c0457472c38ea5bd1c3b5ada5e368271cb550be7a4ca4a0b4634e9913f6cc2"
+checksum = "b197ad61b81eb8cd7e6feaab2e6c3bbca6c3a6f0ab37555c193658a7ff2bffe9"
 dependencies = [
  "ab_glyph_rasterizer",
  "owned_ttf_parser",
@@ -645,9 +645,9 @@ dependencies = [
 
 [[package]]
 name = "cookie"
-version = "0.18.2"
+version = "0.18.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a373e3602691c3cdea496d2f0ee5935151e6168fe87739483c463db1b2f2f87"
+checksum = "6d1051564d50bd034562c2205b1757823903e6bdf5f9cc4b0bb1d3d757889010"
 dependencies = [
  "time",
  "version_check",
@@ -2829,9 +2829,9 @@ dependencies = [
 
 [[package]]
 name = "owned_ttf_parser"
-version = "0.25.1"
+version = "0.25.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36820e9051aca1014ddc75770aab4d68bc1e9e632f0f5627c4086bc216fb583b"
+checksum = "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f"
 dependencies = [
  "ttf-parser",
 ]
@@ -2885,20 +2885,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "paste"
-version = "1.0.15"
+name = "pastey"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
-
-[[package]]
-name = "pem"
-version = "4.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d354a98a3d1251555de99e8fdd8afda05573c31b82f59063a7b0a29b5527f120"
-dependencies = [
- "base64",
- "serde_core",
-]
+checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "percent-encoding"
@@ -2981,9 +2971,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.18"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pkg-config"
@@ -3238,7 +3228,6 @@ version = "0.14.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "583c44c2a24fa99b42f798a62fb22a13ec819d1d381d58a424453ebfda8e724e"
 dependencies = [
- "pem",
  "ring",
  "rustls-pki-types",
  "time",
@@ -3431,27 +3420,6 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
-]
-
-[[package]]
-name = "rpassword"
-version = "7.5.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1fa2c5d9304b618df61ff17f3d3485c6e1854a3d94902a49abbb8d43dfbe0464"
-dependencies = [
- "libc",
- "rtoolbox",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "rtoolbox"
-version = "0.0.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a1efe12a1469752d0e6ff5ebec0b6ef4924cc5c4c71046b0ec730040535819d"
-dependencies = [
- "libc",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4266,11 +4234,7 @@ dependencies = [
  "axum",
  "futures-util",
  "rand",
- "rcgen",
  "remakelive-host",
- "reqwest",
- "ring",
- "rpassword",
  "serde",
  "serde_json",
  "tempfile",
@@ -4281,39 +4245,21 @@ dependencies = [
  "tiktools-tls",
  "tokio",
  "tokio-tungstenite",
- "url",
- "zeroize",
 ]
 
 [[package]]
 name = "tiktools-client"
 version = "4.7.0"
 dependencies = [
- "fs2",
- "futures-util",
- "getrandom 0.4.4",
- "libc",
- "rcgen",
- "reqwest",
  "ring",
- "rustls",
- "rustls-native-certs",
  "ryu-js",
- "secrecy",
  "serde",
  "serde_json",
  "tempfile",
- "tiktools-collaboration",
  "tiktools-control-api",
  "tiktools-core",
+ "tiktools-tls",
  "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "tokio-util",
- "url",
- "uuid",
- "x509-parser",
- "zeroize",
 ]
 
 [[package]]
@@ -4405,12 +4351,10 @@ version = "4.7.0"
 dependencies = [
  "libc",
  "remakelive-host",
- "reqwest",
  "rusqlite",
  "schemars",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
  "tiktools-aggregation",
  "tiktools-cloud-auth",
  "tiktools-competitions",
@@ -4434,7 +4378,7 @@ dependencies = [
  "futures-util",
  "getrandom 0.4.4",
  "libc",
- "paste",
+ "pastey",
  "regex",
  "reqwest",
  "ring",
@@ -4481,13 +4425,10 @@ dependencies = [
  "gtk",
  "open",
  "percent-encoding",
- "rcgen",
  "remakelive-webview",
  "reqwest",
  "rfd",
- "ring",
  "rustix 1.1.6",
- "rustls",
  "serde",
  "serde_json",
  "tempfile",
@@ -4698,7 +4639,6 @@ dependencies = [
  "tiktools-provider-registry",
  "tokio",
  "tokio-util",
- "tracing",
 ]
 
 [[package]]

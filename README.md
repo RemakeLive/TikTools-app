@@ -99,9 +99,8 @@ bun run start   # desktop host + Vite dev server
 
 Example plugins live in the separate
 [`plugins-example-tiktools`](https://github.com/RemakeLive/plugins-example-tiktools)
-repository; the app and its CI work without it. The repository-local
-[remote-control reference](examples/plugin-remote) is not packaged. Twitch
-uses the [standalone LIVE provider](providers/README.md).
+repository. The app and its CI work without it. Twitch uses the
+[standalone LIVE provider](providers/README.md).
 
 Development startup stages examples only on request. Set
 `TIKTOOLS_PLUGINS_REPO=../plugins-example-tiktools` for a catalog checkout

@@ -19,6 +19,7 @@ pub struct IpcHost {
 /// A native core over the isolated `home` (empty database files, `builtins`
 /// for bundled plugins), the way every SDK test starts its host.
 pub fn native_host_core(home: &Path) -> Arc<AppCore> {
+    tiktools_tls::ensure_default_crypto_provider();
     let paths = AppPaths {
         data: home.join("data"),
         plugins: home.join("plugins"),

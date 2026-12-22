@@ -49,7 +49,7 @@ function* walk(dir: string): Generator<string> {
 
 const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length;
 
-for (const scope of ['src', 'tests', 'scripts', 'examples', 'manual']) {
+for (const scope of ['src', 'tests', 'scripts', 'manual']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:[cm]?[jt]sx?|vue)$/.test(file) || file.includes(`${sep}vendor${sep}`)) continue;
     const source = readFileSync(file, 'utf8');

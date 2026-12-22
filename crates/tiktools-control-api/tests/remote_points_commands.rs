@@ -35,6 +35,7 @@ impl Fixture {
             temp: root.join("temp"),
             root: root.clone(),
         };
+        tiktools_tls::ensure_default_crypto_provider();
         let core = Arc::new(AppCore::with_paths(
             Arc::new(Emitter),
             Arc::new(NoopMediaHost),
