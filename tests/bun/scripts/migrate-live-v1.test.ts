@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { migrateDefinitions, migrateFile, restoreFile } from '../../../scripts/tools/migrate-live-v1.ts';
+import { migrateDefinitions, migrateDocument, migrateFile, restoreFile } from '../../../scripts/tools/migrate-live-v1.ts';
 import { recordOutcome } from '../../../src/automation/behavior/filter-simulation.ts';
 import { normalizeEvent } from '../../../src/automation/behavior/schema.ts';
 import { EVENT_KIND } from '../../shared/index.ts';
@@ -99,4 +99,25 @@ test('whole capture objects and fallback expressions require owner review', () =
   expect(definitions.events).toEqual(events);
   expect(report.changed).toEqual([]);
   expect(report.review).toHaveLength(2);
+});
+
+test('v1 profile conversion preserves parameters and leaves unsafe flat rules for review', () => {
+  const template = { templateVersion: 1, id: chat.id, actions: [], event: { trigger: chat.trigger } };
+  const params = { count: 3 };
+  const unsafe = [
+    { matchMode: 'or', filters: chat.filters },
+    { anyOf: [[country]] },
+    { filters: Array(12).fill(country) },
+  ].map(fields => ({ template: { ...template, event: { ...template.event, ...fields } } }));
+  const profile = { profileVersion: 1, params, templates: [{ template, params }, ...unsafe] };
+  const { definitions, report } = migrateDocument(profile);
+  const filters = [{ path: 'event.platform', operator: 'eq', value: provider }];
+  const converted = { ...template, event: { trigger: EVENT_KIND.liveChat, filters } };
+  expect(definitions).toEqual({ ...profile, templates: [{ template: converted, params }, ...unsafe] });
+  expect(report.changed).toEqual(['0/' + chat.id]);
+  expect(report.review).toHaveLength(3);
+  expect(migrateDocument(definitions).definitions).toEqual(definitions);
+  expect(migrateDocument(template).definitions).toEqual(converted);
+  expect(() => migrateDocument({ ...profile, signature: 'signed' })).toThrow('unsigned');
+  expect(() => migrateDocument({ ...template, templateVersion: 2 })).toThrow('v1');
 });

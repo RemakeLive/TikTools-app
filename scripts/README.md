@@ -418,7 +418,8 @@ or a private remote store.
 
 ## Review an offline LIVE migration
 
-Use an unsigned owner export containing exactly `actions` and `events` arrays.
+Use an unsigned owner export containing exactly `actions` and `events` arrays,
+a v1 rule template, or a v1 profile with embedded templates.
 Do not pass a database, a signed bundle, a sync envelope or a delegated approval.
 The tool never writes to an active profile. Keep the output directory private.
 
@@ -435,3 +436,10 @@ retain their own groups and capture order. Inactive types, ambiguous references,
 and rules with insufficient filter capacity stay unchanged for review. Keep
 the original until the reviewed definitions pass local tests. This command
 does not transform stored scores or plugin subscriptions.
+
+For templates and profiles the output keeps the original import shape. Check
+`definitions.json` with `tiktools --standalone --json template import FILE --dry-run`
+or `template profile-import FILE --dry-run` in a disposable profile. Verify
+that the instantiated filter list includes the original platform. Template v1
+cannot encode nested groups, so OR rules and full filter lists require manual
+review. Profile report IDs include the zero-based entry position.

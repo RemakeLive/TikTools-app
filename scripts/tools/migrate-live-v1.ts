@@ -87,6 +87,51 @@ export function migrateDefinitions(input: unknown) {
   };
 }
 
+// Template v1 only serializes a flat filter list. Never rely on anyOf for
+// provider isolation here, since the importer would silently discard it.
+export function migrateDocument(input: unknown) {
+  if (!isRow(input) || !('templateVersion' in input || 'profileVersion' in input)) {
+    return migrateDefinitions(input);
+  }
+  const report: ReturnType<typeof migrateDefinitions>['report'] = {
+    migration: 1, catalogVersion: EVENT_CATALOG_VERSION, changed: [], review: [],
+  };
+  const sensitive = /"[^"]*(?:approval|authority|signature|persistedRevision)[^"]*"\s*:/i;
+  if (sensitive.test(JSON.stringify(input))) throw Error('Expected an unsigned export');
+  function convert(template: unknown, index?: number) {
+    if (!isRow(template) || template.templateVersion !== 1 || typeof template.id !== 'string'
+      || !isRow(template.event) || !Array.isArray(template.actions) || !template.actions.every(isRow)) {
+      throw Error('Expected a v1 rule template');
+    }
+    const event = template.event;
+    if (typeof event.trigger !== 'string' || !event.trigger.startsWith('tiktok.')) return template;
+    const id = index === undefined ? template.id : index + '/' + template.id;
+    const trigger = destinations.get(event.trigger);
+    const filters = event.filters ?? [];
+    const references = JSON.stringify([template.actions, template.params, event.filters]);
+    const converted = trigger && safeFilters(filters) && filters.length < 12
+      && !('anyOf' in event) && !('actionIds' in event)
+      && (event.matchMode === undefined || event.matchMode === 'and')
+      && !/tiktok\.|\b(?:event\.type|match\b)/.test(references)
+      ? scope(event, trigger) : undefined;
+    if (!converted) {
+      report.review.push({ family: 'template', id, reason: trigger ? 'review-scope-or-actions' : 'inactive-trigger' });
+      return template;
+    }
+    report.changed.push(id);
+    return { ...template, event: converted };
+  }
+  if (!('profileVersion' in input)) return { definitions: convert(input), report };
+  if (input.profileVersion !== 1 || 'templateVersion' in input || !Array.isArray(input.templates)) {
+    throw Error('Expected a v1 profile');
+  }
+  const templates = input.templates.map((entry, index) => {
+    if (!isRow(entry)) throw Error('Expected a profile template entry');
+    return { ...entry, template: convert(entry.template, index) };
+  });
+  return { definitions: { ...input, templates }, report };
+}
+
 const checksum = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 
 async function publish(path: string, data: string | Buffer) {
@@ -107,7 +152,7 @@ async function publish(path: string, data: string | Buffer) {
 
 export async function migrateFile(path: string, folder: string) {
   const original = await readFile(path);
-  const result = migrateDefinitions(JSON.parse(original.toString('utf8')));
+  const result = migrateDocument(JSON.parse(original.toString('utf8')));
   const report = { ...result.report, originalSha256: checksum(original) };
   await mkdir(folder, { mode: 0o700 });
   await publish(join(folder, 'original.json'), original);
@@ -130,7 +175,7 @@ if (import.meta.main) {
   const [, , path, folder, confirm] = process.argv;
   if (!path) throw Error('Expected a definitions file');
   if (!folder) {
-    console.log(JSON.stringify(migrateDefinitions(JSON.parse(await readFile(path, 'utf8'))).report, null, 2));
+    console.log(JSON.stringify(migrateDocument(JSON.parse(await readFile(path, 'utf8'))).report, null, 2));
   } else if (folder === '--restore' && confirm && process.argv.length === 5) {
     await restoreFile(path, confirm);
   } else if (confirm === '--confirm' && process.argv.length === 5) {

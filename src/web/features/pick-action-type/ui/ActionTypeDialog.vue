@@ -116,9 +116,9 @@ function browsePlugins(): void {
           >
             <span class="type-picker__title">
               {{ localizedText(type.title) }}
-              <Badge class="type-picker__tag">{{ type.tag }}</Badge>
+              <Badge v-if="type.tag" class="type-picker__tag">{{ type.tag }}</Badge>
             </span>
-            <span class="type-picker__description">{{ localizedText(type.description) }}</span>
+            <span v-if="type.description" class="type-picker__description">{{ localizedText(type.description) }}</span>
           </BaseButton>
         </div>
       </section>

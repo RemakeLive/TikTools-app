@@ -1464,7 +1464,7 @@ export default {
       restart: 'Redémarrer le plugin',
       restartHint: 'Relire le manifeste et redémarrer le runtime du plugin',
       uninstallTitle: 'Désinstaller {name} ?',
-      uninstallMessage: 'Le paquet du plugin et ses paramètres seront supprimés. | 1 action l’utilise et cessera de fonctionner. | {count} actions l’utilisent et cesseront de fonctionner.',
+      uninstallMessage: 'Le paquet du plugin sera supprimé. Les données seront conservées sauf si vous choisissez de les supprimer. | 1 action l’utilise et cessera de fonctionner. | {count} actions l’utilisent et cesseront de fonctionner.',
       uninstallConfirm: 'Désinstaller',
       purgeData: 'Supprimer aussi ses données enregistrées',
     },

@@ -654,3 +654,23 @@ test('legacy Unicode record IDs use scalar ordering in snapshot definitions and 
   };
   expect(libraryCommandHash(mutation, snapshot)).not.toBe(libraryCommandHash({ ...mutation, additionalEntries: [], templates: [] }, snapshot));
 });
+
+test('a minimal plugin action loads without weakening native snapshot validation', async () => {
+  const context = await fixture().journal.refreshSnapshot();
+  const pluginId = 'acme.compiler';
+  const minimal = {
+    id: 'acme.compiler.compile',
+    source: { kind: 'plugin', pluginId },
+    title: { default: 'Compile' },
+    requiredCapabilities: [],
+  };
+  const parse = (item: unknown) => parseLibrarySnapshot({
+    ...context,
+    definitions: { ...context.definitions, actionTypes: [item] },
+  });
+  expect(parse(minimal).definitions.actionTypes).toEqual([minimal]);
+  expect(() => parse({ ...minimal, tag: 42 })).toThrow();
+  expect(() => parse({ ...minimal, description: {} })).toThrow();
+  expect(() => parse({ ...minimal, source: { kind: 'builtin' } })).toThrow();
+  expect(() => parse({ ...minimal, requiredCapabilities: null })).toThrow();
+});
