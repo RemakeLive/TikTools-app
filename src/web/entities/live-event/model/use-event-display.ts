@@ -13,6 +13,11 @@ export interface EventViewProps {
   motion?: FeedMotion;
 }
 
+export type EventViewEmits = {
+  select: [event: DisplayEvent];
+  'open-viewer': [viewer: ViewerIdentity];
+};
+
 export const eventViewDefaults = { images: true, selected: false, motion: () => ({}) };
 
 /**

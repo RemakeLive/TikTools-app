@@ -1,3 +1,4 @@
+import type { JsonObject } from '@automation/types.ts';
 import type { PluginConnectionState } from '@automation/plugins/declarative.ts';
 import type { ActionOptionItem, OpenMediaPicker } from '@shared/messages.ts';
 import type { PluginCredentialState } from '@shared/token-import.ts';
@@ -19,3 +20,11 @@ export interface PluginConnectionEditorProps {
   /** `sections` puts connection and default settings side by side, as on the server connections page. */
   layout?: 'stacked' | 'sections';
 }
+
+export type ConnectionPanelEmits = {
+  edit: [values: JsonObject];
+  test: [];
+  connect: [];
+  editSettings: [];
+  toggleAdvanced: [];
+};

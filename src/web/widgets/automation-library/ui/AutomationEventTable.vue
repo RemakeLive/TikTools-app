@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { LibraryTableEmits } from '../model/table-events.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import type { TableColumn } from '@/shared/ui/table/table-types.ts';
 import type { AutomationEventRow } from '../model/use-automation-library-rows.ts';
@@ -10,7 +11,7 @@ defineProps<{
   query: string;
   checkboxKey: (id: string) => number;
 }>();
-const emit = defineEmits<{ setEnabled: [id: string, enabled: boolean]; rowMenu: [id: string, event: MouseEvent] }>();
+const emit = defineEmits<LibraryTableEmits>();
 const selected = defineModel<string | null>('selected', { default: null });
 const { t } = useAutomationText();
 </script>

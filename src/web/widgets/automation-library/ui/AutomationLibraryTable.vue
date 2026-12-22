@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Row extends { id: string; name: string; enabled: boolean }">
 import { computed, useSlots } from 'vue';
+import type { LibraryTableEmits } from '../model/table-events.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
@@ -24,7 +25,7 @@ defineProps<{
   emptyTitle: string;
   emptyDescription: string;
 }>();
-const emit = defineEmits<{ setEnabled: [id: string, enabled: boolean]; rowMenu: [id: string, event: MouseEvent] }>();
+const emit = defineEmits<LibraryTableEmits>();
 const selected = defineModel<string | null>('selected', { default: null });
 const { t } = useAutomationText();
 // A table's own columns arrive as `cell-<key>` slots and are handed to BaseTable unchanged.
