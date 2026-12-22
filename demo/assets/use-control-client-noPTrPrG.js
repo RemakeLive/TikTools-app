@@ -1,0 +1,1 @@
+import{_t as e}from"./BaseTabs-ULUyhgAT-Czgpm2ty.js";var t=Symbol(`control-client`);function n(){let n=e(t);if(!n)throw Error(`ControlClient is not provided`);return n}export{n,t};

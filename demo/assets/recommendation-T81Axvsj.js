@@ -1,0 +1,1 @@
+var e=Symbol(`pluginRecommendation`);export{e as t};

@@ -1,0 +1,1 @@
+import{B as e}from"./dist-DGS0Uk9B.js";import{t}from"./icons-CUEnH6Lc.js";var n=t,r=e;export{n,r as t};

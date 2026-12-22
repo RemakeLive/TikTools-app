@@ -1,0 +1,1 @@
+import{At as e,Bt as t,Dt as n,an as r,at as i}from"./BaseTabs-ULUyhgAT-Czgpm2ty.js";import{c as a}from"./dist-DGS0Uk9B.js";var o={__name:`BaseFormGrid`,setup(o){return(o,s)=>(n(),i(r(a),null,{default:t(()=>[e(o.$slots,`default`)]),_:3}))}};export{o as t};

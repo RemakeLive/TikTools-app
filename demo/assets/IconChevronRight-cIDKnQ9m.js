@@ -1,0 +1,1 @@
+import{H as e}from"./BaseTabs-ULUyhgAT-Czgpm2ty.js";import{R as t}from"./icons-CUEnH6Lc.js";var n=t,r=e;export{n,r as t};

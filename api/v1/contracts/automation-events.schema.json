@@ -1,0 +1,4182 @@
+{
+  "$defs": {
+    "ActionStatus": {
+      "description": "Public execution status omits action inputs and idempotency keys.",
+      "enum": [
+        "pending",
+        "running",
+        "completed",
+        "failed",
+        "uncertain"
+      ],
+      "type": "string"
+    },
+    "AutomationCreator": {
+      "properties": {
+        "roomId": {
+          "type": "string"
+        },
+        "uniqueId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "uniqueId",
+        "roomId"
+      ],
+      "type": "object"
+    },
+    "AutomationEvent": {
+      "properties": {
+        "connectionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "creator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AutomationCreator"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data": true,
+        "id": {
+          "type": "string"
+        },
+        "intel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EventIntel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Provider-neutral evidence enrichment. Always optional: the base\ntrigger contract works with no processor installed."
+        },
+        "points": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AutomationPoints"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sourceEventId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timestamp": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "type": "string"
+        },
+        "user": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AutomationUser"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "timestamp",
+        "data"
+      ],
+      "type": "object"
+    },
+    "AutomationPoints": {
+      "properties": {
+        "delta": {
+          "format": "double",
+          "type": "number"
+        },
+        "level": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "total": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "delta",
+        "total",
+        "level"
+      ],
+      "type": "object"
+    },
+    "AutomationUser": {
+      "properties": {
+        "avatarUrl": {
+          "description": "Display-only avatar URL from the live event. Optional so older\nproducers/consumers keep working; renderers must fall back to\ninitials when it is absent.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isModerator": {
+          "description": "Message-scoped moderator status reported by the live platform.\nAbsent means unknown, not confirmed false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "isSubscriber": {
+          "description": "Message-scoped subscriber status reported by the live platform.\nAbsent means unknown, not confirmed false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "nickname": {
+          "type": "string"
+        },
+        "secUid": {
+          "type": "string"
+        },
+        "uniqueId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "uniqueId",
+        "nickname",
+        "secUid"
+      ],
+      "type": "object"
+    },
+    "BannerAutomationData": {
+      "properties": {
+        "describe": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 7,
+            "jsonPath": "common.describe",
+            "method": "WebcastInRoomBannerMessage",
+            "path": "common.describe",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "displayText": {
+          "type": "string"
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "displayText",
+        "describe",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastInRoomBannerMessage"
+    },
+    "ChatAutomationData": {
+      "properties": {
+        "args": {
+          "description": "Everything after the command token, trimmed — `vaundy` for\n`!play vaundy`. Empty string for a bare command. Absent on plain chat.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "command": {
+          "description": "Bot-style command token with no prefix, lowercased — `play` for\n`!play vaundy`. Present only when the comment is command-shaped; the\nhost derives it authoritatively from `comment`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comment": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "content",
+            "method": "WebcastChatMessage",
+            "path": "content",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "emotes": {
+          "description": "Structured artwork metadata for inline LIVE emotes. Missing on older\nevents and omitted from JSON when the signer found none.",
+          "items": {
+            "$ref": "#/$defs/ChatAutomationEmote"
+          },
+          "type": "array",
+          "x-native-source": {
+            "cardinality": "repeated",
+            "fieldNumber": 13,
+            "jsonPath": "emotes",
+            "messageType": "webcast.model.base.emoji.EmoteWithIndex",
+            "method": "WebcastChatMessage",
+            "path": "emotes",
+            "protobufType": "message",
+            "transform": "normalized-message-array"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "prefix": {
+          "description": "The single character that introduced the command (`!`, `/`, `-`, `.`),\nfor rules that care which spelling their viewers use.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "comment",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastChatMessage"
+    },
+    "ChatAutomationEmote": {
+      "properties": {
+        "emoteType": {
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "imageUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "index": {
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "packageId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shortcode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "CompetitionAutomationData": {
+      "description": "Host-generated competition context. Optional winner and action fields are\npopulated only after the relevant durable state transition.",
+      "properties": {
+        "actionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actionStatus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ActionStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "competitionId": {
+          "type": "string"
+        },
+        "creatorId": {
+          "type": "string"
+        },
+        "generation": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "optionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rankingId": {
+          "type": "string"
+        },
+        "roomId": {
+          "type": "string"
+        },
+        "selectionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "selectionMode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SelectionMode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "winnerId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "winnerScore": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "competitionId",
+        "rankingId",
+        "creatorId",
+        "roomId",
+        "generation"
+      ],
+      "type": "object"
+    },
+    "ConnectionAutomationData": {
+      "properties": {
+        "roomId": {
+          "type": "string"
+        },
+        "uniqueId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "uniqueId",
+        "roomId"
+      ],
+      "type": "object"
+    },
+    "ControlAutomationData": {
+      "properties": {
+        "action": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.ControlAction",
+            "fieldNumber": 2,
+            "jsonPath": "action",
+            "method": "WebcastControlMessage",
+            "path": "action",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "floatStyle": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "floatStyle",
+            "method": "WebcastControlMessage",
+            "path": "float_style",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "floatText": {
+          "type": "string"
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "kind": {
+          "description": "Classified lifecycle kind (`stream_paused`, `stream_unpaused`,\n`stream_ended`, `stream_suspended`, `other`, `unknown`), derived\nfrom `action` alone by the canonical control classifier.",
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "perceptionAudienceText": {
+          "type": "string"
+        },
+        "tips": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "tips",
+            "method": "WebcastControlMessage",
+            "path": "tips",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "kind",
+        "tips",
+        "floatText",
+        "floatStyle",
+        "perceptionAudienceText",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastControlMessage"
+    },
+    "CounterTransition": {
+      "description": "Observed cumulative transition; a goal T crosses iff previous < T <= total.",
+      "properties": {
+        "previous": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "total": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "previous",
+        "total"
+      ],
+      "type": "object"
+    },
+    "DecisionAction": {
+      "description": "Enforcement action requested by a decision.",
+      "oneOf": [
+        {
+          "const": "allow",
+          "description": "No restriction. This is explicit evidence of evaluation, not merely an\nabsent decision.",
+          "type": "string"
+        },
+        {
+          "const": "review",
+          "description": "Keep the event visible but mark it for operator review.",
+          "type": "string"
+        },
+        {
+          "const": "redact",
+          "description": "Hide the sensitive text while preserving the event shell/metadata.",
+          "type": "string"
+        },
+        {
+          "const": "suppress",
+          "description": "Suppress the event in the selected targets (hide in feed, mute TTS,\nskip automation or points).",
+          "type": "string"
+        },
+        {
+          "const": "drop",
+          "description": "Drop the event from every selected target. This is the strongest\nnon-destructive enforcement action; the immutable raw event may still\nexist in the host journal.",
+          "type": "string"
+        }
+      ]
+    },
+    "DecisionActor": {
+      "description": "Identity of the entity that produced a decision.",
+      "properties": {
+        "id": {
+          "description": "Stable actor identifier, for example a rule/action id or processor id.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Actor kind, for example `core-rules`, `processor`, or `agent`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "type": "object"
+    },
+    "DecisionPolicyRef": {
+      "description": "Identity and revision of the policy that produced a decision.",
+      "properties": {
+        "id": {
+          "description": "Stable policy identifier.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "Optional policy revision/generation.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "DecisionStatus": {
+      "description": "Evaluation state of a decision. Absence of evidence must never be treated\nas a clean/allow decision.",
+      "oneOf": [
+        {
+          "const": "final",
+          "description": "The decider completed and this is the operative decision.",
+          "type": "string"
+        },
+        {
+          "const": "provisional",
+          "description": "A fast decision made before deeper evidence is available.",
+          "type": "string"
+        },
+        {
+          "const": "unknown",
+          "description": "The decider could not determine an outcome.",
+          "type": "string"
+        },
+        {
+          "const": "degraded",
+          "description": "Evaluation was incomplete because a dependency failed or timed out.",
+          "type": "string"
+        },
+        {
+          "const": "not-evaluated",
+          "description": "No applicable decider evaluated the event.",
+          "type": "string"
+        }
+      ]
+    },
+    "DecisionTarget": {
+      "description": "A host projection or effect plane a decision can target.",
+      "oneOf": [
+        {
+          "const": "feed",
+          "description": "Visual LIVE feed/presentation projections.",
+          "type": "string"
+        },
+        {
+          "const": "automation",
+          "description": "Automation matching and automation-executed effects.",
+          "type": "string"
+        },
+        {
+          "const": "tts",
+          "description": "Speech synthesis consumers.",
+          "type": "string"
+        },
+        {
+          "const": "points",
+          "description": "Direct points/rewards effects.",
+          "type": "string"
+        }
+      ]
+    },
+    "EmoteChatAutomationData": {
+      "properties": {
+        "emotes": {
+          "items": {
+            "$ref": "#/$defs/ChatAutomationEmote"
+          },
+          "type": "array",
+          "x-native-source": {
+            "cardinality": "repeated",
+            "fieldNumber": 3,
+            "jsonPath": "emoteList",
+            "messageType": "webcast.model.base.emoji.EmoteModel",
+            "method": "WebcastEmoteChatMessage",
+            "path": "emote_list",
+            "protobufType": "message",
+            "transform": "normalized-message-array"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastEmoteChatMessage"
+    },
+    "EnvelopeAutomationData": {
+      "properties": {
+        "businessType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.model.data.EnvelopeBusinessType",
+            "fieldNumber": 2,
+            "jsonPath": "envelopeInfo.businessType",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.business_type",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "createAt": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 10,
+            "jsonPath": "envelopeInfo.createAt",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.create_at",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "diamondCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 5,
+            "jsonPath": "envelopeInfo.diamondCount",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.diamond_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "display": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.model.data.EnvelopeDisplay",
+            "fieldNumber": 3,
+            "jsonPath": "display",
+            "method": "WebcastEnvelopeMessage",
+            "path": "display",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "envelopeId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 1,
+            "jsonPath": "envelopeInfo.envelopeId",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.envelope_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "envelopeIdc": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "envelopeInfo.envelopeIdc",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.envelope_idc",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "followShowStatus": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.model.data.EnvelopeFollowShowStatus",
+            "fieldNumber": 12,
+            "jsonPath": "envelopeInfo.followShowStatus",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.follow_show_status",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "peopleCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "envelopeInfo.peopleCount",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.people_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "roomId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 11,
+            "jsonPath": "envelopeInfo.roomId",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.room_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "sendUserAvatarUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sendUserId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 8,
+            "jsonPath": "envelopeInfo.sendUserId",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.send_user_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "sendUserName": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "envelopeInfo.sendUserName",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.send_user_name",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "skinId": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 13,
+            "jsonPath": "envelopeInfo.skinId",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.skin_id",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "superFanCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 16,
+            "jsonPath": "envelopeInfo.superFanCount",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.super_fan_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "unpackAt": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 7,
+            "jsonPath": "envelopeInfo.unpackAt",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.unpack_at",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "voteCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 14,
+            "jsonPath": "envelopeInfo.voteCount",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.vote_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        }
+      },
+      "required": [
+        "envelopeId",
+        "envelopeIdc",
+        "businessType",
+        "display",
+        "diamondCount",
+        "peopleCount",
+        "unpackAt",
+        "sendUserName",
+        "sendUserId",
+        "createAt",
+        "roomId",
+        "followShowStatus",
+        "skinId",
+        "voteCount",
+        "superFanCount",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastEnvelopeMessage"
+    },
+    "EventDecision": {
+      "description": "One typed, auditable decision proposal. The host validates these values\nand reduces overlapping proposals before writing operative decisions under\n`event.intel.decisions`.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/DecisionAction",
+          "description": "Requested enforcement action."
+        },
+        "confidence": {
+          "description": "Optional confidence in the action, `0.0..=1.0`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "decider": {
+          "$ref": "#/$defs/DecisionActor",
+          "description": "Entity that produced the decision."
+        },
+        "evidenceRefs": {
+          "description": "Event paths or evidence references that explain the decision.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionPolicyRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Policy identity and revision, when the decision came from versioned rules."
+        },
+        "reasons": {
+          "description": "Short machine/operator-readable reason codes.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "schemaVersion": {
+          "description": "Decision contract version; currently [`EVENT_DECISION_SCHEMA_VERSION`].",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/DecisionStatus",
+          "description": "Evaluation state of this decision."
+        },
+        "targets": {
+          "description": "Targets this decision applies to. An empty list means every target\nmeaningful for the action.",
+          "items": {
+            "$ref": "#/$defs/DecisionTarget"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "status",
+        "action",
+        "decider"
+      ],
+      "type": "object"
+    },
+    "EventIntel": {
+      "description": "Stable provider-neutral enrichment attached by event processors.\nAlways optional on the event: the base trigger contract works with no\nprocessor installed.",
+      "properties": {
+        "comment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelComment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Evidence about the chat comment text."
+        },
+        "decisions": {
+          "description": "Host-written operative decisions after evidence evaluation. The host\nreduces overlapping proposals by target and authority, so these values\nare control metadata, never processor-writable evidence.",
+          "items": {
+            "$ref": "#/$defs/EventDecision"
+          },
+          "type": "array"
+        },
+        "processing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelProcessing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set by the host, not by processors, when enrichment was incomplete."
+        },
+        "providers": {
+          "description": "Provider-native JSON that does not fit the stable shapes, keyed by\nplugin id (`providers.<pluginId>`). Not validated against this contract."
+        },
+        "user": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelUser"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Evidence about the commenting user's nickname and handle."
+        }
+      },
+      "type": "object"
+    },
+    "GiftAggregation": {
+      "properties": {
+        "cumulative": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "diamonds": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "increment": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "increment",
+        "cumulative",
+        "diamonds"
+      ],
+      "type": "object"
+    },
+    "GiftAutomationData": {
+      "properties": {
+        "aggregation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GiftAggregation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "comboCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "comboCount",
+            "method": "WebcastGiftMessage",
+            "path": "combo_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "diamondCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 12,
+            "jsonPath": "gift.diamondCount",
+            "method": "WebcastGiftMessage",
+            "path": "gift.diamond_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "giftIconUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "giftId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "giftId",
+            "method": "WebcastGiftMessage",
+            "path": "gift_id",
+            "protobufType": "int64",
+            "transform": "u64-to-string"
+          }
+        },
+        "giftName": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 16,
+            "jsonPath": "gift.name",
+            "method": "WebcastGiftMessage",
+            "path": "gift.name",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "groupId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 11,
+            "jsonPath": "groupId",
+            "method": "WebcastGiftMessage",
+            "path": "group_id",
+            "protobufType": "int64",
+            "transform": "integer-to-string"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "repeatCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 5,
+            "jsonPath": "repeatCount",
+            "method": "WebcastGiftMessage",
+            "path": "repeat_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "repeatEnd": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "repeatEnd",
+            "method": "WebcastGiftMessage",
+            "path": "repeat_end",
+            "protobufType": "int32",
+            "transform": "nonzero-to-boolean"
+          }
+        },
+        "streakable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "giftId",
+        "giftName",
+        "diamondCount",
+        "repeatCount",
+        "comboCount",
+        "groupId",
+        "repeatEnd",
+        "streakable",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastGiftMessage"
+    },
+    "GoalPinInfoAutomationData": {
+      "properties": {
+        "pin": {
+          "type": "boolean"
+        },
+        "pinEndTime": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "subGoalId": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "subGoalIdStr": {
+          "type": "string"
+        },
+        "unpin": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pin",
+        "unpin",
+        "pinEndTime",
+        "subGoalId",
+        "subGoalIdStr"
+      ],
+      "type": "object"
+    },
+    "GoalSubGoalAutomationData": {
+      "properties": {
+        "giftDiamondCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "giftName": {
+          "type": "string"
+        },
+        "id": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "idStr": {
+          "type": "string"
+        },
+        "progress": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "recommendedHeader": {
+          "type": "string"
+        },
+        "recommendedText": {
+          "type": "string"
+        },
+        "subgoalType": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "target": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "subgoalType",
+        "id",
+        "idStr",
+        "progress",
+        "target",
+        "giftName",
+        "giftDiamondCount",
+        "recommendedText",
+        "recommendedHeader"
+      ],
+      "type": "object"
+    },
+    "GoalUpdateAutomationData": {
+      "properties": {
+        "contributeCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "contributeCount",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "contribute_count",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "contributeScore": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 10,
+            "jsonPath": "contributeScore",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "contribute_score",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "contributeSubgoal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GoalSubGoalAutomationData"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contributorAvatarUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contributorDisplayId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "contributorDisplayId",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "contributor_display_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "contributorId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "contributorId",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "contributor_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "contributorIdStr": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 12,
+            "jsonPath": "contributorIdStr",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "contributor_id_str",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "giftRepeatCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 11,
+            "jsonPath": "giftRepeatCount",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "gift_repeat_count",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "goalDescription": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 5,
+            "jsonPath": "goal.description",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.description",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "goalExtra": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 17,
+            "jsonPath": "goalExtra",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal_extra",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "goalId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 1,
+            "jsonPath": "goal.id",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "goalIdStr": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 13,
+            "jsonPath": "goal.idStr",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.id_str",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "goalStatus": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "goal.status",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.status",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "goalType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "goal.type",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "indicatorKey": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 1,
+            "jsonPath": "indicator.key",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "indicator.key",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "indicatorOp": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "indicator.op",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "indicator.op",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "pinInfo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GoalPinInfoAutomationData"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "statsTotalCoins": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 1,
+            "jsonPath": "goal.stats.totalCoins",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.stats.total_coins",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "statsTotalContributor": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "goal.stats.totalContributor",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.stats.total_contributor",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "subGoals": {
+          "items": {
+            "$ref": "#/$defs/GoalSubGoalAutomationData"
+          },
+          "type": "array",
+          "x-native-source": {
+            "cardinality": "repeated",
+            "fieldNumber": 4,
+            "jsonPath": "goal.subGoals",
+            "messageType": "webcast.model.gift.model.LiveStreamSubGoal",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.sub_goals",
+            "protobufType": "message",
+            "transform": "normalized-message-array"
+          }
+        },
+        "updateSource": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.model.data.GoalMessageSource",
+            "fieldNumber": 16,
+            "jsonPath": "updateSource",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "update_source",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "contributorId",
+        "contributorIdStr",
+        "contributorDisplayId",
+        "contributeCount",
+        "contributeScore",
+        "giftRepeatCount",
+        "updateSource",
+        "goalExtra",
+        "goalId",
+        "goalIdStr",
+        "goalType",
+        "goalStatus",
+        "goalDescription",
+        "indicatorKey",
+        "indicatorOp",
+        "statsTotalCoins",
+        "statsTotalContributor",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastGoalUpdateMessage"
+    },
+    "IntelComment": {
+      "description": "Stable, provider-neutral evidence about one comment's text. Every field\nis optional, absent fields are omitted on the wire, and unknown keys are\ndropped when the host promotes the value. Text fields are limited to\n[`MAX_INTEL_TEXT_CHARS`] characters; scores to `0.0..=1.0` unless noted.",
+      "properties": {
+        "casefolded": {
+          "description": "Case-folded text for case-insensitive comparison.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "composition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelComposition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Character-class counts and emoji, caps and repetition signals."
+        },
+        "language": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelLanguage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Detected language of the comment."
+        },
+        "nfc": {
+          "description": "The comment in Unicode normalization form C.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nfkc": {
+          "description": "The comment in Unicode normalization form KC (compatibility folding).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "normalized": {
+          "description": "Processor-cleaned text (for example whitespace and Unicode tidied).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "obfuscation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelObfuscation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Signs that the text was disguised to evade filters."
+        },
+        "rebus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelRebus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A detected emoji or symbol puzzle read back as words."
+        },
+        "spam": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelSpam"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Spam assessment."
+        },
+        "truncated": {
+          "description": "True when the processor shortened the text views to fit its limits.\nOmitted from the wire when false.",
+          "type": "boolean"
+        },
+        "tts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelTts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "HOST-PROJECTED from the selected text view."
+        },
+        "unicode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelUnicode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Unicode oddities such as mixed scripts, invisible or bidirectional\ncontrol characters and confusables."
+        }
+      },
+      "type": "object"
+    },
+    "IntelComposition": {
+      "description": "Observable makeup of a text, mirroring [`crate::TextComposition`]. Counts\nare non-negative integers; ratios and scores are finite and not negative.",
+      "properties": {
+        "allCaps": {
+          "description": "Has letters and none are lowercase.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "digits": {
+          "description": "Number of numeric characters.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "elongated": {
+          "description": "Contains stretched runs such as `hooooola`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "emojiCount": {
+          "description": "Number of emoji (grapheme clusters).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "emojiOnly": {
+          "description": "Every non-space character is emoji.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "emojiRatio": {
+          "description": "Emoji count divided by non-whitespace clusters.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "letters": {
+          "description": "Number of alphabetic characters.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "mentions": {
+          "description": "Number of `@handle` mentions.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "repetitionScore": {
+          "description": "Strength of the most repeated unit, `(repeats - 1) / repeats`; `0.0`\nwhen nothing repeats.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "urls": {
+          "description": "Number of `http://` or `https://` links.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "IntelHandle": {
+      "description": "Language/composition evidence about a stable handle. Never a spoken\nrendering: identity is never rewritten or pronounced from here.",
+      "properties": {
+        "composition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelComposition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Character makeup of the handle."
+        },
+        "language": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelLanguage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Detected language of the handle text."
+        }
+      },
+      "type": "object"
+    },
+    "IntelLanguage": {
+      "description": "Detected language of a text. `top` is the best guess as a language code\nof at most 32 characters; scores are in `0.0..=1.0`.",
+      "properties": {
+        "candidates": {
+          "description": "Alternative guesses, at most [`MAX_INTEL_LANGUAGE_CANDIDATES`].",
+          "items": {
+            "$ref": "#/$defs/IntelLanguageCandidate"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "confidence": {
+          "description": "Confidence in `top`, `0.0..=1.0`.",
+          "format": "double",
+          "type": "number"
+        },
+        "top": {
+          "description": "Most likely language code of the text.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "top",
+        "confidence"
+      ],
+      "type": "object"
+    },
+    "IntelLanguageCandidate": {
+      "description": "One alternative language guess.",
+      "properties": {
+        "confidence": {
+          "description": "Confidence in this guess, `0.0..=1.0`.",
+          "format": "double",
+          "type": "number"
+        },
+        "language": {
+          "description": "Language code, at most 32 characters.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "language",
+        "confidence"
+      ],
+      "type": "object"
+    },
+    "IntelNickname": {
+      "description": "Evidence about a user's display name, which may be rendered and spoken.",
+      "properties": {
+        "language": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelLanguage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Detected language of the display name."
+        },
+        "normalized": {
+          "description": "Cleaned display name, at most [`MAX_INTEL_TEXT_CHARS`] characters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelTts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "HOST-PROJECTED from the selected text view."
+        }
+      },
+      "type": "object"
+    },
+    "IntelObfuscation": {
+      "description": "Whether and how a text appears disguised to slip past word filters.",
+      "properties": {
+        "confusables": {
+          "description": "Look-alike characters substituted for letters.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "detected": {
+          "description": "Obfuscation was judged present.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "flags": {
+          "description": "Provider-defined short reason codes: at most [`MAX_INTEL_FLAGS`]\nentries of [`MAX_INTEL_CODE_CHARS`] characters each.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "leetspeak": {
+          "description": "Letters swapped for digits or symbols (`h3ll0`).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "mixedScripts": {
+          "description": "Mixed writing systems used to disguise words.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "punctuationFlood": {
+          "description": "Long runs of punctuation.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "repetition": {
+          "description": "Padding with repeated characters.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "score": {
+          "description": "Obfuscation level, `0.0..=1.0`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "IntelProcessing": {
+      "description": "Health of the enrichment pass for one event.",
+      "properties": {
+        "status": {
+          "description": "`\"degraded\"` when at least one processor failed or returned an invalid\nresult; absent entirely when everything succeeded.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    "IntelPronunciation": {
+      "description": "Phonetic rendering of a text to help a speech engine.",
+      "properties": {
+        "confidence": {
+          "description": "Confidence in the transcription, `0.0..=1.0`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "dialect": {
+          "description": "Regional variant, at most 32 characters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ipa": {
+          "description": "Transcription in the International Phonetic Alphabet, at most 256\ncharacters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "language": {
+          "description": "Language code the transcription is for, at most 32 characters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "IntelRebus": {
+      "description": "A possible rebus: emoji or symbols that stand in for words. The\ncandidate is the reading the processor proposes.",
+      "properties": {
+        "candidate": {
+          "description": "Proposed text reading, at most [`MAX_INTEL_TEXT_CHARS`] characters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "description": "Confidence in the reading, `0.0..=1.0`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "score": {
+          "description": "Strength of the rebus evidence, `0.0..=1.0`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "strong": {
+          "description": "The evidence is strong enough to act on.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "IntelSpam": {
+      "description": "A processor's spam assessment of a comment.",
+      "properties": {
+        "calibrated": {
+          "description": "Whether `score` is calibrated rather than a raw model output.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "Name of the classifier that produced the score, at most 64 characters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reasons": {
+          "description": "Human-readable reasons: at most [`MAX_INTEL_REASONS`] entries of 256\ncharacters.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "score": {
+          "description": "Spam likelihood, `0.0..=1.0`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "IntelTts": {
+      "description": "Speakable rendering of a comment or nickname. HOST-PROJECTED: the host\nfills it from the text view a processor selected (see\n[`crate::resolve_text`]); processors do not write it. When `speak` is\nfalse consumers must stay silent rather than fall back to raw text.",
+      "properties": {
+        "confidence": {
+          "description": "Confidence in `language`, `0.0..=1.0`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "language": {
+          "description": "Language code of `text`, at most 32 characters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pronunciation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelPronunciation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Phonetic hint for synthesis."
+        },
+        "reason": {
+          "description": "Why the text should not be spoken, at most 128 characters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "Where the text came from (view source, `intel` or `raw`), at most 64\ncharacters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "speak": {
+          "description": "False is an explicit instruction not to speak this text. Defaults to\ntrue and is omitted from the wire when true.",
+          "type": "boolean"
+        },
+        "text": {
+          "description": "Text to speak, at most [`MAX_INTEL_TEXT_CHARS`] characters.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
+    },
+    "IntelUnicode": {
+      "description": "Unicode-level suspicion signals for a text.",
+      "properties": {
+        "bidirectional": {
+          "description": "Number of bidirectional control characters.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "confusables": {
+          "description": "Number of characters that look like other, more common ones.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "invisible": {
+          "description": "Number of invisible or zero-width characters.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "mixedScripts": {
+          "description": "Mixes writing systems within the text.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "score": {
+          "description": "Suspicion level, `0.0..=1.0`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "suspicious": {
+          "description": "The processor judged the Unicode use suspicious overall.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "IntelUser": {
+      "description": "Evidence about the user who produced an event.",
+      "properties": {
+        "nickname": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelNickname"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Display name evidence."
+        },
+        "uniqueId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntelHandle"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Stable `@handle` evidence; never rewritten or spoken."
+        }
+      },
+      "type": "object"
+    },
+    "LikeAggregation": {
+      "properties": {
+        "global": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CounterTransition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "user": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CounterTransition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "LikeAutomationData": {
+      "properties": {
+        "aggregation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LikeAggregation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "count",
+            "method": "WebcastLikeMessage",
+            "path": "count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "total": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "total",
+            "method": "WebcastLikeMessage",
+            "path": "total",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        }
+      },
+      "required": [
+        "count",
+        "total",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastLikeMessage"
+    },
+    "LinkMicAutomationData": {
+      "properties": {
+        "anchorLinkmicId": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "anchorLinkmicId",
+            "method": "WebcastLinkMicMethod",
+            "path": "anchor_linkmic_id",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "anchorLinkmicIdStr": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 37,
+            "jsonPath": "anchorLinkmicIdStr",
+            "method": "WebcastLinkMicMethod",
+            "path": "anchor_linkmic_id_str",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "answer": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 14,
+            "jsonPath": "answer",
+            "method": "WebcastLinkMicMethod",
+            "path": "answer",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "channelId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 8,
+            "jsonPath": "channelId",
+            "method": "WebcastLinkMicMethod",
+            "path": "channel_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "confluenceType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 27,
+            "jsonPath": "confluenceType",
+            "method": "WebcastLinkMicMethod",
+            "path": "confluence_type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "dimension": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 11,
+            "jsonPath": "dimension",
+            "method": "WebcastLinkMicMethod",
+            "path": "dimension",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "duration": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 16,
+            "jsonPath": "duration",
+            "method": "WebcastLinkMicMethod",
+            "path": "duration",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "fanTicket": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "fanTicket",
+            "method": "WebcastLinkMicMethod",
+            "path": "fan_ticket",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "fanTicketIconType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 52,
+            "jsonPath": "fanTicketIconType",
+            "method": "WebcastLinkMicMethod",
+            "path": "fan_ticket_icon_type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "fromRoomId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 28,
+            "jsonPath": "fromRoomId",
+            "method": "WebcastLinkMicMethod",
+            "path": "from_room_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "fromUserId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 24,
+            "jsonPath": "fromUserId",
+            "method": "WebcastLinkMicMethod",
+            "path": "from_user_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "inviteType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 29,
+            "jsonPath": "inviteType",
+            "method": "WebcastLinkMicMethod",
+            "path": "invite_type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "inviteUid": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 13,
+            "jsonPath": "inviteUid",
+            "method": "WebcastLinkMicMethod",
+            "path": "invite_uid",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "layout": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "layout",
+            "method": "WebcastLinkMicMethod",
+            "path": "layout",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "linkedUsers": {
+          "items": {
+            "$ref": "#/$defs/AutomationUser"
+          },
+          "type": "array",
+          "x-native-source": {
+            "cardinality": "repeated",
+            "fieldNumber": 45,
+            "jsonPath": "linkedUsers",
+            "messageType": "webcast.model.base.user.User",
+            "method": "WebcastLinkMicMethod",
+            "path": "linked_users",
+            "protobufType": "message",
+            "transform": "normalized-message-array"
+          }
+        },
+        "linkmicLayout": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 23,
+            "jsonPath": "linkmicLayout",
+            "method": "WebcastLinkMicMethod",
+            "path": "linkmic_layout",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "matchType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 18,
+            "jsonPath": "matchType",
+            "method": "WebcastLinkMicMethod",
+            "path": "match_type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "messageType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "messageType",
+            "method": "WebcastLinkMicMethod",
+            "path": "message_type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "prompts": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 20,
+            "jsonPath": "prompts",
+            "method": "WebcastLinkMicMethod",
+            "path": "prompts",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "replyPrompts": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 48,
+            "jsonPath": "replyPrompts",
+            "method": "WebcastLinkMicMethod",
+            "path": "reply_prompts",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "replyType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.model.data.LinkmicReplyType",
+            "fieldNumber": 47,
+            "jsonPath": "replyType",
+            "method": "WebcastLinkMicMethod",
+            "path": "reply_type",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "rivalAnchorId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 38,
+            "jsonPath": "rivalAnchorId",
+            "method": "WebcastLinkMicMethod",
+            "path": "rival_anchor_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "rivalLinkmicId": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 39,
+            "jsonPath": "rivalLinkmicId",
+            "method": "WebcastLinkMicMethod",
+            "path": "rival_linkmic_id",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "rivalLinkmicIdStr": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 40,
+            "jsonPath": "rivalLinkmicIdStr",
+            "method": "WebcastLinkMicMethod",
+            "path": "rival_linkmic_id_str",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "scene": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 43,
+            "jsonPath": "scene",
+            "method": "WebcastLinkMicMethod",
+            "path": "scene",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "secApplyUid": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 44,
+            "jsonPath": "secApplyUid",
+            "method": "WebcastLinkMicMethod",
+            "path": "sec_apply_uid",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "secFromUserId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 46,
+            "jsonPath": "secFromUserId",
+            "method": "WebcastLinkMicMethod",
+            "path": "sec_from_user_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "secInviteUid": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 42,
+            "jsonPath": "secInviteUid",
+            "method": "WebcastLinkMicMethod",
+            "path": "sec_invite_uid",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "secToUserId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 49,
+            "jsonPath": "secToUserId",
+            "method": "WebcastLinkMicMethod",
+            "path": "sec_to_user_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "showPopup": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 41,
+            "jsonPath": "showPopup",
+            "method": "WebcastLinkMicMethod",
+            "path": "show_popup",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        },
+        "startTime": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 15,
+            "jsonPath": "startTime",
+            "method": "WebcastLinkMicMethod",
+            "path": "start_time",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "startTimeMs": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 26,
+            "jsonPath": "startTimeMs",
+            "method": "WebcastLinkMicMethod",
+            "path": "start_time_ms",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "subType": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 30,
+            "jsonPath": "subType",
+            "method": "WebcastLinkMicMethod",
+            "path": "sub_type",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "theme": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 12,
+            "jsonPath": "theme",
+            "method": "WebcastLinkMicMethod",
+            "path": "theme",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "tips": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 25,
+            "jsonPath": "tips",
+            "method": "WebcastLinkMicMethod",
+            "path": "tips",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "toUserId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 21,
+            "jsonPath": "toUserId",
+            "method": "WebcastLinkMicMethod",
+            "path": "to_user_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "totalLinkmicFanTicket": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 7,
+            "jsonPath": "totalLinkmicFanTicket",
+            "method": "WebcastLinkMicMethod",
+            "path": "total_linkmic_fan_ticket",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "userId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 5,
+            "jsonPath": "userId",
+            "method": "WebcastLinkMicMethod",
+            "path": "user_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "vendor": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 10,
+            "jsonPath": "vendor",
+            "method": "WebcastLinkMicMethod",
+            "path": "vendor",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "win": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 19,
+            "jsonPath": "win",
+            "method": "WebcastLinkMicMethod",
+            "path": "win",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "messageType",
+        "anchorLinkmicId",
+        "anchorLinkmicIdStr",
+        "userId",
+        "fanTicket",
+        "totalLinkmicFanTicket",
+        "channelId",
+        "layout",
+        "vendor",
+        "dimension",
+        "theme",
+        "inviteUid",
+        "answer",
+        "startTime",
+        "startTimeMs",
+        "duration",
+        "matchType",
+        "win",
+        "showPopup",
+        "prompts",
+        "toUserId",
+        "linkmicLayout",
+        "fromUserId",
+        "tips",
+        "confluenceType",
+        "fromRoomId",
+        "inviteType",
+        "subType",
+        "rivalAnchorId",
+        "rivalLinkmicId",
+        "rivalLinkmicIdStr",
+        "secInviteUid",
+        "scene",
+        "secApplyUid",
+        "secFromUserId",
+        "secToUserId",
+        "replyType",
+        "replyPrompts",
+        "fanTicketIconType",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastLinkMicMethod"
+    },
+    "LiveGiftAutomationData": {
+      "properties": {
+        "aggregation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GiftAggregation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount": {
+          "description": "Decimal text preserves the original denomination and precision.\nV1 rules also match native gifts that omit both denomination fields.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comboCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "diamondCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "giftIconUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "giftId": {
+          "type": "string"
+        },
+        "giftName": {
+          "type": "string"
+        },
+        "groupId": {
+          "type": "string"
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "repeatCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "repeatEnd": {
+          "type": "boolean"
+        },
+        "streakable": {
+          "type": "boolean"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "giftId",
+        "giftName",
+        "diamondCount",
+        "repeatCount",
+        "comboCount",
+        "groupId",
+        "repeatEnd",
+        "streakable",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object"
+    },
+    "MemberAutomationData": {
+      "properties": {
+        "action": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.MemberMessageAction",
+            "fieldNumber": 10,
+            "jsonPath": "action",
+            "method": "WebcastMemberMessage",
+            "path": "action",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "memberCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "memberCount",
+            "method": "WebcastMemberMessage",
+            "path": "member_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "memberCount",
+        "action",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastMemberMessage"
+    },
+    "PluginEmitAutomationData": {
+      "properties": {
+        "depth": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "emitType": {
+          "type": "string"
+        },
+        "payload": true
+      },
+      "required": [
+        "emitType",
+        "depth",
+        "payload"
+      ],
+      "type": "object"
+    },
+    "PointsAwardedAutomationData": {
+      "properties": {
+        "currencyName": {
+          "type": "string"
+        },
+        "delta": {
+          "format": "double",
+          "type": "number"
+        },
+        "level": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "totalPoints": {
+          "format": "double",
+          "type": "number"
+        },
+        "uniqueId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "uniqueId",
+        "delta",
+        "totalPoints",
+        "level",
+        "currencyName",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "QuestionAutomationData": {
+      "properties": {
+        "answerFrom": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 21,
+            "jsonPath": "data.answerFrom",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.answer_from",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "answerStatus": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "data.answerStatus",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.answer_status",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "content": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "data.content",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.content",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "createFrom": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 20,
+            "jsonPath": "data.createFrom",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.create_from",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "createTime": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "data.createTime",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.create_time",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "questionId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 1,
+            "jsonPath": "data.questionId",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.question_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "questionId",
+        "content",
+        "answerStatus",
+        "createTime",
+        "createFrom",
+        "answerFrom",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastQuestionNewMessage"
+    },
+    "RoomAutomationData": {
+      "properties": {
+        "content": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "content",
+            "method": "WebcastRoomMessage",
+            "path": "content",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "iconUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "isWelcome": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 7,
+            "jsonPath": "isWelcome",
+            "method": "WebcastRoomMessage",
+            "path": "is_welcome",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "scene": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "scene",
+            "method": "WebcastRoomMessage",
+            "path": "scene",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "schema": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 11,
+            "jsonPath": "schema",
+            "method": "WebcastRoomMessage",
+            "path": "schema",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "showDurationMs": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "showDurationMs",
+            "method": "WebcastRoomMessage",
+            "path": "show_duration_ms",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "signature": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 12,
+            "jsonPath": "signature",
+            "method": "WebcastRoomMessage",
+            "path": "signature",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "signatureVersion": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 13,
+            "jsonPath": "signatureVersion",
+            "method": "WebcastRoomMessage",
+            "path": "signature_version",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "source": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "source",
+            "method": "WebcastRoomMessage",
+            "path": "source",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "subScene": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 10,
+            "jsonPath": "subScene",
+            "method": "WebcastRoomMessage",
+            "path": "sub_scene",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "supportLandscape": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "supprotLandscape",
+            "method": "WebcastRoomMessage",
+            "path": "supprot_landscape",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "content",
+        "source",
+        "scene",
+        "subScene",
+        "isWelcome",
+        "supportLandscape",
+        "showDurationMs",
+        "schema",
+        "signature",
+        "signatureVersion",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastRoomMessage"
+    },
+    "RoomPinAutomationData": {
+      "properties": {
+        "action": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.PinMessage_actionType",
+            "fieldNumber": 33,
+            "jsonPath": "action",
+            "method": "WebcastRoomPinMessage",
+            "path": "action",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "displayDuration": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 34,
+            "jsonPath": "displayDuration",
+            "method": "WebcastRoomPinMessage",
+            "path": "display_duration",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "ecStreamerKey": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 36,
+            "jsonPath": "ecStreamerKey",
+            "method": "WebcastRoomPinMessage",
+            "path": "ec_streamer_key",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "pinMsgId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 35,
+            "jsonPath": "pinMsgId",
+            "method": "WebcastRoomPinMessage",
+            "path": "pin_msg_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "pinTime": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 31,
+            "jsonPath": "pinTime",
+            "method": "WebcastRoomPinMessage",
+            "path": "pin_time",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "pinnedMethod": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 30,
+            "jsonPath": "method",
+            "method": "WebcastRoomPinMessage",
+            "path": "method",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "pinnedMethod",
+        "pinTime",
+        "displayDuration",
+        "pinMsgId",
+        "ecStreamerKey",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastRoomPinMessage"
+    },
+    "RoomStatsAutomationData": {
+      "properties": {
+        "anonymous": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 8,
+            "jsonPath": "anonymous",
+            "method": "WebcastRoomUserSeqMessage",
+            "path": "anonymous",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "popularity": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "popularity",
+            "method": "WebcastRoomUserSeqMessage",
+            "path": "popularity",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "totalUsers": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 7,
+            "jsonPath": "totalUser",
+            "method": "WebcastRoomUserSeqMessage",
+            "path": "total_user",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "viewers": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "total",
+            "method": "WebcastRoomUserSeqMessage",
+            "path": "total",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        }
+      },
+      "required": [
+        "viewers",
+        "totalUsers",
+        "popularity",
+        "anonymous",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastRoomUserSeqMessage"
+    },
+    "SelectionMode": {
+      "enum": [
+        "highest_score",
+        "uniform_random",
+        "weighted_random"
+      ],
+      "type": "string"
+    },
+    "SocialAutomationData": {
+      "properties": {
+        "action": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "action",
+            "method": "WebcastSocialMessage",
+            "path": "action",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "followCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "followCount",
+            "method": "WebcastSocialMessage",
+            "path": "follow_count",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "shareCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 8,
+            "jsonPath": "shareCount",
+            "method": "WebcastSocialMessage",
+            "path": "share_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "followCount",
+        "shareCount",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastSocialMessage"
+    },
+    "SubscribeAutomationData": {
+      "properties": {
+        "exhibitionType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.ExhibitionType",
+            "fieldNumber": 3,
+            "jsonPath": "exhibitionType",
+            "method": "WebcastSubNotifyMessage",
+            "path": "exhibition_type",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "giftSource": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.GiftSource",
+            "fieldNumber": 11,
+            "jsonPath": "giftSource",
+            "method": "WebcastSubNotifyMessage",
+            "path": "gift_source",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "isCustom": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 10,
+            "jsonPath": "isCustom",
+            "method": "WebcastSubNotifyMessage",
+            "path": "is_custom",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "isSend": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "isSend",
+            "method": "WebcastSubNotifyMessage",
+            "path": "is_send",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        },
+        "messageDisplayStyle": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.MessageDisplayStyle",
+            "fieldNumber": 12,
+            "jsonPath": "messageDisplayStyle",
+            "method": "WebcastSubNotifyMessage",
+            "path": "message_display_style",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "messageType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.MessageType",
+            "fieldNumber": 7,
+            "jsonPath": "messageType",
+            "method": "WebcastSubNotifyMessage",
+            "path": "message_type",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "oldSubscribeStatus": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.OldSubscribeStatus",
+            "fieldNumber": 6,
+            "jsonPath": "oldSubscribeStatus",
+            "method": "WebcastSubNotifyMessage",
+            "path": "old_subscribe_status",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "packageId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 14,
+            "jsonPath": "packageId",
+            "method": "WebcastSubNotifyMessage",
+            "path": "package_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "subMonth": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "subMonth",
+            "method": "WebcastSubNotifyMessage",
+            "path": "sub_month",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "subscribeType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.SubscribeType",
+            "fieldNumber": 5,
+            "jsonPath": "subscribeType",
+            "method": "WebcastSubNotifyMessage",
+            "path": "subscribe_type",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "subscribingStatus": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.SubscribingStatus",
+            "fieldNumber": 8,
+            "jsonPath": "subscribingStatus",
+            "method": "WebcastSubNotifyMessage",
+            "path": "subscribing_status",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "subMonth",
+        "subscribeType",
+        "oldSubscribeStatus",
+        "subscribingStatus",
+        "exhibitionType",
+        "messageType",
+        "giftSource",
+        "messageDisplayStyle",
+        "isSend",
+        "isCustom",
+        "packageId",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastSubNotifyMessage"
+    },
+    "SubscriptionAutomationData": {
+      "description": "Subscription payload published by provider-neutral LIVE ingress.",
+      "properties": {
+        "action": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "gifted": {
+          "type": "boolean"
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "memberCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "method": {
+          "type": "string"
+        },
+        "months": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "tier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "memberCount",
+        "gifted",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Root used by the schema generator so every public automation contract is\nemitted into one deterministic `$defs` collection.",
+  "properties": {
+    "automationCreator": {
+      "$ref": "#/$defs/AutomationCreator"
+    },
+    "automationEvent": {
+      "$ref": "#/$defs/AutomationEvent"
+    },
+    "automationIntel": {
+      "$ref": "#/$defs/EventIntel"
+    },
+    "automationPoints": {
+      "$ref": "#/$defs/AutomationPoints"
+    },
+    "automationUser": {
+      "$ref": "#/$defs/AutomationUser"
+    },
+    "banner": {
+      "$ref": "#/$defs/BannerAutomationData"
+    },
+    "chat": {
+      "$ref": "#/$defs/ChatAutomationData"
+    },
+    "competition": {
+      "$ref": "#/$defs/CompetitionAutomationData"
+    },
+    "connection": {
+      "$ref": "#/$defs/ConnectionAutomationData"
+    },
+    "control": {
+      "$ref": "#/$defs/ControlAutomationData"
+    },
+    "emoteChat": {
+      "$ref": "#/$defs/EmoteChatAutomationData"
+    },
+    "envelope": {
+      "$ref": "#/$defs/EnvelopeAutomationData"
+    },
+    "gift": {
+      "$ref": "#/$defs/GiftAutomationData"
+    },
+    "goalUpdate": {
+      "$ref": "#/$defs/GoalUpdateAutomationData"
+    },
+    "like": {
+      "$ref": "#/$defs/LikeAutomationData"
+    },
+    "linkMic": {
+      "$ref": "#/$defs/LinkMicAutomationData"
+    },
+    "liveGift": {
+      "$ref": "#/$defs/LiveGiftAutomationData"
+    },
+    "member": {
+      "$ref": "#/$defs/MemberAutomationData"
+    },
+    "pluginEmit": {
+      "$ref": "#/$defs/PluginEmitAutomationData"
+    },
+    "pointsAwarded": {
+      "$ref": "#/$defs/PointsAwardedAutomationData"
+    },
+    "question": {
+      "$ref": "#/$defs/QuestionAutomationData"
+    },
+    "room": {
+      "$ref": "#/$defs/RoomAutomationData"
+    },
+    "roomPin": {
+      "$ref": "#/$defs/RoomPinAutomationData"
+    },
+    "roomStats": {
+      "$ref": "#/$defs/RoomStatsAutomationData"
+    },
+    "social": {
+      "$ref": "#/$defs/SocialAutomationData"
+    },
+    "subscribe": {
+      "$ref": "#/$defs/SubscribeAutomationData"
+    },
+    "subscription": {
+      "$ref": "#/$defs/SubscriptionAutomationData"
+    }
+  },
+  "required": [
+    "automationUser",
+    "automationCreator",
+    "automationPoints",
+    "automationEvent",
+    "automationIntel",
+    "chat",
+    "emoteChat",
+    "gift",
+    "liveGift",
+    "like",
+    "social",
+    "member",
+    "roomStats",
+    "subscribe",
+    "subscription",
+    "envelope",
+    "control",
+    "question",
+    "roomPin",
+    "room",
+    "banner",
+    "goalUpdate",
+    "linkMic",
+    "connection",
+    "pointsAwarded",
+    "pluginEmit",
+    "competition"
+  ],
+  "title": "AutomationContracts",
+  "type": "object",
+  "x-event-catalog": {
+    "events": [
+      {
+        "dataInterface": "ChatAutomationData",
+        "id": "live.chat",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.chat",
+        "scope": "chat",
+        "v1": true
+      },
+      {
+        "dataInterface": "EmoteChatAutomationData",
+        "id": "live.emote_chat",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.emote_chat",
+        "scope": "user",
+        "v1": false
+      },
+      {
+        "dataInterface": "LiveGiftAutomationData",
+        "id": "live.gift",
+        "legacyDataInterface": "GiftAutomationData",
+        "legacyId": "tiktok.gift",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "LikeAutomationData",
+        "id": "live.like",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.like",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "SocialAutomationData",
+        "id": "live.follow",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.follow",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "SocialAutomationData",
+        "id": "live.share",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.share",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "SocialAutomationData",
+        "id": "live.repost",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.repost",
+        "scope": "user",
+        "v1": false
+      },
+      {
+        "dataInterface": "MemberAutomationData",
+        "id": "live.join",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.join",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "SocialAutomationData",
+        "id": "live.social",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.social",
+        "scope": "user",
+        "v1": false
+      },
+      {
+        "dataInterface": "RoomStatsAutomationData",
+        "id": "live.room_stats",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.room_stats",
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "ConnectionAutomationData",
+        "id": "live.connected",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.connected",
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "ConnectionAutomationData",
+        "id": "live.disconnected",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.disconnected",
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "SubscriptionAutomationData",
+        "id": "live.subscription",
+        "legacyDataInterface": "SubscribeAutomationData",
+        "legacyId": "tiktok.subscribe",
+        "scope": "user",
+        "v1": true
+      },
+      {
+        "dataInterface": "EnvelopeAutomationData",
+        "id": "live.envelope",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.envelope",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "ControlAutomationData",
+        "id": "live.control",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.control",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "QuestionAutomationData",
+        "id": "live.question",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.question",
+        "scope": "user",
+        "v1": false
+      },
+      {
+        "dataInterface": "RoomPinAutomationData",
+        "id": "live.room_pin",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.room_pin",
+        "scope": "user",
+        "v1": false
+      },
+      {
+        "dataInterface": "RoomAutomationData",
+        "id": "live.room_notice",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.room_notice",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "BannerAutomationData",
+        "id": "live.banner",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.banner",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "GoalUpdateAutomationData",
+        "id": "live.goal_update",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.goal_update",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "LinkMicAutomationData",
+        "id": "live.link_mic",
+        "legacyDataInterface": null,
+        "legacyId": "tiktok.link_mic",
+        "scope": "processing",
+        "v1": false
+      },
+      {
+        "dataInterface": "PointsAwardedAutomationData",
+        "id": "points.awarded",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "PluginEmitAutomationData",
+        "id": "plugin.emit",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.started",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.paused",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.resumed",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.cancelled",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.finished",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.winner.selected",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.action.completed",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      },
+      {
+        "dataInterface": "CompetitionAutomationData",
+        "id": "competition.action.failed",
+        "legacyDataInterface": null,
+        "legacyId": null,
+        "scope": "processing",
+        "v1": true
+      }
+    ],
+    "version": 1
+  }
+}
