@@ -51,7 +51,6 @@ pub mod teams;
 pub mod ui;
 pub mod updates;
 pub mod validate;
-pub mod widgets;
 pub mod workflows;
 
 pub use tiktools_control_api::{
@@ -208,7 +207,6 @@ impl TikToolsClient {
             teams::METHODS,
             ui::METHODS,
             updates::METHODS,
-            widgets::METHODS,
             workflows::METHODS,
         ]
         .concat()

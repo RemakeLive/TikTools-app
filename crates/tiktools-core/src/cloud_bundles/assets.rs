@@ -81,7 +81,7 @@ pub async fn set_asset_label(
     decode(value)
 }
 
-/// Deletes an asset. `conflict` (reason `assetReferenced`) while an overlay
+/// Deletes an asset. `conflict` (reason `assetReferenced`) while another record
 /// revision still names it.
 pub async fn delete_asset(
     auth: &CloudAuth,

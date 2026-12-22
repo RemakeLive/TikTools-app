@@ -1,4 +1,4 @@
-//! Cloud assets, overlays and packages for the host API. Packages are described
+//! Cloud assets and packages for the host API. Packages are described
 //! here and applied by the host; the Cloud never applies them.
 
 use super::OperationError;
@@ -6,10 +6,8 @@ use crate::{
     cloud_bundles::{
         self, AssetIdParams, AssetSetLabelParams, AssetUploadParams, CatalogForkParams,
         CatalogForkResult, CloudAsset, CloudAssetPage, CloudDeleted, CloudPageQuery,
-        LibraryItemPage, LibraryItemsQuery, OverlayCreateParams, OverlayIdParams, OverlayPage,
-        OverlayPublicReadParams, OverlayRecord, OverlayReviseParams, OverlayRevisionPage,
-        OverlayRevisionParams, OverlayRevisionRecord, OverlayRevisionsQuery, OverlayWriteResult,
-        PackageCreateParams, PackageCreated, PackageIdParams, PackagePreflight, PackageRecord,
+        LibraryItemPage, LibraryItemsQuery, PackageCreateParams, PackageCreated, PackageIdParams,
+        PackagePreflight, PackageRecord,
     },
     AppCore,
 };
@@ -20,35 +18,6 @@ impl AppCore {
         params: AssetUploadParams,
     ) -> Result<CloudAsset, OperationError> {
         cloud_bundles::upload_asset(self.cloud.auth(), params).await
-    }
-    pub async fn bundles_overlay_create(
-        &self,
-        params: OverlayCreateParams,
-    ) -> Result<OverlayWriteResult, OperationError> {
-        // Scripted (`<script setup>`) backups are accepted: the shared
-        // compiler validated the template when the document was saved
-        // locally, and the Cloud re-validates on receipt (allowlisted
-        // imports only) without executing it. Scripted state travels as
-        // `hasScript` metadata; the UI labels it and restore/apply warn.
-        cloud_bundles::create_overlay(self.cloud.auth(), params).await
-    }
-    pub async fn bundles_overlay_read(
-        &self,
-        params: OverlayIdParams,
-    ) -> Result<OverlayRecord, OperationError> {
-        cloud_bundles::read_overlay(self.cloud.auth(), params).await
-    }
-    pub async fn bundles_overlay_public_read(
-        &self,
-        params: OverlayPublicReadParams,
-    ) -> Result<OverlayRecord, OperationError> {
-        cloud_bundles::read_public_overlay(self.cloud.auth(), params).await
-    }
-    pub async fn bundles_overlay_revise(
-        &self,
-        params: OverlayReviseParams,
-    ) -> Result<OverlayWriteResult, OperationError> {
-        cloud_bundles::revise_overlay(self.cloud.auth(), params).await
     }
     pub async fn bundles_package_create(
         &self,
@@ -91,30 +60,6 @@ impl AppCore {
         params: AssetIdParams,
     ) -> Result<CloudDeleted, OperationError> {
         cloud_bundles::delete_asset(self.cloud.auth(), params).await
-    }
-    pub async fn bundles_overlays_list(
-        &self,
-        query: CloudPageQuery,
-    ) -> Result<OverlayPage, OperationError> {
-        cloud_bundles::list_overlays(self.cloud.auth(), query).await
-    }
-    pub async fn bundles_overlay_revisions(
-        &self,
-        query: OverlayRevisionsQuery,
-    ) -> Result<OverlayRevisionPage, OperationError> {
-        cloud_bundles::list_overlay_revisions(self.cloud.auth(), query).await
-    }
-    pub async fn bundles_overlay_revision(
-        &self,
-        params: OverlayRevisionParams,
-    ) -> Result<OverlayRevisionRecord, OperationError> {
-        cloud_bundles::read_overlay_revision(self.cloud.auth(), params).await
-    }
-    pub async fn bundles_overlay_delete(
-        &self,
-        params: OverlayIdParams,
-    ) -> Result<CloudDeleted, OperationError> {
-        cloud_bundles::delete_overlay(self.cloud.auth(), params).await
     }
     pub async fn bundles_package_delete(
         &self,

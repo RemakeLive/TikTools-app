@@ -1,7 +1,7 @@
-import { standaloneTool, tools, widgetCompiler } from '../lib/standalone-tools.ts';
+import { standaloneTool, tools, pluginCompiler } from '../lib/standalone-tools.ts';
 
 if (process.argv.includes('--toolchain-path')) {
-  console.log(await widgetCompiler());
+  console.log(await pluginCompiler());
 } else if (process.argv.includes('--devkit-path')) {
   console.log(await standaloneTool('tiktools-plugin', true));
 } else {

@@ -1,8 +1,5 @@
 use super::*;
-use super::{
-    errors::map_failure,
-    validation::{bounded_document, validate_item},
-};
+use super::{errors::map_failure, validation::validate_item};
 use reqwest::StatusCode;
 use serde_json::json;
 use tiktools_cloud_auth::CloudAuth;
@@ -22,22 +19,14 @@ fn plugins_pin_versions_and_documents_pin_revisions() {
     assert!(validate_item(&item("plugin", Some("1.2.0"), None)).is_ok());
     assert!(validate_item(&item("plugin", None, None)).is_err());
     assert!(validate_item(&item("plugin", Some("1.2.0"), Some(3))).is_err());
-    assert!(validate_item(&item("overlay", None, Some(2))).is_ok());
-    assert!(validate_item(&item("overlay", None, None)).is_err());
-    assert!(validate_item(&item("overlay", None, Some(0))).is_err());
+    assert!(validate_item(&item("overlay", None, Some(2))).is_err());
+    assert!(validate_item(&item("profile", None, None)).is_err());
+    assert!(validate_item(&item("template", None, Some(0))).is_err());
     assert!(validate_item(&item("script", None, Some(1))).is_err());
 }
 
 #[test]
-fn documents_must_be_objects_within_the_size_budget() {
-    assert!(bounded_document(&json!({"overlayVersion": 1})).is_ok());
-    assert!(bounded_document(&json!([1, 2])).is_err());
-    let big = json!({"text": "x".repeat(MAX_DOCUMENT_BYTES)});
-    assert!(bounded_document(&big).is_err());
-}
-
-#[test]
-fn overlay_package_and_library_failures_never_mention_teams() {
+fn package_and_library_failures_never_mention_teams() {
     for (status, body, code) in [
         (
             404,
@@ -141,7 +130,6 @@ const ID: &str = "3f2c9a1e-8b7d-4c6e-9a0b-1d2e3f4a5b6c";
 fn capabilities() -> Value {
     json!({
         "media": {"operations": ["upload", "list", "read", "rename", "delete"]},
-        "overlays": {"operations": ["create", "list", "read", "revise", "revisions", "revision", "delete"]},
         "packages": {"operations": ["create", "read", "preflight", "delete"]},
         "library": {"fork": {"available": true}},
     })
@@ -162,7 +150,7 @@ async fn an_unannounced_capability_never_reaches_the_feature_endpoint() {
         json!({}),
         json!({"media": {"operations": ["upload"]}}),
         json!({"media": {"operations": "list"}}),
-        json!({"overlays": {"operations": ["list"]}, "library": {"fork": {"available": false}}}),
+        json!({"library": {"fork": {"available": false}}}),
     ] {
         let doc = document.clone();
         let (auth, seen, dir) = serve(move |_, target, _| {
@@ -201,14 +189,6 @@ async fn an_unannounced_capability_never_reaches_the_feature_endpoint() {
                 .unwrap_err(),
             "media.operations",
         );
-        if document.pointer("/overlays/operations/0").is_none() {
-            fail(
-                list_overlays(&auth, CloudPageQuery::default())
-                    .await
-                    .unwrap_err(),
-                "overlays.operations",
-            );
-        }
         fail(
             delete_package(&auth, PackageIdParams { id: ID.into() })
                 .await
@@ -270,7 +250,7 @@ async fn invalid_input_is_refused_before_any_network_use() {
     )
     .await
     .unwrap_err());
-    bad(list_overlays(
+    bad(list_assets(
         &auth,
         CloudPageQuery {
             cursor: None,
@@ -293,15 +273,6 @@ async fn invalid_input_is_refused_before_any_network_use() {
         .await
         .unwrap_err());
     }
-    bad(read_overlay_revision(
-        &auth,
-        OverlayRevisionParams {
-            id: ID.into(),
-            revision: 0,
-        },
-    )
-    .await
-    .unwrap_err());
     bad(fork_catalog_document(
         &auth,
         CatalogForkParams {
@@ -327,18 +298,6 @@ async fn announced_operations_send_the_documented_requests() {
             let label: Value = serde_json::from_str(body).unwrap();
             (200, json!({"id":ID,"sha256":"a".repeat(64),"mime":"image/png","width":1,"height":1,"size":9,"createdAt":"2026-11-11T00:00:00Z","label":label["label"]}))
         }
-        ("GET", t) if t == "/api/v3/overlays" || t.starts_with("/api/v3/overlays?") => (
-            200,
-            json!({"items":[{"id":ID,"kind":"follow","name":"Hi","revision":2,"status":"draft","createdAt":"c","updatedAt":"u","elementCount":3}],"nextCursor":null}),
-        ),
-        ("GET", t) if t.starts_with(&format!("/api/v3/overlays/{ID}/revisions?")) => (
-            200,
-            json!({"id":ID,"currentRevision":2,"items":[{"revision":2,"status":"draft","name":"Hi","sha256":"b".repeat(64),"createdAt":"c","current":true}],"nextCursor":null}),
-        ),
-        ("GET", t) if t == format!("/api/v3/overlays/{ID}/revisions/2") => (
-            200,
-            json!({"id":ID,"revision":2,"status":"draft","schemaVersion":1,"sha256":"b".repeat(64),"createdAt":"c","current":true,"document":{"overlayVersion":1}}),
-        ),
         ("DELETE", t) if t.starts_with("/api/v3/") => (200, json!({"id":ID,"deleted":true})),
         ("POST", t) if t == format!("/api/v2/catalog/documents/{ID}/fork") => (
             201,
@@ -378,43 +337,8 @@ async fn announced_operations_send_the_documented_requests() {
     .await
     .unwrap();
     assert_eq!(cleared.label, None);
-    assert_eq!(
-        list_overlays(&auth, CloudPageQuery::default())
-            .await
-            .unwrap()
-            .items[0]
-            .element_count,
-        3
-    );
-    let revisions = list_overlay_revisions(
-        &auth,
-        OverlayRevisionsQuery {
-            id: ID.into(),
-            cursor: None,
-            limit: Some(5),
-        },
-    )
-    .await
-    .unwrap();
-    assert!(revisions.items[0].current);
-    let record = read_overlay_revision(
-        &auth,
-        OverlayRevisionParams {
-            id: ID.into(),
-            revision: 2,
-        },
-    )
-    .await
-    .unwrap();
-    assert_eq!(record.document["overlayVersion"], 1);
     assert!(
         delete_asset(&auth, AssetIdParams { id: ID.into() })
-            .await
-            .unwrap()
-            .deleted
-    );
-    assert!(
-        delete_overlay(&auth, OverlayIdParams { id: ID.into() })
             .await
             .unwrap()
             .deleted
@@ -486,7 +410,6 @@ async fn blocked_deletes_and_fork_failures_are_distinct_typed_errors() {
         ("DELETE", t) if t.starts_with("/api/v3/assets/") => {
             (409, json!({"code":"conflict","requestId":"r-1"}))
         }
-        ("DELETE", t) if t.starts_with("/api/v3/overlays/") => (409, json!({"code":"conflict"})),
         ("DELETE", t) if t.starts_with("/api/v3/packages/") => (404, json!({"code":"notFound"})),
         ("POST", t) if t.ends_with("/fork") && t.contains("22222222") => (409, json!({})),
         ("POST", t) if t.ends_with("/fork") && t.contains("33333333") => (507, json!({})),
@@ -501,11 +424,6 @@ async fn blocked_deletes_and_fork_failures_are_distinct_typed_errors() {
     assert_eq!(asset.code, "conflict");
     assert_eq!(asset.data.as_ref().unwrap()["reason"], "assetReferenced");
     assert_eq!(asset.data.unwrap()["cloud"]["requestId"], "r-1");
-    let overlay = delete_overlay(&auth, OverlayIdParams { id: ID.into() })
-        .await
-        .unwrap_err();
-    assert_eq!(overlay.code, "conflict");
-    assert_eq!(overlay.data.unwrap()["reason"], "overlayPinned");
     assert_eq!(
         delete_package(&auth, PackageIdParams { id: ID.into() })
             .await
@@ -558,4 +476,26 @@ fn quota_and_set_label_wire_shapes() {
     assert!(
         serde_json::from_value::<AssetSetLabelParams>(json!({"id": ID, "label": null})).is_ok()
     );
+}
+
+#[tokio::test]
+async fn package_preflight_blocks_unsupported_items_even_when_the_server_accepts_them() {
+    let (auth, _, dir) = serve(|method, target, _| match (method, target) {
+        ("GET", t) if t.ends_with("/preflight") => (
+            200,
+            json!({
+                "packageVersion": 1, "canApply": true, "blocking": [], "applyMode": "clientJournal",
+                "items": [{"kind":"overlay","id":ID,"revision":2,"required":true,
+                           "status":"ready","permissions":"none"}]
+            }),
+        ),
+        _ => (404, json!({})),
+    })
+    .await;
+    let report = preflight_package(&auth, PackageIdParams { id: ID.into() })
+        .await
+        .unwrap();
+    assert!(!report.can_apply);
+    assert_eq!(report.items.len(), 1);
+    let _ = std::fs::remove_dir_all(dir);
 }

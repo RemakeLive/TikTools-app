@@ -10,7 +10,6 @@ use std::time::Duration;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Feature {
     Media(&'static str),
-    Overlays(&'static str),
     Packages(&'static str),
     Fork,
 }
@@ -19,7 +18,6 @@ impl Feature {
     fn capability(self) -> &'static str {
         match self {
             Self::Media(_) => "media.operations",
-            Self::Overlays(_) => "overlays.operations",
             Self::Packages(_) => "packages.operations",
             Self::Fork => "library.fork",
         }
@@ -27,7 +25,7 @@ impl Feature {
 
     fn operation(self) -> &'static str {
         match self {
-            Self::Media(op) | Self::Overlays(op) | Self::Packages(op) => op,
+            Self::Media(op) | Self::Packages(op) => op,
             Self::Fork => "fork",
         }
     }
@@ -41,7 +39,6 @@ impl Feature {
         };
         match self {
             Self::Media(op) => operations("/media/operations", op),
-            Self::Overlays(op) => operations("/overlays/operations", op),
             Self::Packages(op) => operations("/packages/operations", op),
             Self::Fork => document.pointer("/library/fork/available") == Some(&Value::Bool(true)),
         }

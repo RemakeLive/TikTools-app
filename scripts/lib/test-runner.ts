@@ -46,7 +46,7 @@ function vitestCommand(
 /**
  * The fast frontend suites, in order: Bun units over `FAST_BUN_ROOTS`, the
  * isolated provider export integration test, and the web Vitest project (which also covers the ranking adapter cases under
- * `tests/unit/widgets`). Shared by `bun run test`, `frontend-test` and the
+ * `tests/unit/web/entities/ranking`). Shared by `bun run test`, `frontend-test` and the
  * frontend step of `ci`, so they can never drift. The provider export exercises a pinned Git checkout and Cargo metadata.
  * No E2E, Rust build, plugin clone or browser download is launched.
  */
@@ -68,7 +68,6 @@ export const BUN_AREA_DIRS: Record<string, string> = {
   automation: 'tests/unit/automation',
   'plugin-ui': 'tests/unit/plugin-ui',
   shared: 'tests/unit/shared',
-  widgets: 'tests/bun/widgets',
   scripts: 'tests/bun/scripts',
   packages: 'tests/bun/packages',
 };

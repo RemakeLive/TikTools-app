@@ -55,7 +55,7 @@ impl CloudPeerGrant {
                 return Err(Error::Invalid("invalid Cloud peer binding ID"));
             }
         }
-        self.grant.validate()?;
+        self.grant.validate_for_issue()?;
         Ok(source)
     }
 }

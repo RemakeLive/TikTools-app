@@ -3,37 +3,26 @@ import { installPluginUiOverride } from './fixtures/plugin-frame.ts';
 import { emitTopic, installFakeHost, openApp, readHostState, writeHostState } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { ROUTE, TOPIC } from '../shared/index.ts';
-import { translator } from '../../src/web/shared/i18n/test-message.ts';
 
-const t = translator();
-
-test('a new desktop profile can skip, reopen and review the optional package without installing', async ({ page }) => {
+test('a fresh desktop profile opens without promoting or fetching a specific plugin', async ({ page }) => {
   await installFakeHost(page, emptyState(), { locale: 'en' });
-  await page.addInitScript(() => { window.__tiktools_first_run__ = true; });
   await openApp(page);
-  const welcome = page.getByRole('dialog', { name: t('pluginWelcome.title') });
-  await expect(welcome).toContainText('Overlays');
-  await welcome.getByRole('button', { name: t('pluginWelcome.skip') }).click();
-  await expect(welcome).toBeHidden();
-  // Navigation resets the fake host, so inspect the initial session before leaving it.
-  const skipped = await readHostState(page);
-  expect(skipped.calls.filter(call => /install|enable|^widgets\.|^registry\.package$/.test(call.method))).toEqual([]);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const unexpected = /install|enable|^widgets\.|^registry\.package$/;
+  expect((await readHostState(page)).calls.filter(call => unexpected.test(call.method))).toEqual([]);
   await openApp(page, ROUTE.plugins);
-  await expect(welcome).toBeHidden();
-  expect((await readHostState(page)).calls.some(call => call.method === 'registry.package')).toBe(false);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.locator('[data-guide="plugins-more"]').click();
-  await page.getByText(t('pluginWelcome.title'), { exact: true }).click();
-  await welcome.getByRole('button', { name: t('pluginWelcome.view') }).click();
-  await expect.poll(async () => (await readHostState(page)).calls.find(call => call.method === 'registry.package')?.params)
-    .toEqual({ id: 'tiktools.event-gateway', registry: 'official' });
-  expect((await readHostState(page)).calls.filter(call => /install|enable|^widgets\./.test(call.method))).toEqual([]);
+  await expect(page.getByText('Recommended plugins', { exact: true })).toHaveCount(0);
+  const { calls } = await readHostState(page);
+  expect(calls.filter(call => unexpected.test(call.method))).toEqual([]);
 });
 
 test('an existing desktop profile has no welcome prompt or built-in gateway entry', async ({ page }) => {
   await installFakeHost(page, emptyState(), { locale: 'en' });
   await openApp(page, '/#/overlays');
   await expect(page).toHaveURL(/#\/feed$/);
-  await expect(page.getByRole('dialog', { name: t('pluginWelcome.title') })).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('link', { name: /gateway|overlays|OBS/i })).toHaveCount(0);
   expect((await readHostState(page)).calls.filter(call => /^widgets\.|^bundles\.overlays\./.test(call.method))).toEqual([]);
 });

@@ -10,7 +10,6 @@ import {
 import { compilePluginArtifacts } from '../lib/devkit.ts';
 import { compileNapiVmGuest, prepareNativeAddons, siblingSourceDirectory } from '../lib/napi-vm.ts';
 import { readExamplePluginManifest, requiredManifestString, type ExamplePluginManifest } from '../lib/plugin-manifest.ts';
-import { GATEWAY_PLUGIN_ID, stageGatewayWidgets } from '../lib/gateway-widgets.ts';
 import { detectHostTarget } from '../lib/plugin-targets.ts';
 import { buildPluginUi, executableName, pluginCargoManifest, processBinaryName } from '../lib/plugin-build.ts';
 
@@ -157,9 +156,6 @@ async function stagePlugin(source: DevelopmentPluginSource): Promise<boolean> {
     const recipes = join(packageDirectory, 'recipes.css');
     if (await exists(recipes)) await copyFile(recipes, join(stagedDirectory, 'recipes.css'));
     await stagePluginUi(packageDirectory, manifestPath, manifest, stagedDirectory);
-    if (id === GATEWAY_PLUGIN_ID) {
-      await stageGatewayWidgets(repositoryRoot, stagedDirectory);
-    }
     await writeFile(join(stagedDirectory, 'plugin.json'), `${JSON.stringify(stagedManifest, null, 2)}\n`, 'utf8');
     // The hand copy is fast, but it does not pass through the installer.
     // Compile no-build Vue SFCs and dynamic styles explicitly into the staged

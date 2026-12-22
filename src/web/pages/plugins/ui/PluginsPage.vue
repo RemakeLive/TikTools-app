@@ -5,8 +5,7 @@ import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-co
 import InstallPluginDialog from '@/features/install-plugin/ui/InstallPluginDialog.vue';
 import type { PluginCatalogTab, PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import type { PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
-import { recommendationKey } from '@/entities/plugin/lib/recommendation.ts';
-import { OFFICIAL_REGISTRY, parseRemoteSelection, remoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
+import { parseRemoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
 import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
 import { useProcessorsStore } from '@/entities/processor/model/processors-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
@@ -133,18 +132,6 @@ watch(selected, (next, previous) => {
 });
 watch(detailsTab, (next) => { if (next !== 'settings') pluginSettingsDirty.value = false; });
 
-const recommendation = inject(recommendationKey, null);
-watch(
-  [() => route?.query.official, () => behavior.value.plugins.some(plugin => plugin.installed && plugin.descriptor.id === recommendation?.id)],
-  ([official, installed]) => {
-    if (!recommendation || official !== recommendation.id) return;
-    preferencesOpen.value = false;
-    view.value = 'plugins';
-    catalog.value = installed ? 'installed' : 'browse';
-    selected.value = installed ? official : remoteSelection(OFFICIAL_REGISTRY, official);
-  },
-  { immediate: true },
-);
 const selectedRemote = computed(() => parseRemoteSelection(selected.value));
 /** The open plugin replaces the catalog in the panel; closing it is the back arrow. */
 const detailsOpen = computed(() => activeView.value === 'plugins' && Boolean(selectedPlugin.value || selectedRemote.value));
@@ -157,10 +144,6 @@ function closePreferences(): void {
 function closeDetails(): void {
   selected.value = null;
   detailsRequest.value = null;
-  if (recommendation && route?.query.official === recommendation.id) {
-    const { official: _official, ...query } = route.query;
-    void router?.replace({ query });
-  }
 }
 const updateEntries = computed(() => packages.updates?.updates ?? []);
 const remoteEntries = computed(() => packages.searchResults?.entries ?? []);

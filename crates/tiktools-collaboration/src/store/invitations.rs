@@ -7,7 +7,7 @@ use super::{
 
 impl CollaborationService {
     pub fn create_invitation(&self, input: InviteCreate) -> Result<InviteSecret, Error> {
-        input.grant.validate()?;
+        input.grant.validate_for_issue()?;
         let mut db = self.db()?;
         enabled(&db)?;
         rate(&db, "invite", "owner", 10)?;

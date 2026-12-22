@@ -7,14 +7,6 @@ use winit::event_loop::EventLoop;
 use crate::window::DesktopApp;
 use crate::{event::DesktopEvent, platform, single_instance, webview::FrontendSource};
 
-// Logging has created the profile directories, but AppCore has not opened
-// any databases yet. An unreadable or populated profile is never a first run.
-fn first_run(paths: &tiktools_core::paths::AppPaths) -> bool {
-    [&paths.data, &paths.plugins, &paths.plugin_data]
-        .iter()
-        .all(|path| std::fs::read_dir(path).is_ok_and(|mut entries| entries.next().is_none()))
-}
-
 pub fn run(log_path: std::path::PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(archive) = install_plugin_argument()? {
         return install_plugin(archive, replace_plugin_argument());
@@ -35,7 +27,6 @@ pub fn run(log_path: std::path::PathBuf) -> Result<(), Box<dyn std::error::Error
     let emitter = crate::event::shared_emitter(proxy.clone());
     crate::event::install_menu_event_handler(proxy.clone(), emitter.clone());
     let media = Arc::new(crate::media::DesktopMediaHost);
-    let new_profile = first_run(&tiktools_core::paths::AppPaths::from_environment());
     let core = Arc::new(AppCore::with_media_host(emitter.clone(), media));
     core.set_sync_origin("ui");
     core.enable_desktop_app_updater();
@@ -50,7 +41,6 @@ pub fn run(log_path: std::path::PathBuf) -> Result<(), Box<dyn std::error::Error
         log_path,
         emitter,
     );
-    app.first_run = new_profile;
     event_loop.run_app(&mut app)?;
     let update = app.take_update_plan();
     let restart = app.take_restart_request();
@@ -253,35 +243,4 @@ fn install_plugin(
         "plugin installation was disabled in this build",
     )
     .into())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::first_run;
-    use tiktools_core::paths::AppPaths;
-
-    #[test]
-    fn first_run_requires_empty_data_and_plugin_directories() {
-        let directory = tempfile::tempdir().unwrap();
-        let root = directory.path().to_owned();
-        let paths = AppPaths {
-            data: root.join("data"),
-            plugins: root.join("plugins"),
-            plugin_data: root.join("plugin-data"),
-            builtin_plugins: root.join("builtin-plugins"),
-            development_plugins: None,
-            logs: root.join("logs"),
-            temp: root.join("temp"),
-            root,
-        };
-        assert!(!first_run(&paths));
-        paths.ensure_directories().unwrap();
-        assert!(first_run(&paths));
-        for folder in [&paths.data, &paths.plugin_data, &paths.plugins] {
-            let file = folder.join("existing");
-            std::fs::write(&file, "saved").unwrap();
-            assert!(!first_run(&paths));
-            std::fs::remove_file(file).unwrap();
-        }
-    }
 }

@@ -13,7 +13,7 @@ import { FIXTURE_ID, RPC, STORAGE_KEY } from '@tests/shared/index.ts';
 const t = translator();
 
 /** Every Cloud feature the host can announce; none of them may surface inside Settings. */
-const announced = [RPC.integrationsConnections, RPC.bundlesPackagesPreflight, RPC.bundlesOverlaysCreate, RPC.catalogItems];
+const announced = [RPC.integrationsConnections, RPC.bundlesPackagesPreflight, RPC.catalogItems];
 
 async function mountPage(query = '', announce: string[] = []) {
   const router = createRouter({

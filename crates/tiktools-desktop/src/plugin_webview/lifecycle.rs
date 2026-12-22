@@ -194,8 +194,6 @@ impl PluginUiWindows {
     }
 
     pub fn close(&mut self, plugin_id: &str, page_id: &str) {
-        #[cfg(feature = "plugin-install")]
-        self.cancel_preparation(plugin_id, Some(page_id));
         if self
             .windows
             .remove(&(plugin_id.to_owned(), page_id.to_owned()))
@@ -218,8 +216,6 @@ impl PluginUiWindows {
     /// Closes every window owned by one plugin (lifecycle: the plugin was
     /// stopped, disabled, or uninstalled).
     pub fn close_plugin(&mut self, plugin_id: &str) {
-        #[cfg(feature = "plugin-install")]
-        self.cancel_preparation(plugin_id, None);
         let before = self.windows.len();
         self.windows.retain(|(owner, _), _| owner != plugin_id);
         let closed = before - self.windows.len();

@@ -1,4 +1,4 @@
-//! Cloud assets, overlays and packages (v3). Writes are owner-only and the Cloud
+//! Cloud assets and packages (v3). Writes are owner-only and the Cloud
 //! never applies a package; preflight is a read-only report for the host.
 
 use std::sync::Arc;
@@ -6,10 +6,7 @@ use std::sync::Arc;
 pub use tiktools_core::cloud_bundles::{
     AssetIdParams, AssetSetLabelParams, AssetUploadParams, CatalogForkOrigin, CatalogForkParams,
     CatalogForkResult, CloudAsset, CloudAssetPage, CloudDeleted, CloudPageQuery, LibraryItemPage,
-    LibraryItemsQuery, OverlayCreateParams, OverlayIdParams, OverlayPage, OverlayPublicReadParams,
-    OverlayRecord, OverlayReviseParams, OverlayRevisionPage, OverlayRevisionParams,
-    OverlayRevisionRecord, OverlayRevisionSummary, OverlayRevisionsQuery, OverlaySummary,
-    OverlayWriteResult, PackageCreateParams, PackageCreated, PackageIdParams, PackageItemParams,
+    LibraryItemsQuery, PackageCreateParams, PackageCreated, PackageIdParams, PackageItemParams,
     PackagePreflight, PackageRecord, PreflightItem,
 };
 use tiktools_core::AppCore;
@@ -33,46 +30,6 @@ pub fn register(router: &mut ControlRouter) {
         true,
         |core: Arc<AppCore>, params: AssetUploadParams| async move {
             core.bundles_asset_upload(params)
-                .await
-                .map_err(ApiError::from)
-        },
-    );
-    router.register_typed::<OverlayCreateParams, OverlayWriteResult, _, _>(
-        "bundles.overlays.create",
-        "Creates a private overlay from a schema version 1 document",
-        true,
-        |core: Arc<AppCore>, params: OverlayCreateParams| async move {
-            core.bundles_overlay_create(params)
-                .await
-                .map_err(ApiError::from)
-        },
-    );
-    router.register_typed::<OverlayIdParams, OverlayRecord, _, _>(
-        "bundles.overlays.read",
-        "Reads one owned overlay with its document",
-        false,
-        |core: Arc<AppCore>, params: OverlayIdParams| async move {
-            core.bundles_overlay_read(params)
-                .await
-                .map_err(ApiError::from)
-        },
-    );
-    router.register_typed::<OverlayPublicReadParams, OverlayRecord, _, _>(
-        "bundles.overlays.publicRead",
-        "Reads one published overlay from the public catalog (review-gated), owned or not",
-        false,
-        |core: Arc<AppCore>, params: OverlayPublicReadParams| async move {
-            core.bundles_overlay_public_read(params)
-                .await
-                .map_err(ApiError::from)
-        },
-    );
-    router.register_typed::<OverlayReviseParams, OverlayWriteResult, _, _>(
-        "bundles.overlays.revise",
-        "Publishes a new overlay revision; requires the current revision",
-        true,
-        |core: Arc<AppCore>, params: OverlayReviseParams| async move {
-            core.bundles_overlay_revise(params)
                 .await
                 .map_err(ApiError::from)
         },
@@ -137,56 +94,20 @@ pub fn register(router: &mut ControlRouter) {
     );
     router.register_typed::<AssetIdParams, CloudDeleted, _, _>(
         "bundles.assets.delete",
-        "Deletes a Cloud image; conflict while an overlay still uses it; needs media.operations delete",
+        "Deletes a Cloud image; conflict while the image is still in use; needs media.operations delete",
         true,
         |core: Arc<AppCore>, params: AssetIdParams| async move {
             core.bundles_asset_delete(params).await.map_err(ApiError::from)
         },
     );
-    router.register_typed::<CloudPageQuery, OverlayPage, _, _>(
-        "bundles.overlays.list",
-        "Lists the owner's overlays without their documents; needs overlays.operations list",
-        false,
-        |core: Arc<AppCore>, params: CloudPageQuery| async move {
-            core.bundles_overlays_list(params)
-                .await
-                .map_err(ApiError::from)
-        },
-    );
-    router.register_typed::<OverlayRevisionsQuery, OverlayRevisionPage, _, _>(
-        "bundles.overlays.revisions",
-        "Lists the revisions of one overlay, newest first; needs overlays.operations revisions",
-        false,
-        |core: Arc<AppCore>, params: OverlayRevisionsQuery| async move {
-            core.bundles_overlay_revisions(params)
-                .await
-                .map_err(ApiError::from)
-        },
-    );
-    router.register_typed::<OverlayRevisionParams, OverlayRevisionRecord, _, _>(
-        "bundles.overlays.revision",
-        "Reads one stored overlay revision with its document; needs overlays.operations revision",
-        false,
-        |core: Arc<AppCore>, params: OverlayRevisionParams| async move {
-            core.bundles_overlay_revision(params)
-                .await
-                .map_err(ApiError::from)
-        },
-    );
-    router.register_typed::<OverlayIdParams, CloudDeleted, _, _>(
-        "bundles.overlays.delete",
-        "Deletes an overlay and all its revisions; conflict while a package pins it; needs overlays.operations delete",
-        true,
-        |core: Arc<AppCore>, params: OverlayIdParams| async move {
-            core.bundles_overlay_delete(params).await.map_err(ApiError::from)
-        },
-    );
     router.register_typed::<PackageIdParams, CloudDeleted, _, _>(
         "bundles.packages.delete",
-        "Deletes a package, which releases the overlays it pinned; needs packages.operations delete",
+        "Deletes a package, which releases its pinned items; needs packages.operations delete",
         true,
         |core: Arc<AppCore>, params: PackageIdParams| async move {
-            core.bundles_package_delete(params).await.map_err(ApiError::from)
+            core.bundles_package_delete(params)
+                .await
+                .map_err(ApiError::from)
         },
     );
 }

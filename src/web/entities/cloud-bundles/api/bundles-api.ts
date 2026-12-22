@@ -21,7 +21,7 @@ export interface PreflightItem {
   readonly required: boolean;
   readonly status: string;
   readonly permissions: string;
-  /** Overlay carries a `<script setup>` block (absent on older Clouds). */
+  /** Item carries a `<script setup>` block (absent on older Clouds). */
   readonly hasScript?: boolean;
 }
 
@@ -29,7 +29,7 @@ export interface PackagePreflight {
   readonly items: readonly PreflightItem[];
   readonly canApply: boolean;
   readonly applyMode: string;
-  /** At least one pinned overlay is scripted and needs code review. */
+  /** At least one pinned item is scripted and needs code review. */
   readonly requiresScriptReview?: boolean;
 }
 
@@ -76,7 +76,9 @@ export function parsePreflight(value: unknown): PackagePreflight {
     throw new InvalidBundleResponse();
   }
   return {
-    canApply: report.canApply,
+    canApply: report.canApply && report.items.every(entry =>
+      ['plugin', 'profile', 'template'].includes(text(record(entry).kind)),
+    ),
     applyMode: report.applyMode,
     requiresScriptReview: report.requiresScriptReview === true,
     items: report.items.map((entry) => {

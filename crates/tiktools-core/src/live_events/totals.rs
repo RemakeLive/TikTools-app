@@ -16,7 +16,7 @@ use tiktools_provider_host::events::CanonicalLiveEvent;
 const CAPACITY: usize = 4096;
 const RETENTION: Duration = Duration::from_secs(300);
 const LIKE_LEADERBOARD_LIMIT: usize = 10;
-const LIKE_WIDGET_LIMIT: usize = 500;
+const LIKE_PROJECTION_LIMIT: usize = 500;
 
 #[derive(Clone)]
 struct LikeIdentity {
@@ -285,7 +285,7 @@ impl LiveTotals {
             .is_some_and(|ranking| ranking.is_in_top(user_key, LIKE_LEADERBOARD_LIMIT))
     }
 
-    /// Bounded wider projection for widgets. Revision is a process-local
+    /// Bounded wider projection for subscribers. Revision is a process-local
     /// presentation token, not durable accounting identity.
     pub(crate) fn like_leaderboard_with_limit(
         &self,
@@ -295,7 +295,7 @@ impl LiveTotals {
         let state = recover_mutex(&self.0, "LIVE like leaderboard");
         let key = (context.unique_id.clone(), context.room_id.clone());
         let leaders = state.like_rankings.get(&key).into_iter()
-            .flat_map(|ranking| ranking.snapshot(limit.min(LIKE_WIDGET_LIMIT)).entries)
+            .flat_map(|ranking| ranking.snapshot(limit.min(LIKE_PROJECTION_LIMIT)).entries)
             .filter_map(|entry| {
                 let identity = state.like_identities.get(&(key.0.clone(), key.1.clone(), entry.key.clone()))?;
                 let mut item = json!({"rank": entry.rank, "score": entry.score, "uniqueId": identity.unique_id, "nickname": identity.nickname, "userId": entry.key});

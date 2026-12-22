@@ -371,7 +371,7 @@ fn insert_integrated_root(
 /// Stages the compiler executable as a built-in process plugin package. The
 /// loader requires every entry to canonicalize inside its package root, so
 /// the executable is copied rather than symlinked. Missing development
-/// binaries are non-fatal: widget compilation then reports one structured
+/// binaries are non-fatal: plugin compilation then reports one structured
 /// diagnostic instead of preventing the rest of the host from starting.
 fn stage_integrated_toolchain(paths: &AppPaths) -> Option<std::path::PathBuf> {
     stage_toolchain_binary(paths, integrated_toolchain_binary()?)
@@ -465,10 +465,6 @@ fn integrated_toolchain_manifest(entry_name: &str) -> serde_json::Value {
         "capabilities": [],
         "tags": ["integrated"],
         "actionTypes": [
-            {
-                "id": tiktools_toolchain_contract::COMPILE_WIDGET_ACTION,
-                "title": {"default": "Compile widget"},
-            },
             {
                 "id": tiktools_toolchain_contract::COMPILE_PLUGIN_ARTIFACTS_ACTION,
                 "title": {"default": "Compile plugin artifacts"},

@@ -34,7 +34,7 @@ try {
     checkoutToolchain(repoRoot, tools);
     const target = join(repoRoot, 'target/tools/termux');
     const build = run('cargo', ['build', '--locked', '--manifest-path', join(tools, 'Cargo.toml'), '--target-dir', target, '-p', 'tiktools-toolchain'], { env, inherit: true });
-    if (build.status !== 0) throw new Error('Widget compiler build failed');
+    if (build.status !== 0) throw new Error('Plugin compiler build failed');
     env.TIKTOOLS_TOOLCHAIN_BIN = join(target, 'debug/tiktools-toolchain');
   }
 

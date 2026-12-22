@@ -89,7 +89,7 @@ impl AppCore {
         ));
         event["timestamp"] = Value::from(now_millis());
         event["type"] = Value::String(trigger.to_owned());
-        // Same order as the live pipeline: domain fan-out first (widgets and
+        // Same order as the live pipeline: domain fan-out first (subscribers and
         // subscribers always see a fired event), then enrichment, then the
         // match that decides whether any action executes.
         let event = AutomationEvent::owner(event);

@@ -101,7 +101,7 @@ mod tests {
         let mut wakes = 0;
         for n in 0..CAPACITY {
             let raw = format!(
-                r#"{{"apiVersion":1,"id":"request-{n}","method":"overlaysV1.documentsCreate","params":{{}}}}"#
+                r#"{{"apiVersion":1,"id":"request-{n}","method":"settings.get","params":{{}}}}"#
             );
             assert!(BusyReplies::admit(&slots, &busy, 7, &raw, |_| wakes += 1).is_none());
         }

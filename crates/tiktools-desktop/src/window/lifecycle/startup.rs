@@ -179,7 +179,6 @@ impl DesktopApp {
             pending_host_messages: WebviewOutbox::new(),
             pending_batch: None,
             page_ready: false,
-            first_run: false,
             reload: super::super::reload::MainReloadSupervisor::new(),
             domain_mailbox,
             emitter,

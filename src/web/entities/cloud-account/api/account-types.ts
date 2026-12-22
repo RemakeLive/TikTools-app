@@ -31,8 +31,6 @@ export interface AccountPlanLimits {
   maxBytes: number;
   maxAssets: number;
   maxAssetsBytes: number;
-  maxOverlays: number;
-  maxOverlayBytes: number;
   maxBackups: number;
   maxBackupBytes: number;
 }
@@ -43,8 +41,6 @@ export interface AccountPlanUsage {
   recordBytes: number;
   assets: number;
   assetBytes: number;
-  overlays: number;
-  overlayBytes: number;
   backups: number;
   backupBytes: number;
 }

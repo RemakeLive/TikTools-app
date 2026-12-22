@@ -36,7 +36,7 @@ impl AppCore {
             let topic = config
                 .get("type")
                 .and_then(Value::as_str)
-                .unwrap_or("overlay.alert");
+                .unwrap_or(crate::helpers::DEFAULT_EMIT_TOPIC);
             let topic = normalize_emit_type(topic)?;
             let data = config.get("data").cloned().unwrap_or_else(|| json!({}));
             if !data.is_object() {

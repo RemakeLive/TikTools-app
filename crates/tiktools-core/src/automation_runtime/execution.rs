@@ -252,7 +252,7 @@ impl AppCore {
                     config
                         .get("type")
                         .and_then(Value::as_str)
-                        .unwrap_or("overlay.alert"),
+                        .unwrap_or(crate::helpers::DEFAULT_EMIT_TOPIC),
                 )?;
                 let payload = config
                     .get("data")

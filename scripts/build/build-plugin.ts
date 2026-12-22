@@ -6,7 +6,6 @@ import { compileNapiVmGuest, prepareNativeAddons } from '../lib/napi-vm.ts';
 import { assertPluginId } from '../lib/plugin-id.ts';
 import { type ExamplePluginManifest } from '../lib/plugin-manifest.ts';
 import { buildPluginUi, executableName, pluginCargoManifest, processBinaryName } from '../lib/plugin-build.ts';
-import { GATEWAY_PLUGIN_ID, GATEWAY_WIDGET_KINDS, stageGatewayWidgets } from '../lib/gateway-widgets.ts';
 import {
   artifactFileName,
   detectHostTarget,
@@ -297,10 +296,6 @@ for (const { directory, manifestPath, manifest } of targets) {
     fail(`${manifestPath} has an unsafe entry: ${sourceEntry}`);
   }
   await buildPluginUi({ directory, manifestPath, manifest, exec: runInherit });
-  if (id === GATEWAY_PLUGIN_ID) {
-    // Validate the external runtime before archiving the gateway.
-    await stageGatewayWidgets(repositoryRoot, directory);
-  }
 
   // Declarative and WASM packages are target-independent;
   // compiled native/process entries are platform-specific, as are napi-vm
@@ -377,9 +372,6 @@ for (const { directory, manifestPath, manifest } of targets) {
       fail(`archive ${archivePath} signing key publisher does not match its manifest`);
     }
   }
-  if (id === GATEWAY_PLUGIN_ID) {
-    await verifyPackagedWidgets(archivePath, id);
-  }
 
   console.log(`Created ${basename(archivePath)}`);
   built.push(archivePath);
@@ -418,18 +410,6 @@ async function verifyPackagedManifest(
   );
   if (!declarative && !entryFile) {
     fail(`archive ${archivePath} does not contain declared entry ${String(packaged.entry)}`);
-  }
-}
-
-async function verifyPackagedWidgets(archivePath: string, id: string): Promise<void> {
-  // Never silently ship a gateway whose /widgets/* routes 404: every
-  // staged bundle must be inside the archive we just wrote.
-  const entries = await readArchiveEntries(archivePath);
-  for (const kind of GATEWAY_WIDGET_KINDS) {
-    const entry = `${id}/dist/widgets/${kind}/index.html`;
-    if (!entries.includes(entry)) {
-      fail(`archive ${archivePath} is missing ${entry}; refusing to ship a gateway without widget assets`);
-    }
   }
 }
 

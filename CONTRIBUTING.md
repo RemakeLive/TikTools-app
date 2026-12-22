@@ -56,7 +56,7 @@ bun scripts/task.ts serve     # frontend Vite server only
 or `TIKTOOLS_PLUGINS_REPO`. `TIKTOOLS_SKIP_DEV_PLUGINS=1` disables that
 preparation; `dev` sets it automatically. Plugin sources, dependencies and
 their tests belong to that separate repository. `build` compiles the app's
-widgets, frontend and desktop binary without bundling external plugins.
+frontend and desktop binary without bundling external plugins.
 
 Use an isolated `TIKTOOLS_HOME` for native tests or experiments. Stop a running
 owner cleanly before starting a competing host, and use the same isolated home
@@ -331,7 +331,6 @@ port configuration live in TikTools-site.
 | Test, Rust runner | `TIKTOOLS_RUST_TEST_POOL`, `TIKTOOLS_RUST_TEST_SHARDS`, `TIKTOOLS_RUST_TEST_SHARD_THRESHOLD` | Worker pool and shard count default to 8 each (1–16), sharding threshold to 200 tests. |
 | Test, browser | `TIKTOOLS_E2E_BUILT_APP`, `TIKTOOLS_E2E_OWN_SERVER`, `TIKTOOLS_E2E_WORKERS` | Select built preview, force a fresh server or override two workers. Defaults to development with server reuse. |
 | Test, CLI | `TIKTOOLS_BIN`, `TIKTOOLS_VERIFY_UPDATE_BIN` | Override the Termux smoke CLI or use an existing update verifier executable. |
-| Test, capture | `TIKTOOLS_CAPTURE_URL`, `TIKTOOLS_CAPTURE_OUT` | Override the capture target and output directory described in scripts/README.md. |
 | Release, providers | `TIKTOOLS_BUNDLED_PROVIDERS`, `TIKTOOLS_NO_BUNDLED_PROVIDERS` | All locked providers by default. Select comma-separated IDs or set the second flag to 1 for an empty bundle. |
 | Release, providers | `TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE`, `TIKTOOLS_TIKTOK_PROVIDER_SOURCE` | Opt into source builds or specify a local TikTok checkout instead of downloading locked binaries. |
 | Release, trust configuration | `TIKTOOLS_OFFICIAL_REGISTRY_ROOT_KEYS`, `TIKTOOLS_UPDATE_PUBLIC_KEY`, `TIKTOOLS_TIKTOK_BUNDLE_SHA256` | Registry trust roots, updater verification key and expected provider bundle digest. |

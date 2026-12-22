@@ -14,7 +14,7 @@ Most scripts are not run directly: use `bun scripts/task.ts <task>` (see `bun sc
 which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `ci` and `test`.
 
 Frontend lint combines `ci/lint-custom.ts` with the Vize content mapper on TypeScript 7.1.
-The frontend, demo and widget builds use the Vize Vite plugin. The root
+The frontend and demo builds use the Vize Vite plugin. The root
 TypeScript configuration is the source of truth for Vite module aliases.
 Run `bun scripts/task.ts frontend-typecheck:vize` for types alone. Documentation checks live in RemakeLive/TikTools-site.
 
@@ -92,27 +92,10 @@ Opt-in diagnostics, capture and development utilities. Run direct scripts from t
 | Script | Runtime | Purpose |
 | --- | --- | --- |
 | `test-literals.ts` | Bun | Read-only report of identifier literals that unit tests repeat |
-| `capture-overlay-editor.ts` | Bun | Manually captures the local overlay editor before and after resizing its panes |
 | `collaboration-lab.ts` | Bun | Prepares an isolated host for manual two-PC HTTPS/WSS acceptance |
 | `profile-live-memory.ts` | Bun | Opt-in process-tree RSS sampler for LIVE memory profiling |
 | `run-live-webview-benchmark.ts` | Bun | Runs one isolated Wry/Vue synthetic case and records memory |
-| `stage-widget-sdk.ts` | Bun | Stage the pinned experimental SDK and Gateway in a temporary Linux workspace. Run `bun scripts/tools/stage-widget-sdk.ts <sdk-checkout> <catalog-checkout> <bun-1.4.4>` with Bun 1.5.0. Builds an unsigned debug package only. |
 | `plugin-tour-testbed.ts` | Bun | Starts a plugin guided-tour browser testbed (`bun scripts/task.ts plugin-tour-testbed`) |
-
-## Capture The Overlay Editor
-
-Use this script for still images of the local template editor, including its
-resizable panes. It uses the Playwright fake host, so it needs no running
-desktop host or OBS instance. Use TikTools-site `scripts/record-intro.ts` for the public site's animated demo showcase.
-
-Install Chromium with `bun x playwright install chromium --only-shell`. Start
-Vite with `bun scripts/task.ts serve --port 42927 --strictPort`, then run
-`bun scripts/tools/capture-overlay-editor.ts` in a second terminal.
-
-- `TIKTOOLS_CAPTURE_URL`: the running app's URL (default `http://127.0.0.1:42927`).
-- `TIKTOOLS_CAPTURE_OUT`: the output directory (default `tiktools-overlay-editor`
-  under the OS temporary directory). The script writes `01-local-editor.png`
-  and `02-local-editor-resized.png`.
 
 ## `lib/`
 
@@ -147,7 +130,6 @@ Helpers imported by the scripts above (never run directly).
 | `forge-compiler.mjs` | [Strict Forge compiler experiment](../docs/internal/forge/compiler-backend.md) with separate output and a time budget |
 | `fs-artifacts.ts` | Artifact walking, hashing, checked writes and scoped temporary directories |
 | `git-tools.ts` | Shared Git revision, dirty-state and GitHub remote helpers |
-| `gateway-widgets.ts` | Event Gateway widget kinds, staging and bundle assertions |
 | `host-message-contract.ts` | Reads native display keys for tests without duplicating schemas |
 | `napi-vm.ts` | Shared napi-vm steps: compile the guest and prepare native addons |
 | `plugin-build.ts` | Plugin crate and UI build helpers |
