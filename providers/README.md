@@ -82,3 +82,29 @@ The switch in the connection header controls whether a platform accepts new conn
 ### Publish a local catalog entry
 
 Provision the publisher’s 32-byte Ed25519 key separately in `providers/trusted-keys/<publisher>.pub` under the profile data directory. Place the signed package under `providers/catalog/<provider-id>/` with `provider.json`, `provider.sig`, the executable for this platform and a `publisher.txt` containing the publisher name. The desktop validates the manifest against the provisioned key before listing it and checks the selected release and binary digest on installation. The package cannot supply its own trust anchor. Local catalog entries cannot replace official IDs in `providers.lock`. Use the CLI for updates and rollback.
+
+### Optional chat artwork
+
+A LIVE v1 provider can send individual emote occurrences in the existing
+`event.extensions.chatEmotes` array. This app-side convention requires no
+change to the original comment or SDK serialization. For example, the second
+word in `🙂 Kappa Kappa` starts at UTF-16 offset 9.
+
+```json
+{
+  "payload": { "kind": "chat", "comment": "🙂 Kappa Kappa" },
+  "extensions": {
+    "chatEmotes": [
+      { "id": "25", "index": 9, "shortcode": "Kappa", "imageUrl": "https://example.org/k.png" }
+    ]
+  }
+}
+```
+
+Send occurrences in ascending order with a zero-based UTF-16 index and the
+exact token, including brackets if present. The host checks the first 64
+entries. It skips overlaps, mismatches, empty or oversized identifiers and
+tokens (128 bytes each), and invalid artwork URLs (HTTPS, no credentials,
+up to 2048 bytes). Accepted entries reach automation in `data.emotes`.
+The feed keeps the original text when images are disabled or fail to load.
+Providers that omit the extension can continue sending plain chat.

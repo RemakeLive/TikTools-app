@@ -178,11 +178,12 @@ async fn fast_decision_lane_redacts_platform_feed_text_without_hiding_shell() {
     let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
     core.automation
         .replace_snapshot(&decision_snapshot("redact", "feed"));
+    let mut message = chat_text("bad-1", "bad hello");
+    message["event"]["extensions"] = json!({"chatEmotes":[
+        {"id":"word","shortcode":"bad","index":0,"imageUrl":"https://example.org/bad.png"}
+    ]});
     let outcome = core
-        .ingest_live_platform_batch(
-            "acme.twitch",
-            batch(json!([session_start(), chat_text("bad-1", "bad hello")])),
-        )
+        .ingest_live_platform_batch("acme.twitch", batch(json!([session_start(), message])))
         .await
         .expect("valid batch");
     assert_eq!(outcome.accepted, 2);
@@ -198,6 +199,13 @@ async fn fast_decision_lane_redacts_platform_feed_text_without_hiding_shell() {
         .find(|event| event.kind == "chat")
         .expect("redacted chat shell remains in feed");
     assert_eq!(row.text, "");
+    let feed = core.events.feed_backfill(0, 10);
+    let chat = feed
+        .events
+        .iter()
+        .find(|row| row.event["kind"] == "chat")
+        .unwrap();
+    assert_eq!(chat.event["emotes"], json!([]));
     assert_eq!(
         core.automation_state
             .decision_fast_redacted
@@ -316,5 +324,45 @@ async fn delayed_stop_cannot_cancel_the_replacement_session() {
     recover_mutex(&core.live_platforms.sidecars, "provider processes").clear();
     core.shutdown().await;
     drop(core);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn chat_occurrences_reach_feed_and_automation_only_at_verified_utf16_offsets() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    let mut domain = core.events.subscribe_domain();
+    let text = "🙂 Kappa Kappa Kappa";
+    let mut message = chat_text("emotes", text);
+    message["event"]["isHistory"] = json!(true);
+    let item = |index| json!({"id":"25","shortcode":"Kappa","index":index,"imageUrl":"https://example.org/k.png"});
+    let mut invalid = item(9);
+    invalid["imageUrl"] = json!("file:///image.png");
+    message["event"]["extensions"] = json!({"chatEmotes":[
+        item(1), item(3), item(3), invalid, item(15), item(200)
+    ]});
+    core.ingest_live_platform_batch("acme.twitch", batch(json!([session_start(), message])))
+        .await
+        .unwrap();
+
+    let feed = core.events.feed_backfill(0, 10);
+    let chat = feed
+        .events
+        .iter()
+        .find(|row| row.event["kind"] == "chat")
+        .unwrap();
+    assert_eq!(chat.event["text"], text);
+    assert_eq!(chat.event["emotes"].as_array().unwrap().len(), 2);
+    assert_eq!(chat.event["emotes"][0]["source"], "provider");
+    assert_eq!(chat.event["emotes"][1]["index"], 15);
+    let mut data = Value::Null;
+    while let Ok(event) = domain.try_recv() {
+        if let crate::events::DomainEvent::LiveEvent { event_type, event } = event {
+            if event_type == "live.chat" {
+                data = event["data"].clone();
+            }
+        }
+    }
+    assert_eq!(data["comment"], text);
+    assert_eq!(data["emotes"], json!([item(3), item(15)]));
     let _ = std::fs::remove_dir_all(root);
 }

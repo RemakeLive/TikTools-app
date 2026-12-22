@@ -247,3 +247,32 @@ describe('wire emote metadata', () => {
     expect(resolveChatSegments('', [{ id: '123' }])).toMatchObject([{ type: 'emote', id: '123' }]);
   });
 });
+
+describe('provider emote occurrences', () => {
+  const occurrence = (index: number, shortcode = 'Kappa'): LiveEmote => ({
+    id: '25', source: 'provider', shortcode, imageUrl: SAFE_URL, index,
+  });
+
+  test('only the indicated UTF-16 positions become artwork after a Unicode prefix', () => {
+    const text = '🙂 Kappa Kappa Kappa';
+    const result = resolveChatSegments(text, [occurrence(3), occurrence(15)]);
+    expect(result.map(segment => segment.type === 'text' ? segment.value : segment.id))
+      .toEqual(['🙂 ', '25', ' Kappa ', '25']);
+  });
+
+  test('preserves Kick tokens for image fallback and ignores overlapping occurrences', () => {
+    const token = '[emote:37236:ThisIsFine]';
+    const result = resolveChatSegments(token, [occurrence(0, token), occurrence(0, token)]);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ type: 'emote', fallbackText: token });
+  });
+
+  test('invalid ranges and unavailable artwork leave the comment unchanged', () => {
+    const text = '🙂 Kappa';
+    const result = resolveChatSegments(text, [
+      occurrence(-1), occurrence(1), occurrence(50), occurrence(3, 'wrong'),
+      { ...occurrence(3), imageUrl: 'file:///invalid' },
+    ]);
+    expect(result).toEqual([{ type: 'text', value: text }]);
+  });
+});
