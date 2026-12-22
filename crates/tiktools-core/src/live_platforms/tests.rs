@@ -116,6 +116,31 @@ async fn validated_batches_create_sessions_feed_rows_and_deduplicate_sources() {
     assert_eq!(duplicate.duplicates, 1);
     assert_eq!(duplicate.accepted, 0);
 
+    // Equal content from the same viewer is a new observation with a new source ID.
+    let replay = core
+        .ingest_live_platform_batch(
+            "acme.twitch",
+            batch(json!([
+                chat("source-2"),
+                chat("source-1"),
+                chat("source-2")
+            ])),
+        )
+        .await
+        .unwrap();
+    assert_eq!((replay.accepted, replay.duplicates), (1, 2));
+    let feed = core
+        .events
+        .creator_feed(&creator, None, 0, 10, 64 * 1024)
+        .unwrap();
+    assert_eq!(
+        feed.events
+            .iter()
+            .filter(|event| event.kind == "chat" && event.text == "hello")
+            .count(),
+        2
+    );
+
     let _ = std::fs::remove_dir_all(root);
 }
 

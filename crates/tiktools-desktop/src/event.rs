@@ -374,6 +374,17 @@ pub fn shared_emitter(proxy: EventLoopProxy<DesktopEvent>) -> Arc<EventLoopEmitt
     Arc::new(EventLoopEmitter::new(proxy))
 }
 
+fn tray_command(id: &str) -> Option<DesktopCommand> {
+    match id {
+        TRAY_MENU_SHOW_ID => Some(DesktopCommand::ShowWindow),
+        TRAY_MENU_DEVTOOLS_ID if cfg!(debug_assertions) || cfg!(feature = "devtools") => {
+            Some(DesktopCommand::OpenDevtools)
+        }
+        TRAY_MENU_QUIT_ID => Some(DesktopCommand::Quit),
+        _ => None,
+    }
+}
+
 /// Muda has one process-global menu event handler shared by the tray and the
 /// Windows window menu. Install one dispatcher before either menu exists:
 /// tray-owned ids become desktop commands, while every frontend-owned id is
@@ -386,13 +397,7 @@ pub(crate) fn install_menu_event_handler(
     tray_icon::menu::MenuEvent::set_event_handler(Some(
         move |event: tray_icon::menu::MenuEvent| {
             let id = event.id().as_ref().to_owned();
-            let command = match id.as_str() {
-                TRAY_MENU_SHOW_ID => Some(DesktopCommand::ShowWindow),
-                TRAY_MENU_DEVTOOLS_ID => Some(DesktopCommand::OpenDevtools),
-                TRAY_MENU_QUIT_ID => Some(DesktopCommand::Quit),
-                _ => None,
-            };
-            if let Some(command) = command {
+            if let Some(command) = tray_command(&id) {
                 if let Err(error) = proxy.send_coalesced(DesktopEvent::Command(command)) {
                     tracing::debug!(%error, %id, "could not forward native menu command");
                 }
@@ -485,6 +490,23 @@ pub(crate) fn consume_signal(event: DesktopEvent) -> DesktopEvent {
 #[cfg(test)]
 mod admission_tests {
     use super::*;
+
+    #[test]
+    fn tray_actions_restore_the_window_and_keep_shell_actions_separate() {
+        assert!(matches!(
+            tray_command(TRAY_MENU_SHOW_ID),
+            Some(DesktopCommand::ShowWindow)
+        ));
+        assert!(matches!(
+            tray_command(TRAY_MENU_QUIT_ID),
+            Some(DesktopCommand::Quit)
+        ));
+        assert_eq!(
+            tray_command(TRAY_MENU_DEVTOOLS_ID).is_some(),
+            cfg!(debug_assertions) || cfg!(feature = "devtools")
+        );
+        assert!(tray_command("toggle-sidebar").is_none());
+    }
 
     #[test]
     fn hundred_thousand_blocked_activation_signals_coalesce_to_latest_visibility() {

@@ -5,6 +5,26 @@ import { resolve } from 'node:path';
 
 const root = resolve(process.cwd(), 'src/web');
 
+// Inspect emitted modules and assets, including lazy chunks. Source maps can
+// legitimately contain the development-only import in the original source.
+function excludeDesignInspector(): Plugin {
+  return {
+    name: 'tiktools-exclude-design-inspector',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type === 'chunk') {
+          const inspector = output.moduleIds.find(id =>
+            /\/(?:app\/design-devtools|@remakelive\/ui\/packages\/devtools)\//.test(id.replaceAll('\\', '/')));
+          if (inspector) this.error('Development inspector in ' + output.fileName + ' from ' + inspector);
+        } else if (output.fileName.endsWith('.css') && String(output.source).includes('data-design-devtools')) {
+          this.error('Development inspector styles in ' + output.fileName);
+        }
+      }
+    },
+  };
+}
+
 function localBrowserDevelopment(): Plugin {
   return {
     name: 'tiktools-local-browser-development',
@@ -38,7 +58,7 @@ const devOrigin = `http://127.0.0.1:${process.env.TIKTOOLS_WEB_PORT}`;
 
 export default defineConfig({
   root,
-  plugins: [vize(), localBrowserDevelopment()],
+  plugins: [vize(), localBrowserDevelopment(), excludeDesignInspector()],
   resolve: { tsconfigPaths: true },
   define: {
     __VUE_I18N_FULL_INSTALL__: true,

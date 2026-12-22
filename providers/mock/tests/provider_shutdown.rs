@@ -46,6 +46,8 @@ if channel != 'graceful':
     send(start)
     if channel != 'abrupt':
         inp.read(1)
+    if channel == 'idle':
+        send(batch({'kind': 'session_end', 'error': None}))
     if channel == 'timeout':
         time.sleep(30)
     sys.exit(0)
@@ -94,6 +96,29 @@ fn fixture() -> (tempfile::TempDir, Arc<AppCore>) {
         profile,
     ));
     (root, core)
+}
+
+#[tokio::test]
+async fn idle_provider_stops_without_waiting_for_another_chat_message() {
+    let (_root, core) = fixture();
+    let mut bus = core.events.subscribe_domain();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        core.connect_live_provider(ID.into(), "main".into(), "idle".into())
+            .await
+            .unwrap();
+        core.disconnect_live_provider(ID, "main").unwrap();
+        loop {
+            if let DomainEvent::LivePlatformSession { session } = bus.recv().await.unwrap() {
+                if session.platform == OWNER && session.ended {
+                    assert!(session.error.is_none());
+                    break;
+                }
+            }
+        }
+        core.shutdown().await;
+    })
+    .await
+    .expect("idle transport must acknowledge and release the session");
 }
 
 #[tokio::test]
