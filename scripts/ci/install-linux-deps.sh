@@ -28,5 +28,5 @@ time sudo DEBIAN_FRONTEND=noninteractive apt-get "${apt_opts[@]}" install --no-i
   pkg-config
 echo "::endgroup::"
 # Persist the downloaded packages for the next run.
-sudo cp -n /var/cache/apt/archives/*.deb "$RUNNER_TEMP/apt-archives/" 2>/dev/null || true
+sudo cp -f /var/cache/apt/archives/*.deb "$RUNNER_TEMP/apt-archives/" 2>/dev/null || true
 sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/apt-archives"
