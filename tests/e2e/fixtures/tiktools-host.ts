@@ -31,6 +31,7 @@ export interface E2EHostState {
    * none by default, so optional Cloud areas stay hidden. */
   announcedMethods?: string[];
   livePlatforms?: Array<{
+    source?: string;
     id: string;
     enabled: boolean;
     manifest: {

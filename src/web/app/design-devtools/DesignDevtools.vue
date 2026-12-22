@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { provide } from 'vue';
+import { onBeforeUnmount, onMounted, provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { DesignDevtools, designAdapterKey } from '@remakelive/ui/devtools';
 import './devtools.generated.css';
+import { followModalHost } from './modal-host.ts';
 import {
   IconArrowUpRight, IconChevronRight, IconClose, IconColumns, IconGrip, IconInspect,
   IconRedo, IconRefresh, IconRows, IconSliders, IconTree, IconUndo, IconSearch,
@@ -20,6 +21,9 @@ import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
 const Inspector = DesignDevtools;
+let stopFollowing: (() => void) | undefined;
+onMounted(() => { stopFollowing = followModalHost(); });
+onBeforeUnmount(() => stopFollowing?.());
 const { t } = useI18n();
 const route = useRoute();
 provide(designAdapterKey, {
