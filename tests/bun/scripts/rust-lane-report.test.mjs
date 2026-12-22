@@ -27,3 +27,27 @@ test('rejects partial samples, failed jobs, repeated attempts and invalid times'
     assert.throws(() => laneReport({ ...data, jobs }));
   }
 });
+
+test('reports nearest ranks, excludes absent steps and flags checks at thirty minutes', async () => {
+  const { laneWindow, distribution } = await import('../../../scripts/ci/rust-lane-window.mjs');
+  const values = Array.from({ length: 100 }, (_, index) => 100 - index);
+  assert.deepEqual(distribution(values), { count: 100, p50: 50, p95: 95, p99: 99, max: 100 });
+  const slow = sample();
+  for (const job of slow.jobs) job.run_id = 2;
+  slow.jobs.at(-1).completed_at = '2026-01-02T00:30:00Z';
+  slow.jobs[2].steps = [{ ...slow.jobs[2], name: 'restore' }];
+  const result = laneWindow([sample(), slow]);
+  assert.deepEqual(result.alerts, [2]);
+  assert.equal(result.steps['msrv / restore'].count, 1);
+  assert.equal(result.check.p95, 1800);
+  assert.equal(result.runnerSeconds.max, 1980);
+});
+
+test('never counts the same workflow twice or pools retry jobs', async () => {
+  const { laneWindow } = await import('../../../scripts/ci/rust-lane-window.mjs');
+  const retry = sample();
+  for (const job of retry.jobs) job.run_attempt = 2;
+  assert.throws(() => laneWindow([sample(), sample()]), /distinct/);
+  assert.throws(() => laneWindow([retry]), /first attempts/);
+  assert.throws(() => laneWindow([]), /No measurements/);
+});

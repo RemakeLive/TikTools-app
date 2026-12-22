@@ -3,7 +3,7 @@ import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts'
 import type { AutomationEvent } from '../../../automation/types.ts';
 import { matchesAllFilters } from '../../../automation/behavior/filter-simulation.ts';
 import { renderTemplate } from '../../../automation/behavior/templates.ts';
-import { GENERIC_TRIGGER_ALIASES } from '@/entities/automation/lib/automation-records.ts';
+import { automationTriggerMatches } from '@/entities/automation/lib/automation-records.ts';
 import type { AnalyticsTotals, UiEvent } from '../../../shared/messages.ts';
 import type { RequestMetadata, ResourceVersion } from '@/shared/api/control-contracts.ts';
 import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-variable.ts';
@@ -25,7 +25,6 @@ const bounded = (value: unknown, name: string, max = 512) => stringParam(value, 
 const fail = (message: string): never => { throw new DemoRpcError('demo_unsupported', message); };
 const safeNumber = (value: unknown, fallback = 0) => typeof value === 'number' && Number.isFinite(value) ? Math.max(-10000, Math.min(10000, value)) : fallback;
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
-const automationTriggerMatches = (ruleTrigger: string, eventType: string): boolean => ruleTrigger === eventType || GENERIC_TRIGGER_ALIASES[eventType] === ruleTrigger;
 const isLiveAction = (value: unknown): value is LiveAction =>
   isObject(value) && (value.schemaVersion === 1 || value.schemaVersion === 2) && typeof value.id === 'string' &&
   typeof value.name === 'string' && typeof value.typeId === 'string' && typeof value.enabled === 'boolean' && isObject(value.config);

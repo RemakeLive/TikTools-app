@@ -74,7 +74,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.gift" => (
+        "tiktok.gift" | "live.gift" => (
             sample_data(GiftAutomationData {
                 aggregation: None,
                 gift_id: "5655".to_owned(),
@@ -617,7 +617,10 @@ pub(crate) fn cohere_chat_command_pin(event: &mut Value) {
 /// unpinned side is ever adjusted, and unknown names leave the sample id
 /// untouched instead of inventing one.
 pub(crate) fn cohere_gift_pair(event: &mut Value, pinned: &[String], catalog: &[Value]) -> bool {
-    if event.get("type").and_then(Value::as_str) != Some("tiktok.gift") {
+    if !matches!(
+        event.get("type").and_then(Value::as_str),
+        Some("tiktok.gift" | "live.gift")
+    ) {
         return false;
     }
     let Some(data) = event.get_mut("data").and_then(Value::as_object_mut) else {

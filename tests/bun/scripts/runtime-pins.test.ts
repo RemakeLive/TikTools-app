@@ -64,3 +64,14 @@ test('the host client matches the Rust host and the headless dependency graph ex
   }
   visit(unique('remakelive-host'));
 });
+
+test('workspace uploads and contract fixtures use the same backend revision', () => {
+  sameRevision(['cloud-client', 'cloud-contracts'], 'RemakeBackend');
+  expect(unique('cloud-client').dependencies).toContain('cloud-contracts');
+  expect(unique('tiktools-cloud-sync').dependencies).toContain('cloud-client');
+});
+
+test('the application and plugins load the signed JS client without rebuilding the engine', () => {
+  const engines = lock.package.filter(pkg => /^(?:rquickjs|libquickjs)(?:-|$)/.test(pkg.name));
+  expect(engines.map(pkg => pkg.name)).toEqual([]);
+});
