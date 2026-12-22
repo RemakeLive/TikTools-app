@@ -616,6 +616,9 @@ mod tests {
             "myPrivateKey",
             "apiKeyValue",
             "auth_token_value",
+            "server_private_key_pem_value",
+            "auth.token.raw",
+            "serviceApiKeyBase64",
         ] {
             let result = redact_secrets(json!([ { (field): "fixture" } ]));
             assert_eq!(result[0][field], REDACTED);

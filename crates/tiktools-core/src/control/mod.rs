@@ -132,7 +132,7 @@ pub use automation_library_sync::{
 };
 #[cfg(feature = "cloud-auth")]
 pub use cloud_account::{
-    AccountPlanView, CloudLoginUrl, PlanLimitsView, PlanUsageView, StoredBackupView,
+    backup_id, AccountPlanView, CloudLoginUrl, PlanLimitsView, PlanUsageView, StoredBackupView,
 };
 #[cfg(feature = "plugin-install")]
 pub use cloud_catalog::{

@@ -51,6 +51,9 @@ fn compound_fields_allow_only_references_in_nested_settings() {
         "myPrivateKey",
         "apiKeyValue",
         "auth_token_value",
+        "server_private_key_pem_value",
+        "auth.token.raw",
+        "serviceApiKeyBase64",
         "widgetToken",
         "mySecretKey",
     ] {

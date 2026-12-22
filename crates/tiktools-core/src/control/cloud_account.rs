@@ -132,7 +132,8 @@ impl From<CloudLoginBegin> for CloudLoginUrl {
     }
 }
 
-fn backup_id(id: &str) -> Result<uuid::Uuid, OperationError> {
+/// Parse and canonicalize stored backup IDs at the control and account boundaries.
+pub fn backup_id(id: &str) -> Result<uuid::Uuid, OperationError> {
     uuid::Uuid::parse_str(id).map_err(|_| OperationError::invalid("invalid backup ID"))
 }
 

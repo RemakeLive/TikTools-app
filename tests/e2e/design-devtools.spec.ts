@@ -377,6 +377,16 @@ test('the inspector follows the active modal and restores its position after Esc
     await expect(manage).toBeFocused();
     await expect(page.locator('body > .design-pane')).toBeVisible();
   });
+
+  await test.step('reopen the editor after closing it inside a modal', async () => {
+    await manage.click();
+    await inspector.getByRole('button', { name: t('common.close'), exact: true }).click();
+    await expect(inspector).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(manage).toBeFocused();
+    await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
+    await expect(page.locator('body > .design-pane')).toBeVisible();
+  });
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });

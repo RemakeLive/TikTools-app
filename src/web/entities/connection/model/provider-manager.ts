@@ -224,11 +224,29 @@ function createProviderManager() {
       && Boolean(entry?.enabled && !entry.error && entry.manifest?.capabilities?.includes('live.ingest'));
   }
 
-  async function connect(id: string, channel: string): Promise<string> {
-    const stream = globalThis.crypto?.randomUUID?.()
+  // Legacy hosts without discovery retain the built-in TikTok form.
+  // Generic ingest has no host RPC for credentials or background monitoring.
+  function connectionOptions(id: string) {
+    const native = id === TIKTOK_PROVIDER_ID;
+    const connect = native ? availableForTikTok('live.connect') : canConnect(id);
+    const monitor = native && connect && ['live.monitor.status', 'live.monitor.start', 'live.monitor.stop']
+      .every(method => capabilities.supports(method) !== false);
+    return {
+      connect,
+      monitor,
+      autoConnect: monitor,
+      authentication: native && connect ? 'session-cookie' as const : undefined,
+      openFeed: connect && (native || supportsSessions.value),
+    };
+  }
+
+  function newStream(): string {
+    return globalThis.crypto?.randomUUID?.()
       ?? `stream-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  async function connect(id: string, channel: string, stream = newStream()): Promise<void> {
     await client.call(CONNECT, { providerId: id, channel, stream });
-    return stream;
   }
 
   async function disconnect(id: string, stream: string, sessionId: string): Promise<void> {
@@ -278,7 +296,7 @@ function createProviderManager() {
   return {
     desktop: Boolean(window.ipc), catalog, install, remove, setEnabled,
     available, loading, loaded, error, sessionError, rows, refresh, availableForTikTok, canConnect, connect, disconnect,
-    supportsSessions,
+    supportsSessions, newStream, connectionOptions,
     canDisconnect: computed(() => capabilities.supports(DISCONNECT) === true),
   };
 }

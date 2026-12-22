@@ -9,7 +9,7 @@ import LiveExplorerPanel from '@/features/explore-live-rooms/ui/LiveExplorerPane
 import { loadViewState } from '@/shared/lib/view-state.ts';
 import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
 import PluginServersPanel from '@/widgets/plugin-servers/ui/PluginServersPanel.vue';
-import { useProviderManager } from '@/entities/connection/model/provider-manager.ts';
+import { TIKTOK_PROVIDER_ID, useProviderManager } from '@/entities/connection/model/provider-manager.ts';
 import ProviderManagerPanel from './ProviderManagerPanel.vue';
 
 defineProps<{ preferredProvider?: string }>();
@@ -17,7 +17,8 @@ defineProps<{ preferredProvider?: string }>();
 const router = inject(routerKey, undefined);
 const connection = useConnectionStore();
 const providers = useProviderManager();
-const tiktokConnectAvailable = computed(() => providers.availableForTikTok('live.connect'));
+const options = computed(() => providers.connectionOptions(TIKTOK_PROVIDER_ID));
+const tiktokConnectAvailable = computed(() => options.value.connect);
 const tiktokDiscoveryAvailable = computed(() => providers.availableForTikTok('live.discovery'));
 const tiktokControlsVisible = computed(() => tiktokConnectAvailable.value
   || connection.status === 'connected'
@@ -85,8 +86,8 @@ function connectRoom(room: LiveChannel): void {
 }
 
 function connect(): void {
-  const sessionCookie = useCookie.value ? connection.cookie : '';
-  if (autoConnect.value) {
+  const sessionCookie = options.value.authentication && useCookie.value ? connection.cookie : '';
+  if (options.value.autoConnect && autoConnect.value) {
     const target = connection.prepareMonitoredConnection();
     if (target) void connection.startMonitor(target, sessionCookie);
     return;
@@ -128,6 +129,7 @@ usePersistentViewState('connections', () => ({
           data-guide="connection-form"
           class="connections-page__live"
           :package-error="packageError"
+          :options="options"
           :status="connection.status"
           :monitor-enabled="connection.monitorStatus?.enabled"
           :monitor-phase="connection.monitorStatus?.phase"

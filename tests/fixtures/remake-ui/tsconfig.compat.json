@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "module": "Preserve",
+    "target": "ESNext",
+    "skipLibCheck": true,
+    "types": [],
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@/*": ["../../../src/web/*"]
+    }
+  },
+  "include": ["*.mts", "*.vue"]
+}

@@ -13,7 +13,9 @@ export function followModalHost(): () => void {
     let changed = records.length === 0;
     for (const { target, type, addedNodes } of records) {
       if (type === 'childList') {
-        if (target === document.body) {
+        // Vue can leave a v-if anchor in a former host after closing the
+        // inspector. Recover recreated surfaces even inside a closed dialog.
+        if (target === document.body || target instanceof HTMLDialogElement) {
           for (const node of addedNodes) {
             if (node instanceof Element && node.matches(selector)) {
               surfaces.add(node);

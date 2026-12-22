@@ -119,10 +119,9 @@ const sessionLabel = computed(() => {
 });
 
 function disconnectSingle(): void {
-  cancelNavigation();
   const session = singleSession.value;
   const id = selected.value;
-  if (session && canDisconnectSingle.value) void run(id, () => props.manager.disconnect(id, session.stream, session.sessionId));
+  if (session && canDisconnectSingle.value) disconnect(id, session);
 }
 
 const installed = computed(() => props.manager.desktop ? props.manager.rows.value.flatMap(({ entry }) => entry ? [entry] : []) : []);
@@ -190,37 +189,54 @@ function add(item: CatalogItem): void {
 }
 
 const openFeed = useOpenFeedPreference(() => selected.value);
-const feedStream = ref('');
-let attempt = 0;
+let intent: { stream: string; acknowledged: boolean; seen: boolean } | undefined;
 function cancelNavigation() {
-  attempt++;
-  feedStream.value = '';
+  intent = undefined;
 }
 onDeactivated(cancelNavigation);
 watch([selected, openFeed], cancelNavigation, { flush: 'sync' });
 
-// A connect reply only acknowledges the request. The matching session can
-// arrive before or after that reply. Consume the intent once, even on retry.
-watch([current, feedStream], ([row, stream]) => {
-  if (!row || !stream) return;
-  const session = row.sessions.find(item => item.stream === stream);
-  if (!session) return;
-  if (session.ended || session.state === 'error') return cancelNavigation();
-  if (session.state !== 'connected') return;
+function disconnect(id: string, session: { stream: string; sessionId: string }): void {
+  if (intent?.stream === session.stream) cancelNavigation();
+  void run(id, () => props.manager.disconnect(id, session.stream, session.sessionId));
+}
+
+// Observe transitions synchronously, including ones preceding the RPC reply.
+// An ended or retrying stream must never navigate from a later snapshot.
+function confirmConnection() {
+  const row = current.value;
+  if (!intent) return;
+  if (!row) return cancelNavigation();
+  const session = row.sessions.find(item => item.stream === intent?.stream);
+  if (!session) {
+    if (intent.seen) cancelNavigation();
+    return;
+  }
+  intent.seen = true;
+  if (session.ended || session.state === 'error' || session.state === 'reconnecting') return cancelNavigation();
+  if (session.state !== 'connected' || !intent.acknowledged) return;
   cancelNavigation();
   emit('open-feed', row.id, platformName(row.id), session.channel?.roomId);
-});
+}
+watch(current, confirmConnection, { flush: 'sync' });
 
 function connect(id: string): void {
   const channel = channelFor(id).trim();
-  if (!channel || !props.manager.canConnect(id) || channelAlreadyActive.value) return;
-  if (pending.has(id)) return;
-  cancelNavigation();
-  const revision = attempt;
-  const navigate = openFeed.value && props.manager.supportsSessions.value;
+  if (!channel || !props.manager.canConnect(id) || channelAlreadyActive.value || pending.has(id)) return;
+  const stream = props.manager.newStream();
+  intent = openFeed.value && props.manager.connectionOptions(id).openFeed
+    ? { stream, acknowledged: false, seen: false } : undefined;
   void run(id, async () => {
-    const stream = await props.manager.connect(id, channel);
-    if (navigate && revision === attempt) feedStream.value = stream;
+    try {
+      await props.manager.connect(id, channel, stream);
+    } catch (error) {
+      if (intent?.stream === stream) cancelNavigation();
+      throw error;
+    }
+    if (intent?.stream === stream) {
+      intent.acknowledged = true;
+      confirmConnection();
+    }
   }, true);
 }
 </script>
@@ -280,7 +296,7 @@ function connect(id: string): void {
             <template #prefix>@</template>
           </BaseTextField>
           <BaseSwitch
-            v-if="manager.canConnect(id) && manager.supportsSessions.value"
+            v-if="manager.connectionOptions(id).openFeed"
             v-model="openFeed"
           >
             {{ t('connections.live.openFeedAfterConnect') }}
@@ -310,7 +326,7 @@ function connect(id: string): void {
               v-if="manager.canDisconnect.value && !session.ended"
               size="sm"
               :disabled="pending.has(id)"
-              @click="run(id, () => manager.disconnect(id, session.stream, session.sessionId))"
+              @click="disconnect(id, session)"
             >
               {{ t('connection.disconnect') }}
             </BaseButton>

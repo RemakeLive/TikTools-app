@@ -11,7 +11,7 @@ use std::{
 
 use tokio::io::AsyncWriteExt;
 #[path = "../../shared/http_request.rs"]
-mod http_request;
+pub(crate) mod http_request;
 
 use crate::{
     AccountState, AccountStatus, AuthError, CloudAuth, MemoryTokenStore, Persistence, TokenStore,

@@ -172,6 +172,7 @@ describe('ConnectionsPage', () => {
       rollbackAvailable: false,
     };
     const { wrapper } = await mountPage('idle', [RPC.liveProviderList], [tiktok]);
+    expect(wrapper.find('[data-guide="connection-options"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain(t('providers.source.bundled'));
     const add = wrapper.get('.connections-platforms__manage');
     await add.trigger('click');

@@ -6,17 +6,25 @@ pub(super) const HEADER_LIMIT: usize = 16 * 1024;
 pub(super) const BODY_LIMIT: usize = 8 * 1024 * 1024;
 
 pub(super) async fn read_frame(reader: impl AsyncRead + Unpin) -> Result<String> {
+    read_bounded(reader, HEADER_LIMIT, BODY_LIMIT).await
+}
+
+pub(super) async fn read_bounded(
+    reader: impl AsyncRead + Unpin,
+    header_limit: usize,
+    body_limit: usize,
+) -> Result<String> {
     let mut input = BufReader::new(reader);
     let mut bytes = Vec::new();
     let invalid = |message| Error::new(ErrorKind::InvalidData, message);
     let mut length = None;
     loop {
         let start = bytes.len();
-        let mut bounded = (&mut input).take((HEADER_LIMIT + 1 - start) as u64);
+        let mut bounded = (&mut input).take((header_limit + 1 - start) as u64);
         if bounded.read_until(b'\n', &mut bytes).await? == 0 {
             return Err(ErrorKind::UnexpectedEof.into());
         }
-        if bytes.len() > HEADER_LIMIT {
+        if bytes.len() > header_limit {
             return Err(invalid("HTTP fixture headers too large"));
         }
         let line = std::str::from_utf8(&bytes[start..]).map_err(|_| invalid("invalid header"))?;
@@ -41,7 +49,7 @@ pub(super) async fn read_frame(reader: impl AsyncRead + Unpin) -> Result<String>
         }
     }
     let length = length.unwrap_or(0);
-    if length > BODY_LIMIT {
+    if length > body_limit {
         return Err(invalid("HTTP fixture body too large"));
     }
     let start = bytes.len();

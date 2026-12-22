@@ -675,6 +675,16 @@ fn cloud_lifecycle_requests_are_closed_and_typed() {
             "{method} {params}"
         );
     };
+    for method in [
+        "cloud.backup.get",
+        "cloud.backup.delete",
+        "cloud.backup.restoreStored",
+    ] {
+        ok(method, json!({"id": id}));
+        for invalid in ["", "not-a-uuid", "x/y", "x?name=test"] {
+            bad(method, json!({"id": invalid}));
+        }
+    }
     {
         let method = "bundles.assets.list";
         ok(method, json!({}));
