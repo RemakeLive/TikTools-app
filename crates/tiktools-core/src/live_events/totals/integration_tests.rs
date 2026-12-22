@@ -628,6 +628,17 @@ async fn mixed_poll_scores_canonical_likes_and_recovers_them() {
 #[cfg(feature = "persistence")]
 #[tokio::test]
 async fn matching_live_commands_are_persisted_once_after_native_dedup() {
+    check_command_ingress(false).await;
+}
+
+#[cfg(feature = "persistence")]
+#[tokio::test]
+async fn historical_competition_command_marks_a_gap_without_casting_a_vote() {
+    check_command_ingress(true).await;
+}
+
+#[cfg(feature = "persistence")]
+async fn check_command_ingress(history_only: bool) {
     use tiktools_aggregation::model::{Definition as Ranking, SourceRule};
     use tiktools_competitions::{
         CommandParticipation, CompetitionKind, Definition, OptionDefinition, ParticipationOutcome,
@@ -635,7 +646,7 @@ async fn matching_live_commands_are_persisted_once_after_native_dedup() {
     };
     use tiktools_provider_host::events::ChatEvent;
     let root = std::env::temp_dir().join(format!(
-        "tiktools-command-ingress-{}-{}",
+        "tiktools-command-ingress-{history_only}-{}-{}",
         std::process::id(),
         crate::now_millis()
     ));
@@ -729,13 +740,20 @@ async fn matching_live_commands_are_persisted_once_after_native_dedup() {
         },
         gift: None,
     };
-    let mut history = event.clone();
-    history.metadata.msg_id -= 1;
-    history.metadata.is_history = true;
-    core.handle_live_event(history).await;
-    let incomplete = core.ranking_snapshot("rank").unwrap();
-    assert_eq!(incomplete.integrity_status, "degraded");
-    assert_eq!(incomplete.total_score, 0);
+    if history_only {
+        let mut history = event;
+        history.metadata.is_history = true;
+        core.handle_live_event(history).await;
+        let incomplete = core.ranking_snapshot("rank").unwrap();
+        assert_eq!(incomplete.integrity_status, "degraded");
+        assert_eq!(incomplete.total_score, 0);
+        assert_eq!(core.competitions.diagnostics()["accepted"], 0);
+        assert!(core.competition_manual_candidates("poll").is_err());
+        core.shutdown().await;
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
+        return;
+    }
     core.handle_live_event(event.clone()).await;
     core.handle_live_event(event.clone()).await;
     assert_eq!(core.competitions.diagnostics()["accepted"], 1);
