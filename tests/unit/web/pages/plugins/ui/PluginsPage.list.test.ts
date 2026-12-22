@@ -300,6 +300,41 @@ describe('PluginsPage list', () => {
     expect(wrapper.text().match(/No input access/g)).toHaveLength(1);
   });
 
+  it('forgets purge consent after cancel and sends false after clearing it', async () => {
+    const { wrapper, calls } = await mountPage();
+    await selectPlugin(wrapper, 'DECK');
+    const open = async () => {
+      await buttonByLabel(wrapper, t('plugins.details.uninstall')).trigger('click');
+      await flushPromises();
+      return defined(document.querySelector<HTMLInputElement>('.base-checkbox__input'));
+    };
+    const choose = async (label: string) => {
+      const button = defined(Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
+        (item) => item.textContent?.trim() === label,
+      ));
+      button.click();
+      await flushPromises();
+    };
+
+    const first = await open();
+    expect(first.checked).toBe(false);
+    first.click();
+    expect(first.checked).toBe(true);
+    await choose(t('common.cancel'));
+    expect(calls.some((call) => call.method === 'plugins.uninstall')).toBe(false);
+
+    const second = await open();
+    expect(second.checked).toBe(false);
+    second.click();
+    await nextTick();
+    second.click();
+    await nextTick();
+    await choose(t('plugins.details.uninstallConfirm'));
+    const uninstall = calls.filter((call) => call.method === 'plugins.uninstall');
+    expect(uninstall).toHaveLength(1);
+    expect(uninstall[0]?.params).toEqual({ pluginId: 'deck', purgeData: false });
+  });
+
   it('confirms uninstall with the action usage', async () => {
     const { wrapper, calls } = await mountPage();
     await selectPlugin(wrapper, 'DECK');

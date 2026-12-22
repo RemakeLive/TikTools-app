@@ -101,7 +101,14 @@ const saving = ref(false);
 const savedRevision = ref(0);
 let saveRequest = 0;
 
+// Purge consent belongs to one confirmation for one installed plugin.
+watch(uninstallOpen, (open) => {
+  if (!open) purgeData.value = false;
+});
+
 watch(id, () => {
+  uninstallOpen.value = false;
+  purgeData.value = false;
   saveRequest += 1;
   saving.value = false;
   savedRevision.value = 0;

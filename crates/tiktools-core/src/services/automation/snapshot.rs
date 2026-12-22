@@ -360,6 +360,21 @@ fn events_by_trigger(events: &BTreeMap<String, IndexedRecord>) -> BTreeMap<Strin
                 .push(id.clone());
         }
     }
+    // Compile V1 compatibility once per snapshot instead of resolving aliases
+    // per observation. Keep original definitions and approval hashes intact:
+    // a native input also visits generic rules, never the reverse. Collect
+    // after grouping so direct rules always run first, regardless of IDs.
+    for entry in tiktools_contracts::event_catalog::EVENTS {
+        let Some(native) = entry.legacy_id else {
+            continue;
+        };
+        if AutomationService::generic_live_trigger(native) != Some(entry.id) {
+            continue;
+        }
+        if let Some(ids) = grouped.get(entry.id).cloned() {
+            grouped.entry(native.to_owned()).or_default().extend(ids);
+        }
+    }
     grouped
 }
 
