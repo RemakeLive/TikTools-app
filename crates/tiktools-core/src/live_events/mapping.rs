@@ -854,12 +854,19 @@ impl AppCore {
             // New upstream system/link-mic events are parsed but not yet automation types.
             _ => return None,
         };
-        Some(match context {
+        let mut envelope = match context {
             Some(context) => {
                 self.make_automation_event_with_context(event_type, data, user, context)
             }
             None => self.make_automation_event_without_context(event_type, data, user),
-        })
+        };
+        // Only this typed native ingress can attribute an observation to
+        // TikTok. The generic constructor is also used for host-owned events.
+        envelope["platform"] = json!(crate::live_platforms::TIKTOK_PROVIDER_ID);
+        if event.msg_id() != 0 {
+            envelope["sourceEventId"] = json!(event.msg_id().to_string());
+        }
+        Some(envelope)
     }
     pub(crate) fn make_automation_event_without_context(
         &self,
@@ -1432,6 +1439,11 @@ mod regression_tests {
                 assert_eq!(automation["data"]["memberCount"], 0);
             }
             assert_eq!(automation["type"], expected_type);
+            assert_eq!(
+                automation["platform"],
+                crate::live_platforms::TIKTOK_PROVIDER_ID
+            );
+            assert_eq!(automation["sourceEventId"], event.msg_id().to_string());
             assert_eq!(automation["data"]["msgId"], event.msg_id().to_string());
             assert_eq!(
                 automation.get("user").is_some(),

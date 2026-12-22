@@ -30,6 +30,11 @@ impl AppCore {
                     vec![("like.count", like.count), ("event.count", 1)],
                 )
             }
+            // History deliberately has no totals. Report missing coverage
+            // without calculating streaks or contributing any metrics.
+            CanonicalLiveEvent::Gift(_) if event.is_history() => {
+                ("tiktok.gift", String::new(), None, Vec::new())
+            }
             CanonicalLiveEvent::Gift(gift)
                 if !totals.is_null()
                     && ((gift.group_id != 0 && (gift.user.id == 0 || gift.gift_id == 0))

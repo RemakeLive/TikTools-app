@@ -427,10 +427,14 @@ impl AppCore {
         mut event: LiveEnvelope,
     ) -> Result<(), String> {
         super::emotes::normalize(&mut event);
-        self.events
-            .publish_domain(events::DomainEvent::LivePlatformEvent {
-                event: Box::new(event.clone()),
-            });
+        let original = events::DomainEvent::LivePlatformEvent {
+            event: Box::new(event.clone()),
+        };
+        if event.is_history {
+            self.events.publish_presentation_domain(original);
+        } else {
+            self.events.publish_domain(original);
+        }
         let topic = event.payload.event_type();
         let event_id = format!("platform-{}-{}", event.connection_id, self.next_sequence());
         let mut automation = automation_envelope(&event, &event_id);
@@ -448,10 +452,11 @@ impl AppCore {
         if event.is_history {
             let mut raw_event = automation;
             crate::decision_engine::strip_host_intel(&mut raw_event);
-            self.events.publish_domain(events::DomainEvent::LiveEvent {
-                event_type: topic.into(),
-                event: raw_event,
-            });
+            self.events
+                .publish_presentation_domain(events::DomainEvent::LiveEvent {
+                    event_type: topic.into(),
+                    event: raw_event,
+                });
         } else {
             self.queue_automation_event(AutomationEvent::owner_without_delegation(automation));
         }
@@ -478,8 +483,12 @@ impl AppCore {
                 });
             }
             if !suppress_feed {
-                self.events
-                    .publish_live_event_from_creator(ui, Some(&creator));
+                if event.is_history {
+                    self.events.publish_history_row(ui, Some(&creator));
+                } else {
+                    self.events
+                        .publish_live_event_from_creator(ui, Some(&creator));
+                }
             }
         }
         if event.is_history {

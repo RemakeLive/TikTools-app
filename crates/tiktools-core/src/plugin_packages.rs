@@ -595,7 +595,10 @@ mod tests {
                 "name": "Demo",
                 "version": version,
                 "runtime": "process",
-                "entry": "demo-host"
+                "entry": "demo-host",
+                "settings": {"schema": {"type": "object", "properties": {
+                    "caption": {"type": "string", "default": "initial"}
+                }}}
             }))
             .unwrap(),
         )
@@ -610,6 +613,52 @@ mod tests {
         })
         .unwrap();
         output
+    }
+
+    #[cfg(feature = "persistence")]
+    #[tokio::test]
+    async fn uninstall_retains_saved_settings_until_the_owner_requests_purge() {
+        let root = std::env::temp_dir().join(format!(
+            "plugin-package-settings-{}-{}",
+            std::process::id(),
+            fastrand::u64(..)
+        ));
+        let paths = AppPaths {
+            data: root.join("data"),
+            plugins: root.join("plugins"),
+            plugin_data: root.join("plugin-data"),
+            builtin_plugins: root.join("absent"),
+            development_plugins: None,
+            logs: root.join("logs"),
+            temp: root.join("temp"),
+            root: root.clone(),
+        };
+        paths.ensure_directories().unwrap();
+        let core = Arc::new(AppCore::with_paths(
+            Arc::new(NoopEmitter),
+            Arc::new(NoopMediaHost),
+            paths.clone(),
+        ));
+        let package = package_fixture(&root, "1.0.0");
+        let id = "acme.package";
+        core.install_plugin(&package, false).unwrap();
+        let caption = serde_json::json!("saved caption");
+        core.plugin_settings_save(id, [("caption".to_owned(), caption.clone())].into())
+            .unwrap();
+        core.plugin_uninstall(id, false).unwrap();
+        assert!(!paths.plugins.join(id).exists());
+        core.install_plugin(&package, false).unwrap();
+        assert_eq!(core.plugin_settings(id).unwrap().values["caption"], caption);
+        core.plugin_uninstall(id, true).unwrap();
+        assert!(!paths.plugin_data.join(id).exists());
+        core.install_plugin(&package, false).unwrap();
+        assert_ne!(
+            core.plugin_settings(id).unwrap().values.get("caption"),
+            Some(&caption)
+        );
+        core.shutdown().await;
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[cfg(feature = "persistence")]
