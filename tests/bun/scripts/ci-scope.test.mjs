@@ -439,3 +439,15 @@ test('standalone Rust tests retain native gates and production changes invalidat
   assert.deepEqual(scopeForPaths([integration, production]), native);
   assert.deepEqual(scopeForPaths([production, integration]), native);
 });
+
+test('Linux dependencies rotate APT archives and write refreshed downloads back to the cache', () => {
+  const action = readFileSync('.github/actions/linux-deps/action.yml', 'utf8');
+  const installer = readFileSync('scripts/ci/install-linux-deps.sh', 'utf8');
+  const key = action.split('\n').find(line => line.trimStart().startsWith('key:'));
+  assert.ok(key);
+  assert.ok(key.includes('runner.arch'));
+  assert.ok(key.includes("hashFiles('scripts/ci/install-linux-deps.sh'"));
+  assert.ok(key.includes('steps.apt-cache-period.outputs.week'));
+  assert.ok(action.includes('week=$(date -u +%G-%V)'));
+  assert.ok(installer.includes('cp -f /var/cache/apt/archives/*.deb "$RUNNER_TEMP/apt-archives/"'));
+});
