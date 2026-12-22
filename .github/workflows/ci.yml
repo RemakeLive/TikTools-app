@@ -76,13 +76,10 @@ jobs:
           fetch-depth: 2
       - name: Check conservative change selection
         run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-merge.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs tests/bun/scripts/forge-auto.test.mjs tests/bun/scripts/forge-compiler.test.mjs
+      - name: Select Cargo for workspace metadata
+        run: bash scripts/ci/select-metadata-cargo.sh
       - name: Verify Rust CI dependency map
-        shell: bash
-        run: |
-          if ! rustup run "$RUSTUP_TOOLCHAIN" cargo --version >/dev/null 2>&1; then
-            rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-          fi
-          node scripts/ci/generate-ci-rust-map.mjs --check
+        run: node scripts/ci/generate-ci-rust-map.mjs --check
       - name: Select validation domains
         id: scope
         env:
@@ -154,8 +151,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/bun-ci
 
-      - name: Install pinned Rust for provider metadata
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
+      - name: Select Cargo for provider metadata
+        run: bash scripts/ci/select-metadata-cargo.sh
 
       - name: Check embedded pairing page freshness
         run: bun scripts/task.ts pairing:check
@@ -279,20 +276,9 @@ jobs:
 
       - name: Restore compiled Forge units
         id: forge-store
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/forge-store
         with:
-          path: .tiktools-forge/v0.2.3/home/store
-          key: forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          # Restore the newest compatible cumulative store even after a lockfile
-          # change. Forge validates each unit against its own build inputs.
-          restore-keys: |
-            forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-
-
-      - name: Record restored Forge store
-        env:
-          FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
-          CARGO_TARGET_DIR: ${{ github.workspace }}/.tiktools-forge/v0.2.3/target
-        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store status'
+          phase: restore
 
       # Includes providers/mock process, ingestion and shutdown contract tests.
       - name: Test Rust workspace with strict Forge
@@ -410,25 +396,11 @@ jobs:
             -- --exact --ignored --test-threads=1 --nocapture 2>&1 | tee "$tmp/result"
           grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK' "$tmp/result"
 
-      - name: Record final Forge store
-        env:
-          FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
-          CARGO_TARGET_DIR: ${{ github.workspace }}/.tiktools-forge/v0.2.3/target
-        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store status'
-
-      - name: Trim compiled Forge units
-        if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
-        shell: bash
-        env:
-          FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
-        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store gc --max-size 10G'
-
-      - name: Save compiled Forge units
-        if: github.event_name == 'push' && github.ref == 'refs/heads/remake'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Finalize the Forge store
+        uses: ./.github/actions/forge-store
         with:
-          path: .tiktools-forge/v0.2.3/home/store
-          key: ${{ steps.forge-store.outputs.cache-primary-key }}
+          phase: save
+          cache-key: ${{ steps.forge-store.outputs.cache-key }}
 
   forge-pilot:
     name: Forge test runner (Linux pilot)
@@ -511,21 +483,27 @@ jobs:
             echo 'No hosted image version; skipping the compiled target cache.'
             exit 0
           fi
-          if ! tree=$(git rev-parse --verify 'HEAD^{tree}') ||
+          # Workspace artifacts are removed before upload. Source-only changes
+          # can reuse external crates built with the same manifests and toolchain.
+          if ! inputs=$(git ls-files --stage -- Cargo.lock Cargo.toml '**/Cargo.toml' \
+               '.cargo/**' '**/.cargo/**' rust-toolchain rust-toolchain.toml \
+               .github/workflows/ci.yml .github/actions/linux-deps/action.yml \
+               scripts/ci/install-linux-deps.sh scripts/build/cargo-with-linker.mjs) ||
+             [[ -z "$inputs" ]] ||
              ! compiler=$(rustc "+$MSRV_TOOLCHAIN" -vV) ||
              ! packages=$(LC_ALL=C dpkg-query -W -f='${Package}=${Version}:${Architecture}\n' | LC_ALL=C sort) ||
-             ! digest=$(printf '%s\n' "$tree" "$compiler" "$ImageOS" "$ImageVersion" "$GITHUB_WORKSPACE" "$packages" | sha256sum); then
+             ! digest=$(printf '%s\n' "$inputs" "$compiler" "$ImageOS" "$ImageVersion" "$GITHUB_WORKSPACE" "$packages" | sha256sum); then
             echo '::warning::MSRV fingerprint failed; compiling without the target cache.'
             exit 0
           fi
-          echo "target-key=cargo-msrv-target-v1-${RUNNER_ARCH}-${digest%% *}" >> "$GITHUB_OUTPUT"
+          echo "target-key=cargo-msrv-deps-v2-${RUNNER_ARCH}-${digest%% *}" >> "$GITHUB_OUTPUT"
 
-      - name: Restore exact MSRV build output
+      - name: Restore compiled MSRV dependencies
         id: msrv-target
         if: steps.msrv-inputs.outcome == 'success' && steps.msrv-inputs.outputs.target-key != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: target
+          path: target/debug/build
           key: ${{ steps.msrv-inputs.outputs.target-key }}
 
       - name: Check workspace on MSRV
@@ -535,13 +513,16 @@ jobs:
       - name: Test client and CLI on MSRV
         run: node scripts/build/cargo-with-linker.mjs +${{ env.MSRV_TOOLCHAIN }} test -p tiktools-client -p tiktools-cli --locked
 
-      # Do not upload a large target from every pull request. An exact hit is
-      # still useful for reruns and when a PR's tree matches the default branch.
-      - name: Save exact MSRV build output
+      - name: Remove workspace artifacts from the MSRV cache
+        id: msrv-clean
         if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.msrv-inputs.outcome == 'success' && steps.msrv-inputs.outputs.target-key != '' && steps.msrv-target.outputs.cache-hit != 'true'
+        run: node scripts/build/cargo-with-linker.mjs +${{ env.MSRV_TOOLCHAIN }} clean --workspace --locked --offline
+
+      - name: Save compiled MSRV dependencies
+        if: steps.msrv-clean.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: target
+          path: target/debug/build
           key: ${{ steps.msrv-inputs.outputs.target-key }}
 
   desktop:
@@ -623,23 +604,11 @@ jobs:
           restore-keys: |
             cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
-      - name: Identify the Windows Forge host image
-        id: windows-forge-image
-        shell: pwsh
-        run: |
-          if ($env:ImageOS -match '^[a-zA-Z0-9._-]+$' -and $env:ImageVersion -match '^[a-zA-Z0-9._-]+$') {
-            "identity=$($env:ImageOS)-$($env:ImageVersion)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          }
-
-      - name: Restore compiled Windows Forge units
-        if: steps.windows-forge-image.outputs.identity != ''
-        id: windows-forge-store
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore compiled Forge units
+        id: forge-store
+        uses: ./.github/actions/forge-store
         with:
-          path: D:/fw-forge-home/store
-          key: forge-store-v0.2.3-rust1.100.1-msvc-${{ runner.arch }}-${{ steps.windows-forge-image.outputs.identity }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            forge-store-v0.2.3-rust1.100.1-msvc-${{ runner.arch }}-${{ steps.windows-forge-image.outputs.identity }}-
+          phase: restore
 
       - name: Build Windows CLI + desktop with strict Forge and verify GUI subsystem
         if: runner.os == 'Windows'
@@ -671,23 +640,11 @@ jobs:
             D:/c/git
           key: ${{ steps.windows-cargo-inputs.outputs.cache-primary-key }}
 
-      - name: Trim Windows Forge store
-        if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.windows-forge-image.outputs.identity != ''
-        shell: pwsh
-        env:
-          FORGE_HOME: D:/fw-forge-home
-          FORGE_NATIVE_CACHE: '0'
-          FORGE_OFFLINE: '1'
-        run: |
-          & $env:TIKTOOLS_WINDOWS_FORGE_EXE store gc --max-size 10G
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-
-      - name: Save compiled Windows Forge units
-        if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.windows-forge-image.outputs.identity != ''
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Finalize the Forge store
+        uses: ./.github/actions/forge-store
         with:
-          path: D:/fw-forge-home/store
-          key: ${{ steps.windows-forge-store.outputs.cache-primary-key }}
+          phase: save
+          cache-key: ${{ steps.forge-store.outputs.cache-key }}
 
   result:
     # GitHub treats skipped jobs as successful required checks. Use a different

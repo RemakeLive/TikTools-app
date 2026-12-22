@@ -191,6 +191,8 @@ Run with Node from the checkout root.
 
 ## Linux shell entry points
 
+- `ci/check-rust-dependencies.sh` verifies pinned cargo-deny and cargo-machete tools and checks the Rust workspace on Linux x86-64.
+- `ci/select-metadata-cargo.sh` selects an installed Cargo for metadata-only jobs, installing the CI pin if needed.
 - `ci/install-linux-deps.sh`: installs native build dependencies in Linux CI.
 - `ci/with-ubuntu-apt.sh`: wraps Ubuntu dependency installation for CI.
 - `release/verify-live-feed.sh`: verifies the published feed during release and recovery.
