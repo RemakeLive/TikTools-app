@@ -1,0 +1,102 @@
+import { expect, test } from 'bun:test';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { migrateDefinitions, migrateFile, restoreFile } from '../../../scripts/tools/migrate-live-v1.ts';
+import { recordOutcome } from '../../../src/automation/behavior/filter-simulation.ts';
+import { normalizeEvent } from '../../../src/automation/behavior/schema.ts';
+import { EVENT_KIND } from '../../shared/index.ts';
+
+const chat = {
+  id: 'scoped', trigger: EVENT_KIND.tiktokChat, enabled: true, name: 'Chat', actionIds: [],
+  matchMode: 'or', filters: ['yes', 'ok'].map(value => ({ path: 'data.comment', operator: 'eq', value })),
+};
+const country = { path: 'user.country', operator: 'eq', value: 'PE' };
+const provider = 'org.remakelive.tiktok';
+
+test('migration keeps provider scope across OR branches and editor normalization', () => {
+  const events = [{ ...chat, anyOf: [[country], [{ ...country, value: 'AR' }]] }];
+  const { definitions, report } = migrateDefinitions({ actions: [], events });
+  expect(report.changed).toEqual([chat.id]);
+  const saved = normalizeEvent(definitions.events[0]);
+  expect(saved.trigger).toBe(EVENT_KIND.liveChat);
+  const matches = (platform: string, comment: string, country: string) =>
+    recordOutcome(saved, { platform, data: { comment }, user: { country } }).matched;
+  expect(matches(provider, 'yes', 'PE')).toBe(true);
+  expect(matches(provider, 'ok', 'AR')).toBe(true);
+  expect(matches(provider, 'no', 'AR')).toBe(false);
+  expect(matches(provider, 'yes', 'FR')).toBe(false);
+  expect(matches('acme.twitch', 'yes', 'PE')).toBe(false);
+  expect(matches('', 'ok', 'AR')).toBe(false);
+  expect(migrateDefinitions(definitions).definitions).toEqual(definitions);
+  expect(events[0]?.trigger).toBe(EVENT_KIND.tiktokChat);
+});
+
+test('retains inactive triggers, full filter groups, authority and ambiguous reusable actions for review', () => {
+  const actions = [{ id: 'shared', config: { text: '{{ event.type }}' } }];
+  const events = [
+    { ...chat, id: 'question', trigger: EVENT_KIND.tiktokQuestion },
+    { ...chat, id: 'full', anyOf: [Array(12).fill(country)] },
+    { ...chat, id: 'protected', persistedRevision: '1' },
+    { ...chat, id: 'template', actionIds: ['shared'] },
+  ];
+  const result = migrateDefinitions({ events, actions });
+  expect(result.definitions).toEqual({ events, actions });
+  expect(result.report.review).toHaveLength(5);
+  expect(result.report.changed).toEqual([]);
+  expect(() => migrateDefinitions({ events: [chat, chat], actions })).toThrow('duplicate');
+});
+
+test('migration saves an exact backup and restores it without replacing existing files', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'live-v1-'));
+  try {
+    const input = join(root, 'in.json');
+    const output = join(root, 'out');
+    const restored = join(root, 'restored.json');
+    const original = JSON.stringify({ actions: [], events: [chat] }) + '\n';
+    await writeFile(input, original);
+    await migrateFile(input, output);
+    await expect(migrateFile(input, output)).rejects.toThrow();
+    const script = join(import.meta.dir, '../../../scripts/tools/migrate-live-v1.ts');
+    const restore = () => Bun.spawnSync([process.execPath, script, output, '--restore', restored]);
+    expect(restore().exitCode).toBe(0);
+    expect(restore().exitCode).not.toBe(0);
+    expect(await readFile(restored, 'utf8')).toBe(original);
+    expect(await readFile(input, 'utf8')).toBe(original);
+    const incomplete = join(root, 'incomplete.json');
+    await writeFile(join(output, 'original.json'), original.slice(0, 12));
+    await expect(restoreFile(output, incomplete)).rejects.toThrow('damaged');
+    await rm(join(output, 'report.json'));
+    await expect(restoreFile(output, incomplete)).rejects.toThrow();
+    expect(await Bun.file(incomplete).exists()).toBe(false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('a platform guard never replaces a positional capture from an alternative group', () => {
+  const rule = { ...chat, matchMode: 'and', filters: [], anyOf: [[country]] };
+  const { definitions } = migrateDefinitions({ events: [rule], actions: [] });
+  const saved = normalizeEvent(definitions.events[0]);
+  const input = { platform: provider, user: { country: 'PE' } };
+  expect(recordOutcome(saved, input).captures['0']).toBe('PE');
+  expect(recordOutcome(saved, { ...input, platform: 'other' }).matched).toBe(false);
+});
+
+test('fallback capture templates keep the original rule pending review', () => {
+  const actions = [{ id: 'fallback', config: { text: '{{ user.nickname || match.0 }}' } }];
+  const events = [{ ...chat, actionIds: ['fallback'] }];
+  const { definitions, report } = migrateDefinitions({ events, actions });
+  expect(definitions.events).toEqual(events);
+  expect(report.changed).toEqual([]);
+  expect(report.review).toHaveLength(2);
+});
+
+test('whole capture objects and fallback expressions require owner review', () => {
+  const actions = [{ id: 'all', config: { text: "{{ match || 'none' }}" } }];
+  const events = [{ ...chat, filters: [], actionIds: ['all'] }];
+  const { definitions, report } = migrateDefinitions({ events, actions });
+  expect(definitions.events).toEqual(events);
+  expect(report.changed).toEqual([]);
+  expect(report.review).toHaveLength(2);
+});

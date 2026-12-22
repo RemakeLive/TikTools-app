@@ -415,3 +415,23 @@ or a private remote store.
   variable and revision after verification. To roll back, remove the repository
   variable and rebuild and republish the demo. The old host remains the default
   until a project-owned route is verified.
+
+## Review an offline LIVE migration
+
+Use an unsigned owner export containing exactly `actions` and `events` arrays.
+Do not pass a database, a signed bundle, a sync envelope or a delegated approval.
+The tool never writes to an active profile. Keep the output directory private.
+
+```sh
+bun scripts/tools/migrate-live-v1.ts definitions.json
+bun scripts/tools/migrate-live-v1.ts definitions.json new-directory --confirm
+bun scripts/tools/migrate-live-v1.ts new-directory --restore restored-copy.json
+```
+
+Use a local filesystem with hard-link support. The preview reports IDs only. The output directory contains the original
+bytes, a versioned report with a SHA-256 checksum and a separate definitions file for owner review.
+Active catalog aliases acquire an exact platform condition. OR alternatives
+retain their own groups and capture order. Inactive types, ambiguous references,
+and rules with insufficient filter capacity stay unchanged for review. Keep
+the original until the reviewed definitions pass local tests. This command
+does not transform stored scores or plugin subscriptions.

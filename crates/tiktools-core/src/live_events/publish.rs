@@ -291,11 +291,12 @@ impl AppCore {
             room_id: context.room_id.clone(),
         })
         .expect("disconnection automation data must serialize");
-        let event = if creator_verified {
+        let mut event = if creator_verified {
             self.make_automation_event_with_context("tiktok.disconnected", data, None, &context)
         } else {
             self.make_automation_event_without_context("tiktok.disconnected", data, None)
         };
+        event["platform"] = Value::from(crate::live_platforms::TIKTOK_PROVIDER_ID);
         self.publish_automation_event(if creator_verified {
             AutomationEvent::owner(event)
         } else {

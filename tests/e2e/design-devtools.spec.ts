@@ -390,3 +390,31 @@ test('the inspector follows the active modal and restores its position after Esc
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`closing the inspector restores an existing button in the ${theme} theme`, async ({ page }) => {
+    const capture = await installFakeHost(page, emptyState(), { locale: 'en' });
+    await page.addInitScript(value => localStorage.setItem('tiktok-live-theme', value), theme);
+    await openApp(page, ROUTE.connections);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    const button = page.locator('.connections-page__explorer .base-button').first();
+    await expect(button).toBeVisible();
+    const original = await button.evaluate(element => element.className);
+
+    await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
+    const inspector = page.locator('.design-pane');
+    const search = inspector.getByRole('searchbox');
+    await search.fill('BaseButton ' + t('connections.explore.open'));
+    await search.press('Enter');
+    await expect(inspector.locator('.design-path')).toContainText('BaseButton.vue');
+    const variant = inspector.getByRole('combobox', { name: t('designDevtools.fields.variant'), exact: true });
+    await variant.selectOption('danger');
+    await expect(button).toHaveClass(/base-button--danger/);
+
+    await inspector.getByRole('button', { name: t('common.close'), exact: true }).click();
+    await expect(inspector).toBeHidden();
+    await expect(button).toHaveClass(original);
+    await assertNoUnhandledCalls(page);
+    capture.assertClean();
+  });
+}

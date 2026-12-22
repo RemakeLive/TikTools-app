@@ -78,3 +78,13 @@ state. Unit tests that leave `TIKTOOLS_HOME` unset use a per-process temp dir,
 never the real data root.
 
 The provider export integration test runs separately after the parallel Bun suite. It fetches the pinned provider and checks the exported lockfile with Cargo metadata. Its 30-second deadline accounts for network latency (#431).
+
+### Linux WebKitGTK controls
+
+After `bun scripts/task.ts frontend-build`, run `python3 tests/shell/webkit-controls.py`
+from the repository root with Python GObject bindings, GTK 3, WebKit2 4.1,
+Xvfb, xauth and xdotool installed. The launcher creates its own display and
+temporary home. It drives the production web bundle with the shared fictional
+host, checks keyboard and label navigation in Rankings and toggles a dummy
+secret. It prints the WebKit version, commit and assertion names. These tests
+do not install a desktop package or use a real account.

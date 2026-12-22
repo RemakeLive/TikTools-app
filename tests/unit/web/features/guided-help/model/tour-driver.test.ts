@@ -135,3 +135,27 @@ test('the close control delegates dismissal and destroy removes the overlay', as
   expect(document.querySelector('.ui-tour-overlay')).toBeNull();
   expect(defined(document.body.querySelector('#target')).classList.contains('ui-tour-active-element')).toBe(false);
 });
+
+test('stopping a tour keeps keyboard focus in the interrupting modal', async () => {
+  mockLayout();
+  document.body.innerHTML = '<button id="target">Target</button>';
+  const target = expectElement(document.body, '#target', HTMLButtonElement);
+  target.focus();
+  const driver = createTourDriver({ showButtons: ['close'] });
+  driver.setSteps([{ element: target, popover: { title: 'Guide', description: 'Step' } }]);
+  driver.drive(0);
+  await vi.waitFor(() => expect(popover().textContent).toContain('Guide'));
+
+  const modal = document.createElement('section');
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  const control = document.createElement('button');
+  modal.append(control);
+  document.body.append(modal);
+  control.focus();
+  expect(document.activeElement).toBe(control);
+  driver.destroy();
+
+  await vi.waitFor(() => expect(document.querySelector('.ui-tour-popover')).toBeNull());
+  expect(document.activeElement).toBe(control);
+});
