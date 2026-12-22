@@ -258,7 +258,7 @@
       state.livePlatforms.push(entry);
       return entry;
     },
-    'rpc.discover': () => ({ methods: (state.announcedMethods ?? []).map((name) => ({ name })) }),
+    'rpc.discover': () => ({ methods: (state.announcedMethods ?? ['live.monitor.status', 'live.monitor.start', 'live.monitor.stop']).map((name) => ({ name })) }),
     // Owner library is mounted once by the app shell; answer its read calls so
     // unrelated specs do not report unhandled RPCs.
     'automation.library.get': () => ({ hostId: 'e2e-host', hostInstanceId: 'e2e-instance', pending: null, recent: [] }),
