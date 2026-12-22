@@ -224,10 +224,11 @@ function createProviderManager() {
       && Boolean(entry?.enabled && !entry.error && entry.manifest?.capabilities?.includes('live.ingest'));
   }
 
-  async function connect(id: string, channel: string): Promise<void> {
+  async function connect(id: string, channel: string): Promise<string> {
     const stream = globalThis.crypto?.randomUUID?.()
       ?? `stream-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     await client.call(CONNECT, { providerId: id, channel, stream });
+    return stream;
   }
 
   async function disconnect(id: string, stream: string, sessionId: string): Promise<void> {
@@ -277,6 +278,7 @@ function createProviderManager() {
   return {
     desktop: Boolean(window.ipc), catalog, install, remove, setEnabled,
     available, loading, loaded, error, sessionError, rows, refresh, availableForTikTok, canConnect, connect, disconnect,
+    supportsSessions,
     canDisconnect: computed(() => capabilities.supports(DISCONNECT) === true),
   };
 }

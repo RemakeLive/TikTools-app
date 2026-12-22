@@ -2,7 +2,7 @@ import { ref } from 'vue';
 
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
-import { appStorage } from '@/shared/lib/app-storage.ts';
+import { useOpenFeedPreference } from './open-feed-preference.ts';
 import {
   addRecentUsername,
   getRecentUsernames,
@@ -25,8 +25,6 @@ export interface ConnectionCallbacks {
   translate: (key: string) => string;
 }
 
-const OPEN_FEED_KEY = 'connection.openFeedAfterConnect';
-
 function normalizeUsername(value: string): string {
   return value.trim().replace(/^@/, '');
 }
@@ -42,15 +40,8 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   const status = ref<ConnectionStatus>('idle');
   const error = ref('');
   // Opt-in: most users want to inspect the connection result where they are.
-  let savedOpenFeed = false;
-  try { savedOpenFeed = appStorage('local').getItem(OPEN_FEED_KEY) === '1'; }
-  catch { /* Preference persistence is best effort. */ }
-  const openFeedAfterConnect = ref(savedOpenFeed);
-  const setOpenFeedAfterConnect = (value: boolean): void => {
-    openFeedAfterConnect.value = value;
-    try { appStorage('local').setItem(OPEN_FEED_KEY, value ? '1' : '0'); }
-    catch { /* Preference persistence is best effort. */ }
-  };
+  const openFeedAfterConnect = useOpenFeedPreference();
+  const setOpenFeedAfterConnect = (value: boolean): void => { openFeedAfterConnect.value = value; };
   const reconnectAttempt = ref<number | null>(null);
   const reconnectDelayMs = ref<number | null>(null);
   let revision = 0;

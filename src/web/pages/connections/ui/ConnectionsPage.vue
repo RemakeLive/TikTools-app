@@ -62,6 +62,12 @@ const cookie = computed({
   set: (value: string) => connection.setCookie(value),
 });
 
+function openProviderFeed(provider: string, name: string, room?: string): void {
+  if (router?.currentRoute.value.name === 'connections') {
+    void router.push({ name: 'feed', query: { provider, name, room } });
+  }
+}
+
 function syncProvider(id: string): void {
   const route = router?.currentRoute.value;
   if (route?.name === 'connections' && route.query.provider !== id) {
@@ -110,6 +116,7 @@ usePersistentViewState('connections', () => ({
       :keep-tiktok="showTikTok"
       :has-controls="tiktokControlsVisible"
       @select-platform="syncProvider"
+      @open-feed="openProviderFeed"
     >
       <template #default="{ packageError }">
         <LiveConnectPanel

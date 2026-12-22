@@ -239,6 +239,7 @@
     },
     'live.provider.list': () => state.livePlatforms || [],
     'live.provider.sessions': () => state.liveProviderSessions || [],
+    'live.provider.connect': () => ({}),
     'ui.provider.catalog': () => state.platformCatalog || [],
     'ui.provider.enable': ({ providerId, enabled }) => {
       const item = state.livePlatforms.find(platform => platform.id === providerId);

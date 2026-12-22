@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref, useId, watch } from 'vue';
+import { computed, onDeactivated, reactive, ref, useId, watch } from 'vue';
+import { useOpenFeedPreference } from '@/entities/connection/model/open-feed-preference.ts';
 import { useI18n } from 'vue-i18n';
 import { errorMessage } from '@/shared/api/control-contracts.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
@@ -21,7 +22,7 @@ import {
 } from '@/entities/connection/model/provider-manager.ts';
 
 const props = defineProps<{ manager: ProviderManager; keepTiktok?: boolean; hasControls?: boolean; preferredProvider?: string }>();
-const emit = defineEmits<{ 'select-platform': [id: string] }>();
+const emit = defineEmits<{ 'select-platform': [id: string]; 'open-feed': [provider: string, name: string, room?: string] }>();
 const { t } = useI18n();
 const catalog = ref<CatalogItem[]>([]);
 const selected = ref('');
@@ -118,6 +119,7 @@ const sessionLabel = computed(() => {
 });
 
 function disconnectSingle(): void {
+  cancelNavigation();
   const session = singleSession.value;
   const id = selected.value;
   if (session && canDisconnectSingle.value) void run(id, () => props.manager.disconnect(id, session.stream, session.sessionId));
@@ -187,10 +189,39 @@ function add(item: CatalogItem): void {
   });
 }
 
+const openFeed = useOpenFeedPreference(() => selected.value);
+const feedStream = ref('');
+let attempt = 0;
+function cancelNavigation() {
+  attempt++;
+  feedStream.value = '';
+}
+onDeactivated(cancelNavigation);
+watch([selected, openFeed], cancelNavigation, { flush: 'sync' });
+
+// A connect reply only acknowledges the request. The matching session can
+// arrive before or after that reply. Consume the intent once, even on retry.
+watch([current, feedStream], ([row, stream]) => {
+  if (!row || !stream) return;
+  const session = row.sessions.find(item => item.stream === stream);
+  if (!session) return;
+  if (session.ended || session.state === 'error') return cancelNavigation();
+  if (session.state !== 'connected') return;
+  cancelNavigation();
+  emit('open-feed', row.id, platformName(row.id), session.channel?.roomId);
+});
+
 function connect(id: string): void {
   const channel = channelFor(id).trim();
   if (!channel || !props.manager.canConnect(id) || channelAlreadyActive.value) return;
-  void run(id, () => props.manager.connect(id, channel), true);
+  if (pending.has(id)) return;
+  cancelNavigation();
+  const revision = attempt;
+  const navigate = openFeed.value && props.manager.supportsSessions.value;
+  void run(id, async () => {
+    const stream = await props.manager.connect(id, channel);
+    if (navigate && revision === attempt) feedStream.value = stream;
+  }, true);
 }
 </script>
 
@@ -248,6 +279,12 @@ function connect(id: string): void {
           >
             <template #prefix>@</template>
           </BaseTextField>
+          <BaseSwitch
+            v-if="manager.canConnect(id) && manager.supportsSessions.value"
+            v-model="openFeed"
+          >
+            {{ t('connections.live.openFeedAfterConnect') }}
+          </BaseSwitch>
           <p
             v-if="showSessionInField && singleSession?.error && !requested.has(id)"
             class="m-0 text-[color:var(--color-text-muted)] [overflow-wrap:anywhere]"
