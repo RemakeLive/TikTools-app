@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -80,85 +80,22 @@ const hasTools = (...commands) => process.platform !== 'win32' && commands.every
   spawnSync(command, ['--version'], { stdio: 'ignore', timeout: 2_000 }).status === 0);
 const maybeSkip = (...commands) => !fixtureRequired && !hasTools(...commands);
 
-test('real dispatch shell writes its own exact receipt only when GitHub returns a safe ID', {
-  skip: maybeSkip('bash', 'jq'),
-}, () => {
+test('the app release never deploys documentation or requests cross-repository publication', () => {
   const release = source('.github/workflows/release.yml');
-  const script = release.split('      - name: Dispatch documentation deploy\n')[1]
-    ?.split('        run: |\n')[1]?.split('\n      - name: ')[0];
-  assert.ok(script);
-  assert.match(release, /name: release-site-dispatch-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}/u);
-  assert.match(release, /id: site-receipt\s+continue-on-error: true\s+env:\s+GH_TOKEN: \$\{\{ github\.token \}\}/u);
-  assert.match(release, /path: \$\{\{ runner\.temp \}\}\/tiktools-release-site\/receipt\.json/u);
-  const directory = mkdtempSync(join(tmpdir(), 'tiktools-release-dispatch-test-'));
-  const runner = join(directory, 'runner.sh');
-  try {
-    // Mock only the network boundary, not jq, shell validation or file output.
-    writeFileSync(runner, `gh() {
-      test "$1" = api && test "$2" = --method && test "$3" = POST &&
-      test "$5" = 'Accept: application/vnd.github+json' &&
-      test "$7" = 'X-GitHub-Api-Version: 2026-03-10' &&
-      test "$8" = "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/dispatches" &&
-      test "${'${10}'}" = ref=remake && test "${'${12}'}" = 'inputs[publish]=true' &&
-      test "${'${14}'}" = return_run_details=true || return 2
-      test "$MOCK_DISPATCH_STATUS" = 0 || return "$MOCK_DISPATCH_STATUS"
-      printf '%s' "$MOCK_DISPATCH"
-    }
-    ${script}`);
-    const run = (output, overrides = {}) => spawnSync('bash', [runner], { encoding: 'utf8', timeout: 5_000, env: {
-      ...process.env, MOCK_DISPATCH: output, MOCK_DISPATCH_STATUS: '0', RUNNER_TEMP: directory,
-      GITHUB_REPOSITORY: receipt.actionsRepository, GITHUB_SERVER_URL: 'https://github.com',
-      GITHUB_RUN_ID: String(receipt.releaseRunId), GITHUB_RUN_ATTEMPT: String(receipt.releaseRunAttempt),
-      GITHUB_SHA: receipt.releaseSha, RELEASE_TAG: receipt.releaseTag, RELEASE_REPO: receipt.releaseRepository,
-      GITHUB_STEP_SUMMARY: join(directory, 'summary'), ...overrides,
-    } });
-    const file = join(directory, 'tiktools-release-site', 'receipt.json');
-    const rejected = run('{"workflow_run_id":105}', { MOCK_DISPATCH_STATUS: '22' });
-    assert.equal(rejected.status, 1);
-    assert.match(rejected.stdout, /Could not dispatch/u);
-    assert.throws(() => readFileSync(file), { code: 'ENOENT' });
-    for (const invalid of ['', '{}', '{"workflow_run_id":"105"}', '{"workflow_run_id":1.5}', '{"workflow_run_id":9007199254740992}']) {
-      const unknown = run(invalid);
-      assert.equal(unknown.status, 0, unknown.stderr);
-      assert.match(unknown.stdout, /accepted the documentation dispatch without an exact run ID/u);
-      assert.match(unknown.stdout, /scripts\/release\/release-watch\.ts 100 --site-run <site-run-id>/u);
-      assert.throws(() => readFileSync(file), { code: 'ENOENT' });
-    }
-    const result = run('{"workflow_run_id":105}');
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), receipt);
-    assert.match(result.stdout, /\/actions\/runs\/105/u);
-    assert.match(readFileSync(join(directory, 'summary'), 'utf8'), /\/actions\/runs\/105 \(release attempt 2\)/u);
-    const recovery = /bun scripts\/release\/release-watch\.ts 100 --site-run 105/u;
-    assert.match(result.stdout, recovery);
-    assert.match(readFileSync(join(directory, 'summary'), 'utf8'), recovery);
-    // A stale/invalid temp path or an unavailable summary must not turn a
-    // successful dispatch into a failed release or lose the exact command.
-    const blockedDir = join(directory, 'no-receipt');
-    mkdirSync(blockedDir);
-    writeFileSync(join(blockedDir, 'tiktools-release-site'), 'not a directory');
-    const blockedOutput = join(directory, 'no-receipt-output');
-    mkdirSync(join(blockedOutput, 'tiktools-release-site', 'receipt.json.tmp'), { recursive: true });
-    for (const temp of [blockedDir, blockedOutput]) {
-      const recovered = run('{"workflow_run_id":105}', { RUNNER_TEMP: temp, GITHUB_STEP_SUMMARY: directory });
-      assert.equal(recovered.status, 0, recovered.stderr);
-      assert.match(recovered.stdout, recovery);
-      assert.match(recovered.stdout, /Could not save the documentation step summary/u);
-      assert.match(recovered.stdout, /Could not write the documentation receipt/u);
-      assert.throws(() => readFileSync(join(temp, 'tiktools-release-site', 'receipt.json')));
-    }
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  const step = release.split('      - name: Report manual documentation publication\n')[1]?.split('\n  publish-crates:')[0];
+  assert.ok(step);
+  assert.match(step, /TikTools-site\/actions\/workflows\/site\.yml/u);
+  assert.doesNotMatch(release, /Dispatch documentation deploy|\/actions\/workflows\/site\.yml\/dispatches|SITE_DISPATCH_TOKEN|release-site-dispatch-/u);
+  assert.doesNotMatch(step, /gh api|gh workflow|curl|secrets\./u);
 });
 
-test('the published site and compiler experiment cannot run in the same mode', () => {
-  const workflow = source('.github/workflows/site.yml');
-  assert.match(workflow, /run-name:.*'Forge compiler \(manual\)'/u);
-  assert.match(workflow, /build:\n    name: Check and assemble static site\n    if: inputs.mode != 'forge'/u);
-  assert.match(workflow, /inputs.mode != 'forge' && inputs.publish/u);
-  assert.match(workflow, /forge-compiler:(?:.|\n)*?if: inputs.mode == 'forge'(?:.|\n)*?timeout-minutes: 10/u);
-  assert.match(workflow, /Refuse publication in Forge mode\n        if: inputs.publish/u);
+test('site publication and the compiler experiment are separate workflows', () => {
+  const publish = source('.github/workflows/demo-publish.yml');
+  const forge = source('.github/workflows/forge.yml');
+  assert.match(publish, /inputs.publish && github\.ref == 'refs\/heads\/remake'/u);
+  assert.doesNotMatch(publish, /forge/iu);
+  assert.match(forge, /forge-compiler:(?:.|\n)*?timeout-minutes: 10/u);
+  assert.doesNotMatch(forge, /publish/u);
 });
 
 test('release watch uses receipt ownership and exact child attempt rather than listing site runs', () => {
@@ -171,7 +108,7 @@ test('release watch uses receipt ownership and exact child attempt rather than l
 
 const replacementModes = ['replacement', 'replacement-original-ok', 'replacement-older', 'replacement-skips-publication',
   'replacement-wrong-ref', 'replacement-no-receipt', 'replacement-original-changed', 'replacement-same', 'replacement-both'];
-const watcherModes = ['successful', 'legacy', 'expired', 'stale', 'wrong-ref', 'skipped', 'recover', 'mismatch', 'cancelled', ...replacementModes];
+const watcherModes = ['standalone', 'standalone-explicit', 'successful', 'legacy', 'expired', 'stale', 'wrong-ref', 'skipped', 'recover', 'mismatch', 'cancelled', ...replacementModes];
 
 function checkWatcherMode(mode) {
   const directory = mkdtempSync(join(tmpdir(), 'tiktools-release-watch-test-'));
@@ -203,7 +140,8 @@ function checkWatcherMode(mode) {
         id, path: '.github/workflows/' + workflow + '.yml', event, head_branch: branch,
         head_sha: receipt.releaseSha, run_attempt: attempt, status: 'completed', conclusion: 'success', created_at,
       });
-      const jobs = [{ name: 'Publish verified draft', status: 'completed', conclusion: 'success', steps: [] }];
+      const jobs = [{ name: 'publish GitHub release', status: 'completed', conclusion: 'success', steps:
+        MOCK_MODE.startsWith('standalone') ? [{ name: 'Report manual documentation publication', status: 'completed', conclusion: 'success' }] : [] }];
       switch (args.slice(0, 2).join(' ')) {
         case 'api ' + root + '100': format(run(100, 'release', 'push', 'v4.7.1', 2)); break;
         case 'api ' + root + '100/attempts/2/jobs?per_page=100': format(jobs); break;
@@ -249,6 +187,7 @@ function checkWatcherMode(mode) {
 
     writeFileSync(transcript, '');
     const recovery = mode === 'recover' ? ['--site-run', '105'] : mode === 'mismatch' ? ['--site-run', '106'] : [];
+    if (mode === 'standalone-explicit') recovery.push('--site-run', '105');
     if (replacementModes.includes(mode)) {
       recovery.push('--replacement-site-run', mode === 'replacement-same' ? '105' : '106');
       if (mode === 'replacement-both') recovery.push('--site-run', '105');
@@ -260,7 +199,13 @@ function checkWatcherMode(mode) {
       MOCK_MODE: mode, MOCK_CALLS: transcript, MOCK_RECEIPT: JSON.stringify(receipt), MOCK_PUBLISH: JSON.stringify(publish),
     } });
     const calls = readFileSync(transcript, 'utf8');
-    assert.equal(result.status, ['successful', 'recover', 'replacement'].includes(mode) ? 0 : 1, `${mode}: ${result.stderr}`);
+    assert.equal(result.status, ['standalone', 'successful', 'recover', 'replacement'].includes(mode) ? 0 : 1, `${mode}: ${result.stderr}`);
+    if (mode.startsWith('standalone')) {
+      assert.doesNotMatch(calls, /\/artifacts|\/actions\/runs\/105/u);
+      if (mode === 'standalone') assert.match(result.stdout, /documentation publishes separately/u);
+      else assert.match(result.stderr, /only to historical app-local documentation runs/u);
+      return;
+    }
     assert.equal(result.stdout.includes('fully published'), mode === 'successful', mode);
     assert.equal(calls.includes('/actions/runs/105'),
       !['legacy', 'expired', 'stale', 'mismatch', 'replacement-no-receipt', 'replacement-same', 'replacement-both'].includes(mode), mode);
@@ -281,3 +226,39 @@ function checkWatcherMode(mode) {
 for (const mode of watcherModes) {
   test(`release watch: ${mode}`, { skip: maybeSkip('bun') }, () => checkWatcherMode(mode));
 }
+
+test('app artifact publication notifies the standalone site for validation only', {
+  skip: maybeSkip('bash', 'jq'),
+}, () => {
+  const workflow = source('.github/workflows/demo-publish.yml');
+  const script = workflow
+    .split('      - name: Dispatch site validation without publication\n')[1]
+    ?.split('        run: |\n')[1];
+  assert.ok(script);
+  const directory = mkdtempSync(join(tmpdir(), 'tiktools-site-notification-test-'));
+  try {
+    const stub = `gh() {
+      test "$1" = api && test "$2" = --method && test "$3" = POST &&
+      test "$4" = repos/RemakeLive/TikTools-site/dispatches &&
+      test "$5" = --input && test "$6" = "$RUNNER_TEMP/dispatch.json" || return 2
+    }`;
+    const run = (token) => spawnSync('bash', ['-c', `${stub}\n${script}`], {
+      encoding: 'utf8',
+      env: { ...process.env, GH_TOKEN: token, GITHUB_SHA: sha, RUNNER_TEMP: directory },
+    });
+    const skipped = run('');
+    assert.equal(skipped.status, 0, skipped.stderr);
+    assert.match(skipped.stdout, /validation was not requested/u);
+    const payload = join(directory, 'dispatch.json');
+    assert.throws(() => readFileSync(payload), { code: 'ENOENT' });
+
+    const notified = run('fixture-only');
+    assert.equal(notified.status, 0, notified.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(payload, 'utf8')), {
+      event_type: 'site-api-updated',
+      client_payload: { source: sha },
+    });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

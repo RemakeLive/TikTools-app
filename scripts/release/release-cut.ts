@@ -96,13 +96,13 @@ console.log(`== bump ${version}`);
 await run(['bun', 'scripts/release/bump-version.ts', version]);
 
 console.log('== regenerate contract provenance (the bump invalidates it)');
-await run(['bun', 'docs/scripts/regenerate-control.ts']);
+await run(['bun', 'scripts/build/regenerate-control.ts']);
 
 console.log('== verify version consistency');
 await run(['bun', 'scripts/release/check-version.ts']);
 
 console.log('== commit and push both remotes');
-await run(['git', 'add', 'Cargo.toml', 'Cargo.lock', 'Packager.toml', 'package.json', 'crates', 'providers', 'docs/contracts']);
+await run(['git', 'add', 'Cargo.toml', 'Cargo.lock', 'Packager.toml', 'package.json', 'crates', 'providers', 'contracts']);
 if ((await run(['git', 'status', '--porcelain'], { capture: true })) === '') {
   fail('version bump produced no changes; already at this version?');
 }

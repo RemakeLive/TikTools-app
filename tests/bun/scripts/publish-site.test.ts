@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
-  SITE_MANIFEST, loadSiteArtifact, parseSiteManifest, planSiteUpdate,
+  SITE_MANIFEST, loadSiteArtifact, ownerManifestPath, parseSiteManifest, planSiteUpdate,
   publicationRepository, publishSite, publishUpdateFeed, reapplyWithCas,
   type ExistingFile, type SiteArtifact, type SiteManifest,
 } from '../../../scripts/release/publish-site.ts';
@@ -333,15 +333,14 @@ describe('real Git publication against temporary local repositories', () => {
 });
 
 test('site publication is manual, branch-bound and coordinated with the release writer', async () => {
-  const workflow = await readFile(new URL('../../../.github/workflows/site.yml', import.meta.url), 'utf8');
-  const site = workflow.split('\n  forge-compiler:')[0] ?? '';
-  expect(site).toContain("github.event_name == 'workflow_dispatch' && inputs.mode != 'forge' && inputs.publish && github.ref == 'refs/heads/remake'");
-  expect(site).not.toContain('false &&');
-  expect(site).toContain("vars.RELEASE_REPO || 'RemakeLive/TikTools-app'");
-  expect(site).toContain('bun ci');
-  expect(site).toContain('bun scripts/task.ts docs test');
-  expect(site).toContain('bun scripts/task.ts site build');
-  expect(site).not.toMatch(/\bcargo(?:-with-linker\.mjs)?\s/u);
+  const workflow = await readFile(new URL('../../../.github/workflows/demo-publish.yml', import.meta.url), 'utf8');
+  expect(workflow).toContain("github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/remake'");
+  expect(workflow).not.toContain('false &&');
+  expect(workflow).toContain("vars.RELEASE_REPO || 'RemakeLive/TikTools-app'");
+  expect(workflow).toContain('bun scripts/build/generate-site-artifacts.ts');
+  expect(workflow).toContain('bun scripts/task.ts demo build');
+  expect(workflow).toContain('--owner app');
+  expect(workflow).not.toMatch(/\bcargo(?:-with-linker\.mjs)?\s/u);
   const release = await readFile(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');
   const feedStep = release.split('      - name: Publish update feed')[1]?.split('      - name: Wait for the live update feed')[0] ?? '';
   expect(feedStep).toContain('bun scripts/release/publish-site.ts --feed-candidate update-candidate');
@@ -414,4 +413,62 @@ describe('both checked writers against real local Git conflicts', () => {
       expect(textGit(remote, 'rev-parse', 'gh-pages')).toBe(before);
     }
   }));
+});
+
+describe('multi-owner manifests on a shared gh-pages branch', () => {
+  const ownedArtifact = (owner: string, values: Record<string, string>): SiteArtifact => {
+    const base = artifact(values);
+    const manifest: SiteManifest = { ...base.manifest, owner };
+    return { manifest, manifestBytes: bytes(JSON.stringify(manifest) + '\n'), files: base.files };
+  };
+
+  const applyPlan = (current: Map<string, ExistingFile>, plan: Awaited<ReturnType<typeof planSiteUpdate>>, owned: SiteArtifact) => {
+    for (const path of plan.deletes) current.delete(path);
+    for (const write of plan.writes) {
+      const value = write.bytes;
+      current.set(write.path, { mode: '100644', read: async () => value });
+    }
+    void owned;
+  };
+
+  test('two owners alternate without deleting or adopting each other files', async () => {
+    // Arrange
+    const current = new Map<string, ExistingFile>();
+
+    // Act: the app owner publishes demo + api first.
+    const appFirst = ownedArtifact('app', { 'demo/index.html': 'demo v1', 'api/v1/site-api.json': 'api v1' });
+    const appPlan = await planSiteUpdate(current, appFirst, undefined, { owner: 'app' });
+    applyPlan(current, appPlan, appFirst);
+
+    // Act: the site owner publishes docs without touching app paths.
+    const siteFirst = ownedArtifact('site', { 'index.html': 'docs v1' });
+    const sitePlan = await planSiteUpdate(current, siteFirst, undefined, { owner: 'site' });
+    applyPlan(current, sitePlan, siteFirst);
+
+    // Assert
+    expect(sitePlan.deletes).toEqual([]);
+    expect(sitePlan.writes.map((write) => write.path).sort()).toEqual(['index.html', ownerManifestPath('site')].sort());
+    expect(sitePlan.preservedForeignFiles).toBe(3);
+
+    // Act: the app owner republishes, dropping api/.
+    const appSecond = ownedArtifact('app', { 'demo/index.html': 'demo v2' });
+    const appReplan = await planSiteUpdate(current, appSecond, undefined, { owner: 'app' });
+    applyPlan(current, appReplan, appSecond);
+
+    // Assert
+    expect(appReplan.deletes).toEqual(['api/v1/site-api.json']);
+    expect(current.has('api/v1/site-api.json')).toBe(false);
+    expect(current.has('index.html')).toBe(true);
+    expect(current.has(ownerManifestPath('site'))).toBe(true);
+  });
+
+  test('a seedless owner publish refuses paths owned by the legacy single manifest', async () => {
+    // Arrange
+    const legacy = artifact({ 'demo/index.html': 'demo v1' });
+    const current = existing({}, legacy);
+
+    // Act + Assert
+    const app = ownedArtifact('app', { 'demo/index.html': 'demo v2' });
+    await expect(planSiteUpdate(current, app, undefined, { owner: 'app' })).rejects.toThrow('foreign path');
+  });
 });

@@ -13,7 +13,7 @@ tests/
   unit/widgets/...           # Host ranking adapter. OBS runtime tests live in plugins-example-tiktools.
   unit/demo|automation|plugin-ui|shared|pairing/...  # Vitest, converted from bun:test
   bun/scripts|packages|widgets/  # `bun test` suites needing Bun-only APIs
-  site/                      # Playwright site specs (playwright.site.config.ts)
+  site/                      # moved to RemakeLive/TikTools-site (Playwright site specs)
   e2e/                       # Playwright e2e specs (playwright.config.ts)
   fixtures/ helpers/         # shared spec helpers
 ```
@@ -52,8 +52,8 @@ bun scripts/task.ts rust-test-sharded   # full Rust suite via the local sharded 
 bun run lint                  # project frontend lint, Vize typecheck, Rust fmt and clippy
 bun scripts/task.ts frontend-typecheck:vize # native TypeScript 7.1 and Vue mapper
 bun run check:remake-ui        # Remake UI type and resource fixtures
-bun scripts/task.ts docs check
-TIKTOOLS_SITE_PORT=4176 bun x --no-install playwright test --config playwright.site.config.ts
+# Documentation/site browser suite lives in RemakeLive/TikTools-site (tests/site/).
+bun x --no-install playwright test tests/e2e/native-entry.spec.ts  # built-app mode only
 ```
 
 Screenshot baselines use the diagnostics-enabled production build, including

@@ -2,13 +2,13 @@ import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Component } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { componentFamilies } from '../../../docs/scripts/component-families.ts';
+import { componentFamilies } from '../../../scripts/lib/site-artifacts.ts';
 import { defined } from '../../shared/index.ts';
 
 enableAutoUnmount(afterEach);
 
 const examples = import.meta.glob<{ default: Component }>(
-  '../../../docs/examples/*.vue',
+  '../../../src/web/demo/examples/*.vue',
   { eager: true },
 );
 

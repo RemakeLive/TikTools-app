@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import { parseDemoOptions } from '@demo/scenarios.ts';
+import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { demoTutorialIds, scenarioTour, tourForRoute } from '@demo/tours.ts';
 
 describe('demo tour recommendations', () => {
   it('excludes non-demo tours from the catalog', () => {
     for (const excluded of ['backup', 'backupRestore', 'overlay', 'overlayObs', 'rankings']) {
       expect(demoTutorialIds, excluded).not.toContain(excluded);
+    }
+  });
+
+  it('rejects retired overlay tours and keeps the internal ranking tour out of public demo URLs', () => {
+    expect(tourRegistry).not.toHaveProperty('overlay');
+    expect(tourRegistry).not.toHaveProperty('overlayObs');
+    expect(tourRegistry.rankings.steps.map((step) => step.id)).not.toContain('obs');
+    expect(parseDemoOptions('?tour=connection').tour).toBe('connection');
+    for (const tour of ['overlay', 'overlayObs', 'rankings']) {
+      expect(() => parseDemoOptions(`?tour=${tour}`)).toThrow('Invalid demo parameters.');
     }
   });
 

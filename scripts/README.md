@@ -16,8 +16,7 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 Frontend lint combines `ci/lint-custom.ts` with the Vize content mapper on TypeScript 7.1.
 The frontend, demo and widget builds use the Vize Vite plugin. The root
 TypeScript configuration is the source of truth for Vite module aliases.
-Run `bun scripts/task.ts frontend-typecheck:vize` for types alone or
-`bun scripts/task.ts docs check` for documentation checks and native Vue typechecking.
+Run `bun scripts/task.ts frontend-typecheck:vize` for types alone. Documentation checks live in RemakeLive/TikTools-site.
 
 `ci/ci-scope.mjs` selects CI domains from the compared paths. For a change confined
 to Bun library tests (including installer and provider packaging fixtures),
@@ -79,10 +78,12 @@ fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
 
 ## Documentation paths
 
-VizePress Markdown includes (`<!--@include: @/../.generated/...-->`) and
-example snippets (`<<< @/../examples/...`) use `@/` for `docs/content`, so
-the references work across locales and nesting levels. `docs check` generates
-the reference files and checks the public articles for deep relative directives.
+Documentation lives in RemakeLive/TikTools-site. This repo publishes the
+data it renders: `scripts/build/generate-site-artifacts.ts` emits
+`api/v1/site-api.json` (demo/tours/showcase/component APIs) plus the
+RPC/CLI/event contracts from `contracts/`, and the manual
+`Demo and site artifacts` workflow publishes `demo/` + `api/` under the
+app-owned `site-manifest.app.json`.
 
 ## `tools/`
 
@@ -91,11 +92,27 @@ Opt-in diagnostics, capture and development utilities. Run direct scripts from t
 | Script | Runtime | Purpose |
 | --- | --- | --- |
 | `test-literals.ts` | Bun | Read-only report of identifier literals that unit tests repeat |
-| `record-intro.ts` | Bun | Records the demo showcase into the intro video, animation and poster |
+| `capture-overlay-editor.ts` | Bun | Manually captures the local overlay editor before and after resizing its panes |
 | `collaboration-lab.ts` | Bun | Prepares an isolated host for manual two-PC HTTPS/WSS acceptance |
 | `profile-live-memory.ts` | Bun | Opt-in process-tree RSS sampler for LIVE memory profiling |
 | `run-live-webview-benchmark.ts` | Bun | Runs one isolated Wry/Vue synthetic case and records memory |
+| `stage-widget-sdk.ts` | Bun | Stage the pinned experimental SDK and Gateway in a temporary Linux workspace. Run `bun scripts/tools/stage-widget-sdk.ts <sdk-checkout> <catalog-checkout> <bun-1.4.4>` with Bun 1.5.0. Builds an unsigned debug package only. |
 | `plugin-tour-testbed.ts` | Bun | Starts a plugin guided-tour browser testbed (`bun scripts/task.ts plugin-tour-testbed`) |
+
+## Capture The Overlay Editor
+
+Use this script for still images of the local template editor, including its
+resizable panes. It uses the Playwright fake host, so it needs no running
+desktop host or OBS instance. Use TikTools-site `scripts/record-intro.ts` for the public site's animated demo showcase.
+
+Install Chromium with `bun x playwright install chromium --only-shell`. Start
+Vite with `bun scripts/task.ts serve --port 42927 --strictPort`, then run
+`bun scripts/tools/capture-overlay-editor.ts` in a second terminal.
+
+- `TIKTOOLS_CAPTURE_URL`: the running app's URL (default `http://127.0.0.1:42927`).
+- `TIKTOOLS_CAPTURE_OUT`: the output directory (default `tiktools-overlay-editor`
+  under the OS temporary directory). The script writes `01-local-editor.png`
+  and `02-local-editor-resized.png`.
 
 ## `lib/`
 

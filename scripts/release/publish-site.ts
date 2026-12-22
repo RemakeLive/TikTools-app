@@ -13,10 +13,24 @@ const sha256 = sha256Bytes;
 
 export interface SiteManifest {
   version: 1;
+  /** Writer identity for multi-owner gh-pages layouts; absent in legacy single-writer manifests. */
+  owner?: string;
   sourceCommit: string;
   dirty: false;
   base: string;
   files: Record<string, string>;
+}
+
+/** Manifest filename for one writer of a shared gh-pages branch. */
+export function ownerManifestPath(owner: string): string {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(owner)) throw new Error(`Invalid site owner: ${owner}`);
+  return `site-manifest.${owner}.json`;
+}
+
+export interface SitePublishOptions {
+  /** When set, this writer owns only paths in its own manifest; other owners' files are foreign. */
+  owner?: string;
+  manifestPath?: string;
 }
 
 export interface SiteArtifact {
@@ -59,7 +73,7 @@ function filePaths(files: Record<string, string>): void {
   const names = new Set<string>();
   for (const [path, digest] of Object.entries(files)) {
     safePath(path);
-    if (path.toLowerCase() === SITE_MANIFEST) throw new Error('The manifest cannot own itself in files.');
+    if (/^site-manifest(\.[a-z0-9-]+)?\.json$/i.test(path)) throw new Error('The manifest cannot own itself in files.');
     if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error(`Invalid SHA-256 for ${path}`);
     const folded = path.toLowerCase();
     if (names.has(folded)) throw new Error(`Case-colliding manifest path: ${path}`);
@@ -73,7 +87,7 @@ function filePaths(files: Record<string, string>): void {
   }
 }
 
-export function parseSiteManifest(bytes: Uint8Array, expectedBase: string, expectedCommit?: string): SiteManifest {
+export function parseSiteManifest(bytes: Uint8Array, expectedBase: string, expectedCommit?: string, expectedOwner?: string): SiteManifest {
   if (bytes.byteLength > MAX_MANIFEST_BYTES) throw new Error('Site manifest is too large.');
   const value: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid site manifest.');
@@ -86,6 +100,10 @@ export function parseSiteManifest(bytes: Uint8Array, expectedBase: string, expec
     throw new Error('Expected a clean version-1 site manifest with the configured base and SHA-256 file hashes.');
   }
   if (expectedCommit && data.sourceCommit !== expectedCommit) throw new Error('Artifact source commit does not match this build.');
+  if (data.owner !== undefined && (typeof data.owner !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(data.owner))) {
+    throw new Error('Invalid site manifest owner.');
+  }
+  if (expectedOwner && data.owner !== expectedOwner) throw new Error(`Site manifest owner ${String(data.owner)} does not match expected owner ${expectedOwner}.`);
   const manifest = data as unknown as SiteManifest;
   filePaths(manifest.files);
   return manifest;
@@ -101,7 +119,7 @@ function verifyArtifact(artifact: SiteArtifact): void {
   }
 }
 
-export async function loadSiteArtifact(directory: string, expectedBase: string, expectedCommit?: string): Promise<SiteArtifact> {
+export async function loadSiteArtifact(directory: string, expectedBase: string, expectedCommit?: string, manifestPath: string = SITE_MANIFEST, expectedOwner?: string): Promise<SiteArtifact> {
   const root = resolve(directory);
   const rootStat = await lstat(root);
   if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) throw new Error('Artifact root must be a real directory.');
@@ -116,10 +134,10 @@ export async function loadSiteArtifact(directory: string, expectedBase: string, 
     }
   }
   await visit('');
-  const manifestBytes = files.get(SITE_MANIFEST);
-  if (!manifestBytes) throw new Error(`Missing ${SITE_MANIFEST}`);
-  files.delete(SITE_MANIFEST);
-  const artifact = { manifest: parseSiteManifest(manifestBytes, expectedBase, expectedCommit), manifestBytes, files };
+  const manifestBytes = files.get(manifestPath);
+  if (!manifestBytes) throw new Error(`Missing ${manifestPath}`);
+  files.delete(manifestPath);
+  const artifact = { manifest: parseSiteManifest(manifestBytes, expectedBase, expectedCommit, expectedOwner), manifestBytes, files };
   verifyArtifact(artifact);
   return artifact;
 }
@@ -130,14 +148,18 @@ async function regularBytes(file: ExistingFile | undefined, path: string): Promi
 }
 
 /** Only prior-manifest paths may be removed/overwritten. Foreign paths are never adopted implicitly. */
-export async function planSiteUpdate(current: ExistingTree, artifact: SiteArtifact, ownershipSeed?: SiteManifest): Promise<SitePlan> {
+export async function planSiteUpdate(current: ExistingTree, artifact: SiteArtifact, ownershipSeed?: SiteManifest, options: SitePublishOptions = {}): Promise<SitePlan> {
   verifyArtifact(artifact);
-  const previousFile = current.get(SITE_MANIFEST);
+  const manifestPath = options.manifestPath ?? (options.owner ? ownerManifestPath(options.owner) : SITE_MANIFEST);
+  if (options.owner && artifact.manifest.owner && artifact.manifest.owner !== options.owner) {
+    throw new Error(`Artifact owner ${artifact.manifest.owner} does not match publish owner ${options.owner}.`);
+  }
+  const previousFile = current.get(manifestPath);
   if (previousFile && ownershipSeed) throw new Error('An ownership seed cannot replace an existing site manifest.');
   const previous = previousFile
-    ? parseSiteManifest(await regularBytes(previousFile, SITE_MANIFEST), artifact.manifest.base)
+    ? parseSiteManifest(await regularBytes(previousFile, manifestPath), artifact.manifest.base, undefined, options.owner)
     : ownershipSeed;
-  if (ownershipSeed) parseSiteManifest(new TextEncoder().encode(JSON.stringify(ownershipSeed)), artifact.manifest.base);
+  if (ownershipSeed) parseSiteManifest(new TextEncoder().encode(JSON.stringify(ownershipSeed)), artifact.manifest.base, undefined, options.owner ?? ownershipSeed.owner);
   const owned = new Set(Object.keys(previous?.files ?? {}));
   for (const path of owned) {
     const bytes = await regularBytes(current.get(path), path);
@@ -146,7 +168,7 @@ export async function planSiteUpdate(current: ExistingTree, artifact: SiteArtifa
   const deletes = [...owned].filter((path) => !artifact.files.has(path)).sort();
   const deleted = new Set(deletes);
   const desired = new Map(artifact.files);
-  desired.set(SITE_MANIFEST, artifact.manifestBytes);
+  desired.set(manifestPath, artifact.manifestBytes);
   // Git plumbing preserves symlink/gitlink modes for all foreign entries.
   // Refuse exact or parent/child collisions before touching the temporary index.
   for (const path of desired.keys()) {
@@ -156,7 +178,7 @@ export async function planSiteUpdate(current: ExistingTree, artifact: SiteArtifa
       const a = path.toLowerCase();
       const b = existing.toLowerCase();
       const same = a === b;
-      if (same && path === existing && (owned.has(existing) || (path === SITE_MANIFEST && previousFile))) continue;
+      if (same && path === existing && (owned.has(existing) || (path === manifestPath && previousFile))) continue;
       if (same || a.startsWith(`${b}/`) || b.startsWith(`${a}/`)) {
         throw new Error(`Refusing to overwrite or adopt foreign path: ${existing} (candidate ${path})`);
       }
@@ -171,7 +193,7 @@ export async function planSiteUpdate(current: ExistingTree, artifact: SiteArtifa
   }
   return {
     writes: writes.sort((a, b) => a.path.localeCompare(b.path)), deletes, unchanged: unchanged.sort(),
-    preservedForeignFiles: [...current.keys()].filter((path) => !owned.has(path) && path !== SITE_MANIFEST).length,
+    preservedForeignFiles: [...current.keys()].filter((path) => !owned.has(path) && path !== manifestPath).length,
     usedOwnershipSeed: Boolean(ownershipSeed),
   };
 }
@@ -238,6 +260,8 @@ export interface PublishSiteOptions {
   remote: string;
   publish?: boolean;
   ownershipSeed?: SiteManifest;
+  owner?: string;
+  manifestPath?: string;
   maxAttempts?: number;
   /** Used by isolated integration tests to introduce a competing local writer. */
   beforePush?: (head: string, commit: string, attempt: number) => Promise<void>;
@@ -309,7 +333,7 @@ async function publishOverlay(options: OverlayOptions) {
 export async function publishSite(options: PublishSiteOptions) {
   verifyArtifact(options.artifact);
   return publishOverlay({ ...options, message: `site: ${options.artifact.manifest.sourceCommit}`,
-    plan: (current) => planSiteUpdate(current, options.artifact, options.ownershipSeed) });
+    plan: (current) => planSiteUpdate(current, options.artifact, options.ownershipSeed, { owner: options.owner, manifestPath: options.manifestPath }) });
 }
 
 const FEED_FILES = ['stable.json', 'stable.json.sig', 'beta.json', 'beta.json.sig'] as const;
@@ -430,27 +454,29 @@ async function main(args: string[]) {
     if (key === '--publish') {
       if (publish) throw new Error('Duplicate --publish.');
       publish = true;
-    } else if (key && ['--artifact', '--repository', '--source-commit', '--ownership-seed', '--feed-candidate'].includes(key)) {
+    } else if (key && ['--artifact', '--repository', '--source-commit', '--ownership-seed', '--feed-candidate', '--owner'].includes(key)) {
       const value = args[++index];
       if (!value || value.startsWith('--') || values.has(key)) throw new Error(`Missing or duplicate ${key}.`);
       values.set(key, value);
-    } else throw new Error('Usage: bun scripts/release/publish-site.ts [--artifact dist/site | --feed-candidate signed-directory] [--repository owner/repo] [--source-commit SHA] [--ownership-seed reviewed.json] [--publish]');
+    } else throw new Error('Usage: bun scripts/release/publish-site.ts [--artifact dist/site | --feed-candidate signed-directory] [--repository owner/repo] [--source-commit SHA] [--ownership-seed reviewed.json] [--owner app|site] [--publish]');
   }
   const base = siteConfig().base;
   const repository = publicationRepository(process.env, values.get('--repository'));
   const remote = `https://github.com/${repository}.git`;
   const feedCandidate = values.get('--feed-candidate');
   if (feedCandidate) {
-    if (['--artifact', '--source-commit', '--ownership-seed'].some((key) => values.has(key))) throw new Error('Feed mode cannot accept site artifact or ownership options.');
+    if (['--artifact', '--source-commit', '--ownership-seed', '--owner'].some((key) => values.has(key))) throw new Error('Feed mode cannot accept site artifact or ownership options.');
     const result = await publishUpdateFeed({ remote, candidateDirectory: feedCandidate, publish });
     console.log(JSON.stringify({ mode: result.mode, repository, branch: PAGES_BRANCH, attempts: result.attempts,
       commit: result.commit, writes: result.value.writes.map((write) => write.path), preservedForeignFiles: result.value.preservedForeignFiles }, null, 2));
     return;
   }
-  const artifact = await loadSiteArtifact(values.get('--artifact') ?? 'dist/site', base, values.get('--source-commit'));
+  const owner = values.get('--owner');
+  const manifestPath = owner ? ownerManifestPath(owner) : SITE_MANIFEST;
+  const artifact = await loadSiteArtifact(values.get('--artifact') ?? 'dist/site', base, values.get('--source-commit'), manifestPath, owner);
   const seedPath = values.get('--ownership-seed');
-  const ownershipSeed = seedPath ? parseSiteManifest(await readFile(seedPath), base) : undefined;
-  const result = await publishSite({ artifact, ownershipSeed, remote, publish });
+  const ownershipSeed = seedPath ? parseSiteManifest(await readFile(seedPath), base, undefined, owner) : undefined;
+  const result = await publishSite({ artifact, ownershipSeed, remote, publish, owner });
   console.log(JSON.stringify({ mode: result.mode, repository, branch: PAGES_BRANCH, attempts: result.attempts,
     previousHead: result.head, commit: result.commit, sourceCommit: artifact.manifest.sourceCommit,
     writes: result.value.writes.map((write) => write.path), deletes: result.value.deletes,

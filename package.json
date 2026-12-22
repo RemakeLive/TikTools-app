@@ -12,9 +12,6 @@
     "url": "https://github.com/RemakeLive/TikTools-app/issues"
   },
   "packageManager": "bun@1.5.0",
-  "workspaces": [
-    "docs"
-  ],
   "scripts": {
     "start": "bun scripts/task.ts start",
     "dev": "bun scripts/task.ts dev",

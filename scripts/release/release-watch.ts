@@ -8,8 +8,8 @@
  * Without arguments it attaches to the newest release workflow run. It then
  * reports job-level transitions as they happen, waits for the live update
  * feed, follows the documentation deploy recorded by that release attempt,
- * and extracts the
- * failing step's error lines itself when anything goes red. Ctrl+C is always
+ * (for historical releases) and extracts error lines when anything goes red.
+ * New releases publish documentation separately from TikTools-site. Ctrl+C is always
  * safe: the pipeline lives in CI, this only detaches the terminal.
  */
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -223,7 +223,7 @@ async function main(): Promise<void> {
   const version = meta.head_branch.slice(1);
   console.log(`release pipeline ${runId} on ${meta.head_branch} — Ctrl+C detaches safely, CI continues`);
 
-  const { run: releaseRun } = await watchRun(runId, actionsRepo, 'release', 'build + publish', 45, meta.head_branch);
+  const { run: releaseRun, jobs: releaseJobs } = await watchRun(runId, actionsRepo, 'release', 'build + publish', 45, meta.head_branch);
   console.log('  ✓ build + publish green');
 
   // Check the live feed independently of the workflow's own check.
@@ -240,6 +240,20 @@ async function main(): Promise<void> {
     }
     if (Date.now() >= feedDeadline) throw new Error(`feed ${feedUrl} not serving ${version} after 10m`);
     await Bun.sleep(Math.min(20_000, Math.max(1, feedDeadline - Date.now())));
+  }
+
+  // Older release runs recorded an app-local deployment receipt. New runs
+  // explicitly mark documentation as standalone, so a missing legacy receipt
+  // is not mistaken for a completed site deploy (or for a failed app release).
+  const standalonePublication = releaseJobs.some((job) => job.conclusion === 'success' &&
+    job.steps.some((step) => step.name === 'Report manual documentation publication' && step.conclusion === 'success'));
+  if (standalonePublication) {
+    if (explicitSiteRun || replacementSiteRun) {
+      throw new Error('--site-run and --replacement-site-run apply only to historical app-local documentation runs');
+    }
+    console.log('\nrelease ' + meta.head_branch + ': assets and feed verified; documentation publishes separately.');
+    console.log('  Site workflow: https://github.com/RemakeLive/TikTools-site/actions/workflows/site.yml');
+    return;
   }
 
   let siteRun: string;

@@ -1,0 +1,49 @@
+name: Forge compiler diagnostic
+
+on:
+  workflow_dispatch:
+    inputs:
+      forge_case:
+        description: 'Forge case'
+        type: choice
+        options: [aggregation, cli]
+        default: aggregation
+
+permissions:
+  contents: read
+
+jobs:
+  forge-compiler:
+    name: Forge target codegen (manual only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: forge-compiler-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Provision pinned Rust
+        run: rustup toolchain install 1.100.1 --profile minimal
+      - uses: ./.github/actions/forge
+      - name: Run the selected Rust check without target LLVM fallback
+        env:
+          FORGE_CASE: ${{ inputs.forge_case }}
+        run: |
+          set -euo pipefail
+          case "$FORGE_CASE" in
+            aggregation)
+              time node scripts/build/cargo-with-linker.mjs --forge test --locked -p tiktools-aggregation
+              ;;
+            cli)
+              time node scripts/build/cargo-with-linker.mjs --forge run --locked -p tiktools-cli --bin tiktools -- --version
+              ;;
+            *)
+              echo "::error::Unrecognized Forge case."
+              exit 1
+              ;;
+          esac
+          forge_version=$("$TIKTOOLS_FORGE_DIST/bin/forge" --forge-version | awk 'NR == 1 {print $2}')
+          printf 'Forge %s, Rust 1.100.1, Linux x86-64: %s passed. Standalone diagnostic; required checks run in CI.\n' \
+            "$forge_version" "$FORGE_CASE" >> "$GITHUB_STEP_SUMMARY"

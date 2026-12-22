@@ -44,12 +44,12 @@ export default defineTour({
       zh: ['检查实时记分板', '详情视图显示分数、暂停状态和完整性。暂停、恢复和重置都是明确操作。'],
     },
     competitions: {
-      es: ['Configura competiciones', 'Las competiciones necesitan rankings compatibles y límites claros. Son experimentales; verifica las reglas antes de usarlas en directo.'],
-      en: ['Configure competitions', 'Competitions need compatible rankings and clear boundaries. They are experimental, so verify the rules before using them on air.'],
-      pt: ['Configure competições', 'Competições precisam de rankings compatíveis e limites claros. Elas são experimentais; verifique as regras antes de usá-las no ar.'],
-      fr: ['Configurez les compétitions', 'Les compétitions exigent des classements compatibles et des limites claires. Elles sont expérimentales ; vérifiez les règles avant de les utiliser à l’antenne.'],
-      ja: ['競技を設定', '競技には互換性のあるランキングと明確な境界が必要です。実験的機能なので、配信で使う前にルールを確認します。'],
-      zh: ['配置竞赛', '竞赛需要兼容的排行榜和清晰边界。它们仍是实验性功能，直播使用前请检查规则。'],
+      es: ['Configura competiciones', 'Las competiciones necesitan rankings compatibles y límites claros. Son experimentales; verifica el overlay antes de usarlas en directo.'],
+      en: ['Configure competitions', 'Competitions need compatible rankings and clear boundaries. They are experimental, so verify the overlay before using them on air.'],
+      pt: ['Configure competições', 'Competições precisam de rankings compatíveis e limites claros. Elas são experimentais; verifique o overlay antes de usá-las no ar.'],
+      fr: ['Configurez les compétitions', 'Les compétitions exigent des classements compatibles et des limites claires. Elles sont expérimentales ; vérifiez l’overlay avant de les utiliser à l’antenne.'],
+      ja: ['競技を設定', '競技には互換性のあるランキングと明確な境界が必要です。実験的機能なので、配信で使う前にオーバーレイを確認します。'],
+      zh: ['配置竞赛', '竞赛需要兼容的排行榜和清晰边界。它们仍是实验性功能，直播使用前请验证悬浮层。'],
     },
     form: {
       es: ['Define cómo se puntúa', 'Si abriste el formulario, revisa la métrica, la ventana temporal y sus reglas. Guarda solo cuando represente el resultado que quieres medir.'],

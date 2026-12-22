@@ -26,6 +26,8 @@ export function useShellNavigation(
   const route = useRoute();
   const router = useRouter();
   const { activeTab } = navigation;
+  // Match the public demo build for its extra reference pages.
+  const publicDemo = import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT === '1';
   const builtinPages: ReadonlyArray<{ tab: BuiltinAppTab; label: string; icon: Component }> = [
     { tab: 'feed', label: 'navigation.feed', icon: IconChat },
     { tab: 'points', label: 'navigation.points', icon: IconCoins },
@@ -60,8 +62,7 @@ export function useShellNavigation(
 
   // The public demo has real diagnostics and component-reference pages that
   // the desktop build does not ship; expose them as a second, navigable group.
-  const demoTools = import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT === '1';
-  const toolItems = computed<NavigationItem[]>(() => demoTools ? [
+  const toolItems = computed<NavigationItem[]>(() => publicDemo ? [
     { id: 'demo-diagnostics', label: t('navigation.diagnostics'), icon: markRaw(IconChart), to: '/debug' },
     { id: 'demo-components', label: t('navigation.components'), icon: markRaw(IconRows), to: '/components/buttons' },
   ] : []);
