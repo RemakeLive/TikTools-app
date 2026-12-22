@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "a35233888d270d104630192586eced5c4f6053ca",
+  "sourceCommit": "cb5d284db758d4f1a4b800a5af2acf1bada82d4c",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "791dd885dd46861331dc716effd69ebe3ef3225695a96b491bb4fa2d6b4a3a99",
   "cliHelpSha256": "9dcbcfe6a261a04d73a41c2a77a982da5fc10c8ab9cc32456a5f344730e815ed",
@@ -740,7 +740,7 @@
     "crates/tiktools-core/src/services/automation/tests.rs": "a0da0b1182fff0709a3f4530dee0b4009ed5302b45840ba5d7f3337705a6a737",
     "crates/tiktools-core/src/services/automation_approval_policy.rs": "f651b1179869f851ecda7053f9c62f20b222abba089925472096d09902458c6e",
     "crates/tiktools-core/src/services/capabilities.rs": "ecb610f9ad14116f2eefb2ae85641b419401d7584bbe562476d01cb6efb1240a",
-    "crates/tiktools-core/src/services/catalog.rs": "7520bca285cacd6cde8e1324101edca8ec7d592d5d5779959c7b02806ea028a9",
+    "crates/tiktools-core/src/services/catalog.rs": "b313df23902977e4877fac740e22635f7c033f040ff3fc14fa6072684c3ca8c9",
     "crates/tiktools-core/src/services/competition_actions.rs": "af48bdb638148c3bdc3d57bd5dc551721acff40cb2bf0ffbf8f59476d22c945c",
     "crates/tiktools-core/src/services/competition_events.rs": "d572042f9a820221f7f2444431d084fd2ab969f2868b14beb5c12d385972fe1d",
     "crates/tiktools-core/src/services/competitions.rs": "1a0799689d7d9c8071b3d5ec050dcd90faaf66487b2aeeb02e8542c6f2395105",
