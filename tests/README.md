@@ -64,6 +64,13 @@ VITE_TIKTOOLS_DIAGNOSTICS=1 bun scripts/task.ts frontend-build --outDir "$PWD/pl
 TIKTOOLS_E2E_BUILT_APP=1 bun x --no-install playwright test tests/e2e/screenshots.spec.ts
 ```
 
+For visual review, dispatch **CI** with the **frontend** or **full** suite and
+enable **visual_evidence**. The shard running the SonicBoom connection test
+links three Linux Chromium PNGs in its summary for three days. The test uses
+synthetic data and attempts another capture on failure. To reproduce locally,
+set `TIKTOOLS_VISUAL_EVIDENCE=1` alongside the built-app flag above and inspect
+`test-results/connection-flow/` before the next Playwright run.
+
 The required Linux CI uses `forge test --fast` and runs doctests separately.
 For local platforms without Forge, the sharded runner keeps each shard in a
 separate process and uses serial test threads for targets with process-global

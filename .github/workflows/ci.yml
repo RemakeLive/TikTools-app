@@ -20,6 +20,10 @@ on:
         type: choice
         options: [docs, frontend, native, full, forge-pilot]
         default: full
+      visual_evidence:
+        description: 'Save Chromium frames for the frontend connection flow (frontend or full suite)'
+        type: boolean
+        default: false
       forge_warm:
         description: 'Run a second pass with clean Cargo output and the same Forge store'
         type: boolean
@@ -190,7 +194,27 @@ jobs:
       - uses: ./.github/actions/bun-ci
 
       - name: Run browser specs on this shard
+        env:
+          TIKTOOLS_VISUAL_EVIDENCE: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_evidence && '1' || '0' }}
         run: bun scripts/ci/frontend-ci.ts --browser-only --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Upload connection flow evidence
+        id: frames
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.visual_evidence && hashFiles('test-results/connection-flow/*.png') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chromium-connections-${{ matrix.shard }}
+          path: test-results/connection-flow/*.png
+          retention-days: 3
+          overwrite: true
+
+      - name: Link connection flow evidence
+        if: ${{ !cancelled() && steps.frames.outputs.artifact-url }}
+        env:
+          FRAME_URL: ${{ steps.frames.outputs.artifact-url }}
+        run: |
+          echo "Linux Chromium · Connections → SonicBoom · $GITHUB_SHA · ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Download checkpoint PNGs]($FRAME_URL)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload shard blob report
         if: ${{ !cancelled() }}
