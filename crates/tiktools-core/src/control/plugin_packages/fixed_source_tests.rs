@@ -264,7 +264,7 @@ fn current_cloud_status_must_match_exact_artifact_and_remain_approved() {
 #[tokio::test]
 async fn current_cloud_status_rejects_live_yank_without_generation_change() {
     use std::sync::atomic::{AtomicBool, Ordering};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::io::AsyncWriteExt;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let origin = format!("http://{}", listener.local_addr().unwrap());
     let yanked = Arc::new(AtomicBool::new(false));
@@ -272,9 +272,11 @@ async fn current_cloud_status_rejects_live_yank_without_generation_change() {
     let server = tokio::spawn(async move {
         for _ in 0..4 {
             let (mut socket, _) = listener.accept().await.unwrap();
-            let mut request = [0u8; 4096];
-            let read = socket.read(&mut request).await.unwrap();
-            assert!(String::from_utf8_lossy(&request[..read])
+            let request = crate::control::test_support::read_http_request(&mut socket)
+                .await
+                .expect("complete catalog request");
+            assert!(request
+                .target
                 .contains("/api/v2/catalog/plugins/acme.plugin/version-pages"));
             let body = serde_json::json!({
                 "generation": "1", "id": "acme.plugin",

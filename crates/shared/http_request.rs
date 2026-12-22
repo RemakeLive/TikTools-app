@@ -1,56 +1,15 @@
-//! Bounded HTTP/1 fixtures support one UTF-8 request per connection.
-use std::io::{Error, ErrorKind, Result};
-use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader};
+use std::io::{ErrorKind, Result};
+use tokio::io::AsyncRead;
 
-const HEADER_LIMIT: usize = 16 * 1024;
-const BODY_LIMIT: usize = 8 * 1024 * 1024;
+#[path = "http_frame.rs"]
+mod http_frame;
+use http_frame::{BODY_LIMIT, HEADER_LIMIT};
 
 pub(super) async fn read_request(
     reader: impl AsyncRead + Unpin,
 ) -> Result<tiktools_route_stub::ParsedRequest> {
-    let mut input = BufReader::new(reader);
-    let mut bytes = Vec::new();
-    let invalid = |message| Error::new(ErrorKind::InvalidData, message);
-    let mut length = None;
-    loop {
-        let start = bytes.len();
-        let mut bounded = (&mut input).take((HEADER_LIMIT + 1 - start) as u64);
-        if bounded.read_until(b'\n', &mut bytes).await? == 0 {
-            return Err(ErrorKind::UnexpectedEof.into());
-        }
-        if bytes.len() > HEADER_LIMIT {
-            return Err(invalid("HTTP fixture headers too large"));
-        }
-        let line = std::str::from_utf8(&bytes[start..]).map_err(|_| invalid("invalid header"))?;
-        if line == "\r\n" {
-            break;
-        }
-        if let Some((name, value)) = line.split_once(':') {
-            if name.trim().eq_ignore_ascii_case("transfer-encoding") {
-                return Err(invalid("unsupported transfer encoding"));
-            }
-            if name.trim().eq_ignore_ascii_case("content-length") {
-                if length.is_some() {
-                    return Err(invalid("multiple content lengths"));
-                }
-                length = Some(
-                    value
-                        .trim()
-                        .parse::<usize>()
-                        .map_err(|_| invalid("invalid content length"))?,
-                );
-            }
-        }
-    }
-    let length = length.unwrap_or(0);
-    if length > BODY_LIMIT {
-        return Err(invalid("HTTP fixture body too large"));
-    }
-    let start = bytes.len();
-    bytes.resize(start + length, 0);
-    input.read_exact(&mut bytes[start..]).await?;
-    let raw = std::str::from_utf8(&bytes).map_err(|_| invalid("invalid request encoding"))?;
-    Ok(tiktools_route_stub::parse_request(raw))
+    let raw = http_frame::read_frame(reader).await?;
+    Ok(tiktools_route_stub::parse_request(&raw))
 }
 
 #[tokio::test]
