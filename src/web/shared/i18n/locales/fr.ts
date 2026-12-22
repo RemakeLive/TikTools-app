@@ -17,6 +17,12 @@ import importDialog from './import-dialog.fr.ts';
 import type { MessageSchema } from '../i18n.ts';
 
 export default {
+  pluginWelcome: {
+    title: 'Extensions recommandées',
+    description: 'Cette extension est facultative. Consultez-la maintenant ou retrouvez-la dans le menu des extensions.',
+    skip: 'Plus tard',
+    view: 'Voir l’extension',
+  },
   providers,
   
   ...remakeUi,

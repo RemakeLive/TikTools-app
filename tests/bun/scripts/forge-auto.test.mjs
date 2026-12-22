@@ -43,6 +43,36 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend-checks, frontend, frontend-report, rust, msrv, desktop\]/u);
 });
 
+test('focused Forge doctests keep library targets and skip binary-only selections', { skip: process.platform !== 'linux' }, () => {
+  const step = job(ci, 'rust').split('      - name: Test Rust workspace doctests\n')[1]
+    .split('\n      - name:')[0].split('        run: |\n')[1];
+  const metadata = { packages: [
+    { name: 'tiktools-desktop', targets: [{ doctest: false }] },
+    { name: 'tiktools-core', targets: [{ doctest: false }, { doctest: true }] },
+    { name: 'tiktools-client', targets: [{ doctest: true }] },
+  ] };
+  const run = crates => spawnSync('bash', ['-eo', 'pipefail', '-c', [
+    'cargo() { echo "$METADATA"; }',
+    'node() { echo "$*"; }',
+    step,
+  ].join('\n')], {
+    env: { ...process.env, METADATA: JSON.stringify(metadata), TIKTOOLS_CI_RUST_CRATES: crates },
+    encoding: 'utf8',
+  });
+  const desktop = run('tiktools-desktop');
+  assert.equal(desktop.status, 0, desktop.stderr);
+  assert.doesNotMatch(desktop.stdout, /--forge/u);
+  for (const [selection, args] of [
+    ['', '--workspace'],
+    ['tiktools-desktop,tiktools-core,tiktools-client', '-p tiktools-core -p tiktools-client'],
+  ]) {
+    const result = run(selection);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), `scripts/build/cargo-with-linker.mjs --forge test ${args} --locked --doc -- --test-threads=1`);
+  }
+  assert.notEqual(run('unknown').status, 0);
+});
+
 test('all native scopes restore the newest compatible Forge store and only remake saves it', () => {
   const rust = job(ci, 'rust');
   const steps = Object.fromEntries(rust.split(/\n      - name: /).slice(1).map((entry) => {

@@ -54,12 +54,12 @@ const activity: readonly Activity[] = [
 ];
 export const DEMO_ACTIVITY_LENGTH = activity.length;
 const comments: Record<DemoLocale, readonly string[]> = {
-  en: ['Hello TikTools!', '!hello', 'Hello from Lima 👋', 'How do I set up audience points?', 'The overlay looks great ✨', 'Let’s reach the goal!', 'Thanks for joining us 🌹'],
-  es: ['Hello TikTools!', '!hello', 'Saludos desde Lima 👋', '¿Cómo configuro los puntos?', 'El overlay se ve genial ✨', '¡Vamos por la meta!', 'Gracias por acompañarnos 🌹'],
-  pt: ['Hello TikTools!', '!hello', 'Olá de Lima 👋', 'Como configuro os pontos?', 'O overlay ficou ótimo ✨', 'Vamos alcançar a meta!', 'Obrigado por estar aqui 🌹'],
-  fr: ['Hello TikTools!', '!hello', 'Bonjour de Lima 👋', 'Comment configurer les points ?', 'La superposition est superbe ✨', 'Atteignons l’objectif !', 'Merci d’être là 🌹'],
-  zh: ['Hello TikTools!', '!hello', '来自利马的问候 👋', '如何设置观众积分？', '叠加层看起来很棒 ✨', '一起达成目标！', '感谢大家的陪伴 🌹'],
-  ja: ['Hello TikTools!', '!hello', 'リマからこんにちは 👋', 'ポイントはどう設定しますか？', 'オーバーレイが素敵です ✨', '目標を達成しましょう！', 'ご参加ありがとうございます 🌹'],
+  en: ['Hello TikTools!', '!hello', 'Hello from Lima 👋', 'How do I set up audience points?', 'Great stream ✨', 'Let’s reach the goal!', 'Thanks for joining us 🌹'],
+  es: ['Hello TikTools!', '!hello', 'Saludos desde Lima 👋', '¿Cómo configuro los puntos?', 'Qué buen directo ✨', '¡Vamos por la meta!', 'Gracias por acompañarnos 🌹'],
+  pt: ['Hello TikTools!', '!hello', 'Olá de Lima 👋', 'Como configuro os pontos?', 'Que ótima live ✨', 'Vamos alcançar a meta!', 'Obrigado por estar aqui 🌹'],
+  fr: ['Hello TikTools!', '!hello', 'Bonjour de Lima 👋', 'Comment configurer les points ?', 'Super direct ✨', 'Atteignons l’objectif !', 'Merci d’être là 🌹'],
+  zh: ['Hello TikTools!', '!hello', '来自利马的问候 👋', '如何设置观众积分？', '直播真精彩 ✨', '一起达成目标！', '感谢大家的陪伴 🌹'],
+  ja: ['Hello TikTools!', '!hello', 'リマからこんにちは 👋', 'ポイントはどう設定しますか？', '楽しい配信です ✨', '目標を達成しましょう！', 'ご参加ありがとうございます 🌹'],
 };
 
 export function demoActivity(tick: number, locale: DemoLocale): { event: UiEvent; data: JsonObject; type: AutomationEventType } {

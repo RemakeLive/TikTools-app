@@ -312,11 +312,20 @@ jobs:
           packages=(--workspace)
           if [[ -n "$TIKTOOLS_CI_RUST_CRATES" ]]; then
             IFS=, read -ra names <<< "$TIKTOOLS_CI_RUST_CRATES"
+            # Cargo rejects explicit --doc selections for binary-only packages.
+            metadata=$(cargo metadata --locked --offline --no-deps --format-version 1)
             packages=()
             for name in "${names[@]}"; do
               [[ "$name" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
-              packages+=(-p "$name")
+              eligible=$(jq -er --arg name "$name" '
+                .packages[] | select(.name == $name) | any(.targets[]; .doctest) | tostring
+              ' <<< "$metadata")
+              if [[ "$eligible" == true ]]; then packages+=(-p "$name"); fi
             done
+            if (( ${#packages[@]} == 0 )); then
+              echo "No doctest targets in selected crates: $TIKTOOLS_CI_RUST_CRATES"
+              exit 0
+            fi
           fi
           node scripts/build/cargo-with-linker.mjs --forge test "${packages[@]}" --locked --doc -- --test-threads=1
 

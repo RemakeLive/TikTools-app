@@ -61,6 +61,11 @@ impl DesktopApp {
         };
         #[cfg(not(all(test, feature = "live-benchmark")))]
         let base_builder = WebViewBuilder::new();
+        let base_builder = if self.first_run {
+            base_builder.with_initialization_script("window.__tiktools_first_run__ = true;")
+        } else {
+            base_builder
+        };
         let mut builder = base_builder
             .with_devtools(cfg!(debug_assertions) || cfg!(feature = "devtools"))
             .with_focused(false)

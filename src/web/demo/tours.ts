@@ -3,6 +3,7 @@ import { tourModules, type TourModuleId } from '@/features/guided-help/tours/ind
 import type { TourId } from '@/features/guided-help/model/types.ts';
 import { cloudRoute, demoRoute, scenarios, type ScenarioId } from './scenarios.ts';
 import { demoParam } from './contract.ts';
+import { isDemoTourAvailable } from './tour-availability.ts';
 
 type TourModule = (typeof tourModules)[number];
 type InternalTourId = TourModuleId<Extract<TourModule, { lifecycle: 'internal' }>>;
@@ -11,7 +12,7 @@ type DisabledDemoTourId = TourModuleId<Extract<TourModule, { demo: false }>>;
 export type DemoTourId = Exclude<TourId, InternalTourId | DisabledDemoTourId>;
 type AssertNever<T extends never> = T;
 // Compile-time parity check: these ids must be impossible, not merely absent at runtime.
-export type DemoExclusionsStayOut = AssertNever<Extract<'backup' | 'cloudOverlays' | 'rankings' | 'backupRestore', DemoTourId>>;
+export type DemoExclusionsStayOut = AssertNever<Extract<'backup' | 'rankings' | 'backupRestore' | 'overlay' | 'overlayObs', DemoTourId>>;
 export const isDemoTour = (id: string): id is DemoTourId => Object.hasOwn(demoTourScenarios, id);
 
 const scenarioOverrides: Partial<Record<DemoTourId, ScenarioId>> = {
@@ -27,7 +28,6 @@ const scopeScenarios: Record<string, ScenarioId> = {
   feed: 'feed',
   points: 'points',
   analytics: 'analytics',
-  overlays: 'overlays',
   plugins: 'plugins',
   settings: 'settings',
   diagnostics: 'diagnostics',
@@ -36,7 +36,7 @@ const scopeScenarios: Record<string, ScenarioId> = {
 /** Scenarios derive from the tour scope; only exceptions need an override. */
 export const demoTourScenarios = Object.fromEntries(
   tourModules
-    .filter((tour) => (!('lifecycle' in tour) || tour.lifecycle !== 'internal') && (!('demo' in tour) || tour.demo !== false))
+    .filter(isDemoTourAvailable)
     .map((tour) => [tour.id, scenarioOverrides[tour.id as DemoTourId] ?? scopeScenarios[tour.scope] ?? tour.scope]),
 ) as Record<DemoTourId, ScenarioId>;
 
