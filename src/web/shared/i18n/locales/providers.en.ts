@@ -5,6 +5,7 @@ export default {
   enableNamed: "Enable {platform}",
   removeNamed: "Remove {platform}",
   removeMessage: "This removes the installed package or local link. Built-in packages remain available.",
+  directorySource: "Choose a channel from {source}, then connect.",
   discoveryGuide: "Connect manually",
   discoveryUnavailable: "Live discovery for {platform} is currently unavailable in TikTools.",
   discoveryChoosePlatform: "Add or select a platform to get started.",

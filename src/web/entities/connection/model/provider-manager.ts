@@ -1,11 +1,13 @@
 import { computed, inject, onScopeDispose, provide, ref, watch, type InjectionKey, type Ref } from 'vue';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { errorMessage } from '@/shared/api/control-contracts.ts';
+import type { LiveChannelsPage } from '@/entities/live-room/api/live-rooms-api.ts';
 import type { ConnectionStatus } from '@/types.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 
 const LIST = 'live.provider.list';
 const SESSIONS = 'live.provider.sessions';
+const CHANNELS = 'live.provider.channels';
 const CONNECT = 'live.provider.connect';
 const DISCONNECT = 'live.provider.disconnect';
 const PLATFORM_PREFIX = 'provider:';
@@ -240,6 +242,18 @@ function createProviderManager() {
     };
   }
 
+  function canBrowse(id: string): boolean {
+    return canConnect(id) && capabilities.supports(CHANNELS) === true
+      && entries.value.some(entry => entry.id === id && entry.manifest?.capabilities?.includes('live.discovery'));
+  }
+
+  async function browse(id: string) {
+    if (!canBrowse(id)) throw Error('Directory unavailable');
+    const page = await client.call<LiveChannelsPage>(CHANNELS, { providerId: id });
+    if (page.source !== id || !Array.isArray(page.rooms) || !canBrowse(id)) throw Error('Directory changed');
+    return page.rooms;
+  }
+
   function newStream(): string {
     return globalThis.crypto?.randomUUID?.()
       ?? `stream-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -296,7 +310,7 @@ function createProviderManager() {
   return {
     desktop: Boolean(window.ipc), catalog, install, remove, setEnabled,
     available, loading, loaded, error, sessionError, rows, refresh, availableForTikTok, canConnect, connect, disconnect,
-    supportsSessions, newStream, connectionOptions,
+    supportsSessions, newStream, connectionOptions, canBrowse, browse,
     canDisconnect: computed(() => capabilities.supports(DISCONNECT) === true),
   };
 }

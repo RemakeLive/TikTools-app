@@ -33,9 +33,10 @@ async function mountPanel(
 ) {
   let mutated = false;
   const methods = [RPC.liveProviderList, RPC.liveProviderSessions, RPC.liveProviderConnect, RPC.liveProviderDisconnect];
+  const supported: string[] = [...methods, RPC.liveProviderChannels];
   let sessions = initialSessions;
   const fake = createFakeControlClient((method, params) => {
-    if (method === RPC.rpcDiscover) return { methods: methods.map((name) => ({ name })) };
+    if (method === RPC.rpcDiscover) return { methods: supported.map((name) => ({ name })) };
     if (method === RPC.liveProviderList && mutated && failure === 'list') throw new Error('Inventory unavailable');
     if (method === RPC.liveProviderList) return [...entries];
     if (method === RPC.providerEnable) {
@@ -54,6 +55,10 @@ async function mountPanel(
       entries.push({ ...installed, id: 'org.example.new', manifest: { ...manifest, name: 'New platform' } });
       return entries.at(-1);
     }
+    if (method === RPC.liveProviderChannels) return {
+      source: params?.providerId,
+      rooms: [{ uniqueId: session.channel.handle, nickname: 'Demo Room', title: 'Art', viewers: 12, roomId: '42' }],
+    };
     if (method === RPC.liveProviderConnect) return connectReply ?? {};
     if (method === RPC.liveProviderSessions) return sessions;
     if (method === RPC.liveProviderDisconnect) sessions = [];
@@ -381,5 +386,25 @@ describe('ProviderManagerPanel', () => {
     await flushPromises();
     expect(wrapper.text()).toContain(t('providers.empty'));
     expect(wrapper.find('button[aria-haspopup="dialog"]').exists()).toBe(true);
+  });
+});
+
+
+it('browses only on request and selects the login without connecting or sending cookies', async () => {
+  const entry = { ...installed, manifest: { ...manifest, capabilities: ['live.ingest', 'live.discovery'] } };
+  const { wrapper, calls } = await mountPanel([entry]);
+  await flushPromises();
+  const requests = () => calls.filter(call => call.method === RPC.liveProviderChannels);
+  expect(requests()).toHaveLength(0);
+  const button = (text: string) => defined(wrapper.findAll('button').find(item => item.text().includes(text)));
+  await button(t('connections.explore.open')).trigger('click');
+  await flushPromises();
+  expect(requests().map(call => call.params)).toEqual([{ providerId: provider }]);
+  await button('Demo Room').trigger('click');
+  expect(calls.some(call => call.method === RPC.liveProviderConnect)).toBe(false);
+  await wrapper.get('form').trigger('submit');
+  expect(calls.find(call => call.method === RPC.liveProviderConnect)?.params).toMatchObject({
+    providerId: provider,
+    channel: session.channel.handle,
   });
 });

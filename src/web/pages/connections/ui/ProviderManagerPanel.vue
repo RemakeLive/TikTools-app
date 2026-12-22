@@ -15,6 +15,7 @@ import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 import ConnectionIndicator from '@/entities/connection/ui/ConnectionIndicator.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import PlatformHeader from './PlatformHeader.vue';
+import ProviderDirectory from './ProviderDirectory.vue';
 import PlatformDiscoveryGuide from './PlatformDiscoveryGuide.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import {
@@ -361,6 +362,15 @@ function connect(id: string): void {
     </LiveConnectionFrame>
     <slot v-if="tiktok && hasControls" :package-error="current?.entry?.error" />
     <slot v-if="tiktok && $slots.discover" name="discover" />
+    <ProviderDirectory
+      v-else-if="selected && manager.canBrowse(selected)"
+      :key="selected"
+      :provider="selected"
+      :manager="manager"
+      :channel="channelFor(selected)"
+      :disabled="pending.has(selected)"
+      @select="channels.set(selected, $event)"
+    />
     <PlatformDiscoveryGuide v-else :platform="selected ? platformName(selected) : ''" />
     <BaseAlert
       v-if="failures.has(selected) && selected"

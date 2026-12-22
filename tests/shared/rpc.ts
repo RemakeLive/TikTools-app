@@ -47,6 +47,7 @@ export const RPC = {
   providerInstall: 'ui.provider.install',
   providerRemove: 'ui.provider.remove',
   liveProviderList: 'live.provider.list',
+  liveProviderChannels: 'live.provider.channels',
   liveProviderSessions: 'live.provider.sessions',
   liveProviderConnect: 'live.provider.connect',
   liveProviderDisconnect: 'live.provider.disconnect',
