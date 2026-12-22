@@ -501,6 +501,7 @@ mod tests {
     }
 
     fn broker_for(plugin_id: &str) -> PluginUiBroker {
+        tiktools_tls::ensure_default_crypto_provider();
         let core = Arc::new(AppCore::new(Arc::new(NullEmitter)));
         PluginUiBroker::new(
             plugin_id.to_owned(),
@@ -641,6 +642,7 @@ mod tests {
 
     #[tokio::test]
     async fn native_broker_reads_the_current_theme_from_the_window_manager() {
+        tiktools_tls::ensure_default_crypto_provider();
         let mut windows = crate::plugin_webview::PluginUiWindows::default();
         let core = Arc::new(AppCore::new(Arc::new(NullEmitter)));
         let broker = PluginUiBroker::new(

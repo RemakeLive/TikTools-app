@@ -733,7 +733,7 @@ fn actual_process_termination_matrix_case(
 macro_rules! owner_library_process_death {
     ($($name:ident => $op:expr),+ $(,)?) => {
         $(
-            paste::paste! {
+            pastey::paste! {
                 #[test]
                 fn [<$name _before_intent>]() {
                     actual_process_termination_matrix_case($op, "before_intent", false, 90);

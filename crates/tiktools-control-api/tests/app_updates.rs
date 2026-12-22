@@ -13,6 +13,7 @@ async fn updater_rpc_is_registered_and_install_is_never_remotely_authorized() {
     let home = std::env::temp_dir().join(format!("tiktools-updater-api-{}", std::process::id()));
     std::env::set_var("TIKTOOLS_HOME", &home);
     std::env::set_var("TIKTOOLS_BUILTIN_PLUGINS_DIR", home.join("builtins"));
+    tiktools_tls::ensure_default_crypto_provider();
     let core = Arc::new(AppCore::new(Arc::new(NullEmitter)));
     let api = ControlApi::new(core.clone());
     let call = |method: &str, params| RpcRequest::new(RpcId::Number(1), method, params);

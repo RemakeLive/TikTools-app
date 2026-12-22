@@ -16,16 +16,16 @@ serde_json = { workspace = true }
 schemars = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
-fs2 = "0.4"
-sha2 = "0.11"
-tempfile = "3"
+fs2.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
 getrandom.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-libc = "0.2"
+libc.workspace = true
 
 [dev-dependencies]
-cloud-contracts = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "8eacc62cce3ac7d479b8960025814122a6655682" }
+cloud-contracts.workspace = true
 tiktools-route-stub.workspace = true
 
 tokio = { workspace = true }

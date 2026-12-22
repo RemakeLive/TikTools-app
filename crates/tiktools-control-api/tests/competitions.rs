@@ -20,6 +20,7 @@ async fn competition_definitions_survive_restart_and_protect_ranking() {
         std::env::temp_dir().join(format!("tiktools-competition-test-{}", std::process::id()));
     std::env::set_var("TIKTOOLS_HOME", &root);
     std::env::set_var("TIKTOOLS_BUILTIN_PLUGINS_DIR", root.join("builtin"));
+    tiktools_tls::ensure_default_crypto_provider();
     let core = Arc::new(AppCore::new(Arc::new(NullEmitter)));
     let api = ControlApi::new(core.clone());
     let metrics = call(&api, "rankings.metrics", json!({})).await;

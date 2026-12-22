@@ -315,6 +315,7 @@ mod tests {
     }
 
     fn isolated_core() -> (Arc<AppCore>, tempfile::TempDir) {
+        tiktools_tls::ensure_default_crypto_provider();
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path().join("host");
         let paths = AppPaths {

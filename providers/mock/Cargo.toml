@@ -16,5 +16,5 @@ tokio.workspace = true
 [dev-dependencies]
 tiktools-core = { path = "../../crates/tiktools-core", default-features = false, features = ["test-support"] }
 tiktools-provider-registry = { path = "../../crates/tiktools-provider-registry" }
-tempfile = "3"
+tempfile.workspace = true
 tiktools-provider-testkit.workspace = true

@@ -9,6 +9,11 @@ repository.workspace = true
 homepage.workspace = true
 description = "Thin Winit/Wry desktop host for TikTools"
 
+[package.metadata.cargo-machete]
+# 0.10.1 misses build.rs, which embeds the Windows icon. Remove once the pin includes
+# https://github.com/bnjbvr/cargo-machete/commit/390385b06c33d5a72a741e294b7975d060b77fd9
+ignored = ["winresource"]
+
 [features]
 # Remote control is owned by the installable `tiktools.remote-control`
 # plugin; no in-process remote feature is compiled into the desktop host.
@@ -39,7 +44,6 @@ reqwest.workspace = true
 serde_json.workspace = true
 serde.workspace = true
 tokio.workspace = true
-rustls.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
 percent-encoding = "2.3.2"
@@ -48,18 +52,15 @@ winit = "0.30.13"
 wry = { version = "0.57.3", features = ["tracing"] }
 tray-icon = "0.26.1"
 rfd.workspace = true
-open = "5.4.5"
+open.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["process"] }
 
 [dev-dependencies]
-rcgen = "=0.14.12"
-# Tests build real control-layer clients; rustls gets its aws-lc-rs provider
-# in test builds only, exactly like tiktools-core's own test harness.
-reqwest = { workspace = true, features = ["rustls"] }
-ring.workspace = true
-tempfile = "3"
+# In-process tests also need a provider when application defaults are off.
+tiktools-tls = { path = "../tiktools-tls", features = ["aws-lc-rs"] }
+tempfile.workspace = true
 tiktools-plugin-loader = { workspace = true, features = ["native-plugins", "napi-vm-node-api"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -72,7 +73,7 @@ x11-dl = "2.21.0"
 winresource = "0.1.31"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows-sys = { version = "0.101.0", features = [
+windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_System_Threading",
 ] }

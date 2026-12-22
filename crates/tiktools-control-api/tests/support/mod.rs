@@ -55,6 +55,7 @@ impl Fixture {
     }
     /// Starts a core over existing `paths`, e.g. to restart over the same data.
     pub fn open(paths: AppPaths) -> Self {
+        tiktools_tls::ensure_default_crypto_provider();
         let core = Arc::new(AppCore::with_paths(
             Arc::new(Emitter),
             Arc::new(NoopMediaHost),

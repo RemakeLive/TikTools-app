@@ -68,6 +68,13 @@ runs:
 
     - uses: ./.github/actions/forge
 
+    - name: Check workspace dependencies with cargo-deny and cargo-machete
+      if: inputs.validation-tool == 'lint'
+      shell: bash
+      env:
+        CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+      run: bash scripts/ci/check-rust-dependencies.sh
+
     # Save immediately after fetch so a later timeout cannot lose the cache;
     # one writer prevents the parallel jobs from racing to upload it.
     - name: Save locked Rust dependency inputs
