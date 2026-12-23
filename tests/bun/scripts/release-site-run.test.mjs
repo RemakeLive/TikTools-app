@@ -12,7 +12,7 @@ import {
 const source = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const sha = 'a'.repeat(40);
 const identity = {
-  actionsRepository: 'owner/tiktools-fork', releaseRepository: 'RemakeLive/TikTools-app',
+  actionsRepository: 'RemakeLive/TikTools-app', releaseRepository: 'RemakeLive/TikTools-app',
   runId: '100', runAttempt: 2, tag: 'v4.7.1', sha,
 };
 const receipt = {
@@ -194,8 +194,6 @@ function checkWatcherMode(mode) {
     }
     const result = spawnSync('bun', ['--preload', preload, watcher, '100', ...recovery], { encoding: 'utf8', timeout: 8_000, env: {
       ...process.env, PATH: `${directory}:${process.env.PATH}`,
-      TIKTOOLS_ACTIONS_REMOTE: 'fork', TIKTOOLS_RELEASE_REMOTE: 'origin',
-      TIKTOOLS_FORK_REPO: identity.actionsRepository, TIKTOOLS_ORIGIN_REPO: identity.releaseRepository,
       MOCK_MODE: mode, MOCK_CALLS: transcript, MOCK_RECEIPT: JSON.stringify(receipt), MOCK_PUBLISH: JSON.stringify(publish),
     } });
     const calls = readFileSync(transcript, 'utf8');
@@ -261,4 +259,17 @@ test('app artifact publication notifies the standalone site for validation only'
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('release and recovery publish from the official repository with its workflow token', () => {
+  for (const workflow of ['release', 'release-recover', 'feed', 'demo-publish']) {
+    const text = source(`.github/workflows/${workflow}.yml`);
+    assert.ok(text.includes('if [ "$GITHUB_REPOSITORY" != "RemakeLive/TikTools-app" ]'));
+    assert.ok(text.includes('RELEASE_REPO: ${{ github.repository }}'));
+    assert.ok(text.includes('GH_TOKEN: ${{ github.token }}'));
+    assert.doesNotMatch(text, /vars\.RELEASE_REPO/u);
+  }
+  const recovery = source('.github/workflows/release-recover.yml');
+  assert.ok(recovery.includes('node "$RUNNER_TEMP/tiktools-recovery-tooling/'));
+  assert.ok(recovery.includes('node "$env:RUNNER_TEMP/tiktools-recovery-tooling/'));
 });

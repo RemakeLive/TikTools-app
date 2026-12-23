@@ -54,7 +54,7 @@ fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
 | `ci/verify-tls-providers.mjs` | Node | Checks native TLS provider feature graphs |
 | `release/check-version.ts` | Bun | Validates that Cargo, `package.json`, the tag and the binary agree on one version |
 | `release/bump-version.ts` | Bun | Bumps the version across every manifest |
-| `release/release-cut.ts` | Bun | Cuts a release: bump, regenerate docs provenance, verify, commit, push and tag |
+| `release/release-cut.ts` | Bun | Prepares a version branch for review. Repeat on the merged, up-to-date remake branch to tag and watch the official release. |
 | `release/release-watch.ts` | Bun | Follows a release workflow; `--replacement-site-run` verifies a newer deployment separately when the recorded run was cancelled |
 | `release/refresh-docs-releases.ts` | Bun | Refreshes the documentation releases snapshot from the GitHub API |
 | `release/package-release.ts` | Bun | Stages and archives the portable release and its bundled LIVE providers |

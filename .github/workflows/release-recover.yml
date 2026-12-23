@@ -329,8 +329,13 @@ jobs:
 
       # Use the platform shell. Git Bash prepends its own link.exe to PATH
       # on Windows, shadowing the MSVC linker required by cargo install.
-      - name: Install pinned cargo-packager
-        run: node "${{ runner.temp }}/tiktools-recovery-tooling/scripts/release/ensure-cargo-packager.mjs"
+      - name: Install pinned cargo-packager in the Linux container
+        if: runner.os == 'Linux'
+        run: node "$RUNNER_TEMP/tiktools-recovery-tooling/scripts/release/ensure-cargo-packager.mjs"
+
+      - name: Install pinned cargo-packager on Windows
+        if: runner.os == 'Windows'
+        run: node "$env:RUNNER_TEMP/tiktools-recovery-tooling/scripts/release/ensure-cargo-packager.mjs"
 
       - name: Validate compiled desktop version before packaging
         env:
@@ -491,22 +496,19 @@ jobs:
       pages: write
     env:
       RELEASE_TAG: ${{ inputs.tag || 'v4.2.2' }}
-      # Releases and the update feed may live in another repository (repository
-      # variable RELEASE_REPO); that requires a RELEASE_REPO_TOKEN secret with
-      # Contents read/write on it. Default: this repository and its own token.
       TIKTOOLS_RELEASE_MANIFESTS: recovery-source
       RELEASE_SOURCE_SHA: ${{ needs.version.outputs.source_sha }}
-      RELEASE_REPO: ${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
-      GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
-      HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN != '' }}
+      RELEASE_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      HAS_RELEASE_TOKEN: 'false'
       # The update feed is signed and published only when a public key is set.
       UPDATE_FEED: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY != '' && '1' || '' }}
       TIKTOOLS_UPDATE_PUBLIC_KEY: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY }}
     steps:
       - name: Check publication configuration
         run: |
-          if [ "$RELEASE_REPO" != "$GITHUB_REPOSITORY" ] && [ "$HAS_RELEASE_TOKEN" != "true" ]; then
-            echo "::error::RELEASE_REPO=$RELEASE_REPO requires the RELEASE_REPO_TOKEN secret"
+          if [ "$GITHUB_REPOSITORY" != "RemakeLive/TikTools-app" ]; then
+            echo "::error::Publication is restricted to RemakeLive/TikTools-app"
             exit 1
           fi
 

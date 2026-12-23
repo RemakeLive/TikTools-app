@@ -205,9 +205,8 @@ current head on every attempt, reconstruct only authorized changes, and
 use a normal fast-forward push. App publication requires the manual
 publish input on `remake`; the feed writer reauthenticates and selects
 channels from current signed heads on every retry and never restores an
-old snapshot. GitHub concurrency groups do not serialize writers running
-in different repositories. `RELEASE_REPO` selects the actual target,
-including when a fork builds for the canonical repository. Each owner
+old snapshot. The release and feed workflows run in `RemakeLive/TikTools-app`
+with the repository workflow token. Each owner
 publishes only paths listed in its own manifest; first publication over
 a legacy site requires an explicit reviewed ownership seed with hashes
 matching the current branch, and the publisher refuses to adopt existing
@@ -334,7 +333,7 @@ port configuration live in TikTools-site.
 | Release, providers | `TIKTOOLS_BUNDLED_PROVIDERS`, `TIKTOOLS_NO_BUNDLED_PROVIDERS` | All locked providers by default. Select comma-separated IDs or set the second flag to 1 for an empty bundle. |
 | Release, providers | `TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE`, `TIKTOOLS_TIKTOK_PROVIDER_SOURCE` | Opt into source builds or specify a local TikTok checkout instead of downloading locked binaries. |
 | Release, trust configuration | `TIKTOOLS_OFFICIAL_REGISTRY_ROOT_KEYS`, `TIKTOOLS_UPDATE_PUBLIC_KEY`, `TIKTOOLS_TIKTOK_BUNDLE_SHA256` | Registry trust roots, updater verification key and expected provider bundle digest. |
-| Release, cut and watch | `TIKTOOLS_ACTIONS_REMOTE`, `TIKTOOLS_RELEASE_REMOTE` | Actions and publication remotes default to fork and origin. The corresponding uppercase remote name in `TIKTOOLS_<REMOTE>_REPO` identifies the intended repository. |
+| Release, cut and watch | `TIKTOOLS_RELEASE_REMOTE` | The default remote is `origin`. Both fetch and push must point to `RemakeLive/TikTools-app`. |
 | Release, site assembly | `TIKTOOLS_SITE_BASE`, `TIKTOOLS_SITE_ORIGIN`, `TIKTOOLS_SITE_ALLOW_DIRTY` | Defaults to /TikTools-app/ on https://remakelive.github.io. Set the last flag to 1 only for a local preview with pending changes. |
 | Release, update generator | `TIKTOOLS_RELEASE_MANIFESTS` | Read versions from a recovered checkout. Defaults to the current tree. |
 | CI, Forge pilot | `TIKTOOLS_FORGE_STORE`, `TIKTOOLS_FORGE_STORE_PROBE` | Opt into the store or its diagnostic probe with 1. |

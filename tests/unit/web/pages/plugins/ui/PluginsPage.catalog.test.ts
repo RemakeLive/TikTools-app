@@ -112,10 +112,10 @@ describe('PluginsPage catalog', () => {
       const { wrapper, calls } = await explore();
       await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
       await advanceDebounce(SEARCH_DEBOUNCE_MS, async () => {
-        await wrapper.get('input[type="search"]').setValue('https://github.com/hernan-lc/plugins-example-tiktools');
+        await wrapper.get('input[type="search"]').setValue('https://github.com/RemakeLive/plugins-example-tiktools');
       });
       const search = calls.find((call) => call.method === RPC.registrySearch);
-      expect(search?.params?.query).toBe('https://github.com/hernan-lc/plugins-example-tiktools');
+      expect(search?.params?.query).toBe('https://github.com/RemakeLive/plugins-example-tiktools');
       const rows = wrapper.findAll('.plugin-catalog__row').map((row) => row.text());
       expect(rows).toEqual([expect.stringContaining('Acme TTS')]);
       expect(wrapper.find('.explore-list').exists()).toBe(false);
@@ -123,7 +123,7 @@ describe('PluginsPage catalog', () => {
     });
 
     it('resumes a repository search when Explore already holds the URL', async () => {
-      const url = 'https://github.com/hernan-lc/plugins-example-tiktools';
+      const url = 'https://github.com/RemakeLive/plugins-example-tiktools';
       localStorage.setItem(STORAGE_KEY.viewState, JSON.stringify({ version: 1, plugins: { catalog: 'browse' } }));
       const { calls } = await mountPage(
         undefined,
@@ -161,7 +161,7 @@ describe('PluginsPage catalog', () => {
       });
       await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
       await advanceDebounce(SEARCH_DEBOUNCE_MS, async () => {
-        await wrapper.get('input[type="search"]').setValue('https://github.com/hernan-lc/plugins-example-tiktools');
+        await wrapper.get('input[type="search"]').setValue('https://github.com/RemakeLive/plugins-example-tiktools');
       });
       expect(wrapper.text()).toContain(t('plugins.catalog.searching'));
       expect(wrapper.text()).not.toContain(t('plugins.catalog.githubEmpty'));

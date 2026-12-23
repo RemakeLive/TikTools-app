@@ -100,17 +100,16 @@ jobs:
       contents: write
       pages: write
     concurrency:
-      group: gh-pages-${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
+      group: gh-pages-${{ github.repository }}
       cancel-in-progress: false
     env:
-      RELEASE_REPO: ${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
-      GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
-      HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN != '' }}
+      RELEASE_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Check cross-repository authentication
+      - name: Check publication repository
         run: |
-          if [ "$RELEASE_REPO" != "$GITHUB_REPOSITORY" ] && [ "$HAS_RELEASE_TOKEN" != "true" ]; then
-            echo "::error::Cross-repository publication requires RELEASE_REPO_TOKEN with Contents read/write and Pages read/write on the target."
+          if [ "$GITHUB_REPOSITORY" != "RemakeLive/TikTools-app" ]; then
+            echo "::error::Publication is restricted to RemakeLive/TikTools-app"
             exit 1
           fi
 

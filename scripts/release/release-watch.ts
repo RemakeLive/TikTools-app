@@ -15,7 +15,6 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { parseGitHubRepository } from '../lib/git-tools.ts';
 import { matchesWorkflowRun, releaseSiteReceiptName, sitePublicationVerified, siteRunFromReceipt } from '../lib/release-site-run.mjs';
 
 const repositoryRoot = resolve(import.meta.dir, '../..');
@@ -37,21 +36,6 @@ async function gh(args: string[], budgetMs = 30_000): Promise<string> {
 
 async function api<T>(endpoint: string, query: string, budgetMs?: number): Promise<T> {
   return JSON.parse(await gh(['api', endpoint, '--jq', query], budgetMs)) as T;
-}
-
-function remoteRepo(remote: string): string {
-  // The remotes are maintainer-local names; read the URL instead of hardcoding.
-  const url = process.env[`TIKTOOLS_${remote.toUpperCase()}_REPO`];
-  if (url) return url;
-  throw new Error('unresolved');
-}
-
-async function repoOf(remote: string): Promise<string> {
-  try { return remoteRepo(remote); } catch { /* fall through */ }
-  const process = Bun.spawn(['git', 'remote', 'get-url', remote], { cwd: repositoryRoot, stdout: 'pipe', stderr: 'pipe' });
-  if (await process.exited !== 0) fail(`git remote ${remote} not found`);
-  const url = (await new Response(process.stdout).text()).trim();
-  return parseGitHubRepository(url) ?? fail(`cannot parse owner/repo from ${remote} url`);
 }
 
 interface Job { name: string; status: string; conclusion: string | null; steps: Array<{ name: string; conclusion: string | null; status: string }> }
@@ -162,16 +146,8 @@ async function readSiteReceipt(run: Run, actionsRepo: string, releaseRepo: strin
 }
 
 const startGlobal = Date.now();
-const actionsRepo = await repoOf(process.env.TIKTOOLS_ACTIONS_REMOTE ?? 'fork');
-const releaseRemoteName = process.env.TIKTOOLS_RELEASE_REMOTE ?? 'origin';
-const explicitReleaseRepo = process.env[`TIKTOOLS_${releaseRemoteName.toUpperCase()}_REPO`];
-const releaseRepo = await repoOf(releaseRemoteName);
-// The feed check below must attest the endpoint shipped clients read. A
-// clone whose release remote still points at a fork or a previous owner
-// would otherwise verify (and report) against the wrong Pages site.
-if (!explicitReleaseRepo && releaseRepo.toLowerCase() !== 'remakelive/tiktools-app') {
-  fail(`${releaseRemoteName} resolves to ${releaseRepo}, expected RemakeLive/TikTools-app; fix the remote or set TIKTOOLS_${releaseRemoteName.toUpperCase()}_REPO explicitly`);
-}
+const actionsRepo = 'RemakeLive/TikTools-app';
+const releaseRepo = actionsRepo;
 
 async function main(): Promise<void> {
   const cliArgs = process.argv.slice(2);

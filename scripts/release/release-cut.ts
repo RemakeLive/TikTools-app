@@ -1,25 +1,10 @@
-/**
- * Cut a release end to end: bump the version, regenerate the docs contract
- * provenance the bump invalidates, verify, commit, push both remotes and tag.
- *
- * The manual sequence this replaces already failed in practice: the bump
- * touches every crate manifest, and the docs provenance hashes those files,
- * so forgetting the regeneration breaks the post-release site deploy. Ordering
- * and remote sync are not negotiable — the release workflow refuses to publish
- * unless the tag target exists in the release repository — so they live in
- * exactly one place here.
- *
- * Usage: bun scripts/task.ts release cut v4.5.3
- */
+/** Prepare a version branch, or tag the reviewed release on the official remake branch. */
 import { resolve } from 'node:path';
 import { parseGitHubRepository } from '../lib/git-tools.ts';
 
 const repositoryRoot = resolve(import.meta.dir, '../..');
 
 const BRANCH = 'remake';
-/** Remote whose actions run the release workflow (the fork). */
-const ACTIONS_REMOTE = process.env.TIKTOOLS_ACTIONS_REMOTE ?? 'fork';
-/** Canonical release repository remote the assets publish to. */
 const RELEASE_REMOTE = process.env.TIKTOOLS_RELEASE_REMOTE ?? 'origin';
 
 function fail(message: string): never {
@@ -56,11 +41,8 @@ function parseRemoteRepo(remote: string, url: string): string {
 }
 
 async function resolvedRemoteRepo(remote: string): Promise<string> {
-  const intended = process.env[`TIKTOOLS_${remote.toUpperCase()}_REPO`]
-    ?? parseRemoteRepo(remote, await run(['git', 'remote', 'get-url', remote], { capture: true }));
-  // A fork `pushurl` under a canonical fetch URL would send the release
-  // commit (and only later fail the SHA check, after the bump is committed).
-  // Every effective push destination must be the intended repository.
+  const intended = parseRemoteRepo(remote, await run(['git', 'remote', 'get-url', remote], { capture: true }));
+  // Validate every destination, including a separately configured push URL.
   const pushUrls = (await run(['git', 'remote', 'get-url', '--push', '--all', remote], { capture: true }))
     .split('\n').map((url) => url.trim()).filter(Boolean);
   for (const pushUrl of pushUrls) {
@@ -80,49 +62,37 @@ const branch = await run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], { capture
 if (branch !== BRANCH) fail(`expected to be on ${BRANCH}, not ${branch}`);
 if (await run(['git', 'tag', '--list', tag], { capture: true })) fail(`tag ${tag} already exists locally`);
 
-// Verify destinations before anything is pushed: with a stale or fork
-// `origin`, both pushes could land on the fork and pass the SHA checks below
-// while the tag never reaches the repository clients actually read.
+// Check the official repository before creating a branch or a tag.
 const releaseRepository = await resolvedRemoteRepo(RELEASE_REMOTE);
 if (releaseRepository.toLowerCase() !== CANONICAL_RELEASE_REPOSITORY.toLowerCase()) {
-  fail(`${RELEASE_REMOTE} resolves to ${releaseRepository}, expected ${CANONICAL_RELEASE_REPOSITORY}; fix the remote or set TIKTOOLS_${RELEASE_REMOTE.toUpperCase()}_REPO explicitly`);
+  fail(`${RELEASE_REMOTE} resolves to ${releaseRepository}, expected ${CANONICAL_RELEASE_REPOSITORY}; fix the remote`);
 }
-const actionsRepository = await resolvedRemoteRepo(ACTIONS_REMOTE);
-if (actionsRepository.toLowerCase() === releaseRepository.toLowerCase()) {
-  fail(`${ACTIONS_REMOTE} and ${RELEASE_REMOTE} both resolve to ${releaseRepository}; the dual-remote sync check would be meaningless`);
-}
-
-console.log(`== bump ${version}`);
-await run(['bun', 'scripts/release/bump-version.ts', version]);
-
-console.log('== regenerate contract provenance (the bump invalidates it)');
-await run(['bun', 'scripts/build/regenerate-control.ts']);
-
-console.log('== verify version consistency');
-await run(['bun', 'scripts/release/check-version.ts']);
-
-console.log('== commit and push both remotes');
-await run(['git', 'add', 'Cargo.toml', 'Cargo.lock', 'Packager.toml', 'package.json', 'crates', 'providers', 'contracts']);
-if ((await run(['git', 'status', '--porcelain'], { capture: true })) === '') {
-  fail('version bump produced no changes; already at this version?');
-}
-await run(['git', 'commit', '-m', `chore: release v${version}`]);
-await run(['git', 'push', ACTIONS_REMOTE, BRANCH]);
-await run(['git', 'push', RELEASE_REMOTE, BRANCH]);
-
 const head = await run(['git', 'rev-parse', 'HEAD'], { capture: true });
-for (const remote of [ACTIONS_REMOTE, RELEASE_REMOTE]) {
-  const remoteSha = await run(['git', 'ls-remote', remote, `refs/heads/${BRANCH}`], { capture: true });
-  if (!remoteSha.startsWith(head)) fail(`${remote}/${BRANCH} is not at ${head.slice(0, 8)} after push — refusing to tag`);
+const remoteSha = await run(['git', 'ls-remote', RELEASE_REMOTE, 'refs/heads/' + BRANCH], { capture: true });
+if (remoteSha.split(/\s/)[0] !== head) {
+  fail('Update the local remake branch to the reviewed remote commit before cutting a release.');
+}
+if (await run(['git', 'ls-remote', RELEASE_REMOTE, 'refs/tags/' + tag], { capture: true })) {
+  fail('The release tag already exists in the official repository.');
 }
 
-console.log(`== tag ${tag} and push to ${ACTIONS_REMOTE}`);
-await run(['git', 'tag', '-a', tag, '-m', `Release ${tag}`]);
-await run(['git', 'push', ACTIONS_REMOTE, tag]);
-
-console.log(`Release ${tag} cutting: the release workflow is running on ${ACTIONS_REMOTE}.`);
-console.log('Following the pipeline — Ctrl+C detaches safely at any time, CI continues.\n');
-// Hand the verified identity to the watcher instead of letting it re-derive
-// the feed endpoint from whatever `origin` happens to be in this clone.
-process.env[`TIKTOOLS_${RELEASE_REMOTE.toUpperCase()}_REPO`] = releaseRepository;
-await run(['bun', 'scripts/release/release-watch.ts', '--ref', tag]);
+const current = await Bun.file(resolve(repositoryRoot, 'package.json')).json();
+if (current.version !== version) {
+  // Branch protection requires CI on the exact version changes before tagging.
+  const branch = 'release/' + tag;
+  await run(['git', 'switch', '-c', branch]);
+  await run(['bun', 'scripts/release/bump-version.ts', version]);
+  await run(['bun', 'scripts/build/regenerate-control.ts']);
+  await run(['bun', 'scripts/release/check-version.ts']);
+  await run(['git', 'add', 'Cargo.toml', 'Cargo.lock', 'Packager.toml', 'package.json', 'crates', 'providers', 'contracts']);
+  await run(['git', 'commit', '-m', 'chore: prepare ' + tag]);
+  await run(['git', 'push', '-u', RELEASE_REMOTE, 'HEAD:refs/heads/' + branch]);
+  console.log('Open a release PR at https://github.com/' + releaseRepository + '/compare/remake...' + branch);
+  console.log('After merging, update remake and repeat the release cut command to publish ' + tag);
+} else {
+  process.env.RELEASE_TAG = tag;
+  await run(['bun', 'scripts/release/check-version.ts']);
+  await run(['git', 'tag', '-a', tag, head, '-m', 'Release ' + tag]);
+  await run(['git', 'push', RELEASE_REMOTE, 'refs/tags/' + tag]);
+  await run(['bun', 'scripts/release/release-watch.ts', '--ref', tag]);
+}
