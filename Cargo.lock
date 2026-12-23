@@ -4374,7 +4374,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
@@ -4748,7 +4748,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-installer"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=bbcac64bc171c6b27268aafd6b4f62095bbc32a3#bbcac64bc171c6b27268aafd6b4f62095bbc32a3"
 dependencies = [
  "fs2",
  "libc",
@@ -4769,7 +4769,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-loader"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=bbcac64bc171c6b27268aafd6b4f62095bbc32a3#bbcac64bc171c6b27268aafd6b4f62095bbc32a3"
 dependencies = [
  "getrandom 0.4.4",
  "libloading 0.9.1",
@@ -4792,7 +4792,7 @@ source = "git+https://github.com/RemakeLive/tiktools-plugin-sdk.git?rev=88363b3e
 [[package]]
 name = "tiktools-plugin-package"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=bbcac64bc171c6b27268aafd6b4f62095bbc32a3#bbcac64bc171c6b27268aafd6b4f62095bbc32a3"
 dependencies = [
  "base64",
  "ring",
@@ -4807,7 +4807,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-registry"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=bbcac64bc171c6b27268aafd6b4f62095bbc32a3#bbcac64bc171c6b27268aafd6b4f62095bbc32a3"
 dependencies = [
  "reqwest",
  "schemars",
