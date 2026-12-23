@@ -227,9 +227,11 @@ impl PluginPackages {
 }
 
 pub(crate) fn host_compat() -> HostCompat {
-    HostCompat::new(
-        semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap_or(semver::Version::new(0, 0, 0)),
-    )
+    let mut version =
+        semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap_or(semver::Version::new(0, 0, 0));
+    // Match discovery: plugin engine ranges are checked against the base release.
+    version.pre = semver::Prerelease::EMPTY;
+    HostCompat::new(version)
 }
 
 fn builtin_registries() -> Vec<RegistrySource> {
@@ -573,6 +575,23 @@ pub(crate) fn confirm_package_removal_source(
 mod tests {
     use super::*;
     use crate::{ipc::messages::HostMessage, AppCore, HostEmitter, NoopMediaHost};
+
+    #[test]
+    fn package_compatibility_uses_the_base_host_version() {
+        let parsed =
+            semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("valid package version");
+        let compat = host_compat();
+        assert!(compat.host_version.pre.is_empty());
+        assert_eq!(
+            compat.host_version,
+            semver::Version::new(parsed.major, parsed.minor, parsed.patch)
+        );
+        // Artifact-style stable range around the current major: prerelease
+        // host builds must match it exactly like their base release.
+        let range = semver::VersionReq::parse(&format!(">=0.3.3, <{}.0.0", parsed.major + 1))
+            .expect("stable range");
+        assert!(range.matches(&compat.host_version));
+    }
 
     struct NoopEmitter;
     impl HostEmitter for NoopEmitter {
