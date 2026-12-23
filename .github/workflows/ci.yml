@@ -679,6 +679,94 @@ jobs:
           RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
         run: ./scripts/ci/forge-windows-pilot.ps1 -Mode Desktop
 
+      # RETAINED ONLY ON verify/plugin-installer-windows: real-artifact Windows
+      # install smoke against the freshly built alpha CLI. This step is
+      # temporary branch verification and must not merge into production CI.
+      - name: Verify Windows plugin install smoke with production artifacts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tik = 'D:/fw-forge/release/tiktools.exe'
+          if (-not (Test-Path $tik)) { throw "candidate binary missing: $tik" }
+          $versionText = (& $tik --version 2>&1 | Out-String).Trim()
+          if ($versionText -notmatch 'alpha') { throw "expected an alpha prerelease binary, got: $versionText" }
+          Write-Host "candidate: $versionText"
+
+          $scratch = Join-Path $env:RUNNER_TEMP 'plugin-installer-verify'
+          New-Item -ItemType Directory -Force $scratch | Out-Null
+          gh run download 51300354102 -R RemakeLive/plugins-example-tiktools -n plugins-windows-x64 -D "$scratch/new"
+          if ($LASTEXITCODE) { throw 'gh run download failed' }
+          gh release download v1.0.0 -R RemakeLive/plugins-example-tiktools -p 'textintel-*-win32-x64-msvc.plugin' -D "$scratch/old" --clobber
+          if ($LASTEXITCODE) { throw 'gh release download failed' }
+
+          $textintelNew = "$scratch/new/textintel-0.4.0-win32-x64-msvc.plugin"
+          $ttsNew = "$scratch/new/tts-0.3.0-win32-x64-msvc.plugin"
+          foreach ($pkg in @($textintelNew, $ttsNew)) {
+            if (-not (Test-Path $pkg)) { throw "artifact missing: $pkg" }
+          }
+          $textintelOld = (Get-ChildItem "$scratch/old/textintel-*-win32-x64-msvc.plugin" | Select-Object -First 1).FullName
+          if (-not $textintelOld) { throw 'old textintel artifact missing' }
+
+          function Invoke-TiktoolsJson([string]$home, [string[]]$rest) {
+            $previousHome = $env:TIKTOOLS_HOME
+            $env:TIKTOOLS_HOME = $home
+            try {
+              $out = (& $tik --json --standalone @rest 2>$null | Out-String)
+              $code = $LASTEXITCODE
+            } finally {
+              $env:TIKTOOLS_HOME = $previousHome
+            }
+            if ($code) { throw "tiktools $($rest -join ' ') exited $code`: $out" }
+            return ($out | ConvertFrom-Json)
+          }
+
+          $home1 = Join-Path $scratch 'home1'
+          foreach ($pkg in @($textintelNew, $ttsNew)) {
+            $install = Invoke-TiktoolsJson $home1 @('plugin', 'install', $pkg, '--yes', '--allow-unsigned')
+            if ($install.replaced -ne $false) { throw "fresh install of $pkg must report replaced=false" }
+            Write-Host "installed $($install.id) $($install.version)"
+          }
+          $doctor = Invoke-TiktoolsJson $home1 @('plugin', 'action', 'tts.doctor', '--config', '{}', '--live')
+          if (-not $doctor.ok) { throw "tts doctor not ok: $($doctor | ConvertTo-Json -Depth 4 -Compress)" }
+          Write-Host 'tts doctor ok'
+
+          $home2 = Join-Path $scratch 'home2'
+          $null = Invoke-TiktoolsJson $home2 @('plugin', 'install', $textintelOld, '--yes', '--allow-unsigned')
+          Write-Host 'old monolithic textintel installed'
+          $replacement = Invoke-TiktoolsJson $home2 @('plugin', 'install', $textintelNew, '--yes', '--allow-unsigned', '--replace')
+          if ($replacement.replaced -ne $true) { throw 'same-version replacement must report replaced=true' }
+          Write-Host 'same-version replacement installed over the old monolith'
+
+          $env:TIKTOOLS_HOME = $home2
+          $env:TIKTOOLS_IPC_NAME = "tiktools-ci-verify-$env:GITHUB_RUN_ID"
+          $hostOut = Join-Path $scratch 'host.out.log'
+          $hostErr = Join-Path $scratch 'host.err.log'
+          $owned = Start-Process -FilePath $tik -ArgumentList 'host', '--ipc' -RedirectStandardOutput $hostOut -RedirectStandardError $hostErr -PassThru -WindowStyle Hidden
+          $ev = '{"type":"tiktok.chat","data":{"comment":"hola buenas tardes"},"user":{"nickname":"amigo","uniqueId":"amigo"}}'
+          $proof = $null
+          $lastOut = ''
+          try {
+            $deadline = (Get-Date).AddSeconds(120)
+            while ((Get-Date) -lt $deadline) {
+              $lastOut = (& $tik --json processor test textintel textintel.analyze $ev 2>$null | Out-String)
+              if ($LASTEXITCODE -eq 0 -and $lastOut -match '"normalized"\s*:\s*"hola buenas tardes"') {
+                $proof = $lastOut
+                break
+              }
+              Start-Sleep -Seconds 5
+            }
+          } finally {
+            if ($owned -and -not $owned.HasExited) {
+              Stop-Process -Id $owned.Id -Force -ErrorAction SilentlyContinue
+            }
+          }
+          if (-not $proof) { throw "textintel produced no normalized evidence within 120s; last output: $lastOut; host stderr: $(Get-Content $hostErr -Raw -ErrorAction SilentlyContinue)" }
+          Write-Host 'textintel normalized evidence verified after replacement on the owned host'
+
       - name: Set up the pinned SDK for native broker smoke
         if: needs.changes.outputs.checkNativeDevBroker == 'true'
         uses: ./.github/actions/bun-ci
