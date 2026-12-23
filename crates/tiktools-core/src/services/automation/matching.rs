@@ -11,12 +11,12 @@ impl AutomationService {
     /// The SDK identifies eligible native inputs. Only the active V1 catalog
     /// defines their destinations. This lookup never grants ingress authority.
     pub(crate) fn generic_live_trigger(trigger: &str) -> Option<&'static str> {
-        tiktools_live::canonical_trigger(trigger)?;
+        let destination = tiktools_live::canonical_trigger(trigger)?;
         tiktools_contracts::event_catalog::EVENTS
             .iter()
             .find(|entry| entry.v1 && entry.legacy_id == Some(trigger))
             .map(|entry| entry.id)
-            .filter(|id| tiktools_live::is_live_trigger(id))
+            .filter(|id| *id == destination && tiktools_live::is_live_trigger(id))
     }
 
     pub fn matching_events(&self, event: &Value) -> Vec<Value> {

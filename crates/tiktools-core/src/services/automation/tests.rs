@@ -169,6 +169,10 @@ fn live_matching_uses_only_active_v1_destinations_and_retains_native_scope() {
     for entry in tiktools_contracts::event_catalog::EVENTS {
         if let Some(legacy) = entry.legacy_id {
             assert_eq!(
+                tiktools_live::canonical_trigger(legacy),
+                entry.v1.then_some(entry.id)
+            );
+            assert_eq!(
                 AutomationService::generic_live_trigger(legacy),
                 entry.v1.then_some(entry.id)
             );

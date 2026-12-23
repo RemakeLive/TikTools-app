@@ -60,10 +60,10 @@ cloud-client = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = 
 cloud-contracts = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "8eacc62cce3ac7d479b8960025814122a6655682" }
 remakelive-host = { git = "https://github.com/RemakeLive/host-runtime", rev = "83b766b4d03272ce8bc73a838971760e4cdbb64f", default-features = false }
 remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev = "83b766b4d03272ce8bc73a838971760e4cdbb64f" }
-tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
-tiktools-provider-api = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
-tiktools-provider-testkit = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
-tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "288e4158932da51e2a7095311a6b4e5df7b912b2" }
+tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7" }
+tiktools-provider-api = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7" }
+tiktools-provider-testkit = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7" }
+tiktools-live = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7" }
 tiktools-plugin-loader = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5", default-features = false }
 tiktools-plugin-registry = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5" }
 tiktools-plugin-package = { git = "https://github.com/RemakeLive/tiktools-plugin-runtime", rev = "0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5" }
