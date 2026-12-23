@@ -711,9 +711,9 @@ jobs:
           $textintelOld = (Get-ChildItem "$scratch/old/textintel-*-win32-x64-msvc.plugin" | Select-Object -First 1).FullName
           if (-not $textintelOld) { throw 'old textintel artifact missing' }
 
-          function Invoke-TiktoolsJson([string]$home, [string[]]$rest) {
+          function Invoke-TiktoolsJson([string]$isolatedHome, [string[]]$rest) {
             $previousHome = $env:TIKTOOLS_HOME
-            $env:TIKTOOLS_HOME = $home
+            $env:TIKTOOLS_HOME = $isolatedHome
             try {
               $out = (& $tik --json --standalone @rest 2>$null | Out-String)
               $code = $LASTEXITCODE
