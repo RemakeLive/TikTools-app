@@ -4,7 +4,7 @@ product-name = "TikTools"
 # Changing it can break upgrades, OS registration and existing data paths.
 # The MIT notice retains the original copyright holder for attribution.
 identifier = "com.nglmercer.tiktools"
-version = "4.8.0-alpha.2"
+version = "4.8.0-alpha.3"
 publisher = "TikTools"
 description = "TikTools desktop application"
 homepage = "https://github.com/RemakeLive/TikTools-app"
