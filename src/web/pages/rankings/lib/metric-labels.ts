@@ -2,16 +2,16 @@ import type { RankingDefinition } from '@/entities/ranking/types.ts';
 
 /** i18n keys for native metrics; plugin and custom metrics keep their technical name. */
 const metricNames: Record<string, string> = {
-  'tiktok.like|like.count': 'likes', 'tiktok.like|event.count': 'likePackets',
-  'tiktok.gift|gift.diamonds': 'giftDiamonds', 'tiktok.gift|gift.count': 'giftCount', 'tiktok.gift|event.count': 'giftPackets',
-  'tiktok.share|share.count': 'shares', 'tiktok.share|event.count': 'shareEvents',
-  'tiktok.follow|event.count': 'follows', 'tiktok.social|event.count': 'social', 'tiktok.chat|event.count': 'chat',
-  'tiktok.join|event.count': 'joins', 'points.awarded|points.delta': 'points', 'competition.vote|event.count': 'votes',
+  'live.like|like.count': 'likes', 'live.like|event.count': 'likePackets',
+  'live.gift|gift.diamonds': 'giftDiamonds', 'live.gift|gift.count': 'giftCount', 'live.gift|event.count': 'giftPackets',
+  'live.share|share.count': 'shares', 'live.share|event.count': 'shareEvents',
+  'live.follow|event.count': 'follows', 'live.social|event.count': 'social', 'live.chat|event.count': 'chat',
+  'live.join|event.count': 'joins', 'points.awarded|points.delta': 'points', 'competition.vote|event.count': 'votes',
   'plugin.event|event.count': 'pluginEvents', 'plugin.event|value': 'pluginValue',
 };
 
 /** Quick-add sources offered first in the ranking editor. */
-export const presetMetrics = ['tiktok.gift|gift.diamonds', 'tiktok.like|like.count', 'tiktok.share|share.count', 'tiktok.follow|event.count', 'tiktok.chat|event.count', 'points.awarded|points.delta'];
+export const presetMetrics = ['live.gift|gift.diamonds', 'live.like|like.count', 'live.share|share.count', 'live.follow|event.count', 'live.chat|event.count', 'points.awarded|points.delta'];
 
 type Translate = (key: string, values?: Record<string, unknown>) => string;
 

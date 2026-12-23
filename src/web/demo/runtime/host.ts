@@ -130,7 +130,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     return { result: operation === 'delete' ? { id, deleted: true } : clone(list.find((r) => r.id === id)), meta: { resourceVersions: [resource(kind, id)], ...(meta?.commandId ? { command: { commandId: meta.commandId, state: 'succeeded' as const, committedAt: DEMO_AT + ticks } } : {}) } };
   }, true);
   add('automation.runs', () => ({ runs: state.automationRuns }));
-  function sample(type: AutomationEvent['type'] = 'tiktok.chat'): AutomationEvent {
+  function sample(type: AutomationEvent['type'] = 'live.chat'): AutomationEvent {
     return { id: `demo-message-${ticks}`, type, timestamp: DEMO_AT + ticks * demoTiming.tickMs, user: { uniqueId: 'luna', nickname: 'Luna', secUid: 'demo', userId: '1', avatarUrl: null, isSubscriber: true, isModerator: false }, data: { comment: ticks % 2 ? '!hello' : 'Hello TikTools!', giftName: 'Rose', repeatCount: 1, diamondCount: 1 }, creator: { uniqueId: 'demo_creator', roomId: 'demo-room' } };
   }
   function runAction(action: LiveAction, eventId?: string, test = true, event = sample()): BehaviorRun {
@@ -211,16 +211,16 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       };
       if (item.type === 'chat') {
         event.text = item.comment;
-        event.sourceType = 'tiktok.chat';
+        event.sourceType = 'live.chat';
         if (item.emotes?.length) event.emotes = item.emotes;
       } else if (item.type === 'emoteChat') {
-        event.sourceType = 'tiktok.chat';
+        event.sourceType = 'live.chat';
         if (item.emotes?.length) event.emotes = item.emotes;
       } else if (item.type === 'gift') {
         event.kind = 'gift';
         event.text = item.giftName;
         event.i18nKey = 'giftSent';
-        event.sourceType = 'tiktok.gift';
+        event.sourceType = 'live.gift';
         event.giftDetails = {
           giftId: item.giftId, name: item.giftName, count: item.repeatCount,
           diamonds: item.diamondCount * item.repeatCount,
@@ -231,7 +231,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
         event.kind = 'like';
         event.text = `${item.count} likes`;
         event.i18nKey = 'likeSent';
-        event.sourceType = 'tiktok.like';
+        event.sourceType = 'live.like';
         event.likeCount = item.count;
         const key = user.userId || author;
         const previous = relayLikes.get(key)?.total ?? 0;
@@ -243,12 +243,12 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
         event.kind = 'member';
         event.text = 'Joined the LIVE';
         event.i18nKey = 'joinedLive';
-        event.sourceType = 'tiktok.join';
+        event.sourceType = 'live.join';
       } else if (item.type === 'social') {
         event.kind = 'social';
         event.text = item.action === 1 ? 'Followed the creator' : 'Shared the LIVE';
         event.i18nKey = item.action === 1 ? 'followedCreator' : 'sharedLive';
-        event.sourceType = item.action === 1 ? 'tiktok.follow' : 'tiktok.share';
+        event.sourceType = item.action === 1 ? 'live.follow' : 'live.share';
       } else continue;
       wire.emitTopic('live.ui-event', { event, cursor: relayCursor, sequence: relayCursor });
     }
@@ -422,7 +422,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     const viewer = state.leaderboard.find((user) => user.uniqueId === event.author);
     if (!viewer) return false;
     const config = state.pointsConfig;
-    const rate = type === 'tiktok.chat' ? 'pointsPerChat' : type === 'tiktok.gift' ? 'pointsPerCoin' : type === 'tiktok.like' ? 'pointsPerLike' : type === 'tiktok.follow' ? 'pointsPerFollow' : type === 'tiktok.share' ? 'pointsPerShare' : 'pointsPerJoin';
+    const rate = type === 'live.chat' ? 'pointsPerChat' : type === 'live.gift' ? 'pointsPerCoin' : type === 'live.like' ? 'pointsPerLike' : type === 'live.follow' ? 'pointsPerFollow' : type === 'live.share' ? 'pointsPerShare' : 'pointsPerJoin';
     const units = event.giftDetails?.diamonds ?? event.likeCount ?? 1;
     const base = config[`${rate}Enabled`] === true ? Math.max(0, safeNumber(config[rate])) * units : 0;
     const bonus = viewer.isSubscriber ? Math.max(0, safeNumber(config.subBonusMultiplier)) / 100 : 0;
@@ -439,9 +439,9 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       event.likeUserTotal = previous + units; event.likeViewerKey = String(viewer.userId); sessionLikes.set(event.author, event.likeUserTotal);
       data.total = totals.likes; data.aggregation = { user: { previous, total: event.likeUserTotal } };
     }
-    if (type === 'tiktok.join') totals.joins += 1;
-    if (type === 'tiktok.follow') totals.follows += 1;
-    if (type === 'tiktok.share') { totals.shares += 1; viewer.totalShares = Number(viewer.totalShares) + 1; }
+    if (type === 'live.join') totals.joins += 1;
+    if (type === 'live.follow') totals.follows += 1;
+    if (type === 'live.share') { totals.shares += 1; viewer.totalShares = Number(viewer.totalShares) + 1; }
     (state.feedJournal ??= []).push({ cursor: ticks, event: { ...event } }); if (state.feedJournal.length > 60) state.feedJournal.shift();
     wire.emitTopic('live.ui-event', { event, cursor: ticks, sequence: ticks });
     wire.emitTopic('points.changed', { uniqueId: event.author, delta, totalPoints: event.points, level: event.level });

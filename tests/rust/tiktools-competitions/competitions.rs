@@ -88,20 +88,20 @@ fn command_index_is_scoped_reusable_and_updates_atomically() {
     let mut index = CommandIndex::default();
     index.register(&definition, "creator", "room").unwrap();
     index
-        .register_sources("a", "creator", "room", &["tiktok.like", "tiktok.share"])
+        .register_sources("a", "creator", "room", &["live.like", "live.share"])
         .unwrap();
     assert_eq!(
-        index.matching_source("creator", "room", "tiktok.like"),
+        index.matching_source("creator", "room", "live.like"),
         vec!["a"]
     );
     assert!(index
-        .matching_source("creator", "other", "tiktok.like")
+        .matching_source("creator", "other", "live.like")
         .is_empty());
     assert!(index
         .register_sources("a", "creator", "room", &["unknown.source"])
         .is_err());
     assert_eq!(
-        index.matching_source("creator", "room", "tiktok.like"),
+        index.matching_source("creator", "room", "live.like"),
         vec!["a"]
     );
     definition.id = "b".into();
@@ -146,10 +146,10 @@ fn command_index_is_scoped_reusable_and_updates_atomically() {
     );
     assert!(index.remove("a"));
     assert!(index
-        .matching_source("creator", "room", "tiktok.like")
+        .matching_source("creator", "room", "live.like")
         .is_empty());
     assert!(index
-        .matching_source("creator", "room", "tiktok.share")
+        .matching_source("creator", "room", "live.share")
         .is_empty());
     assert!(index.matching("creator", "room", "!yes").is_empty());
 }

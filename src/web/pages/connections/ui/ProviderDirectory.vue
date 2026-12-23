@@ -59,7 +59,7 @@ async function refresh() {
             class="provider-directory__room"
             block
             :pressed="channel === room.uniqueId"
-            :variant="channel === room.uniqueId ? 'primary' : 'ghost'"
+            :variant="channel === room.uniqueId ? 'default' : 'ghost'"
             @click="$emit('select', room.uniqueId)"
           >
             <span class="truncate" :title="room.title">

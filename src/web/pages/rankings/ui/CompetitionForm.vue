@@ -45,7 +45,7 @@ const draw = computed(() => type.value === 'random_draw' || type.value === 'weig
 const userWinner = computed(() => challenge.value || draw.value);
 const eligibleRankings = computed(() => challenge.value
   ? props.rankings.filter((r) => !r.sources.some((s) => s.source === 'competition.vote'))
-  : props.rankings.filter((r) => r.groupBy === 'option' && r.window.type === 'session' && r.sources.some((s) => s.source === 'competition.vote' && s.metric === 'event.count') && r.sources.every((s) => ['competition.vote', 'tiktok.like', 'tiktok.share', 'tiktok.gift'].includes(s.source))));
+  : props.rankings.filter((r) => r.groupBy === 'option' && r.window.type === 'session' && r.sources.some((s) => s.source === 'competition.vote' && s.metric === 'event.count') && r.sources.every((s) => ['competition.vote', 'live.like', 'live.share', 'live.gift'].includes(s.source))));
 const typeOptions = computed(() => competitionTypes.map((value) => ({ value, label: t(`competitionsPanel.types.${value}.name`) })));
 const rankingOptions = computed(() => [
   { value: '', label: t('competitionsPanel.form.chooseRanking') },

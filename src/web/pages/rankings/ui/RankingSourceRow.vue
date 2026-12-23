@@ -47,7 +47,7 @@ const { t } = useI18n();
       </BaseIconButton>
     </div>
     <BaseDisclosure
-      v-if="source.source === 'tiktok.gift'"
+      v-if="source.source === 'live.gift'"
       :title="t('rankingsPage.form.giftMultipliers')"
       :count="overrides.length"
     >

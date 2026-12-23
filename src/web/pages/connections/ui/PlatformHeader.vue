@@ -21,7 +21,7 @@ const { t } = useI18n();
         v-for="platform in platforms"
         :key="platform.id"
         class="justify-start"
-        :variant="selected === platform.id ? 'primary' : 'ghost'"
+        :variant="selected === platform.id ? 'default' : 'ghost'"
         :pressed="selected === platform.id"
         @click="$emit('select', platform.id)"
       >

@@ -110,7 +110,7 @@ const minecraftGifts = {
   name: 'Minecraft gifts',
   enabled: true,
   schemaVersion: 2,
-  trigger: 'tiktok.gift',
+  trigger: 'live.gift',
   actionIds: ['act-spawn-zombie', 'act-spawn-wall'],
 };
 const repoGifts = {
@@ -118,7 +118,7 @@ const repoGifts = {
   name: 'R.E.P.O. regalos → mobs',
   enabled: true,
   schemaVersion: 2,
-  trigger: 'tiktok.gift',
+  trigger: 'live.gift',
   actionIds: ['act-1795190561207-960eec12'],
 };
 const giftWall = {
@@ -126,7 +126,7 @@ const giftWall = {
   name: 'Minecraft gift wall',
   enabled: true,
   schemaVersion: 2,
-  trigger: 'tiktok.gift',
+  trigger: 'live.gift',
   actionIds: ['act-wall-01'],
 };
 
@@ -142,9 +142,9 @@ const profileItems = computed<ChangeReviewItem[]>(() => [
   { id: 'play', title: '/play', subtitle: 'audio.play · comando de chat', before: playBefore, after: playAfter },
   { id: 'bang-play', title: '!play', subtitle: 'audio.play · alias de comando', before: { ...playBefore, id: 'act-bang-01', name: '!play' }, after: { ...playBefore, id: 'act-bang-01', name: '!play', enabled: true } },
   { id: 'sonic', title: 'Speak with SonicBoom', subtitle: 'tts.speak · voz del canal', before: sonicBefore, after: sonicAfter },
-  { id: 'minecraft-gifts', title: 'Minecraft gifts', subtitle: 'tiktok.gift · entra al perfil 123', before: undefined, after: minecraftGifts },
-  { id: 'repo-gifts', title: 'R.E.P.O. regalos → mobs', subtitle: 'tiktok.gift · sale del perfil activo', before: repoGifts, after: { ...repoGifts, enabled: false }, leaving: true },
-  { id: 'gift-wall', title: 'Minecraft gift wall', subtitle: 'tiktok.gift · permanece igual', before: giftWall, after: giftWall },
+  { id: 'minecraft-gifts', title: 'Minecraft gifts', subtitle: 'live.gift · entra al perfil 123', before: undefined, after: minecraftGifts },
+  { id: 'repo-gifts', title: 'R.E.P.O. regalos → mobs', subtitle: 'live.gift · sale del perfil activo', before: repoGifts, after: { ...repoGifts, enabled: false }, leaving: true },
+  { id: 'gift-wall', title: 'Minecraft gift wall', subtitle: 'live.gift · permanece igual', before: giftWall, after: giftWall },
 ]);
 
 const saveBase = structuredClone(spawnBefore);

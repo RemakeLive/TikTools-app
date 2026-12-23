@@ -8,7 +8,7 @@ const base = {
   id: 'evt-gift-rose',
   name: 'Rose gift alert',
   enabled: true,
-  trigger: 'tiktok.gift',
+  trigger: 'live.gift',
   conditions: [{ path: 'event.data.giftName', op: 'eq', value: 'Rose' }],
   actionIds: ['alert.action', 'thanks.action'],
   cooldown: { scope: 'user', ms: 5000 },

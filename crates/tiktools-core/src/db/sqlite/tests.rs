@@ -34,7 +34,7 @@ fn templated_paths() -> AppPaths {
     crate::db::test_templates::materialize(&root())
 }
 
-/// Registers the `rank` aggregation (one point per `tiktok.chat` event) that
+/// Registers the `rank` aggregation (one point per `live.chat` event) that
 /// the competition tests rank their participants by.
 fn insert_chat_ranking(db: &DatabaseManager) {
     db.insert_aggregation_definition(&tiktools_aggregation::model::Definition {
@@ -46,7 +46,7 @@ fn insert_chat_ranking(db: &DatabaseManager) {
         window: Default::default(),
         user_limits: None,
         sources: vec![tiktools_aggregation::model::SourceRule {
-            source: "tiktok.chat".into(),
+            source: "live.chat".into(),
             metric: "event.count".into(),
             weight: 1,
             enabled: true,
@@ -103,7 +103,7 @@ fn ranking_definitions_survive_reopen_and_delete() {
         capacity: 10,
         limit: 10,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -178,7 +178,7 @@ fn runtime_checkpoint_survives_unclean_exit() {
         capacity: 10,
         limit: 10,
         sources: vec![SourceRule {
-            source: "tiktok.gift".into(),
+            source: "live.gift".into(),
             metric: "gift.diamonds".into(),
             weight: 1,
             enabled: true,
@@ -192,7 +192,7 @@ fn runtime_checkpoint_survives_unclean_exit() {
     let event = Contribution {
         creator_id: "creator",
         room_id: "room",
-        source: "tiktok.gift",
+        source: "live.gift",
         user: Some("user"),
         gift: None,
         option: None,
@@ -245,7 +245,7 @@ fn rolling_checkpoint_survives_sqlite_and_preserves_limits() {
         capacity: 10,
         limit: 10,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -259,7 +259,7 @@ fn rolling_checkpoint_survives_sqlite_and_preserves_limits() {
     let event = Contribution {
         creator_id: "creator",
         room_id: "room",
-        source: "tiktok.like",
+        source: "live.like",
         user: Some("user"),
         gift: None,
         option: None,
@@ -737,7 +737,7 @@ fn competition_command_votes_are_transactional_scoped_and_replay_safe() {
                 room_id: "room",
                 participant_id: "u",
                 event_identity: "draft-like",
-                source: "tiktok.like",
+                source: "live.like",
                 score: 1,
                 received_at: 99
             },
@@ -1003,7 +1003,7 @@ fn competition_command_votes_are_transactional_scoped_and_replay_safe() {
         received_at,
     };
     assert_eq!(
-        db.route_competition_score("poll", &scored("v", "like-1", "tiktok.like", 7, 304), None)
+        db.route_competition_score("poll", &scored("v", "like-1", "live.like", 7, 304), None)
             .unwrap(),
         Some(ScoredOutcome::Unassigned)
     );
@@ -1013,31 +1013,27 @@ fn competition_command_votes_are_transactional_scoped_and_replay_safe() {
         Some(Outcome::Accepted { .. })
     ));
     assert_eq!(
-        db.route_competition_score("poll", &scored("v", "like-1", "tiktok.like", 7, 306), None)
+        db.route_competition_score("poll", &scored("v", "like-1", "live.like", 7, 306), None)
             .unwrap(),
         Some(ScoredOutcome::Duplicate)
     );
     assert_eq!(
-        db.route_competition_score("poll", &scored("v", "like-2", "tiktok.like", 9, 307), None)
+        db.route_competition_score("poll", &scored("v", "like-2", "live.like", 9, 307), None)
             .unwrap(),
         Some(ScoredOutcome::Accepted {
             option_id: "a".into()
         })
     );
     assert_eq!(
-        db.route_competition_score("poll", &scored("v", "like-2", "tiktok.like", 8, 308), None)
+        db.route_competition_score("poll", &scored("v", "like-2", "live.like", 8, 308), None)
             .unwrap(),
         Some(ScoredOutcome::IdentityConflict)
     );
     db.transition_competition("poll", Transition::Pause, 309)
         .unwrap();
     assert_eq!(
-        db.route_competition_score(
-            "poll",
-            &scored("v", "share-1", "tiktok.share", 4, 310),
-            None
-        )
-        .unwrap(),
+        db.route_competition_score("poll", &scored("v", "share-1", "live.share", 4, 310), None)
+            .unwrap(),
         Some(ScoredOutcome::Closed)
     );
     db.transition_competition("poll", Transition::Resume, 311)
@@ -1045,11 +1041,7 @@ fn competition_command_votes_are_transactional_scoped_and_replay_safe() {
     let reopened = DatabaseManager::new(paths.clone());
     assert_eq!(
         reopened
-            .route_competition_score(
-                "poll",
-                &scored("v", "share-1", "tiktok.share", 4, 312),
-                None
-            )
+            .route_competition_score("poll", &scored("v", "share-1", "live.share", 4, 312), None)
             .unwrap(),
         Some(ScoredOutcome::Duplicate)
     );
@@ -1060,7 +1052,7 @@ fn competition_command_votes_are_transactional_scoped_and_replay_safe() {
     assert!(reopened
         .route_competition_score(
             "poll",
-            &scored("v", "wrong-owner", "tiktok.like", 1, 313),
+            &scored("v", "wrong-owner", "live.like", 1, 313),
             Some("stale-host")
         )
         .is_err());
@@ -1070,7 +1062,7 @@ fn competition_command_votes_are_transactional_scoped_and_replay_safe() {
     assert!(db
         .route_competition_score(
             "poll",
-            &scored("v", "failed-score", "tiktok.like", 1, 313),
+            &scored("v", "failed-score", "live.like", 1, 313),
             None
         )
         .is_err());
@@ -1083,7 +1075,7 @@ fn competition_command_votes_are_transactional_scoped_and_replay_safe() {
     assert!(matches!(
         db.route_competition_score(
             "poll",
-            &scored("v", "max-score", "tiktok.like", u64::MAX, 314),
+            &scored("v", "max-score", "live.like", u64::MAX, 314),
             None
         )
         .unwrap(),
@@ -1181,7 +1173,7 @@ fn competition_gift_admission_commits_identity_combo_and_score_together() {
         window: Default::default(),
         user_limits: None,
         sources: vec![tiktools_aggregation::model::SourceRule {
-            source: "tiktok.gift".into(),
+            source: "live.gift".into(),
             metric: "gift.count".into(),
             weight: 1,
             enabled: true,
@@ -1589,5 +1581,48 @@ fn workflow_writes_reject_unbounded_or_ambiguous_ids_before_creating_outbox_rows
         db.load_workflow(&valid).unwrap().resource_versions[0].revision,
         "1"
     );
+    fs::remove_dir_all(paths.root).unwrap();
+}
+
+#[test]
+fn legacy_ranking_backup_reopens_with_the_same_scope_and_checkpoint() {
+    let paths = templated_paths();
+    let db = DatabaseManager::new(paths.clone());
+    insert_chat_ranking(&db);
+    let expected = db.load_aggregation_definitions().unwrap().remove(0);
+    let mut engine = tiktools_aggregation::engine::Engine::default();
+    engine.create(expected.clone()).unwrap();
+    let checkpoint = engine.session_checkpoint("rank").unwrap();
+    db.claim_aggregation_checkpoints("owner").unwrap();
+    db.save_aggregation_checkpoint(&checkpoint, "owner")
+        .unwrap();
+    let backup = paths.root.join("pre-upgrade.sqlite");
+    {
+        let conn = db.open(&db.automation_path()).unwrap();
+        conn.execute_batch(
+            "UPDATE aggregation_definitions SET definition_json = replace(definition_json,'live.chat','tiktok.chat');
+             UPDATE aggregation_session_checkpoints SET checkpoint_json = replace(checkpoint_json,'live.chat','tiktok.chat');
+             PRAGMA application_id=4;",
+        ).unwrap();
+        conn.execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
+            .unwrap();
+    }
+    for _ in 0..2 {
+        let restored = templated_paths();
+        let copy = DatabaseManager::new(restored.clone());
+        fs::copy(&backup, copy.automation_path()).unwrap();
+        let upgraded = DatabaseManager::new(restored.clone());
+        assert_eq!(
+            upgraded.load_aggregation_definitions().unwrap(),
+            vec![expected.clone()]
+        );
+        let saved = upgraded
+            .load_aggregation_checkpoint("rank", "owner")
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.definition, expected);
+        assert_eq!(saved.snapshot, checkpoint.snapshot);
+        fs::remove_dir_all(restored.root).unwrap();
+    }
     fs::remove_dir_all(paths.root).unwrap();
 }

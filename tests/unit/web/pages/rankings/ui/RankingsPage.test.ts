@@ -17,7 +17,7 @@ const definition = {
   roomId: 'room',
   groupBy: 'user',
   window: { type: 'session' },
-  sources: [{ source: EVENT_KIND.tiktokLike, metric: 'like.count', weight: 1, enabled: true }],
+  sources: [{ source: EVENT_KIND.liveLike, metric: 'like.count', weight: 1, enabled: true }],
   limit: 10,
   capacity: 100000,
 };
@@ -40,8 +40,8 @@ async function setup(paused = false) {
     if (method === RPC.rankingsList) return { rankings: [definition] };
     if (method === 'rankings.metrics') return {
       metrics: [
-        { source: EVENT_KIND.tiktokLike, metric: 'like.count', description: 'Accepted likes', unit: 'likes' },
-        { source: EVENT_KIND.tiktokGift, metric: 'gift.diamonds', description: 'Diamonds', unit: 'diamonds' },
+        { source: EVENT_KIND.liveLike, metric: 'like.count', description: 'Accepted likes', unit: 'likes' },
+        { source: EVENT_KIND.liveGift, metric: 'gift.diamonds', description: 'Diamonds', unit: 'diamonds' },
       ],
     };
     if (method === RPC.rankingsSnapshot) return { ...snapshot, paused };
@@ -100,7 +100,7 @@ describe('rankings management', () => {
       id: 'new-rank',
       creatorId: 'creator',
       roomId: 'room',
-      sources: [{ source: EVENT_KIND.tiktokLike, metric: 'like.count', weight: 1, enabled: true }],
+      sources: [{ source: EVENT_KIND.liveLike, metric: 'like.count', weight: 1, enabled: true }],
     });
   });
   it('edits a paused definition and preserves scores when reset is not selected', async () => {
@@ -146,7 +146,7 @@ describe('rankings management', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(calls.find((call) => call.method === RPC.rankingsCreate)?.params).toMatchObject({
-      sources: [{ source: EVENT_KIND.tiktokGift, giftMultipliers: { '42': 3 } }],
+      sources: [{ source: EVENT_KIND.liveGift, giftMultipliers: { '42': 3 } }],
     });
   });
 });

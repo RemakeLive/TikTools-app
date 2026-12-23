@@ -3008,7 +3008,7 @@ async fn external_ranking_contribution_is_idempotent_and_grouped_by_team() {
     assert_eq!(snapshot.entries[0].key, "red");
     assert!(core
         .ranking_contribute(control::ExternalContribution {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             ..input
         })
         .is_err());

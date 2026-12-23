@@ -20,8 +20,8 @@ export const FEED_RANKING_IDS = {
 export type FeedRankingKind = keyof typeof FEED_RANKING_IDS;
 
 const SOURCES: Record<FeedRankingKind, { source: string; metric: string }> = {
-  top: { source: 'tiktok.gift', metric: 'gift.diamonds' },
-  likes: { source: 'tiktok.like', metric: 'like.count' },
+  top: { source: 'live.gift', metric: 'gift.diamonds' },
+  likes: { source: 'live.like', metric: 'like.count' },
 };
 
 /** Entries shown in the inspector; the engine tracks up to `capacity` users. */

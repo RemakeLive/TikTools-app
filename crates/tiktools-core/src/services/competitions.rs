@@ -61,7 +61,7 @@ impl CompetitionService {
                 .iter()
                 .any(|rule| rule.source == "competition.vote")
             {
-                let sources = ["tiktok.like", "tiktok.share", "tiktok.gift"]
+                let sources = ["live.like", "live.share", "live.gift"]
                     .into_iter()
                     .filter(|source| {
                         ranking
