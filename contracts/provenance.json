@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "5e35b5a81e4016640d2278f56315662c700cf39a",
+  "sourceCommit": "d2c87c0c60c6c02f7a1a2e6aa485dc5201ca6fd6",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "8a3c95241e22521c5d1b0bab5c6fc62b552f4daad402bc8ccb4deac68b3474ad",
   "cliHelpSha256": "0c05be6ca0f8c4dbb94530b70c77cea649eb3c6b5f6d3943dee101f35045ea5b",
@@ -733,12 +733,12 @@
     "crates/tiktools-core/src/services/automation/manifest.rs": "326a26aeba04f580ba05c5dc530b9e60f7ed02cafccc45c6b9ffe6a5e0e45a22",
     "crates/tiktools-core/src/services/automation/manifest/classification.rs": "7692729f1dc4e71e05f769383e3fda2ee7f739b3dc8bdf5f2547be51d45a80cc",
     "crates/tiktools-core/src/services/automation/manifest/tests.rs": "2dfa31d3937abdbdd22ff8aabb37d5ef3933463467a9291768c1b5a587e52f5b",
-    "crates/tiktools-core/src/services/automation/matching.rs": "a0ba339608bdfcf9ecb0bded402fc48071b81bf7d4c89647a9d666da61f57f6e",
+    "crates/tiktools-core/src/services/automation/matching.rs": "5a01e22ec55e33fcb4d0802339b7da49f6f18920c60191b331c6c096d3e50a67",
     "crates/tiktools-core/src/services/automation/mod.rs": "d3c4404b573b57773f195553cf9b6d6fc6428dd952d2207a046e8f4f1a74f2da",
     "crates/tiktools-core/src/services/automation/moderation.rs": "cbf39fa43fc9624d8fef9238803161e77fe75e5a742bb0c61611bf02ccb60144",
     "crates/tiktools-core/src/services/automation/runs.rs": "06267bc0b82f3be16676a156756dd6eff0944edb8b0e2dff2a833602292b330d",
     "crates/tiktools-core/src/services/automation/snapshot.rs": "05181925070e1ee7805c022af242fa79260a58980284e59eabe4c58b4aef2dcc",
-    "crates/tiktools-core/src/services/automation/tests.rs": "eee3010f6ba9e16ec892ca01cd7bd58585a2cb73deb352c97d288dde607258e2",
+    "crates/tiktools-core/src/services/automation/tests.rs": "30b378183420648ebab8ff800c2b25b625008b8d4a80a783c4618c320c9fe91c",
     "crates/tiktools-core/src/services/automation_approval_policy.rs": "f651b1179869f851ecda7053f9c62f20b222abba089925472096d09902458c6e",
     "crates/tiktools-core/src/services/capabilities.rs": "ecb610f9ad14116f2eefb2ae85641b419401d7584bbe562476d01cb6efb1240a",
     "crates/tiktools-core/src/services/catalog.rs": "b313df23902977e4877fac740e22635f7c033f040ff3fc14fa6072684c3ca8c9",
@@ -882,8 +882,8 @@
     "git:tiktools-plugin-package": "a3d25eb475ff5b48d566f828921ca66c67b93456b3e70fd45da799b57c25afea",
     "git:tiktools-plugin-installer": "a3d25eb475ff5b48d566f828921ca66c67b93456b3e70fd45da799b57c25afea",
     "git:tiktools-toolchain-contract": "b96c27c2df8ea368756031b5b680d0ce78f23b2abb5f1b6b570bec2ed8d74b83",
-    "git:tiktools-live": "955e02feb96a4684858b3fd894e68d0ecf924d138b99e6e559fa949ef5163b8f",
-    "git:tiktools-provider-api": "955e02feb96a4684858b3fd894e68d0ecf924d138b99e6e559fa949ef5163b8f",
-    "git:tiktools-provider-sdk": "955e02feb96a4684858b3fd894e68d0ecf924d138b99e6e559fa949ef5163b8f"
+    "git:tiktools-live": "1dff18302fd2d1d7fc86276a8f12ea1888d7097d5f18fbe0a249287936a1f4b2",
+    "git:tiktools-provider-api": "1dff18302fd2d1d7fc86276a8f12ea1888d7097d5f18fbe0a249287936a1f4b2",
+    "git:tiktools-provider-sdk": "1dff18302fd2d1d7fc86276a8f12ea1888d7097d5f18fbe0a249287936a1f4b2"
   }
 }
