@@ -94,3 +94,34 @@ esac
     await rm(hostLib, { recursive: true, force: true });
   }
 }, 45_000);
+
+test.skipIf(process.platform !== 'linux')('AppImage restores signed provider bytes after ELF rewriting', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'provider bytes-'));
+  const appDir = join(root, '.packager-test/.cargo-packager/appimage/tiktools-desktop.AppDir');
+  const staged = join(root, 'staging/TikTools/providers/example');
+  const packaged = join(appDir, 'usr/lib/tiktools-desktop/providers/example');
+  const plugin = repositoryPath('scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh');
+  const restore = () => Bun.spawnSync([
+    'bash', '-c', 'source "$1"; restore_provider_executables "$2"', 'fixture', plugin, appDir,
+  ]);
+  try {
+    await mkdir(staged, { recursive: true });
+    await mkdir(packaged, { recursive: true });
+    const binary = join(packaged, 'adapter');
+    const original = join(staged, 'adapter');
+    await copyFile('/bin/true', original);
+    await writeFile(binary, 'patched ELF');
+    await writeFile(join(packaged, 'provider.sig'), 'signature');
+    expect(restore().exitCode).toBe(0);
+    expect(await readFile(binary)).toEqual(await readFile(original));
+    expect(await readFile(join(packaged, 'provider.sig'), 'utf8')).toBe('signature');
+    expect(Bun.spawnSync([binary]).exitCode).toBe(0);
+
+    await rm(binary);
+    expect(restore().exitCode).not.toBe(0);
+    await symlink(original, binary);
+    expect(restore().exitCode).not.toBe(0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

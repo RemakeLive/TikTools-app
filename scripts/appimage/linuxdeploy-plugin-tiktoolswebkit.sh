@@ -19,6 +19,31 @@
 # Wayland client stack must always come from the host.
 set -euo pipefail
 
+# linuxdeploy rewrites RPATH on every ELF in the AppDir, even the signed
+# provider executables. Restore them after both passes, before SquashFS.
+restore_provider_executables() {
+  local appdir="$1" packaged staged binary relative target
+  packaged="$appdir/usr/lib/tiktools-desktop/providers"
+  [[ -d "$packaged" ]] || return 0
+  # The output is release/.packager-*/.cargo-packager/appimage/*.AppDir.
+  # Resolve against the AppDir, independent of the plugin cache and cwd.
+  staged="$(realpath -e "$appdir/../../../../staging/TikTools/providers")" || return 1
+  for binary in "$staged"/*/*; do
+    [[ -f "$binary" && -x "$binary" ]] || continue
+    relative="${binary#"$staged"/}"
+    target="$packaged/$relative"
+    if [[ -L "$binary" || ! -f "$target" || "$(realpath -e "$target")" != "$target" ]]; then
+      echo "Invalid AppImage provider path: $relative" >&2
+      return 1
+    fi
+    install -m 0755 "$binary" "$target"
+    cmp "$binary" "$target"
+  done
+}
+
+# Allow the packaging regression test to run without system WebKit helpers.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
+
 APPDIR=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -156,6 +181,8 @@ if [ ! -x "$tiktools_linuxdeploy" ]; then
   exit 1
 fi
 "$tiktools_linuxdeploy" --appdir "$APPDIR" --deploy-deps-only "$gst_target" --deploy-deps-only "$scanner_target" --deploy-deps-only "$xkb_library"
+
+restore_provider_executables "$APPDIR"
 
 # Keep the host's Wayland client stack (see the header). Mixed versions make
 # Mesa's EGL initialization fail in the WebKit web process on newer distros.
