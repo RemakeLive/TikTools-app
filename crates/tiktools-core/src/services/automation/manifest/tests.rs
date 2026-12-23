@@ -946,9 +946,27 @@ fn render_inventory_matches_legacy_event_lookup_instead_of_claiming_a_different_
 #[test]
 fn plugin_or_arbitrary_trigger_cannot_claim_a_complete_catalog_from_core_only_actions() {
     let mut review = event_review(&[action("log", "core.log", json!({"message":"hello"}))]);
-    review.value["record"]["trigger"] = json!("plugin.custom.event");
-    let manifest = owner(&review);
-    assert!(manifest
-        .reasons
-        .contains(&ManifestReason::PluginBindingUnavailable));
+    for trigger in [
+        "plugin.custom.event",
+        "tiktok.unknown",
+        "tiktok.chat.extra",
+        "live.chat",
+    ] {
+        review.value["record"]["trigger"] = json!(trigger);
+        assert!(
+            owner(&review)
+                .reasons
+                .contains(&ManifestReason::PluginBindingUnavailable),
+            "{trigger}"
+        );
+    }
+    for trigger in ["tiktok.chat", "tiktok.subscribe", "tiktok.question"] {
+        review.value["record"]["trigger"] = json!(trigger);
+        assert!(
+            !owner(&review)
+                .reasons
+                .contains(&ManifestReason::PluginBindingUnavailable),
+            "{trigger}"
+        );
+    }
 }

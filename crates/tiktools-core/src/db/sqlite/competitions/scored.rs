@@ -22,7 +22,7 @@ impl DatabaseManager {
             || input.participant_id.len() > 512
             || input.event_identity.is_empty()
             || input.event_identity.len() > 512
-            || !matches!(input.source, "tiktok.like" | "tiktok.share")
+            || !matches!(input.source, "live.like" | "live.share")
             || input.score == 0
             || input.received_at > i64::MAX as u64
         {

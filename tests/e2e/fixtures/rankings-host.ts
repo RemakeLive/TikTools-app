@@ -6,7 +6,7 @@ export const RANKINGS_HOST = `(() => {
   const base = window.ipc.postMessage;
   const store = { rankings: [], competitions: [], calls: [] };
   window.__RANKINGS_E2E__ = store;
-  const metrics = [['tiktok.like', 'like.count'], ['tiktok.gift', 'gift.diamonds'], ['competition.vote', 'event.count']]
+  const metrics = [['live.like', 'like.count'], ['live.gift', 'gift.diamonds'], ['competition.vote', 'event.count']]
     .map(([source, metric]) => ({ source, metric, description: metric, unit: 'x' }));
   const snapshot = (id) => ({ rankingId: id, schemaVersion: 1, creatorId: 'creator', roomId: 'room', revision: 1, integrityStatus: 'unknown', paused: false,
     entries: [{ key: '1', label: 'Ana', rank: 1, score: 30 }], totalScore: 30, totalParticipants: 1, instanceId: '0123456789abcdef0123456789abcdef' });

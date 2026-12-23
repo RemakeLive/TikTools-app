@@ -60,7 +60,7 @@ describe('processor panel helpers', () => {
   it('preview events follow the first subscription with a chat fallback', () => {
     expect(processorPreviewEvent(entry([EVENT_KIND.tiktokGift])).type).toBe(EVENT_KIND.tiktokGift);
     const fallback = processorPreviewEvent(entry([]));
-    expect(fallback.type).toBe(EVENT_KIND.tiktokChat);
+    expect(fallback.type).toBe(EVENT_KIND.liveChat);
     expect(typeof fallback.data).toBe('object');
     // Unknown plugin event types degrade to a minimal envelope.
     const unknown = processorPreviewEvent(entry(['plugin.unknown']));

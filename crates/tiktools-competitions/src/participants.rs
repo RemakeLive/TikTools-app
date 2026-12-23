@@ -117,7 +117,7 @@ impl CommandIndex {
             || sources.len() > 3
             || sources
                 .iter()
-                .any(|s| !matches!(*s, "tiktok.like" | "tiktok.share" | "tiktok.gift"))
+                .any(|s| !matches!(*s, "live.like" | "live.share" | "live.gift"))
         {
             return Err(Error::InvalidCandidate);
         }

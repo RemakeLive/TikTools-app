@@ -427,7 +427,7 @@ fn gift_multiplier_is_integer_scoped_and_rejects_ambiguous_or_overflowing_input(
     use tiktools_aggregation::Error;
     let mut engine = Engine::default();
     let rule = SourceRule {
-        source: "tiktok.gift".into(),
+        source: "live.gift".into(),
         metric: "gift.diamonds".into(),
         weight: 2,
         enabled: true,
@@ -449,7 +449,7 @@ fn gift_multiplier_is_integer_scoped_and_rejects_ambiguous_or_overflowing_input(
     let mut event = Contribution {
         creator_id: "c",
         room_id: "r",
-        source: "tiktok.gift",
+        source: "live.gift",
         user: Some("u"),
         gift: Some("rose"),
         option: None,
@@ -559,7 +559,7 @@ fn definition_update_requires_pause_and_explicit_reset() {
         limit: 2,
         capacity: 4,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -574,7 +574,7 @@ fn definition_update_requires_pause_and_explicit_reset() {
     let event = Contribution {
         creator_id: "c",
         room_id: "room",
-        source: "tiktok.like",
+        source: "live.like",
         user: Some("u"),
         gift: None,
         option: None,
@@ -613,7 +613,7 @@ fn ingress_loss_degrades_running_rankings_and_reset_recovers_local_status() {
             limit: 1,
             capacity: 4,
             sources: vec![SourceRule {
-                source: "tiktok.like".into(),
+                source: "live.like".into(),
                 metric: "like.count".into(),
                 weight: 1,
                 enabled: true,
@@ -700,14 +700,14 @@ fn sources_scopes_and_pause_are_independent() {
             capacity: 4,
             sources: vec![
                 SourceRule {
-                    source: "tiktok.like".into(),
+                    source: "live.like".into(),
                     metric: "like.count".into(),
                     weight: 2,
                     enabled: true,
                     gift_multipliers: Default::default(),
                 },
                 SourceRule {
-                    source: "tiktok.gift".into(),
+                    source: "live.gift".into(),
                     metric: "gift.diamonds".into(),
                     weight: 3,
                     enabled: false,
@@ -719,7 +719,7 @@ fn sources_scopes_and_pause_are_independent() {
     let mut c = Contribution {
         creator_id: "creator",
         room_id: "room",
-        source: "tiktok.like",
+        source: "live.like",
         user: Some("user"),
         gift: None,
         option: None,
@@ -731,11 +731,11 @@ fn sources_scopes_and_pause_are_independent() {
     c.room_id = "other";
     engine.apply(&c);
     c.room_id = "room";
-    c.source = "tiktok.gift";
+    c.source = "live.gift";
     c.metrics = &[("gift.diamonds", 5)];
     engine.apply(&c);
     engine.set_paused("rank", true).unwrap().unwrap();
-    c.source = "tiktok.like";
+    c.source = "live.like";
     c.metrics = &[("like.count", 5)];
     engine.apply(&c);
     assert_eq!(engine.snapshot("rank").unwrap().total_score, 10);

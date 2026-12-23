@@ -12,14 +12,14 @@ impl Engine {
                 !matches!(
                     (rule.source.as_str(), rule.metric.as_str()),
                     ("competition.vote", "event.count")
-                        | ("tiktok.like", "like.count")
-                        | ("tiktok.like", "event.count")
-                        | ("tiktok.share", "share.count")
-                        | ("tiktok.share", "event.count")
-                        | ("tiktok.gift", "gift.count")
-                        | ("tiktok.gift", "gift.diamonds")
-                        | ("tiktok.gift", "event.count")
-                ) || (rule.source != "tiktok.gift" && !rule.gift_multipliers.is_empty())
+                        | ("live.like", "like.count")
+                        | ("live.like", "event.count")
+                        | ("live.share", "share.count")
+                        | ("live.share", "event.count")
+                        | ("live.gift", "gift.count")
+                        | ("live.gift", "gift.diamonds")
+                        | ("live.gift", "event.count")
+                ) || (rule.source != "live.gift" && !rule.gift_multipliers.is_empty())
             })
         {
             return Err(Error::IncompatibleDefinition);
@@ -125,7 +125,7 @@ impl Engine {
             || ranking.definition.room_id != contribution.room_id
             || !matches!(
                 contribution.source,
-                "tiktok.like" | "tiktok.share" | "tiktok.gift"
+                "live.like" | "live.share" | "live.gift"
             )
         {
             return Err(Error::IncompatibleDefinition);

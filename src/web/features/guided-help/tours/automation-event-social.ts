@@ -29,11 +29,11 @@ export default defineTour({
     newRecord: automationGuideCopy.newEvent,
     linkedActions: automationGuideCopy.linkedActions,
     trigger: {
-      es: ['Elige follow, like o share', 'tiktok.follow, tiktok.like y tiktok.share tienen datos distintos: los likes acumulan conteo y los follows identifican al espectador.'],
-      en: ['Pick follow, like or share', 'tiktok.follow, tiktok.like and tiktok.share carry different data: likes accumulate count and follows identify the viewer.'],
-      pt: ['Escolha follow, like ou share', 'tiktok.follow, tiktok.like e tiktok.share têm dados diferentes: likes acumulam contagem e follows identificam o espectador.'],
-      fr: ['Choisissez follow, like ou share', 'tiktok.follow, tiktok.like et tiktok.share portent des données différentes : les likes cumulent un compte.'],
-      ja: ['follow・like・share を選択', 'tiktok.follow/like/share はデータが異なります: いいねはカウントを蓄積し、フォローは視聴者を特定します。'],
+      es: ['Elige follow, like o share', 'live.follow, live.like y live.share tienen datos distintos: los likes acumulan conteo y los follows identifican al espectador.'],
+      en: ['Pick follow, like or share', 'live.follow, live.like and live.share carry different data: likes accumulate count and follows identify the viewer.'],
+      pt: ['Escolha follow, like ou share', 'live.follow, live.like e live.share têm dados diferentes: likes acumulam contagem e follows identificam o espectador.'],
+      fr: ['Choisissez follow, like ou share', 'live.follow, live.like et live.share portent des données différentes : les likes cumulent un compte.'],
+      ja: ['follow・like・share を選択', 'live.follow/like/share はデータが異なります: いいねはカウントを蓄積し、フォローは視聴者を特定します。'],
       zh: ['选择 follow、like 或 share', '三者的数据不同: 点赞累积计数,关注标识观众。'],
     },
     conditions: {

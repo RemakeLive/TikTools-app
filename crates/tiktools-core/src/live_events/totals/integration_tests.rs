@@ -50,9 +50,9 @@ async fn mixed_poll_scores_canonical_likes_and_recovers_them() {
         user_limits: None,
         sources: vec![
             rule("competition.vote", "event.count", 1),
-            rule("tiktok.like", "like.count", 2),
-            rule("tiktok.share", "share.count", 3),
-            rule("tiktok.gift", "gift.diamonds", 1),
+            rule("live.like", "like.count", 2),
+            rule("live.share", "share.count", 3),
+            rule("live.gift", "gift.diamonds", 1),
         ],
         limit: 10,
         capacity: 10,
@@ -796,7 +796,7 @@ async fn check_command_ingress(history_only: bool) {
                 creator_id: "creator",
                 room_id: "room",
                 participant_id: "42",
-                event_identity: "tiktok.chat:12345",
+                event_identity: "live.chat:12345",
                 command: "!a",
                 received_at: crate::now_millis(),
             },
@@ -1204,7 +1204,7 @@ async fn runtime_ranking_checkpoint_survives_crash_and_reset() {
         capacity: 20,
         limit: 5,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -1289,7 +1289,7 @@ async fn session_ranking_recovers_after_drained_shutdown() {
         capacity: 20,
         limit: 1,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -1366,7 +1366,7 @@ async fn ranking_uses_deduplicated_like_packet_deltas() {
         capacity: 20,
         limit: 10,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -1539,7 +1539,7 @@ async fn ranking_updates_publish_snapshot_and_reconnect_can_read_it() {
         capacity: 10,
         limit: 10,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -1629,10 +1629,10 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
         creator_verified: true,
     });
     for (id, source, metric) in [
-        ("likes", "tiktok.like", "like.count"),
-        ("diamonds", "tiktok.gift", "gift.diamonds"),
-        ("gifts", "tiktok.gift", "gift.count"),
-        ("shares", "tiktok.share", "share.count"),
+        ("likes", "live.like", "like.count"),
+        ("diamonds", "live.gift", "gift.diamonds"),
+        ("gifts", "live.gift", "gift.count"),
+        ("shares", "live.share", "share.count"),
     ] {
         core.ranking_create(Definition {
             schema_version: 1,
@@ -1798,14 +1798,14 @@ async fn ranking_gifts_use_combo_deltas_and_atomic_metrics() {
         limit: 10,
         sources: vec![
             SourceRule {
-                source: "tiktok.gift".into(),
+                source: "live.gift".into(),
                 metric: "gift.count".into(),
                 weight: 1,
                 enabled: true,
                 gift_multipliers: Default::default(),
             },
             SourceRule {
-                source: "tiktok.gift".into(),
+                source: "live.gift".into(),
                 metric: "gift.diamonds".into(),
                 weight: 2,
                 enabled: true,
@@ -1825,7 +1825,7 @@ async fn ranking_gifts_use_combo_deltas_and_atomic_metrics() {
         capacity: 10,
         limit: 10,
         sources: vec![SourceRule {
-            source: "tiktok.gift".into(),
+            source: "live.gift".into(),
             metric: "gift.diamonds".into(),
             weight: 2,
             enabled: true,

@@ -69,18 +69,18 @@ test('creates a gift ranking prefilled from the live room', async ({ page }) => 
     creatorId: 'creator',
     roomId: 'room',
     window: { type: 'daily' },
-    sources: [{ source: EVENT_KIND.tiktokGift, metric: 'gift.diamonds' }],
+    sources: [{ source: EVENT_KIND.liveGift, metric: 'gift.diamonds' }],
   });
   await expect(page.getByText('Ana — 30')).toBeVisible();
 });
 
 test('creates a leaderboard challenge without options', async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((giftSource) => {
     window.__RANKINGS_SEED__ = [{
       schemaVersion: 1, id: 'top-gifts', creatorId: 'creator', roomId: 'room', groupBy: 'user', window: { type: 'session' },
-      sources: [{ source: 'tiktok.gift', metric: 'gift.diamonds', weight: 1, enabled: true }], limit: 10, capacity: 100000,
+      sources: [{ source: giftSource, metric: 'gift.diamonds', weight: 1, enabled: true }], limit: 10, capacity: 100000,
     }];
-  });
+  }, EVENT_KIND.liveGift);
   await page.reload();
   await waitForFrontend(page);
   await page.getByRole('tab', { name: t('rankingsPage.tabs.competitions') }).click();

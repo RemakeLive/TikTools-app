@@ -18,7 +18,7 @@ impl AppCore {
             &self.competitions.command_index,
             "competition command index",
         )
-        .matching_source(&context.unique_id, &context.room_id, "tiktok.gift");
+        .matching_source(&context.unique_id, &context.room_id, "live.gift");
         if routes.is_empty() {
             return;
         }
@@ -100,7 +100,7 @@ impl AppCore {
                                     let contribution = tiktools_aggregation::model::Contribution {
                                         creator_id: &creator,
                                         room_id: &room,
-                                        source: "tiktok.gift",
+                                        source: "live.gift",
                                         user: Some(&user),
                                         gift: Some(gift),
                                         option: None,

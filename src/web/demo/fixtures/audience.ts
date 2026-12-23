@@ -68,7 +68,7 @@ export function demoActivity(tick: number, locale: DemoLocale): { event: UiEvent
   const viewer = audience.find((user) => user.uniqueId === entry.viewer);
   if (viewer === undefined) throw new Error(`Demo audience is missing viewer ${entry.viewer}.`);
   const msgId = `demo-message-${tick}`;
-  const event: UiEvent = { kind: 'chat', author: viewer.uniqueId, nickname: viewer.nickname, isSubscriber: viewer.isSubscriber, isModerator: moderators.has(viewer.uniqueId), text: '', msgId, correlationId: msgId, feedCursor: tick, roomId: 'demo-room', creatorId: 'demo_creator', sourceType: `tiktok.${entry.type}` };
+  const event: UiEvent = { kind: 'chat', author: viewer.uniqueId, nickname: viewer.nickname, isSubscriber: viewer.isSubscriber, isModerator: moderators.has(viewer.uniqueId), text: '', msgId, correlationId: msgId, feedCursor: tick, roomId: 'demo-room', creatorId: 'demo_creator', sourceType: `live.${entry.type}` };
   const common = { msgId, isHistory: false, method: `demo.${entry.type}` };
   let data: JsonObject;
   if (entry.type === 'chat') {
@@ -88,5 +88,5 @@ export function demoActivity(tick: number, locale: DemoLocale): { event: UiEvent
     event.kind = 'social'; event.text = entry.type === 'follow' ? 'Followed the creator' : 'Shared the LIVE'; event.i18nKey = entry.type === 'follow' ? 'followedCreator' : 'sharedLive';
     data = { ...common, action: entry.type === 'follow' ? 1 : 3, followCount: entry.type === 'follow' ? 1 : 0, shareCount: entry.type === 'share' ? 1 : 0 };
   }
-  return { event, data, type: `tiktok.${entry.type}` };
+  return { event, data, type: `live.${entry.type}` };
 }

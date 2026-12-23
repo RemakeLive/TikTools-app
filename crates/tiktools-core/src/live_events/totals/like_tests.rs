@@ -335,7 +335,7 @@ fn observed_like_ranking_matches_generic_engine_for_scores_ties_and_rooms() {
                 capacity: 100,
                 limit: 10,
                 sources: vec![SourceRule {
-                    source: "tiktok.like".into(),
+                    source: "live.like".into(),
                     metric: "like.count".into(),
                     weight: 1,
                     enabled: true,
@@ -379,7 +379,7 @@ fn observed_like_ranking_matches_generic_engine_for_scores_ties_and_rooms() {
                 &Contribution {
                     creator_id: "creator",
                     room_id: room,
-                    source: "tiktok.like",
+                    source: "live.like",
                     user: Some(&key),
                     gift: None,
                     option: None,
@@ -422,7 +422,7 @@ fn observed_like_ranking_matches_generic_engine_for_scores_ties_and_rooms() {
             &Contribution {
                 creator_id: "creator",
                 room_id: "room-a",
-                source: "tiktok.like",
+                source: "live.like",
                 user: Some(&key),
                 gift: None,
                 option: None,

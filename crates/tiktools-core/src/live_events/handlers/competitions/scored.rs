@@ -18,13 +18,13 @@ impl AppCore {
         }
         let (source, metrics) = match &effect.event.base {
             CanonicalLiveEvent::Like(like) => (
-                "tiktok.like",
+                "live.like",
                 vec![("like.count", like.count), ("event.count", 1)],
             ),
             CanonicalLiveEvent::Social(social)
                 if matches!(classify_social_action(social.action), SocialKind::Share) =>
             {
-                ("tiktok.share", vec![("share.count", 1), ("event.count", 1)])
+                ("live.share", vec![("share.count", 1), ("event.count", 1)])
             }
             _ => return,
         };

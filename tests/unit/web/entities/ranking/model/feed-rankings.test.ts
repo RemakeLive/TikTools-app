@@ -65,7 +65,7 @@ describe('feed rankings', () => {
 
     expect(host.definitions.get(FEED_RANKING_IDS.top)).toEqual(feedRankingDefinition('top', 'luna', FIXTURE_ID.room1));
     expect(host.definitions.get(FEED_RANKING_IDS.likes)?.sources).toEqual([
-      { source: EVENT_KIND.tiktokLike, metric: 'like.count', weight: 1, enabled: true },
+      { source: EVENT_KIND.liveLike, metric: 'like.count', weight: 1, enabled: true },
     ]);
     expect(rankings.rankingsAvailable.value).toBe(true);
     expect(rankings.topRanking.value?.entries.map((entry) => entry.score)).toEqual([500, 20]);

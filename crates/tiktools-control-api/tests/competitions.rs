@@ -28,10 +28,10 @@ async fn competition_definitions_survive_restart_and_protect_ranking() {
         .as_array()
         .unwrap()
         .iter()
-        .any(|metric| metric["source"] == "tiktok.gift" && metric["metric"] == "gift.diamonds"));
-    let invalid = api.execute(RpcRequest::new(RpcId::Number(5), "rankings.create", json!({"schemaVersion":1,"id":"invalid","creatorId":"creator","roomId":"room","sources":[{"source":"tiktok.like","metric":"like.count","weight":-1,"enabled":true}],"limit":10,"capacity":10}))).await;
+        .any(|metric| metric["source"] == "live.gift" && metric["metric"] == "gift.diamonds"));
+    let invalid = api.execute(RpcRequest::new(RpcId::Number(5), "rankings.create", json!({"schemaVersion":1,"id":"invalid","creatorId":"creator","roomId":"room","sources":[{"source":"live.like","metric":"like.count","weight":-1,"enabled":true}],"limit":10,"capacity":10}))).await;
     assert!(!invalid.is_ok());
-    call(&api, "rankings.create", json!({"schemaVersion":1,"id":"rank","creatorId":"creator","roomId":"room","groupBy":"option","sources":[{"source":"tiktok.chat","metric":"event.count","weight":1,"enabled":true}],"limit":10,"capacity":100})).await;
+    call(&api, "rankings.create", json!({"schemaVersion":1,"id":"rank","creatorId":"creator","roomId":"room","groupBy":"option","sources":[{"source":"live.chat","metric":"event.count","weight":1,"enabled":true}],"limit":10,"capacity":100})).await;
     let definition = json!({"schemaVersion":1,"id":"poll","name":"Poll","kind":"poll","rankingId":"rank","options":[{"id":"a","label":"A","commands":["!a"],"giftIds":[],"imageUrl":null,"onWin":null}],"selectionMode":"highest_score","tiePolicy":"stable","durationMs":60000,"voteLimit":1,"allowSwitch":false,"minimumParticipants":1});
     call(&api, "competitions.create", definition.clone()).await;
     assert_eq!(

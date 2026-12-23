@@ -18,7 +18,7 @@ pub(crate) fn score(rules: &[SourceRule], contribution: &Contribution<'_>) -> Re
         {
             continue;
         }
-        if contribution.source == "tiktok.gift"
+        if contribution.source == "live.gift"
             && contribution.gift.is_none()
             && !rule.gift_multipliers.is_empty()
         {

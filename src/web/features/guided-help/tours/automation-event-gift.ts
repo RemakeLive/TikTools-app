@@ -30,12 +30,12 @@ export default defineTour({
     newRecord: automationGuideCopy.newEvent,
     linkedActions: automationGuideCopy.linkedActions,
     trigger: {
-      es: ['Elige tiktok.gift o live.gift', 'El disparador de regalo incluye datos del regalo: nombre, cantidad y valor. Esos datos alimentan los filtros y las variables de la acción.'],
-      en: ['Pick tiktok.gift or live.gift', 'The gift trigger carries gift data: name, count and value. That data feeds the filters and the action variables.'],
-      pt: ['Escolha tiktok.gift ou live.gift', 'O gatilho de presente inclui dados: nome, quantidade e valor. Esses dados alimentam filtros e variáveis.'],
-      fr: ['Choisissez tiktok.gift ou live.gift', 'Le déclencheur cadeau inclut nom, quantité et valeur. Ces données alimentent filtres et variables.'],
-      ja: ['tiktok.gift または live.gift', 'ギフトトリガーは名前・個数・価値のデータを持ち、フィルタと変数に使われます。'],
-      zh: ['选择 tiktok.gift 或 live.gift', '礼物触发器携带名称、数量和价值数据,用于过滤器和变量。'],
+      es: ['Elige live.gift', 'El disparador de regalo incluye datos del regalo: nombre, cantidad y valor. Esos datos alimentan los filtros y las variables de la acción.'],
+      en: ['Pick live.gift', 'The gift trigger carries gift data: name, count and value. That data feeds the filters and the action variables.'],
+      pt: ['Escolha live.gift', 'O gatilho de presente inclui dados: nome, quantidade e valor. Esses dados alimentam filtros e variáveis.'],
+      fr: ['Choisissez live.gift', 'Le déclencheur cadeau inclut nom, quantité et valeur. Ces données alimentent filtres et variables.'],
+      ja: ['live.gift', 'ギフトトリガーは名前・個数・価値のデータを持ち、フィルタと変数に使われます。'],
+      zh: ['选择 live.gift', '礼物触发器携带名称、数量和价值数据,用于过滤器和变量。'],
     },
     conditions: {
       es: ['Filtra por tipo y valor', 'Filtra por nombre del regalo, cantidad mínima o valor en monedas: una Rosa no debería provocar el mismo efecto que un León.'],

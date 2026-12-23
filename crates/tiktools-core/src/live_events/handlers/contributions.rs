@@ -24,7 +24,7 @@ impl AppCore {
                     like.user.unique_id.clone()
                 };
                 (
-                    "tiktok.like",
+                    "live.like",
                     user,
                     None,
                     vec![("like.count", like.count), ("event.count", 1)],
@@ -33,7 +33,7 @@ impl AppCore {
             // History deliberately has no totals. Report missing coverage
             // without calculating streaks or contributing any metrics.
             CanonicalLiveEvent::Gift(_) if event.is_history() => {
-                ("tiktok.gift", String::new(), None, Vec::new())
+                ("live.gift", String::new(), None, Vec::new())
             }
             CanonicalLiveEvent::Gift(gift)
                 if !totals.is_null()
@@ -44,7 +44,7 @@ impl AppCore {
                                 || gift.combo_count > 1))) =>
             {
                 self.aggregations
-                    .mark_gap(&context.unique_id, &context.room_id, "tiktok.gift");
+                    .mark_gap(&context.unique_id, &context.room_id, "live.gift");
                 tracing::warn!(msg_id = %event.msg_id(), "ambiguous gift streak identity; ranking contribution rejected");
                 ("", String::new(), None, Vec::new())
             }
@@ -76,12 +76,12 @@ impl AppCore {
                     self.aggregations.metric_gap(
                         &context.unique_id,
                         &context.room_id,
-                        "tiktok.gift",
+                        "live.gift",
                         "gift.diamonds",
                     );
                 }
                 (
-                    "tiktok.gift",
+                    "live.gift",
                     user,
                     (gift.gift_id != 0).then(|| gift.gift_id.to_string()),
                     metrics,
@@ -100,23 +100,23 @@ impl AppCore {
                     .unwrap_or_default();
                 match tiktools_provider_host::events::classify_social_action(social.action) {
                     SocialKind::Share => (
-                        "tiktok.share",
+                        "live.share",
                         user,
                         None,
                         vec![("share.count", 1), ("event.count", 1)],
                     ),
-                    SocialKind::Follow => ("tiktok.follow", user, None, vec![("event.count", 1)]),
-                    SocialKind::Repost => ("tiktok.repost", user, None, vec![("event.count", 1)]),
-                    _ => ("tiktok.social", user, None, vec![("event.count", 1)]),
+                    SocialKind::Follow => ("live.follow", user, None, vec![("event.count", 1)]),
+                    SocialKind::Repost => ("live.repost", user, None, vec![("event.count", 1)]),
+                    _ => ("live.social", user, None, vec![("event.count", 1)]),
                 }
             }
             CanonicalLiveEvent::Chat(_)
             | CanonicalLiveEvent::EmoteChat(_)
             | CanonicalLiveEvent::Member(_) => {
                 let source = if matches!(&event.base, CanonicalLiveEvent::Member(_)) {
-                    "tiktok.join"
+                    "live.join"
                 } else {
-                    "tiktok.chat"
+                    "live.chat"
                 };
                 let user = native_user(event)
                     .map(|u| {

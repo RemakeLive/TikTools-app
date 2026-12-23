@@ -57,14 +57,14 @@ const giftEvent: LiveEvent = {
   id: 'e1',
   name: 'Big gifts',
   enabled: true,
-  trigger: 'tiktok.gift',
+  trigger: 'live.gift',
   filters: [{ path: 'event.data.giftName', operator: 'eq', value: 'Rose' }],
   cooldownMs: 0,
   cooldownScope: 'user',
   actionIds: ['a1'],
   runMode: 'all',
 };
-const chatEvent: LiveEvent = { ...giftEvent, id: 'e2', name: 'Chat hello', trigger: 'tiktok.chat', filters: [], actionIds: [] };
+const chatEvent: LiveEvent = { ...giftEvent, id: 'e2', name: 'Chat hello', trigger: 'live.chat', filters: [], actionIds: [] };
 
 const runs = [
   { id: 'r1', at: Date.now(), status: 'ok', actionId: 'a1', actionName: 'Log gift', eventName: 'Big gifts', summary: 'logged', durationMs: 3, test: false, logs: [] },

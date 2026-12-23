@@ -17,7 +17,7 @@ impl ApprovalCandidate {
                     .definition
                     .get("trigger")
                     .and_then(Value::as_str)
-                    .is_some_and(|trigger| !trigger.starts_with("tiktok."))
+                    .is_none_or(|trigger| !super::super::native_approval_input(trigger))
         })
     }
 }

@@ -683,6 +683,15 @@ jobs:
         if: needs.changes.outputs.checkNativeDevBroker == 'true'
         uses: ./.github/actions/bun-ci
 
+      - name: Verify staged desktop controls on WebView2
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'native'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          bun scripts/task.ts frontend-build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/shell/webview2-controls.mjs D:\fw-forge\release\tiktools-desktop.exe
+
       - name: Check native inline broker on WebView2
         if: runner.os == 'Windows' && needs.changes.outputs.checkNativeDevBroker == 'true'
         timeout-minutes: 10

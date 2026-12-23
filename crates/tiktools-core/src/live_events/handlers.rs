@@ -126,7 +126,7 @@ impl AppCore {
             self.record_event_gap();
             if let Some(context) = context.as_ref() {
                 self.aggregations
-                    .mark_gap(&context.unique_id, &context.room_id, "tiktok.gift");
+                    .mark_gap(&context.unique_id, &context.room_id, "live.gift");
             }
             tracing::warn!(msg_id = %event.msg_id(), "gift aggregate capacity exhausted; original preserved without guessing quantities");
         }
