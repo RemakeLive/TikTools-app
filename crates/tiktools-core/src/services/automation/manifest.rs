@@ -527,7 +527,7 @@ pub(super) fn build_with_inherited_subjects(
                     {
                         reasons.insert(ManifestReason::MissingCapability);
                     }
-                } else if !trigger.starts_with("tiktok.") {
+                } else if !super::native_approval_input(trigger) {
                     if subjects.subjects.is_empty() {
                         reasons.insert(ManifestReason::PluginBindingUnavailable);
                     } else if !crate::collaboration::valid_emit_topic(trigger) {
