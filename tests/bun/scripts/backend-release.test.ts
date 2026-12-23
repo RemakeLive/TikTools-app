@@ -157,12 +157,12 @@ test('registry job opts in from the release repository destination and recovers 
   const job = workflow.split('\n  publish-crates:\n')[1];
   if (!job) throw new Error('Missing registry publication job');
   expect(job).toContain("vars.PUBLISH_RUST_CRATES == 'true'");
-  expect(job).toContain("(vars.RELEASE_REPO || 'RemakeLive/TikTools-app') == 'RemakeLive/TikTools-app'");
+  expect(job).toContain("github.repository == 'RemakeLive/TikTools-app'");
   expect(job).toContain('!cancelled()');
   expect(job).toContain("needs.version.result == 'success'");
   expect(job).toContain("needs.publish.outputs.release_promoted == 'true'");
   expect(workflow).toContain("release_promoted: ${{ steps.promote.outputs.published }}");
-  expect(job).toContain("GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}");
+  expect(job).toContain("GH_TOKEN: ${{ github.token }}");
   expect(job).toContain('.isDraft == false and .isPrerelease == false');
   expect(job).toContain('"$GITHUB_SHA"');
   expect(job).toContain('gh release download');

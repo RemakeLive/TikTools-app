@@ -160,8 +160,8 @@ describe('manifest ownership and artifact provenance', () => {
   }));
 
   test('resolves the actual release repository instead of silently choosing the workflow fork', () => {
-    expect(publicationRepository({ RELEASE_REPO: 'RemakeLive/TikTools-app', GITHUB_REPOSITORY: 'hernan-lc/TikTools-app' })).toBe('RemakeLive/TikTools-app');
-    expect(publicationRepository({ GITHUB_REPOSITORY: 'hernan-lc/TikTools-app' })).toBe('RemakeLive/TikTools-app');
+    expect(publicationRepository({ RELEASE_REPO: 'RemakeLive/TikTools-app', GITHUB_REPOSITORY: 'example/TikTools-app' })).toBe('RemakeLive/TikTools-app');
+    expect(publicationRepository({ GITHUB_REPOSITORY: 'example/TikTools-app' })).toBe('RemakeLive/TikTools-app');
     expect(publicationRepository({ RELEASE_REPO: 'wrong/repo' }, 'RemakeLive/TikTools-app')).toBe('RemakeLive/TikTools-app');
     for (const target of ['https://github.com/a/b', '../bad', 'a/b/c', 'a/..']) expect(() => publicationRepository({}, target)).toThrow();
   });
@@ -336,7 +336,7 @@ test('site publication is manual, branch-bound and coordinated with the release 
   const workflow = await readFile(new URL('../../../.github/workflows/demo-publish.yml', import.meta.url), 'utf8');
   expect(workflow).toContain("github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/remake'");
   expect(workflow).not.toContain('false &&');
-  expect(workflow).toContain("vars.RELEASE_REPO || 'RemakeLive/TikTools-app'");
+  expect(workflow).toContain("RELEASE_REPO: ${{ github.repository }}");
   expect(workflow).toContain('bun scripts/build/generate-site-artifacts.ts');
   expect(workflow).toContain('bun scripts/task.ts demo build');
   expect(workflow).toContain('TIKTOOLS_DEMO_RELAY_ORIGIN: ${{ vars.TIKTOOLS_DEMO_RELAY_ORIGIN }}');

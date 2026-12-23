@@ -436,10 +436,7 @@ export async function publishUpdateFeed(options: PublishFeedOptions) {
 }
 
 export function publicationRepository(environment: Record<string, string | undefined>, explicit?: string): string {
-  // One effective repository for generation, verification and publication:
-  // explicit argument, then RELEASE_REPO, then the canonical repository the
-  // shipped clients read. GITHUB_REPOSITORY is deliberately not a fallback —
-  // on a fork-triggered workflow it names the fork.
+  // The caller selects the publication target independently of the checkout.
   const repository = explicit ?? environment.RELEASE_REPO ?? 'RemakeLive/TikTools-app';
   if (!/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+$/.test(repository)
       || repository.endsWith('/.') || repository.endsWith('/..')) throw new Error('Use an explicit owner/repository or RELEASE_REPO.');
