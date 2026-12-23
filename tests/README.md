@@ -103,8 +103,8 @@ tree. Release binaries reject this URL override. Separately smoke the default
 entry point of published packages without an override.
 
 The manual native suite in CI also stages the production frontend next to
-the Windows release executable and drives its WebView2 using Playwright in a
+the Windows release executable and drives its WebView2 using native keyboard input in a
 temporary profile. The probe checks label focus, Tab order and disclosure
 keyboard behavior. It logs the commit, executable digest and browser version.
-Run this only on an isolated Windows runner. The temporary debugging endpoint
+Run this only on an isolated Windows runner. The temporary loopback test endpoint
 belongs to that test process and is never enabled in distribution builds.

@@ -1,107 +1,131 @@
-// Drive the staged desktop's WebView2 in a disposable Windows runner profile.
-import { chromium, expect } from '@playwright/test';
-import { spawn } from 'node:child_process';
+// Staged Windows desktop smoke. The runner instruments only a temporary copy
+// of index.html. The executable, production bundles and CSP stay unchanged.
+import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
+import { createHash, randomUUID } from 'node:crypto';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 
-const startup = 60_000;
-const polling = 250;
-const cleanupInterval = 200;
+const deadline = 90_000;
 const home = await mkdtemp(join(tmpdir(), 'tiktools-controls-'));
 const stage = join(home, 'TikTools');
-const profile = join(home, 'webview');
+const web = join(stage, 'web');
 const executable = join(stage, 'tiktools-desktop.exe');
+const nonce = randomUUID();
 
-async function availablePort() {
-  const server = createServer();
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const { port } = server.address();
-  await new Promise(resolve => server.close(resolve));
-  return port;
-}
-
-async function waitForDesktop(child, endpoint) {
-  const deadline = Date.now() + startup;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) throw Error('Desktop exited with ' + child.exitCode);
-    const targets = await fetch(endpoint + '/json/list', { signal: AbortSignal.timeout(2000) })
-      .then(response => response.json()).catch(() => []);
-    if (targets.some(target => target.url.startsWith('http://tiktools.app/'))) return;
-    await delay(polling);
+// Runs inside the packaged application's own document.
+async function probe(report) {
+  async function waitFor(label, test) {
+    const until = performance.now() + 15000;
+    do {
+      const found = test();
+      if (found) return found;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    } while (performance.now() < until);
+    throw Error(label);
   }
-  throw Error('The staged WebView2 target was unavailable');
+  const text = (selector, name) => [...document.querySelectorAll(selector)]
+    .find(node => node.textContent.replace(/\s+/g, ' ').replace(/\s*\*$/, '').trim() === name);
+  const label = name => text('.ranking-form label', name);
+  const focus = name => waitFor('focus-' + name, () => label(name)?.control === document.activeElement);
+  const signal = step => fetch(report + encodeURIComponent(step), { mode: 'no-cors', method: 'POST' });
+  try {
+    await waitFor('shell', () => document.querySelector('.app-layout'));
+    location.hash = '#/rankings';
+    (await waitFor('new-ranking', () => text('button', 'New ranking'))).click();
+    (await waitFor('ranking-label', () => label('Ranking ID'))).click();
+    await focus('Ranking ID');
+    await signal('creator');
+    await focus('Creator ID');
+    const advanced = text('.ranking-form button', 'Advanced options');
+    advanced.focus();
+    if (advanced.getAttribute('aria-expanded') !== 'true') advanced.click();
+    await waitFor('open', () => advanced.getAttribute('aria-expanded') === 'true');
+    await signal('collapse');
+    await waitFor('closed', () => advanced.getAttribute('aria-expanded') === 'false');
+    await signal('expand');
+    await waitFor('expanded', () => advanced.getAttribute('aria-expanded') === 'true');
+    await signal('top');
+    await focus('Top entries');
+    label('Creator ID').click();
+    await focus('Creator ID');
+    label('Top entries').click();
+    await focus('Top entries');
+    await signal('pass-' + navigator.userAgent.match(/Edg\/[\d.]+/)?.[0]);
+  } catch (error) {
+    await signal('failed-' + error.message.slice(0, 100));
+  }
 }
 
-async function verify(page) {
-  page.setDefaultTimeout(startup);
-  await page.locator('.app-layout').first().waitFor();
-  await page.evaluate(() => { location.hash = '#/rankings'; });
-  await page.getByRole('button', { name: 'New ranking' }).click();
-  await page.getByText('Ranking ID', { exact: true }).click();
-  await expect(page.getByLabel('Ranking ID', { exact: true })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Creator ID', { exact: true })).toBeFocused();
-  const advanced = page.getByRole('button', { name: 'Advanced options' });
-  await advanced.click();
-  await expect(advanced).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(advanced).toHaveAttribute('aria-expanded', 'false');
-  await page.keyboard.press('Enter');
-  await expect(advanced).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('Tab');
-  const top = page.getByRole('spinbutton', { name: 'Top entries' });
-  await expect(top).toBeFocused();
-  await page.keyboard.press('Tab');
-  await page.getByText('Top entries', { exact: true }).click();
-  await expect(top).toBeFocused();
+function sendKey(pid, key) {
+  // Only fixed keystrokes from the test sequence go to the isolated desktop.
+  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', [
+    '$app = New-Object -ComObject WScript.Shell',
+    'if (-not $app.AppActivate(' + pid + ')) { throw "Desktop activation failed" }',
+    '$app.SendKeys("{' + key + '}")',
+  ].join('; ')], { windowsHide: true, timeout: 10000 });
 }
 
-async function run() {
-  await mkdir(profile);
+const server = createServer();
+let child;
+try {
   await mkdir(stage);
-  await cp('dist/web', join(stage, 'web'), { recursive: true });
+  await cp('dist/web', web, { recursive: true });
   await cp(process.argv[2], executable);
   const digest = createHash('sha256').update(await readFile(executable)).digest('hex');
-  const port = await availablePort();
-  const endpoint = 'http://127.0.0.1:' + port;
-  const child = spawn(executable, [], {
-    cwd: stage,
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      TIKTOOLS_HOME: join(home, 'data'),
-      TIKTOOLS_CLOUD_ORIGIN: '',
-      WEBVIEW2_USER_DATA_FOLDER: profile,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + port + ' --remote-debugging-address=127.0.0.1',
-    },
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const report = 'http://127.0.0.1:' + server.address().port + '/' + nonce + '/';
+  const index = join(web, 'index.html');
+  const html = await readFile(index, 'utf8');
+  await writeFile(join(web, 'probe.js'), '(' + probe.toString() + ')(' + JSON.stringify(report) + ');');
+  await writeFile(index, html.replace('</body>', '<script src="./probe.js" defer></script></body>'));
+  const steps = [['creator', 'TAB'], ['collapse', 'ENTER'], ['expand', 'ENTER'], ['top', 'TAB']];
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(Error('No WebView2 response at ' + steps[0]?.[0])), deadline);
+    server.on('request', (request, response) => {
+      const prefix = '/' + nonce + '/';
+      if (request.method !== 'POST' || !request.url.startsWith(prefix)
+          || request.headers.origin !== 'http://tiktools.app') {
+        response.writeHead(403).end();
+        return;
+      }
+      try {
+        const step = decodeURIComponent(request.url.slice(prefix.length));
+        console.log('WebView2', step);
+        if (steps.length && step === steps[0][0]) {
+          sendKey(child.pid, steps.shift()[1]);
+        } else if (!steps.length && step.startsWith('pass-')) {
+          clearTimeout(timer);
+          console.log('PASS packaged Rankings labels, keyboard and disclosure', process.env.GITHUB_SHA, digest);
+          resolve();
+        } else {
+          reject(Error('Unexpected WebView2 step ' + step));
+        }
+      } catch (error) {
+        reject(error);
+      } finally {
+        response.writeHead(204).end();
+      }
+    });
+    child = spawn(executable, [], { cwd: stage, stdio: 'inherit', env: {
+      ...process.env, TIKTOOLS_HOME: join(home, 'data'), TIKTOOLS_CLOUD_ORIGIN: '',
+      WEBVIEW2_USER_DATA_FOLDER: join(home, 'webview'),
+    } });
+    child.on('error', reject);
+    child.on('exit', code => {
+      clearTimeout(timer);
+      reject(Error('Desktop exited with ' + code));
+    });
   });
-  const exited = once(child, 'exit');
-  try {
-    await waitForDesktop(child, endpoint);
-    const browser = await chromium.connectOverCDP(endpoint, { timeout: startup });
-    try {
-      const [context] = browser.contexts();
-      const page = context.pages().find(item => item.url().startsWith('http://tiktools.app/'));
-      if (!page) throw Error('Expected the packaged application page');
-      await verify(page);
-      console.log('PASS packaged Rankings labels, keyboard and disclosure', process.env.GITHUB_SHA, digest, browser.version());
-    } finally {
-      await browser.close();
-    }
-  } finally {
+} finally {
+  server.close();
+  if (child?.pid && child.exitCode === null && !child.signalCode) {
+    const exited = once(child, 'exit');
     child.kill();
     await exited;
   }
-}
-
-try {
-  await run();
-} finally {
-  await rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: cleanupInterval });
+  await rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
