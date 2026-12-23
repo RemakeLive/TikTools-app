@@ -4,6 +4,78 @@ use super::{Connection, DatabaseError};
 use rusqlite::{params, TransactionBehavior};
 use serde_json::Value;
 
+fn metric(name: &str) -> Option<&'static str> {
+    tiktools_contracts::event_catalog::EVENTS
+        .iter()
+        .find(|entry| entry.legacy_id == Some(name))
+        .map(|entry| entry.id)
+        .filter(|id| {
+            matches!(
+                *id,
+                "live.chat"
+                    | "live.gift"
+                    | "live.like"
+                    | "live.share"
+                    | "live.follow"
+                    | "live.join"
+                    | "live.social"
+                    | "live.repost"
+            )
+        })
+}
+
+fn rewrite(value: Option<&mut Value>) -> bool {
+    let Some(key) = value else { return false };
+    let Some(replacement) = key.as_str().and_then(metric) else {
+        return false;
+    };
+    *key = Value::from(replacement);
+    true
+}
+
+fn migrate_document(document: &mut Value, pointer: &str) -> Result<bool, DatabaseError> {
+    let mut changed = false;
+    if let Some(sources) = document.pointer_mut(pointer).and_then(Value::as_array_mut) {
+        for source in sources {
+            changed |= rewrite(source.get_mut("source"));
+        }
+    }
+    // User names, option IDs and custom keys may look exactly like a topic.
+    // Only event-type rankings derive their participant identity from the source.
+    if pointer == "/definition/sources"
+        && document
+            .pointer("/definition/groupBy")
+            .and_then(Value::as_str)
+            == Some("event_type")
+    {
+        if let Some(entries) = document
+            .pointer_mut("/snapshot/entries")
+            .and_then(Value::as_array_mut)
+        {
+            let mut keys = std::collections::HashSet::new();
+            for entry in entries {
+                changed |= rewrite(entry.get_mut("key"));
+                if let Some(key) = entry.get("key").and_then(Value::as_str) {
+                    if !keys.insert(key) {
+                        return Err(DatabaseError::Invalid(
+                            "duplicate LIVE ranking checkpoint key".into(),
+                        ));
+                    }
+                }
+            }
+        }
+        if let Some(events) = document
+            .get_mut("windowEvents")
+            .and_then(Value::as_array_mut)
+        {
+            for event in events {
+                changed |= rewrite(event.get_mut(1));
+            }
+        }
+    }
+    Ok(changed)
+}
+
 pub(super) fn migrate(db: &mut Connection) -> Result<(), DatabaseError> {
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     for (table, column, pointer) in [
@@ -31,36 +103,7 @@ pub(super) fn migrate(db: &mut Connection) -> Result<(), DatabaseError> {
             };
             last = id;
             let mut document: Value = serde_json::from_str(&json)?;
-            let Some(sources) = document.pointer_mut(pointer).and_then(Value::as_array_mut) else {
-                continue;
-            };
-            let mut changed = false;
-            for source in sources {
-                let Some(name) = source.get("source").and_then(Value::as_str) else {
-                    continue;
-                };
-                let Some(entry) = tiktools_contracts::event_catalog::EVENTS
-                    .iter()
-                    .find(|entry| entry.legacy_id == Some(name))
-                else {
-                    continue;
-                };
-                if matches!(
-                    entry.id,
-                    "live.chat"
-                        | "live.gift"
-                        | "live.like"
-                        | "live.share"
-                        | "live.follow"
-                        | "live.join"
-                        | "live.social"
-                        | "live.repost"
-                ) {
-                    source["source"] = Value::from(entry.id);
-                    changed = true;
-                }
-            }
-            if changed {
+            if migrate_document(&mut document, pointer)? {
                 update.execute(params![serde_json::to_string(&document)?, id])?;
             }
         }
@@ -80,6 +123,34 @@ pub(super) fn migrate(db: &mut Connection) -> Result<(), DatabaseError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_event_grouping_migrates_snapshot_and_rolling_keys() {
+        for group in ["event_type", "user", "custom_key", "option", "gift", "team"] {
+            let mut checkpoint = serde_json::json!({
+                "definition":{"groupBy":group,"sources":[{"source":"tiktok.like"}]},
+                "snapshot":{"entries":[{"key":"tiktok.like","score":15}]},
+                "windowEvents":[[1,"tiktok.like",7],[2,"tiktok.like",8]]
+            });
+            let expected = if group == "event_type" {
+                "live.like"
+            } else {
+                "tiktok.like"
+            };
+            assert!(migrate_document(&mut checkpoint, "/definition/sources").unwrap());
+            assert!(!migrate_document(&mut checkpoint, "/definition/sources").unwrap());
+            assert_eq!(checkpoint["snapshot"]["entries"][0]["key"], expected);
+            assert_eq!(
+                checkpoint["windowEvents"],
+                serde_json::json!([[1, expected, 7], [2, expected, 8]])
+            );
+        }
+        let mut collision = serde_json::json!({
+            "definition":{"groupBy":"event_type"},
+            "snapshot":{"entries":[{"key":"tiktok.like"},{"key":"live.like"}]}
+        });
+        assert!(migrate_document(&mut collision, "/definition/sources").is_err());
+    }
 
     fn fixture() -> Connection {
         let db = Connection::open_in_memory().unwrap();
