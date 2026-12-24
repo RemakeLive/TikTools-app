@@ -1,5 +1,6 @@
 import { nextTick } from 'vue';
 import type { Router } from 'vue-router';
+import { guideAction, guideScope } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { runGuideAction } from '@/features/guided-help/model/guide-actions.ts';
 import type { DemoLocale } from '../scenarios.ts';
 import { createShowcaseDirector, type ShowcaseDirector, type ShowcaseState } from './director.ts';
@@ -32,6 +33,14 @@ export function mountShowcase(options: ShowcaseMountOptions): ShowcaseHandle {
       if (options.router.currentRoute.value.fullPath === route) return;
       // The app's own screen transition animates the change; the director only waits for the new view.
       await options.router.push(route);
+      await nextTick();
+    },
+    async prepare(step) {
+      if (!window.matchMedia('(max-width: 699px)').matches) return;
+      // The phone inspector is a sheet over the stream. Open it specifically
+      // for the profile step and close it for the event-feed step.
+      if (step.id === 'feed') await runGuideAction(document, guideScope.feed, guideAction.feed.closeInspector, step.target);
+      else if (step.id === 'inspector') await runGuideAction(document, guideScope.feed, guideAction.feed.openInspector, step.target);
       await nextTick();
     },
     target: (name) => waitForTarget(name),
