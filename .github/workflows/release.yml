@@ -203,7 +203,7 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install strawberryperl --no-progress -y
 
-      - name: Cache Cargo dependencies and build output (Windows)
+      - name: Cache Cargo dependency inputs (Windows)
         if: runner.os == 'Windows'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -211,11 +211,11 @@ jobs:
             D:/c/registry
             D:/c/git
             D:/c/bin/cargo-packager.exe
-            target
-          # A container build must never restore target/ objects linked on the
-          # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
+          # Windows release compilation uses an isolated Forge target. Do not
+          # restore target/: a stock-Cargo artifact with matching Cargo inputs
+          # could otherwise be mistaken for the verified compiler output.
           # Keep this key stable across source-only commits; Cargo decides which
-          # restored artifacts are stale, while exact hits avoid duplicate uploads.
+          # restored dependency inputs are stale, while exact hits avoid duplicate uploads.
           key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock', 'providers/tiktok/Cargo.lock', 'providers.lock') }}
           restore-keys: |
             cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
@@ -237,7 +237,15 @@ jobs:
           restore-keys: |
             cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 
-      - name: Build release desktop binary
+      - name: Build Windows release desktop binary with verified Forge
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
+        run: ./scripts/ci/forge-windows-pilot.ps1 -Mode Release
+
+      - name: Build Linux release desktop binary
+        if: runner.os != 'Windows'
         run: node scripts/build/cargo-with-linker.mjs build -p tiktools-desktop --release --locked
 
       - name: Install pinned cargo-packager
