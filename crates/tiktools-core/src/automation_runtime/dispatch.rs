@@ -215,7 +215,7 @@ impl AppCore {
         action: &Value,
         trigger: Option<&str>,
     ) -> Value {
-        let trigger = trigger.unwrap_or("tiktok.chat");
+        let trigger = trigger.unwrap_or("live.chat");
         let (event, source) = self.test_event_for(trigger, None);
         let mut run = self.execute_action(action, &event, None, true).await;
         if let Some(object) = run.as_object_mut() {
@@ -253,7 +253,7 @@ impl AppCore {
         let trigger = record
             .get("trigger")
             .and_then(Value::as_str)
-            .unwrap_or("tiktok.chat");
+            .unwrap_or("live.chat");
         let (mut event, source) = match event_override {
             Some(custom) if custom.is_object() => (custom.clone(), "custom"),
             _ => self.test_event_for(trigger, Some(record)),
