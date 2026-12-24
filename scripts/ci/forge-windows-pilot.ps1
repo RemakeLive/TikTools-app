@@ -1,4 +1,4 @@
-param([ValidateSet('Desktop', 'WebView', 'Workspace', 'WorkspaceLlvm', 'CargoIpc', 'CargoDiscovery', 'CargoSync', 'Parity')][string]$Mode = 'Parity')
+param([ValidateSet('Desktop', 'WebView', 'Workspace', 'WorkspaceLlvm', 'CargoIpc', 'CargoDiscovery', 'CargoSync', 'Release', 'Parity')][string]$Mode = 'Parity')
 $ErrorActionPreference = 'Stop'
 function Run-Native([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
@@ -105,6 +105,30 @@ if ($Mode.StartsWith('Cargo')) {
         if ($code -ne 0 -or -not ($lines -match '^running 1 test$')) { $failed += $title }
     }
     if ($failed.Count) { throw "Stock Cargo failures or missing exact cases: $($failed -join '; ')" }
+    exit 0
+}
+if ($Mode -eq 'Release') {
+    # Release artifacts must be compiled in this run. A restored Cargo target
+    # could otherwise satisfy fingerprints with units produced by the stock
+    # compiler, so use an uncached target directory and copy only the verified
+    # final executable into the packaging layout.
+    $repository = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    $forgeTarget = 'D:\fw-release-target'
+    $env:CARGO_TARGET_DIR = $forgeTarget
+    $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-release-build'
+    $buildStarted = Get-Date
+    Run-Native $forge (@('build') + $strict + @('--release', '--locked', '-p', 'tiktools-desktop'))
+    $buildSeconds = [int]((Get-Date) - $buildStarted).TotalSeconds
+    $built = Join-Path $forgeTarget 'release\tiktools-desktop.exe'
+    if (-not (Test-Path $built)) { throw 'Forge did not produce the Windows desktop executable' }
+    Run-Native node @('scripts/release/check-windows-pe.ts', $built)
+    $packageTarget = Join-Path $repository 'target\release'
+    $null = New-Item $packageTarget -ItemType Directory -Force
+    Copy-Item $built (Join-Path $packageTarget 'tiktools-desktop.exe') -Force
+    $digest = (Get-FileHash (Join-Path $packageTarget 'tiktools-desktop.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($env:GITHUB_STEP_SUMMARY) {
+        "Windows release executable built with pinned Forge v0.2.3 in $buildSeconds s; SHA256: $digest" | Add-Content $env:GITHUB_STEP_SUMMARY
+    }
     exit 0
 }
 if ($Mode -eq 'Desktop') {
