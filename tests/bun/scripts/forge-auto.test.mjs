@@ -289,6 +289,31 @@ test('Ubuntu 22.04 is confined to release packaging with an isolated AppImage sm
   assert.match(workflow('codeql'), /build-mode: none/u);
 });
 
+test('Windows release packaging uses verified Forge output instead of restored stock artifacts', () => {
+  const release = job(workflow('release'), 'build');
+  assert.match(release, /Build Windows release desktop binary with verified Forge/u);
+  assert.match(release, /RUSTUP_TOOLCHAIN: 1\.100\.1-x86_64-pc-windows-msvc\s+run: \.\/scripts\/ci\/forge-windows-pilot\.ps1 -Mode Release/u);
+  assert.match(release, /Build Linux release desktop binary\s+if: runner\.os != 'Windows'\s+run: node scripts\/build\/cargo-with-linker\.mjs build -p tiktools-desktop --release --locked/u);
+  const windowsCache = release.split('      - name: Cache Cargo dependency inputs (Windows)\n')[1]
+    ?.split('\n      - name:')[0];
+  assert.ok(windowsCache, 'Windows dependency-input cache must exist');
+  assert.match(windowsCache, /D:\/c\/registry/u);
+  assert.match(windowsCache, /D:\/c\/git/u);
+  assert.doesNotMatch(windowsCache, /^\s+target\s*$/mu);
+
+  const script = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
+  assert.match(script, /ValidateSet\([^\n]*'Release'/u);
+  const mode = script.match(/^if \(\$Mode -eq 'Release'\) \{\r?\n([\s\S]*?)^\}\r?$/mu)?.[1];
+  assert.ok(mode, 'isolated Windows release mode must exist');
+  assert.match(mode, /\$forgeTarget = 'D:\\fw-release-target'/u);
+  assert.match(mode, /\$env:CARGO_BUILD_BUILD_DIR = 'D:\\fw-release-build'/u);
+  assert.match(mode, /Run-Native \$forge \(@\('build'\) \+ \$strict \+ @\('--release', '--locked', '-p', 'tiktools-desktop'\)\)/u);
+  assert.match(mode, /Run-Native node @\('scripts\/release\/check-windows-pe\.ts', \$built\)/u);
+  assert.match(mode, /Copy-Item \$built \(Join-Path \$packageTarget 'tiktools-desktop\.exe'\) -Force/u);
+  assert.match(mode, /Get-FileHash.*SHA256/u);
+  assert.doesNotMatch(mode, /CARGO_PROFILE_RELEASE_OPT_LEVEL/u);
+});
+
 test('MSRV restores only matching compiled dependencies and cleans local crates before saving', () => {
   const msrv = job(ci, 'msrv');
   const steps = Object.fromEntries(msrv.split(/\n      - name: /).slice(1).map((entry) => {
