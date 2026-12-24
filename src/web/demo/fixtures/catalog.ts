@@ -23,10 +23,10 @@ export interface DemoCatalogPlugin {
 
 const descriptor = (id: string, name: string, version: string, description: string, permissions: readonly string[]): PluginDescriptor => ({
   id,
-  name: { default: name },
+  name: { default: name, i18key: `demo.catalog.${id}.name` },
   version,
-  description: { default: description },
-  dependency: { default: 'Demo runtime' },
+  description: { default: description, i18key: `demo.catalog.${id}.description` },
+  dependency: { default: 'Demo runtime', i18key: 'demo.catalog.runtime' },
   permissions: [...permissions],
   actionTypeIds: [],
   eventTypeIds: [],
