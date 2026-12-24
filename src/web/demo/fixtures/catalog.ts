@@ -1,4 +1,5 @@
 import type { PluginDescriptor } from '../../../automation/behavior/types.ts';
+import type { ActionTypeDefinition } from '../../../automation/behavior/types.ts';
 
 /**
  * Simulated Cloud catalog entries. Everything here is fictional presentation
@@ -22,7 +23,7 @@ export interface DemoCatalogPlugin {
   /** Automation surface contributions merged into the snapshot on install,
    * mirroring what the real host stamps from the plugin manifest. */
   readonly contributions?: {
-    readonly actionTypes: readonly Record<string, unknown>[];
+    readonly actionTypes: readonly ActionTypeDefinition[];
     readonly templates: readonly Record<string, unknown>[];
     readonly translations: Record<string, Record<string, string>>;
   };
@@ -41,7 +42,7 @@ const descriptor = (id: string, name: string, version: string, description: stri
   hasConnectionProbe: false,
 });
 
-const overlayActionType = {
+const overlayActionType: ActionTypeDefinition = {
   id: 'event-gateway.overlay-alert', version: 1,
   title: { default: 'Overlays: Show alert', i18key: 'event-gateway.overlay-alert.title' },
   description: { default: 'Publish an alert to overlay widgets connected to the Event Gateway, optionally targeting one document.', i18key: 'event-gateway.overlay-alert.description' },

@@ -482,11 +482,14 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     // the real host stamps from the manifest: action types, namespaced
     // templates and per-locale translations.
     if (entry.contributions) {
+      const idOf = (value: unknown): unknown =>
+        typeof value === 'object' && value !== null && 'id' in value ? value.id : undefined;
       for (const actionType of entry.contributions.actionTypes) {
-        if (!snapshot.actionTypes.some((existing) => existing.id === actionType.id)) snapshot.actionTypes.push(clone(actionType) as never);
+        if (!snapshot.actionTypes.some((existing) => existing.id === actionType.id)) snapshot.actionTypes.push(clone(actionType));
       }
+      const pluginTemplates = (snapshot.pluginTemplates ??= []);
       for (const template of entry.contributions.templates) {
-        if (!snapshot.pluginTemplates.some((existing) => (existing as { id?: string }).id === (template as { id?: string }).id)) snapshot.pluginTemplates.push(clone(template));
+        if (!pluginTemplates.some((existing) => idOf(existing) === idOf(template))) pluginTemplates.push(clone(template));
       }
       for (const [locale, keys] of Object.entries(entry.contributions.translations)) {
         const target = (snapshot.translations[locale] ??= {});
