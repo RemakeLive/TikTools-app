@@ -3,6 +3,7 @@ import { assertNoUnhandledCalls, countCalls, installFakeHost, openApp, readHostS
 import { emptyState } from './fixtures/states.ts';
 import { EVENT_KIND, ROUTE, RPC } from '../shared/index.ts';
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
+import { fieldsForEventType } from '../../src/automation/event-registry.ts';
 import { isRecord } from '../unit/support/json.ts';
 
 for (const [mobile, trigger] of [[false, EVENT_KIND.tiktokLike], [true, EVENT_KIND.liveLike]] as const) {
@@ -59,8 +60,14 @@ for (const [mobile, trigger] of [[false, EVENT_KIND.tiktokLike], [true, EVENT_KI
     await page.locator('.automation-library tbody tr').filter({ hasText: 'Goal rule' }).click();
     const goalFields = page.locator('.event-editor .condition-builder__field input');
     await expect(goalFields).toHaveCount(2);
-    await expect(goalFields.nth(0)).toHaveValue(t('automations.conditionPresets.roomLikesPrevious'));
-    await expect(goalFields.nth(1)).toHaveValue(t('automations.conditionPresets.roomLikesTotal'));
+    // English field labels come from the generated registry rather than the
+    // frontend translation catalog. Compare the actual registered labels.
+    const fields = fieldsForEventType(trigger);
+    for (const [index, filter] of filters.entries()) {
+      const label = fields.find(field => field.path === filter.path)?.label.default;
+      expect(label).toBeTruthy();
+      await expect(goalFields.nth(index)).toHaveValue(label ?? '');
+    }
     await expect(page.getByRole('textbox', { name: t('automations.conditions.customPath') })).toHaveCount(0);
     const values = page.locator('.event-editor').getByRole('textbox', { name: t('automations.conditions.value'), exact: true });
     await expect(values).toHaveCount(2);
@@ -112,6 +119,27 @@ test('gift and viewer templates persist the selected literal rather than the dis
     await expect(dialog).not.toBeVisible();
     await save.click();
     await expect.poll(saved).toMatchObject({ filters: [{ path, operator: 'eq', value }] });
+  }
+  // The catalog also supports provider values that are not in the local
+  // gift catalog or leaderboard. Committing a custom query must keep the
+  // literal rather than the previous selection or a display label.
+  for (const [preset, parameter, typed, path] of [
+    ['specificGift', 'gift', 'Unlisted gift', 'event.data.giftName'],
+    ['specificViewer', 'viewer', 'twitch:123456', 'event.user.uniqueId'],
+  ] as const) {
+    await templates.click();
+    const presetName = t('automations.conditionPresets.' + preset);
+    await catalog.getByRole('button', { name: presetName, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: t('automations.conditions.configure', { title: presetName }), exact: true });
+    const picker = dialog.getByRole('combobox', { name: t('automations.conditionPresets.' + parameter) });
+    const apply = dialog.getByRole('button', { name: t('automations.conditions.apply'), exact: true });
+    await picker.fill(typed);
+    await picker.press('Enter');
+    await expect(apply).toBeEnabled();
+    await apply.click();
+    await expect(dialog).not.toBeVisible();
+    await save.click();
+    await expect.poll(saved).toMatchObject({ filters: [{ path, operator: 'eq', value: typed }] });
   }
   await assertNoUnhandledCalls(page);
   capture.assertClean();
