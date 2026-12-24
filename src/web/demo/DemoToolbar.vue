@@ -82,7 +82,12 @@ const playbackDisabled = computed(() => !props.ready || props.busy || props.stat
 // than obscuring the workspace. A visitor can open them from the header.
 const compact = useMediaQuery('(max-width: 600px)');
 const controlsOpen = ref(!compact.value);
-watch(compact, (small) => { controlsOpen.value = !small; });
+watch(compact, (small) => {
+  const focused = document.activeElement;
+  const ownedFocus = Boolean(focused?.closest('.demo-dock, .demo-dock__trigger'));
+  if (ownedFocus) void setControls(!small);
+  else controlsOpen.value = !small;
+});
 async function setControls(open: boolean) {
   controlsOpen.value = open;
   await nextTick();

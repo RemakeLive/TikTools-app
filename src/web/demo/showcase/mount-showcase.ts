@@ -35,10 +35,12 @@ export function mountShowcase(options: ShowcaseMountOptions): ShowcaseHandle {
       await options.router.push(route);
       await nextTick();
     },
-    async prepare(step) {
+    async prepare(step, signal) {
       if (!window.matchMedia('(max-width: 699px)').matches) return;
       // The phone inspector is a sheet over the stream. Open it specifically
       // for the profile step and close it for the event-feed step.
+      if (step.id !== 'feed' && step.id !== 'inspector') return;
+      if (!await waitForTarget('feed-stage') || signal.aborted) return;
       if (step.id === 'feed') await runGuideAction(document, guideScope.feed, guideAction.feed.closeInspector, step.target);
       else if (step.id === 'inspector') await runGuideAction(document, guideScope.feed, guideAction.feed.openInspector, step.target);
       await nextTick();

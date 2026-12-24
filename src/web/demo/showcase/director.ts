@@ -18,7 +18,7 @@ export interface ShowcaseStage {
 export interface ShowcaseEnv {
   stage: ShowcaseStage;
   navigate(route: string): Promise<void>;
-  prepare?(step: ShowcaseStep): Promise<void>;
+  prepare?(step: ShowcaseStep, signal: AbortSignal): Promise<void>;
   /** Resolves with the visible element for a `data-guide` target, or null after a timeout. */
   target(name: string): Promise<HTMLElement | null>;
   stepEvent(): Promise<void>;
@@ -61,7 +61,7 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
     route = step.route;
     await env.navigate(step.route);
     aborted(signal);
-    await env.prepare?.(step);
+    await env.prepare?.(step, signal);
     aborted(signal);
     const focus = (element: HTMLElement) => env.stage.focus(element, step);
     // A target that an operation reveals (the inspector profile, an open editor) cannot be awaited up front.

@@ -232,6 +232,19 @@ describe('FeedPage', () => {
     expect(wrapper.find('.feed-inspector').exists()).toBe(true);
   });
 
+  it('respects the transient mobile default without writing a saved preference', async () => {
+    document.documentElement.setAttribute('data-demo-mobile-inspector-closed', 'true');
+    try {
+      const { wrapper } = await mountFeed();
+      expect(wrapper.find('.feed-inspector').exists()).toBe(false);
+      expect(loadViewState().aside?.open).toBeUndefined();
+      await wrapper.get('button[aria-label="Show inspector"]').trigger('click');
+      expect(loadViewState().aside?.open).toBe(true);
+    } finally {
+      document.documentElement.removeAttribute('data-demo-mobile-inspector-closed');
+    }
+  });
+
   it('does not persist temporary showcase inspector changes', async () => {
     saveViewState('aside', { open: true });
     document.documentElement.setAttribute('data-demo-showcase', 'true');
