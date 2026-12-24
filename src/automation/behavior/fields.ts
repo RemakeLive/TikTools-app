@@ -8,8 +8,8 @@ import type { FilterOperator, Localized } from './types.ts';
  * it holds — which in turn decides the operators on offer and the editor used
  * for the value (a gift picker, a viewer picker, a number, a switch).
  *
- * Field candidates come from the checked-in native event registry — never
- * from hardcoded per-trigger lists. What is presentation-only stays here:
+ * Field candidates come from the checked-in event registry. What is
+ * presentation-only stays here:
  * which picker a path opens (`kind`) and its glyph (`icon`).
  */
 export type FieldIcon = 'gift' | 'gem' | 'user' | 'star' | 'repeat' | 'text' | 'hash' | 'clock';
@@ -28,8 +28,8 @@ export interface EventFieldDefinition {
 }
 
 const NUMBER_OPS: FilterOperator[] = ['gte', 'gt', 'lte', 'lt', 'eq', 'neq'];
-const TEXT_OPS: FilterOperator[] = ['eq', 'neq', 'in', 'contains', 'starts-with', 'not-starts-with'];
-const PICK_OPS: FilterOperator[] = ['eq', 'neq', 'in'];
+const TEXT_OPS: FilterOperator[] = ['eq', 'eq-text', 'neq', 'in', 'contains', 'starts-with', 'not-starts-with'];
+const PICK_OPS: FilterOperator[] = ['eq', 'eq-text', 'neq', 'in'];
 const BOOL_OPS: FilterOperator[] = ['is-true', 'is-false'];
 
 export function operatorsFor(kind: FieldValueKind): FilterOperator[] {

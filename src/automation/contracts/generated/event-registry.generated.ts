@@ -661,6 +661,62 @@ const DATA_FIELDS_LIKE_AUTOMATION_DATA = [
     "sourceJsonPath": "total",
     "sourceProtoType": "int64",
     "sourceCardinality": "optional"
+  },
+  {
+    "path": "event.data.aggregation.global.previous",
+    "tsType": "number",
+    "kind": "number",
+    "optional": true,
+    "label": {
+      "default": "Previous observed room likes",
+      "i18key": "automation.event.field.event.data.aggregation.global.previous.label"
+    },
+    "hint": {
+      "default": "Optional observed counter; events without this counter do not match numeric comparisons.",
+      "i18key": "automations.conditionPresets.observedCounterHint"
+    }
+  },
+  {
+    "path": "event.data.aggregation.global.total",
+    "tsType": "number",
+    "kind": "number",
+    "optional": true,
+    "label": {
+      "default": "Observed room likes",
+      "i18key": "automation.event.field.event.data.aggregation.global.total.label"
+    },
+    "hint": {
+      "default": "Optional observed counter; events without this counter do not match numeric comparisons.",
+      "i18key": "automations.conditionPresets.observedCounterHint"
+    }
+  },
+  {
+    "path": "event.data.aggregation.user.previous",
+    "tsType": "number",
+    "kind": "number",
+    "optional": true,
+    "label": {
+      "default": "Previous observed viewer likes",
+      "i18key": "automation.event.field.event.data.aggregation.user.previous.label"
+    },
+    "hint": {
+      "default": "Optional observed counter; events without this counter do not match numeric comparisons.",
+      "i18key": "automations.conditionPresets.observedCounterHint"
+    }
+  },
+  {
+    "path": "event.data.aggregation.user.total",
+    "tsType": "number",
+    "kind": "number",
+    "optional": true,
+    "label": {
+      "default": "Observed viewer likes",
+      "i18key": "automation.event.field.event.data.aggregation.user.total.label"
+    },
+    "hint": {
+      "default": "Optional observed counter; events without this counter do not match numeric comparisons.",
+      "i18key": "automations.conditionPresets.observedCounterHint"
+    }
   }
 ] as const;
 
@@ -4348,6 +4404,62 @@ const NEUTRAL_DATA_FIELDS_LIKE_AUTOMATION_DATA = [
       "i18key": "automation.event.field.event.data.total.hint"
     },
     "sourceField": "total"
+  },
+  {
+    "path": "event.data.aggregation.global.previous",
+    "tsType": "number",
+    "kind": "number",
+    "optional": true,
+    "label": {
+      "default": "Previous observed room likes",
+      "i18key": "automation.event.field.event.data.aggregation.global.previous.label"
+    },
+    "hint": {
+      "default": "Optional observed counter; events without this counter do not match numeric comparisons.",
+      "i18key": "automations.conditionPresets.observedCounterHint"
+    }
+  },
+  {
+    "path": "event.data.aggregation.global.total",
+    "tsType": "number",
+    "kind": "number",
+    "optional": true,
+    "label": {
+      "default": "Observed room likes",
+      "i18key": "automation.event.field.event.data.aggregation.global.total.label"
+    },
+    "hint": {
+      "default": "Optional observed counter; events without this counter do not match numeric comparisons.",
+      "i18key": "automations.conditionPresets.observedCounterHint"
+    }
+  },
+  {
+    "path": "event.data.aggregation.user.previous",
+    "tsType": "number",
+    "kind": "number",
+    "optional": true,
+    "label": {
+      "default": "Previous observed viewer likes",
+      "i18key": "automation.event.field.event.data.aggregation.user.previous.label"
+    },
+    "hint": {
+      "default": "Optional observed counter; events without this counter do not match numeric comparisons.",
+      "i18key": "automations.conditionPresets.observedCounterHint"
+    }
+  },
+  {
+    "path": "event.data.aggregation.user.total",
+    "tsType": "number",
+    "kind": "number",
+    "optional": true,
+    "label": {
+      "default": "Observed viewer likes",
+      "i18key": "automation.event.field.event.data.aggregation.user.total.label"
+    },
+    "hint": {
+      "default": "Optional observed counter; events without this counter do not match numeric comparisons.",
+      "i18key": "automations.conditionPresets.observedCounterHint"
+    }
   }
 ] as const;
 

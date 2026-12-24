@@ -1,14 +1,12 @@
-import type { EventFilter, FilterOperator, Localized } from './types.ts';
+import type { ConditionMatchMode, EventFilter, FilterOperator, Localized } from './types.ts';
 
 /**
  * Generic condition templates for the event editor's "Only if…" section.
  *
  * Hand-writing filters is expert work (paths, operators, numeric edges), so
- * templates bundle ready-made rows behind a name: "Moderation: High" fills
- * the section in one click. Templates are data, registered per trigger, so
- * any feature or plugin integration can contribute its own without touching
- * the editor: the Templates button appears only while templates exist for
- * the current trigger.
+ * templates bundle ready-made rows behind a name: "Chat command" fills
+ * the section in one click. Templates are data in a trigger-specific built-in catalog. The editor
+ * shows the Templates button only when the current trigger has presets.
  *
  * Two shapes:
  *
@@ -28,7 +26,7 @@ import type { EventFilter, FilterOperator, Localized } from './types.ts';
  * UI-agnostic on purpose: `src/automation` never imports from `src/web`.
  * Labels are `Localized` so editors resolve them with `i18nText`.
  */
-export type ConditionTemplateParamKind = 'text' | 'number';
+export type ConditionTemplateParamKind = 'text' | 'number' | 'gift' | 'user';
 
 export interface ConditionTemplateParam {
   /** Stable within its template; rows reference it as `{ param: key }`. */
@@ -61,66 +59,26 @@ export interface ConditionTemplateRow {
 }
 
 export interface ConditionTemplate {
-  /** Stable across triggers; re-registering an id replaces the template. */
+  /** Stable across triggers; unique within the built-in catalog. */
   id: string;
   title: Localized;
   description?: Localized;
-  /** Event types this template applies to; absent means every trigger. */
-  triggers?: string[];
+  /** Event types this template applies to. */
+  triggers: string[];
   params?: ConditionTemplateParam[];
   rows: ConditionTemplateRow[];
+  matchMode?: ConditionMatchMode;
 }
 
-const TEMPLATE_REGISTRY = new Map<string, ConditionTemplate>();
-
-function cleanParam(param: ConditionTemplateParam): ConditionTemplateParam | undefined {
-  const key = param.key.trim();
-  if (!key) return undefined;
-  if (param.kind !== 'text' && param.kind !== 'number') return undefined;
-  return { ...param, key };
-}
-
-function cleanRow(row: ConditionTemplateRow): ConditionTemplateRow | undefined {
-  const path = row.path.trim();
-  if (!path || !row.operator) return undefined;
-  return { ...row, path };
-}
-
-/**
- * Register (or replace by id) condition templates. Entries with an empty
- * id, no rows, or rows without a path are skipped; the registry never
- * holds a template that cannot produce filters.
- */
-export function registerConditionTemplates(templates: ConditionTemplate[]): void {
-  for (const template of templates) {
-    const id = template.id.trim();
-    if (!id) continue;
-    const rows = template.rows.map(cleanRow).filter((row): row is ConditionTemplateRow => row !== undefined);
-    if (rows.length === 0) continue;
-    const params = (template.params ?? [])
-      .map(cleanParam)
-      .filter((param): param is ConditionTemplateParam => param !== undefined);
-    const triggers = [...new Set((template.triggers ?? []).map((trigger) => trigger.trim()).filter(Boolean))];
-    TEMPLATE_REGISTRY.set(id, {
-      ...template,
-      id,
-      rows,
-      params: params.length > 0 ? params : undefined,
-      triggers: triggers.length > 0 ? triggers : undefined,
-    });
-  }
-}
-
-/** Templates applying to a trigger, in registration order. Empty when none. */
-export function conditionTemplatesFor(trigger: string): ConditionTemplate[] {
-  return [...TEMPLATE_REGISTRY.values()].filter(
-    (template) => !template.triggers || template.triggers.includes(trigger),
-  );
-}
-
-/** Clear the whole registry (tests). */
-export function clearConditionTemplates(): void {
-  TEMPLATE_REGISTRY.clear();
+function parseTemplateNumber(param: ConditionTemplateParam, raw: string): number | undefined {
+  // Counts only accept decimal integers. Reject JavaScript radix/exponent
+  // syntax and unsafe integers rather than silently rounding the threshold.
+  if (param.step === 1 ? !/^[+-]?\d+$/.test(raw) : !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) return undefined;
+  if (param.step === 1 && !Number.isSafeInteger(value)) return undefined;
+  if ((param.min !== undefined && value < param.min) || (param.max !== undefined && value > param.max)) return undefined;
+  return value;
 }
 
 function resolveParamValue(
@@ -132,9 +90,10 @@ function resolveParamValue(
   // Numbers normalize (`0.70` → `0.7`); garbage falls back to a valid
   // default, else empty — the table flags it as missing instead of
   // storing a value that can never match.
-  if (candidate !== '' && Number.isFinite(Number(candidate))) return String(Number(candidate));
-  const fallback = (param.default ?? '').trim();
-  return fallback !== '' && Number.isFinite(Number(fallback)) ? String(Number(fallback)) : '';
+  const parsed = parseTemplateNumber(param, candidate);
+  if (parsed !== undefined) return String(parsed);
+  const fallback = parseTemplateNumber(param, param.default.trim());
+  return fallback === undefined ? '' : String(fallback);
 }
 
 /**
@@ -159,5 +118,16 @@ export function applyConditionTemplate(
     if (row.quantifier) filter.quantifier = row.quantifier;
     if (row.as) filter.as = row.as;
     return filter;
+  });
+}
+
+/** Validate configuration before applying it. In particular, do not silently
+ * accept an empty viewer or an out-of-range count and change the rule's meaning. */
+export function validConditionTemplateAnswers(template: ConditionTemplate, answers: Record<string, string>): boolean {
+  return (template.params ?? []).every(param => {
+    const raw = (answers[param.key] ?? param.default).trim();
+    if (!raw) return false;
+    if (param.kind !== 'number') return true;
+    return parseTemplateNumber(param, raw) !== undefined;
   });
 }

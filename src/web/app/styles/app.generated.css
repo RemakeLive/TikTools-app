@@ -7587,6 +7587,35 @@ body:has(.ui-tour-popover) .rm-spotlight {
   color: var(--color-text-muted);
 }
 
+
+.condition-template__grid {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  max-height: min(55vh, 420px);
+  overflow-y: auto;
+}
+
+.condition-template__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: auto;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  text-align: start;
+  white-space: normal;
+  border: var(--border-width) solid var(--color-border);
+}
+
+.condition-template__title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.condition-template__description {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
 /* src/web/features/edit-automation-event/ui/ConditionsEditor.vue. */
 .conditions__foot {
   display: flex;
