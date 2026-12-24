@@ -112,7 +112,16 @@ fn matches_event(descriptor: &PluginProcessorDescriptor, event_type: &str) -> bo
         || descriptor
             .event_types
             .iter()
-            .any(|subscribed| subscribed == event_type)
+            .any(|subscribed| subscription_matches(subscribed, event_type))
+}
+
+/// Same one-way projection as automation rule matching: while native input
+/// keeps its legacy type, a canonical `live.*` subscription must still see it,
+/// never the reverse. Without this, migrating a processor manifest to the
+/// canonical vocabulary would silently cut it off from the native provider.
+fn subscription_matches(subscribed: &str, event_type: &str) -> bool {
+    subscribed == event_type
+        || crate::services::AutomationService::generic_live_trigger(event_type) == Some(subscribed)
 }
 
 /// Cached processor catalog in selection order. Rebuilt on lifecycle changes;

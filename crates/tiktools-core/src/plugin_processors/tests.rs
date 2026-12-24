@@ -1170,6 +1170,63 @@ fn contribution_index_caches_selection_order_off_the_hot_path() {
     drop_harness(harness);
 }
 
+#[test]
+fn canonical_live_subscriptions_match_native_input_one_way() {
+    let canonical = processor_manifest(
+        "canonical",
+        &["events.enrich"],
+        json!([{
+            "id": "canonical.analyze",
+            "title": {"default": "Canonical"},
+            "eventTypes": ["live.chat"],
+        }]),
+    );
+    let legacy = processor_manifest(
+        "legacy",
+        &["events.enrich"],
+        json!([{
+            "id": "legacy.analyze",
+            "title": {"default": "Legacy"},
+            "eventTypes": ["tiktok.chat"],
+        }]),
+    );
+    let inactive = processor_manifest(
+        "inactive",
+        &["events.enrich"],
+        json!([{
+            "id": "inactive.analyze",
+            "title": {"default": "Inactive"},
+            "eventTypes": ["live.question"],
+        }]),
+    );
+    let harness = make_harness(
+        &[
+            ("canonical", canonical),
+            ("legacy", legacy),
+            ("inactive", inactive),
+        ],
+        scripted(|_| panic!("index build must not call plugins")),
+    );
+    let index = ContributionIndex::build(&harness.plugins, &harness.capabilities, |_| true);
+
+    // Native legacy input reaches the legacy subscriber directly and the
+    // canonical subscriber through the one-way projection.
+    let native = index.eligible_for("tiktok.chat");
+    assert_eq!(native.len(), 2);
+    assert_eq!(native[0].processor_id, "canonical.analyze");
+    assert_eq!(native[1].processor_id, "legacy.analyze");
+
+    // Canonical input never projects back onto legacy subscriptions.
+    let canonical_input = index.eligible_for("live.chat");
+    assert_eq!(canonical_input.len(), 1);
+    assert_eq!(canonical_input[0].processor_id, "canonical.analyze");
+
+    // Inactive triggers have no canonical projection at all.
+    assert!(index.eligible_for("tiktok.question").is_empty());
+
+    drop_harness(harness);
+}
+
 #[tokio::test]
 async fn full_global_slots_shed_load_without_calling_plugins() {
     let manifest = processor_manifest(
