@@ -38,5 +38,15 @@ test.describe('simulated catalog installation', () => {
     const rowAgain = page.getByText('Event Gateway & Overlays', { exact: false }).first();
     await expect(rowAgain).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Installed', { exact: true }).first()).toBeVisible({ timeout: 10000 });
+
+    // Assert: the plugin-owned automation templates joined the catalog with
+    // the install, gated behind it — they do not exist without the plugin.
+    // Navigate in-app: a second full page load would boot a fresh memory-host
+    // instance and lose the simulated install.
+    await page.getByText('Automations', { exact: true }).first().click();
+    await page.getByRole('button', { name: 'From template…', exact: true }).click();
+    await expect(page.getByText('Rule templates', { exact: true }).first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Gift alert on overlays', { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Follow alert on overlays', { exact: true })).toBeVisible({ timeout: 10000 });
   });
 });

@@ -478,6 +478,21 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (!snapshot.plugins.some((plugin) => plugin.descriptor.id === entry.id)) {
       snapshot.plugins.push({ descriptor: clone(entry.descriptor), installed: true, enabled: true, available: true, running: true });
     }
+    // Plugin-owned automation contributions land in the same snapshot arrays
+    // the real host stamps from the manifest: action types, namespaced
+    // templates and per-locale translations.
+    if (entry.contributions) {
+      for (const actionType of entry.contributions.actionTypes) {
+        if (!snapshot.actionTypes.some((existing) => existing.id === actionType.id)) snapshot.actionTypes.push(clone(actionType) as never);
+      }
+      for (const template of entry.contributions.templates) {
+        if (!snapshot.pluginTemplates.some((existing) => (existing as { id?: string }).id === (template as { id?: string }).id)) snapshot.pluginTemplates.push(clone(template));
+      }
+      for (const [locale, keys] of Object.entries(entry.contributions.translations)) {
+        const target = (snapshot.translations[locale] ??= {});
+        Object.assign(target, keys);
+      }
+    }
     installReceipts.push({
       id: entry.id, version: entry.version, origin: { kind: 'registry', registry: 'demo', url: 'https://registry.example.test' },
       archiveDigest: `demo-${entry.id}-${entry.version}`, signature: { status: 'verified', publisher: entry.publisher, keyId: 'demo-key', source: 'demo' },

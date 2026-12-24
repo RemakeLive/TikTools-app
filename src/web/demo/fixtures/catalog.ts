@@ -19,6 +19,13 @@ export interface DemoCatalogPlugin {
   readonly description: string;
   /** Descriptor installed into the automation snapshot when the job finishes. */
   readonly descriptor: PluginDescriptor;
+  /** Automation surface contributions merged into the snapshot on install,
+   * mirroring what the real host stamps from the plugin manifest. */
+  readonly contributions?: {
+    readonly actionTypes: readonly Record<string, unknown>[];
+    readonly templates: readonly Record<string, unknown>[];
+    readonly translations: Record<string, Record<string, string>>;
+  };
 }
 
 const descriptor = (id: string, name: string, version: string, description: string, permissions: readonly string[]): PluginDescriptor => ({
@@ -34,10 +41,58 @@ const descriptor = (id: string, name: string, version: string, description: stri
   hasConnectionProbe: false,
 });
 
+const overlayActionType = {
+  id: 'event-gateway.overlay-alert', version: 1,
+  title: { default: 'Overlays: Show alert', i18key: 'event-gateway.overlay-alert.title' },
+  description: { default: 'Publish an alert to overlay widgets connected to the Event Gateway, optionally targeting one document.', i18key: 'event-gateway.overlay-alert.description' },
+  tag: 'event-gateway', source: { kind: 'plugin', pluginId: 'tiktools.event-gateway' }, requiredCapabilities: ['events.subscribe'],
+  fields: [
+    { key: 'text', kind: 'text', label: { default: 'Alert text', i18key: 'event-gateway.overlay-alert.text.label' }, value: '', template: true },
+    { key: 'document', kind: 'text', label: { default: 'Target document', i18key: 'event-gateway.overlay-alert.document.label' }, value: '' },
+    { key: 'durationMs', kind: 'text', label: { default: 'Duration (ms)', i18key: 'event-gateway.overlay-alert.durationMs.label' }, value: '5000' },
+  ],
+};
+
+const overlayTemplate = (id: string, trigger: string, text_template: string, titleKey: string, titleDefault: string, descriptionKey: string, descriptionDefault: string) => ({
+  templateVersion: 1 as const,
+  id: `tiktools.event-gateway/${id}`,
+  title: { default: titleDefault, i18key: titleKey },
+  description: { default: descriptionDefault, i18key: descriptionKey },
+  icon: 'network',
+  pluginId: 'tiktools.event-gateway',
+  source: { kind: 'plugin', pluginId: 'tiktools.event-gateway' },
+  actions: [{ name: 'Show alert', typeId: 'event-gateway.overlay-alert', enabled: false, config: { text: text_template, document: '{{ params.document }}', durationMs: '5000' } }],
+  event: { name: titleDefault, trigger, enabled: false, filters: [], cooldownMs: 0, cooldownScope: 'global', runMode: 'all' },
+  params: { type: 'object', properties: { document: { type: 'string', title: { default: 'Target document', i18key: `event-gateway.templates.${id}.param.document.title` }, default: '' } } },
+});
+
+const overlayContributions = {
+  actionTypes: [overlayActionType],
+  templates: [
+    overlayTemplate('gift-alert', 'live.gift', '{{ event.user.uniqueId }} sent {{ event.data.giftName }}', 'event-gateway.templates.gift-alert.title', 'Gift alert on overlays', 'event-gateway.templates.gift-alert.description', 'Show an overlay alert naming the viewer and the gift every time a gift arrives.'),
+    overlayTemplate('follow-alert', 'live.follow', '{{ event.user.uniqueId }} followed!', 'event-gateway.templates.follow-alert.title', 'Follow alert on overlays', 'event-gateway.templates.follow-alert.description', 'Show an overlay alert naming the viewer every time someone follows.'),
+  ],
+  translations: {
+    en: {
+      'event-gateway.overlay-alert.title': 'Overlays: Show alert',
+      'event-gateway.overlay-alert.description': 'Publish an alert to overlay widgets connected to the Event Gateway, optionally targeting one document.',
+      'event-gateway.overlay-alert.text.label': 'Alert text',
+      'event-gateway.overlay-alert.document.label': 'Target document',
+      'event-gateway.overlay-alert.durationMs.label': 'Duration (ms)',
+      'event-gateway.templates.gift-alert.title': 'Gift alert on overlays',
+      'event-gateway.templates.gift-alert.description': 'Show an overlay alert naming the viewer and the gift every time a gift arrives.',
+      'event-gateway.templates.gift-alert.param.document.title': 'Target document',
+      'event-gateway.templates.follow-alert.title': 'Follow alert on overlays',
+      'event-gateway.templates.follow-alert.description': 'Show an overlay alert naming the viewer every time someone follows.',
+      'event-gateway.templates.follow-alert.param.document.title': 'Target document',
+    },
+  },
+};
+
 export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
   {
     id: 'tiktools.event-gateway',
-    version: '1.4.0',
+    version: '1.2.0',
     title: 'Event Gateway & Overlays',
     summary: 'Overlay documents, browser sources and event routing for LIVE alerts.',
     publisher: 'TikTools demo publisher',
@@ -47,9 +102,11 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
     size: 2_400_000,
     description: 'Simulated overlay integration; no OBS instance or browser source is contacted.',
     descriptor: {
-      ...descriptor('tiktools.event-gateway', 'Event Gateway & Overlays', '1.4.0', 'Simulated overlay integration; no OBS instance or browser source is contacted.', ['overlay.render', 'events.subscribe']),
+      ...descriptor('tiktools.event-gateway', 'Event Gateway & Overlays', '1.2.0', 'Simulated overlay integration; no OBS instance or browser source is contacted.', ['overlay.render', 'events.subscribe']),
+      actionTypeIds: ['event-gateway.overlay-alert'],
       hasSettings: true,
     },
+    contributions: overlayContributions,
   },
   {
     id: 'demo.scene-alerts',
