@@ -174,6 +174,7 @@ fn predicate_matches(
         "gt" => numeric && left_number > right_number,
         "lte" => numeric && left_number <= right_number,
         "lt" => numeric && left_number < right_number,
+        "eq-text" => left == candidate,
         "eq" => {
             if numeric {
                 left_number == right_number

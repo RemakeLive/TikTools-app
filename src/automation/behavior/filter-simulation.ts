@@ -130,6 +130,7 @@ function predicateMatches(
     case 'gt': return numeric && leftNumber > rightNumber;
     case 'lte': return numeric && leftNumber <= rightNumber;
     case 'lt': return numeric && leftNumber < rightNumber;
+    case 'eq-text': return left === candidate;
     case 'eq': return numeric ? leftNumber === rightNumber : left === candidate;
     case 'neq': return numeric ? leftNumber !== rightNumber : left !== candidate;
     case 'contains': return asciiLower(left).includes(asciiLower(candidate));

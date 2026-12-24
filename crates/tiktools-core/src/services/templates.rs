@@ -57,6 +57,7 @@ const OPERATORS: &[&str] = &[
     "lte",
     "lt",
     "eq",
+    "eq-text",
     "neq",
     "contains",
     "starts-with",

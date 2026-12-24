@@ -1,4 +1,8 @@
 export default {
+  'automation.event.field.event.data.aggregation.global.previous.label': "Mentions J’aime précédentes observées du salon",
+  'automation.event.field.event.data.aggregation.global.total.label': "Mentions J’aime observées du salon",
+  'automation.event.field.event.data.aggregation.user.previous.label': "Mentions J’aime précédentes observées du spectateur",
+  'automation.event.field.event.data.aggregation.user.total.label': "Mentions J’aime observées du spectateur",
   'automation.event.field.event.data.action.label': 'Action',
   'automation.event.field.event.data.followCount.label': 'Nombre de suivis',
   'automation.event.field.event.data.shareCount.label': 'Partages',

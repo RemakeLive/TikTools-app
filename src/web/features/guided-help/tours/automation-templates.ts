@@ -16,12 +16,12 @@ export default defineTour({
   ],
   steps: {
     gallery: {
-      es: ['Empieza con una plantilla', 'Las plantillas son configuraciones listas para revisar: moderación, metas de directo y agradecimientos comunes.'],
-      en: ['Start from a template', 'Templates are ready-to-review configurations: moderation, stream goals and common thank-yous.'],
-      pt: ['Comece com um modelo', 'Modelos são configurações prontas para revisar: moderação, metas de live e agradecimentos comuns.'],
-      fr: ['Partez d’un modèle', 'Les modèles sont des configurations prêtes à réviser : modération, objectifs de direct et remerciements courants.'],
-      ja: ['テンプレートから開始', 'テンプレートは確認用の設定済み構成です: モデレーション、配信目標、一般的なお礼。'],
-      zh: ['从模板开始', '模板是可检查的配置:  moderation、直播目标和常见感谢。'],
+      es: ['Empieza con una plantilla', 'Las plantillas son configuraciones listas para revisar: regalos, webhooks y puntos del chat.'],
+      en: ['Start from a template', 'Templates are ready-to-review configurations: gifts, webhooks and chat points.'],
+      pt: ['Comece com um modelo', 'Modelos são configurações prontas para revisar: presentes, webhooks e pontos do chat.'],
+      fr: ['Partez d’un modèle', 'Les modèles sont des configurations prêtes à réviser : cadeaux, webhooks et points du chat.'],
+      ja: ['テンプレートから開始', 'テンプレートは確認用の設定済み構成です: ギフト、Webhook、チャットポイント。'],
+      zh: ['从模板开始', '模板是可检查的配置: 礼物、Webhook 和聊天积分。'],
     },
     events: {
       es: ['Revisa lo importado', 'Importar una plantilla crea eventos y acciones desactivados. Nada se ejecuta hasta que los revises y actives por tu cuenta.'],
