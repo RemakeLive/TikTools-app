@@ -981,6 +981,9 @@ async fn fire_replays_native_subscription_for_generic_draft_only_when_compatible
         assert_eq!(event["data"]["action"], 3);
         assert_eq!(event["data"]["memberCount"], 0);
         event["data"]["months"] = serde_json::json!(9);
+        // Captured native observations carry the ingress platform stamp, and
+        // the reverse crossing depends on that positive evidence.
+        event["platform"] = serde_json::json!(crate::live_platforms::TIKTOK_PROVIDER_ID);
         core.remember_automation_event(&AutomationEvent::owner(event));
     }
     let mut draft = serde_json::json!({
@@ -994,12 +997,15 @@ async fn fire_replays_native_subscription_for_generic_draft_only_when_compatible
     assert_eq!(fire["eventSource"], "live", "{fire}");
     assert_eq!(fire["draftMatched"], true);
     assert_eq!(fire["eventData"]["months"], 9);
+    // The harness mirrors live matching in both directions: a legacy draft
+    // consumes the native-stamped canonical replacement too.
     draft["trigger"] = serde_json::json!("tiktok.subscribe");
     let reverse = core
         .fire_synthetic_event("live.subscription", None, Some(&draft))
         .await;
-    assert_eq!(reverse["eventSource"], "sample");
-    assert_eq!(reverse["draftMatched"], false);
+    assert_eq!(reverse["eventSource"], "live");
+    assert_eq!(reverse["draftMatched"], true);
+    assert_eq!(reverse["eventData"]["months"], 9);
 }
 
 #[tokio::test]
