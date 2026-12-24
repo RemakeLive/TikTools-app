@@ -57,6 +57,11 @@ for (const [mobile, trigger] of [[false, EVENT_KIND.tiktokLike], [true, EVENT_KI
     await page.locator('[data-guide="automation-editor-close"]').click();
     await expect(page.locator('.event-editor')).not.toBeVisible();
     await page.locator('.automation-library tbody tr').filter({ hasText: 'Goal rule' }).click();
+    const goalFields = page.locator('.event-editor .condition-builder__field input');
+    await expect(goalFields).toHaveCount(2);
+    await expect(goalFields.nth(0)).toHaveValue(t('automations.conditionPresets.roomLikesPrevious'));
+    await expect(goalFields.nth(1)).toHaveValue(t('automations.conditionPresets.roomLikesTotal'));
+    await expect(page.getByRole('textbox', { name: t('automations.conditions.customPath') })).toHaveCount(0);
     const values = page.locator('.event-editor').getByRole('textbox', { name: t('automations.conditions.value'), exact: true });
     await expect(values).toHaveCount(2);
     await expect(values.nth(0)).toHaveValue('150');

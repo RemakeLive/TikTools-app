@@ -17,15 +17,8 @@ describe('built-in condition templates', () => {
         const fields = fieldsForTrigger(trigger);
         for (const row of template.rows) {
           expect(row.path).not.toContain('event.intel');
-          // The native like accumulator adds these optional paths after mapping;
-          // it is not exposed as a scalar by the generated event field picker.
-          if (template.id.startsWith('likes-goal-')) {
-            expect([EVENT_KIND.tiktokLike, EVENT_KIND.liveLike]).toContain(trigger);
-            expect(row.path).toMatch(/^event\.data\.aggregation\.(global|user)\.(previous|total)$/);
-          } else {
-            const field = defined(fields.find(field => field.path === row.path));
-            expect(operatorsFor(field.kind)).toContain(row.operator);
-          }
+          const field = defined(fields.find(field => field.path === row.path));
+          expect(operatorsFor(field.kind)).toContain(row.operator);
         }
       }
     }
@@ -70,6 +63,20 @@ describe('built-in condition templates', () => {
     expect(matchesAllFilters(applyConditionTemplate(get('specificGift'), { gift: 'Rose' }), { data: { giftName: 'Other' } })).toBe(false);
     expect(matchesAllFilters(applyConditionTemplate(get('subscribers'), {}), { user: { isSubscriber: true } })).toBe(true);
     expect(matchesAllFilters(applyConditionTemplate(get('subscribers'), {}), { user: {} })).toBe(false);
+  });
+
+  test('canonical gifts and subscriptions use compatible real fields', () => {
+    const diamonds = applyConditionTemplate(get('minimumGift'), { diamonds: '100' });
+    expect(builtinConditionTemplatesFor(EVENT_KIND.liveGift).map(template => template.id)).toContain('minimumGift');
+    expect(matchesAllFilters(diamonds, { data: { diamondCount: 100, repeatCount: 1 } })).toBe(true);
+    expect(matchesAllFilters(diamonds, { data: { diamondCount: 0, amount: '1000', unit: 'bits' } })).toBe(false);
+    const count = applyConditionTemplate(get('minimumGiftCount'), { giftCount: '5' });
+    expect(matchesAllFilters(count, { data: { repeatCount: 5, diamondCount: 0 } })).toBe(true);
+    expect(matchesAllFilters(count, { data: { repeatCount: 4 } })).toBe(false);
+    const months = applyConditionTemplate(get('subscriptionDuration'), { months: '3' });
+    expect(matchesAllFilters(months, { data: { months: 3 } })).toBe(true);
+    expect(matchesAllFilters(months, { data: { months: null } })).toBe(false);
+    expect(matchesAllFilters(months, { data: {} })).toBe(false);
   });
 
   test('requires valid configurable values before applying', () => {

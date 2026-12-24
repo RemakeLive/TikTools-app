@@ -4965,6 +4965,137 @@
       "answers": {
         "goal": "150"
       }
+    },
+    {
+      "label": "canonical gift minimum native diamonds",
+      "event": {
+        "type": "tiktok.gift",
+        "data": {
+          "diamondCount": 100,
+          "repeatCount": 1
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.diamondCount",
+          "operator": "gte",
+          "value": "100"
+        }
+      ],
+      "matches": true,
+      "template": "minimumGift",
+      "answers": {
+        "diamonds": "100"
+      }
+    },
+    {
+      "label": "canonical gift ignores other currency",
+      "event": {
+        "type": "live.gift",
+        "data": {
+          "diamondCount": 0,
+          "repeatCount": 1,
+          "amount": "1000",
+          "unit": "bits"
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.diamondCount",
+          "operator": "gte",
+          "value": "100"
+        }
+      ],
+      "matches": false,
+      "template": "minimumGift",
+      "answers": {
+        "diamonds": "100"
+      }
+    },
+    {
+      "label": "canonical gift count meets threshold",
+      "event": {
+        "type": "live.gift",
+        "data": {
+          "repeatCount": 5,
+          "diamondCount": 0
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.repeatCount",
+          "operator": "gte",
+          "value": "5"
+        }
+      ],
+      "matches": true,
+      "template": "minimumGiftCount",
+      "answers": {
+        "giftCount": "5"
+      }
+    },
+    {
+      "label": "canonical gift count below threshold",
+      "event": {
+        "type": "live.gift",
+        "data": {
+          "repeatCount": 4
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.repeatCount",
+          "operator": "gte",
+          "value": "5"
+        }
+      ],
+      "matches": false,
+      "template": "minimumGiftCount",
+      "answers": {
+        "giftCount": "5"
+      }
+    },
+    {
+      "label": "canonical subscription observed months",
+      "event": {
+        "type": "live.subscription",
+        "data": {
+          "months": 3
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.months",
+          "operator": "gte",
+          "value": "3"
+        }
+      ],
+      "matches": true,
+      "template": "subscriptionDuration",
+      "answers": {
+        "months": "3"
+      }
+    },
+    {
+      "label": "canonical subscription unknown months",
+      "event": {
+        "type": "live.subscription",
+        "data": {
+          "months": null
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.months",
+          "operator": "gte",
+          "value": "3"
+        }
+      ],
+      "matches": false,
+      "template": "subscriptionDuration",
+      "answers": {
+        "months": "3"
+      }
     }
   ]
 }

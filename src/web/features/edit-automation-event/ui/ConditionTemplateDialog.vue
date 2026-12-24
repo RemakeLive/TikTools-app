@@ -81,7 +81,7 @@ function apply(): void {
           <BaseSearchSelect v-if="param.kind === 'gift' || param.kind === 'user'"
             :id="`${id}-${param.key}`" v-model="answers[param.key]" :options="param.kind === 'gift' ? gifts : viewers" allow-custom />
           <BaseTextField v-else :id="`${id}-${param.key}`" v-model="answers[param.key]"
-            :inputmode="param.kind === 'number' ? 'decimal' : undefined" :placeholder="param.default" />
+            :inputmode="param.kind === 'number' ? (param.step === 1 ? 'numeric' : 'decimal') : undefined" :placeholder="param.default" />
         </BaseFormRow>
       </BaseFormGrid>
       <p v-if="!valid" role="status">{{ t('automations.conditionPresets.invalid') }}</p>

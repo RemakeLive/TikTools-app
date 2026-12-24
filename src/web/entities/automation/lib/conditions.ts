@@ -48,8 +48,8 @@ export function conditionFields(trigger: string, locale: string): ConditionField
     const source = registry.get(field.path);
     return {
       path: field.path,
-      label: source ? localized(source.label, locale) : field.label.default,
-      hint: source?.hint ? localized(source.hint, locale) : field.hint.default,
+      label: localized(source?.label ?? field.label, locale),
+      hint: localized(source?.hint ?? field.hint, locale),
       kind: field.kind,
       options: (source?.options ?? []).map((option) => ({ value: option.value, label: localized(option.label, locale) })),
     };
