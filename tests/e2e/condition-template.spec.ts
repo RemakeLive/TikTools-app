@@ -6,8 +6,16 @@ import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { fieldsForEventType } from '../../src/automation/event-registry.ts';
 import { isRecord } from '../unit/support/json.ts';
 
-for (const [mobile, trigger] of [[false, EVENT_KIND.tiktokLike], [true, EVENT_KIND.liveLike]] as const) {
-  test(`condition catalog saves an AND goal over a legacy OR group (${mobile ? 'mobile' : 'desktop'}, ${trigger})`, async ({ page }) => {
+for (const [mobile, trigger, locale] of [
+  [false, EVENT_KIND.tiktokLike, 'en'],
+  [true, EVENT_KIND.liveLike, 'en'],
+  [true, EVENT_KIND.liveLike, 'es'],
+  [false, EVENT_KIND.tiktokLike, 'ja'],
+  [true, EVENT_KIND.liveLike, 'fr'],
+  [false, EVENT_KIND.tiktokLike, 'pt'],
+  [true, EVENT_KIND.liveLike, 'zh'],
+] as const) {
+  test(`condition catalog saves an AND goal over a legacy OR group (${mobile ? 'mobile' : 'desktop'}, ${trigger}, ${locale})`, async ({ page }) => {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     const state = emptyState();
     const legacy = { path: 'event.data.count', operator: 'gte', value: '1' };
@@ -18,15 +26,16 @@ for (const [mobile, trigger] of [[false, EVENT_KIND.tiktokLike], [true, EVENT_KI
         filters: [], matchMode: 'or', anyOf: [[legacy]], cooldownMs: 0, cooldownScope: 'global', runMode: 'all', actionIds: [],
       }],
     };
-    const capture = await installFakeHost(page, state);
+    const capture = await installFakeHost(page, state, { locale });
     await openApp(page, ROUTE.automations);
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
     await page.locator('.automation-library tbody tr').filter({ hasText: 'Goal rule' }).click();
-    const t = translator();
+    const t = translator(locale);
     const templates = page.getByRole('button', { name: t('automations.conditions.templates') });
     await templates.click();
     const catalog = page.getByRole('dialog', { name: t('automations.conditions.templatesTitle'), exact: true });
     await expect(catalog).toBeVisible();
-    await catalog.getByRole('searchbox').fill('Room likes goal');
+    await catalog.getByRole('searchbox').fill(t('automations.conditionPresets.likesGoalglobal'));
     await expect(catalog.locator('.condition-template__card')).toHaveCount(1);
     await catalog.getByRole('button', { name: t('automations.conditionPresets.likesGoalglobal') }).click();
     const title = t('automations.conditions.configure', { title: t('automations.conditionPresets.likesGoalglobal') });
@@ -60,13 +69,14 @@ for (const [mobile, trigger] of [[false, EVENT_KIND.tiktokLike], [true, EVENT_KI
     await page.locator('.automation-library tbody tr').filter({ hasText: 'Goal rule' }).click();
     const goalFields = page.locator('.event-editor .condition-builder__field input');
     await expect(goalFields).toHaveCount(2);
-    // English field labels come from the generated registry rather than the
-    // frontend translation catalog. Compare the actual registered labels.
+    // Compare the registered English fallback or the translated host label.
     const fields = fieldsForEventType(trigger);
     for (const [index, filter] of filters.entries()) {
-      const label = fields.find(field => field.path === filter.path)?.label.default;
-      expect(label).toBeTruthy();
-      await expect(goalFields.nth(index)).toHaveValue(label ?? '');
+      const label = fields.find(field => field.path === filter.path)?.label;
+      expect(label).toBeDefined();
+      const expected = label && (locale === 'en' ? label.default : t(label.i18key));
+      expect(expected).toBeTruthy();
+      await expect(goalFields.nth(index)).toHaveValue(expected ?? '');
     }
     await expect(page.getByRole('textbox', { name: t('automations.conditions.customPath') })).toHaveCount(0);
     const values = page.locator('.event-editor').getByRole('textbox', { name: t('automations.conditions.value'), exact: true });
