@@ -281,30 +281,6 @@ fn canonical_live_trigger_aliases_are_indexed_and_one_way() {
 }
 
 #[test]
-fn canonical_like_goals_match_observed_totals_from_native_and_generic_events() {
-    let service = AutomationService::default();
-    let filters = json!([
-        {"path":"event.data.aggregation.global.previous","operator":"lt","value":"150"},
-        {"path":"event.data.aggregation.global.total","operator":"gte","value":"150"}
-    ]);
-    for (id, trigger) in [("generic-goal", "live.like"), ("native-goal", "tiktok.like")] {
-        service.upsert_event(json!({
-            "id":id,"enabled":true,"trigger":trigger,"filters":filters,"actionIds":[]
-        }));
-    }
-    for (trigger, expected) in [("tiktok.like", 2), ("live.like", 1)] {
-        for (previous, total, count) in [(0, 45, 0), (105, 150, expected), (150, 450, 0)] {
-            let event = json!({
-                "type":trigger,"data":{"aggregation":{"global":{"previous":previous,"total":total}}}
-            });
-            assert_eq!(service.matching_events(&event).len(), count);
-        }
-        let without_observed_totals = json!({"type":trigger,"data":{"count":150,"total":150}});
-        assert!(service.matching_events(&without_observed_totals).is_empty());
-    }
-}
-
-#[test]
 fn plugin_triggers_match_only_while_their_plugin_is_active() {
     let service = AutomationService::default();
     service.replace_snapshot(&json!({

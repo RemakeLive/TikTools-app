@@ -66,3 +66,48 @@ for (const [mobile, trigger] of [[false, EVENT_KIND.tiktokLike], [true, EVENT_KI
     capture.assertClean();
   });
 }
+
+test('gift and viewer templates persist the selected literal rather than the displayed label', async ({ page }) => {
+  const state = emptyState();
+  state.gifts = [{ id: '1', name: 'Rose', diamondCount: 1 }, { id: '2', name: 'Galaxy', diamondCount: 1000 }];
+  state.leaderboard = [{
+    uniqueId: 'alice', nickname: 'Alice Example', points: 120, level: 2, isSubscriber: false,
+    totalChats: 40, totalCoins: 10, totalLikes: 5, totalShares: 1, firstSeen: 1, lastSeen: 1,
+  }];
+  state.automationSnapshot = {
+    actions: [], actionTypes: [], plugins: [], eventTypes: [], translations: {},
+    events: [{
+      schemaVersion: 1, id: 'gift-rule', name: 'Gift rule', enabled: false, trigger: EVENT_KIND.tiktokGift,
+      filters: [], cooldownMs: 0, cooldownScope: 'global', runMode: 'all', actionIds: [],
+    }],
+  };
+  const capture = await installFakeHost(page, state);
+  await openApp(page, ROUTE.automations);
+  await page.locator('.automation-library tbody tr').filter({ hasText: 'Gift rule' }).click();
+  const t = translator();
+  const templates = page.getByRole('button', { name: t('automations.conditions.templates') });
+  const catalog = page.getByRole('dialog', { name: t('automations.conditions.templatesTitle'), exact: true });
+  const save = page.getByRole('button', { name: t('automations.editor.save'), exact: true });
+  const saved = async () => {
+    const events = (await readHostState(page)).automationSnapshot['events'];
+    return Array.isArray(events) && isRecord(events[0]) ? events[0] : undefined;
+  };
+  for (const [preset, parameter, search, option, path, value] of [
+    ['specificGift', 'gift', 'Galaxy', /Galaxy/, 'event.data.giftName', 'Galaxy'],
+    ['specificViewer', 'viewer', 'Alice', /Alice Example/, 'event.user.uniqueId', 'alice'],
+  ] as const) {
+    await templates.click();
+    const presetName = t('automations.conditionPresets.' + preset);
+    await catalog.getByRole('button', { name: presetName, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: t('automations.conditions.configure', { title: presetName }), exact: true });
+    const picker = dialog.getByRole('combobox', { name: t('automations.conditionPresets.' + parameter) });
+    await picker.fill(search);
+    await dialog.getByRole('option', { name: option }).click();
+    await dialog.getByRole('button', { name: t('automations.conditions.apply'), exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+    await save.click();
+    await expect.poll(saved).toMatchObject({ filters: [{ path, operator: 'eq', value }] });
+  }
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
