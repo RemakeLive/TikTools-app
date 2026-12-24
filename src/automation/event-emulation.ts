@@ -83,7 +83,7 @@ export function makeGiftComboEvents(
   const groupId = overrides.groupId ?? `sample-combo-${comboSequence}`;
   const events: AutomationEvent[] = [];
   for (let step = 1; step <= steps; step += 1) {
-    const event = sampleEventForType('tiktok.gift');
+    const event = sampleEventForType('live.gift');
     const data = event.data && typeof event.data === 'object' && !Array.isArray(event.data) ? event.data : {};
     data['groupId'] = groupId;
     data['repeatCount'] = step;

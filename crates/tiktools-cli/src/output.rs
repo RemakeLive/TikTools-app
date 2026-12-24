@@ -420,10 +420,10 @@ mod tests {
             ["no viewers yet"]
         );
         let templates =
-            json!({"templates": [{"id": "t", "title": "T", "trigger": "tiktok.chat"}, {}]});
+            json!({"templates": [{"id": "t", "title": "T", "trigger": "live.chat"}, {}]});
         assert_eq!(
             human_lines("template", &templates),
-            ["t T [tiktok.chat]", "? ? [?]"]
+            ["t T [live.chat]", "? ? [?]"]
         );
         assert_eq!(
             human_lines("template", &json!({"templates": []})),
