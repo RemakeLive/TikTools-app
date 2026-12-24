@@ -53,6 +53,7 @@ export function createShowcaseStage(options: StageOptions): ShowcaseStage & { di
     // Large targets get the tooltip inside their lower edge instead of off screen.
     if (y + th > innerHeight - 8) y = rect.top - th - pad - 12;
     if (y < 8 || rect.height > innerHeight * 0.7) y = side === 'top' ? Math.max(8, rect.top) + 14 : Math.max(8, Math.min(rect.bottom, innerHeight) - th - 18);
+    y = Math.max(8, Math.min(y, innerHeight - th - 8));
     tip.style.transform = `translate(${x}px, ${y}px)`;
   };
   // Layout settles during the spotlight transition (views fade, rows slide), so keep following it briefly.

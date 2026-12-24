@@ -32,6 +32,27 @@ describe('showcase director', () => {
     h.director.dispose();
   });
 
+  it('prepares a responsive view before looking for its spotlight target', async () => {
+    let prepared = false;
+    let release: () => void = () => {};
+    const h = createShowcaseHarness({
+      prepare: () => new Promise<void>((resolve) => {
+        release = () => {
+          prepared = true;
+          resolve();
+        };
+      }),
+    });
+    h.director.start();
+    await h.flush();
+    expect(h.log).toEqual(['nav:/feed']);
+    release();
+    await h.flush();
+    expect(prepared).toBe(true);
+    expect(h.log).toContain(focusLog('feed'));
+    h.director.dispose();
+  });
+
   it('moves the cursor before running a guide action and spotlights the result afterwards', async () => {
     const h = createShowcaseHarness();
     h.director.start();

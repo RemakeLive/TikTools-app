@@ -11,6 +11,7 @@ import { demoRoute, validDemoRoute, type parseDemoOptions, type DemoLocale } fro
 import { demoParam, demoTiming, frameMessageType } from './contract.ts';
 import { startTour, stopTour, type GuideSession } from '@/features/guided-help/index.ts';
 import { guideCatalogContextKey } from '@/features/guided-help/model/catalog-context.ts';
+import { loadViewState } from '@/shared/lib/view-state.ts';
 import { configureAppClock } from '@/shared/lib/app-clock.ts';
 import { DEMO_AT } from './fixtures/scenario-state.ts';
 import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
@@ -29,6 +30,11 @@ import type { ShowcaseFrameState } from './frame-messages.ts';
 const GUIDE_BUSY_STATES: readonly string[] = ['preparing', 'active'];
 const isGuideBusy = (guideState: string) => GUIDE_BUSY_STATES.includes(guideState);
 export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, storage: { clear(): void }) {
+  // A first visit on a phone should show the event stream, not its overlay.
+  // Keep explicit inspector preferences and the scripted showcase intact.
+  if (!options.showcase && !options.framed && !options.embed && !options.tour && window.matchMedia?.('(max-width: 699px)').matches && loadViewState().aside?.open === undefined) {
+    document.documentElement.dataset.demoMobileInspectorClosed = 'true';
+  }
   const host = createDemoHost(options.scenario, options.locale, { liveRelay: options.live });
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);
   const client = createControlClient({ transport: host.transport });
