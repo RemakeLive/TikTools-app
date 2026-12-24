@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "1cbc92a83b861e782287b7c9684ca4383a2d2a9a",
+  "sourceCommit": "4222b6a3b4ab8dc3bba23419d53e9abee1c40330",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "394c353933a456e83a9af1a4d889cdefe3784bc4786cef3c40bfc48a1b9affc3",
   "cliHelpSha256": "0c05be6ca0f8c4dbb94530b70c77cea649eb3c6b5f6d3943dee101f35045ea5b",
@@ -872,7 +872,7 @@
     "crates/tiktools-provider-registry/src/windows_fs.rs": "d255521b0159dcaef81ac7a3fc89572a4da3455ee1d9e0390c70fa78ba01b27e",
     "crates/tiktools-tls/Cargo.toml": "88375ed8b62b1c5a527f30b86bb3f977ea8dc2a6395a100a1fa72f07c8f52ca6",
     "crates/tiktools-tls/src/lib.rs": "3d3453fdd9d473aa5dac620dfbf968576b73ef248822ca009482faf083b1adb1",
-    "git:cloud-client": "cd3a3da75df425cbe7bbfa2644edbd17e8d956bff87a12e44679b676c3b9e091",
+    "git:cloud-client": "5960886420ba27e2ad1980d149a69cef7190e94a2af81ec776df9b79d508b38c",
     "git:remakelive-host": "fb13569c608699ed5a5e6358060a92d84bc7af597c8f19f54193efbcda8b2084",
     "git:remakelive-webview": "fb13569c608699ed5a5e6358060a92d84bc7af597c8f19f54193efbcda8b2084",
     "git:tiktools-plugin-api": "d1d9c4619e07e08c1359c19f6c6e50386065045558b92bc09a18e90895230ce7",
