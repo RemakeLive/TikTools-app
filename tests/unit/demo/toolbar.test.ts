@@ -4,7 +4,10 @@ import { mediaQueryList } from '@tests/unit/support/media-query.ts';
 import DemoToolbar from '@demo/DemoToolbar.vue';
 import { demoTestId } from '@demo/test-ids.ts';
 
-const props = { locale: 'en', paused: true, busy: false, events: 0, status: 'ready', guideState: 'idle', failure: false, ready: true, docsUrl: '/', metrics: '', showStep: true } as const;
+const props = {
+  locale: 'en', paused: true, busy: false, events: 0, status: 'ready',
+  guideState: 'idle', failure: false, ready: true, docsUrl: '/', metrics: '', showStep: true,
+} as const;
 const testId = (id: string) => `[data-testid="${id}"]`;
 afterEach(() => vi.unstubAllGlobals());
 

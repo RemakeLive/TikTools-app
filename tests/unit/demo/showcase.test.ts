@@ -35,7 +35,14 @@ describe('showcase director', () => {
   it('prepares a responsive view before looking for its spotlight target', async () => {
     let prepared = false;
     let release: () => void = () => {};
-    const h = createShowcaseHarness({ prepare: () => new Promise<void>((resolve) => { release = () => { prepared = true; resolve(); }; }) });
+    const h = createShowcaseHarness({
+      prepare: () => new Promise<void>((resolve) => {
+        release = () => {
+          prepared = true;
+          resolve();
+        };
+      }),
+    });
     h.director.start();
     await h.flush();
     expect(h.log).toEqual(['nav:/feed']);
