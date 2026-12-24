@@ -687,7 +687,7 @@ export default {
       likePacketDescription: "Coincide con un evento de likes, no con el total de la sala.",
       likesGoalglobal: "Meta de likes de la sala",
       likesGoaluser: "Meta de likes por espectador",
-      likesGoalDescription: "Se ejecuta al cruzar la meta de likes observados, incluso si un paquete supera el valor exacto.",
+      likesGoalDescription: "Se ejecuta al cruzar la meta de likes observados, incluso si un paquete supera el valor exacto. Requiere totales de likes observados.",
       specificViewer: "Espectador específico",
       specificViewerDescription: "Coincide con eventos de un espectador por su usuario.",
       subscribers: "Solo suscriptores",

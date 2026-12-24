@@ -5,10 +5,8 @@ import type { ConditionMatchMode, EventFilter, FilterOperator, Localized } from 
  *
  * Hand-writing filters is expert work (paths, operators, numeric edges), so
  * templates bundle ready-made rows behind a name: "Chat command" fills
- * the section in one click. Templates are data, registered per trigger, so
- * any feature or plugin integration can contribute its own without touching
- * the editor: the Templates button appears only while templates exist for
- * the current trigger.
+ * the section in one click. Templates are data in a trigger-specific built-in catalog. The editor
+ * shows the Templates button only when the current trigger has presets.
  *
  * Two shapes:
  *
@@ -61,67 +59,15 @@ export interface ConditionTemplateRow {
 }
 
 export interface ConditionTemplate {
-  /** Stable across triggers; re-registering an id replaces the template. */
+  /** Stable across triggers; unique within the built-in catalog. */
   id: string;
   title: Localized;
   description?: Localized;
-  /** Event types this template applies to; absent means every trigger. */
-  triggers?: string[];
+  /** Event types this template applies to. */
+  triggers: string[];
   params?: ConditionTemplateParam[];
   rows: ConditionTemplateRow[];
   matchMode?: ConditionMatchMode;
-}
-
-const TEMPLATE_REGISTRY = new Map<string, ConditionTemplate>();
-
-function cleanParam(param: ConditionTemplateParam): ConditionTemplateParam | undefined {
-  const key = param.key.trim();
-  if (!key) return undefined;
-  if (!['text', 'number', 'gift', 'user'].includes(param.kind)) return undefined;
-  return { ...param, key };
-}
-
-function cleanRow(row: ConditionTemplateRow): ConditionTemplateRow | undefined {
-  const path = row.path.trim();
-  if (!path || !row.operator) return undefined;
-  return { ...row, path };
-}
-
-/**
- * Register (or replace by id) condition templates. Entries with an empty
- * id, no rows, or rows without a path are skipped; the registry never
- * holds a template that cannot produce filters.
- */
-export function registerConditionTemplates(templates: ConditionTemplate[]): void {
-  for (const template of templates) {
-    const id = template.id.trim();
-    if (!id) continue;
-    const rows = template.rows.map(cleanRow).filter((row): row is ConditionTemplateRow => row !== undefined);
-    if (rows.length === 0) continue;
-    const params = (template.params ?? [])
-      .map(cleanParam)
-      .filter((param): param is ConditionTemplateParam => param !== undefined);
-    const triggers = [...new Set((template.triggers ?? []).map((trigger) => trigger.trim()).filter(Boolean))];
-    TEMPLATE_REGISTRY.set(id, {
-      ...template,
-      id,
-      rows,
-      params: params.length > 0 ? params : undefined,
-      triggers: triggers.length > 0 ? triggers : undefined,
-    });
-  }
-}
-
-/** Templates applying to a trigger, in registration order. Empty when none. */
-export function conditionTemplatesFor(trigger: string): ConditionTemplate[] {
-  return [...TEMPLATE_REGISTRY.values()].filter(
-    (template) => !template.triggers || template.triggers.includes(trigger),
-  );
-}
-
-/** Clear the whole registry (tests). */
-export function clearConditionTemplates(): void {
-  TEMPLATE_REGISTRY.clear();
 }
 
 function parseTemplateNumber(param: ConditionTemplateParam, raw: string): number | undefined {

@@ -10,7 +10,7 @@ const reference = (path: string, operator: ConditionTemplateRow['operator'], key
   path, operator, value: { param: key },
 });
 function preset(id: string, title: string, description: string, triggers: string[], rows: ConditionTemplateRow[], params?: ConditionTemplateParam[]): ConditionTemplate {
-  return { id, title: copy(id, title), description: copy(`${id}Description`, description), triggers, rows, params };
+  return { id, title: copy(id, title), description: copy(`${id}Description`, description), triggers: [...triggers], rows, params };
 }
 
 const chat = ['tiktok.chat', 'live.chat'];
@@ -46,5 +46,5 @@ export function builtinConditionTemplates(): ConditionTemplate[] {
 }
 
 export function builtinConditionTemplatesFor(trigger: string): ConditionTemplate[] {
-  return builtinConditionTemplates().filter(template => template.triggers?.includes(trigger));
+  return builtinConditionTemplates().filter(template => template.triggers.includes(trigger));
 }

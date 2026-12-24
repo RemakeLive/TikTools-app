@@ -4763,6 +4763,208 @@
         }
       ],
       "matches": false
+    },
+    {
+      "label": "canonical global goal 150: crossing",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150,
+          "aggregation": {
+            "global": {
+              "previous": 105,
+              "total": 150
+            },
+            "user": {
+              "previous": 105,
+              "total": 150
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.global.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.global.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": true,
+      "template": "likes-goal-global",
+      "answers": {
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical global goal 150: missing counters",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.global.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.global.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": false,
+      "template": "likes-goal-global",
+      "answers": {
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical global goal 150: missing scope",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150,
+          "aggregation": {
+            "global": null,
+            "user": null
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.global.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.global.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": false,
+      "template": "likes-goal-global",
+      "answers": {
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical user goal 150: crossing",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150,
+          "aggregation": {
+            "global": {
+              "previous": 105,
+              "total": 150
+            },
+            "user": {
+              "previous": 105,
+              "total": 150
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.user.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.user.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": true,
+      "template": "likes-goal-user",
+      "answers": {
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical user goal 150: missing counters",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.user.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.user.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": false,
+      "template": "likes-goal-user",
+      "answers": {
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical user goal 150: missing scope",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150,
+          "aggregation": {
+            "global": null,
+            "user": null
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.user.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.user.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": false,
+      "template": "likes-goal-user",
+      "answers": {
+        "goal": "150"
+      }
     }
   ]
 }

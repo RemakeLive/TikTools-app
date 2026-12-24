@@ -687,7 +687,7 @@ export default {
       likePacketDescription: "Correspond à un événement de mentions J’aime, et non au total de la salle.",
       likesGoalglobal: "Objectif de mentions J’aime de la salle",
       likesGoaluser: "Objectif de mentions J’aime par spectateur",
-      likesGoalDescription: "Se déclenche au franchissement de l’objectif observé, même si un paquet dépasse la valeur exacte.",
+      likesGoalDescription: "Se déclenche au franchissement de l’objectif observé, même si un paquet dépasse la valeur exacte. Nécessite les totaux observés de mentions J’aime.",
       specificViewer: "Spectateur spécifique",
       specificViewerDescription: "Correspond aux événements d’un spectateur par son nom d’utilisateur.",
       subscribers: "Abonnés uniquement",

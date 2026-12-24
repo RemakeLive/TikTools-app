@@ -687,7 +687,7 @@ export default {
       likePacketDescription: "Corresponde a um evento de curtidas, não ao total da sala.",
       likesGoalglobal: "Meta de curtidas da sala",
       likesGoaluser: "Meta de curtidas por espectador",
-      likesGoalDescription: "Executa ao cruzar a meta de curtidas observadas, mesmo quando um pacote ultrapassa o valor exato.",
+      likesGoalDescription: "Executa ao cruzar a meta de curtidas observadas, mesmo quando um pacote ultrapassa o valor exato. Requer totais de curtidas observadas.",
       specificViewer: "Espectador específico",
       specificViewerDescription: "Corresponde a eventos de um espectador pelo nome de usuário.",
       subscribers: "Somente assinantes",

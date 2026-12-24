@@ -5,15 +5,15 @@ import { EVENT_KIND, ROUTE, RPC } from '../shared/index.ts';
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { isRecord } from '../unit/support/json.ts';
 
-for (const mobile of [false, true]) {
-  test(`condition catalog saves an AND goal over a legacy OR group (${mobile ? 'mobile' : 'desktop'})`, async ({ page }) => {
+for (const [mobile, trigger] of [[false, EVENT_KIND.tiktokLike], [true, EVENT_KIND.liveLike]] as const) {
+  test(`condition catalog saves an AND goal over a legacy OR group (${mobile ? 'mobile' : 'desktop'}, ${trigger})`, async ({ page }) => {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     const state = emptyState();
     const legacy = { path: 'event.data.count', operator: 'gte', value: '1' };
     state.automationSnapshot = {
       actions: [], actionTypes: [], plugins: [], eventTypes: [], translations: {},
       events: [{
-        schemaVersion: 1, id: 'goal', name: 'Goal rule', enabled: false, trigger: EVENT_KIND.tiktokLike,
+        schemaVersion: 1, id: 'goal', name: 'Goal rule', enabled: false, trigger,
         filters: [], matchMode: 'or', anyOf: [[legacy]], cooldownMs: 0, cooldownScope: 'global', runMode: 'all', actionIds: [],
       }],
     };
@@ -51,7 +51,7 @@ for (const mobile of [false, true]) {
       { path: 'event.data.aggregation.global.previous', operator: 'lt', value: '150' },
       { path: 'event.data.aggregation.global.total', operator: 'gte', value: '150' },
     ];
-    await expect.poll(saved).toMatchObject({ matchMode: 'and', filters });
+    await expect.poll(saved).toMatchObject({ trigger, matchMode: 'and', filters });
     expect((await saved())?.['anyOf'] ?? []).toEqual([]);
     // Close and reopen the record from the host-backed library.
     await page.locator('[data-guide="automation-editor-close"]').click();
@@ -61,7 +61,7 @@ for (const mobile of [false, true]) {
     await expect(values).toHaveCount(2);
     await expect(values.nth(0)).toHaveValue('150');
     await expect(values.nth(1)).toHaveValue('150');
-    await expect.poll(saved).toMatchObject({ matchMode: 'and', filters });
+    await expect.poll(saved).toMatchObject({ trigger, matchMode: 'and', filters });
     await assertNoUnhandledCalls(page);
     capture.assertClean();
   });

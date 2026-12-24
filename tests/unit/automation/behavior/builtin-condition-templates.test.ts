@@ -13,14 +13,14 @@ describe('built-in condition templates', () => {
     expect(new Set(templates.map(template => template.id)).size).toBe(templates.length);
     expect(templates.length).toBeGreaterThanOrEqual(10);
     for (const template of templates) {
-      for (const trigger of template.triggers ?? []) {
+      for (const trigger of template.triggers) {
         const fields = fieldsForTrigger(trigger);
         for (const row of template.rows) {
           expect(row.path).not.toContain('event.intel');
           // The native like accumulator adds these optional paths after mapping;
           // it is not exposed as a scalar by the generated event field picker.
           if (template.id.startsWith('likes-goal-')) {
-            expect(trigger).toBe(EVENT_KIND.tiktokLike);
+            expect([EVENT_KIND.tiktokLike, EVENT_KIND.liveLike]).toContain(trigger);
             expect(row.path).toMatch(/^event\.data\.aggregation\.(global|user)\.(previous|total)$/);
           } else {
             const field = defined(fields.find(field => field.path === row.path));
@@ -32,6 +32,35 @@ describe('built-in condition templates', () => {
     expect(builtinConditionTemplatesFor(EVENT_KIND.tiktokGift).map(template => template.id)).not.toContain('chatCommand');
     expect(builtinConditionTemplatesFor(EVENT_KIND.liveChat).map(template => template.id)).toContain('chatCommand');
     expect(builtinConditionTemplatesFor('unsupported')).toEqual([]);
+  });
+
+  test('catalog entries are complete and freshly materialized', () => {
+    for (const template of templates) {
+      expect(template.triggers.length).toBeGreaterThan(0);
+      expect(template.rows.length).toBeGreaterThan(0);
+      const parameters = (template.params ?? []).map(param => param.key);
+      const references = template.rows.flatMap(row => typeof row.value === 'string' ? [] : [row.value.param]);
+      expect(new Set(parameters).size).toBe(parameters.length);
+      expect(new Set(references)).toEqual(new Set(parameters));
+      expect(template.triggers).toEqual([...new Set(template.triggers)]);
+    }
+    const first = defined(builtinConditionTemplatesFor(EVENT_KIND.liveChat)[0]);
+    first.rows.length = 0;
+    first.triggers.length = 0;
+    expect(defined(builtinConditionTemplatesFor(EVENT_KIND.liveChat)[0]).rows).not.toHaveLength(0);
+  });
+
+  test('canonical and legacy like triggers offer both goals, but absent counters do not match', () => {
+    for (const trigger of [EVENT_KIND.tiktokLike, EVENT_KIND.liveLike]) {
+      const goals = builtinConditionTemplatesFor(trigger).filter(template => template.id.startsWith('likes-goal-'));
+      expect(goals).toHaveLength(2);
+      for (const goal of goals) {
+        const filters = applyConditionTemplate(goal, { goal: '150' });
+        expect(matchesAllFilters(filters, { type: trigger, data: { count: 45, total: 150 } })).toBe(false);
+        const observed = { previous: 105, total: 150 };
+        expect(matchesAllFilters(filters, { type: trigger, data: { aggregation: { global: observed, user: observed } } })).toBe(true);
+      }
+    }
   });
 
   test('filters actual chat and gift events, without requiring enrichment', () => {

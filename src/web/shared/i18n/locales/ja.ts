@@ -685,7 +685,7 @@ export default {
       likePacketDescription: "ルーム全体ではなく個々のいいねイベントに一致します。",
       likesGoalglobal: "ルームのいいね目標",
       likesGoaluser: "視聴者ごとのいいね目標",
-      likesGoalDescription: "観測したいいね数が目標を超えた時に実行します。目標値を飛び越える場合も含みます。",
+      likesGoalDescription: "観測したいいね数が目標を超えた時に実行します。目標値を飛び越える場合も含みます。観測したいいねの累計が必要です。",
       specificViewer: "特定の視聴者",
       specificViewerDescription: "ユーザー名で視聴者のイベントに一致します。",
       subscribers: "登録者のみ",

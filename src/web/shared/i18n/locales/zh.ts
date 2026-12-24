@@ -685,7 +685,7 @@ export default {
       likePacketDescription: "匹配单次点赞事件，而非房间累计总数。",
       likesGoalglobal: "房间点赞目标",
       likesGoaluser: "观众点赞目标",
-      likesGoalDescription: "观察到的点赞数跨过目标时执行，即使数据包跳过目标值。",
+      likesGoalDescription: "观察到的点赞数达到或跨过目标时执行，即使数据包跳过目标值。需要已观测的点赞累计数。",
       specificViewer: "指定观众",
       specificViewerDescription: "按用户名匹配某位观众的事件。",
       subscribers: "仅限订阅者",

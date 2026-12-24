@@ -685,7 +685,7 @@ export default {
       likePacketDescription: "Match an individual like event, not the room total.",
       likesGoalglobal: "Room likes goal",
       likesGoaluser: "Viewer likes goal",
-      likesGoalDescription: "Runs once when observed likes cross the goal, including packets that skip over it.",
+      likesGoalDescription: "Runs when observed likes cross the goal, even if a packet skips it. Requires observed like totals.",
       specificViewer: "Specific viewer",
       specificViewerDescription: "Match events from one viewer by username.",
       subscribers: "Subscribers only",
