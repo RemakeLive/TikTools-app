@@ -116,6 +116,41 @@ describe('showcase director', () => {
     h.director.dispose();
   });
 
+  it('gives the workspace back to the visitor and resumes only on request', async () => {
+    const h = createShowcaseHarness();
+    h.director.start();
+    await h.flush();
+    h.director.interrupt();
+    const count = h.log.length;
+    expect(h.director.state).toMatchObject({ step: 0, paused: true });
+    expect(h.log.at(-1)).toBe('clear');
+    h.director.interrupt();
+    await h.tick();
+    expect(h.log).toHaveLength(count);
+    h.director.play();
+    await h.flush();
+    expect(h.director.state).toMatchObject({ step: 0, paused: false });
+    expect(h.log.slice(count)).toContain('nav:/feed');
+    h.director.dispose();
+  });
+
+  it('interrupts a reduced-motion preview while preparing and prevents late operations', async () => {
+    let complete: () => void = () => {};
+    const h = createShowcaseHarness({
+      autoplay: false,
+      prepare: () => new Promise<void>((resolve) => { complete = resolve; }),
+    });
+    h.director.start();
+    await h.flush();
+    h.director.interrupt();
+    expect(h.log).toEqual(['nav:/feed', 'clear']);
+    complete();
+    await h.flush();
+    expect(h.log).toEqual(['nav:/feed', 'clear']);
+    expect(h.director.state).toMatchObject({ step: 0, paused: true });
+    h.director.dispose();
+  });
+
   it('jumps to a step and keeps playing, or shows it once when paused', async () => {
     const h = createShowcaseHarness();
     h.director.start();
