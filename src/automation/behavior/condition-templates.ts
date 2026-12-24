@@ -1,10 +1,10 @@
-import type { EventFilter, FilterOperator, Localized } from './types.ts';
+import type { ConditionMatchMode, EventFilter, FilterOperator, Localized } from './types.ts';
 
 /**
  * Generic condition templates for the event editor's "Only if…" section.
  *
  * Hand-writing filters is expert work (paths, operators, numeric edges), so
- * templates bundle ready-made rows behind a name: "Moderation: High" fills
+ * templates bundle ready-made rows behind a name: "Chat command" fills
  * the section in one click. Templates are data, registered per trigger, so
  * any feature or plugin integration can contribute its own without touching
  * the editor: the Templates button appears only while templates exist for
@@ -28,7 +28,7 @@ import type { EventFilter, FilterOperator, Localized } from './types.ts';
  * UI-agnostic on purpose: `src/automation` never imports from `src/web`.
  * Labels are `Localized` so editors resolve them with `i18nText`.
  */
-export type ConditionTemplateParamKind = 'text' | 'number';
+export type ConditionTemplateParamKind = 'text' | 'number' | 'gift' | 'user';
 
 export interface ConditionTemplateParam {
   /** Stable within its template; rows reference it as `{ param: key }`. */
@@ -69,6 +69,7 @@ export interface ConditionTemplate {
   triggers?: string[];
   params?: ConditionTemplateParam[];
   rows: ConditionTemplateRow[];
+  matchMode?: ConditionMatchMode;
 }
 
 const TEMPLATE_REGISTRY = new Map<string, ConditionTemplate>();
@@ -76,7 +77,7 @@ const TEMPLATE_REGISTRY = new Map<string, ConditionTemplate>();
 function cleanParam(param: ConditionTemplateParam): ConditionTemplateParam | undefined {
   const key = param.key.trim();
   if (!key) return undefined;
-  if (param.kind !== 'text' && param.kind !== 'number') return undefined;
+  if (!['text', 'number', 'gift', 'user'].includes(param.kind)) return undefined;
   return { ...param, key };
 }
 
@@ -159,5 +160,18 @@ export function applyConditionTemplate(
     if (row.quantifier) filter.quantifier = row.quantifier;
     if (row.as) filter.as = row.as;
     return filter;
+  });
+}
+
+/** Validate configuration before applying it. In particular, do not silently
+ * accept an empty viewer or an out-of-range count and change the rule's meaning. */
+export function validConditionTemplateAnswers(template: ConditionTemplate, answers: Record<string, string>): boolean {
+  return (template.params ?? []).every(param => {
+    const raw = (answers[param.key] ?? param.default).trim();
+    if (!raw) return false;
+    if (param.kind !== 'number') return true;
+    const value = Number(raw);
+    if (!Number.isFinite(value) || (param.min !== undefined && value < param.min) || (param.max !== undefined && value > param.max)) return false;
+    return param.step !== 1 || Number.isInteger(value);
   });
 }

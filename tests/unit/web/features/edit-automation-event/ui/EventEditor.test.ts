@@ -129,28 +129,49 @@ it('combines conditions with one global AND/OR toggle and no false missing-value
   expect(changed.filters).toEqual(filters);
 });
 
-it('configures a condition template and discards it with the other unsaved edits', async () => {
+it('configures a real condition template and discards it with the other unsaved edits', async () => {
   const { event, wrapper } = mountEditor();
-  await wrapper.get('input[placeholder="' + t('automations.editor.name') + '"]').setValue(t('packages.categories.moderation'));
+  await wrapper.get('input[placeholder="' + t('automations.editor.name') + '"]').setValue('Chat command');
   await button(wrapper, 'automations.conditions.templates').trigger('click');
-  const choice = defined([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    .find((item) => item.textContent?.trim() === t('automations.moderation.high')));
-  choice.click();
   await nextTick();
   const dialog = new DOMWrapper(defined(document.querySelector<HTMLDialogElement>('dialog[open]')));
-  await dialog.get('input').setValue('0.75');
-  await defined(dialog.findAll('button').find((item) => item.text() === t('automations.conditions.apply'))).trigger('click');
+  await defined(dialog.findAll('button').find(item => item.attributes('aria-label') === t('automations.conditionPresets.chatCommand'))).trigger('click');
+  await nextTick();
+  await dialog.get('input').setValue('!next');
+  await defined(dialog.findAll('button').find(item => item.text() === t('automations.conditions.apply'))).trigger('click');
   const changed = defined(defined(wrapper.emitted<[LiveEvent]>('change')).at(-1))[0];
-  expect(changed.name).toBe(t('packages.categories.moderation'));
-  expect(changed.filters).toEqual([
-    { path: 'event.intel.providers.moderation.comment.moderation.severity', operator: 'eq', value: 'low' },
-    { path: 'event.intel.providers.moderation.comment.moderation.confidence', operator: 'gte', value: '0.75' },
-  ]);
+  expect(changed.name).toBe('Chat command');
+  expect(changed.filters).toEqual([{ path: 'event.data.comment', operator: 'starts-with', value: '!next' }]);
+  expect(changed.matchMode).toBe('and');
+  expect(changed.anyOf).toBeUndefined();
   expect(event.filters).toEqual([]);
   expect(wrapper.emitted('save')).toBeUndefined();
   await button(wrapper, 'automations.editor.discard').trigger('click');
   expect(defined(defined(wrapper.emitted('change')).at(-1))[0]).toEqual(event);
   expect(defined(wrapper.emitted('update:dirty')).at(-1)).toEqual([false]);
+});
+
+it('replaces legacy OR groups and applies a multi-row goal as AND', async () => {
+  const event: LiveEvent = { ...createEvent('Goal'), trigger: EVENT_KIND.tiktokLike, matchMode: 'or', filters: [],
+    anyOf: [[{ path: 'event.data.count', operator: 'gte', value: '1' }]] };
+  const wrapper = mountWithPlugins(EventConditionsSection, { attachTo: document.body, props: { event, gifts: [], viewers: [] } });
+  await button(wrapper, 'automations.conditions.templates').trigger('click');
+  await nextTick();
+  const dialog = new DOMWrapper(defined(document.querySelector<HTMLDialogElement>('dialog[open]')));
+  await defined(dialog.findAll('button').find(item => item.attributes('aria-label') === t('automations.conditionPresets.likesGoalglobal'))).trigger('click');
+  await nextTick();
+  await dialog.get('input').setValue('0');
+  const apply = defined(dialog.findAll('button').find(item => item.text() === t('automations.conditions.apply')));
+  expect(apply.attributes('disabled')).toBeDefined();
+  await dialog.get('input').setValue('150');
+  await apply.trigger('click');
+  expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({
+    matchMode: 'and', anyOf: undefined, filters: [
+      { path: 'event.data.aggregation.global.previous', operator: 'lt', value: '150' },
+      { path: 'event.data.aggregation.global.total', operator: 'gte', value: '150' },
+    ],
+  });
+  expect(event.anyOf).toHaveLength(1);
 });
 
 it('does not mark a brand-new event as unsaved until it is edited', async () => {

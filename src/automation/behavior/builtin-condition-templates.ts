@@ -1,0 +1,50 @@
+import type { ConditionTemplate, ConditionTemplateParam, ConditionTemplateRow } from './condition-templates.ts';
+import type { Localized } from './types.ts';
+import { liveGoalTemplates } from './live-goal-templates.ts';
+
+const copy = (key: string, fallback: string): Localized => ({ default: fallback, i18key: `automations.conditionPresets.${key}` });
+const param = (key: string, label: string, kind: ConditionTemplateParam['kind'], value: string): ConditionTemplateParam => ({
+  key, label: copy(key, label), kind, default: value, ...(kind === 'number' ? { min: 1, step: 1 } : {}),
+});
+const reference = (path: string, operator: ConditionTemplateRow['operator'], key: string): ConditionTemplateRow => ({
+  path, operator, value: { param: key },
+});
+function preset(id: string, title: string, description: string, triggers: string[], rows: ConditionTemplateRow[], params?: ConditionTemplateParam[]): ConditionTemplate {
+  return { id, title: copy(id, title), description: copy(`${id}Description`, description), triggers, rows, params };
+}
+
+const chat = ['tiktok.chat', 'live.chat'];
+const gift = ['tiktok.gift', 'live.gift'];
+const like = ['tiktok.like', 'live.like'];
+const viewerEvents = [...chat, ...gift, ...like, 'tiktok.follow', 'live.follow', 'tiktok.share', 'live.share', 'tiktok.join', 'live.join', 'tiktok.subscribe', 'live.subscription'];
+
+/** Only real event fields and literal matcher operators. No processor dependency. */
+export function builtinConditionTemplates(): ConditionTemplate[] {
+  return [
+    preset('chatKeyword', 'Message contains text', 'Match a word or phrase in the chat message.', chat,
+      [reference('event.data.comment', 'contains', 'keyword')], [param('keyword', 'Text', 'text', 'hello')]),
+    preset('chatCommand', 'Chat command', 'Match the beginning of a chat message.', chat,
+      [reference('event.data.comment', 'starts-with', 'command')], [param('command', 'Command', 'text', '!help')]),
+    preset('specificGift', 'Specific gift', 'Match a gift by its name.', gift,
+      [reference('event.data.giftName', 'eq', 'gift')], [param('gift', 'Gift', 'gift', 'Rose')]),
+    preset('minimumGift', 'Minimum gift value', 'Match gifts with at least this diamond value.', ['tiktok.gift'],
+      [reference('event.data.diamondCount', 'gte', 'diamonds')], [param('diamonds', 'Diamonds', 'number', '100')]),
+    preset('likePacket', 'Minimum likes in a packet', 'Match an individual like event, not the room total.', like,
+      [reference('event.data.count', 'gte', 'likes')], [param('likes', 'Likes', 'number', '15')]),
+    ...liveGoalTemplates(),
+    preset('specificViewer', 'Specific viewer', 'Match events from one viewer by username.', viewerEvents,
+      [reference('event.user.uniqueId', 'eq', 'viewer')], [param('viewer', 'Viewer', 'user', '')]),
+    preset('subscribers', 'Subscribers only', 'Match events explicitly marked as coming from a subscriber.', viewerEvents,
+      [{ path: 'event.user.isSubscriber', operator: 'is-true', value: '' }]),
+    preset('moderators', 'Channel moderators only', 'Match events explicitly marked as coming from a moderator.', viewerEvents,
+      [{ path: 'event.user.isModerator', operator: 'is-true', value: '' }]),
+    preset('viewerCount', 'Minimum audience', 'Match room statistics at or above this viewer count.', ['tiktok.room_stats', 'live.room_stats'],
+      [reference('event.data.viewers', 'gte', 'viewers')], [param('viewers', 'Viewers', 'number', '100')]),
+    preset('pointsBalance', 'Minimum points balance', 'Match awarded points events with at least this resulting balance.', ['points.awarded'],
+      [reference('event.data.totalPoints', 'gte', 'points')], [param('points', 'Points', 'number', '100')]),
+  ];
+}
+
+export function builtinConditionTemplatesFor(trigger: string): ConditionTemplate[] {
+  return builtinConditionTemplates().filter(template => template.triggers?.includes(trigger));
+}
