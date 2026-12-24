@@ -1,7 +1,7 @@
 //! The metric namespace changes without changing the producer, scoring unit or owner.
 //! Keep event IDs opaque except for the native vote key produced by the chat handler.
 use super::{Connection, DatabaseError};
-use rusqlite::{params, TransactionBehavior};
+use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde_json::Value;
 
 fn metric(name: &str) -> Option<&'static str> {
@@ -271,25 +271,79 @@ fn migrate_behavior_event(
     scoped_behavior_event(document, canonical, filters, groups)
 }
 
+/// Events bound to a stored execution approval — as the approved resource or
+/// as a manifest dependency — keep their legacy definition: rewriting their
+/// trigger would change the content digest the approval compares against and
+/// silently stop a previously approved enabled rule. Their legacy triggers
+/// keep matching through the platform-aware compatibility crossing, so the
+/// owner can review and migrate them deliberately later.
+fn approval_bound_event_ids(
+    tx: &rusqlite::Transaction<'_>,
+) -> Result<std::collections::HashSet<String>, DatabaseError> {
+    let mut ids = std::collections::HashSet::new();
+    let mut query = tx.prepare(
+        "SELECT resource_id FROM behavior_execution_approvals WHERE scope='event'
+         UNION SELECT definition_id FROM behavior_execution_approval_dependencies WHERE definition_scope='event'",
+    )?;
+    let rows = query.query_map([], |row| row.get::<_, String>(0))?;
+    for id in rows {
+        ids.insert(id?);
+    }
+    Ok(ids)
+}
+
 fn migrate_behavior_events(tx: &rusqlite::Transaction<'_>) -> Result<(), DatabaseError> {
     let (action_ids, sensitive_actions) = action_review_state(tx)?;
+    let approval_bound = approval_bound_event_ids(tx)?;
     let mut select = tx.prepare(
-        "SELECT rowid,payload_json FROM behavior_events WHERE rowid>?1 ORDER BY rowid LIMIT 1",
+        "SELECT rowid,id,payload_json FROM behavior_events WHERE rowid>?1 ORDER BY rowid LIMIT 1",
     )?;
     let mut update = tx.prepare("UPDATE behavior_events SET payload_json=?1 WHERE rowid=?2")?;
+    let mut version_read = tx.prepare(
+        "SELECT revision FROM control_resource_versions WHERE kind='automation' AND scope='event' AND resource_id=?1",
+    )?;
+    let mut version_write = tx.prepare(
+        "INSERT INTO control_resource_versions(kind,scope,resource_id,revision,deleted) VALUES ('automation','event',?1,?2,0)
+         ON CONFLICT(kind,scope,resource_id) DO UPDATE SET revision=excluded.revision,deleted=0",
+    )?;
+    let mut outbox = tx.prepare(
+        "INSERT INTO control_resource_outbox(kind,scope,resource_id,revision,change,committed_at) VALUES ('automation','event',?1,?2,'schema-migrated',?3)",
+    )?;
     let mut last = i64::MIN;
     loop {
         let next = select.query_row([last], |row| {
-            Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
         });
-        let (id, json) = match next {
+        let (rowid, id, json) = match next {
             Err(rusqlite::Error::QueryReturnedNoRows) => break,
             value => value?,
         };
-        last = id;
+        last = rowid;
+        if approval_bound.contains(&id) {
+            continue;
+        }
         let document: Value = serde_json::from_str(&json)?;
         if let Some(migrated) = migrate_behavior_event(&document, &action_ids, &sensitive_actions) {
-            update.execute(params![serde_json::to_string(&migrated)?, id])?;
+            // Rewriting the stored definition is an ordinary write as far as
+            // concurrency is concerned: advance the resource revision and
+            // record the change in the same transaction so a client holding
+            // the pre-upgrade revision conflicts instead of silently
+            // overwriting the migrated rule, and synced devices replicate the
+            // migration through the resource outbox.
+            update.execute(params![serde_json::to_string(&migrated)?, rowid])?;
+            let previous = version_read
+                .query_row([&id], |row| row.get::<_, i64>(0))
+                .optional()?
+                .unwrap_or(0);
+            let next_revision = previous
+                .checked_add(1)
+                .ok_or_else(|| DatabaseError::Invalid("automation revision exhausted".into()))?;
+            version_write.execute(params![id, next_revision])?;
+            outbox.execute(params![id, next_revision, crate::db::sqlite::util::now()])?;
         }
     }
     Ok(())
@@ -378,7 +432,11 @@ mod tests {
             CREATE TABLE aggregation_definitions(schema_version INTEGER, definition_json TEXT);
             CREATE TABLE aggregation_session_checkpoints(schema_version INTEGER, checkpoint_json TEXT);
             CREATE TABLE behavior_actions(payload_json TEXT);
-            CREATE TABLE behavior_events(payload_json TEXT);
+            CREATE TABLE behavior_events(id TEXT PRIMARY KEY, payload_json TEXT);
+            CREATE TABLE behavior_execution_approvals(scope TEXT, resource_id TEXT, state TEXT);
+            CREATE TABLE behavior_execution_approval_dependencies(approval_scope TEXT, approval_id TEXT, position INTEGER, definition_scope TEXT, definition_id TEXT);
+            CREATE TABLE control_resource_versions(kind TEXT, scope TEXT, resource_id TEXT, revision INTEGER, deleted INTEGER, PRIMARY KEY(kind,scope,resource_id));
+            CREATE TABLE control_resource_outbox(cursor INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, scope TEXT, resource_id TEXT, revision INTEGER, change TEXT, committed_at INTEGER, UNIQUE(kind,scope,resource_id,revision));
             CREATE TABLE competition_scored_contributions(source TEXT PRIMARY KEY, score TEXT);
             CREATE TABLE competition_contributions(event_identity TEXT PRIMARY KEY);
             INSERT INTO aggregation_definitions VALUES(1,'{"sources":[{"source":"tiktok.gift","metric":"gift.diamonds"},{"source":"plugin.event"}],"id":"tiktok.gift"}');
@@ -507,8 +565,11 @@ mod tests {
         let mut db = fixture();
         let insert = |document: &Value| {
             db.execute(
-                "INSERT INTO behavior_events(payload_json) VALUES (?1)",
-                params![serde_json::to_string(document).unwrap()],
+                "INSERT INTO behavior_events(id,payload_json) VALUES (?1,?2)",
+                params![
+                    document.get("id").and_then(Value::as_str).unwrap(),
+                    serde_json::to_string(document).unwrap()
+                ],
             )
             .unwrap();
         };
@@ -536,6 +597,108 @@ mod tests {
             assert!(rows[0].1.get("anyOf").is_none());
             assert_eq!(rows[1].1["trigger"], "tiktok.question");
         }
+    }
+
+    #[test]
+    fn approval_bound_events_keep_their_legacy_definition() {
+        let mut db = fixture();
+        for (id, trigger) in [
+            ("approved", "tiktok.chat"),
+            ("dependent", "tiktok.gift"),
+            ("free", "tiktok.like"),
+        ] {
+            db.execute(
+                "INSERT INTO behavior_events(id,payload_json) VALUES (?1,?2)",
+                params![
+                    id,
+                    serde_json::to_string(
+                        &serde_json::json!({"id":id,"trigger":trigger,"filters":[]})
+                    )
+                    .unwrap()
+                ],
+            )
+            .unwrap();
+        }
+        // A direct approval resource binding and an approval manifest
+        // dependency binding each protect the event from rewriting.
+        db.execute(
+            "INSERT INTO behavior_execution_approvals VALUES('event','approved','active')",
+            [],
+        )
+        .unwrap();
+        db.execute("INSERT INTO behavior_execution_approval_dependencies VALUES('action','approval-1',0,'event','dependent')", []).unwrap();
+        migrate(&mut db).unwrap();
+        let trigger_of = |id: &str| -> String {
+            let payload: String = db
+                .query_row(
+                    "SELECT payload_json FROM behavior_events WHERE id=?1",
+                    [id],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            serde_json::from_str::<Value>(&payload).unwrap()["trigger"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        };
+        assert_eq!(trigger_of("approved"), "tiktok.chat");
+        assert_eq!(trigger_of("dependent"), "tiktok.gift");
+        assert_eq!(trigger_of("free"), "live.like");
+    }
+
+    #[test]
+    fn migrated_events_advance_their_resource_version_and_publish_the_change() {
+        let mut db = fixture();
+        db.execute(
+            "INSERT INTO behavior_events(id,payload_json) VALUES ('chat',?1)",
+            params![serde_json::to_string(
+                &serde_json::json!({"id":"chat","trigger":"tiktok.chat","filters":[]})
+            )
+            .unwrap()],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO control_resource_versions VALUES('automation','event','chat',3,0)",
+            [],
+        )
+        .unwrap();
+        migrate(&mut db).unwrap();
+        let revision: i64 = db
+            .query_row(
+                "SELECT revision FROM control_resource_versions WHERE resource_id='chat'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(revision, 4);
+        let (outbox_revision, change): (i64, String) = db
+            .query_row(
+                "SELECT revision,change FROM control_resource_outbox WHERE resource_id='chat'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(outbox_revision, 4);
+        assert_eq!(change, "schema-migrated");
+        // The migration is idempotent: a second pass rewrites nothing and
+        // therefore advances nothing.
+        migrate(&mut db).unwrap();
+        let revision_after: i64 = db
+            .query_row(
+                "SELECT revision FROM control_resource_versions WHERE resource_id='chat'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(revision_after, 4);
+        let entries: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM control_resource_outbox WHERE resource_id='chat'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(entries, 1);
     }
 
     #[test]
