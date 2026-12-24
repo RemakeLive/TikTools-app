@@ -1,1 +1,0 @@
-import{Jt as e,Ot as t,Qt as n,_t as r}from"./BaseTabs-ULUyhgAT-Czgpm2ty.js";var i=Symbol(`guide-task-state`);function a(){let e=n(new Set);return t(i,e),()=>{let t={};for(let n of e)for(let[e,r]of Object.entries(n()))t[e]=t[e]===!0||r===!0;return t}}function o(t){let n=r(i,null);n&&(n.add(t),e(()=>{n.delete(t)}))}export{o as n,a as t};

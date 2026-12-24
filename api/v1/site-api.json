@@ -285,18 +285,6 @@
         "category": "plugins"
       },
       {
-        "id": "overlay",
-        "scope": "overlays",
-        "category": "overlays",
-        "demo": false
-      },
-      {
-        "id": "overlayObs",
-        "scope": "overlays",
-        "category": "overlays",
-        "demo": false
-      },
-      {
         "id": "points",
         "scope": "points",
         "category": "points"
@@ -933,86 +921,6 @@
           }
         ]
       },
-      "overlay": {
-        "route": "/overlays",
-        "steps": [
-          {
-            "id": "gateway",
-            "target": "overlay-gateway",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "integrations",
-            "target": "overlay-integrations",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "new",
-            "target": "overlay-new",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "preview",
-            "target": "overlay-preview",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "design",
-            "target": "overlay-design",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "save",
-            "target": "overlay-save",
-            "requiredCapabilities": []
-          }
-        ]
-      },
-      "overlayObs": {
-        "route": "/overlays",
-        "steps": [
-          {
-            "id": "gateway",
-            "target": "overlay-gateway",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "integrations",
-            "target": "overlay-integrations",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "widget",
-            "target": "overlay-widgets",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "new",
-            "target": "overlay-new",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "preview",
-            "target": "overlay-preview",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "design",
-            "target": "overlay-design",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "save",
-            "target": "overlay-save",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "url",
-            "target": "overlay-url",
-            "requiredCapabilities": []
-          }
-        ]
-      },
       "points": {
         "route": "/points",
         "steps": [
@@ -1059,11 +967,6 @@
           {
             "id": "detail",
             "target": "rankings-detail",
-            "requiredCapabilities": []
-          },
-          {
-            "id": "obs",
-            "target": "rankings-obs",
             "requiredCapabilities": []
           },
           {
@@ -1347,7 +1250,7 @@
           },
           "editor": {
             "title": "Configura la acción",
-            "description": "El editor define qué hace el efecto: texto, sonido, overlay o puntos. Las acciones de prueba nunca se ejecutan durante la guía."
+            "description": "El editor define qué hace el efecto: texto, sonido o puntos. Las acciones de prueba nunca se ejecutan durante la guía."
           },
           "general": {
             "title": "Identifica la acción",
@@ -1397,7 +1300,7 @@
           },
           "trigger": {
             "title": "Elige el tipo de chat",
-            "description": "tiktok.chat cubre mensajes escritos y tiktok.emote_chat reacciona a emotes; en otras plataformas usa live.chat. Un evento, un disparador."
+            "description": "Elige live.chat para mensajes de texto de cualquier plataforma, incluido TikTok. Usa tiktok.emote_chat para los emotes de TikTok."
           },
           "conditions": {
             "title": "Filtra por contenido del mensaje",
@@ -1422,7 +1325,7 @@
             "description": "Pulsa Nuevo evento para abrir un borrador desactivado. Dale un nombre, elige el disparador y añade las acciones antes de guardar."
           },
           "trigger": {
-            "title": "Elige tiktok.gift o live.gift",
+            "title": "Elige live.gift",
             "description": "El disparador de regalo incluye datos del regalo: nombre, cantidad y valor. Esos datos alimentan los filtros y las variables de la acción."
           },
           "conditions": {
@@ -1445,7 +1348,7 @@
           },
           "events": {
             "title": "Encuentra tus reglas sociales",
-            "description": "Las filas sociales suelen compartir acciones de overlay. Editar la acción actualiza todos los eventos que la vinculan."
+            "description": "Las filas sociales suelen compartir acciones. Editar la acción actualiza todos los eventos que la vinculan."
           },
           "newRecord": {
             "title": "Crea una regla nueva",
@@ -1453,7 +1356,7 @@
           },
           "trigger": {
             "title": "Elige follow, like o share",
-            "description": "tiktok.follow, tiktok.like y tiktok.share tienen datos distintos: los likes acumulan conteo y los follows identifican al espectador."
+            "description": "live.follow, live.like y live.share tienen datos distintos: los likes acumulan conteo y los follows identifican al espectador."
           },
           "conditions": {
             "title": "Umbrales para alto volumen",
@@ -1479,7 +1382,7 @@
           },
           "trigger": {
             "title": "Elige join, stats o conexión",
-            "description": "tiktok.join reacciona a cada entrada, room_stats a cambios de espectadores, y connected/disconnected al estado de la conexión LIVE."
+            "description": "live.join reacciona a cada entrada, room_stats a cambios de espectadores, y connected/disconnected al estado de la conexión LIVE."
           },
           "conditions": {
             "title": "Filtra entradas relevantes",
@@ -1492,7 +1395,7 @@
         },
         "automationActionMedia": {
           "actionsTab": {
-            "title": "Acciones de overlay y sonido",
+            "title": "Acciones de sonido",
             "description": "Esta guía utiliza Reproducir sonido (audio.play) para archivos locales. Los efectos visuales dependen de los plugins disponibles."
           },
           "actions": {
@@ -1513,7 +1416,7 @@
           },
           "permissions": {
             "title": "Revisa los permisos",
-            "description": "Las acciones de media pueden necesitar acceso a archivos o al overlay. Los permisos se listan aquí y nunca se conceden desde la guía."
+            "description": "Las acciones de media pueden necesitar acceso a archivos. Los permisos se listan aquí y nunca se conceden desde la guía."
           }
         },
         "automationActionTts": {
@@ -1633,7 +1536,7 @@
         "automationTemplates": {
           "gallery": {
             "title": "Empieza con una plantilla",
-            "description": "Las plantillas son configuraciones listas para revisar: moderación, metas de directo y agradecimientos comunes."
+            "description": "Las plantillas son configuraciones listas para revisar: regalos, webhooks y puntos del chat."
           },
           "events": {
             "title": "Revisa lo importado",
@@ -1681,7 +1584,7 @@
           },
           "plugins": {
             "title": "Revisa integraciones tras reconectar",
-            "description": "Las integraciones pueden ir detrás de una reconexión. Revisa su salud antes de asumir que fallaron automatizaciones u overlays."
+            "description": "Las integraciones pueden ir detrás de una reconexión. Revisa su salud antes de asumir que fallaron automatizaciones."
           }
         },
         "plugin": {
@@ -1728,66 +1631,6 @@
             "description": "La pestaña Conexión gestiona credenciales externas y ofrece una acción de prueba cuando el plugin la proporciona."
           }
         },
-        "overlay": {
-          "gateway": {
-            "title": "Comprueba el gateway",
-            "description": "Gateway reúne Widgets e Integraciones. Este indicador vuelve a comprobar el plugin opcional Event Gateway. Puedes editar plantillas aunque el plugin falte."
-          },
-          "integrations": {
-            "title": "Gestiona las integraciones",
-            "description": "Instala Event Gateway desde la página de su paquete oficial si falta. Si ya está instalado, abre sus detalles para habilitarlo y revisar su estado."
-          },
-          "new": {
-            "title": "Crea un documento local",
-            "description": "Elige un tipo en el selector y pulsa Nuevo cuando quieras crear una plantilla de partida. Los documentos existentes están en la lista."
-          },
-          "preview": {
-            "title": "Previsualiza localmente",
-            "description": "Selecciona un documento para ver cómo se dibuja con datos de muestra. Las plantillas con scripts necesitan el gateway listo. La vista previa no confirma que OBS esté conectado."
-          },
-          "design": {
-            "title": "Edita el diseño",
-            "description": "Revisa el título, el comportamiento y la plantilla Vue en este panel. Los cambios se guardan a propósito en el documento local."
-          },
-          "save": {
-            "title": "Guarda los cambios",
-            "description": "Guardar valida y compila la plantilla. Si hay errores, revisa el diagnóstico antes de copiar la URL del documento."
-          }
-        },
-        "overlayObs": {
-          "gateway": {
-            "title": "Empieza por el gateway",
-            "description": "Comprueba aquí si Event Gateway está listo. Puedes diseñar el widget sin el plugin, pero necesitas el gateway para servir la URL que abrirá OBS."
-          },
-          "integrations": {
-            "title": "Gestiona las integraciones",
-            "description": "Instala Event Gateway desde la página de su paquete oficial si falta. Si ya está instalado, abre sus detalles para habilitarlo y revisar su estado."
-          },
-          "widget": {
-            "title": "Elige el widget",
-            "description": "Elige la fuente de follows, regalos, chat, likes o ranking que quieres colocar en OBS."
-          },
-          "new": {
-            "title": "Crea un documento local",
-            "description": "Elige un tipo en el selector y pulsa Nuevo cuando quieras crear una plantilla de partida. Los documentos existentes están en la lista."
-          },
-          "preview": {
-            "title": "Previsualiza localmente",
-            "description": "Selecciona un documento para ver cómo se dibuja con datos de muestra. Las plantillas con scripts necesitan el gateway listo. La vista previa no confirma que OBS esté conectado."
-          },
-          "design": {
-            "title": "Edita el diseño",
-            "description": "Revisa el título, el comportamiento y la plantilla Vue en este panel. Los cambios se guardan a propósito en el documento local."
-          },
-          "save": {
-            "title": "Guarda los cambios",
-            "description": "Guardar valida y compila la plantilla. Si hay errores, revisa el diagnóstico antes de copiar la URL del documento."
-          },
-          "url": {
-            "title": "Copia la URL para OBS",
-            "description": "Con el gateway listo y los cambios guardados, copia la URL y pégala en una fuente de navegador de OBS en esta misma máquina. Comprueba el tamaño y prueba la salida en vivo."
-          }
-        },
         "points": {
           "rules": {
             "title": "Revisa reglas de puntos",
@@ -1823,17 +1666,13 @@
             "title": "Inspecciona el marcador",
             "description": "El detalle muestra puntuación, pausa e integridad. Pausar, reanudar y reiniciar son operaciones explícitas."
           },
-          "obs": {
-            "title": "Prepara la fuente de OBS",
-            "description": "Selecciona visualización y etiquetas antes de copiar la URL del ranking. Esta opción necesita Event Gateway instalado y listo para usar."
-          },
           "competitionsTab": {
             "title": "Abre competiciones",
             "description": "Esta pestaña reúne las pruebas que organizas sobre rankings. Una competición no sustituye las reglas de puntuación de su ranking."
           },
           "competitions": {
             "title": "Configura competiciones",
-            "description": "Las competiciones necesitan rankings compatibles y límites claros. Son experimentales; verifica el overlay antes de usarlas en directo."
+            "description": "Las competiciones necesitan rankings compatibles y límites claros. Comprueba la puntuación antes de empezar."
           }
         },
         "analytics": {
@@ -2024,7 +1863,7 @@
             "description": "Entradas, estadísticas y ciclo de vida de la conexión."
           },
           "automationActionMedia": {
-            "title": "Acciones de overlay y sonido",
+            "title": "Acciones de sonido",
             "description": "Alertas visuales y efectos de audio reutilizables."
           },
           "automationActionTts": {
@@ -2066,14 +1905,6 @@
           "pluginSetup": {
             "title": "Configurar un plugin",
             "description": "Permisos, ajustes, conexión y acciones de prueba."
-          },
-          "overlay": {
-            "title": "Overlays",
-            "description": "Previsualiza un overlay localmente antes de usarlo en directo."
-          },
-          "overlayObs": {
-            "title": "Overlay hacia OBS",
-            "description": "Gateway, vista previa, URL de origen y flujo de Browser Source."
           },
           "points": {
             "title": "Puntos",
@@ -2182,7 +2013,7 @@
           },
           "editor": {
             "title": "Configure the action",
-            "description": "The editor sets what the effect does: text, sound, overlay or points. Test actions never fire during the guide."
+            "description": "The editor sets what the effect does: text, sound, or points. Test actions never fire during the guide."
           },
           "general": {
             "title": "Identify the action",
@@ -2232,7 +2063,7 @@
           },
           "trigger": {
             "title": "Pick the chat type",
-            "description": "tiktok.chat covers typed messages and tiktok.emote_chat reacts to emotes; on other platforms use live.chat. One event, one trigger."
+            "description": "Choose live.chat for text messages across platforms, including TikTok. Use tiktok.emote_chat for TikTok emotes."
           },
           "conditions": {
             "title": "Filter by message content",
@@ -2257,7 +2088,7 @@
             "description": "Choose New event to open a disabled draft. Name it, choose the trigger and add the actions before saving."
           },
           "trigger": {
-            "title": "Pick tiktok.gift or live.gift",
+            "title": "Pick live.gift",
             "description": "The gift trigger carries gift data: name, count and value. That data feeds the filters and the action variables."
           },
           "conditions": {
@@ -2280,7 +2111,7 @@
           },
           "events": {
             "title": "Find your social rules",
-            "description": "Social rows often share overlay actions. Editing the action updates every event that links it."
+            "description": "Social rows often share actions. Editing the action updates every event that links it."
           },
           "newRecord": {
             "title": "Create a new rule",
@@ -2288,7 +2119,7 @@
           },
           "trigger": {
             "title": "Pick follow, like or share",
-            "description": "tiktok.follow, tiktok.like and tiktok.share carry different data: likes accumulate count and follows identify the viewer."
+            "description": "live.follow, live.like and live.share carry different data: likes accumulate count and follows identify the viewer."
           },
           "conditions": {
             "title": "Thresholds for high volume",
@@ -2314,7 +2145,7 @@
           },
           "trigger": {
             "title": "Pick join, stats or connection",
-            "description": "tiktok.join reacts to each join, room_stats to viewer count changes, and connected/disconnected to the LIVE connection state."
+            "description": "live.join reacts to each join, room_stats to viewer count changes, and connected/disconnected to the LIVE connection state."
           },
           "conditions": {
             "title": "Filter relevant joins",
@@ -2327,7 +2158,7 @@
         },
         "automationActionMedia": {
           "actionsTab": {
-            "title": "Overlay and sound actions",
+            "title": "Sound actions",
             "description": "This guide uses Play a sound (audio.play) for local files. Visual effects depend on the installed plugins."
           },
           "actions": {
@@ -2348,7 +2179,7 @@
           },
           "permissions": {
             "title": "Review permissions",
-            "description": "Media actions may need file or overlay access. Permissions are listed here and are never granted from the guide."
+            "description": "Media actions may need file access. Permissions are listed here and are never granted from the guide."
           }
         },
         "automationActionTts": {
@@ -2468,7 +2299,7 @@
         "automationTemplates": {
           "gallery": {
             "title": "Start from a template",
-            "description": "Templates are ready-to-review configurations: moderation, stream goals and common thank-yous."
+            "description": "Templates are ready-to-review configurations: gifts, webhooks and chat points."
           },
           "events": {
             "title": "Review what was imported",
@@ -2516,7 +2347,7 @@
           },
           "plugins": {
             "title": "Check integrations after reconnecting",
-            "description": "Connection integrations can lag behind a reconnect. Review their health before assuming automations or overlays failed."
+            "description": "Connection integrations can lag behind a reconnect. Review their health before assuming automations failed."
           }
         },
         "plugin": {
@@ -2563,66 +2394,6 @@
             "description": "The Connection tab manages external service credentials and offers a test action when the plugin provides one."
           }
         },
-        "overlay": {
-          "gateway": {
-            "title": "Check gateway status",
-            "description": "Gateway groups Widgets and Integrations. This indicator rechecks the optional Event Gateway plugin. You can edit templates while the plugin is missing."
-          },
-          "integrations": {
-            "title": "Manage integrations",
-            "description": "If Event Gateway is missing, open its official package for installation review. If installed, use its details to enable it and check its state."
-          },
-          "new": {
-            "title": "Create a local document",
-            "description": "Choose a type in the selector and press New when you want to create a starter template. Existing documents are in the list."
-          },
-          "preview": {
-            "title": "Preview locally",
-            "description": "Select a document to see it rendered with sample data. Scripted templates require a ready gateway. A preview does not confirm an OBS connection."
-          },
-          "design": {
-            "title": "Edit the design",
-            "description": "Review the title, behavior and Vue template in this panel. Changes are saved explicitly to the local document."
-          },
-          "save": {
-            "title": "Save changes",
-            "description": "Save validates and compiles the template. If there are errors, review the diagnostics before copying the document URL."
-          }
-        },
-        "overlayObs": {
-          "gateway": {
-            "title": "Start with the gateway",
-            "description": "Check whether Event Gateway is ready. You can design a widget without the plugin. The gateway serves the URL that OBS opens."
-          },
-          "integrations": {
-            "title": "Manage integrations",
-            "description": "If Event Gateway is missing, open its official package for installation review. If installed, use its details to enable it and check its state."
-          },
-          "widget": {
-            "title": "Choose the widget",
-            "description": "Pick the follow, gift, chat, likes or ranking source you want to place in OBS."
-          },
-          "new": {
-            "title": "Create a local document",
-            "description": "Choose a type in the selector and press New when you want to create a starter template. Existing documents are in the list."
-          },
-          "preview": {
-            "title": "Preview locally",
-            "description": "Select a document to see it rendered with sample data. Scripted templates require a ready gateway. A preview does not confirm an OBS connection."
-          },
-          "design": {
-            "title": "Edit the design",
-            "description": "Review the title, behavior and Vue template in this panel. Changes are saved explicitly to the local document."
-          },
-          "save": {
-            "title": "Save changes",
-            "description": "Save validates and compiles the template. If there are errors, review the diagnostics before copying the document URL."
-          },
-          "url": {
-            "title": "Copy the OBS URL",
-            "description": "With the gateway ready and changes saved, copy the URL into an OBS Browser Source on this same machine. Check the size and test the live output."
-          }
-        },
         "points": {
           "rules": {
             "title": "Review earning rules",
@@ -2658,17 +2429,13 @@
             "title": "Inspect the live scoreboard",
             "description": "A detail view shows score, pause state and integrity. Pause, resume and reset are explicit operations."
           },
-          "obs": {
-            "title": "Prepare the OBS source",
-            "description": "Choose a visualization and labels before copying the ranking URL. This option requires the Event Gateway plugin installed and ready."
-          },
           "competitionsTab": {
             "title": "Open competitions",
             "description": "This tab groups the contests you run on rankings. A competition still uses its underlying ranking rules."
           },
           "competitions": {
             "title": "Configure competitions",
-            "description": "Competitions need compatible rankings and clear boundaries. They are experimental, so verify the overlay before using them on air."
+            "description": "Competitions need compatible rankings and clear boundaries. Check the scoring rules before starting."
           }
         },
         "analytics": {
@@ -2859,7 +2626,7 @@
             "description": "Joins, stats and the connection lifecycle."
           },
           "automationActionMedia": {
-            "title": "Overlay and sound actions",
+            "title": "Sound actions",
             "description": "Reusable visual alerts and audio effects."
           },
           "automationActionTts": {
@@ -2901,14 +2668,6 @@
           "pluginSetup": {
             "title": "Configure a plugin",
             "description": "Permissions, settings, connection and test actions."
-          },
-          "overlay": {
-            "title": "Overlays",
-            "description": "Preview an overlay locally before using it on air."
-          },
-          "overlayObs": {
-            "title": "Overlay to OBS",
-            "description": "Gateway, preview, source URL and Browser Source flow."
           },
           "points": {
             "title": "Points",
@@ -3017,7 +2776,7 @@
           },
           "editor": {
             "title": "Configure a ação",
-            "description": "O editor define o que o efeito faz: texto, som, overlay ou pontos. Ações de teste nunca disparam durante o guia."
+            "description": "O editor define o que o efeito faz: texto, som ou pontos. Ações de teste nunca disparam durante o guia."
           },
           "general": {
             "title": "Identifique a ação",
@@ -3067,7 +2826,7 @@
           },
           "trigger": {
             "title": "Escolha o tipo de chat",
-            "description": "tiktok.chat cobre mensagens escritas e tiktok.emote_chat reage a emotes; em outras plataformas use live.chat."
+            "description": "Escolha live.chat para mensagens de texto de qualquer plataforma, inclusive o TikTok. Use tiktok.emote_chat para emotes do TikTok."
           },
           "conditions": {
             "title": "Filtre pelo conteúdo",
@@ -3092,7 +2851,7 @@
             "description": "Escolha Novo evento para abrir um rascunho desativado. Dê um nome, escolha o gatilho e adicione as ações antes de salvar."
           },
           "trigger": {
-            "title": "Escolha tiktok.gift ou live.gift",
+            "title": "Escolha live.gift",
             "description": "O gatilho de presente inclui dados: nome, quantidade e valor. Esses dados alimentam filtros e variáveis."
           },
           "conditions": {
@@ -3115,7 +2874,7 @@
           },
           "events": {
             "title": "Encontre suas regras sociais",
-            "description": "Linhas sociais costumam compartilhar ações de overlay. Editar a ação atualiza todos os eventos vinculados."
+            "description": "Linhas sociais costumam compartilhar ações. Editar a ação atualiza todos os eventos vinculados."
           },
           "newRecord": {
             "title": "Crie uma nova regra",
@@ -3123,7 +2882,7 @@
           },
           "trigger": {
             "title": "Escolha follow, like ou share",
-            "description": "tiktok.follow, tiktok.like e tiktok.share têm dados diferentes: likes acumulam contagem e follows identificam o espectador."
+            "description": "live.follow, live.like e live.share têm dados diferentes: likes acumulam contagem e follows identificam o espectador."
           },
           "conditions": {
             "title": "Limiares para alto volume",
@@ -3149,7 +2908,7 @@
           },
           "trigger": {
             "title": "Escolha join, stats ou conexão",
-            "description": "tiktok.join reage a cada entrada, room_stats a mudanças de espectadores e connected/disconnected ao estado da conexão."
+            "description": "live.join reage a cada entrada, room_stats a mudanças de espectadores e connected/disconnected ao estado da conexão."
           },
           "conditions": {
             "title": "Filtre entradas relevantes",
@@ -3162,7 +2921,7 @@
         },
         "automationActionMedia": {
           "actionsTab": {
-            "title": "Ações de overlay e som",
+            "title": "Ações de som",
             "description": "Este guia usa Reproduzir som (audio.play) para arquivos locais. Os efeitos visuais dependem dos plugins instalados."
           },
           "actions": {
@@ -3183,7 +2942,7 @@
           },
           "permissions": {
             "title": "Revise as permissões",
-            "description": "Ações de mídia podem precisar de acesso a arquivos ou overlay. As permissões se listam aqui e nunca se concedem desde a guia."
+            "description": "Ações de mídia podem precisar de acesso a arquivos. As permissões se listam aqui e nunca se concedem desde a guia."
           }
         },
         "automationActionTts": {
@@ -3303,7 +3062,7 @@
         "automationTemplates": {
           "gallery": {
             "title": "Comece com um modelo",
-            "description": "Modelos são configurações prontas para revisar: moderação, metas de live e agradecimentos comuns."
+            "description": "Modelos são configurações prontas para revisar: presentes, webhooks e pontos do chat."
           },
           "events": {
             "title": "Revise o importado",
@@ -3351,7 +3110,7 @@
           },
           "plugins": {
             "title": "Verifique integrações após reconectar",
-            "description": "As integrações de conexão podem demorar após uma reconexão. Revise a saúde delas antes de assumir que automações ou overlays falharam."
+            "description": "As integrações de conexão podem demorar após uma reconexão. Revise a saúde delas antes de assumir que automações falharam."
           }
         },
         "plugin": {
@@ -3398,66 +3157,6 @@
             "description": "A aba Conexão gerencia credenciais de serviços externos e oferece uma ação de teste quando o plugin a fornece."
           }
         },
-        "overlay": {
-          "gateway": {
-            "title": "Confira o gateway",
-            "description": "Gateway reúne Widgets e Integrações. Este indicador verifica novamente o plugin opcional Event Gateway. Você pode editar modelos mesmo sem o plugin."
-          },
-          "integrations": {
-            "title": "Gerencie as integrações",
-            "description": "Se Event Gateway estiver ausente, abra o pacote oficial para revisar a instalação. Se já estiver instalado, use os detalhes para ativá-lo e verificar seu estado."
-          },
-          "new": {
-            "title": "Crie um documento local",
-            "description": "Escolha um tipo no seletor e pressione Novo quando quiser criar um modelo inicial. Os documentos existentes estão na lista."
-          },
-          "preview": {
-            "title": "Visualize localmente",
-            "description": "Selecione um documento para ver o resultado com dados de exemplo. Modelos com scripts exigem o gateway pronto. A prévia não confirma a conexão com o OBS."
-          },
-          "design": {
-            "title": "Edite o design",
-            "description": "Confira o título, o comportamento e o modelo Vue neste painel. As alterações são salvas explicitamente no documento local."
-          },
-          "save": {
-            "title": "Salve as alterações",
-            "description": "Salvar valida e compila o modelo. Se houver erros, confira o diagnóstico antes de copiar a URL do documento."
-          }
-        },
-        "overlayObs": {
-          "gateway": {
-            "title": "Comece pelo gateway",
-            "description": "Verifique se o Event Gateway está pronto. Você pode criar um widget sem o plugin. O gateway fornece a URL que o OBS abre."
-          },
-          "integrations": {
-            "title": "Gerencie as integrações",
-            "description": "Se Event Gateway estiver ausente, abra o pacote oficial para revisar a instalação. Se já estiver instalado, use os detalhes para ativá-lo e verificar seu estado."
-          },
-          "widget": {
-            "title": "Escolha o widget",
-            "description": "Escolha a fonte de follows, presentes, chat, likes ou ranking que você quer colocar no OBS."
-          },
-          "new": {
-            "title": "Crie um documento local",
-            "description": "Escolha um tipo no seletor e pressione Novo quando quiser criar um modelo inicial. Os documentos existentes estão na lista."
-          },
-          "preview": {
-            "title": "Visualize localmente",
-            "description": "Selecione um documento para ver o resultado com dados de exemplo. Modelos com scripts exigem o gateway pronto. A prévia não confirma a conexão com o OBS."
-          },
-          "design": {
-            "title": "Edite o design",
-            "description": "Confira o título, o comportamento e o modelo Vue neste painel. As alterações são salvas explicitamente no documento local."
-          },
-          "save": {
-            "title": "Salve as alterações",
-            "description": "Salvar valida e compila o modelo. Se houver erros, confira o diagnóstico antes de copiar a URL do documento."
-          },
-          "url": {
-            "title": "Copie a URL do OBS",
-            "description": "Com o gateway pronto e as alterações salvas, copie a URL para uma Fonte de Navegador do OBS na mesma máquina. Confira o tamanho e teste a saída ao vivo."
-          }
-        },
         "points": {
           "rules": {
             "title": "Revise as regras de pontos",
@@ -3493,17 +3192,13 @@
             "title": "Inspecione o placar ao vivo",
             "description": "A visão de detalhe mostra pontuação, estado de pausa e integridade. Pausar, retomar e reiniciar são operações explícitas."
           },
-          "obs": {
-            "title": "Prepare a fonte do OBS",
-            "description": "Escolha a visualização e os rótulos antes de copiar a URL do ranking. Esta opção exige o plugin Event Gateway instalado e pronto."
-          },
           "competitionsTab": {
             "title": "Abra competições",
             "description": "Esta aba reúne os torneios organizados sobre rankings. Uma competição continua usando as regras do ranking associado."
           },
           "competitions": {
             "title": "Configure competições",
-            "description": "Competições precisam de rankings compatíveis e limites claros. Elas são experimentais; verifique o overlay antes de usá-las no ar."
+            "description": "Competições precisam de rankings compatíveis e limites claros. Confira as regras de pontuação antes de começar."
           }
         },
         "analytics": {
@@ -3694,7 +3389,7 @@
             "description": "Entradas, estatísticas e ciclo de vida da conexão."
           },
           "automationActionMedia": {
-            "title": "Ações de overlay e som",
+            "title": "Ações de som",
             "description": "Alertas visuais e efeitos de áudio reutilizáveis."
           },
           "automationActionTts": {
@@ -3736,14 +3431,6 @@
           "pluginSetup": {
             "title": "Configurar um plugin",
             "description": "Permissões, ajustes, conexão e ações de teste."
-          },
-          "overlay": {
-            "title": "Overlays",
-            "description": "Pré-visualize um overlay localmente antes de usá-lo no ar."
-          },
-          "overlayObs": {
-            "title": "Overlay para o OBS",
-            "description": "Gateway, pré-visualização, URL da fonte e fluxo de Browser Source."
           },
           "points": {
             "title": "Pontos",
@@ -3852,7 +3539,7 @@
           },
           "editor": {
             "title": "Configurez l'action",
-            "description": "L'éditeur définit ce que fait l'effet : texte, son, overlay ou points. Les actions de test ne se déclenchent jamais pendant le guide."
+            "description": "L'éditeur définit ce que fait l'effet : texte, son ou points. Les actions de test ne se déclenchent jamais pendant le guide."
           },
           "general": {
             "title": "Identifiez l’action",
@@ -3902,7 +3589,7 @@
           },
           "trigger": {
             "title": "Choisissez le type de chat",
-            "description": "tiktok.chat couvre les messages et tiktok.emote_chat réagit aux emotes ; sur d’autres plateformes utilisez live.chat."
+            "description": "Choisissez live.chat pour les messages texte de toutes les plateformes, TikTok compris. Utilisez tiktok.emote_chat pour les émoticônes TikTok."
           },
           "conditions": {
             "title": "Filtrez par contenu",
@@ -3927,7 +3614,7 @@
             "description": "Choisissez Nouvel événement pour ouvrir un brouillon désactivé. Nommez-le, choisissez le déclencheur et ajoutez les actions avant de l’enregistrer."
           },
           "trigger": {
-            "title": "Choisissez tiktok.gift ou live.gift",
+            "title": "Choisissez live.gift",
             "description": "Le déclencheur cadeau inclut nom, quantité et valeur. Ces données alimentent filtres et variables."
           },
           "conditions": {
@@ -3950,7 +3637,7 @@
           },
           "events": {
             "title": "Trouvez vos règles sociales",
-            "description": "Les lignes sociales partagent souvent des actions d’overlay. Modifier l’action met à jour tous les événements liés."
+            "description": "Les lignes sociales partagent souvent des actions. Modifier l’action met à jour tous les événements liés."
           },
           "newRecord": {
             "title": "Créez une règle",
@@ -3958,7 +3645,7 @@
           },
           "trigger": {
             "title": "Choisissez follow, like ou share",
-            "description": "tiktok.follow, tiktok.like et tiktok.share portent des données différentes : les likes cumulent un compte."
+            "description": "live.follow, live.like et live.share portent des données différentes : les likes cumulent un compte."
           },
           "conditions": {
             "title": "Seuils pour haut volume",
@@ -3984,7 +3671,7 @@
           },
           "trigger": {
             "title": "Choisissez join, stats ou connexion",
-            "description": "tiktok.join réagit à chaque entrée, room_stats aux changements de spectateurs, connected/disconnected à l’état LIVE."
+            "description": "live.join réagit à chaque entrée, room_stats aux changements de spectateurs, connected/disconnected à l’état LIVE."
           },
           "conditions": {
             "title": "Filtrez les entrées utiles",
@@ -3997,7 +3684,7 @@
         },
         "automationActionMedia": {
           "actionsTab": {
-            "title": "Actions overlay et son",
+            "title": "Actions audio",
             "description": "Ce guide utilise Lire un son (audio.play) pour les fichiers locaux. Les effets visuels dépendent des plugins installés."
           },
           "actions": {
@@ -4018,7 +3705,7 @@
           },
           "permissions": {
             "title": "Vérifiez les permissions",
-            "description": "Les actions média peuvent exiger l’accès aux fichiers ou à l’overlay. Elles sont listées ici, jamais accordées par le guide."
+            "description": "Les actions média peuvent exiger l’accès aux fichiers. Elles sont listées ici, jamais accordées par le guide."
           }
         },
         "automationActionTts": {
@@ -4138,7 +3825,7 @@
         "automationTemplates": {
           "gallery": {
             "title": "Partez d’un modèle",
-            "description": "Les modèles sont des configurations prêtes à réviser : modération, objectifs de direct et remerciements courants."
+            "description": "Les modèles sont des configurations prêtes à réviser : cadeaux, webhooks et points du chat."
           },
           "events": {
             "title": "Vérifiez l’import",
@@ -4186,7 +3873,7 @@
           },
           "plugins": {
             "title": "Vérifiez les intégrations après reconnexion",
-            "description": "Les intégrations de connexion peuvent avoir du retard après une reconnexion. Vérifiez leur santé avant de supposer que les automatisations ou overlays ont échoué."
+            "description": "Les intégrations de connexion peuvent avoir du retard après une reconnexion. Vérifiez leur santé avant de supposer que les automatisations ont échoué."
           }
         },
         "plugin": {
@@ -4233,66 +3920,6 @@
             "description": "L’onglet Connection gère les identifiants de services externes et propose une action de test lorsque le plugin en fournit une."
           }
         },
-        "overlay": {
-          "gateway": {
-            "title": "Vérifier la passerelle",
-            "description": "Gateway regroupe Widgets et Intégrations. Cet indicateur vérifie à nouveau le plugin facultatif Event Gateway. Vous pouvez modifier les modèles même en son absence."
-          },
-          "integrations": {
-            "title": "Gérez les intégrations",
-            "description": "Si Event Gateway est absent, ouvrez son paquet officiel pour examiner l’installation. S’il est installé, ouvrez ses détails pour l’activer et vérifier son état."
-          },
-          "new": {
-            "title": "Créez un document local",
-            "description": "Choisissez un type dans le sélecteur et appuyez sur Nouveau pour créer un modèle de départ. Les documents existants sont dans la liste."
-          },
-          "preview": {
-            "title": "Prévisualisez localement",
-            "description": "Sélectionnez un document pour voir le rendu avec des données d’exemple. Les modèles avec script exigent une passerelle prête. L’aperçu ne confirme pas une connexion OBS."
-          },
-          "design": {
-            "title": "Modifiez la présentation",
-            "description": "Vérifiez le titre, le comportement et le modèle Vue dans ce panneau. Les modifications sont enregistrées explicitement dans le document local."
-          },
-          "save": {
-            "title": "Enregistrez les modifications",
-            "description": "L’enregistrement valide et compile le modèle. En cas d’erreur, consultez le diagnostic avant de copier l’URL du document."
-          }
-        },
-        "overlayObs": {
-          "gateway": {
-            "title": "Commencez par la passerelle",
-            "description": "Vérifiez si Event Gateway est prêt. Vous pouvez créer le widget sans le plugin. La passerelle fournit l’URL à ouvrir dans OBS."
-          },
-          "integrations": {
-            "title": "Gérez les intégrations",
-            "description": "Si Event Gateway est absent, ouvrez son paquet officiel pour examiner l’installation. S’il est installé, ouvrez ses détails pour l’activer et vérifier son état."
-          },
-          "widget": {
-            "title": "Choisissez le widget",
-            "description": "Choisissez la source follows, cadeaux, chat, likes ou ranking à placer dans OBS."
-          },
-          "new": {
-            "title": "Créez un document local",
-            "description": "Choisissez un type dans le sélecteur et appuyez sur Nouveau pour créer un modèle de départ. Les documents existants sont dans la liste."
-          },
-          "preview": {
-            "title": "Prévisualisez localement",
-            "description": "Sélectionnez un document pour voir le rendu avec des données d’exemple. Les modèles avec script exigent une passerelle prête. L’aperçu ne confirme pas une connexion OBS."
-          },
-          "design": {
-            "title": "Modifiez la présentation",
-            "description": "Vérifiez le titre, le comportement et le modèle Vue dans ce panneau. Les modifications sont enregistrées explicitement dans le document local."
-          },
-          "save": {
-            "title": "Enregistrez les modifications",
-            "description": "L’enregistrement valide et compile le modèle. En cas d’erreur, consultez le diagnostic avant de copier l’URL du document."
-          },
-          "url": {
-            "title": "Copiez l’URL OBS",
-            "description": "Une fois la passerelle prête et les modifications enregistrées, copiez l’URL dans une source navigateur OBS sur la même machine. Vérifiez la taille et testez le rendu en direct."
-          }
-        },
         "points": {
           "rules": {
             "title": "Examiner les règles de points",
@@ -4328,17 +3955,13 @@
             "title": "Inspectez le tableau des scores",
             "description": "La vue détaillée montre score, état de pause et intégrité. Pause, reprise et réinitialisation sont des opérations explicites."
           },
-          "obs": {
-            "title": "Préparez la source OBS",
-            "description": "Choisissez une visualisation et des libellés avant de copier l’URL du classement. Cette option nécessite le plugin Event Gateway installé et prêt."
-          },
           "competitionsTab": {
             "title": "Ouvrez les compétitions",
             "description": "Cet onglet rassemble les concours organisés sur les classements. Une compétition utilise toujours les règles de son classement."
           },
           "competitions": {
             "title": "Configurez les compétitions",
-            "description": "Les compétitions exigent des classements compatibles et des limites claires. Elles sont expérimentales ; vérifiez l’overlay avant de les utiliser à l’antenne."
+            "description": "Les compétitions exigent des classements compatibles et des limites claires. Vérifiez les règles de calcul des points avant de commencer."
           }
         },
         "analytics": {
@@ -4529,7 +4152,7 @@
             "description": "Entrées, statistiques et cycle de la connexion."
           },
           "automationActionMedia": {
-            "title": "Actions overlay et son",
+            "title": "Actions audio",
             "description": "Alertes visuelles et effets audio réutilisables."
           },
           "automationActionTts": {
@@ -4571,14 +4194,6 @@
           "pluginSetup": {
             "title": "Configurer un plugin",
             "description": "Autorisations, réglages, connexion et actions de test."
-          },
-          "overlay": {
-            "title": "Overlays",
-            "description": "Prévisualisez un overlay localement avant de l’utiliser en direct."
-          },
-          "overlayObs": {
-            "title": "Overlay vers OBS",
-            "description": "Passerelle, aperçu, URL source et flux Browser Source."
           },
           "points": {
             "title": "Points",
@@ -4687,7 +4302,7 @@
           },
           "editor": {
             "title": "アクションを設定",
-            "description": "エディターは効果の内容を設定します:テキスト、サウンド、オーバーレイ、ポイント。テストアクションはガイド中には実行されません。"
+            "description": "エディターは効果の内容を設定します:テキスト、サウンド、ポイント。テストアクションはガイド中には実行されません。"
           },
           "general": {
             "title": "アクションを識別",
@@ -4737,7 +4352,7 @@
           },
           "trigger": {
             "title": "チャットの種類を選択",
-            "description": "tiktok.chat は書き込みメッセージ、tiktok.emote_chat はエモートに反応します。他プラットフォームでは live.chat。"
+            "description": "テキストメッセージには TikTok を含む全プラットフォーム共通の live.chat を選択します。TikTok のエモートには tiktok.emote_chat を使います。"
           },
           "conditions": {
             "title": "メッセージ内容で絞り込み",
@@ -4762,7 +4377,7 @@
             "description": "新規イベントを選ぶと無効状態の下書きが開きます。名前、トリガー、アクションを指定してから保存します。"
           },
           "trigger": {
-            "title": "tiktok.gift または live.gift",
+            "title": "live.gift",
             "description": "ギフトトリガーは名前・個数・価値のデータを持ち、フィルタと変数に使われます。"
           },
           "conditions": {
@@ -4785,7 +4400,7 @@
           },
           "events": {
             "title": "ソーシャルのルールを確認",
-            "description": "ソーシャルの行は overlay アクションを共有することが多く、アクションの編集は全イベントに反映されます。"
+            "description": "ソーシャルの行はアクションを共有することが多く、アクションの編集は全イベントに反映されます。"
           },
           "newRecord": {
             "title": "新しいルールを作成",
@@ -4793,7 +4408,7 @@
           },
           "trigger": {
             "title": "follow・like・share を選択",
-            "description": "tiktok.follow/like/share はデータが異なります: いいねはカウントを蓄積し、フォローは視聴者を特定します。"
+            "description": "live.follow/like/share はデータが異なります: いいねはカウントを蓄積し、フォローは視聴者を特定します。"
           },
           "conditions": {
             "title": "高ボリューム用のしきい値",
@@ -4819,7 +4434,7 @@
           },
           "trigger": {
             "title": "join・stats・接続を選択",
-            "description": "tiktok.join は入室ごと、room_stats は視聴者数変化、connected/disconnected は接続状態に反応します。"
+            "description": "live.join は入室ごと、room_stats は視聴者数変化、connected/disconnected は接続状態に反応します。"
           },
           "conditions": {
             "title": "関連する入室を絞り込み",
@@ -4832,7 +4447,7 @@
         },
         "automationActionMedia": {
           "actionsTab": {
-            "title": "オーバーレイと音声アクション",
+            "title": "音声アクション",
             "description": "このガイドではローカルファイルの再生に audio.play を使います。視覚効果は導入したプラグインによって異なります。"
           },
           "actions": {
@@ -4853,7 +4468,7 @@
           },
           "permissions": {
             "title": "権限を確認",
-            "description": "メディアアクションはファイルやオーバーレイへのアクセスが必要な場合があります。ガイドから付与はされません。"
+            "description": "メディアアクションはファイルへのアクセスが必要な場合があります。ガイドから付与はされません。"
           }
         },
         "automationActionTts": {
@@ -4973,7 +4588,7 @@
         "automationTemplates": {
           "gallery": {
             "title": "テンプレートから開始",
-            "description": "テンプレートは確認用の設定済み構成です: モデレーション、配信目標、一般的なお礼。"
+            "description": "テンプレートは確認用の設定済み構成です: ギフト、Webhook、チャットポイント。"
           },
           "events": {
             "title": "インポート内容を確認",
@@ -5021,7 +4636,7 @@
           },
           "plugins": {
             "title": "再接続後に連携を確認",
-            "description": "接続連携は再接続に遅れることがあります。自動化やオーバーレイの失敗と判断する前に状態を確認します。"
+            "description": "接続連携は再接続に遅れることがあります。自動化の失敗と判断する前に状態を確認します。"
           }
         },
         "plugin": {
@@ -5068,66 +4683,6 @@
             "description": "Connectionタブは外部サービス認証情報を管理し、プラグインが提供する場合はテストアクションを表示します。"
           }
         },
-        "overlay": {
-          "gateway": {
-            "title": "ゲートウェイの状態を確認",
-            "description": "Gatewayにはウィジェットと連携がまとまっています。このインジケーターは任意のEvent Gatewayプラグインを再確認します。プラグインがなくてもテンプレートは編集できます。"
-          },
-          "integrations": {
-            "title": "連携を管理",
-            "description": "Event Gatewayが未導入なら公式パッケージを開いてインストールを確認します。導入済みなら詳細から有効化し状態を確認します。"
-          },
-          "new": {
-            "title": "ローカルドキュメントを作成",
-            "description": "セレクターで種類を選び、新規で初期テンプレートを作成できます。既存のドキュメントは一覧にあります。"
-          },
-          "preview": {
-            "title": "ローカルでプレビュー",
-            "description": "ドキュメントを選択しサンプルデータによる描画を確認します。スクリプト付きテンプレートには準備済みのゲートウェイが必要です。プレビューだけではOBS接続を確認できません。"
-          },
-          "design": {
-            "title": "デザインを編集",
-            "description": "このパネルでタイトル、動作、Vueテンプレートを確認します。変更はローカルドキュメントに明示的に保存します。"
-          },
-          "save": {
-            "title": "変更を保存",
-            "description": "保存時にテンプレートの検証とコンパイルを行います。エラーがあればドキュメントURLをコピーする前に診断を確認します。"
-          }
-        },
-        "overlayObs": {
-          "gateway": {
-            "title": "ゲートウェイから始める",
-            "description": "Event Gateway の状態を確認します。プラグインがなくてもウィジェットを作成できますが、OBS で開く URL の配信にはゲートウェイが必要です。"
-          },
-          "integrations": {
-            "title": "連携を管理",
-            "description": "Event Gatewayが未導入なら公式パッケージを開いてインストールを確認します。導入済みなら詳細から有効化し状態を確認します。"
-          },
-          "widget": {
-            "title": "ウィジェットを選択",
-            "description": "OBSに配置したいfollow、gift、chat、likes、rankingのソースを選びます。"
-          },
-          "new": {
-            "title": "ローカルドキュメントを作成",
-            "description": "セレクターで種類を選び、新規で初期テンプレートを作成できます。既存のドキュメントは一覧にあります。"
-          },
-          "preview": {
-            "title": "ローカルでプレビュー",
-            "description": "ドキュメントを選択しサンプルデータによる描画を確認します。スクリプト付きテンプレートには準備済みのゲートウェイが必要です。プレビューだけではOBS接続を確認できません。"
-          },
-          "design": {
-            "title": "デザインを編集",
-            "description": "このパネルでタイトル、動作、Vueテンプレートを確認します。変更はローカルドキュメントに明示的に保存します。"
-          },
-          "save": {
-            "title": "変更を保存",
-            "description": "保存時にテンプレートの検証とコンパイルを行います。エラーがあればドキュメントURLをコピーする前に診断を確認します。"
-          },
-          "url": {
-            "title": "OBS URLをコピー",
-            "description": "ゲートウェイの準備ができ変更を保存したら、同じマシンのOBSブラウザソースにURLを貼り付けます。サイズを確認してライブ出力をテストします。"
-          }
-        },
         "points": {
           "rules": {
             "title": "獲得ルールを確認",
@@ -5163,17 +4718,13 @@
             "title": "ライブスコアボードを確認",
             "description": "詳細ビューにはスコア、一時停止状態、整合性が表示されます。一時停止、再開、リセットは明示的な操作です。"
           },
-          "obs": {
-            "title": "OBSソースを準備",
-            "description": "表示形式とラベルを選んでからランキングURLをコピーします。この操作には準備済みのEvent Gatewayプラグインが必要です。"
-          },
           "competitionsTab": {
             "title": "競技を開く",
             "description": "このタブにはランキングを利用する競技があります。競技でも元のランキングのルールを使用します。"
           },
           "competitions": {
             "title": "競技を設定",
-            "description": "競技には互換性のあるランキングと明確な境界が必要です。実験的機能なので、配信で使う前にオーバーレイを確認します。"
+            "description": "競技には互換性のあるランキングと明確な境界が必要です。開始前に採点ルールを確認してください。"
           }
         },
         "analytics": {
@@ -5364,7 +4915,7 @@
             "description": "入室、統計、接続のライフサイクル。"
           },
           "automationActionMedia": {
-            "title": "オーバーレイと音声アクション",
+            "title": "音声アクション",
             "description": "再利用可能な視覚警告と音声エフェクト。"
           },
           "automationActionTts": {
@@ -5406,14 +4957,6 @@
           "pluginSetup": {
             "title": "プラグインを設定",
             "description": "権限、設定、接続、テストアクションを確認します。"
-          },
-          "overlay": {
-            "title": "オーバーレイ",
-            "description": "配信前にオーバーレイをローカルでプレビューします。"
-          },
-          "overlayObs": {
-            "title": "オーバーレイをOBSへ",
-            "description": "ゲートウェイ、プレビュー、ソースURL、Browser Sourceの手順。"
           },
           "points": {
             "title": "ポイント",
@@ -5522,7 +5065,7 @@
           },
           "editor": {
             "title": "配置操作",
-            "description": "编辑器设置效果的内容:文本、声音、叠加层或积分。测试操作在指南期间绝不会触发。"
+            "description": "编辑器设置效果的内容:文本、声音、或积分。测试操作在指南期间绝不会触发。"
           },
           "general": {
             "title": "标识操作",
@@ -5572,7 +5115,7 @@
           },
           "trigger": {
             "title": "选择聊天类型",
-            "description": "tiktok.chat 覆盖文字消息,tiktok.emote_chat 响应表情;其他平台用 live.chat。"
+            "description": "选择 live.chat 来接收包括 TikTok 在内的各平台文字消息。TikTok 表情使用 tiktok.emote_chat。"
           },
           "conditions": {
             "title": "按消息内容过滤",
@@ -5597,7 +5140,7 @@
             "description": "选择新建事件会打开一个停用的草稿。保存前先命名、选择触发器并添加操作。"
           },
           "trigger": {
-            "title": "选择 tiktok.gift 或 live.gift",
+            "title": "选择 live.gift",
             "description": "礼物触发器携带名称、数量和价值数据,用于过滤器和变量。"
           },
           "conditions": {
@@ -5620,7 +5163,7 @@
           },
           "events": {
             "title": "找到社交规则",
-            "description": "社交行常共享 overlay 操作,编辑操作会更新所有关联事件。"
+            "description": "社交行常共享操作,编辑操作会更新所有关联事件。"
           },
           "newRecord": {
             "title": "创建新规则",
@@ -5654,7 +5197,7 @@
           },
           "trigger": {
             "title": "选择 join、stats 或连接",
-            "description": "tiktok.join 响应每次进入,room_stats 响应人数变化,connected/disconnected 响应连接状态。"
+            "description": "live.join 响应每次进入,room_stats 响应人数变化,connected/disconnected 响应连接状态。"
           },
           "conditions": {
             "title": "过滤相关进入",
@@ -5667,7 +5210,7 @@
         },
         "automationActionMedia": {
           "actionsTab": {
-            "title": "overlay 和声音操作",
+            "title": "声音操作",
             "description": "本指南使用播放声音（audio.play）来播放本地文件。视觉效果取决于已安装的插件。"
           },
           "actions": {
@@ -5688,7 +5231,7 @@
           },
           "permissions": {
             "title": "检查权限",
-            "description": "媒体操作可能需要文件或 overlay 访问权限。权限在此列出,引导不会授予。"
+            "description": "媒体操作可能需要文件访问权限。权限在此列出,引导不会授予。"
           }
         },
         "automationActionTts": {
@@ -5808,7 +5351,7 @@
         "automationTemplates": {
           "gallery": {
             "title": "从模板开始",
-            "description": "模板是可检查的配置:  moderation、直播目标和常见感谢。"
+            "description": "模板是可检查的配置: 礼物、Webhook 和聊天积分。"
           },
           "events": {
             "title": "检查导入内容",
@@ -5856,7 +5399,7 @@
           },
           "plugins": {
             "title": "重连后检查集成",
-            "description": "连接集成可能滞后于重连。在判断自动化或悬浮层失败前，先检查其健康状态。"
+            "description": "连接集成可能滞后于重连。在判断自动化失败前，先检查其健康状态。"
           }
         },
         "plugin": {
@@ -5903,66 +5446,6 @@
             "description": "Connection 标签页管理外部服务凭据，并在插件提供时显示测试操作。"
           }
         },
-        "overlay": {
-          "gateway": {
-            "title": "检查网关状态",
-            "description": "Gateway 汇集小部件与集成。此指示器可重新检查可选的 Event Gateway 插件。即使缺少插件也可编辑模板。"
-          },
-          "integrations": {
-            "title": "管理集成",
-            "description": "缺少 Event Gateway 时打开官方包以审核安装。如果已安装，则在详情中启用并检查状态。"
-          },
-          "new": {
-            "title": "创建本地文档",
-            "description": "在选择器中选择类型，需要创建初始模板时点击新建。已有文档在列表中。"
-          },
-          "preview": {
-            "title": "本地预览",
-            "description": "选择文档查看使用示例数据渲染的结果。含脚本的模板要求网关就绪。预览不能确认 OBS 已连接。"
-          },
-          "design": {
-            "title": "编辑设计",
-            "description": "在此面板检查标题、行为和 Vue 模板。通过明确的保存操作将更改写入本地文档。"
-          },
-          "save": {
-            "title": "保存更改",
-            "description": "保存时会验证并编译模板。有错误时，请先检查诊断再复制文档 URL。"
-          }
-        },
-        "overlayObs": {
-          "gateway": {
-            "title": "先检查网关",
-            "description": "确认 Event Gateway 已就绪。没有插件也能设计小部件，但 OBS 打开的网址需要由网关提供服务。"
-          },
-          "integrations": {
-            "title": "管理集成",
-            "description": "缺少 Event Gateway 时打开官方包以审核安装。如果已安装，则在详情中启用并检查状态。"
-          },
-          "widget": {
-            "title": "选择小部件",
-            "description": "选择要放入 OBS 的 follow、gift、chat、likes 或 ranking 源。"
-          },
-          "new": {
-            "title": "创建本地文档",
-            "description": "在选择器中选择类型，需要创建初始模板时点击新建。已有文档在列表中。"
-          },
-          "preview": {
-            "title": "本地预览",
-            "description": "选择文档查看使用示例数据渲染的结果。含脚本的模板要求网关就绪。预览不能确认 OBS 已连接。"
-          },
-          "design": {
-            "title": "编辑设计",
-            "description": "在此面板检查标题、行为和 Vue 模板。通过明确的保存操作将更改写入本地文档。"
-          },
-          "save": {
-            "title": "保存更改",
-            "description": "保存时会验证并编译模板。有错误时，请先检查诊断再复制文档 URL。"
-          },
-          "url": {
-            "title": "复制 OBS URL",
-            "description": "网关就绪且更改已保存后，将 URL 粘贴到同一台机器的 OBS 浏览器源中。检查尺寸并测试实时输出。"
-          }
-        },
         "points": {
           "rules": {
             "title": "审查积分获取规则",
@@ -5998,17 +5481,13 @@
             "title": "检查实时记分板",
             "description": "详情视图显示分数、暂停状态和完整性。暂停、恢复和重置都是明确操作。"
           },
-          "obs": {
-            "title": "准备 OBS 源",
-            "description": "复制排行榜 URL 前选择可视化方式和标签。此选项要求已安装且就绪的 Event Gateway 插件。"
-          },
           "competitionsTab": {
             "title": "打开竞赛",
             "description": "此标签页汇集基于排行榜组织的竞赛。竞赛仍使用底层排行榜的规则。"
           },
           "competitions": {
             "title": "配置竞赛",
-            "description": "竞赛需要兼容的排行榜和清晰边界。它们仍是实验性功能，直播使用前请验证悬浮层。"
+            "description": "竞赛需要兼容的排行榜和清晰边界。请在开始前检查计分规则。"
           }
         },
         "analytics": {
@@ -6199,7 +5678,7 @@
             "description": "进入、统计和连接生命周期。"
           },
           "automationActionMedia": {
-            "title": "overlay 和声音操作",
+            "title": "声音操作",
             "description": "可复用的视觉提醒和音效。"
           },
           "automationActionTts": {
@@ -6241,14 +5720,6 @@
           "pluginSetup": {
             "title": "配置插件",
             "description": "权限、设置、连接和测试操作。"
-          },
-          "overlay": {
-            "title": "叠加层",
-            "description": "在直播前于本地预览叠加层。"
-          },
-          "overlayObs": {
-            "title": "将悬浮层添加到 OBS",
-            "description": "网关、预览、源 URL 和 Browser Source 流程。"
           },
           "points": {
             "title": "积分",
@@ -6312,12 +5783,6 @@
   "messages": {
     "catalogs": {
       "en": {
-        "pluginWelcome": {
-          "title": "Recommended plugins",
-          "description": "This plugin is optional. Review it now or find it later in the Plugins menu.",
-          "skip": "Skip for now",
-          "view": "View plugin"
-        },
         "providers": {
           "chatConnected": "Chat connected",
           "allFeeds": "All platforms",
@@ -6325,6 +5790,7 @@
           "enableNamed": "Enable {platform}",
           "removeNamed": "Remove {platform}",
           "removeMessage": "This removes the installed package or local link. Built-in packages remain available.",
+          "directorySource": "Choose a channel from {source}, then connect.",
           "discoveryGuide": "Connect manually",
           "discoveryUnavailable": "Live discovery for {platform} is currently unavailable in TikTools.",
           "discoveryChoosePlatform": "Add or select a platform to get started.",
@@ -7310,8 +6776,6 @@
           "connections": "Connections",
           "automations": "Automations",
           "plugins": "Plugins",
-          "gateway": "Gateway",
-          "overlays": "Overlays",
           "rankings": "Rankings & competitions",
           "settings": "Settings",
           "diagnostics": "Diagnostics",
@@ -7410,7 +6874,6 @@
             "unavailable": "Couldn't read the plan right now.",
             "workspace": "Workspace",
             "assets": "Assets",
-            "overlays": "Overlays",
             "backups": "Backups",
             "count": "Items",
             "storage": "Storage",
@@ -7996,26 +7459,51 @@
             "giftSoundDesc": "Play a local sound when a gift arrives.",
             "chatPointsTitle": "Chat points",
             "chatPointsDesc": "Award points for every chat message.",
-            "moderationSubtractTitle": "Moderation: subtract points",
-            "moderationSubtractDesc": "Deduct points when a chat message trips the repetition filter.",
             "paramWebhookUrl": "Webhook URL",
             "paramGiftName": "Gift name",
             "paramAudioFile": "Audio file path",
-            "paramPoints": "Points",
-            "paramThreshold": "Repetition threshold",
-            "paramAmount": "Points to subtract"
+            "paramPoints": "Points"
           },
-          "moderation": {
-            "low": "Moderation: low",
-            "lowDesc": "Lenient: everything passes except high-severity verdicts.",
-            "medium": "Moderation: medium",
-            "mediumDesc": "Balanced: only clean verdicts pass.",
-            "high": "Moderation: high",
-            "highDesc": "Strict: only clean verdicts with a confident classifier pass.",
-            "threshold": "Confidence threshold",
-            "thresholdHint": "Verdicts at or above this confidence pass.",
-            "spamThreshold": "Spam threshold",
-            "spamThresholdHint": "Spam scores at or above this value pass."
+          "conditionPresets": {
+            "chatKeyword": "Message contains text",
+            "chatKeywordDescription": "Match a word or phrase in the chat message.",
+            "chatCommand": "Chat command",
+            "chatCommandDescription": "Match the beginning of a chat message.",
+            "specificGift": "Specific gift",
+            "specificGiftDescription": "Match a gift by its name.",
+            "minimumGift": "Minimum TikTok diamond value",
+            "minimumGiftDescription": "Match gifts with the specified per-gift diamond value or higher. Other currencies do not match.",
+            "likePacket": "Minimum likes in a packet",
+            "likePacketDescription": "Match an individual like event, not the room total.",
+            "likesGoalglobal": "Room likes goal",
+            "likesGoaluser": "Viewer likes goal",
+            "likesGoalDescription": "Runs when observed likes cross the goal, even if a packet skips it. Requires observed like totals.",
+            "specificViewer": "Specific viewer",
+            "specificViewerDescription": "Match events from one viewer by their stored identity. Select a known viewer or enter the exact identity.",
+            "subscribers": "Subscribers only",
+            "subscribersDescription": "Match events explicitly marked as coming from a subscriber.",
+            "moderators": "Channel moderators only",
+            "moderatorsDescription": "Match events explicitly marked as coming from a moderator.",
+            "viewerCount": "Minimum audience",
+            "viewerCountDescription": "Match room statistics at or above this viewer count.",
+            "pointsBalance": "Minimum points balance",
+            "pointsBalanceDescription": "Match awarded points events with at least this resulting balance.",
+            "keyword": "Text",
+            "command": "Command",
+            "gift": "Gift",
+            "diamonds": "Diamonds",
+            "likes": "Likes",
+            "viewer": "Viewer",
+            "viewers": "Viewers",
+            "points": "Points",
+            "minimumGiftCount": "Minimum gift count",
+            "minimumGiftCountDescription": "Match a gift event with at least this many gifts.",
+            "subscriptionDuration": "Minimum subscription duration",
+            "subscriptionDurationDescription": "Match subscription events reporting at least this many months.",
+            "giftCount": "Gifts",
+            "months": "Months",
+            "observedCounterHint": "Optional observed counter; events without this counter do not match numeric comparisons.",
+            "invalid": "Enter valid values for all fields."
           },
           "library": {
             "events": "Events",
@@ -8309,6 +7797,7 @@
             "in": "is one of",
             "contains": "contains",
             "starts-with": "starts with",
+            "eq-text": "exact text equals",
             "not-starts-with": "does not start with",
             "is-true": "is true",
             "is-false": "is false"
@@ -8426,149 +7915,6 @@
           "dropImage": "Drag and drop an image here",
           "imageHint": "PNG, JPG or WebP · up to {size} KB",
           "uploading": "Uploading…"
-        },
-        "overlayLibrary": {
-          "title": "Cloud overlays",
-          "description": "Browse built-in widgets and manage overlays from your account.",
-          "browse": "Overlay library",
-          "library": "Library",
-          "mine": "My overlays",
-          "images": "Images & packages",
-          "search": "Search overlays…",
-          "kind": "Type",
-          "all": "All types",
-          "builtin": "Built-in",
-          "open": "Open in editor",
-          "selected": "Select an overlay to open it in the editor.",
-          "empty": "No matching overlays",
-          "unavailable": "Your host does not support listing Cloud overlays.",
-          "failed": "Could not load your overlays. Try again.",
-          "retry": "Retry",
-          "more": "Load more",
-          "loading": "Loading overlays…",
-          "back": "Back to library",
-          "edit": "Cloud editor",
-          "new": "New overlay",
-          "recent": "Most recent",
-          "name": "Name",
-          "sort": "Sort by",
-          "count": "{count} overlays",
-          "revision": "Revision {revision}",
-          "preview": "Preview of {name}"
-        },
-        "overlays": {
-          "cloud": "Cloud",
-          "portablePackages": "Portable packages",
-          "widgets": "Widgets",
-          "documents": {
-            "title": "Title",
-            "new": "New widget",
-            "kind": "Starter template",
-            "template": "Template (Vue)",
-            "behavior": "Behavior",
-            "visibleMs": "Visible time (ms)",
-            "comboTimeoutMs": "Combo timeout (ms)",
-            "minDiamonds": "Minimum diamonds",
-            "limit": "Maximum rows",
-            "rankingId": "Ranking",
-            "competitionId": "Competition (optional)",
-            "delete": "Delete widget",
-            "deleteMessage": "Delete the widget \"{name}\"? This cannot be undone.",
-            "diagnostics": "Template problems",
-            "empty": "No widgets yet. Create one from a starter template.",
-            "insertProp": "Insert value",
-            "saveFirst": "Save the widget to update the preview and OBS output.",
-            "backup": "Back up to cloud",
-            "backedUp": "Backup saved.",
-            "open": "Open",
-            "scripted": "scripted",
-            "scriptedWarning": "Contains a script. It backs up like any widget; the Cloud validates it without executing it, and restore or apply flags it for review.",
-            "scriptNeedsGateway": "Scripted widgets preview through the gateway page. Start the Event Gateway, save the widget, and the preview loads here.",
-            "duplicate": "Duplicate",
-            "undo": "Undo",
-            "redo": "Redo",
-            "cut": "Cut",
-            "copy": "Copy",
-            "paste": "Paste",
-            "previewSaved": "Preview: saved version",
-            "previewUnsaved": "Preview: unsaved changes",
-            "replay": "Replay",
-            "pause": "Pause",
-            "resume": "Resume"
-          },
-          "kinds": {
-            "follow": {
-              "name": "Follow alert",
-              "description": "Shows a card every time a viewer follows the creator."
-            },
-            "gift": {
-              "name": "Gift alert",
-              "description": "Shows a card for every gift and folds streaks into one live alert."
-            },
-            "chat": {
-              "name": "Chat overlay",
-              "description": "A bottom-anchored live chat feed for the stream."
-            },
-            "share": {
-              "name": "Share alert",
-              "description": "Shows a card every time a viewer shares the LIVE."
-            },
-            "subscribe": {
-              "name": "Subscribe alert",
-              "description": "Shows a card every time a viewer subscribes."
-            },
-            "likes": {
-              "name": "Top likes",
-              "description": "A live leaderboard of the viewers with the most likes."
-            },
-            "ranking": {
-              "name": "Ranking & competition",
-              "description": "Any configured ranking as a list, bar, pie, donut, poll or roulette reveal."
-            },
-            "reveal": {
-              "name": "Winner reveal",
-              "description": "Shows the winner of a competition result."
-            }
-          },
-          "gateway": {
-            "recommended": "Event Gateway is recommended for OBS. Local preview works without it.",
-            "integrations": "Integrations",
-            "manage": "Manage Event Gateway",
-            "find": "Find Event Gateway",
-            "obsWidgets": "Browser-source widgets depend on Event Gateway for live events in OBS.",
-            "title": "Event gateway",
-            "refresh": "Refresh gateway status",
-            "states": {
-              "checking": "Checking…",
-              "missing": "Event gateway plugin is not installed",
-              "disabled": "Event gateway plugin is disabled",
-              "stopped": "Event gateway is installed but not running",
-              "starting": "Event gateway is starting…",
-              "credential-unavailable": "No widget credential stored yet",
-              "assets-missing": "Widget assets missing",
-              "unreachable": "Event gateway is not answering",
-              "ready": "Ready on port {port}"
-            }
-          },
-          "source": {
-            "title": "Browser source URL",
-            "copy": "Copy URL",
-            "copied": "Copied",
-            "note": "The access token is hidden here. Copy puts the complete URL on the clipboard; the token travels in the URL fragment and is never sent to the server."
-          },
-          "preview": {
-            "title": "Preview"
-          },
-          "editor": {
-            "resizeSidebar": "Resize sidebar",
-            "resizeInspector": "Resize inspector",
-            "save": "Save design",
-            "saving": "Saving…",
-            "saved": "Design saved.",
-            "discardTitle": "Discard design changes?",
-            "discardMessage": "Unsaved changes to the {name} will be lost.",
-            "discardConfirm": "Discard"
-          }
         },
         "packages": {
           "errors": {
@@ -8934,7 +8280,7 @@
             "restart": "Restart plugin",
             "restartHint": "Re-read the manifest and restart this plugin runtime",
             "uninstallTitle": "Uninstall {name}?",
-            "uninstallMessage": "The plugin package and its settings are removed. | 1 action uses it and will stop working. | {count} actions use it and will stop working.",
+            "uninstallMessage": "The plugin package will be removed. Saved data is kept unless you choose to delete it. | The plugin package will be removed. Saved data is kept unless you choose to delete it. 1 action uses it and will stop working. | The plugin package will be removed. Saved data is kept unless you choose to delete it. {count} actions use it and will stop working.",
             "uninstallConfirm": "Uninstall",
             "purgeData": "Also delete its saved data"
           },
@@ -9154,23 +8500,7 @@
             "pause": "Pause",
             "resume": "Resume",
             "reset": "Reset",
-            "refresh": "Refresh",
-            "obsTitle": "Show it in OBS",
-            "visualization": "Visualization",
-            "showLabels": "Show labels",
-            "showPercentages": "Show percentages",
-            "showLegend": "Show legend",
-            "copyUrl": "Copy OBS URL",
-            "copied": "OBS URL copied to the clipboard.",
-            "copyFailed": "Could not copy the widget URL.",
-            "visualizations": {
-              "ranking": "Leaderboard",
-              "bar": "Bar",
-              "pie": "Pie",
-              "donut": "Donut",
-              "poll": "Poll",
-              "roulette": "Winner reveal"
-            }
+            "refresh": "Refresh"
           },
           "windowNames": {
             "session": "Until reset",
@@ -9292,10 +8622,7 @@
             "finish": "Finish",
             "cancel": "Cancel",
             "refresh": "Refresh",
-            "copyReveal": "Copy winner reveal URL",
             "automate": "Automate the winner",
-            "copied": "Winner reveal OBS URL copied.",
-            "copyFailed": "Could not copy the widget URL.",
             "tiedWinner": "Tied winner",
             "chooseTied": "Choose a tied leader",
             "selectWinner": "Select winner",
@@ -9446,7 +8773,6 @@
               "variables": "Variables",
               "connection": "Connection",
               "plugins": "Plugins",
-              "overlays": "Overlays",
               "points": "Points",
               "changes": "Changes",
               "diagnostics": "Diagnostics",
@@ -9588,7 +8914,7 @@
             "interrupted": "Interrupted: check before retrying"
           },
           "title": "Images and packages",
-          "hint": "Upload images for overlays and check whether a package can be applied on this PC. Checking applies nothing.",
+          "hint": "Upload images and check whether a package can be applied on this PC. Checking applies nothing.",
           "tooLarge": "The image must be between 1 byte and 512 KiB.",
           "assets": "Images",
           "chooseImage": "Choose an image",
@@ -9598,14 +8924,14 @@
           "packageId": "Package id",
           "check": "Check",
           "canApply": "This package can be applied on this PC.",
-          "scriptReviewWarning": "This package includes a scripted overlay. Its code was reviewed before publication and compile-validated, but it will run in your OBS page.",
-          "scriptConsent": "I reviewed the warning and accept applying this scripted overlay.",
+          "scriptReviewWarning": "This package contains a script that can run locally. Review the code before applying it.",
+          "scriptConsent": "I reviewed the script and accept applying it.",
           "blocked": "Some items must be fixed before this package can be applied.",
           "kinds": {
             "plugin": "Plugin",
             "template": "Template",
             "profile": "Profile",
-            "overlay": "Overlay"
+            "overlay": "Plugin document"
           },
           "status": {
             "ready": "Ready",
@@ -9613,128 +8939,6 @@
             "notInstallable": "Not installable",
             "revisionChanged": "Changed since it was packaged",
             "noActiveGeneration": "No active registry"
-          }
-        },
-        "cloudOverlays": {
-          "copyObsUrl": "Copy OBS URL",
-          "obsCopied": "OBS URL copied. Paste it into a Browser Source.",
-          "tooLarge": "This overlay is too large for an OBS URL. Remove some elements or shorten the text.",
-          "title": "Overlays",
-          "hint": "Layouts for the stream: text, an avatar and images on a fixed canvas. Only the fields the app allows can be shown live.",
-          "overlayId": "Overlay id",
-          "open": "Open",
-          "kind": "Kind",
-          "name": "Name",
-          "canvasWidth": "Canvas width",
-          "canvasHeight": "Canvas height",
-          "addElement": "Add element",
-          "alignElements": "Align elements",
-          "arrangeElements": "Arrange elements",
-          "canvasZoom": "Canvas zoom",
-          "publish": "Publish",
-          "canvasAids": "Canvas aids",
-          "toggleSnap": "Snap",
-          "toggleGrid": "Grid",
-          "zoomOut": "Zoom out",
-          "zoomIn": "Zoom in",
-          "fitCanvas": "Fit canvas",
-          "addText": "Add text",
-          "addAvatar": "Add avatar",
-          "addArt": "Add image",
-          "addWidget": "Add widget",
-          "x": "X",
-          "y": "Y",
-          "width": "Width",
-          "height": "Height",
-          "remove": "Remove",
-          "textSource": "Text source",
-          "static": "Fixed text",
-          "liveField": "Live field",
-          "text": "Text",
-          "field": "Field",
-          "assetId": "Image id",
-          "useLastImage": "Use last uploaded image",
-          "saveRevision": "Save new revision",
-          "create": "Create overlay",
-          "savedAs": "Saved as {id}, revision {revision}.",
-          "kinds": {
-            "follow": "Follow",
-            "gift": "Gift",
-            "chat": "Chat",
-            "share": "Share",
-            "subscribe": "Subscribe",
-            "likes": "Likes",
-            "ranking": "Ranking"
-          },
-          "preview": {
-            "label": "Overlay preview",
-            "avatar": "avatar",
-            "art": "image"
-          },
-          "problem": {
-            "invalidTitle": "Give the overlay a name.",
-            "invalidCanvas": "The canvas must be 320–3840 by 180–2160 pixels.",
-            "tooManyElements": "An overlay can have at most 64 elements.",
-            "invalidElementId": "An element id is not valid.",
-            "duplicateElementId": "Two elements have the same id.",
-            "invalidGeometry": "An element must fit inside the canvas.",
-            "invalidOpacity": "Opacity must be between 0 and 1.",
-            "invalidSource": "A text source is not valid.",
-            "missingAsset": "An image element needs an uploaded image.",
-            "invalidElementType": "An element type is not supported.",
-            "invalidWidget": "A widget element needs a valid kind and design."
-          },
-          "undo": "Undo",
-          "redo": "Redo",
-          "discard": "Discard changes",
-          "layers": "Layers",
-          "properties": "Properties",
-          "previewTitle": "Preview",
-          "noElements": "No elements yet. Add text, an avatar or an image.",
-          "selectHint": "Select an element on the canvas or in the layers list to edit it.",
-          "opacity": "Opacity",
-          "moveUp": "Move up",
-          "moveDown": "Move down",
-          "removeElement": "Remove element",
-          "elementTypes": {
-            "widget": "Widget",
-            "text": "Text",
-            "avatar": "Avatar",
-            "art": "Image"
-          },
-          "alignLeft": "Left",
-          "alignCenterX": "Center",
-          "alignRight": "Right",
-          "alignTop": "Top",
-          "alignMiddle": "Middle",
-          "alignBottom": "Bottom",
-          "distributeX": "Distribute ⇔",
-          "distributeY": "Distribute ⇕",
-          "bringToFront": "Bring to front",
-          "sendToBack": "Send to back",
-          "style": {
-            "title": "Style",
-            "textColor": "Text color",
-            "background": "Background",
-            "fontSize": "Font size",
-            "fontWeight": "Font weight",
-            "textAlign": "Text align",
-            "radius": "Radius",
-            "borderWidth": "Border width",
-            "borderColor": "Border color",
-            "padding": "Padding",
-            "shadow": "Text shadow",
-            "reset": "Reset style"
-          },
-          "textAlign": {
-            "left": "Left",
-            "center": "Center",
-            "right": "Right"
-          },
-          "livePreview": "Live preview",
-          "liveStatus": {
-            "live": "Live",
-            "gap": "Reconnecting"
           }
         },
         "menu": {
@@ -9754,12 +8958,6 @@
         }
       },
       "es": {
-        "pluginWelcome": {
-          "title": "Plugins recomendados",
-          "description": "Este plugin es opcional. Revísalo ahora o búscalo más tarde en el menú de Plugins.",
-          "skip": "Omitir por ahora",
-          "view": "Ver plugin"
-        },
         "providers": {
           "chatConnected": "Chat conectado",
           "allFeeds": "Todas las plataformas",
@@ -9767,6 +8965,7 @@
           "enableNamed": "Activar {platform}",
           "removeNamed": "Quitar {platform}",
           "removeMessage": "Se eliminará el paquete instalado o su enlace local. Los paquetes incluidos en TikTools seguirán disponibles.",
+          "directorySource": "Elige un canal de {source} y pulsa Conectar.",
           "discoveryGuide": "Conectar manualmente",
           "discoveryUnavailable": "TikTools todavía no puede explorar los directos de {platform}.",
           "discoveryChoosePlatform": "Añade o selecciona una plataforma para empezar.",
@@ -10752,8 +9951,6 @@
           "connections": "Conexiones",
           "automations": "Automatizaciones",
           "plugins": "Plugins",
-          "gateway": "Gateway",
-          "overlays": "Overlays",
           "rankings": "Clasificaciones y competiciones",
           "settings": "Ajustes",
           "diagnostics": "Diagnósticos",
@@ -10852,7 +10049,6 @@
             "unavailable": "No se pudo leer el plan ahora.",
             "workspace": "Espacio de trabajo",
             "assets": "Recursos",
-            "overlays": "Overlays",
             "backups": "Copias",
             "count": "Elementos",
             "storage": "Almacenamiento",
@@ -11438,26 +10634,51 @@
             "giftSoundDesc": "Reproduce un sonido local cuando llega un regalo.",
             "chatPointsTitle": "Puntos por chat",
             "chatPointsDesc": "Otorga puntos por cada mensaje del chat.",
-            "moderationSubtractTitle": "Moderación: restar puntos",
-            "moderationSubtractDesc": "Resta puntos cuando un mensaje supera el filtro de repetición.",
             "paramWebhookUrl": "URL del webhook",
             "paramGiftName": "Nombre del regalo",
             "paramAudioFile": "Ruta del archivo de audio",
-            "paramPoints": "Puntos",
-            "paramThreshold": "Umbral de repetición",
-            "paramAmount": "Puntos a restar"
+            "paramPoints": "Puntos"
           },
-          "moderation": {
-            "low": "Moderación: baja",
-            "lowDesc": "Permisiva: pasa todo excepto los veredictos de severidad alta.",
-            "medium": "Moderación: media",
-            "mediumDesc": "Equilibrada: solo pasan los veredictos limpios.",
-            "high": "Moderación: alta",
-            "highDesc": "Estricta: solo pasan veredictos limpios con clasificador confiado.",
-            "threshold": "Umbral de confianza",
-            "thresholdHint": "Pasan los veredictos con confianza igual o superior.",
-            "spamThreshold": "Umbral de spam",
-            "spamThresholdHint": "Pasan las puntuaciones de spam iguales o superiores."
+          "conditionPresets": {
+            "chatKeyword": "Mensaje contiene texto",
+            "chatKeywordDescription": "Coincide con una palabra o frase del chat.",
+            "chatCommand": "Comando de chat",
+            "chatCommandDescription": "Coincide con el inicio de un mensaje del chat.",
+            "specificGift": "Regalo específico",
+            "specificGiftDescription": "Coincide con un regalo por su nombre.",
+            "minimumGift": "Valor mínimo en diamantes de TikTok",
+            "minimumGiftDescription": "Coincide con regalos cuyo valor individual en diamantes alcanza el mínimo. Otras monedas no coinciden.",
+            "likePacket": "Mínimo de likes por evento",
+            "likePacketDescription": "Coincide con un evento de likes, no con el total de la sala.",
+            "likesGoalglobal": "Meta de likes de la sala",
+            "likesGoaluser": "Meta de likes por espectador",
+            "likesGoalDescription": "Se ejecuta al cruzar la meta de likes observados, incluso si un paquete supera el valor exacto. Requiere totales de likes observados.",
+            "specificViewer": "Espectador específico",
+            "specificViewerDescription": "Coincide con la identidad guardada de un espectador. Selecciona uno conocido o introduce su identidad exacta.",
+            "subscribers": "Solo suscriptores",
+            "subscribersDescription": "Coincide con eventos marcados explícitamente como de un suscriptor.",
+            "moderators": "Solo moderadores del canal",
+            "moderatorsDescription": "Coincide con eventos marcados explícitamente como de un moderador.",
+            "viewerCount": "Audiencia mínima",
+            "viewerCountDescription": "Coincide con estadísticas de sala que alcanzan este número de espectadores.",
+            "pointsBalance": "Saldo mínimo de puntos",
+            "pointsBalanceDescription": "Coincide con eventos de puntos otorgados cuyo saldo resultante alcanza este valor.",
+            "keyword": "Texto",
+            "command": "Comando",
+            "gift": "Regalo",
+            "diamonds": "Diamantes",
+            "likes": "Likes",
+            "viewer": "Espectador",
+            "viewers": "Espectadores",
+            "points": "Puntos",
+            "minimumGiftCount": "Cantidad mínima de regalos",
+            "minimumGiftCountDescription": "Coincide con eventos que contienen al menos esta cantidad de regalos.",
+            "subscriptionDuration": "Duración mínima de suscripción",
+            "subscriptionDurationDescription": "Coincide con suscripciones que indican al menos esta cantidad de meses.",
+            "giftCount": "Regalos",
+            "months": "Meses",
+            "observedCounterHint": "Contador observado opcional; los eventos sin este contador no coinciden con comparaciones numéricas.",
+            "invalid": "Introduce valores válidos en todos los campos."
           },
           "library": {
             "events": "Eventos",
@@ -11751,6 +10972,7 @@
             "in": "es uno de",
             "contains": "contiene",
             "starts-with": "empieza por",
+            "eq-text": "texto exacto igual a",
             "not-starts-with": "no empieza por",
             "is-true": "es verdadero",
             "is-false": "es falso"
@@ -11868,149 +11090,6 @@
           "dropImage": "Arrastra y suelta una imagen aquí",
           "imageHint": "PNG, JPG o WebP · hasta {size} KB",
           "uploading": "Subiendo…"
-        },
-        "overlayLibrary": {
-          "title": "Overlays Cloud",
-          "description": "Explora los widgets incluidos y administra los overlays de tu cuenta.",
-          "browse": "Biblioteca de overlays",
-          "library": "Biblioteca",
-          "mine": "Mis overlays",
-          "images": "Imágenes y paquetes",
-          "search": "Buscar overlays…",
-          "kind": "Tipo",
-          "all": "Todos los tipos",
-          "builtin": "Incluido",
-          "open": "Abrir en editor",
-          "selected": "Selecciona un overlay para abrirlo en el editor.",
-          "empty": "No hay overlays coincidentes",
-          "unavailable": "Tu servidor no permite listar overlays Cloud.",
-          "failed": "No se pudieron cargar tus overlays. Inténtalo de nuevo.",
-          "retry": "Reintentar",
-          "more": "Cargar más",
-          "loading": "Cargando overlays…",
-          "back": "Volver a la biblioteca",
-          "edit": "Editor Cloud",
-          "new": "Nuevo overlay",
-          "recent": "Más recientes",
-          "name": "Nombre",
-          "sort": "Ordenar por",
-          "count": "{count} overlays",
-          "revision": "Revisión {revision}",
-          "preview": "Vista previa de {name}"
-        },
-        "overlays": {
-          "cloud": "Cloud",
-          "portablePackages": "Paquetes portátiles",
-          "widgets": "Widgets",
-          "documents": {
-            "title": "Título",
-            "new": "Nuevo widget",
-            "kind": "Plantilla inicial",
-            "template": "Plantilla (Vue)",
-            "behavior": "Comportamiento",
-            "visibleMs": "Tiempo visible (ms)",
-            "comboTimeoutMs": "Espera del combo (ms)",
-            "minDiamonds": "Diamantes mínimos",
-            "limit": "Filas máximas",
-            "rankingId": "Ranking",
-            "competitionId": "Competición (opcional)",
-            "delete": "Eliminar widget",
-            "deleteMessage": "¿Eliminar el widget «{name}»? Esta acción no se puede deshacer.",
-            "diagnostics": "Problemas de la plantilla",
-            "empty": "Todavía no hay widgets. Crea uno desde una plantilla inicial.",
-            "insertProp": "Insertar valor",
-            "saveFirst": "Guarda el widget para actualizar la vista previa y la salida de OBS.",
-            "backup": "Respaldar en la nube",
-            "backedUp": "Respaldo guardado.",
-            "open": "Abrir",
-            "scripted": "con script",
-            "scriptedWarning": "Contiene un script. Se respalda como cualquier widget; la nube lo valida sin ejecutarlo y la restauración lo marca para revisión.",
-            "scriptNeedsGateway": "Los widgets con script se previsualizan en la página del gateway. Inicia el Event Gateway, guarda el widget y la vista previa cargará aquí.",
-            "duplicate": "Duplicar",
-            "undo": "Deshacer",
-            "redo": "Rehacer",
-            "cut": "Cortar",
-            "copy": "Copiar",
-            "paste": "Pegar",
-            "previewSaved": "Vista previa: versión guardada",
-            "previewUnsaved": "Vista previa: sin guardar",
-            "replay": "Reproducir",
-            "pause": "Pausar",
-            "resume": "Reanudar"
-          },
-          "kinds": {
-            "follow": {
-              "name": "Alerta de seguidor",
-              "description": "Muestra una tarjeta cada vez que alguien sigue al creador."
-            },
-            "gift": {
-              "name": "Alerta de regalo",
-              "description": "Muestra una tarjeta por cada regalo y agrupa las rachas en una sola alerta en vivo."
-            },
-            "chat": {
-              "name": "Chat en pantalla",
-              "description": "Un chat en directo anclado abajo para el stream."
-            },
-            "share": {
-              "name": "Alerta de compartido",
-              "description": "Muestra una tarjeta cada vez que alguien comparte el LIVE."
-            },
-            "subscribe": {
-              "name": "Alerta de suscripción",
-              "description": "Muestra una tarjeta cada vez que alguien se suscribe."
-            },
-            "likes": {
-              "name": "Top de me gusta",
-              "description": "Una tabla en vivo de los espectadores con más me gusta."
-            },
-            "ranking": {
-              "name": "Ranking y competición",
-              "description": "Cualquier ranking configurado como lista, barras, tarta, dona, encuesta o ruleta."
-            },
-            "reveal": {
-              "name": "Revelación del ganador",
-              "description": "Muestra el ganador de un resultado de competición."
-            }
-          },
-          "gateway": {
-            "recommended": "Recomendamos Event Gateway para emitir en OBS. La vista previa funciona sin instalarlo.",
-            "integrations": "Integraciones",
-            "manage": "Gestionar Event Gateway",
-            "find": "Buscar Event Gateway",
-            "obsWidgets": "Los widgets de fuente de navegador dependen de Event Gateway para recibir eventos en vivo en OBS.",
-            "title": "Pasarela de eventos",
-            "refresh": "Actualizar estado de la pasarela",
-            "states": {
-              "checking": "Comprobando…",
-              "missing": "El plugin de pasarela de eventos no está instalado",
-              "disabled": "El plugin de pasarela de eventos está desactivado",
-              "stopped": "La pasarela de eventos está instalada pero no se está ejecutando",
-              "starting": "La pasarela de eventos se está iniciando…",
-              "credential-unavailable": "Aún no hay una credencial de widgets guardada",
-              "assets-missing": "Faltan recursos de widgets",
-              "unreachable": "La pasarela de eventos no responde",
-              "ready": "Lista en el puerto {port}"
-            }
-          },
-          "source": {
-            "title": "URL de la fuente de navegador",
-            "copy": "Copiar URL",
-            "copied": "Copiada",
-            "note": "Aquí se oculta el token de acceso. Copiar pone la URL completa en el portapapeles; el token viaja en el fragmento de la URL y nunca se envía al servidor."
-          },
-          "preview": {
-            "title": "Vista previa"
-          },
-          "editor": {
-            "resizeSidebar": "Cambiar el ancho de la barra lateral",
-            "resizeInspector": "Cambiar el ancho del inspector",
-            "save": "Guardar diseño",
-            "saving": "Guardando…",
-            "saved": "Diseño guardado.",
-            "discardTitle": "¿Descartar los cambios del diseño?",
-            "discardMessage": "Se perderán los cambios sin guardar de {name}.",
-            "discardConfirm": "Descartar"
-          }
         },
         "packages": {
           "errors": {
@@ -12376,7 +11455,7 @@
             "restart": "Reiniciar plugin",
             "restartHint": "Vuelve a leer el manifiesto y reinicia el entorno del plugin",
             "uninstallTitle": "¿Desinstalar {name}?",
-            "uninstallMessage": "Se eliminan el paquete del plugin y sus ajustes. | 1 acción lo usa y dejará de funcionar. | {count} acciones lo usan y dejarán de funcionar.",
+            "uninstallMessage": "Se eliminará el paquete del plugin. Los datos se conservarán salvo que elijas borrarlos. | Se eliminará el paquete del plugin. Los datos se conservarán salvo que elijas borrarlos. 1 acción lo usa y dejará de funcionar. | Se eliminará el paquete del plugin. Los datos se conservarán salvo que elijas borrarlos. {count} acciones lo usan y dejarán de funcionar.",
             "uninstallConfirm": "Desinstalar",
             "purgeData": "Borrar también sus datos guardados"
           },
@@ -12596,23 +11675,7 @@
             "pause": "Pausar",
             "resume": "Reanudar",
             "reset": "Reiniciar",
-            "refresh": "Actualizar",
-            "obsTitle": "Mostrar en OBS",
-            "visualization": "Visualización",
-            "showLabels": "Mostrar nombres",
-            "showPercentages": "Mostrar porcentajes",
-            "showLegend": "Mostrar leyenda",
-            "copyUrl": "Copiar URL para OBS",
-            "copied": "URL para OBS copiada al portapapeles.",
-            "copyFailed": "No se pudo copiar la URL del widget.",
-            "visualizations": {
-              "ranking": "Tabla",
-              "bar": "Barras",
-              "pie": "Tarta",
-              "donut": "Dona",
-              "poll": "Encuesta",
-              "roulette": "Revelar ganador"
-            }
+            "refresh": "Actualizar"
           },
           "windowNames": {
             "session": "Hasta reiniciar",
@@ -12734,10 +11797,7 @@
             "finish": "Terminar",
             "cancel": "Cancelar",
             "refresh": "Actualizar",
-            "copyReveal": "Copiar URL de revelación",
             "automate": "Automatizar al ganador",
-            "copied": "URL de OBS para revelar al ganador copiada.",
-            "copyFailed": "No se pudo copiar la URL del widget.",
             "tiedWinner": "Ganador del empate",
             "chooseTied": "Elige entre los empatados",
             "selectWinner": "Elegir ganador",
@@ -12888,7 +11948,6 @@
               "variables": "Variables",
               "connection": "Conexión",
               "plugins": "Plugins",
-              "overlays": "Overlays",
               "points": "Puntos",
               "changes": "Cambios",
               "diagnostics": "Diagnóstico",
@@ -13030,7 +12089,7 @@
             "interrupted": "Interrumpido: revisa antes de reintentar"
           },
           "title": "Imágenes y paquetes",
-          "hint": "Sube imágenes para overlays y comprueba si un paquete se puede aplicar en este PC. Comprobar no aplica nada.",
+          "hint": "Sube imágenes y comprueba si un paquete se puede aplicar en este PC. Comprobar no aplica nada.",
           "tooLarge": "La imagen debe tener entre 1 byte y 512 KiB.",
           "assets": "Imágenes",
           "chooseImage": "Elegir una imagen",
@@ -13040,14 +12099,14 @@
           "packageId": "Id del paquete",
           "check": "Comprobar",
           "canApply": "Este paquete se puede aplicar en este PC.",
-          "scriptReviewWarning": "Este paquete incluye un overlay con script. Su código fue revisado antes de publicarse y validado al compilar, pero se ejecutará en tu página de OBS.",
-          "scriptConsent": "Revisé la advertencia y acepto aplicar este overlay con script.",
+          "scriptReviewWarning": "Este paquete contiene un script que puede ejecutarse localmente. Revisa el código antes de aplicarlo.",
+          "scriptConsent": "Revisé el script y acepto aplicarlo.",
           "blocked": "Hay elementos que corregir antes de aplicar este paquete.",
           "kinds": {
             "plugin": "Plugin",
             "template": "Plantilla",
             "profile": "Perfil",
-            "overlay": "Overlay"
+            "overlay": "Documento de plugin"
           },
           "status": {
             "ready": "Listo",
@@ -13055,128 +12114,6 @@
             "notInstallable": "No instalable",
             "revisionChanged": "Cambió desde que se empaquetó",
             "noActiveGeneration": "Sin registro activo"
-          }
-        },
-        "cloudOverlays": {
-          "copyObsUrl": "Copiar URL de OBS",
-          "obsCopied": "URL de OBS copiada. Pégala en un origen de navegador.",
-          "tooLarge": "Este overlay es demasiado grande para una URL de OBS. Quita elementos o acorta el texto.",
-          "title": "Overlays",
-          "hint": "Diseños para el directo: texto, avatar e imágenes sobre un lienzo fijo. Solo se pueden mostrar en vivo los campos permitidos por la app.",
-          "overlayId": "Id del overlay",
-          "open": "Abrir",
-          "kind": "Tipo",
-          "name": "Nombre",
-          "canvasWidth": "Ancho del lienzo",
-          "canvasHeight": "Alto del lienzo",
-          "addElement": "Añadir elemento",
-          "alignElements": "Alinear elementos",
-          "arrangeElements": "Organizar elementos",
-          "canvasZoom": "Zoom del lienzo",
-          "publish": "Publicación",
-          "canvasAids": "Ayudas del lienzo",
-          "toggleSnap": "Ajustar",
-          "toggleGrid": "Cuadrícula",
-          "zoomOut": "Alejar",
-          "zoomIn": "Acercar",
-          "fitCanvas": "Ajustar lienzo",
-          "addText": "Añadir texto",
-          "addAvatar": "Añadir avatar",
-          "addArt": "Añadir imagen",
-          "addWidget": "Añadir widget",
-          "x": "X",
-          "y": "Y",
-          "width": "Ancho",
-          "height": "Alto",
-          "remove": "Quitar",
-          "textSource": "Origen del texto",
-          "static": "Texto fijo",
-          "liveField": "Campo en vivo",
-          "text": "Texto",
-          "field": "Campo",
-          "assetId": "Id de imagen",
-          "useLastImage": "Usar la última imagen subida",
-          "saveRevision": "Guardar nueva revisión",
-          "create": "Crear overlay",
-          "savedAs": "Guardado como {id}, revisión {revision}.",
-          "kinds": {
-            "follow": "Seguidor",
-            "gift": "Regalo",
-            "chat": "Chat",
-            "share": "Compartir",
-            "subscribe": "Suscripción",
-            "likes": "Me gusta",
-            "ranking": "Ranking"
-          },
-          "preview": {
-            "label": "Vista previa del overlay",
-            "avatar": "avatar",
-            "art": "imagen"
-          },
-          "problem": {
-            "invalidTitle": "Pon un nombre al overlay.",
-            "invalidCanvas": "El lienzo debe ser de 320–3840 por 180–2160 píxeles.",
-            "tooManyElements": "Un overlay admite como máximo 64 elementos.",
-            "invalidElementId": "Un id de elemento no es válido.",
-            "duplicateElementId": "Dos elementos tienen el mismo id.",
-            "invalidGeometry": "Un elemento debe caber dentro del lienzo.",
-            "invalidOpacity": "La opacidad debe estar entre 0 y 1.",
-            "invalidSource": "El origen del texto no es válido.",
-            "missingAsset": "Un elemento de imagen necesita una imagen subida.",
-            "invalidElementType": "Ese tipo de elemento no está soportado.",
-            "invalidWidget": "Un elemento de widget necesita un tipo y un diseño válidos."
-          },
-          "undo": "Deshacer",
-          "redo": "Rehacer",
-          "discard": "Descartar cambios",
-          "layers": "Capas",
-          "properties": "Propiedades",
-          "previewTitle": "Vista previa",
-          "noElements": "Aún no hay elementos. Añade texto, un avatar o una imagen.",
-          "selectHint": "Selecciona un elemento en el lienzo o en la lista de capas para editarlo.",
-          "opacity": "Opacidad",
-          "moveUp": "Subir",
-          "moveDown": "Bajar",
-          "removeElement": "Eliminar elemento",
-          "elementTypes": {
-            "widget": "Widget",
-            "text": "Texto",
-            "avatar": "Avatar",
-            "art": "Imagen"
-          },
-          "alignLeft": "Izquierda",
-          "alignCenterX": "Centro",
-          "alignRight": "Derecha",
-          "alignTop": "Arriba",
-          "alignMiddle": "Medio",
-          "alignBottom": "Abajo",
-          "distributeX": "Distribuir ⇔",
-          "distributeY": "Distribuir ⇕",
-          "bringToFront": "Traer al frente",
-          "sendToBack": "Enviar al fondo",
-          "style": {
-            "title": "Estilo",
-            "textColor": "Color del texto",
-            "background": "Fondo",
-            "fontSize": "Tamaño de fuente",
-            "fontWeight": "Peso de fuente",
-            "textAlign": "Alineación",
-            "radius": "Radio",
-            "borderWidth": "Ancho del borde",
-            "borderColor": "Color del borde",
-            "padding": "Relleno",
-            "shadow": "Sombra de texto",
-            "reset": "Restablecer estilo"
-          },
-          "textAlign": {
-            "left": "Izquierda",
-            "center": "Centro",
-            "right": "Derecha"
-          },
-          "livePreview": "Vista previa en vivo",
-          "liveStatus": {
-            "live": "En vivo",
-            "gap": "Reconectando"
           }
         },
         "menu": {
@@ -13196,12 +12133,6 @@
         }
       },
       "pt": {
-        "pluginWelcome": {
-          "title": "Plugins recomendados",
-          "description": "Este plugin é opcional. Confira agora ou encontre-o mais tarde no menu de plugins.",
-          "skip": "Pular por enquanto",
-          "view": "Ver plugin"
-        },
         "providers": {
           "chatConnected": "Chat conectado",
           "allFeeds": "Todas as plataformas",
@@ -13209,6 +12140,7 @@
           "enableNamed": "Ativar {platform}",
           "removeNamed": "Remover {platform}",
           "removeMessage": "O pacote instalado ou o vínculo local será removido. Os pacotes incluídos no TikTools permanecerão disponíveis.",
+          "directorySource": "Escolha um canal de {source} e clique em Conectar.",
           "discoveryGuide": "Conectar manualmente",
           "discoveryUnavailable": "A exploração de transmissões do {platform} ainda não está disponível no TikTools.",
           "discoveryChoosePlatform": "Adicione ou selecione uma plataforma para começar.",
@@ -14194,8 +13126,6 @@
           "connections": "Conexões",
           "automations": "Automações",
           "plugins": "Plugins",
-          "gateway": "Gateway",
-          "overlays": "Sobreposições",
           "rankings": "Rankings e competições",
           "settings": "Configurações",
           "diagnostics": "Diagnósticos",
@@ -14294,7 +13224,6 @@
             "unavailable": "Não foi possível ler o plano agora.",
             "workspace": "Espaço de trabalho",
             "assets": "Recursos",
-            "overlays": "Overlays",
             "backups": "Backups",
             "count": "Itens",
             "storage": "Armazenamento",
@@ -14880,26 +13809,51 @@
             "giftSoundDesc": "Toca um som local quando um presente chega.",
             "chatPointsTitle": "Pontos do chat",
             "chatPointsDesc": "Concede pontos por cada mensagem do chat.",
-            "moderationSubtractTitle": "Moderação: remover pontos",
-            "moderationSubtractDesc": "Remove pontos quando uma mensagem do chat aciona o filtro de repetição.",
             "paramWebhookUrl": "URL do webhook",
             "paramGiftName": "Nome do presente",
             "paramAudioFile": "Caminho do arquivo de áudio",
-            "paramPoints": "Pontos",
-            "paramThreshold": "Limite de repetição",
-            "paramAmount": "Pontos a subtrair"
+            "paramPoints": "Pontos"
           },
-          "moderation": {
-            "low": "Moderação: baixa",
-            "lowDesc": "Permissiva: passa tudo exceto veredictos de severidade alta.",
-            "medium": "Moderação: média",
-            "mediumDesc": "Equilibrada: só passam os veredictos limpos.",
-            "high": "Moderação: alta",
-            "highDesc": "Estrita: só passam veredictos limpos com classificador confiante.",
-            "threshold": "Limite de confiança",
-            "thresholdHint": "Passam os veredictos com confiança igual ou superior.",
-            "spamThreshold": "Limite de spam",
-            "spamThresholdHint": "Pontuações de spam iguais ou acima deste valor passam."
+          "conditionPresets": {
+            "chatKeyword": "Mensagem contém texto",
+            "chatKeywordDescription": "Corresponde a uma palavra ou frase no chat.",
+            "chatCommand": "Comando do chat",
+            "chatCommandDescription": "Corresponde ao início de uma mensagem do chat.",
+            "specificGift": "Presente específico",
+            "specificGiftDescription": "Corresponde ao nome do presente.",
+            "minimumGift": "Valor mínimo em diamantes do TikTok",
+            "minimumGiftDescription": "Corresponde a presentes cujo valor unitário em diamantes atinge o mínimo. Outras moedas não correspondem.",
+            "likePacket": "Mínimo de curtidas por evento",
+            "likePacketDescription": "Corresponde a um evento de curtidas, não ao total da sala.",
+            "likesGoalglobal": "Meta de curtidas da sala",
+            "likesGoaluser": "Meta de curtidas por espectador",
+            "likesGoalDescription": "Executa ao cruzar a meta de curtidas observadas, mesmo quando um pacote ultrapassa o valor exato. Requer totais de curtidas observadas.",
+            "specificViewer": "Espectador específico",
+            "specificViewerDescription": "Corresponde à identidade salva de um espectador. Selecione um espectador conhecido ou insira sua identidade exata.",
+            "subscribers": "Somente assinantes",
+            "subscribersDescription": "Corresponde a eventos explicitamente marcados como de um assinante.",
+            "moderators": "Somente moderadores do canal",
+            "moderatorsDescription": "Corresponde a eventos explicitamente marcados como de um moderador.",
+            "viewerCount": "Público mínimo",
+            "viewerCountDescription": "Corresponde a estatísticas da sala com pelo menos este número de espectadores.",
+            "pointsBalance": "Saldo mínimo de pontos",
+            "pointsBalanceDescription": "Corresponde a eventos de pontos concedidos com pelo menos este saldo resultante.",
+            "keyword": "Texto",
+            "command": "Comando",
+            "gift": "Presente",
+            "diamonds": "Diamantes",
+            "likes": "Curtidas",
+            "viewer": "Espectador",
+            "viewers": "Espectadores",
+            "points": "Pontos",
+            "minimumGiftCount": "Quantidade mínima de presentes",
+            "minimumGiftCountDescription": "Corresponde a eventos com pelo menos esta quantidade de presentes.",
+            "subscriptionDuration": "Duração mínima da assinatura",
+            "subscriptionDurationDescription": "Corresponde a assinaturas que informam pelo menos esta quantidade de meses.",
+            "giftCount": "Presentes",
+            "months": "Meses",
+            "observedCounterHint": "Contador observado opcional; eventos sem este contador não correspondem a comparações numéricas.",
+            "invalid": "Insira valores válidos em todos os campos."
           },
           "library": {
             "events": "Eventos",
@@ -15193,6 +14147,7 @@
             "in": "é um de",
             "contains": "contém",
             "starts-with": "começa com",
+            "eq-text": "texto exato igual a",
             "not-starts-with": "não começa com",
             "is-true": "é verdadeiro",
             "is-false": "é falso"
@@ -15310,149 +14265,6 @@
           "dropImage": "Arraste e solte uma imagem aqui",
           "imageHint": "PNG, JPG ou WebP · até {size} KB",
           "uploading": "Enviando…"
-        },
-        "overlayLibrary": {
-          "title": "Overlays Cloud",
-          "description": "Explore os widgets incluídos e gerencie os overlays da sua conta.",
-          "browse": "Biblioteca de overlays",
-          "library": "Biblioteca",
-          "mine": "Meus overlays",
-          "images": "Imagens e pacotes",
-          "search": "Buscar overlays…",
-          "kind": "Tipo",
-          "all": "Todos os tipos",
-          "builtin": "Incluído",
-          "open": "Abrir no editor",
-          "selected": "Selecione um overlay para abrir no editor.",
-          "empty": "Nenhum overlay encontrado",
-          "unavailable": "Seu servidor não permite listar overlays Cloud.",
-          "failed": "Não foi possível carregar os overlays. Tente novamente.",
-          "retry": "Tentar novamente",
-          "more": "Carregar mais",
-          "loading": "Carregando overlays…",
-          "back": "Voltar à biblioteca",
-          "edit": "Editor Cloud",
-          "new": "Novo overlay",
-          "recent": "Mais recentes",
-          "name": "Nome",
-          "sort": "Ordenar por",
-          "count": "{count} overlays",
-          "revision": "Revisão {revision}",
-          "preview": "Prévia de {name}"
-        },
-        "overlays": {
-          "cloud": "Cloud",
-          "portablePackages": "Pacotes portáteis",
-          "widgets": "Widgets",
-          "documents": {
-            "title": "Título",
-            "new": "Novo widget",
-            "kind": "Modelo inicial",
-            "template": "Modelo (Vue)",
-            "behavior": "Comportamento",
-            "visibleMs": "Tempo visível (ms)",
-            "comboTimeoutMs": "Espera do combo (ms)",
-            "minDiamonds": "Diamantes mínimos",
-            "limit": "Linhas máximas",
-            "rankingId": "Ranking",
-            "competitionId": "Competição (opcional)",
-            "delete": "Excluir widget",
-            "deleteMessage": "Excluir o widget “{name}”? Esta ação não pode ser desfeita.",
-            "diagnostics": "Problemas do modelo",
-            "empty": "Ainda não há widgets. Crie um a partir de um modelo inicial.",
-            "insertProp": "Inserir valor",
-            "saveFirst": "Salve o widget para atualizar a pré-visualização e a saída do OBS.",
-            "backup": "Fazer backup na nuvem",
-            "backedUp": "Backup salvo.",
-            "open": "Abrir",
-            "scripted": "com script",
-            "scriptedWarning": "Contém um script. É copiado como qualquer widget; a nuvem valida sem executar e a restauração assinala para revisão.",
-            "scriptNeedsGateway": "Widgets com script são pré-visualizados na página do gateway. Inicie o Event Gateway, salve o widget e a pré-visualização carrega aqui.",
-            "duplicate": "Duplicar",
-            "undo": "Desfazer",
-            "redo": "Refazer",
-            "cut": "Recortar",
-            "copy": "Copiar",
-            "paste": "Colar",
-            "previewSaved": "Prévia: versão salva",
-            "previewUnsaved": "Prévia: não salva",
-            "replay": "Reproduzir",
-            "pause": "Pausar",
-            "resume": "Retomar"
-          },
-          "kinds": {
-            "follow": {
-              "name": "Alerta de seguidor",
-              "description": "Mostra um cartão sempre que um espectador segue o criador."
-            },
-            "gift": {
-              "name": "Alerta de presente",
-              "description": "Mostra um cartão para cada presente e agrupa sequências em um único alerta ao vivo."
-            },
-            "chat": {
-              "name": "Sobreposição do chat",
-              "description": "Um feed de chat ao vivo ancorado na parte inferior da transmissão."
-            },
-            "share": {
-              "name": "Alerta de compartilhamento",
-              "description": "Mostra um cartão sempre que um espectador compartilha a LIVE."
-            },
-            "subscribe": {
-              "name": "Alerta de assinatura",
-              "description": "Mostra um cartão sempre que um espectador assina."
-            },
-            "likes": {
-              "name": "Principais curtidas",
-              "description": "Uma classificação ao vivo dos espectadores com mais curtidas."
-            },
-            "ranking": {
-              "name": "Ranking e competição",
-              "description": "Qualquer ranking configurado como lista, barras, pizza, rosca, enquete ou revelação de roleta."
-            },
-            "reveal": {
-              "name": "Revelação do vencedor",
-              "description": "Mostra o vencedor de um resultado de competição."
-            }
-          },
-          "gateway": {
-            "recommended": "Recomendamos o Event Gateway para o OBS. A prévia local funciona sem ele.",
-            "integrations": "Integrações",
-            "manage": "Gerenciar Event Gateway",
-            "find": "Procurar Event Gateway",
-            "obsWidgets": "Os widgets de fonte de navegador dependem do Event Gateway para receber eventos ao vivo no OBS.",
-            "title": "Gateway de eventos",
-            "refresh": "Atualizar status do gateway",
-            "states": {
-              "checking": "Verificando…",
-              "missing": "O plugin de gateway de eventos não está instalado",
-              "disabled": "O plugin de gateway de eventos está desativado",
-              "stopped": "O gateway de eventos está instalado, mas não em execução",
-              "starting": "O gateway de eventos está iniciando…",
-              "credential-unavailable": "Nenhuma credencial de widget armazenada ainda",
-              "assets-missing": "Recursos dos widgets ausentes",
-              "unreachable": "O gateway de eventos não está respondendo",
-              "ready": "Pronto na porta {port}"
-            }
-          },
-          "source": {
-            "title": "URL da fonte do navegador",
-            "copy": "Copiar URL",
-            "copied": "Copiado",
-            "note": "O token de acesso fica oculto aqui. Copiar coloca a URL completa na área de transferência; o token viaja no fragmento da URL e nunca é enviado ao servidor."
-          },
-          "preview": {
-            "title": "Pré-visualização"
-          },
-          "editor": {
-            "resizeSidebar": "Redimensionar a barra lateral",
-            "resizeInspector": "Redimensionar o inspetor",
-            "save": "Salvar design",
-            "saving": "Salvando…",
-            "saved": "Design salvo.",
-            "discardTitle": "Descartar alterações do design?",
-            "discardMessage": "As alterações não salvas em {name} serão perdidas.",
-            "discardConfirm": "Descartar"
-          }
         },
         "packages": {
           "errors": {
@@ -15818,7 +14630,7 @@
             "restart": "Reiniciar plugin",
             "restartHint": "Relê o manifesto e reinicia o runtime do plugin",
             "uninstallTitle": "Desinstalar {name}?",
-            "uninstallMessage": "O pacote do plugin e suas configurações serão removidos. | 1 ação o utiliza e deixará de funcionar. | {count} ações o utilizam e deixarão de funcionar.",
+            "uninstallMessage": "O pacote do plugin será removido. Os dados serão mantidos a menos que você escolha excluí-los. | O pacote do plugin será removido. Os dados serão mantidos a menos que você escolha excluí-los. 1 ação o utiliza e deixará de funcionar. | O pacote do plugin será removido. Os dados serão mantidos a menos que você escolha excluí-los. {count} ações o utilizam e deixarão de funcionar.",
             "uninstallConfirm": "Desinstalar",
             "purgeData": "Excluir também os dados salvos"
           },
@@ -16038,23 +14850,7 @@
             "pause": "Pausar",
             "resume": "Retomar",
             "reset": "Zerar",
-            "refresh": "Atualizar",
-            "obsTitle": "Mostrar no OBS",
-            "visualization": "Visualização",
-            "showLabels": "Mostrar rótulos",
-            "showPercentages": "Mostrar porcentagens",
-            "showLegend": "Mostrar legenda",
-            "copyUrl": "Copiar URL do OBS",
-            "copied": "URL do OBS copiada para a área de transferência.",
-            "copyFailed": "Não foi possível copiar a URL do widget.",
-            "visualizations": {
-              "ranking": "Classificação",
-              "bar": "Barras",
-              "pie": "Pizza",
-              "donut": "Rosca",
-              "poll": "Enquete",
-              "roulette": "Revelação do vencedor"
-            }
+            "refresh": "Atualizar"
           },
           "windowNames": {
             "session": "Até reiniciar",
@@ -16176,10 +14972,7 @@
             "finish": "Encerrar",
             "cancel": "Cancelar",
             "refresh": "Atualizar",
-            "copyReveal": "Copiar URL da revelação do vencedor",
             "automate": "Automatizar o vencedor",
-            "copied": "URL do OBS da revelação do vencedor copiada.",
-            "copyFailed": "Não foi possível copiar a URL do widget.",
             "tiedWinner": "Vencedor empatado",
             "chooseTied": "Escolha um líder empatado",
             "selectWinner": "Selecionar vencedor",
@@ -16330,7 +15123,6 @@
               "variables": "Variáveis",
               "connection": "Conexão",
               "plugins": "Plugins",
-              "overlays": "Overlays",
               "points": "Pontos",
               "changes": "Alterações",
               "diagnostics": "Diagnóstico",
@@ -16472,7 +15264,7 @@
             "interrupted": "Interrompido: verifique antes de tentar de novo"
           },
           "title": "Imagens e pacotes",
-          "hint": "Envie imagens para overlays e verifique se um pacote pode ser aplicado neste PC. Verificar não aplica nada.",
+          "hint": "Envie imagens e verifique se um pacote pode ser aplicado neste PC. Verificar não aplica nada.",
           "tooLarge": "A imagem deve ter entre 1 byte e 512 KiB.",
           "assets": "Imagens",
           "chooseImage": "Escolher uma imagem",
@@ -16482,14 +15274,14 @@
           "packageId": "Id do pacote",
           "check": "Verificar",
           "canApply": "Este pacote pode ser aplicado neste PC.",
-          "scriptReviewWarning": "Este pacote inclui um overlay com script. Seu código foi revisado antes da publicação e validado na compilação, mas será executado na sua página do OBS.",
-          "scriptConsent": "Revisei o aviso e aceito aplicar este overlay com script.",
+          "scriptReviewWarning": "Este pacote contém um script que pode ser executado localmente. Revise o código antes de aplicá-lo.",
+          "scriptConsent": "Revisei o script e aceito aplicá-lo.",
           "blocked": "Alguns itens precisam ser corrigidos antes de aplicar este pacote.",
           "kinds": {
             "plugin": "Plugin",
             "template": "Modelo",
             "profile": "Perfil",
-            "overlay": "Overlay"
+            "overlay": "Documento de plugin"
           },
           "status": {
             "ready": "Pronto",
@@ -16497,128 +15289,6 @@
             "notInstallable": "Não instalável",
             "revisionChanged": "Mudou desde que foi empacotado",
             "noActiveGeneration": "Sem registro ativo"
-          }
-        },
-        "cloudOverlays": {
-          "copyObsUrl": "Copiar URL do OBS",
-          "obsCopied": "URL do OBS copiada. Cole-a em uma fonte de navegador.",
-          "tooLarge": "Este overlay é grande demais para uma URL do OBS. Remova elementos ou encurte o texto.",
-          "title": "Overlays",
-          "hint": "Layouts para a transmissão: texto, avatar e imagens sobre uma tela fixa. Só os campos permitidos pelo app podem aparecer ao vivo.",
-          "overlayId": "Id do overlay",
-          "open": "Abrir",
-          "kind": "Tipo",
-          "name": "Nome",
-          "canvasWidth": "Largura da tela",
-          "canvasHeight": "Altura da tela",
-          "addElement": "Adicionar elemento",
-          "alignElements": "Alinhar elementos",
-          "arrangeElements": "Organizar elementos",
-          "canvasZoom": "Zoom da tela",
-          "publish": "Publicação",
-          "canvasAids": "Auxílios da tela",
-          "toggleSnap": "Encaixe",
-          "toggleGrid": "Grade",
-          "zoomOut": "Reduzir zoom",
-          "zoomIn": "Aumentar zoom",
-          "fitCanvas": "Ajustar tela",
-          "addText": "Adicionar texto",
-          "addAvatar": "Adicionar avatar",
-          "addArt": "Adicionar imagem",
-          "addWidget": "Adicionar widget",
-          "x": "X",
-          "y": "Y",
-          "width": "Largura",
-          "height": "Altura",
-          "remove": "Remover",
-          "textSource": "Origem do texto",
-          "static": "Texto fixo",
-          "liveField": "Campo ao vivo",
-          "text": "Texto",
-          "field": "Campo",
-          "assetId": "Id da imagem",
-          "useLastImage": "Usar a última imagem enviada",
-          "saveRevision": "Salvar nova revisão",
-          "create": "Criar overlay",
-          "savedAs": "Salvo como {id}, revisão {revision}.",
-          "kinds": {
-            "follow": "Seguidor",
-            "gift": "Presente",
-            "chat": "Chat",
-            "share": "Compartilhar",
-            "subscribe": "Inscrição",
-            "likes": "Curtidas",
-            "ranking": "Ranking"
-          },
-          "preview": {
-            "label": "Prévia do overlay",
-            "avatar": "avatar",
-            "art": "imagem"
-          },
-          "problem": {
-            "invalidTitle": "Dê um nome ao overlay.",
-            "invalidCanvas": "A tela deve ter 320–3840 por 180–2160 pixels.",
-            "tooManyElements": "Um overlay pode ter no máximo 64 elementos.",
-            "invalidElementId": "Um id de elemento não é válido.",
-            "duplicateElementId": "Dois elementos têm o mesmo id.",
-            "invalidGeometry": "Um elemento deve caber dentro da tela.",
-            "invalidOpacity": "A opacidade deve estar entre 0 e 1.",
-            "invalidSource": "A origem do texto não é válida.",
-            "missingAsset": "Um elemento de imagem precisa de uma imagem enviada.",
-            "invalidElementType": "Esse tipo de elemento não é suportado.",
-            "invalidWidget": "Um elemento de widget precisa de um tipo e design válidos."
-          },
-          "undo": "Desfazer",
-          "redo": "Refazer",
-          "discard": "Descartar alterações",
-          "layers": "Camadas",
-          "properties": "Propriedades",
-          "previewTitle": "Pré-visualização",
-          "noElements": "Ainda não há elementos. Adicione texto, um avatar ou uma imagem.",
-          "selectHint": "Selecione um elemento na tela ou na lista de camadas para editá-lo.",
-          "opacity": "Opacidade",
-          "moveUp": "Mover para cima",
-          "moveDown": "Mover para baixo",
-          "removeElement": "Remover elemento",
-          "elementTypes": {
-            "widget": "Widget",
-            "text": "Texto",
-            "avatar": "Avatar",
-            "art": "Imagem"
-          },
-          "alignLeft": "Esquerda",
-          "alignCenterX": "Centro",
-          "alignRight": "Direita",
-          "alignTop": "Topo",
-          "alignMiddle": "Meio",
-          "alignBottom": "Base",
-          "distributeX": "Distribuir ⇔",
-          "distributeY": "Distribuir ⇕",
-          "bringToFront": "Trazer para frente",
-          "sendToBack": "Enviar para trás",
-          "style": {
-            "title": "Estilo",
-            "textColor": "Cor do texto",
-            "background": "Fundo",
-            "fontSize": "Tamanho da fonte",
-            "fontWeight": "Peso da fonte",
-            "textAlign": "Alinhamento",
-            "radius": "Raio",
-            "borderWidth": "Largura da borda",
-            "borderColor": "Cor da borda",
-            "padding": "Preenchimento",
-            "shadow": "Sombra do texto",
-            "reset": "Redefinir estilo"
-          },
-          "textAlign": {
-            "left": "Esquerda",
-            "center": "Centro",
-            "right": "Direita"
-          },
-          "livePreview": "Pré-visualização ao vivo",
-          "liveStatus": {
-            "live": "Ao vivo",
-            "gap": "Reconectando"
           }
         },
         "menu": {
@@ -16638,12 +15308,6 @@
         }
       },
       "fr": {
-        "pluginWelcome": {
-          "title": "Extensions recommandées",
-          "description": "Cette extension est facultative. Consultez-la maintenant ou retrouvez-la dans le menu des extensions.",
-          "skip": "Plus tard",
-          "view": "Voir l’extension"
-        },
         "providers": {
           "chatConnected": "Chat connecté",
           "allFeeds": "Toutes les plateformes",
@@ -16651,6 +15315,7 @@
           "enableNamed": "Activer {platform}",
           "removeNamed": "Retirer {platform}",
           "removeMessage": "Le paquet installé ou son lien local sera supprimé. Les paquets intégrés à TikTools resteront disponibles.",
+          "directorySource": "Choisissez une chaîne sur {source}, puis connectez-vous.",
           "discoveryGuide": "Connexion manuelle",
           "discoveryUnavailable": "La découverte des directs de {platform} est indisponible dans TikTools pour le moment.",
           "discoveryChoosePlatform": "Ajoutez ou sélectionnez une plateforme pour commencer.",
@@ -17636,8 +16301,6 @@
           "connections": "Connexions",
           "automations": "Automatisations",
           "plugins": "Plugins",
-          "gateway": "Passerelle",
-          "overlays": "Incrustations",
           "rankings": "Classements et concours",
           "settings": "Paramètres",
           "diagnostics": "Diagnostics",
@@ -17736,7 +16399,6 @@
             "unavailable": "Impossible de lire le forfait pour le moment.",
             "workspace": "Espace de travail",
             "assets": "Ressources",
-            "overlays": "Overlays",
             "backups": "Sauvegardes",
             "count": "Éléments",
             "storage": "Stockage",
@@ -18322,26 +16984,51 @@
             "giftSoundDesc": "Joue un son local lorsqu’un cadeau arrive.",
             "chatPointsTitle": "Points du chat",
             "chatPointsDesc": "Attribue des points pour chaque message du chat.",
-            "moderationSubtractTitle": "Modération : retirer des points",
-            "moderationSubtractDesc": "Retire des points lorsqu’un message du chat déclenche le filtre de répétition.",
             "paramWebhookUrl": "URL du webhook",
             "paramGiftName": "Nom du cadeau",
             "paramAudioFile": "Chemin du fichier audio",
-            "paramPoints": "Points",
-            "paramThreshold": "Seuil de répétition",
-            "paramAmount": "Points à retirer"
+            "paramPoints": "Points"
           },
-          "moderation": {
-            "low": "Modération : faible",
-            "lowDesc": "Permissive : tout passe sauf les verdicts de sévérité haute.",
-            "medium": "Modération : moyenne",
-            "mediumDesc": "Équilibrée : seuls les verdicts propres passent.",
-            "high": "Modération : élevée",
-            "highDesc": "Stricte : seuls les verdicts propres avec un classifieur confiant passent.",
-            "threshold": "Seuil de confiance",
-            "thresholdHint": "Passent les verdicts de confiance égale ou supérieure.",
-            "spamThreshold": "Seuil de spam",
-            "spamThresholdHint": "Les scores de spam égaux ou supérieurs à cette valeur sont acceptés."
+          "conditionPresets": {
+            "chatKeyword": "Message contenant du texte",
+            "chatKeywordDescription": "Correspond à un mot ou une phrase du chat.",
+            "chatCommand": "Commande de chat",
+            "chatCommandDescription": "Correspond au début d’un message du chat.",
+            "specificGift": "Cadeau spécifique",
+            "specificGiftDescription": "Correspond au nom du cadeau.",
+            "minimumGift": "Valeur minimale en diamants TikTok",
+            "minimumGiftDescription": "Correspond aux cadeaux dont la valeur unitaire en diamants atteint le minimum. Les autres monnaies ne correspondent pas.",
+            "likePacket": "Mentions J’aime minimales par événement",
+            "likePacketDescription": "Correspond à un événement de mentions J’aime, et non au total de la salle.",
+            "likesGoalglobal": "Objectif de mentions J’aime de la salle",
+            "likesGoaluser": "Objectif de mentions J’aime par spectateur",
+            "likesGoalDescription": "Se déclenche au franchissement de l’objectif observé, même si un paquet dépasse la valeur exacte. Nécessite les totaux observés de mentions J’aime.",
+            "specificViewer": "Spectateur spécifique",
+            "specificViewerDescription": "Correspond à l’identité enregistrée du spectateur. Sélectionnez un spectateur connu ou saisissez son identité exacte.",
+            "subscribers": "Abonnés uniquement",
+            "subscribersDescription": "Correspond aux événements explicitement marqués comme provenant d’un abonné.",
+            "moderators": "Modérateurs du canal uniquement",
+            "moderatorsDescription": "Correspond aux événements explicitement marqués comme provenant d’un modérateur.",
+            "viewerCount": "Audience minimale",
+            "viewerCountDescription": "Correspond aux statistiques de la salle atteignant ce nombre de spectateurs.",
+            "pointsBalance": "Solde minimal de points",
+            "pointsBalanceDescription": "Correspond aux événements de points attribués dont le solde atteint cette valeur.",
+            "keyword": "Texte",
+            "command": "Commande",
+            "gift": "Cadeau",
+            "diamonds": "Diamants",
+            "likes": "Mentions J’aime",
+            "viewer": "Spectateur",
+            "viewers": "Spectateurs",
+            "points": "Points",
+            "minimumGiftCount": "Nombre minimal de cadeaux",
+            "minimumGiftCountDescription": "Correspond aux événements contenant au moins ce nombre de cadeaux.",
+            "subscriptionDuration": "Durée minimale d’abonnement",
+            "subscriptionDurationDescription": "Correspond aux abonnements indiquant au moins ce nombre de mois.",
+            "giftCount": "Cadeaux",
+            "months": "Mois",
+            "observedCounterHint": "Compteur observé facultatif : les événements sans ce compteur ne correspondent pas aux comparaisons numériques.",
+            "invalid": "Saisissez des valeurs valides dans tous les champs."
           },
           "library": {
             "events": "Événements",
@@ -18635,6 +17322,7 @@
             "in": "est l’un de",
             "contains": "contient",
             "starts-with": "commence par",
+            "eq-text": "texte exact égal à",
             "not-starts-with": "ne commence pas par",
             "is-true": "est vrai",
             "is-false": "est faux"
@@ -18752,149 +17440,6 @@
           "dropImage": "Glissez et déposez une image ici",
           "imageHint": "PNG, JPG ou WebP · {size} Ko maximum",
           "uploading": "Envoi…"
-        },
-        "overlayLibrary": {
-          "title": "Overlays Cloud",
-          "description": "Explorez les widgets inclus et gérez les overlays de votre compte.",
-          "browse": "Bibliothèque d’overlays",
-          "library": "Bibliothèque",
-          "mine": "Mes overlays",
-          "images": "Images et paquets",
-          "search": "Rechercher des overlays…",
-          "kind": "Type",
-          "all": "Tous les types",
-          "builtin": "Inclus",
-          "open": "Ouvrir dans l’éditeur",
-          "selected": "Sélectionnez un overlay à ouvrir dans l’éditeur.",
-          "empty": "Aucun overlay correspondant",
-          "unavailable": "Votre serveur ne permet pas de lister les overlays Cloud.",
-          "failed": "Impossible de charger vos overlays. Réessayez.",
-          "retry": "Réessayer",
-          "more": "Charger plus",
-          "loading": "Chargement des overlays…",
-          "back": "Retour à la bibliothèque",
-          "edit": "Éditeur Cloud",
-          "new": "Nouvel overlay",
-          "recent": "Plus récents",
-          "name": "Nom",
-          "sort": "Trier par",
-          "count": "{count} overlays",
-          "revision": "Révision {revision}",
-          "preview": "Aperçu de {name}"
-        },
-        "overlays": {
-          "cloud": "Cloud",
-          "portablePackages": "Paquets portables",
-          "widgets": "Widgets",
-          "documents": {
-            "title": "Titre",
-            "new": "Nouveau widget",
-            "kind": "Modèle de départ",
-            "template": "Modèle (Vue)",
-            "behavior": "Comportement",
-            "visibleMs": "Durée visible (ms)",
-            "comboTimeoutMs": "Délai du combo (ms)",
-            "minDiamonds": "Diamants minimums",
-            "limit": "Lignes maximales",
-            "rankingId": "Classement",
-            "competitionId": "Compétition (optionnel)",
-            "delete": "Supprimer le widget",
-            "deleteMessage": "Supprimer le widget « {name} » ? Cette action est irréversible.",
-            "diagnostics": "Problèmes du modèle",
-            "empty": "Aucun widget pour le moment. Créez-en un depuis un modèle de départ.",
-            "insertProp": "Insérer une valeur",
-            "saveFirst": "Enregistrez le widget pour mettre à jour l’aperçu et la sortie OBS.",
-            "backup": "Sauvegarder dans le cloud",
-            "backedUp": "Sauvegarde enregistrée.",
-            "open": "Ouvrir",
-            "scripted": "avec script",
-            "scriptedWarning": "Contient un script. Il est sauvegardé comme tout widget ; le cloud le valide sans l'exécuter et la restauration le signale pour révision.",
-            "scriptNeedsGateway": "Les widgets avec script se prévisualisent via la page de la gateway. Démarrez l’Event Gateway, enregistrez le widget et l’aperçu se charge ici.",
-            "duplicate": "Dupliquer",
-            "undo": "Annuler",
-            "redo": "Rétablir",
-            "cut": "Couper",
-            "copy": "Copier",
-            "paste": "Coller",
-            "previewSaved": "Aperçu : version enregistrée",
-            "previewUnsaved": "Aperçu : modifications non enregistrées",
-            "replay": "Rejouer",
-            "pause": "Pause",
-            "resume": "Reprendre"
-          },
-          "kinds": {
-            "follow": {
-              "name": "Alerte d’abonnement",
-              "description": "Affiche une carte chaque fois qu’un spectateur suit le créateur."
-            },
-            "gift": {
-              "name": "Alerte de cadeau",
-              "description": "Affiche une carte pour chaque cadeau et regroupe les séries dans une seule alerte en direct."
-            },
-            "chat": {
-              "name": "Superposition du chat",
-              "description": "Un flux de chat en direct ancré en bas de la diffusion."
-            },
-            "share": {
-              "name": "Alerte de partage",
-              "description": "Affiche une carte chaque fois qu’un spectateur partage le LIVE."
-            },
-            "subscribe": {
-              "name": "Alerte d’abonnement payant",
-              "description": "Affiche une carte chaque fois qu’un spectateur s’abonne."
-            },
-            "likes": {
-              "name": "Meilleurs « J’aime »",
-              "description": "Un classement en direct des spectateurs qui ont le plus de « J’aime »."
-            },
-            "ranking": {
-              "name": "Classement et concours",
-              "description": "Tout classement configuré sous forme de liste, de barres, de camembert, d’anneau, de sondage ou de révélation par roulette."
-            },
-            "reveal": {
-              "name": "Révélation du gagnant",
-              "description": "Affiche le gagnant d’un résultat de compétition."
-            }
-          },
-          "gateway": {
-            "recommended": "Event Gateway est recommandé pour OBS. L’aperçu local fonctionne sans installation.",
-            "integrations": "Intégrations",
-            "manage": "Gérer Event Gateway",
-            "find": "Trouver Event Gateway",
-            "obsWidgets": "Les widgets de source navigateur utilisent Event Gateway pour recevoir les événements en direct dans OBS.",
-            "title": "Passerelle d’événements",
-            "refresh": "Actualiser l’état de la passerelle",
-            "states": {
-              "checking": "Vérification…",
-              "missing": "Le plugin de passerelle d’événements n’est pas installé",
-              "disabled": "Le plugin de passerelle d’événements est désactivé",
-              "stopped": "La passerelle d’événements est installée mais n’est pas en marche",
-              "starting": "La passerelle d’événements démarre…",
-              "credential-unavailable": "Aucun identifiant de widget enregistré pour l’instant",
-              "assets-missing": "Ressources des widgets absentes",
-              "unreachable": "La passerelle d’événements ne répond pas",
-              "ready": "Prête sur le port {port}"
-            }
-          },
-          "source": {
-            "title": "URL de la source navigateur",
-            "copy": "Copier l’URL",
-            "copied": "Copié",
-            "note": "Le jeton d’accès est masqué ici. Copier place l’URL complète dans le presse-papiers ; le jeton voyage dans le fragment de l’URL et n’est jamais envoyé au serveur."
-          },
-          "preview": {
-            "title": "Aperçu"
-          },
-          "editor": {
-            "resizeSidebar": "Redimensionner la barre latérale",
-            "resizeInspector": "Redimensionner l’inspecteur",
-            "save": "Enregistrer le design",
-            "saving": "Enregistrement…",
-            "saved": "Design enregistré.",
-            "discardTitle": "Annuler les modifications du design ?",
-            "discardMessage": "Les modifications non enregistrées de {name} seront perdues.",
-            "discardConfirm": "Annuler"
-          }
         },
         "packages": {
           "errors": {
@@ -19260,7 +17805,7 @@
             "restart": "Redémarrer le plugin",
             "restartHint": "Relire le manifeste et redémarrer le runtime du plugin",
             "uninstallTitle": "Désinstaller {name} ?",
-            "uninstallMessage": "Le paquet du plugin et ses paramètres seront supprimés. | 1 action l’utilise et cessera de fonctionner. | {count} actions l’utilisent et cesseront de fonctionner.",
+            "uninstallMessage": "Le paquet du plugin sera supprimé. Les données seront conservées sauf si vous choisissez de les supprimer. | Le paquet du plugin sera supprimé. Les données seront conservées sauf si vous choisissez de les supprimer. 1 action l’utilise et cessera de fonctionner. | Le paquet du plugin sera supprimé. Les données seront conservées sauf si vous choisissez de les supprimer. {count} actions l’utilisent et cesseront de fonctionner.",
             "uninstallConfirm": "Désinstaller",
             "purgeData": "Supprimer aussi ses données enregistrées"
           },
@@ -19480,23 +18025,7 @@
             "pause": "Suspendre",
             "resume": "Reprendre",
             "reset": "Réinitialiser",
-            "refresh": "Actualiser",
-            "obsTitle": "Afficher dans OBS",
-            "visualization": "Visualisation",
-            "showLabels": "Afficher les étiquettes",
-            "showPercentages": "Afficher les pourcentages",
-            "showLegend": "Afficher la légende",
-            "copyUrl": "Copier l’URL OBS",
-            "copied": "URL OBS copiée dans le presse-papiers.",
-            "copyFailed": "Impossible de copier l’URL du widget.",
-            "visualizations": {
-              "ranking": "Classement",
-              "bar": "Barres",
-              "pie": "Camembert",
-              "donut": "Anneau",
-              "poll": "Sondage",
-              "roulette": "Révélation du gagnant"
-            }
+            "refresh": "Actualiser"
           },
           "windowNames": {
             "session": "Jusqu’à réinitialisation",
@@ -19618,10 +18147,7 @@
             "finish": "Terminer",
             "cancel": "Annuler",
             "refresh": "Actualiser",
-            "copyReveal": "Copier l’URL de révélation du gagnant",
             "automate": "Automatiser le gagnant",
-            "copied": "URL OBS de révélation du gagnant copiée.",
-            "copyFailed": "Impossible de copier l’URL du widget.",
             "tiedWinner": "Gagnant à égalité",
             "chooseTied": "Choisissez un leader à égalité",
             "selectWinner": "Sélectionner le gagnant",
@@ -19772,7 +18298,6 @@
               "variables": "Variables",
               "connection": "Connexion",
               "plugins": "Plugins",
-              "overlays": "Overlays",
               "points": "Points",
               "changes": "Modifications",
               "diagnostics": "Diagnostic",
@@ -19914,7 +18439,7 @@
             "interrupted": "Interrompu : vérifiez avant de réessayer"
           },
           "title": "Images et paquets",
-          "hint": "Importez des images pour les overlays et vérifiez si un paquet peut être appliqué sur ce PC. La vérification n'applique rien.",
+          "hint": "Importez des images et vérifiez si un paquet peut être appliqué sur ce PC. La vérification n'applique rien.",
           "tooLarge": "L'image doit faire entre 1 octet et 512 Kio.",
           "assets": "Images",
           "chooseImage": "Choisir une image",
@@ -19924,14 +18449,14 @@
           "packageId": "Identifiant du paquet",
           "check": "Vérifier",
           "canApply": "Ce paquet peut être appliqué sur ce PC.",
-          "scriptReviewWarning": "Ce paquet inclut un overlay avec script. Son code a été examiné avant publication et validé à la compilation, mais il s’exécutera dans votre page OBS.",
-          "scriptConsent": "J’ai pris connaissance de l’avertissement et j’accepte d’appliquer cet overlay avec script.",
+          "scriptReviewWarning": "Ce paquet contient un script qui peut s’exécuter localement. Vérifiez le code avant de l’appliquer.",
+          "scriptConsent": "J’ai vérifié le script et j’accepte de l’appliquer.",
           "blocked": "Certains éléments doivent être corrigés avant d'appliquer ce paquet.",
           "kinds": {
             "plugin": "Plugin",
             "template": "Modèle",
             "profile": "Profil",
-            "overlay": "Overlay"
+            "overlay": "Document d’extension"
           },
           "status": {
             "ready": "Prêt",
@@ -19939,128 +18464,6 @@
             "notInstallable": "Non installable",
             "revisionChanged": "Modifié depuis le paquetage",
             "noActiveGeneration": "Aucun registre actif"
-          }
-        },
-        "cloudOverlays": {
-          "copyObsUrl": "Copier l'URL OBS",
-          "obsCopied": "URL OBS copiée. Collez-la dans une source navigateur.",
-          "tooLarge": "Cet overlay est trop grand pour une URL OBS. Retirez des éléments ou raccourcissez le texte.",
-          "title": "Overlays",
-          "hint": "Mises en page pour le direct : texte, avatar et images sur un canevas fixe. Seuls les champs autorisés par l'app peuvent être affichés en direct.",
-          "overlayId": "Identifiant de l'overlay",
-          "open": "Ouvrir",
-          "kind": "Type",
-          "name": "Nom",
-          "canvasWidth": "Largeur du canevas",
-          "canvasHeight": "Hauteur du canevas",
-          "addElement": "Ajouter un élément",
-          "alignElements": "Aligner les éléments",
-          "arrangeElements": "Organiser les éléments",
-          "canvasZoom": "Zoom du canevas",
-          "publish": "Publication",
-          "canvasAids": "Repères du canevas",
-          "toggleSnap": "Magnétisme",
-          "toggleGrid": "Grille",
-          "zoomOut": "Zoom arrière",
-          "zoomIn": "Zoom avant",
-          "fitCanvas": "Ajuster le canevas",
-          "addText": "Ajouter du texte",
-          "addAvatar": "Ajouter un avatar",
-          "addArt": "Ajouter une image",
-          "addWidget": "Ajouter un widget",
-          "x": "X",
-          "y": "Y",
-          "width": "Largeur",
-          "height": "Hauteur",
-          "remove": "Retirer",
-          "textSource": "Source du texte",
-          "static": "Texte fixe",
-          "liveField": "Champ en direct",
-          "text": "Texte",
-          "field": "Champ",
-          "assetId": "Identifiant de l'image",
-          "useLastImage": "Utiliser la dernière image importée",
-          "saveRevision": "Enregistrer une nouvelle révision",
-          "create": "Créer l'overlay",
-          "savedAs": "Enregistré sous {id}, révision {revision}.",
-          "kinds": {
-            "follow": "Abonnement",
-            "gift": "Cadeau",
-            "chat": "Chat",
-            "share": "Partage",
-            "subscribe": "Abonnement payant",
-            "likes": "J'aime",
-            "ranking": "Classement"
-          },
-          "preview": {
-            "label": "Aperçu de l'overlay",
-            "avatar": "avatar",
-            "art": "image"
-          },
-          "problem": {
-            "invalidTitle": "Donnez un nom à l'overlay.",
-            "invalidCanvas": "Le canevas doit faire 320–3840 par 180–2160 pixels.",
-            "tooManyElements": "Un overlay peut contenir au maximum 64 éléments.",
-            "invalidElementId": "Un identifiant d'élément n'est pas valide.",
-            "duplicateElementId": "Deux éléments ont le même identifiant.",
-            "invalidGeometry": "Un élément doit tenir dans le canevas.",
-            "invalidOpacity": "L'opacité doit être comprise entre 0 et 1.",
-            "invalidSource": "La source du texte n'est pas valide.",
-            "missingAsset": "Un élément image nécessite une image importée.",
-            "invalidElementType": "Ce type d'élément n'est pas pris en charge.",
-            "invalidWidget": "Un élément widget nécessite un type et un design valides."
-          },
-          "undo": "Annuler",
-          "redo": "Rétablir",
-          "discard": "Abandonner les modifications",
-          "layers": "Calques",
-          "properties": "Propriétés",
-          "previewTitle": "Aperçu",
-          "noElements": "Aucun élément pour l’instant. Ajoutez du texte, un avatar ou une image.",
-          "selectHint": "Sélectionnez un élément sur le canevas ou dans la liste des calques pour le modifier.",
-          "opacity": "Opacité",
-          "moveUp": "Monter",
-          "moveDown": "Descendre",
-          "removeElement": "Supprimer l’élément",
-          "elementTypes": {
-            "widget": "Widget",
-            "text": "Texte",
-            "avatar": "Avatar",
-            "art": "Image"
-          },
-          "alignLeft": "Gauche",
-          "alignCenterX": "Centre",
-          "alignRight": "Droite",
-          "alignTop": "Haut",
-          "alignMiddle": "Milieu",
-          "alignBottom": "Bas",
-          "distributeX": "Répartir ⇔",
-          "distributeY": "Répartir ⇕",
-          "bringToFront": "Avancer",
-          "sendToBack": "Reculer",
-          "style": {
-            "title": "Style",
-            "textColor": "Couleur du texte",
-            "background": "Fond",
-            "fontSize": "Taille de police",
-            "fontWeight": "Graisse",
-            "textAlign": "Alignement",
-            "radius": "Rayon",
-            "borderWidth": "Épaisseur de bordure",
-            "borderColor": "Couleur de bordure",
-            "padding": "Marge intérieure",
-            "shadow": "Ombre du texte",
-            "reset": "Réinitialiser le style"
-          },
-          "textAlign": {
-            "left": "Gauche",
-            "center": "Centre",
-            "right": "Droite"
-          },
-          "livePreview": "Aperçu en direct",
-          "liveStatus": {
-            "live": "En direct",
-            "gap": "Reconnexion"
           }
         },
         "menu": {
@@ -20080,12 +18483,6 @@
         }
       },
       "zh": {
-        "pluginWelcome": {
-          "title": "推荐插件",
-          "description": "此插件为可选项。你可以现在查看，也可以稍后在插件菜单中找到它。",
-          "skip": "暂时跳过",
-          "view": "查看插件"
-        },
         "providers": {
           "chatConnected": "聊天已连接",
           "allFeeds": "所有平台",
@@ -20093,6 +18490,7 @@
           "enableNamed": "启用 {platform}",
           "removeNamed": "移除 {platform}",
           "removeMessage": "将移除已安装的软件包或本地链接。TikTools 自带的软件包仍可使用。",
+          "directorySource": "从 {source} 选择频道，然后连接。",
           "discoveryGuide": "手动连接",
           "discoveryUnavailable": "TikTools 暂不支持探索 {platform} 的直播。",
           "discoveryChoosePlatform": "请添加或选择一个平台。",
@@ -21078,8 +19476,6 @@
           "connections": "连接",
           "automations": "自动化",
           "plugins": "插件",
-          "gateway": "网关",
-          "overlays": "叠加层",
           "rankings": "排名与竞赛",
           "settings": "设置",
           "diagnostics": "诊断",
@@ -21178,7 +19574,6 @@
             "unavailable": "暂时无法读取套餐。",
             "workspace": "工作区",
             "assets": "资源",
-            "overlays": "叠加层",
             "backups": "备份",
             "count": "数量",
             "storage": "存储",
@@ -21764,26 +20159,51 @@
             "giftSoundDesc": "收到礼物时播放本地声音。",
             "chatPointsTitle": "聊天积分",
             "chatPointsDesc": "为每条聊天消息发放积分。",
-            "moderationSubtractTitle": "内容管理：扣除积分",
-            "moderationSubtractDesc": "聊天消息触发重复过滤器时扣除积分。",
             "paramWebhookUrl": "网络钩子 URL",
             "paramGiftName": "礼物名称",
             "paramAudioFile": "音频文件路径",
-            "paramPoints": "积分",
-            "paramThreshold": "重复阈值",
-            "paramAmount": "扣除积分数"
+            "paramPoints": "积分"
           },
-          "moderation": {
-            "low": "内容管理：低",
-            "lowDesc": "仅明显的重复内容会触发此级别。",
-            "medium": "内容管理：中",
-            "mediumDesc": "均衡模式：识别疑似垃圾消息。",
-            "high": "内容管理：高",
-            "highDesc": "严格模式：较低的重复阈值加上较高的垃圾消息评分。",
-            "threshold": "重复阈值",
-            "thresholdHint": "评分达到或超过此值即通过。",
-            "spamThreshold": "垃圾消息阈值",
-            "spamThresholdHint": "垃圾消息评分达到或超过此值即通过。"
+          "conditionPresets": {
+            "chatKeyword": "消息包含文本",
+            "chatKeywordDescription": "匹配聊天消息中的词语或短语。",
+            "chatCommand": "聊天命令",
+            "chatCommandDescription": "匹配聊天消息的开头。",
+            "specificGift": "指定礼物",
+            "specificGiftDescription": "按礼物名称匹配。",
+            "minimumGift": "TikTok 最低钻石价值",
+            "minimumGiftDescription": "匹配单个礼物的钻石价值达到指定数值的事件。其他货币不匹配。",
+            "likePacket": "单次事件最低点赞数",
+            "likePacketDescription": "匹配单次点赞事件，而非房间累计总数。",
+            "likesGoalglobal": "房间点赞目标",
+            "likesGoaluser": "观众点赞目标",
+            "likesGoalDescription": "观察到的点赞数达到或跨过目标时执行，即使数据包跳过目标值。需要已观测的点赞累计数。",
+            "specificViewer": "指定观众",
+            "specificViewerDescription": "按观众已存储的身份标识匹配事件。选择已知观众或输入准确的身份标识。",
+            "subscribers": "仅限订阅者",
+            "subscribersDescription": "匹配明确标记为来自订阅者的事件。",
+            "moderators": "仅限频道管理员",
+            "moderatorsDescription": "匹配明确标记为来自频道管理员的事件。",
+            "viewerCount": "最低观众数",
+            "viewerCountDescription": "匹配观众人数达到指定值的房间统计。",
+            "pointsBalance": "最低积分余额",
+            "pointsBalanceDescription": "匹配结果积分余额达到指定值的积分发放事件。",
+            "keyword": "文本",
+            "command": "命令",
+            "gift": "礼物",
+            "diamonds": "钻石",
+            "likes": "点赞",
+            "viewer": "观众",
+            "viewers": "观众数",
+            "points": "积分",
+            "minimumGiftCount": "最低礼物数量",
+            "minimumGiftCountDescription": "匹配包含至少指定数量礼物的事件。",
+            "subscriptionDuration": "最短订阅时长",
+            "subscriptionDurationDescription": "匹配报告至少指定月数的订阅事件。",
+            "giftCount": "礼物数量",
+            "months": "月数",
+            "observedCounterHint": "可选的观测计数器；缺少该计数器的事件不会匹配数值比较。",
+            "invalid": "请在所有字段中输入有效值。"
           },
           "library": {
             "events": "事件",
@@ -22077,6 +20497,7 @@
             "in": "属于以下之一",
             "contains": "包含",
             "starts-with": "开头为",
+            "eq-text": "文本完全相等",
             "not-starts-with": "开头不为",
             "is-true": "为真",
             "is-false": "为假"
@@ -22194,149 +20615,6 @@
           "dropImage": "将图片拖放到此处",
           "imageHint": "PNG、JPG 或 WebP · 不超过 {size} KB",
           "uploading": "正在上传…"
-        },
-        "overlayLibrary": {
-          "title": "云端叠加层",
-          "description": "浏览内置组件并管理账户中的叠加层。",
-          "browse": "叠加层资料库",
-          "library": "资料库",
-          "mine": "我的叠加层",
-          "images": "图片与包",
-          "search": "搜索叠加层…",
-          "kind": "类型",
-          "all": "所有类型",
-          "builtin": "内置",
-          "open": "在编辑器中打开",
-          "selected": "选择叠加层以在编辑器中打开。",
-          "empty": "没有匹配的叠加层",
-          "unavailable": "主机不支持列出云端叠加层。",
-          "failed": "无法加载你的叠加层。请重试。",
-          "retry": "重试",
-          "more": "加载更多",
-          "loading": "正在加载叠加层…",
-          "back": "返回资料库",
-          "edit": "云端编辑器",
-          "new": "新建叠加层",
-          "recent": "最近更新",
-          "name": "名称",
-          "sort": "排序方式",
-          "count": "{count} 个叠加层",
-          "revision": "修订版 {revision}",
-          "preview": "{name} 的预览"
-        },
-        "overlays": {
-          "cloud": "云端",
-          "portablePackages": "便携包",
-          "widgets": "组件",
-          "documents": {
-            "title": "标题",
-            "new": "新建组件",
-            "kind": "入门模板",
-            "template": "模板 (Vue)",
-            "behavior": "行为",
-            "visibleMs": "显示时间 (毫秒)",
-            "comboTimeoutMs": "连击等待 (毫秒)",
-            "minDiamonds": "最低钻石",
-            "limit": "最大行数",
-            "rankingId": "排行榜",
-            "competitionId": "比赛 (可选)",
-            "delete": "删除组件",
-            "deleteMessage": "删除组件“{name}”？此操作无法撤销。",
-            "diagnostics": "模板问题",
-            "empty": "尚无组件。从入门模板创建一个。",
-            "insertProp": "插入值",
-            "saveFirst": "保存组件以更新预览和 OBS 输出。",
-            "backup": "备份到云端",
-            "backedUp": "备份已保存。",
-            "open": "打开",
-            "scripted": "含脚本",
-            "scriptedWarning": "包含脚本。它与普通部件一样备份；云端只验证不执行，恢复时会标记以供审查。",
-            "scriptNeedsGateway": "带脚本的部件通过网关页面预览。请启动 Event Gateway 并保存部件，预览将在这里加载。",
-            "duplicate": "复制",
-            "undo": "撤销",
-            "redo": "重做",
-            "cut": "剪切",
-            "copy": "复制",
-            "paste": "粘贴",
-            "previewSaved": "预览：已保存版本",
-            "previewUnsaved": "预览：未保存更改",
-            "replay": "重播",
-            "pause": "暂停",
-            "resume": "继续"
-          },
-          "kinds": {
-            "follow": {
-              "name": "关注提醒",
-              "description": "每当观众关注主播时显示卡片。"
-            },
-            "gift": {
-              "name": "礼物提醒",
-              "description": "每次收到礼物时显示卡片，并将连送合并为一条实时提醒。"
-            },
-            "chat": {
-              "name": "聊天叠加层",
-              "description": "固定在直播画面底部的实时聊天动态。"
-            },
-            "share": {
-              "name": "分享提醒",
-              "description": "每当观众分享直播时显示卡片。"
-            },
-            "subscribe": {
-              "name": "订阅提醒",
-              "description": "每当观众订阅时显示卡片。"
-            },
-            "likes": {
-              "name": "点赞榜",
-              "description": "点赞最多的观众实时排行榜。"
-            },
-            "ranking": {
-              "name": "排名与竞赛",
-              "description": "将配置好的排名显示为列表、条形图、饼图、环形图、投票或转盘揭晓。"
-            },
-            "reveal": {
-              "name": "获胜者揭晓",
-              "description": "显示比赛结果的获胜者。"
-            }
-          },
-          "gateway": {
-            "recommended": "建议使用 Event Gateway 向 OBS 推送事件。本地预览无需安装。",
-            "integrations": "集成",
-            "manage": "管理 Event Gateway",
-            "find": "查找 Event Gateway",
-            "obsWidgets": "浏览器源小组件依赖 Event Gateway 在 OBS 中接收实时事件。",
-            "title": "事件网关",
-            "refresh": "刷新网关状态",
-            "states": {
-              "checking": "正在检查…",
-              "missing": "未安装事件网关插件",
-              "disabled": "事件网关插件已禁用",
-              "stopped": "事件网关已安装但未运行",
-              "starting": "事件网关正在启动…",
-              "credential-unavailable": "尚未存储组件凭据",
-              "assets-missing": "缺少组件资源",
-              "unreachable": "事件网关无响应",
-              "ready": "已就绪，端口 {port}"
-            }
-          },
-          "source": {
-            "title": "浏览器源 URL",
-            "copy": "复制 URL",
-            "copied": "已复制",
-            "note": "访问令牌已在此隐藏。复制会将完整 URL 放入剪贴板；令牌位于 URL 片段中，绝不会发送至服务器。"
-          },
-          "preview": {
-            "title": "预览"
-          },
-          "editor": {
-            "resizeSidebar": "调整侧边栏宽度",
-            "resizeInspector": "调整检查器宽度",
-            "save": "保存设计",
-            "saving": "正在保存…",
-            "saved": "设计已保存。",
-            "discardTitle": "丢弃设计更改？",
-            "discardMessage": "对 {name} 未保存的更改将丢失。",
-            "discardConfirm": "丢弃"
-          }
         },
         "packages": {
           "errors": {
@@ -22702,7 +20980,7 @@
             "restart": "重启插件",
             "restartHint": "重新读取清单并重启插件运行时",
             "uninstallTitle": "卸载 {name}？",
-            "uninstallMessage": "插件包及其设置将被移除。 | 1 个操作使用此插件，将停止工作。 | {count} 个操作使用此插件，将停止工作。",
+            "uninstallMessage": "将移除插件包。除非你选择删除，否则会保留已保存的数据。 | 将移除插件包。除非你选择删除，否则会保留已保存的数据。 1 个操作使用此插件，将停止工作。 | 将移除插件包。除非你选择删除，否则会保留已保存的数据。 {count} 个操作使用此插件，将停止工作。",
             "uninstallConfirm": "卸载",
             "purgeData": "同时删除其已保存的数据"
           },
@@ -22922,23 +21200,7 @@
             "pause": "暂停",
             "resume": "恢复",
             "reset": "重置",
-            "refresh": "刷新",
-            "obsTitle": "在 OBS 中显示",
-            "visualization": "可视化方式",
-            "showLabels": "显示标签",
-            "showPercentages": "显示百分比",
-            "showLegend": "显示图例",
-            "copyUrl": "复制 OBS URL",
-            "copied": "OBS URL 已复制到剪贴板。",
-            "copyFailed": "无法复制组件 URL。",
-            "visualizations": {
-              "ranking": "排行榜",
-              "bar": "条形图",
-              "pie": "饼图",
-              "donut": "环形图",
-              "poll": "投票",
-              "roulette": "获胜者揭晓"
-            }
+            "refresh": "刷新"
           },
           "windowNames": {
             "session": "直到重置",
@@ -23060,10 +21322,7 @@
             "finish": "结束",
             "cancel": "取消",
             "refresh": "刷新",
-            "copyReveal": "复制获胜者揭晓 URL",
             "automate": "自动处理获胜者",
-            "copied": "获胜者揭晓 OBS URL 已复制。",
-            "copyFailed": "无法复制组件 URL。",
             "tiedWinner": "并列获胜者",
             "chooseTied": "选择一位并列领先者",
             "selectWinner": "选择获胜者",
@@ -23214,7 +21473,6 @@
               "variables": "变量",
               "connection": "连接",
               "plugins": "插件",
-              "overlays": "叠加层",
               "points": "积分",
               "changes": "更改",
               "diagnostics": "诊断",
@@ -23356,7 +21614,7 @@
             "interrupted": "已中断：重试前请检查"
           },
           "title": "图片与包",
-          "hint": "上传叠加层图片，并检查包能否在此电脑上应用。检查不会应用任何内容。",
+          "hint": "上传图片，并检查包能否在此电脑上应用。检查不会应用任何内容。",
           "tooLarge": "图片大小必须在 1 字节至 512 KiB 之间。",
           "assets": "图片",
           "chooseImage": "选择图片",
@@ -23366,14 +21624,14 @@
           "packageId": "包 ID",
           "check": "检查",
           "canApply": "此包可在此电脑上应用。",
-          "scriptReviewWarning": "此包包含带脚本的叠加层。其代码已在发布前审查并通过编译验证，但将在你的 OBS 页面中运行。",
-          "scriptConsent": "我已查看警告，接受应用此带脚本的叠加层。",
+          "scriptReviewWarning": "此包包含可能在本地运行的脚本。应用前请检查代码。",
+          "scriptConsent": "我已检查脚本并同意应用。",
           "blocked": "应用此包前，必须先修复部分项目。",
           "kinds": {
             "plugin": "插件",
             "template": "模板",
             "profile": "配置方案",
-            "overlay": "叠加层"
+            "overlay": "插件文档"
           },
           "status": {
             "ready": "就绪",
@@ -23381,128 +21639,6 @@
             "notInstallable": "无法安装",
             "revisionChanged": "自打包后已更改",
             "noActiveGeneration": "无可用注册表"
-          }
-        },
-        "cloudOverlays": {
-          "copyObsUrl": "复制 OBS URL",
-          "obsCopied": "OBS URL 已复制。请粘贴到浏览器源中。",
-          "tooLarge": "此叠加层过大，无法生成 OBS URL。请移除部分元素或缩短文本。",
-          "title": "叠加层",
-          "hint": "直播画面布局：在固定画布上放置文本、头像和图片。仅应用允许的字段可以在直播中显示。",
-          "overlayId": "叠加层 ID",
-          "open": "打开",
-          "kind": "种类",
-          "name": "名称",
-          "canvasWidth": "画布宽度",
-          "canvasHeight": "画布高度",
-          "addElement": "添加元素",
-          "alignElements": "对齐元素",
-          "arrangeElements": "排列元素",
-          "canvasZoom": "画布缩放",
-          "publish": "发布",
-          "canvasAids": "画布辅助",
-          "toggleSnap": "吸附",
-          "toggleGrid": "网格",
-          "zoomOut": "缩小",
-          "zoomIn": "放大",
-          "fitCanvas": "适应画布",
-          "addText": "添加文本",
-          "addAvatar": "添加头像",
-          "addArt": "添加图片",
-          "addWidget": "添加小部件",
-          "x": "X",
-          "y": "Y",
-          "width": "宽度",
-          "height": "高度",
-          "remove": "移除",
-          "textSource": "文本来源",
-          "static": "固定文本",
-          "liveField": "实时字段",
-          "text": "文本",
-          "field": "字段",
-          "assetId": "图片 ID",
-          "useLastImage": "使用最近上传的图片",
-          "saveRevision": "保存新修订版",
-          "create": "创建叠加层",
-          "savedAs": "已保存为 {id}，修订版 {revision}。",
-          "kinds": {
-            "follow": "关注",
-            "gift": "礼物",
-            "chat": "聊天",
-            "share": "分享",
-            "subscribe": "订阅",
-            "likes": "点赞",
-            "ranking": "排名"
-          },
-          "preview": {
-            "label": "叠加层预览",
-            "avatar": "头像",
-            "art": "图片"
-          },
-          "problem": {
-            "invalidTitle": "请为叠加层命名。",
-            "invalidCanvas": "画布宽度必须为 320–3840 像素，高度为 180–2160 像素。",
-            "tooManyElements": "叠加层最多可包含 64 个元素。",
-            "invalidElementId": "元素 ID 无效。",
-            "duplicateElementId": "两个元素使用了相同的 ID。",
-            "invalidGeometry": "元素必须完全位于画布内。",
-            "invalidOpacity": "不透明度必须介于 0 和 1 之间。",
-            "invalidSource": "文本来源无效。",
-            "missingAsset": "图片元素需要已上传的图片。",
-            "invalidElementType": "不支持此元素类型。",
-            "invalidWidget": "小部件元素需要有效的类型和设计。"
-          },
-          "undo": "撤销",
-          "redo": "重做",
-          "discard": "放弃更改",
-          "layers": "图层",
-          "properties": "属性",
-          "previewTitle": "预览",
-          "noElements": "还没有元素。添加文本、头像或图片。",
-          "selectHint": "在画布或图层列表中选择元素进行编辑。",
-          "opacity": "不透明度",
-          "moveUp": "上移",
-          "moveDown": "下移",
-          "removeElement": "删除元素",
-          "elementTypes": {
-            "widget": "小部件",
-            "text": "文本",
-            "avatar": "头像",
-            "art": "图片"
-          },
-          "alignLeft": "左对齐",
-          "alignCenterX": "水平居中",
-          "alignRight": "右对齐",
-          "alignTop": "顶部对齐",
-          "alignMiddle": "垂直居中",
-          "alignBottom": "底部对齐",
-          "distributeX": "水平分布",
-          "distributeY": "垂直分布",
-          "bringToFront": "置于顶层",
-          "sendToBack": "置于底层",
-          "style": {
-            "title": "样式",
-            "textColor": "文字颜色",
-            "background": "背景",
-            "fontSize": "字号",
-            "fontWeight": "字重",
-            "textAlign": "对齐",
-            "radius": "圆角",
-            "borderWidth": "边框宽度",
-            "borderColor": "边框颜色",
-            "padding": "内边距",
-            "shadow": "文字阴影",
-            "reset": "重置样式"
-          },
-          "textAlign": {
-            "left": "左",
-            "center": "居中",
-            "right": "右"
-          },
-          "livePreview": "实时预览",
-          "liveStatus": {
-            "live": "实时",
-            "gap": "重新连接中"
           }
         },
         "menu": {
@@ -23522,12 +21658,6 @@
         }
       },
       "ja": {
-        "pluginWelcome": {
-          "title": "おすすめのプラグイン",
-          "description": "このプラグインは任意です。今すぐ確認するか、後でプラグインメニューから確認できます。",
-          "skip": "今はスキップ",
-          "view": "プラグインを見る"
-        },
         "providers": {
           "chatConnected": "チャット接続済み",
           "allFeeds": "すべてのプラットフォーム",
@@ -23535,6 +21665,7 @@
           "enableNamed": "{platform} を有効にする",
           "removeNamed": "{platform} を削除する",
           "removeMessage": "インストール済みパッケージまたはローカルリンクを削除します。同梱のパッケージは引き続き利用できます。",
+          "directorySource": "{source} からチャンネルを選択して接続します。",
           "discoveryGuide": "手動で接続",
           "discoveryUnavailable": "現在、TikTools では {platform} のライブ配信を検索できません。",
           "discoveryChoosePlatform": "プラットフォームを追加または選択してください。",
@@ -24520,8 +22651,6 @@
           "connections": "接続",
           "automations": "自動化",
           "plugins": "プラグイン",
-          "gateway": "ゲートウェイ",
-          "overlays": "オーバーレイ",
           "rankings": "ランキングとコンテスト",
           "settings": "設定",
           "diagnostics": "診断",
@@ -24620,7 +22749,6 @@
             "unavailable": "現在プランを読み込めません。",
             "workspace": "ワークスペース",
             "assets": "アセット",
-            "overlays": "オーバーレイ",
             "backups": "バックアップ",
             "count": "件数",
             "storage": "ストレージ",
@@ -25206,26 +23334,51 @@
             "giftSoundDesc": "ギフトが届くと、ローカルのサウンドを再生します。",
             "chatPointsTitle": "チャットのポイント",
             "chatPointsDesc": "チャットメッセージごとにポイントを付与します。",
-            "moderationSubtractTitle": "モデレーション：ポイントを減算",
-            "moderationSubtractDesc": "チャットメッセージが繰り返しフィルターに一致すると、ポイントを減算します。",
             "paramWebhookUrl": "Webhook URL",
             "paramGiftName": "ギフト名",
             "paramAudioFile": "音声ファイルのパス",
-            "paramPoints": "ポイント",
-            "paramThreshold": "繰り返しのしきい値",
-            "paramAmount": "減算するポイント数"
+            "paramPoints": "ポイント"
           },
-          "moderation": {
-            "low": "モデレーション：低",
-            "lowDesc": "明らかな繰り返しのみを検出します。",
-            "medium": "モデレーション：中",
-            "mediumDesc": "バランス重視：スパムの可能性が高いものを検出します。",
-            "high": "モデレーション：高",
-            "highDesc": "厳格：低い繰り返ししきい値と高いスパムスコアを使用します。",
-            "threshold": "繰り返しのしきい値",
-            "thresholdHint": "スコアがこの値以上の場合に条件を満たします。",
-            "spamThreshold": "スパムしきい値",
-            "spamThresholdHint": "スパムスコアがこの値以上の場合に条件を満たします。"
+          "conditionPresets": {
+            "chatKeyword": "メッセージにテキストが含まれる",
+            "chatKeywordDescription": "チャット内の単語やフレーズに一致します。",
+            "chatCommand": "チャットコマンド",
+            "chatCommandDescription": "チャットメッセージの先頭に一致します。",
+            "specificGift": "特定のギフト",
+            "specificGiftDescription": "ギフト名に一致します。",
+            "minimumGift": "TikTokダイヤモンドの最小値",
+            "minimumGiftDescription": "ギフト1個あたりのダイヤモンド数が指定値以上の場合に一致します。他の通貨は一致しません。",
+            "likePacket": "イベントごとの最小いいね数",
+            "likePacketDescription": "ルーム全体ではなく個々のいいねイベントに一致します。",
+            "likesGoalglobal": "ルームのいいね目標",
+            "likesGoaluser": "視聴者ごとのいいね目標",
+            "likesGoalDescription": "観測したいいね数が目標を超えた時に実行します。目標値を飛び越える場合も含みます。観測したいいねの累計が必要です。",
+            "specificViewer": "特定の視聴者",
+            "specificViewerDescription": "保存された視聴者の識別子で一致します。既知の視聴者を選択するか、正確な識別子を入力してください。",
+            "subscribers": "登録者のみ",
+            "subscribersDescription": "登録者と明示されたイベントに一致します。",
+            "moderators": "チャンネルモデレーターのみ",
+            "moderatorsDescription": "モデレーターと明示されたイベントに一致します。",
+            "viewerCount": "最小視聴者数",
+            "viewerCountDescription": "指定した視聴者数以上のルーム統計に一致します。",
+            "pointsBalance": "最小ポイント残高",
+            "pointsBalanceDescription": "結果の残高が指定値以上のポイント付与イベントに一致します。",
+            "keyword": "テキスト",
+            "command": "コマンド",
+            "gift": "ギフト",
+            "diamonds": "ダイヤモンド",
+            "likes": "いいね",
+            "viewer": "視聴者",
+            "viewers": "視聴者数",
+            "points": "ポイント",
+            "minimumGiftCount": "ギフトの最小個数",
+            "minimumGiftCountDescription": "指定個数以上のギフトイベントに一致します。",
+            "subscriptionDuration": "サブスクリプションの最短期間",
+            "subscriptionDurationDescription": "指定月数以上の継続期間が報告されたサブスクリプションに一致します。",
+            "giftCount": "ギフト数",
+            "months": "月数",
+            "observedCounterHint": "任意の観測カウンターです。この値がないイベントは数値比較に一致しません。",
+            "invalid": "すべての項目に有効な値を入力してください。"
           },
           "library": {
             "events": "イベント",
@@ -25519,6 +23672,7 @@
             "in": "いずれかに一致",
             "contains": "含む",
             "starts-with": "次で始まる",
+            "eq-text": "文字列が完全一致",
             "not-starts-with": "次で始まらない",
             "is-true": "真である",
             "is-false": "偽である"
@@ -25636,149 +23790,6 @@
           "dropImage": "ここに画像をドラッグ＆ドロップ",
           "imageHint": "PNG、JPG、WebP・最大{size}KB",
           "uploading": "アップロード中…"
-        },
-        "overlayLibrary": {
-          "title": "クラウドオーバーレイ",
-          "description": "組み込みウィジェットを探し、アカウントのオーバーレイを管理します。",
-          "browse": "オーバーレイライブラリ",
-          "library": "ライブラリ",
-          "mine": "自分のオーバーレイ",
-          "images": "画像とパッケージ",
-          "search": "オーバーレイを検索…",
-          "kind": "種類",
-          "all": "すべての種類",
-          "builtin": "組み込み",
-          "open": "エディターで開く",
-          "selected": "オーバーレイを選択して、エディターで開いてください。",
-          "empty": "一致するオーバーレイはありません",
-          "unavailable": "このホストはクラウドオーバーレイの一覧表示に対応していません。",
-          "failed": "オーバーレイを読み込めませんでした。もう一度お試しください。",
-          "retry": "再試行",
-          "more": "さらに読み込む",
-          "loading": "オーバーレイを読み込み中…",
-          "back": "ライブラリに戻る",
-          "edit": "クラウドエディター",
-          "new": "新規オーバーレイ",
-          "recent": "新しい順",
-          "name": "名前",
-          "sort": "並べ替え",
-          "count": "オーバーレイ{count}件",
-          "revision": "リビジョン{revision}",
-          "preview": "{name}のプレビュー"
-        },
-        "overlays": {
-          "cloud": "クラウド",
-          "portablePackages": "ポータブルパッケージ",
-          "widgets": "ウィジェット",
-          "documents": {
-            "title": "タイトル",
-            "new": "新規ウィジェット",
-            "kind": "スターターテンプレート",
-            "template": "テンプレート (Vue)",
-            "behavior": "動作",
-            "visibleMs": "表示時間 (ms)",
-            "comboTimeoutMs": "コンボの待ち時間 (ms)",
-            "minDiamonds": "最小ダイヤモンド数",
-            "limit": "最大行数",
-            "rankingId": "ランキング",
-            "competitionId": "コンペティション (任意)",
-            "delete": "ウィジェットを削除",
-            "deleteMessage": "ウィジェット「{name}」を削除しますか？この操作は取り消せません。",
-            "diagnostics": "テンプレートの問題",
-            "empty": "ウィジェットはまだありません。スターターテンプレートから作成してください。",
-            "insertProp": "値を挿入",
-            "saveFirst": "プレビューとOBS出力を更新するにはウィジェットを保存してください。",
-            "backup": "クラウドにバックアップ",
-            "backedUp": "バックアップを保存しました。",
-            "open": "開く",
-            "scripted": "スクリプト付き",
-            "scriptedWarning": "スクリプトを含みます。通常のウィジェットとしてバックアップされ、クラウドは実行せずに検証し、復元時にレビュー用に表示します。",
-            "scriptNeedsGateway": "スクリプト付きウィジェットはゲートウェイのページでプレビューされます。Event Gateway を起動し、ウィジェットを保存すると、ここにプレビューが読み込まれます。",
-            "duplicate": "複製",
-            "undo": "元に戻す",
-            "redo": "やり直す",
-            "cut": "切り取り",
-            "copy": "コピー",
-            "paste": "貼り付け",
-            "previewSaved": "プレビュー：保存済み",
-            "previewUnsaved": "プレビュー：未保存",
-            "replay": "再生",
-            "pause": "一時停止",
-            "resume": "再開"
-          },
-          "kinds": {
-            "follow": {
-              "name": "フォロー通知",
-              "description": "視聴者がクリエイターをフォローするたびにカードを表示します。"
-            },
-            "gift": {
-              "name": "ギフト通知",
-              "description": "ギフトごとにカードを表示し、連続ギフトを1つのライブ通知にまとめます。"
-            },
-            "chat": {
-              "name": "チャットオーバーレイ",
-              "description": "配信画面の下部に固定したライブチャットフィードです。"
-            },
-            "share": {
-              "name": "シェア通知",
-              "description": "視聴者がLIVEをシェアするたびにカードを表示します。"
-            },
-            "subscribe": {
-              "name": "サブスク通知",
-              "description": "視聴者がサブスクライブするたびにカードを表示します。"
-            },
-            "likes": {
-              "name": "いいね上位",
-              "description": "いいねが多い視聴者のリアルタイムランキングです。"
-            },
-            "ranking": {
-              "name": "ランキングとコンテスト",
-              "description": "設定済みのランキングを、リスト、棒、円、ドーナツ、投票、ルーレットの結果発表で表示します。"
-            },
-            "reveal": {
-              "name": "勝者発表",
-              "description": "コンペティション結果の勝者を表示します。"
-            }
-          },
-          "gateway": {
-            "recommended": "OBS には Event Gateway をおすすめします。ローカルプレビューには不要です。",
-            "integrations": "連携",
-            "manage": "Event Gateway を管理",
-            "find": "Event Gateway を探す",
-            "obsWidgets": "ブラウザーソースのウィジェットが OBS でライブイベントを受け取るには Event Gateway が必要です。",
-            "title": "イベントゲートウェイ",
-            "refresh": "ゲートウェイの状態を更新",
-            "states": {
-              "checking": "確認中…",
-              "missing": "イベントゲートウェイプラグインがインストールされていません",
-              "disabled": "イベントゲートウェイプラグインが無効です",
-              "stopped": "イベントゲートウェイはインストール済みですが、実行されていません",
-              "starting": "イベントゲートウェイを起動中…",
-              "credential-unavailable": "ウィジェットの認証情報はまだ保存されていません",
-              "assets-missing": "ウィジェットのアセットがありません",
-              "unreachable": "イベントゲートウェイが応答していません",
-              "ready": "ポート{port}で準備完了"
-            }
-          },
-          "source": {
-            "title": "ブラウザーソースのURL",
-            "copy": "URLをコピー",
-            "copied": "コピーしました",
-            "note": "アクセストークンはここでは非表示です。コピーすると完全なURLがクリップボードに入ります。トークンはURLフラグメントに含まれ、サーバーには送信されません。"
-          },
-          "preview": {
-            "title": "プレビュー"
-          },
-          "editor": {
-            "resizeSidebar": "サイドバーの幅を変更",
-            "resizeInspector": "インスペクターの幅を変更",
-            "save": "デザインを保存",
-            "saving": "保存中…",
-            "saved": "デザインを保存しました。",
-            "discardTitle": "デザインの変更を破棄しますか？",
-            "discardMessage": "{name}の未保存の変更は失われます。",
-            "discardConfirm": "破棄"
-          }
         },
         "packages": {
           "errors": {
@@ -26144,7 +24155,7 @@
             "restart": "プラグインを再起動",
             "restartHint": "マニフェストを読み直し、プラグインのランタイムを再起動します",
             "uninstallTitle": "{name}をアンインストールしますか？",
-            "uninstallMessage": "プラグインパッケージと設定を削除します。 | このプラグインを使用する1件のアクションが動作しなくなります。 | このプラグインを使用する{count}件のアクションが動作しなくなります。",
+            "uninstallMessage": "プラグインパッケージを削除します。保存データは削除を選択しない限り保持されます。 | プラグインパッケージを削除します。保存データは削除を選択しない限り保持されます。 このプラグインを使用する1件のアクションが動作しなくなります。 | プラグインパッケージを削除します。保存データは削除を選択しない限り保持されます。 このプラグインを使用する{count}件のアクションが動作しなくなります。",
             "uninstallConfirm": "アンインストール",
             "purgeData": "保存データも削除"
           },
@@ -26364,23 +24375,7 @@
             "pause": "一時停止",
             "resume": "再開",
             "reset": "リセット",
-            "refresh": "更新",
-            "obsTitle": "OBSに表示",
-            "visualization": "表示形式",
-            "showLabels": "ラベルを表示",
-            "showPercentages": "割合を表示",
-            "showLegend": "凡例を表示",
-            "copyUrl": "OBS用URLをコピー",
-            "copied": "OBS用URLをクリップボードにコピーしました。",
-            "copyFailed": "ウィジェットのURLをコピーできませんでした。",
-            "visualizations": {
-              "ranking": "リーダーボード",
-              "bar": "棒グラフ",
-              "pie": "円グラフ",
-              "donut": "ドーナツグラフ",
-              "poll": "投票",
-              "roulette": "勝者発表"
-            }
+            "refresh": "更新"
           },
           "windowNames": {
             "session": "リセットまで",
@@ -26502,10 +24497,7 @@
             "finish": "終了",
             "cancel": "キャンセル",
             "refresh": "更新",
-            "copyReveal": "勝者発表のURLをコピー",
             "automate": "勝者への処理を自動化",
-            "copied": "勝者発表のOBS用URLをコピーしました。",
-            "copyFailed": "ウィジェットのURLをコピーできませんでした。",
             "tiedWinner": "同点の勝者",
             "chooseTied": "同点の首位から選択",
             "selectWinner": "勝者を選択",
@@ -26656,7 +24648,6 @@
               "variables": "変数",
               "connection": "接続",
               "plugins": "プラグイン",
-              "overlays": "オーバーレイ",
               "points": "ポイント",
               "changes": "変更",
               "diagnostics": "診断",
@@ -26798,7 +24789,7 @@
             "interrupted": "中断：再試行前に確認してください"
           },
           "title": "画像とパッケージ",
-          "hint": "オーバーレイ用の画像をアップロードし、このPCにパッケージを適用できるか確認します。確認だけでは適用されません。",
+          "hint": "画像をアップロードし、このPCにパッケージを適用できるか確認します。確認だけでは適用されません。",
           "tooLarge": "画像は1バイト以上512KiB以下にしてください。",
           "assets": "画像",
           "chooseImage": "画像を選択",
@@ -26808,14 +24799,14 @@
           "packageId": "パッケージID",
           "check": "確認",
           "canApply": "このPCにパッケージを適用できます。",
-          "scriptReviewWarning": "このパッケージにはスクリプト付きオーバーレイが含まれます。公開前にレビューされ、コンパイル検証済みですが、あなたのOBSページで実行されます。",
-          "scriptConsent": "警告を確認し、このスクリプト付きオーバーレイの適用に同意します。",
+          "scriptReviewWarning": "このパッケージにはローカルで実行される可能性のあるスクリプトが含まれます。適用する前にコードを確認してください。",
+          "scriptConsent": "スクリプトを確認し、適用に同意します。",
           "blocked": "パッケージを適用する前に、いくつかの項目を修正する必要があります。",
           "kinds": {
             "plugin": "プラグイン",
             "template": "テンプレート",
             "profile": "プロファイル",
-            "overlay": "オーバーレイ"
+            "overlay": "プラグインのドキュメント"
           },
           "status": {
             "ready": "準備完了",
@@ -26823,128 +24814,6 @@
             "notInstallable": "インストール不可",
             "revisionChanged": "パッケージ作成後に変更あり",
             "noActiveGeneration": "有効なレジストリなし"
-          }
-        },
-        "cloudOverlays": {
-          "copyObsUrl": "OBS用URLをコピー",
-          "obsCopied": "OBS用URLをコピーしました。ブラウザーソースに貼り付けてください。",
-          "tooLarge": "このオーバーレイは大きすぎてOBS用URLにできません。要素を減らすか、テキストを短くしてください。",
-          "title": "オーバーレイ",
-          "hint": "固定キャンバス上にテキスト、アバター、画像を配置する配信用レイアウトです。アプリが許可したフィールドのみをライブ表示できます。",
-          "overlayId": "オーバーレイID",
-          "open": "開く",
-          "kind": "種類",
-          "name": "名前",
-          "canvasWidth": "キャンバスの幅",
-          "canvasHeight": "キャンバスの高さ",
-          "addElement": "要素を追加",
-          "alignElements": "要素を揃える",
-          "arrangeElements": "要素を整列",
-          "canvasZoom": "キャンバスズーム",
-          "publish": "公開",
-          "canvasAids": "キャンバス補助",
-          "toggleSnap": "スナップ",
-          "toggleGrid": "グリッド",
-          "zoomOut": "ズームアウト",
-          "zoomIn": "ズームイン",
-          "fitCanvas": "キャンバスに合わせる",
-          "addText": "テキストを追加",
-          "addAvatar": "アバターを追加",
-          "addArt": "画像を追加",
-          "addWidget": "ウィジェットを追加",
-          "x": "X",
-          "y": "Y",
-          "width": "幅",
-          "height": "高さ",
-          "remove": "削除",
-          "textSource": "テキストの取得元",
-          "static": "固定テキスト",
-          "liveField": "ライブフィールド",
-          "text": "テキスト",
-          "field": "フィールド",
-          "assetId": "画像ID",
-          "useLastImage": "最後にアップロードした画像を使用",
-          "saveRevision": "新しいリビジョンを保存",
-          "create": "オーバーレイを作成",
-          "savedAs": "{id}としてリビジョン{revision}を保存しました。",
-          "kinds": {
-            "follow": "フォロー",
-            "gift": "ギフト",
-            "chat": "チャット",
-            "share": "シェア",
-            "subscribe": "サブスク",
-            "likes": "いいね",
-            "ranking": "ランキング"
-          },
-          "preview": {
-            "label": "オーバーレイのプレビュー",
-            "avatar": "アバター",
-            "art": "画像"
-          },
-          "problem": {
-            "invalidTitle": "オーバーレイの名前を入力してください。",
-            "invalidCanvas": "キャンバスは幅320～3840、高さ180～2160ピクセルにしてください。",
-            "tooManyElements": "オーバーレイの要素は最大64個です。",
-            "invalidElementId": "要素IDが無効です。",
-            "duplicateElementId": "同じIDの要素が2つあります。",
-            "invalidGeometry": "要素はキャンバス内に収まる必要があります。",
-            "invalidOpacity": "不透明度は0～1にしてください。",
-            "invalidSource": "テキストの取得元が無効です。",
-            "missingAsset": "画像要素にはアップロード済みの画像が必要です。",
-            "invalidElementType": "対応していない要素の種類です。",
-            "invalidWidget": "ウィジェット要素には有効な種類とデザインが必要です。"
-          },
-          "undo": "元に戻す",
-          "redo": "やり直す",
-          "discard": "変更を破棄",
-          "layers": "レイヤー",
-          "properties": "プロパティ",
-          "previewTitle": "プレビュー",
-          "noElements": "要素はまだありません。テキスト、アバター、画像を追加してください。",
-          "selectHint": "キャンバスまたはレイヤー一覧で要素を選択すると編集できます。",
-          "opacity": "不透明度",
-          "moveUp": "上へ移動",
-          "moveDown": "下へ移動",
-          "removeElement": "要素を削除",
-          "elementTypes": {
-            "widget": "ウィジェット",
-            "text": "テキスト",
-            "avatar": "アバター",
-            "art": "画像"
-          },
-          "alignLeft": "左",
-          "alignCenterX": "中央",
-          "alignRight": "右",
-          "alignTop": "上",
-          "alignMiddle": "中央",
-          "alignBottom": "下",
-          "distributeX": "横に分布",
-          "distributeY": "縦に分布",
-          "bringToFront": "最前面へ",
-          "sendToBack": "最背面へ",
-          "style": {
-            "title": "スタイル",
-            "textColor": "文字色",
-            "background": "背景",
-            "fontSize": "文字サイズ",
-            "fontWeight": "文字の太さ",
-            "textAlign": "文字揃え",
-            "radius": "角丸",
-            "borderWidth": "枠線の太さ",
-            "borderColor": "枠線の色",
-            "padding": "余白",
-            "shadow": "文字の影",
-            "reset": "スタイルをリセット"
-          },
-          "textAlign": {
-            "left": "左",
-            "center": "中央",
-            "right": "右"
-          },
-          "livePreview": "ライブプレビュー",
-          "liveStatus": {
-            "live": "ライブ",
-            "gap": "再接続中"
           }
         },
         "menu": {
@@ -26966,6 +24835,10 @@
     },
     "host": {
       "es": {
+        "automation.event.field.event.data.aggregation.global.previous.label": "Likes anteriores observados de la sala",
+        "automation.event.field.event.data.aggregation.global.total.label": "Likes observados de la sala",
+        "automation.event.field.event.data.aggregation.user.previous.label": "Likes anteriores observados del espectador",
+        "automation.event.field.event.data.aggregation.user.total.label": "Likes observados del espectador",
         "automation.event.field.event.data.action.label": "Acción",
         "automation.event.field.event.data.followCount.label": "Total de seguimientos",
         "automation.event.field.event.data.shareCount.label": "Veces compartido",
@@ -27006,6 +24879,10 @@
         "automation.event.field.event.user.avatarUrl.label": "URL del avatar"
       },
       "pt": {
+        "automation.event.field.event.data.aggregation.global.previous.label": "Curtidas anteriores observadas da sala",
+        "automation.event.field.event.data.aggregation.global.total.label": "Curtidas observadas da sala",
+        "automation.event.field.event.data.aggregation.user.previous.label": "Curtidas anteriores observadas do espectador",
+        "automation.event.field.event.data.aggregation.user.total.label": "Curtidas observadas do espectador",
         "automation.event.field.event.data.action.label": "Ação",
         "automation.event.field.event.data.followCount.label": "Total de seguidores",
         "automation.event.field.event.data.shareCount.label": "Compartilhamentos",
@@ -27046,6 +24923,10 @@
         "automation.event.field.event.user.avatarUrl.label": "URL do avatar"
       },
       "fr": {
+        "automation.event.field.event.data.aggregation.global.previous.label": "Mentions J’aime précédentes observées du salon",
+        "automation.event.field.event.data.aggregation.global.total.label": "Mentions J’aime observées du salon",
+        "automation.event.field.event.data.aggregation.user.previous.label": "Mentions J’aime précédentes observées du spectateur",
+        "automation.event.field.event.data.aggregation.user.total.label": "Mentions J’aime observées du spectateur",
         "automation.event.field.event.data.action.label": "Action",
         "automation.event.field.event.data.followCount.label": "Nombre de suivis",
         "automation.event.field.event.data.shareCount.label": "Partages",
@@ -27086,6 +24967,10 @@
         "automation.event.field.event.user.avatarUrl.label": "URL de l’avatar"
       },
       "ja": {
+        "automation.event.field.event.data.aggregation.global.previous.label": "ルームで観測された直前のいいね数",
+        "automation.event.field.event.data.aggregation.global.total.label": "ルームで観測されたいいね数",
+        "automation.event.field.event.data.aggregation.user.previous.label": "視聴者の観測された直前のいいね数",
+        "automation.event.field.event.data.aggregation.user.total.label": "視聴者の観測されたいいね数",
         "automation.action.core.fetch.title": "URLを呼び出す",
         "automation.action.core.fetch.description": "POSTまたはGETでイベントデータをサーバーやWebhookに送信します。",
         "automation.action.core.fetch.field.method.option.GET": "GET",
@@ -27113,7 +24998,7 @@
         "automation.action.core.log.title": "メッセージをログに記録",
         "automation.action.core.log.description": "自動化ログに1行記録します。",
         "automation.action.core.code.title": "コード",
-        "automation.action.core.code.description": "napi-vmで制限付きのJavaScriptを実行し、JSON形式の実行要求を返します。",
+        "automation.action.core.code.description": "QuickJSで制限付きのJavaScriptを実行し、JSON形式の実行要求を返します。",
         "automation.action.core.decision.title": "判定",
         "automation.action.core.decision.description": "一致したメッセージに対するホストのモデレーション判定を設定します。",
         "automation.action.core.decision.field.action.label": "判定",
@@ -27398,6 +25283,10 @@
         "automation.event.field.event.data.winnerScore.label": "勝者のスコア"
       },
       "zh": {
+        "automation.event.field.event.data.aggregation.global.previous.label": "直播间先前观测点赞数",
+        "automation.event.field.event.data.aggregation.global.total.label": "直播间观测点赞数",
+        "automation.event.field.event.data.aggregation.user.previous.label": "观众先前观测点赞数",
+        "automation.event.field.event.data.aggregation.user.total.label": "观众观测点赞数",
         "automation.action.core.fetch.title": "请求 URL",
         "automation.action.core.fetch.description": "通过 POST 或 GET 将事件数据发送到服务器或网络钩子。",
         "automation.action.core.fetch.field.method.option.GET": "GET",
@@ -27425,7 +25314,7 @@
         "automation.action.core.log.title": "写入日志",
         "automation.action.core.log.description": "在自动化日志中记录一行消息。",
         "automation.action.core.code.title": "代码",
-        "automation.action.core.code.description": "在 napi-vm 中运行受限的 JavaScript，并返回 JSON 格式的操作意图。",
+        "automation.action.core.code.description": "在 QuickJS 中运行受限的 JavaScript，并返回 JSON 格式的操作意图。",
         "automation.action.core.decision.title": "决策",
         "automation.action.core.decision.description": "为匹配的消息设置宿主审核决策。",
         "automation.action.core.decision.field.action.label": "决策",
@@ -29837,53 +27726,6 @@
             ],
             "slots": [
               "preparation"
-            ]
-          }
-        ]
-      },
-      "overlay-patterns": {
-        "en": "Overlay patterns",
-        "es": "Patrones de overlays",
-        "enPurpose": "Panel pattern used by overlay surfaces. Native gateway and OBS connectivity require the installed application.",
-        "esPurpose": "Patrón de panel usado por las superficies de overlays. La conectividad nativa con el gateway y OBS requiere la aplicación instalada.",
-        "components": [
-          {
-            "path": "src/web/shared/ui/panel/BasePanel.vue",
-            "props": [
-              [
-                "title",
-                "string",
-                "required",
-                "—"
-              ],
-              [
-                "subtitle",
-                "string",
-                "optional",
-                "undefined"
-              ],
-              [
-                "flush",
-                "boolean",
-                "optional",
-                "false"
-              ],
-              [
-                "headerLayout",
-                "'auto' | 'inline' | 'stacked'",
-                "optional",
-                "undefined"
-              ]
-            ],
-            "events": [],
-            "models": [],
-            "slots": [
-              "leading",
-              "status",
-              "subtitle",
-              "actions",
-              "default",
-              "footer"
             ]
           }
         ]
