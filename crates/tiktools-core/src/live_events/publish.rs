@@ -80,7 +80,7 @@ impl AppCore {
         }
         let event = envelope.payload();
         if let Some(event_type) = event.get("type").and_then(Value::as_str) {
-            if event_type.starts_with("tiktok.") {
+            if event_type.starts_with("tiktok.") || event_type.starts_with("live.") {
                 // `live.event` is the raw admission stream. Fast-lane decisions
                 // travel on the automation envelope for enforcement, but host
                 // control metadata is not part of the raw event itself.
@@ -292,9 +292,9 @@ impl AppCore {
         })
         .expect("disconnection automation data must serialize");
         let mut event = if creator_verified {
-            self.make_automation_event_with_context("tiktok.disconnected", data, None, &context)
+            self.make_automation_event_with_context("live.disconnected", data, None, &context)
         } else {
-            self.make_automation_event_without_context("tiktok.disconnected", data, None)
+            self.make_automation_event_without_context("live.disconnected", data, None)
         };
         event["platform"] = Value::from(crate::live_platforms::TIKTOK_PROVIDER_ID);
         self.publish_automation_event(if creator_verified {

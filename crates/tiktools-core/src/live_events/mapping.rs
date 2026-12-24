@@ -501,7 +501,14 @@ impl AppCore {
                 object.insert("roomId".to_owned(), json!(context.room_id));
                 object.insert("creatorId".to_owned(), json!(context.unique_id));
             }
-            object.insert("sourceType".to_owned(), json!(format!("tiktok.{reason}")));
+            // The UI-facing origin marker follows the same v1 replacement as
+            // the automation type: active canonical kinds publish their
+            // cross-platform id, inactive kinds keep the legacy one.
+            let legacy_type = format!("tiktok.{reason}");
+            let source_type = tiktools_live::canonical_trigger(&legacy_type)
+                .unwrap_or(legacy_type.as_str())
+                .to_owned();
+            object.insert("sourceType".to_owned(), json!(source_type));
             object.insert("msgId".to_owned(), json!(event.msg_id().to_string()));
             object.insert("isHistory".to_owned(), json!(event.is_history()));
         }
@@ -529,7 +536,7 @@ impl AppCore {
             tiktools_provider_host::events::CanonicalLiveEvent::Chat(chat) => {
                 let parsed_command = crate::contracts::parse_chat_command(&chat.comment);
                 (
-                    "tiktok.chat",
+                    "live.chat",
                     serde_json::to_value(crate::contracts::ChatAutomationData {
                         comment: chat.comment.clone(),
                         emotes: automation_emotes(&chat.emotes),
@@ -558,7 +565,7 @@ impl AppCore {
                 Some(user_value(&chat.user)),
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::Gift(gift) => (
-                "tiktok.gift",
+                "live.gift",
                 serde_json::to_value(crate::contracts::GiftAutomationData {
                     aggregation: None,
                     gift_id: gift.gift_id.to_string(),
@@ -578,7 +585,7 @@ impl AppCore {
                 Some(user_value(&gift.user)),
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::Like(like) => (
-                "tiktok.like",
+                "live.like",
                 serde_json::to_value(crate::contracts::LikeAutomationData {
                     aggregation: None,
                     count: like.count,
@@ -591,7 +598,7 @@ impl AppCore {
                 Some(user_value(&like.user)),
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::Member(member) => (
-                "tiktok.join",
+                "live.join",
                 serde_json::to_value(crate::contracts::MemberAutomationData {
                     member_count: member.member_count,
                     action: member.action,
@@ -604,8 +611,8 @@ impl AppCore {
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::Social(social) => (
                 match tiktools_provider_host::events::classify_social_action(social.action) {
-                    tiktools_provider_host::events::SocialKind::Follow => "tiktok.follow",
-                    tiktools_provider_host::events::SocialKind::Share => "tiktok.share",
+                    tiktools_provider_host::events::SocialKind::Follow => "live.follow",
+                    tiktools_provider_host::events::SocialKind::Share => "live.share",
                     tiktools_provider_host::events::SocialKind::Repost => "tiktok.repost",
                     tiktools_provider_host::events::SocialKind::Other
                     | tiktools_provider_host::events::SocialKind::Unknown => "tiktok.social",
@@ -622,7 +629,7 @@ impl AppCore {
                 Some(user_value(&social.user)),
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::RoomUser(room) => (
-                "tiktok.room_stats",
+                "live.room_stats",
                 serde_json::to_value(crate::contracts::RoomStatsAutomationData {
                     viewers: room.total,
                     total_users: room.total_user,
@@ -636,7 +643,7 @@ impl AppCore {
                 None,
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::Subscribe(subscribe) => (
-                "tiktok.subscribe",
+                "live.subscription",
                 subscription_data(crate::contracts::SubscribeAutomationData {
                     sub_month: subscribe.sub_month,
                     subscribe_type: subscribe.subscribe_type,
@@ -916,7 +923,7 @@ mod regression_tests {
     }
 
     /// Full native path: TikTok LikeEvent -> dedup -> packet delta totals ->
-    /// normalized tiktok.like -> filter/cooldown -> REAL core.log action.
+    /// normalized live.like -> filter/cooldown -> REAL core.log action.
     /// No browser mock and no LIVE network connection required.
     #[tokio::test]
     async fn e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates() {
@@ -1157,7 +1164,7 @@ mod regression_tests {
                     }
                 }
                 crate::events::DomainEvent::LiveEvent { event_type, .. }
-                    if event_type == "tiktok.gift" =>
+                    if event_type == "live.gift" =>
                 {
                     original = true
                 }
@@ -1184,12 +1191,12 @@ mod regression_tests {
             (
                 "WebcastGiftMessage",
                 include_bytes!("../../tests/fixtures/live/gift.json"),
-                "tiktok.gift",
+                "live.gift",
             ),
             (
                 "WebcastChatMessage",
                 include_bytes!("../../tests/fixtures/live/chat-inline-emote.json"),
-                "tiktok.chat",
+                "live.chat",
             ),
             (
                 "WebcastEmoteChatMessage",
@@ -1229,7 +1236,7 @@ mod regression_tests {
             assert_eq!(ui["sourceType"], expected_type);
             assert_eq!(ui["roomId"], "room");
             assert_eq!(automation["data"]["msgId"], ui["msgId"]);
-            if expected_type == "tiktok.gift" {
+            if expected_type == "live.gift" {
                 assert!(ui["giftDetails"]["giftId"].is_string());
                 assert_eq!(ui["giftDetails"]["giftId"], automation["data"]["giftId"]);
                 assert!(ui["giftDetails"]["name"].is_string());
@@ -1287,7 +1294,7 @@ mod regression_tests {
                     "WebcastSubNotifyMessage",
                     1,
                 ),
-                "tiktok.subscribe",
+                "live.subscription",
                 "subscribe",
                 true,
             ),
@@ -1432,7 +1439,7 @@ mod regression_tests {
             let automation = core
                 .normalize_native_event_with_context(&event, Some(&context))
                 .unwrap_or_else(|| panic!("{expected_type} must normalize"));
-            if expected_type == "tiktok.subscribe" {
+            if expected_type == "live.subscription" {
                 assert_eq!(automation["data"]["subMonth"], 3);
                 assert_eq!(automation["data"]["months"], 3);
                 assert_eq!(automation["data"]["action"], 3);
