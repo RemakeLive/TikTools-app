@@ -57,6 +57,26 @@ for (const mobile of [false, true]) {
       await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 3 }));
       await expect(frame.locator('[data-guide="points-leaderboard"]')).toBeVisible();
       await expect.poll(async () => (await state())?.showcase).toMatchObject({ step: 3, paused: true });
+      // Hold the lazy page load while the scripted route is pending. Choosing
+      // that same page manually must not get mistaken for the aborted push.
+      let releaseRoute: () => void = () => {};
+      let routeRequested: () => void = () => {};
+      const held = new Promise<void>(resolve => { releaseRoute = resolve; });
+      const requested = new Promise<void>(resolve => { routeRequested = resolve; });
+      await page.route('**/AutomationsPage-*.js', async route => {
+        routeRequested();
+        await held;
+        await route.continue();
+      });
+      try {
+        await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 2 }));
+        await requested;
+        const automations = frame.getByText('Automations', { exact: true }).first();
+        if (mobile) await automations.tap();
+        else await automations.click();
+      } finally { releaseRoute(); }
+      await expect(frame.locator('[data-guide="automation-library"]')).toBeVisible();
+      await expect.poll(async () => (await state())?.showcase?.paused).toBe(true);
       expect(errors).toEqual([]);
     });
   });

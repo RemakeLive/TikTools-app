@@ -28,7 +28,7 @@ export interface ShowcaseMountOptions {
 export function mountShowcase(options: ShowcaseMountOptions): ShowcaseHandle {
   const reducedMotion = prefersReducedMotion();
   const stage = createShowcaseStage({ locale: options.locale, reducedMotion, pace: options.pace });
-  let scriptedRoute: { route: string; signal: AbortSignal } | undefined;
+  let scriptedRoute: { route: string; signal: AbortSignal; claimed: boolean } | undefined;
   const director = createShowcaseDirector(showcaseSteps, {
     stage,
     async navigate(route, signal) {
@@ -36,7 +36,7 @@ export function mountShowcase(options: ShowcaseMountOptions): ShowcaseHandle {
       if (options.router.currentRoute.value.fullPath === route) return;
       // A dedicated marker allows only the intended router push, not unrelated
       // navigation while a guard or view is still loading.
-      const navigation = { route, signal };
+      const navigation = { route, signal, claimed: false };
       scriptedRoute = navigation;
       try {
         await options.router.push(route);
@@ -65,15 +65,25 @@ export function mountShowcase(options: ShowcaseMountOptions): ShowcaseHandle {
       options.changed(state);
     },
   }, { loop: !options.record, autoplay: !reducedMotion });
-  const stopInteraction = options.record ? () => {} : watchShowcaseInteraction(document, director.interrupt);
+  const interrupt = () => {
+    const navigation = scriptedRoute;
+    scriptedRoute = undefined;
+    director.interrupt();
+    // Before the first guard, there is no normalized route object to cancel.
+    // Replacing the current location invalidates that pending push immediately;
+    // the visitor's subsequent navigation can then proceed independently.
+    if (navigation && !navigation.claimed) void options.router.replace(options.router.currentRoute.value.fullPath).catch(() => undefined);
+  };
+  const stopInteraction = options.record ? () => {} : watchShowcaseInteraction(document, interrupt);
   // Remember the actual normalized route object so a cancelled scripted push
   // cannot finish loading after a visitor takes control.
   const pendingScripted = new WeakMap<object, AbortSignal>();
   const stopNavigation = options.router.beforeEach((to) => {
-    if (scriptedRoute?.route === to.fullPath) {
+    if (scriptedRoute?.route === to.fullPath && !scriptedRoute.claimed) {
+      scriptedRoute.claimed = true;
       if (scriptedRoute.signal.aborted) return false;
       pendingScripted.set(to, scriptedRoute.signal);
-    } else if (!options.record) director.interrupt();
+    } else if (!options.record) { scriptedRoute = undefined; director.interrupt(); }
   });
   const stopResolve = options.router.beforeResolve((to) => {
     if (pendingScripted.get(to)?.aborted) return false;
