@@ -138,8 +138,13 @@ impl AppCore {
         *recover_rwlock_write(&self.processor_state.index, "processor index") = index;
     }
 
-    pub(crate) fn eligible_processors(&self, event_type: &str) -> Vec<EligibleProcessor> {
-        recover_rwlock_read(&self.processor_state.index, "processor index").eligible_for(event_type)
+    pub(crate) fn eligible_processors(
+        &self,
+        event_type: &str,
+        platform: Option<&str>,
+    ) -> Vec<EligibleProcessor> {
+        recover_rwlock_read(&self.processor_state.index, "processor index")
+            .eligible_for(event_type, platform)
     }
 
     /// Runs the evidence enrichment pipeline over one canonical automation
@@ -164,7 +169,8 @@ impl AppCore {
         let Some(event_type) = event.get("type").and_then(Value::as_str) else {
             return Ok(envelope);
         };
-        let eligible = self.eligible_processors(event_type);
+        let eligible =
+            self.eligible_processors(event_type, event.get("platform").and_then(Value::as_str));
         let (evidence_eligible, decision_eligible): (Vec<_>, Vec<_>) = eligible
             .into_iter()
             .partition(|processor| processor.descriptor.stage.is_evidence());

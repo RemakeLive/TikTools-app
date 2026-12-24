@@ -16,6 +16,7 @@ pub const PUBLIC_EFFECT_RENDER_FIELDS: &[&str] = &[
     "event.id",
     "event.type",
     "event.timestamp",
+    "event.platform",
     "event.user.id",
     "event.user.uniqueId",
     "event.user.nickname",

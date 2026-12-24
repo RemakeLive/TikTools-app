@@ -19,6 +19,41 @@ impl AutomationService {
             .filter(|id| *id == destination && tiktools_live::is_live_trigger(id))
     }
 
+    /// Inverse of [`generic_live_trigger`](Self::generic_live_trigger) over the
+    /// same validated v1 pairs: the legacy ID a canonical trigger replaces.
+    pub(crate) fn legacy_live_trigger(trigger: &str) -> Option<&'static str> {
+        tiktools_contracts::event_catalog::EVENTS
+            .iter()
+            .find(|entry| entry.v1 && entry.id == trigger)
+            .and_then(|entry| entry.legacy_id)
+            .filter(|legacy| {
+                tiktools_live::canonical_trigger(legacy) == Some(trigger)
+                    && tiktools_live::is_live_trigger(trigger)
+            })
+    }
+
+    /// One compatibility predicate for both crossing directions:
+    ///
+    /// - exact match always passes;
+    /// - a canonical rule also visits native legacy input, because canonical
+    ///   rules are cross-provider by design and legacy input only ever comes
+    ///   from the native runtime;
+    /// - a legacy rule visits canonical input only when the observation is
+    ///   positively stamped with the native platform. The legacy vocabulary
+    ///   names the native platform by construction, so a legacy rule must
+    ///   never fire on another provider's canonical observation — and an
+    ///   unstamped observation carries no evidence of being native.
+    pub(crate) fn trigger_matches_input(
+        saved: &str,
+        incoming: &str,
+        platform: Option<&str>,
+    ) -> bool {
+        saved == incoming
+            || Self::generic_live_trigger(incoming) == Some(saved)
+            || (Self::legacy_live_trigger(incoming) == Some(saved)
+                && platform == Some(crate::live_platforms::TIKTOK_PROVIDER_ID))
+    }
+
     pub fn matching_events(&self, event: &Value) -> Vec<Value> {
         self.matching_records(event)
             .into_iter()
@@ -56,6 +91,7 @@ impl AutomationService {
         let Some(trigger) = event.get("type").and_then(Value::as_str) else {
             return Vec::new();
         };
+        let platform = event.get("platform").and_then(Value::as_str);
         let Some(candidates) = index.events_by_trigger.get(trigger) else {
             return Vec::new();
         };
@@ -66,6 +102,11 @@ impl AutomationService {
                 let r = index.events.get(id)?;
                 if r.generation.is_none()
                     || r.definition.get("enabled").and_then(Value::as_bool) != Some(true)
+                    || !Self::trigger_matches_input(
+                        r.definition.get("trigger").and_then(Value::as_str)?,
+                        trigger,
+                        platform,
+                    )
                     || !trigger_allowed(
                         r.definition.get("trigger").and_then(Value::as_str),
                         &index.trigger_owners,
@@ -137,6 +178,7 @@ impl AutomationService {
         let Some(trigger) = projected.get("type").and_then(Value::as_str) else {
             return Vec::new();
         };
+        let platform = projected.get("platform").and_then(Value::as_str);
         let Some(candidates) = index.events_by_trigger.get(trigger) else {
             return Vec::new();
         };
@@ -146,6 +188,11 @@ impl AutomationService {
                 let r = index.events.get(id)?;
                 if r.generation.is_none()
                     || r.definition.get("enabled").and_then(Value::as_bool) != Some(true)
+                    || !Self::trigger_matches_input(
+                        r.definition.get("trigger").and_then(Value::as_str)?,
+                        trigger,
+                        platform,
+                    )
                     || !trigger_allowed(
                         r.definition.get("trigger").and_then(Value::as_str),
                         &index.trigger_owners,
