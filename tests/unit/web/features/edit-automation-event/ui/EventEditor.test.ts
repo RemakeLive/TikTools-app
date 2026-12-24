@@ -174,6 +174,33 @@ it('replaces legacy OR groups and applies a multi-row goal as AND', async () => 
   expect(event.anyOf).toHaveLength(1);
 });
 
+it('discards open template configuration when its trigger or event changes', async () => {
+  const event: LiveEvent = { ...createEvent('Goal'), trigger: EVENT_KIND.liveLike };
+  const wrapper = mountWithPlugins(EventConditionsSection, { attachTo: document.body, props: { event, gifts: [], viewers: [] } });
+  const openGoal = async () => {
+    await button(wrapper, 'automations.conditions.templates').trigger('click');
+    await nextTick();
+    const dialog = new DOMWrapper(defined(document.querySelector<HTMLDialogElement>('dialog[open]')));
+    const goal = defined(dialog.findAll('button').find(item =>
+      item.attributes('aria-label') === t('automations.conditionPresets.likesGoalglobal')));
+    await goal.trigger('click');
+    await dialog.get('input').setValue('150');
+  };
+  await openGoal();
+  await wrapper.setProps({ event: { ...event, trigger: EVENT_KIND.liveGift } });
+  expect(document.querySelector('dialog[open]')).toBeNull();
+  expect(wrapper.emitted('change')).toBeUndefined();
+  await button(wrapper, 'automations.conditions.templates').trigger('click');
+  await nextTick();
+  const giftDialog = new DOMWrapper(defined(document.querySelector<HTMLDialogElement>('dialog[open]')));
+  expect(giftDialog.text()).not.toContain(t('automations.conditionPresets.likesGoalglobal'));
+  await wrapper.setProps({ event });
+  await openGoal();
+  await wrapper.setProps({ event: { ...event, id: 'another-event' } });
+  expect(document.querySelector('dialog[open]')).toBeNull();
+  expect(wrapper.emitted('change')).toBeUndefined();
+});
+
 it('does not mark a brand-new event as unsaved until it is edited', async () => {
   const event = createEvent('New event');
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {

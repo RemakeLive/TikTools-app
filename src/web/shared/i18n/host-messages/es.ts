@@ -1,4 +1,8 @@
 export default {
+  'automation.event.field.event.data.aggregation.global.previous.label': "Likes anteriores observados de la sala",
+  'automation.event.field.event.data.aggregation.global.total.label': "Likes observados de la sala",
+  'automation.event.field.event.data.aggregation.user.previous.label': "Likes anteriores observados del espectador",
+  'automation.event.field.event.data.aggregation.user.total.label': "Likes observados del espectador",
   'automation.event.field.event.data.action.label': 'Acción',
   'automation.event.field.event.data.followCount.label': 'Total de seguimientos',
   'automation.event.field.event.data.shareCount.label': 'Veces compartido',

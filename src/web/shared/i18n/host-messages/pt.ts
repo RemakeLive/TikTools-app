@@ -1,4 +1,8 @@
 export default {
+  'automation.event.field.event.data.aggregation.global.previous.label': "Curtidas anteriores observadas da sala",
+  'automation.event.field.event.data.aggregation.global.total.label': "Curtidas observadas da sala",
+  'automation.event.field.event.data.aggregation.user.previous.label': "Curtidas anteriores observadas do espectador",
+  'automation.event.field.event.data.aggregation.user.total.label': "Curtidas observadas do espectador",
   'automation.event.field.event.data.action.label': 'Ação',
   'automation.event.field.event.data.followCount.label': 'Total de seguidores',
   'automation.event.field.event.data.shareCount.label': 'Compartilhamentos',

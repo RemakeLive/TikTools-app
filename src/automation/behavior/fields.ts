@@ -8,8 +8,8 @@ import type { FilterOperator, Localized } from './types.ts';
  * it holds — which in turn decides the operators on offer and the editor used
  * for the value (a gift picker, a viewer picker, a number, a switch).
  *
- * Field candidates come from the checked-in event registry. Supported nested
- * scalar projections of registry objects are expanded here. What is presentation-only stays here:
+ * Field candidates come from the checked-in event registry. What is
+ * presentation-only stays here:
  * which picker a path opens (`kind`) and its glyph (`icon`).
  */
 export type FieldIcon = 'gift' | 'gem' | 'user' | 'star' | 'repeat' | 'text' | 'hash' | 'clock';
@@ -82,29 +82,6 @@ function iconForPath(path: string, kind: FieldValueKind): FieldIcon {
   return 'text';
 }
 
-/** LikeAutomationData exposes aggregation as one nullable object. The four
- * scalar leaves are optional observed counters, not the provider's room snapshot.
- * Keep the persisted paths identical to the goal presets and expose them as
- * numeric fields so users can edit a configured goal without custom paths. */
-function likeAggregationFields(trigger: string, path: string): EventFieldDefinition[] {
-  if (path !== 'event.data.aggregation' || (trigger !== 'live.like' && trigger !== 'tiktok.like')) return [];
-  const counters = [
-    ['global.previous', 'roomLikesPrevious', 'Previous observed room likes'],
-    ['global.total', 'roomLikesTotal', 'Observed room likes'],
-    ['user.previous', 'viewerLikesPrevious', 'Previous observed viewer likes'],
-    ['user.total', 'viewerLikesTotal', 'Observed viewer likes'],
-  ] as const;
-  return counters.map(([leaf, key, label]) => ({
-    path: `event.data.aggregation.${leaf}`,
-    label: { default: label, i18key: `automations.conditionPresets.${key}` },
-    hint: {
-      default: 'Optional observed counter; events without this counter do not match numeric comparisons.',
-      i18key: 'automations.conditionPresets.observedCounterHint',
-    },
-    kind: 'number', icon: 'hash',
-  }));
-}
-
 /** Trigger-specific data fields first, then the per-viewer identity fields. */
 export function fieldsForTrigger(trigger: string): EventFieldDefinition[] {
   const data: EventFieldDefinition[] = [];
@@ -117,10 +94,7 @@ export function fieldsForTrigger(trigger: string): EventFieldDefinition[] {
     const isIntel = field.path.startsWith('event.intel.');
     if (!field.path.startsWith('event.data.') && !field.path.startsWith('event.user.') && !isIntel) continue;
     const kind = kindForPath(field.path, field.kind);
-    if (!kind) {
-      if (field.kind === 'object') data.push(...likeAggregationFields(trigger, field.path));
-      continue;
-    }
+    if (!kind) continue;
     const labelKey = field.label.i18key || `automation.event.field.${field.path}.label`;
     const hintText = field.hint?.default ?? `${field.path} (${field.tsType})`;
     const hintKey = field.hint?.i18key || `automation.event.field.${field.path}.hint`;
