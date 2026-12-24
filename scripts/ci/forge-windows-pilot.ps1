@@ -116,7 +116,9 @@ if ($Mode -eq 'Release') {
     $forgeTarget = 'D:\fw-release-target'
     $env:CARGO_TARGET_DIR = $forgeTarget
     $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-release-build'
+    $buildStarted = Get-Date
     Run-Native $forge (@('build') + $strict + @('--release', '--locked', '-p', 'tiktools-desktop'))
+    $buildSeconds = [int]((Get-Date) - $buildStarted).TotalSeconds
     $built = Join-Path $forgeTarget 'release\tiktools-desktop.exe'
     if (-not (Test-Path $built)) { throw 'Forge did not produce the Windows desktop executable' }
     Run-Native node @('scripts/release/check-windows-pe.ts', $built)
@@ -125,7 +127,7 @@ if ($Mode -eq 'Release') {
     Copy-Item $built (Join-Path $packageTarget 'tiktools-desktop.exe') -Force
     $digest = (Get-FileHash (Join-Path $packageTarget 'tiktools-desktop.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($env:GITHUB_STEP_SUMMARY) {
-        "Windows release executable built with pinned Forge v0.2.3; SHA256: $digest" | Add-Content $env:GITHUB_STEP_SUMMARY
+        "Windows release executable built with pinned Forge v0.2.3 in $buildSeconds s; SHA256: $digest" | Add-Content $env:GITHUB_STEP_SUMMARY
     }
     exit 0
 }

@@ -311,6 +311,7 @@ test('Windows release packaging uses verified Forge output instead of restored s
   assert.match(mode, /Run-Native node @\('scripts\/release\/check-windows-pe\.ts', \$built\)/u);
   assert.match(mode, /Copy-Item \$built \(Join-Path \$packageTarget 'tiktools-desktop\.exe'\) -Force/u);
   assert.match(mode, /Get-FileHash.*SHA256/u);
+  assert.match(mode, /in \$buildSeconds s; SHA256/u);
   assert.doesNotMatch(mode, /CARGO_PROFILE_RELEASE_OPT_LEVEL/u);
 });
 
