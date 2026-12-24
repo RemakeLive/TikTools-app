@@ -1,4 +1,8 @@
 export default {
+  'automation.event.field.event.data.aggregation.global.previous.label': "ルームで観測された直前のいいね数",
+  'automation.event.field.event.data.aggregation.global.total.label': "ルームで観測されたいいね数",
+  'automation.event.field.event.data.aggregation.user.previous.label': "視聴者の観測された直前のいいね数",
+  'automation.event.field.event.data.aggregation.user.total.label': "視聴者の観測されたいいね数",
   "automation.action.core.fetch.title": "URLを呼び出す",
   "automation.action.core.fetch.description": "POSTまたはGETでイベントデータをサーバーやWebhookに送信します。",
   "automation.action.core.fetch.field.method.option.GET": "GET",

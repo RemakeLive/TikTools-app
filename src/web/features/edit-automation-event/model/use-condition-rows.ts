@@ -99,7 +99,7 @@ export function useConditionRows(
       customValue: field.kind === 'gift' || field.kind === 'user' || Boolean(field.options.length),
       operators: operatorsFor(field.kind).map(operator),
     }));
-    // A provider template can compare an unregistered numeric path, e.g. a moderation score.
+    // A provider template can compare an unregistered numeric path, e.g. an observed aggregation total.
     const customOperators = new Set(operatorsForPath(trigger(), ''));
     for (const filter of conditions.value) {
       if (!byPath.value.has(filter.path) && isOperator(filter.operator)) customOperators.add(filter.operator);

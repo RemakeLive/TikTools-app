@@ -16,7 +16,7 @@ function button(wrapper: VueWrapper, key: string) {
   return defined(wrapper.findAll('button').find((item) => item.attributes('aria-label') === t(key)));
 }
 function mountEditor() {
-  const event: LiveEvent = { ...createEvent('Original'), trigger: EVENT_KIND.tiktokChat, actionIds: ['first', 'second'] };
+  const event: LiveEvent = { ...createEvent('Original'), trigger: EVENT_KIND.liveChat, actionIds: ['first', 'second'] };
   const actions: LiveAction[] = ['first', 'second'].map((id) => ({
     schemaVersion: 2, id, name: id, enabled: true, typeId: ACTION_TYPE.coreLog, config: { message: id },
   }));
@@ -67,7 +67,7 @@ it('duplicates a condition right below itself from the row action menu', async (
   const filters: EventFilter[] = [
     { path: 'event.data.text', operator: 'starts-with', value: '!play' },
   ];
-  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.tiktokChat, filters };
+  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.liveChat, filters };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
   } });
@@ -85,7 +85,7 @@ it('duplicates a condition right below itself from the row action menu', async (
 it('edits a legacy OR row atomically without losing its capture alias', async () => {
   const event: LiveEvent = {
     ...createEvent('Original'),
-    trigger: EVENT_KIND.tiktokChat,
+    trigger: EVENT_KIND.liveChat,
     matchMode: 'or',
     filters: [],
     anyOf: [
@@ -111,7 +111,7 @@ it('combines conditions with one global AND/OR toggle and no false missing-value
     { path: 'event.data.text', operator: 'starts-with', value: '!play' },
     { path: 'event.data.text', operator: 'contains', value: 'vip' },
   ];
-  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.tiktokChat, filters };
+  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.liveChat, filters };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
   } });
@@ -129,28 +129,76 @@ it('combines conditions with one global AND/OR toggle and no false missing-value
   expect(changed.filters).toEqual(filters);
 });
 
-it('configures a condition template and discards it with the other unsaved edits', async () => {
+it('configures a real condition template and discards it with the other unsaved edits', async () => {
   const { event, wrapper } = mountEditor();
-  await wrapper.get('input[placeholder="' + t('automations.editor.name') + '"]').setValue(t('packages.categories.moderation'));
+  await wrapper.get('input[placeholder="' + t('automations.editor.name') + '"]').setValue('Chat command');
   await button(wrapper, 'automations.conditions.templates').trigger('click');
-  const choice = defined([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    .find((item) => item.textContent?.trim() === t('automations.moderation.high')));
-  choice.click();
   await nextTick();
   const dialog = new DOMWrapper(defined(document.querySelector<HTMLDialogElement>('dialog[open]')));
-  await dialog.get('input').setValue('0.75');
-  await defined(dialog.findAll('button').find((item) => item.text() === t('automations.conditions.apply'))).trigger('click');
+  await defined(dialog.findAll('button').find(item => item.attributes('aria-label') === t('automations.conditionPresets.chatCommand'))).trigger('click');
+  await nextTick();
+  await dialog.get('input').setValue('!next');
+  await defined(dialog.findAll('button').find(item => item.text() === t('automations.conditions.apply'))).trigger('click');
   const changed = defined(defined(wrapper.emitted<[LiveEvent]>('change')).at(-1))[0];
-  expect(changed.name).toBe(t('packages.categories.moderation'));
-  expect(changed.filters).toEqual([
-    { path: 'event.intel.providers.moderation.comment.moderation.severity', operator: 'eq', value: 'low' },
-    { path: 'event.intel.providers.moderation.comment.moderation.confidence', operator: 'gte', value: '0.75' },
-  ]);
+  expect(changed.name).toBe('Chat command');
+  expect(changed.filters).toEqual([{ path: 'event.data.comment', operator: 'starts-with', value: '!next' }]);
+  expect(changed.matchMode).toBe('and');
+  expect(changed.anyOf).toBeUndefined();
   expect(event.filters).toEqual([]);
   expect(wrapper.emitted('save')).toBeUndefined();
   await button(wrapper, 'automations.editor.discard').trigger('click');
   expect(defined(defined(wrapper.emitted('change')).at(-1))[0]).toEqual(event);
   expect(defined(wrapper.emitted('update:dirty')).at(-1)).toEqual([false]);
+});
+
+it('replaces legacy OR groups and applies a multi-row goal as AND', async () => {
+  const event: LiveEvent = { ...createEvent('Goal'), trigger: EVENT_KIND.tiktokLike, matchMode: 'or', filters: [],
+    anyOf: [[{ path: 'event.data.count', operator: 'gte', value: '1' }]] };
+  const wrapper = mountWithPlugins(EventConditionsSection, { attachTo: document.body, props: { event, gifts: [], viewers: [] } });
+  await button(wrapper, 'automations.conditions.templates').trigger('click');
+  await nextTick();
+  const dialog = new DOMWrapper(defined(document.querySelector<HTMLDialogElement>('dialog[open]')));
+  await defined(dialog.findAll('button').find(item => item.attributes('aria-label') === t('automations.conditionPresets.likesGoalglobal'))).trigger('click');
+  await nextTick();
+  await dialog.get('input').setValue('0');
+  const apply = defined(dialog.findAll('button').find(item => item.text() === t('automations.conditions.apply')));
+  expect(apply.attributes('disabled')).toBeDefined();
+  await dialog.get('input').setValue('150');
+  await apply.trigger('click');
+  expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({
+    matchMode: 'and', anyOf: undefined, filters: [
+      { path: 'event.data.aggregation.global.previous', operator: 'lt', value: '150' },
+      { path: 'event.data.aggregation.global.total', operator: 'gte', value: '150' },
+    ],
+  });
+  expect(event.anyOf).toHaveLength(1);
+});
+
+it('discards open template configuration when its trigger or event changes', async () => {
+  const event: LiveEvent = { ...createEvent('Goal'), trigger: EVENT_KIND.liveLike };
+  const wrapper = mountWithPlugins(EventConditionsSection, { attachTo: document.body, props: { event, gifts: [], viewers: [] } });
+  const openGoal = async () => {
+    await button(wrapper, 'automations.conditions.templates').trigger('click');
+    await nextTick();
+    const dialog = new DOMWrapper(defined(document.querySelector<HTMLDialogElement>('dialog[open]')));
+    const goal = defined(dialog.findAll('button').find(item =>
+      item.attributes('aria-label') === t('automations.conditionPresets.likesGoalglobal')));
+    await goal.trigger('click');
+    await dialog.get('input').setValue('150');
+  };
+  await openGoal();
+  await wrapper.setProps({ event: { ...event, trigger: EVENT_KIND.liveGift } });
+  expect(document.querySelector('dialog[open]')).toBeNull();
+  expect(wrapper.emitted('change')).toBeUndefined();
+  await button(wrapper, 'automations.conditions.templates').trigger('click');
+  await nextTick();
+  const giftDialog = new DOMWrapper(defined(document.querySelector<HTMLDialogElement>('dialog[open]')));
+  expect(giftDialog.text()).not.toContain(t('automations.conditionPresets.likesGoalglobal'));
+  await wrapper.setProps({ event });
+  await openGoal();
+  await wrapper.setProps({ event: { ...event, id: 'another-event' } });
+  expect(document.querySelector('dialog[open]')).toBeNull();
+  expect(wrapper.emitted('change')).toBeUndefined();
 });
 
 it('does not mark a brand-new event as unsaved until it is edited', async () => {
@@ -197,7 +245,7 @@ it('filters the action list without changing selection on save', async () => {
 });
 
 it('keeps the enable switch in the General section header and mutes an inactive editor', async () => {
-  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.tiktokChat };
+  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.liveChat };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
   } });
@@ -215,7 +263,7 @@ it('removes a condition through the row action menu', async () => {
     { path: 'event.data.text', operator: 'starts-with', value: '!play' },
     { path: 'event.data.text', operator: 'contains', value: 'vip' },
   ];
-  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.tiktokChat, filters };
+  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.liveChat, filters };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
   } });
@@ -236,7 +284,7 @@ it('edits capture aliases in their own tab', async () => {
     { path: 'event.data.text', operator: 'starts-with', value: '!play' },
     { path: 'event.data.text', operator: 'starts-with', value: '/play' },
   ];
-  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.tiktokChat, filters };
+  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.liveChat, filters };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
   } });
@@ -268,7 +316,7 @@ it('falls back to execCommand when the clipboard API rejects', async () => {
   const event: LiveEvent = {
     ...createEvent('Original'),
     enabled: true,
-    trigger: EVENT_KIND.tiktokChat,
+    trigger: EVENT_KIND.liveChat,
     filters: [{ path: 'event.data.text', operator: 'starts-with', value: '!play', as: 'prefix' }],
   };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
@@ -291,11 +339,11 @@ it('falls back to execCommand when the clipboard API rejects', async () => {
 it('keeps matching native samples in a generic rule and excludes other events and triggers', () => {
   const event = createEvent('Generic gift');
   const eventId = event.id;
-  const eventName = EVENT_KIND.tiktokGift;
+  const eventName = EVENT_KIND.liveGift;
   const testRuns = [
     behaviorRun({ id: 'native', eventId, eventName, eventData: { count: 3 } }),
     behaviorRun({ id: 'unrelated', eventId: 'another', eventName, eventData: { count: 4 } }),
-    behaviorRun({ id: 'old', eventId, eventName: EVENT_KIND.tiktokChat, eventData: { text: 'old' } }),
+    behaviorRun({ id: 'old', eventId, eventName: EVENT_KIND.liveChat, eventData: { text: 'old' } }),
   ];
   const wrapper = mountWithPlugins(EventEditor, { props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns,

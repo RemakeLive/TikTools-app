@@ -154,8 +154,7 @@ pub fn parse(args: &[String]) -> Result<Command, CommandError> {
         }
         "fire" => {
             let trigger = flag_value(rest, "--trigger").ok_or_else(|| {
-                "automation fire needs --trigger <event-type> (e.g. --trigger tiktok.gift)"
-                    .to_owned()
+                "automation fire needs --trigger <event-type> (e.g. --trigger live.gift)".to_owned()
             })?;
             let event = flag_value(rest, "--event")
                 .map(|raw| parse_json_value(&raw))
@@ -184,7 +183,7 @@ pub fn parse(args: &[String]) -> Result<Command, CommandError> {
                     let mut data = serde_json::Map::new();
                     data.insert("comment".to_owned(), Value::String(comment));
                     let mut envelope = serde_json::Map::new();
-                    envelope.insert("type".to_owned(), Value::String("tiktok.chat".to_owned()));
+                    envelope.insert("type".to_owned(), Value::String("live.chat".to_owned()));
                     envelope.insert("data".to_owned(), Value::Object(data));
                     if let Some(user) = flag_value(rest, "--user") {
                         let mut user_object = serde_json::Map::new();

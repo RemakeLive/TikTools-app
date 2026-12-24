@@ -173,7 +173,7 @@ pub struct AutomationRunsResult {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AutomationFireParams {
-    /// Trigger to fire (`tiktok.gift`, ...). Required: firing needs a type.
+    /// Trigger to fire (`live.gift`, ...). Required: firing needs a type.
     pub trigger: String,
     /// Optional custom envelope used as-is (fresh id/timestamp, type forced
     /// to `trigger`). Absent: last live envelope of the trigger, else the
@@ -207,7 +207,7 @@ pub struct AutomationTestParams {
     pub record: Option<Value>,
     #[serde(default)]
     pub kind: Option<String>,
-    /// Sample trigger for inline action tests (default `tiktok.chat`).
+    /// Sample trigger for inline action tests (default `live.chat`).
     #[serde(default)]
     pub trigger: Option<String>,
     /// Optional custom event envelope to dry-run the record against.

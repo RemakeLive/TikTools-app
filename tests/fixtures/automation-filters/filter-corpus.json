@@ -67,6 +67,10 @@
     }
   },
   "filterCases": [
+    {"label": "literal identity keeps leading zeros", "event": {"user": {"uniqueId": "0123"}}, "filter": {"path": "event.user.uniqueId", "operator": "eq-text", "value": "0123"}, "matches": true},
+    {"label": "literal identity rejects numeric coercion", "event": {"user": {"uniqueId": "123"}}, "filter": {"path": "event.user.uniqueId", "operator": "eq-text", "value": "0123"}, "matches": false},
+    {"label": "literal identity keeps case", "event": {"user": {"uniqueId": "provider:alice"}}, "filter": {"path": "event.user.uniqueId", "operator": "eq-text", "value": "Provider:Alice"}, "matches": false},
+    {"label": "literal identity matches exact case", "event": {"user": {"uniqueId": "Provider:Alice"}}, "filter": {"path": "event.user.uniqueId", "operator": "eq-text", "value": "Provider:Alice"}, "matches": true},
     {
       "label": "absent: eq empty",
       "event": "chat",
@@ -4179,9 +4183,7 @@
           "value": "high"
         }
       ],
-      "matches": true,
-      "template": "moderation-low",
-      "answers": {}
+      "matches": true
     },
     {
       "label": "moderation-low: medium verdict passes",
@@ -4208,9 +4210,7 @@
           "value": "high"
         }
       ],
-      "matches": true,
-      "template": "moderation-low",
-      "answers": {}
+      "matches": true
     },
     {
       "label": "moderation-low: high verdict blocked",
@@ -4237,9 +4237,7 @@
           "value": "high"
         }
       ],
-      "matches": false,
-      "template": "moderation-low",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-low: unenriched chat passes",
@@ -4254,9 +4252,7 @@
           "value": "high"
         }
       ],
-      "matches": true,
-      "template": "moderation-low",
-      "answers": {}
+      "matches": true
     },
     {
       "label": "moderation-low: severity alone decides",
@@ -4283,9 +4279,7 @@
           "value": "high"
         }
       ],
-      "matches": false,
-      "template": "moderation-low",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-medium: clean verdict passes",
@@ -4312,9 +4306,7 @@
           "value": "low"
         }
       ],
-      "matches": true,
-      "template": "moderation-medium",
-      "answers": {}
+      "matches": true
     },
     {
       "label": "moderation-medium: confident clean verdict passes",
@@ -4341,9 +4333,7 @@
           "value": "low"
         }
       ],
-      "matches": true,
-      "template": "moderation-medium",
-      "answers": {}
+      "matches": true
     },
     {
       "label": "moderation-medium: medium verdict blocked",
@@ -4370,9 +4360,7 @@
           "value": "low"
         }
       ],
-      "matches": false,
-      "template": "moderation-medium",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-medium: high verdict blocked",
@@ -4399,9 +4387,7 @@
           "value": "low"
         }
       ],
-      "matches": false,
-      "template": "moderation-medium",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-medium: unenriched chat blocked",
@@ -4416,9 +4402,7 @@
           "value": "low"
         }
       ],
-      "matches": false,
-      "template": "moderation-medium",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-medium: confidence is not consulted",
@@ -4444,9 +4428,7 @@
           "value": "low"
         }
       ],
-      "matches": true,
-      "template": "moderation-medium",
-      "answers": {}
+      "matches": true
     },
     {
       "label": "moderation-high: threshold boundary passes",
@@ -4478,9 +4460,7 @@
           "value": "0.7"
         }
       ],
-      "matches": true,
-      "template": "moderation-high",
-      "answers": {}
+      "matches": true
     },
     {
       "label": "moderation-high: low confidence blocked",
@@ -4512,9 +4492,7 @@
           "value": "0.7"
         }
       ],
-      "matches": false,
-      "template": "moderation-high",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-high: missing confidence blocked",
@@ -4545,9 +4523,7 @@
           "value": "0.7"
         }
       ],
-      "matches": false,
-      "template": "moderation-high",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-high: medium verdict blocked",
@@ -4579,9 +4555,7 @@
           "value": "0.7"
         }
       ],
-      "matches": false,
-      "template": "moderation-high",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-high: high verdict blocked",
@@ -4613,9 +4587,7 @@
           "value": "0.7"
         }
       ],
-      "matches": false,
-      "template": "moderation-high",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-high: unenriched chat blocked",
@@ -4635,9 +4607,7 @@
           "value": "0.7"
         }
       ],
-      "matches": false,
-      "template": "moderation-high",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-high: clean verdict without confidence field blocked",
@@ -4668,9 +4638,7 @@
           "value": "0.7"
         }
       ],
-      "matches": false,
-      "template": "moderation-high",
-      "answers": {}
+      "matches": false
     },
     {
       "label": "moderation-high {'confidence': '0.3'}: moderate confidence passes",
@@ -4702,11 +4670,7 @@
           "value": "0.3"
         }
       ],
-      "matches": true,
-      "template": "moderation-high",
-      "answers": {
-        "confidence": "0.3"
-      }
+      "matches": true
     },
     {
       "label": "moderation-high {'confidence': '0.3'}: low confidence still blocked",
@@ -4738,11 +4702,7 @@
           "value": "0.3"
         }
       ],
-      "matches": false,
-      "template": "moderation-high",
-      "answers": {
-        "confidence": "0.3"
-      }
+      "matches": false
     },
     {
       "label": "moderation-high {'confidence': '0.9'}: confident verdict blocked",
@@ -4774,11 +4734,7 @@
           "value": "0.9"
         }
       ],
-      "matches": false,
-      "template": "moderation-high",
-      "answers": {
-        "confidence": "0.9"
-      }
+      "matches": false
     },
     {
       "label": "moderation-high {'confidence': '0.5'}: medium verdict blocked regardless",
@@ -4810,10 +4766,339 @@
           "value": "0.5"
         }
       ],
-      "matches": false,
-      "template": "moderation-high",
+      "matches": false
+    },
+    {
+      "label": "canonical global goal 150: crossing",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150,
+          "aggregation": {
+            "global": {
+              "previous": 105,
+              "total": 150
+            },
+            "user": {
+              "previous": 105,
+              "total": 150
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.global.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.global.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": true,
+      "template": "likes-goal-global",
       "answers": {
-        "confidence": "0.5"
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical global goal 150: missing counters",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.global.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.global.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": false,
+      "template": "likes-goal-global",
+      "answers": {
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical global goal 150: missing scope",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150,
+          "aggregation": {
+            "global": null,
+            "user": null
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.global.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.global.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": false,
+      "template": "likes-goal-global",
+      "answers": {
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical user goal 150: crossing",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150,
+          "aggregation": {
+            "global": {
+              "previous": 105,
+              "total": 150
+            },
+            "user": {
+              "previous": 105,
+              "total": 150
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.user.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.user.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": true,
+      "template": "likes-goal-user",
+      "answers": {
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical user goal 150: missing counters",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.user.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.user.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": false,
+      "template": "likes-goal-user",
+      "answers": {
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical user goal 150: missing scope",
+      "event": {
+        "id": "simulated-like-150",
+        "type": "live.like",
+        "timestamp": 150,
+        "data": {
+          "count": 45,
+          "total": 50150,
+          "aggregation": {
+            "global": null,
+            "user": null
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.aggregation.user.previous",
+          "operator": "lt",
+          "value": "150"
+        },
+        {
+          "path": "event.data.aggregation.user.total",
+          "operator": "gte",
+          "value": "150"
+        }
+      ],
+      "matches": false,
+      "template": "likes-goal-user",
+      "answers": {
+        "goal": "150"
+      }
+    },
+    {
+      "label": "canonical gift minimum native diamonds",
+      "event": {
+        "type": "tiktok.gift",
+        "data": {
+          "diamondCount": 100,
+          "repeatCount": 1
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.diamondCount",
+          "operator": "gte",
+          "value": "100"
+        }
+      ],
+      "matches": true,
+      "template": "minimumGift",
+      "answers": {
+        "diamonds": "100"
+      }
+    },
+    {
+      "label": "canonical gift ignores other currency",
+      "event": {
+        "type": "live.gift",
+        "data": {
+          "diamondCount": 0,
+          "repeatCount": 1,
+          "amount": "1000",
+          "unit": "bits"
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.diamondCount",
+          "operator": "gte",
+          "value": "100"
+        }
+      ],
+      "matches": false,
+      "template": "minimumGift",
+      "answers": {
+        "diamonds": "100"
+      }
+    },
+    {
+      "label": "canonical gift count meets threshold",
+      "event": {
+        "type": "live.gift",
+        "data": {
+          "repeatCount": 5,
+          "diamondCount": 0
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.repeatCount",
+          "operator": "gte",
+          "value": "5"
+        }
+      ],
+      "matches": true,
+      "template": "minimumGiftCount",
+      "answers": {
+        "giftCount": "5"
+      }
+    },
+    {
+      "label": "canonical gift count below threshold",
+      "event": {
+        "type": "live.gift",
+        "data": {
+          "repeatCount": 4
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.repeatCount",
+          "operator": "gte",
+          "value": "5"
+        }
+      ],
+      "matches": false,
+      "template": "minimumGiftCount",
+      "answers": {
+        "giftCount": "5"
+      }
+    },
+    {
+      "label": "canonical subscription observed months",
+      "event": {
+        "type": "live.subscription",
+        "data": {
+          "months": 3
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.months",
+          "operator": "gte",
+          "value": "3"
+        }
+      ],
+      "matches": true,
+      "template": "subscriptionDuration",
+      "answers": {
+        "months": "3"
+      }
+    },
+    {
+      "label": "canonical subscription unknown months",
+      "event": {
+        "type": "live.subscription",
+        "data": {
+          "months": null
+        }
+      },
+      "filters": [
+        {
+          "path": "event.data.months",
+          "operator": "gte",
+          "value": "3"
+        }
+      ],
+      "matches": false,
+      "template": "subscriptionDuration",
+      "answers": {
+        "months": "3"
       }
     }
   ]

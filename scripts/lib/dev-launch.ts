@@ -1,3 +1,4 @@
+import { existsSync, statSync } from 'node:fs';
 import { createConnection, createServer, type Socket } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -6,15 +7,21 @@ export const DEV_HOST = '127.0.0.1';
 export const IPC_NAME = 'tiktools-control';
 export const DESKTOP_BINARY = 'tiktools-desktop';
 
+// Bun resolution can escape the checkout to its global cache and can retain a
+// negative lookup while dependencies are being installed. This check must
+// inspect only the checkout passed by the caller.
+function installedPackage(root: string, name: string): boolean {
+  const directory = join(root, 'node_modules', ...name.split('/'));
+  try {
+    if (!statSync(directory).isDirectory()) return false;
+  } catch {
+    return false;
+  }
+  return existsSync(join(directory, 'package.json')) || existsSync(join(directory, 'index.js'));
+}
+
 export function checkViteDependencies(root: string): void {
-  const missing = ['vite', '@vizejs/vite-plugin'].filter(name => {
-    try {
-      Bun.resolveSync(name, root);
-      return false;
-    } catch {
-      return true;
-    }
-  });
+  const missing = ['vite', '@vizejs/vite-plugin'].filter(name => !installedPackage(root, name));
   if (missing.length) throw new Error(`Cannot resolve ${missing.join(', ')}. Run bun install --frozen-lockfile before starting development.`);
 }
 
