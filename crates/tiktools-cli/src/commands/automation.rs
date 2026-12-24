@@ -154,8 +154,7 @@ pub fn parse(args: &[String]) -> Result<Command, CommandError> {
         }
         "fire" => {
             let trigger = flag_value(rest, "--trigger").ok_or_else(|| {
-                "automation fire needs --trigger <event-type> (e.g. --trigger live.gift)"
-                    .to_owned()
+                "automation fire needs --trigger <event-type> (e.g. --trigger live.gift)".to_owned()
             })?;
             let event = flag_value(rest, "--event")
                 .map(|raw| parse_json_value(&raw))
