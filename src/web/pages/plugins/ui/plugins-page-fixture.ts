@@ -62,7 +62,7 @@ const actions: LiveAction[] = [
 const processor: ProcessorStatusEntry = {
   pluginId: 'deck',
   processorId: 'enrich',
-  eventTypes: ['tiktok.chat'],
+  eventTypes: ['live.chat'],
   timeoutMs: 250,
   priority: 1,
   status: 'ready',
