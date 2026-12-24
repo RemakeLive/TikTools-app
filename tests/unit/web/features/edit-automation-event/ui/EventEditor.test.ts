@@ -16,7 +16,7 @@ function button(wrapper: VueWrapper, key: string) {
   return defined(wrapper.findAll('button').find((item) => item.attributes('aria-label') === t(key)));
 }
 function mountEditor() {
-  const event: LiveEvent = { ...createEvent('Original'), trigger: EVENT_KIND.tiktokChat, actionIds: ['first', 'second'] };
+  const event: LiveEvent = { ...createEvent('Original'), trigger: EVENT_KIND.liveChat, actionIds: ['first', 'second'] };
   const actions: LiveAction[] = ['first', 'second'].map((id) => ({
     schemaVersion: 2, id, name: id, enabled: true, typeId: ACTION_TYPE.coreLog, config: { message: id },
   }));
@@ -67,7 +67,7 @@ it('duplicates a condition right below itself from the row action menu', async (
   const filters: EventFilter[] = [
     { path: 'event.data.text', operator: 'starts-with', value: '!play' },
   ];
-  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.tiktokChat, filters };
+  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.liveChat, filters };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
   } });
@@ -85,7 +85,7 @@ it('duplicates a condition right below itself from the row action menu', async (
 it('edits a legacy OR row atomically without losing its capture alias', async () => {
   const event: LiveEvent = {
     ...createEvent('Original'),
-    trigger: EVENT_KIND.tiktokChat,
+    trigger: EVENT_KIND.liveChat,
     matchMode: 'or',
     filters: [],
     anyOf: [
@@ -111,7 +111,7 @@ it('combines conditions with one global AND/OR toggle and no false missing-value
     { path: 'event.data.text', operator: 'starts-with', value: '!play' },
     { path: 'event.data.text', operator: 'contains', value: 'vip' },
   ];
-  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.tiktokChat, filters };
+  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.liveChat, filters };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
   } });
@@ -245,7 +245,7 @@ it('filters the action list without changing selection on save', async () => {
 });
 
 it('keeps the enable switch in the General section header and mutes an inactive editor', async () => {
-  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.tiktokChat };
+  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.liveChat };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
   } });
@@ -263,7 +263,7 @@ it('removes a condition through the row action menu', async () => {
     { path: 'event.data.text', operator: 'starts-with', value: '!play' },
     { path: 'event.data.text', operator: 'contains', value: 'vip' },
   ];
-  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.tiktokChat, filters };
+  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.liveChat, filters };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
   } });
@@ -284,7 +284,7 @@ it('edits capture aliases in their own tab', async () => {
     { path: 'event.data.text', operator: 'starts-with', value: '!play' },
     { path: 'event.data.text', operator: 'starts-with', value: '/play' },
   ];
-  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.tiktokChat, filters };
+  const event: LiveEvent = { ...createEvent('Original'), enabled: true, trigger: EVENT_KIND.liveChat, filters };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
   } });
@@ -316,7 +316,7 @@ it('falls back to execCommand when the clipboard API rejects', async () => {
   const event: LiveEvent = {
     ...createEvent('Original'),
     enabled: true,
-    trigger: EVENT_KIND.tiktokChat,
+    trigger: EVENT_KIND.liveChat,
     filters: [{ path: 'event.data.text', operator: 'starts-with', value: '!play', as: 'prefix' }],
   };
   const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
@@ -339,11 +339,11 @@ it('falls back to execCommand when the clipboard API rejects', async () => {
 it('keeps matching native samples in a generic rule and excludes other events and triggers', () => {
   const event = createEvent('Generic gift');
   const eventId = event.id;
-  const eventName = EVENT_KIND.tiktokGift;
+  const eventName = EVENT_KIND.liveGift;
   const testRuns = [
     behaviorRun({ id: 'native', eventId, eventName, eventData: { count: 3 } }),
     behaviorRun({ id: 'unrelated', eventId: 'another', eventName, eventData: { count: 4 } }),
-    behaviorRun({ id: 'old', eventId, eventName: EVENT_KIND.tiktokChat, eventData: { text: 'old' } }),
+    behaviorRun({ id: 'old', eventId, eventName: EVENT_KIND.liveChat, eventData: { text: 'old' } }),
   ];
   const wrapper = mountWithPlugins(EventEditor, { props: {
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns,
