@@ -46,9 +46,12 @@ describe('built-in condition templates', () => {
   test('requires valid configurable values before applying', () => {
     expect(validConditionTemplateAnswers(get('specificViewer'), {})).toBe(false);
     expect(validConditionTemplateAnswers(get('specificViewer'), { viewer: 'Luna' })).toBe(true);
-    for (const value of ['0', '-1', '0.5', 'Infinity', 'abc', '']) {
+    for (const value of ['0', '-1', '0.5', 'Infinity', 'abc', '', '9007199254740993', '0x10', '0b10', '1e3', '20.0']) {
       expect(validConditionTemplateAnswers(get('likePacket'), { likes: value })).toBe(false);
     }
     expect(validConditionTemplateAnswers(get('likePacket'), { likes: '20' })).toBe(true);
+    const boundary = '9007199254740991';
+    expect(validConditionTemplateAnswers(get('likePacket'), { likes: boundary })).toBe(true);
+    expect(applyConditionTemplate(get('likePacket'), { likes: boundary })[0]?.value).toBe(boundary);
   });
 });

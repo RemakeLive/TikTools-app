@@ -124,6 +124,17 @@ export function clearConditionTemplates(): void {
   TEMPLATE_REGISTRY.clear();
 }
 
+function parseTemplateNumber(param: ConditionTemplateParam, raw: string): number | undefined {
+  // Counts only accept decimal integers. Reject JavaScript radix/exponent
+  // syntax and unsafe integers rather than silently rounding the threshold.
+  if (param.step === 1 ? !/^[+-]?\d+$/.test(raw) : !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) return undefined;
+  if (param.step === 1 && !Number.isSafeInteger(value)) return undefined;
+  if ((param.min !== undefined && value < param.min) || (param.max !== undefined && value > param.max)) return undefined;
+  return value;
+}
+
 function resolveParamValue(
   param: ConditionTemplateParam | undefined,
   answer: string | undefined,
@@ -133,9 +144,10 @@ function resolveParamValue(
   // Numbers normalize (`0.70` → `0.7`); garbage falls back to a valid
   // default, else empty — the table flags it as missing instead of
   // storing a value that can never match.
-  if (candidate !== '' && Number.isFinite(Number(candidate))) return String(Number(candidate));
-  const fallback = (param.default ?? '').trim();
-  return fallback !== '' && Number.isFinite(Number(fallback)) ? String(Number(fallback)) : '';
+  const parsed = parseTemplateNumber(param, candidate);
+  if (parsed !== undefined) return String(parsed);
+  const fallback = parseTemplateNumber(param, param.default.trim());
+  return fallback === undefined ? '' : String(fallback);
 }
 
 /**
@@ -170,8 +182,6 @@ export function validConditionTemplateAnswers(template: ConditionTemplate, answe
     const raw = (answers[param.key] ?? param.default).trim();
     if (!raw) return false;
     if (param.kind !== 'number') return true;
-    const value = Number(raw);
-    if (!Number.isFinite(value) || (param.min !== undefined && value < param.min) || (param.max !== undefined && value > param.max)) return false;
-    return param.step !== 1 || Number.isInteger(value);
+    return parseTemplateNumber(param, raw) !== undefined;
   });
 }
