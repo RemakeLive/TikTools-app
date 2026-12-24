@@ -1007,6 +1007,7 @@ export default {
       in: 'est l’un de',
       contains: 'contient',
       'starts-with': 'commence par',
+      'eq-text': 'texte exact égal à',
       'not-starts-with': 'ne commence pas par',
       'is-true': 'est vrai',
       'is-false': 'est faux',

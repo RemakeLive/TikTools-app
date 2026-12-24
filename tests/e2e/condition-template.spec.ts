@@ -128,7 +128,7 @@ test('gift and viewer templates persist the selected literal rather than the dis
     await dialog.getByRole('button', { name: t('automations.conditions.apply'), exact: true }).click();
     await expect(dialog).not.toBeVisible();
     await save.click();
-    await expect.poll(saved).toMatchObject({ filters: [{ path, operator: 'eq', value }] });
+    await expect.poll(saved).toMatchObject({ filters: [{ path, operator: preset === 'specificViewer' ? 'eq-text' : 'eq', value }] });
   }
   // The catalog also supports provider values that are not in the local
   // gift catalog or leaderboard. Committing a custom query must keep the
@@ -149,7 +149,7 @@ test('gift and viewer templates persist the selected literal rather than the dis
     await apply.click();
     await expect(dialog).not.toBeVisible();
     await save.click();
-    await expect.poll(saved).toMatchObject({ filters: [{ path, operator: 'eq', value: typed }] });
+    await expect.poll(saved).toMatchObject({ filters: [{ path, operator: preset === 'specificViewer' ? 'eq-text' : 'eq', value: typed }] });
   }
   await assertNoUnhandledCalls(page);
   capture.assertClean();

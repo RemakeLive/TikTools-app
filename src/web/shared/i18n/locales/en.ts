@@ -1005,6 +1005,7 @@ export default {
       in: 'is one of',
       contains: 'contains',
       'starts-with': 'starts with',
+      'eq-text': 'exact text equals',
       'not-starts-with': 'does not start with',
       'is-true': 'is true',
       'is-false': 'is false',

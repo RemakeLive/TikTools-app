@@ -67,6 +67,10 @@
     }
   },
   "filterCases": [
+    {"label": "literal identity keeps leading zeros", "event": {"user": {"uniqueId": "0123"}}, "filter": {"path": "event.user.uniqueId", "operator": "eq-text", "value": "0123"}, "matches": true},
+    {"label": "literal identity rejects numeric coercion", "event": {"user": {"uniqueId": "123"}}, "filter": {"path": "event.user.uniqueId", "operator": "eq-text", "value": "0123"}, "matches": false},
+    {"label": "literal identity keeps case", "event": {"user": {"uniqueId": "provider:alice"}}, "filter": {"path": "event.user.uniqueId", "operator": "eq-text", "value": "Provider:Alice"}, "matches": false},
+    {"label": "literal identity matches exact case", "event": {"user": {"uniqueId": "Provider:Alice"}}, "filter": {"path": "event.user.uniqueId", "operator": "eq-text", "value": "Provider:Alice"}, "matches": true},
     {
       "label": "absent: eq empty",
       "event": "chat",

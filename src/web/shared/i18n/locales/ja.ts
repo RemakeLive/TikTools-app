@@ -1005,6 +1005,7 @@ export default {
       in: "いずれかに一致",
       contains: "含む",
       'starts-with': "次で始まる",
+      'eq-text': '文字列が完全一致',
       'not-starts-with': "次で始まらない",
       'is-true': "真である",
       'is-false': "偽である",

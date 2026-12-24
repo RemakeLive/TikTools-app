@@ -17,6 +17,7 @@ export const FILTER_OPERATORS: readonly FilterOperator[] = [
   'lte',
   'lt',
   'eq',
+  'eq-text',
   'neq',
   'contains',
   'starts-with',
@@ -96,7 +97,7 @@ export function normalizeEvent(value: unknown, extraTriggers: string[] = []): Li
 }
 
 const VALUE_OPERATORS: ReadonlySet<FilterOperator> = new Set([
-  'gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in',
+  'gte', 'gt', 'lte', 'lt', 'eq', 'eq-text', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in',
 ]);
 const CAPTURE_ALIAS = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/;
 const RESERVED_CAPTURE_KEYS = new Set(['match', 'event', 'globals', 'data', 'user']);

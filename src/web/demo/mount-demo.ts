@@ -175,7 +175,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   if (options.showcase && workspaceRouter) {
     showcase = mountShowcase({
       router: workspaceRouter, record: options.record, pace: options.pace,
-      stepEvent: () => playback.step(),
+      stepEvent: (signal) => playback.step(signal),
       locale: options.locale,
       changed(state) { showcaseState = state; publishFrameState(); },
     });
@@ -196,6 +196,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     else if (command.action === 'theme') applyAppTheme(command.value);
     else if (command.action === 'connection-case') void changeConnectionCase(command.value);
     else if (!toolbarState.busy && !isGuideBusy(toolbarState.guideState)) {
+      showcase?.interrupt();
       if (command.action === 'play') void playback.play();
       else void playback.step();
     }

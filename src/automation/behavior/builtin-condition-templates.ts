@@ -37,7 +37,7 @@ export function builtinConditionTemplates(): ConditionTemplate[] {
       [reference('event.data.count', 'gte', 'likes')], [param('likes', 'Likes', 'number', '15')]),
     ...liveGoalTemplates(),
     preset('specificViewer', 'Specific viewer', 'Match events from one viewer by their stored identity. Select a known viewer or enter the exact identity.', viewerEvents,
-      [reference('event.user.uniqueId', 'eq', 'viewer')], [param('viewer', 'Viewer', 'user', '')]),
+      [reference('event.user.uniqueId', 'eq-text', 'viewer')], [param('viewer', 'Viewer', 'user', '')]),
     preset('subscribers', 'Subscribers only', 'Match events explicitly marked as coming from a subscriber.', viewerEvents,
       [{ path: 'event.user.isSubscriber', operator: 'is-true', value: '' }]),
     preset('moderators', 'Channel moderators only', 'Match events explicitly marked as coming from a moderator.', viewerEvents,

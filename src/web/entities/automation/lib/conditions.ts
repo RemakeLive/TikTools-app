@@ -21,6 +21,7 @@ export const OPERATOR_CODE: Record<FilterOperator, string> = {
   lte: '<=',
   lt: '<',
   eq: '=',
+  'eq-text': '===',
   neq: '!=',
   in: 'in',
   contains: '∋',
@@ -32,7 +33,7 @@ export const OPERATOR_CODE: Record<FilterOperator, string> = {
 
 /** Operators that compare against a value or a value list. */
 const VALUE_OPERATORS: ReadonlySet<FilterOperator> = new Set([
-  'gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in',
+  'gte', 'gt', 'lte', 'lt', 'eq', 'eq-text', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in',
 ]);
 
 /** Resolve one registry string for `locale`, falling back to its English default. */

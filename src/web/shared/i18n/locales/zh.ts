@@ -1005,6 +1005,7 @@ export default {
       in: "属于以下之一",
       contains: "包含",
       'starts-with': "开头为",
+      'eq-text': '文本完全相等',
       'not-starts-with': "开头不为",
       'is-true': "为真",
       'is-false': "为假",

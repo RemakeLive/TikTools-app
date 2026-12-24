@@ -79,6 +79,15 @@ describe('built-in condition templates', () => {
     expect(matchesAllFilters(months, { data: {} })).toBe(false);
   });
 
+  test('specific viewer matches literal identities without numeric or case coercion', () => {
+    const numeric = applyConditionTemplate(get('specificViewer'), { viewer: '0123' });
+    expect(matchesAllFilters(numeric, { user: { uniqueId: '0123' } })).toBe(true);
+    expect(matchesAllFilters(numeric, { user: { uniqueId: '123' } })).toBe(false);
+    const mixed = applyConditionTemplate(get('specificViewer'), { viewer: 'Provider:Alice' });
+    expect(matchesAllFilters(mixed, { user: { uniqueId: 'provider:alice' } })).toBe(false);
+    expect(matchesAllFilters(mixed, { user: { uniqueId: 'Provider:Alice' } })).toBe(true);
+  });
+
   test('requires valid configurable values before applying', () => {
     expect(validConditionTemplateAnswers(get('specificViewer'), {})).toBe(false);
     expect(validConditionTemplateAnswers(get('specificViewer'), { viewer: 'Luna' })).toBe(true);

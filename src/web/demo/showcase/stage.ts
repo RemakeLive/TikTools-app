@@ -34,6 +34,7 @@ export function createShowcaseStage(options: StageOptions): ShowcaseStage & { di
   if (options.reducedMotion) root.dataset[layerData.still] = 'true';
 
   let focused: HTMLElement | null = null;
+  let generation = 0;
   let pointer = { x: innerWidth * 0.7, y: innerHeight * 0.85 };
   let observer: ResizeObserver | undefined;
   let frame = 0;
@@ -94,18 +95,22 @@ export function createShowcaseStage(options: StageOptions): ShowcaseStage & { di
       await travel(rect.left + Math.min(rect.width * 0.5, 90), rect.top + rect.height * 0.55);
     },
     async click() {
+      const current = generation;
       ripple.style.transform = `translate(${pointer.x}px, ${pointer.y}px)`;
       if (!options.reducedMotion) {
         cursor.animate([{ scale: '1' }, { scale: '0.82' }, { scale: '1' }], { duration: scaled(clickPressMs), easing: easeOut });
         ripple.animate([{ opacity: 0.9, scale: '0.3' }, { opacity: 0, scale: '1.8' }], { duration: scaled(rippleMs), easing: easeOut });
       }
       await settle(clickSettleMs);
+      if (current !== generation) return;
       // The cursor only exists to show a click; it leaves once the result is visible.
       clearTimeout(hideTimer);
       hideTimer = setTimeout(() => { delete cursor.dataset[layerData.visible]; }, scaled(cursorHideMs));
     },
     release() { delete root.dataset[layerData.on]; },
     clear() {
+      generation += 1;
+      for (const animation of [...cursor.getAnimations(), ...ripple.getAnimations()]) animation.cancel();
       clearTimeout(hideTimer);
       delete root.dataset[layerData.on];
       delete cursor.dataset[layerData.visible];
