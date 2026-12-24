@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "a7fc2cd77f74a7f6ca9642bfe6d56b07597b94dc",
+  "sourceCommit": "e22e92efac8d07fade3580c28a055904c6bbafcd",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "394c353933a456e83a9af1a4d889cdefe3784bc4786cef3c40bfc48a1b9affc3",
   "cliHelpSha256": "0c05be6ca0f8c4dbb94530b70c77cea649eb3c6b5f6d3943dee101f35045ea5b",
@@ -599,8 +599,8 @@
     "crates/tiktools-core/src/db/sqlite/points/tests.rs": "503bb1c46b7db879a5a8eb33d32eb0bf4a724aa9aa90e27a656c9cdd03c70a2c",
     "crates/tiktools-core/src/db/sqlite/points/versions.rs": "167e9d2dedba9bd21900f3f83424e0685b0a5822642aa1fae5741f07188d5a42",
     "crates/tiktools-core/src/db/sqlite/runtime_variables.rs": "aaa1f53fe437320f72a58829a794ca2528ddf6147b2909e907973e9926e39c34",
-    "crates/tiktools-core/src/db/sqlite/schema.rs": "882bf5e9b0c49407c0d25390eb76fe9f14be379277f58327daea7a9d249773e1",
-    "crates/tiktools-core/src/db/sqlite/schema/live_v1.rs": "fd3905ddbbf84815f15ccb17dd177ded2272d7e724348171bd0574449750a139",
+    "crates/tiktools-core/src/db/sqlite/schema.rs": "858b677ff158e7bf80c457812de6d022b23ac4600834203add8f1e0caf785fe5",
+    "crates/tiktools-core/src/db/sqlite/schema/live_v1.rs": "22ec5a414d8c3107361cc26ce02d0b80a0cc38ba61d9f8b4079b241d2b5dfdfb",
     "crates/tiktools-core/src/db/sqlite/test_templates.rs": "e2226630a89b44a95f156c416ab6c1b383dcd6b6280a914e319942d52ca5583d",
     "crates/tiktools-core/src/db/sqlite/tests.rs": "032a332174e6f284015ae4577ec7d46fc16ebd2f8f413a691885d1adb8f5b7a2",
     "crates/tiktools-core/src/db/sqlite/util.rs": "76dab491c56512e67a4617a349b51573dd751750d8c2d702c824e739ae377bfc",
