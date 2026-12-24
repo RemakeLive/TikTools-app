@@ -65,7 +65,11 @@ function openViewer(identity: ViewerIdentity): void {
   inspectorOpen.value = true;
 }
 
-watch(inspectorOpen, (open) => saveViewState('aside', { open }));
+// The showcase is a scripted presentation. Its temporary choices must
+// not replace the visitor's saved inspector preference for this instance.
+watch(inspectorOpen, (open) => {
+  if (!document.documentElement.hasAttribute('data-demo-showcase')) saveViewState('aside', { open });
+});
 
 watch([() => props.providerId, () => props.roomId], () => {
   if (liveStore.autoScroll) liveStore.scrollToBottom();

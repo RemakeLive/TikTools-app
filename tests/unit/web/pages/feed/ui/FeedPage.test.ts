@@ -12,6 +12,9 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { createPinia, setActivePinia } from 'pinia';
 import { rankingSnapshot } from '../../../entities/ranking/model/feed-rankings.test.ts';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
+import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
+import { runGuideAction } from '@/features/guided-help/model/guide-actions.ts';
+import { guideAction, guideScope } from '@/features/guided-help/model/guide-vocabulary.ts';
 import FeedPage from '@/pages/feed/ui/FeedPage.vue';
 import { RPC, TOPIC, defined } from '@tests/shared/index.ts';
 
@@ -227,6 +230,23 @@ describe('FeedPage', () => {
     expect(wrapper.find('.feed-inspector').exists()).toBe(false);
     await wrapper.get('button[aria-label="Show inspector"]').trigger('click');
     expect(wrapper.find('.feed-inspector').exists()).toBe(true);
+  });
+
+  it('does not persist temporary showcase inspector changes', async () => {
+    saveViewState('aside', { open: true });
+    document.documentElement.setAttribute('data-demo-showcase', 'true');
+    try {
+      const { wrapper } = await mountFeed();
+      await runGuideAction(document, guideScope.feed, guideAction.feed.closeInspector, 'feed-stage');
+      await nextTick();
+      expect(wrapper.find('.feed-inspector').exists()).toBe(false);
+      expect(loadViewState().aside?.open).toBe(true);
+      await runGuideAction(document, guideScope.feed, guideAction.feed.openInspector, 'feed-stage');
+      await nextTick();
+      expect(wrapper.find('.feed-inspector').exists()).toBe(true);
+    } finally {
+      document.documentElement.removeAttribute('data-demo-showcase');
+    }
   });
 
   it('empties the feed when Clear feed is pressed', async () => {
