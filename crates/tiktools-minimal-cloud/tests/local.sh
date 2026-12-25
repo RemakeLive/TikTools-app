@@ -2,7 +2,7 @@
 set -euo pipefail
 backend=$(cd "${1:?pass the RemakeBackend checkout}/minimal" && pwd)
 cd "$(dirname "$0")/.."
-pin=86e45f7bb92e06cf753efcf83daf2a72ac7b34e9
+pin=53169f4df50bd739cdf0df23cff31e330c1cf7f0
 if [[ $(git -C "$backend" rev-parse HEAD) != "$pin" || -n $(git -C "$backend" status --porcelain -- .) ]]; then
     echo "Expected clean minimal/ at $pin" >&2
     exit 1
