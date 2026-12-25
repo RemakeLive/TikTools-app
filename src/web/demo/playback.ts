@@ -21,7 +21,7 @@ export function createDemoPlayback(host: ReturnType<typeof createDemoHost>, clie
     try {
       if (!host.state.liveStatus.connected) {
         publish('connecting');
-        await client.call('live.connect', { uniqueId: 'demo_creator' });
+        await client.call('live.connect', { uniqueId: host.state.liveStatus.uniqueId ?? 'demo_creator' });
       }
       if (disposed || signal?.aborted) { if (!disposed) pause(); return; }
       host.setPaused(!autoplay);

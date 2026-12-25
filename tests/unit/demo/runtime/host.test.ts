@@ -10,7 +10,7 @@ import type { BehaviorSnapshot } from '@automation/behavior/types.ts';
 import { flushPromises } from '@vue/test-utils';
 import type { AnalyticsTotals, GiftCatalogEntry } from '@shared/messages.ts';
 import { DEMO_ACTIVITY_LENGTH } from '@demo/fixtures/audience.ts';
-import { ERROR_CODE, EVENT_KIND, RPC, TOPIC, defined } from '../../../shared/index.ts';
+import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, RPC, TOPIC, defined } from '../../../shared/index.ts';
 
 describe('public demo host', () => {
   it('exposes backup quotas without an overlay editor', async () => {
@@ -185,6 +185,56 @@ describe('public demo host', () => {
     expect(host.diagnostics()).toMatchObject({ ticks: 300, events: 60, runs: 60 });
     dispose();
     expect(host.diagnostics()).toMatchObject({ callbacks: 0, queuedResponses: 0, disposed: true, events: 0, runs: 0 });
+  });
+  it('keeps feed, ranking, and automation identity coherent on reconnect and channel switch', async () => {
+    const { host, client, dispose } = createDemoFixture('connection');
+    const feeds: Array<{ event: { creatorId: string, roomId: string, msgId: string } }> = [];
+    const stats: Array<{ creatorId: string, roomId: string }> = [];
+    const rankings: Array<{ creatorId: string, roomId: string, leaders: unknown[] }> = [];
+    client.onTopic<typeof feeds[number]>(TOPIC.liveUiEvent, value => feeds.push(value));
+    client.onTopic<typeof stats[number]>(TOPIC.roomStats, value => stats.push(value));
+    client.onTopic<typeof rankings[number]>(TOPIC.liveLikesRanking, value => rankings.push(value));
+    try {
+      const first = await client.call<{ roomId: string, connectionId: string }>(RPC.liveConnect, { uniqueId: 'channel_a' });
+      await client.call(RPC.automationCreate, { kind: 'action', record: {
+        schemaVersion: 1, id: 'identity-log', name: 'Identity log', typeId: ACTION_TYPE.coreLog, enabled: true,
+        config: { message: '{{ event.creator.uniqueId }}:{{ event.creator.roomId }}:{{ event.connectionId }}' },
+      } });
+      await client.call(RPC.automationCreate, { kind: 'event', record: {
+        schemaVersion: 1, id: 'identity-rule', name: 'Identity rule', enabled: true, trigger: EVENT_KIND.liveChat,
+        filters: [], cooldownMs: 0, cooldownScope: 'global', actionIds: ['identity-log'], runMode: 'all',
+      } });
+      expect(host.step()).toBe(true);
+      await flushPromises();
+      expect(feeds.at(-1)?.event).toMatchObject({ creatorId: 'channel_a', roomId: first.roomId });
+      expect(stats.at(-1)).toMatchObject({ creatorId: 'channel_a', roomId: first.roomId });
+      expect(rankings.at(-1)).toMatchObject({ creatorId: 'channel_a', roomId: first.roomId });
+      expect(host.state.automationRuns.at(-1)?.summary).toBe(`channel_a:${first.roomId}:${first.connectionId}`);
+      expect(host.state.creator).toMatchObject({ uniqueId: 'channel_a', roomId: first.roomId });
+      const firstId = feeds[0]?.event.msgId;
+      await client.call(RPC.liveDisconnect, {});
+      expect(host.step()).toBe(false);
+      const again = await client.call<{ roomId: string, connectionId: string }>(RPC.liveConnect, { uniqueId: 'channel_a' });
+      expect(again.roomId).toBe(first.roomId);
+      expect(again.connectionId).not.toBe(first.connectionId);
+      expect(host.step()).toBe(true);
+      await flushPromises();
+      expect(feeds.at(-1)?.event.msgId).not.toBe(firstId);
+      expect(rankings.at(-1)?.leaders.length).toBeGreaterThan(0);
+      const switched = await client.call<{ roomId: string, connectionId: string }>(RPC.liveConnect, { uniqueId: 'channel_b' });
+      expect(switched.roomId).not.toBe(first.roomId);
+      expect(host.state.feedJournal).toEqual([]);
+      expect(host.step()).toBe(true);
+      expect(host.step()).toBe(true);
+      await flushPromises();
+      expect(feeds.at(-1)?.event).toMatchObject({ creatorId: 'channel_b', roomId: switched.roomId });
+      expect(rankings.at(-1)).toMatchObject({ creatorId: 'channel_b', roomId: switched.roomId, leaders: [] });
+      expect(host.state.automationRuns.at(-1)?.summary).toBe(`channel_b:${switched.roomId}:${switched.connectionId}`);
+      expect(host.state.feedJournal?.every(row => row.event.creatorId === 'channel_b')).toBe(true);
+      expect(new Set(feeds.map(row => row.event.msgId)).size).toBe(feeds.length);
+    } finally {
+      dispose();
+    }
   });
   it('renders an overlay action only for an installed, enabled simulated plugin', async () => {
     const onOverlayAlert = vi.fn();

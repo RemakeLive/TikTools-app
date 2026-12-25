@@ -60,6 +60,16 @@ describe('demo playback controls', () => {
       expect(f.states.at(-1)).toMatchObject({ events: 300, paused: true, status: 'limit' });
     } finally { f.dispose(); }
   });
+  it('resumes a visitor-selected channel rather than replacing it with the default', async () => {
+    const f = fixture();
+    try {
+      await f.client.call(RPC.liveConnect, { uniqueId: 'visitor_channel' });
+      await f.client.call(RPC.liveDisconnect, {});
+      await f.playback.play();
+      expect(f.host.state.liveStatus).toMatchObject({ connected: true, uniqueId: 'visitor_channel' });
+      expect(f.host.state.feedJournal?.[0]?.event.creatorId).toBe('visitor_channel');
+    } finally { f.dispose(); }
+  });
   it('disposal during the connect handshake prevents events and late UI callbacks', async () => {
     const f = fixture();
     const pending = f.playback.play();
