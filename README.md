@@ -87,6 +87,7 @@ bun run start   # desktop host + Vite dev server
 | Guide | What it covers |
 | --- | --- |
 | [Developer overview](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/index.md) | Architecture and how to choose your dev loop |
+| [Local minimal cloud SDK](crates/tiktools-minimal-cloud/README.md) | Run the experimental Rust client against a disposable local server |
 | [Setup](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/setup.md) | Platform toolchains and first build |
 | [Testing](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/testing.md) | Unit, contract, E2E and site verification |
 | [Control API](https://github.com/RemakeLive/TikTools-site/blob/main/docs/content/en/developer/control-api.md) | Typed JSON-RPC surface every client uses; [versioned schemas](contracts/README.md) |
