@@ -174,10 +174,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         # Vize snapshot fixture paths exceed Windows MAX_PATH below the default
-        # C:\Users\runneradmin\.cargo directory. D:\c keeps every checkout below it.
+        # C:\Users\runneradmin\.cargo directory. C:\c keeps every checkout below it.
         run: |
-          "CARGO_HOME=D:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "D:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          "CARGO_HOME=C:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "C:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Install current Rust in the container
         if: runner.os == 'Linux'
@@ -208,9 +208,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            D:/c/registry
-            D:/c/git
-            D:/c/bin/cargo-packager.exe
+            C:/c/registry
+            C:/c/git
+            C:/c/bin/cargo-packager.exe
           # Windows release compilation uses an isolated Forge target. Do not
           # restore target/: a stock-Cargo artifact with matching Cargo inputs
           # could otherwise be mistaken for the verified compiler output.

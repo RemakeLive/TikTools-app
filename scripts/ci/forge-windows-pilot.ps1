@@ -28,7 +28,7 @@ Run-Native tar.exe @('-xzf', $zip, '-C', $root, './bin/forge.exe', './backend/ru
 $forge = Join-Path $root 'bin/forge.exe'
 $backend = Join-Path $root 'backend/rustc_codegen_forge.dll'
 $useStore = $env:TIKTOOLS_FORGE_STORE -eq '1' -and $Mode -in @('Desktop', 'WebView')
-$env:FORGE_HOME = if ($useStore) { 'D:\fw-forge-home' } else { Join-Path $root 'home' }
+$env:FORGE_HOME = if ($useStore) { 'C:\fw-forge-home' } else { Join-Path $root 'home' }
 $env:FORGE_NATIVE_CACHE = '0'
 $env:FORGE_BACKEND = $backend
 $env:FORGE_EXPERIMENTAL_WINDOWS = '1'
@@ -69,13 +69,13 @@ if ($useStore) {
         "TIKTOOLS_WINDOWS_FORGE_EXE=$forge" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
     }
 }
-$env:CARGO_TARGET_DIR = 'D:\fw-forge'
-$env:CARGO_BUILD_BUILD_DIR = 'D:\fw-forge-build'
+$env:CARGO_TARGET_DIR = 'C:\fw-forge'
+$env:CARGO_BUILD_BUILD_DIR = 'C:\fw-forge-build'
 if ($useStore) { Run-Native $forge @('store', 'status') }
 if ($Mode.StartsWith('Cargo')) {
     # Stock Cargo + libtest, exact tests, one process per selection.
-    $env:CARGO_TARGET_DIR = 'D:\fw-stock'
-    $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-stock-build'
+    $env:CARGO_TARGET_DIR = 'C:\fw-stock'
+    $env:CARGO_BUILD_BUILD_DIR = 'C:\fw-stock-build'
     $reportDir = Join-Path $env:RUNNER_TEMP 'forge-workspace-report'
     $null = New-Item $reportDir -ItemType Directory -Force
     $log = Join-Path $reportDir 'cargo-fixtures.log'
@@ -113,9 +113,9 @@ if ($Mode -eq 'Release') {
     # compiler, so use an uncached target directory and copy only the verified
     # final executable into the packaging layout.
     $repository = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    $forgeTarget = 'D:\fw-release-target'
+    $forgeTarget = 'C:\fw-release-target'
     $env:CARGO_TARGET_DIR = $forgeTarget
-    $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-release-build'
+    $env:CARGO_BUILD_BUILD_DIR = 'C:\fw-release-build'
     $buildStarted = Get-Date
     Run-Native $forge (@('build') + $strict + @('--release', '--locked', '-p', 'tiktools-desktop'))
     $buildSeconds = [int]((Get-Date) - $buildStarted).TotalSeconds
@@ -157,8 +157,8 @@ if ($Mode -eq 'Workspace' -or $Mode -eq 'WorkspaceLlvm') {
     if ($Mode -eq 'WorkspaceLlvm') {
         Remove-Item Env:FORGE_NO_LLVM_FALLBACK
         $options = @('--llvm', '--no-store')
-        $env:CARGO_TARGET_DIR = 'D:\fw-llvm'
-        $env:CARGO_BUILD_BUILD_DIR = 'D:\fw-llvm-build'
+        $env:CARGO_TARGET_DIR = 'C:\fw-llvm'
+        $env:CARGO_BUILD_BUILD_DIR = 'C:\fw-llvm-build'
     }
     Run-Native $forge (@('test', '--fast') + $options + @('--workspace', '--locked', '--test-threads', '2', '--no-fail-fast', '--junit', $junit))
     [xml]$report = Get-Content $junit -Raw
@@ -169,12 +169,12 @@ if ($Mode -eq 'Workspace' -or $Mode -eq 'WorkspaceLlvm') {
     exit 0
 }
 $common = @('-p', 'tiktools-desktop', '--bin', 'tiktools-desktop', '--locked')
-$env:CARGO_TARGET_DIR = 'D:\fw-cargo'
-$env:CARGO_BUILD_BUILD_DIR = 'D:\fw-cargo-build'
+$env:CARGO_TARGET_DIR = 'C:\fw-cargo'
+$env:CARGO_BUILD_BUILD_DIR = 'C:\fw-cargo-build'
 $baseline = @(Run-Native cargo (@('test') + $common + @('--', '--test-threads=2')))
 $baseline | Write-Output
-$env:CARGO_TARGET_DIR = 'D:\fw-forge'
-$env:CARGO_BUILD_BUILD_DIR = 'D:\fw-forge-build'
+$env:CARGO_TARGET_DIR = 'C:\fw-forge'
+$env:CARGO_BUILD_BUILD_DIR = 'C:\fw-forge-build'
 $junit = Join-Path $root 'forge.xml'
 Run-Native $forge (@('test', '--fast') + $strict + $common + @('--test-threads', '2', '--no-fail-fast', '--junit', $junit))
 

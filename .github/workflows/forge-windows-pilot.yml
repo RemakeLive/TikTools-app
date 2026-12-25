@@ -30,7 +30,7 @@ jobs:
     env:
       BUN_VERSION: 1.5.0
       RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
-      CARGO_HOME: D:\fwc
+      CARGO_HOME: C:\fwc
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
@@ -56,8 +56,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
-            D:/fwc/registry
-            D:/fwc/git
+            C:/fwc/registry
+            C:/fwc/git
           key: forge-windows-pilot-inputs-v1-rust1.100.1-${{ hashFiles('Cargo.lock') }}
       - name: Run Windows compiler and runner validation
         shell: pwsh

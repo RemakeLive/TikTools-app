@@ -605,10 +605,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         # Vize snapshot fixture paths exceed Windows MAX_PATH below the default
-        # C:\Users\runneradmin\.cargo directory. D:\c keeps every checkout below it.
+        # C:\Users\runneradmin\.cargo directory. C:\c keeps every checkout below it.
         run: |
-          "CARGO_HOME=D:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "D:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          "CARGO_HOME=C:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "C:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Install current Rust
         run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
@@ -646,8 +646,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            D:/c/registry
-            D:/c/git
+            C:/c/registry
+            C:/c/git
           key: cargo-inputs-windows-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
             cargo-inputs-windows-v1-${{ runner.arch }}-
@@ -659,8 +659,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            D:/c/registry
-            D:/c/git
+            C:/c/registry
+            C:/c/git
             target
           key: cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
@@ -690,7 +690,7 @@ jobs:
         run: |
           bun scripts/task.ts frontend-build
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node tests/shell/webview2-controls.mjs D:\fw-forge\release\tiktools-desktop.exe
+          node tests/shell/webview2-controls.mjs C:\fw-forge\release\tiktools-desktop.exe
 
       - name: Check native inline broker on WebView2
         if: runner.os == 'Windows' && needs.changes.outputs.checkNativeDevBroker == 'true'
@@ -707,8 +707,8 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            D:/c/registry
-            D:/c/git
+            C:/c/registry
+            C:/c/git
           key: ${{ steps.windows-cargo-inputs.outputs.cache-primary-key }}
 
       - name: Finalize the Forge store
