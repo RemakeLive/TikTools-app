@@ -1,0 +1,1 @@
+import{D as e}from"./math-CgY-XAuA.js";var t=e=>(e/255)**2.2;function n(n){let r=parseInt(n.slice(1),16);return e(t(r>>16),t(r>>8&255),t(r&255))}function r(t,n,r={}){return{key:e(-.5,.95,.72),keyColor:e(2.1,2.02,1.92),sky:n?e(.34,.36,.46):e(.62,.66,.74),floor:t,boxes:n?e(1.9,1.7,1.9):e(2.1,1.2,.9),exposure:n?.84:.9,softness:6,...r}}export{n as hex,r as studioLight};
