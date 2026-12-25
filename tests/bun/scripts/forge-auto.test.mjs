@@ -10,6 +10,29 @@ const workflow = name => readFileSync(`.github/workflows/${name}.yml`, 'utf8');
 const job = (source, name) => source.split(`\n  ${name}:\n`)[1]?.split(/\n  [\w-]+:\n/u)[0];
 const ci = workflow('ci');
 
+// Validate the host contract, not a single provider's machine-size label.
+// Ubuntu 24.04 is intentional: Forge and the apt cache assume Noble.
+const nobleRunner = /^(?:ubuntu-24\.04|blacksmith-\d+vcpu-ubuntu-2404)$/u;
+const windowsRunner = /^(?:windows-(?:latest|2022|2025)|blacksmith-\d+vcpu-windows-2025)$/u;
+const runnerLabel = source => source.match(/^    runs-on: ([^\s]+)\s*$/mu)?.[1] ?? '';
+
+test('runner contracts accept equivalent hosted and act-mapped labels only', () => {
+  for (const label of ['ubuntu-24.04', 'blacksmith-4vcpu-ubuntu-2404', 'blacksmith-8vcpu-ubuntu-2404']) {
+    assert.match(label, nobleRunner);
+  }
+  for (const label of ['ubuntu-22.04', 'ubuntu-latest', 'blacksmith-4vcpu-ubuntu-2604', 'windows-latest']) {
+    assert.doesNotMatch(label, nobleRunner);
+  }
+  for (const label of ['windows-latest', 'windows-2022', 'windows-2025', 'blacksmith-4vcpu-windows-2025']) {
+    assert.match(label, windowsRunner);
+  }
+  assert.doesNotMatch('ubuntu-24.04', windowsRunner);
+  for (const lane of ['changes', 'docs', 'frontend-checks', 'frontend', 'frontend-report', 'rust', 'forge-pilot', 'tls-providers', 'msrv', 'result']) {
+    assert.match(runnerLabel(job(ci, lane)), nobleRunner, lane);
+  }
+  assert.match(runnerLabel(job(ci, 'desktop')), windowsRunner);
+});
+
 test('metadata jobs reuse compatible Cargo and fall back to the pinned toolchain', { skip: process.platform !== 'linux' }, (t) => {
   const script = 'scripts/ci/select-metadata-cargo.sh';
   for (const lane of ['changes', 'frontend-checks']) assert.ok(job(ci, lane).includes(script));
@@ -155,7 +178,7 @@ test('Forge cache keys preserve Linux paths and require a valid Windows image', 
     return readFileSync(output, 'utf8').trim();
   };
   assert.equal(settings('Linux'), `home=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
-  assert.equal(settings('Windows', 'win25', '1.0'), `home=D:/fw-forge-home\nprefix=${prefix}msvc-X64-win25-1.0-`);
+  assert.equal(settings('Windows', 'win25', '1.0'), `home=C:/fw-forge-home\nprefix=${prefix}msvc-X64-win25-1.0-`);
   assert.equal(settings('Windows'), '');
   assert.equal(settings('Windows', 'win25', 'bad\nversion'), '');
 });
@@ -173,12 +196,12 @@ test('Forge trims the restored store and propagates cleanup failures before uplo
   const trim = (os, status) => spawnSync('bash', ['-e', '-c', script], {
     env: {
       PATH: process.env.PATH, GITHUB_WORKSPACE: root, RUNNER_OS: os, STATUS: String(status),
-      STORE_HOME: os === 'Linux' ? `${FORGE_OUTPUT_ROOT}/home` : 'D:/fw-forge-home',
+      STORE_HOME: os === 'Linux' ? `${FORGE_OUTPUT_ROOT}/home` : 'C:/fw-forge-home',
       TIKTOOLS_FORGE_DIST: root, TIKTOOLS_WINDOWS_FORGE_EXE: executable,
     },
     encoding: 'utf8',
   });
-  for (const [os, settings] of [['Linux', `${root}/${FORGE_OUTPUT_ROOT}/home||`], ['Windows', 'D:/fw-forge-home|0|1']]) {
+  for (const [os, settings] of [['Linux', `${root}/${FORGE_OUTPUT_ROOT}/home||`], ['Windows', 'C:/fw-forge-home|0|1']]) {
     const result = trim(os, 0);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout.trim(), `${settings}|store gc --max-size 10G`);
@@ -196,7 +219,8 @@ test('the host exercises the mock in its workspace without compiling standalone 
 test('the Linux test runner pilot is opt-in and independent of required CI', () => {
   const pilot = job(ci, 'forge-pilot');
   assert.match(pilot, /if: github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot'/u);
-  assert.match(pilot, /runs-on: ubuntu-24\.04\s+timeout-minutes: 10/u);
+  assert.match(runnerLabel(pilot), nobleRunner);
+  assert.match(pilot, /timeout-minutes: 10/u);
   assert.match(pilot, /validation-tool: cargo/u);
   assert.match(pilot, /scripts\/ci\/forge-pilot\.sh cold/u);
   assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/ci\/forge-pilot\.sh warm/u);
@@ -227,7 +251,7 @@ test('desktop jobs use strict Forge while the MSRV stays native', () => {
   assert.match(rust, /Check native inline broker on WebKitGTK\s+if: needs.changes.outputs.desktop == 'true' && needs.changes.outputs.checkNativeDevBroker == 'true'/u);
   assert.match(rust, /grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK'/u);
   assert.doesNotMatch(desktop, /WebKitGTK|--forge/u);
-  assert.match(desktop, /runs-on: windows-latest/u);
+  assert.match(runnerLabel(desktop), windowsRunner);
   assert.match(desktop, /forge-windows-pilot\.ps1 -Mode Desktop/u);
   const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /Run-Native \$forge \(@\('build'\) \+ \$strict/u);
@@ -253,13 +277,13 @@ test('required Windows Forge builds share a host-image-specific store', () => {
     return [name, body.join('\n')];
   }));
   assert.match(desktop.split('\n    steps:')[0], /TIKTOOLS_FORGE_STORE: '1'/u);
-  assert.match(steps['Restore Windows Cargo dependency inputs'], /D:\/c\/registry\s+D:\/c\/git/u);
+  assert.match(steps['Restore Windows Cargo dependency inputs'], /C:\/c\/registry\s+C:\/c\/git/u);
   assert.doesNotMatch(steps['Restore Windows Cargo dependency inputs'], /^\s+target\s*$/mu);
   const trusted = "github.event_name == 'push' && github.ref == 'refs/heads/remake'";
   assert.ok(steps['Save Windows Cargo dependency inputs'].includes(trusted));
   const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /\$useStore = \$env:TIKTOOLS_FORGE_STORE -eq '1' -and \$Mode -in @\('Desktop', 'WebView'\)/u);
-  assert.match(windows, /\$env:FORGE_HOME = if \(\$useStore\) \{ 'D:\\fw-forge-home' \}/u);
+  assert.match(windows, /\$env:FORGE_HOME = if \(\$useStore\) \{ 'C:\\fw-forge-home' \}/u);
   assert.match(windows, /if \(\$useStore\) \{\s*\$strict = @\('--no-llvm-fallback', '--unwind'\)/u);
   assert.doesNotMatch(job(workflow('forge-windows-pilot'), 'compare'), /TIKTOOLS_FORGE_STORE/u);
 });
@@ -297,16 +321,16 @@ test('Windows release packaging uses verified Forge output instead of restored s
   const windowsCache = release.split('      - name: Cache Cargo dependency inputs (Windows)\n')[1]
     ?.split('\n      - name:')[0];
   assert.ok(windowsCache, 'Windows dependency-input cache must exist');
-  assert.match(windowsCache, /D:\/c\/registry/u);
-  assert.match(windowsCache, /D:\/c\/git/u);
+  assert.match(windowsCache, /C:\/c\/registry/u);
+  assert.match(windowsCache, /C:\/c\/git/u);
   assert.doesNotMatch(windowsCache, /^\s+target\s*$/mu);
 
   const script = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(script, /ValidateSet\([^\n]*'Release'/u);
   const mode = script.match(/^if \(\$Mode -eq 'Release'\) \{\r?\n([\s\S]*?)^\}\r?$/mu)?.[1];
   assert.ok(mode, 'isolated Windows release mode must exist');
-  assert.match(mode, /\$forgeTarget = 'D:\\fw-release-target'/u);
-  assert.match(mode, /\$env:CARGO_BUILD_BUILD_DIR = 'D:\\fw-release-build'/u);
+  assert.match(mode, /\$forgeTarget = 'C:\\fw-release-target'/u);
+  assert.match(mode, /\$env:CARGO_BUILD_BUILD_DIR = 'C:\\fw-release-build'/u);
   assert.match(mode, /Run-Native \$forge \(@\('build'\) \+ \$strict \+ @\('--release', '--locked', '-p', 'tiktools-desktop'\)\)/u);
   assert.match(mode, /Run-Native node @\('scripts\/release\/check-windows-pe\.ts', \$built\)/u);
   assert.match(mode, /Copy-Item \$built \(Join-Path \$packageTarget 'tiktools-desktop\.exe'\) -Force/u);

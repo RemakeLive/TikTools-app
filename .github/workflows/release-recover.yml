@@ -34,7 +34,7 @@ jobs:
   version:
     timeout-minutes: 20
     name: validate release version
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     outputs:
       prerelease: ${{ steps.tag.outputs.prerelease }}
       source_sha: ${{ steps.source.outputs.sha }}
@@ -230,10 +230,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         # Vize snapshot fixture paths exceed Windows MAX_PATH below the default
-        # C:\Users\runneradmin\.cargo directory. D:\c keeps every checkout below it.
+        # C:\Users\runneradmin\.cargo directory. C:\c keeps every checkout below it.
         run: |
-          "CARGO_HOME=D:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "D:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          "CARGO_HOME=C:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "C:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Install current Rust in the container
         if: runner.os == 'Linux'
@@ -264,9 +264,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            D:/c/registry
-            D:/c/git
-            D:/c/bin/cargo-packager.exe
+            C:/c/registry
+            C:/c/git
+            C:/c/bin/cargo-packager.exe
             target
           # A container build must never restore target/ objects linked on the
           # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
@@ -490,7 +490,7 @@ jobs:
     name: publish GitHub release
     needs: [version, build, backend]
     if: ${{ !cancelled() && inputs.publish && inputs.platform == 'all' && needs.version.result == 'success' && needs.build.result == 'success' && (needs.backend.result == 'success' || (needs.version.outputs.backend == 'false' && needs.backend.result == 'skipped')) }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     permissions:
       contents: write
       pages: write

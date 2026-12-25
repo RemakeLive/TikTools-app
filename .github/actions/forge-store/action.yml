@@ -33,7 +33,7 @@ runs:
               echo "Missing Windows image identity, skipping Forge cache."
               exit 0
             fi
-            store_home=D:/fw-forge-home
+            store_home=C:/fw-forge-home
             platform="msvc-$RUNNER_ARCH-$ImageOS-$ImageVersion"
             ;;
           *) exit 2 ;;

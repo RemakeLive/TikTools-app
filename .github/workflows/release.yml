@@ -20,7 +20,7 @@ jobs:
   version:
     timeout-minutes: 20
     name: validate release version
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     outputs:
       prerelease: ${{ steps.tag.outputs.prerelease }}
     steps:
@@ -70,10 +70,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
+          - os: blacksmith-4vcpu-ubuntu-2404
             platform: linux-x86_64
             container: '{"image":"ubuntu:22.04"}'
-          - os: windows-latest
+          - os: blacksmith-4vcpu-windows-2025
             platform: windows-x86_64
             container: '{"image":null}'
     # Job-wide so every cargo invocation (build and package) embeds the same
@@ -174,10 +174,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         # Vize snapshot fixture paths exceed Windows MAX_PATH below the default
-        # C:\Users\runneradmin\.cargo directory. D:\c keeps every checkout below it.
+        # C:\Users\runneradmin\.cargo directory. C:\c keeps every checkout below it.
         run: |
-          "CARGO_HOME=D:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "D:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          "CARGO_HOME=C:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "C:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Install current Rust in the container
         if: runner.os == 'Linux'
@@ -208,9 +208,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            D:/c/registry
-            D:/c/git
-            D:/c/bin/cargo-packager.exe
+            C:/c/registry
+            C:/c/git
+            C:/c/bin/cargo-packager.exe
           # Windows release compilation uses an isolated Forge target. Do not
           # restore target/: a stock-Cargo artifact with matching Cargo inputs
           # could otherwise be mistaken for the verified compiler output.
@@ -325,7 +325,7 @@ jobs:
     needs: [version, build, backend]
     outputs:
       release_promoted: ${{ steps.promote.outputs.published }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     permissions:
       contents: write
       pages: write
@@ -465,7 +465,7 @@ jobs:
     needs: [version, publish]
     # Publish crates only for verified stable releases of this repository.
     if: ${{ !cancelled() && needs.version.result == 'success' && needs.publish.outputs.release_promoted == 'true' && github.repository == 'RemakeLive/TikTools-app' && vars.PUBLISH_RUST_CRATES == 'true' && needs.version.outputs.prerelease == 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 60
     env:
       RELEASE_TAG: ${{ github.ref_name }}

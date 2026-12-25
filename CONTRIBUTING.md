@@ -101,6 +101,25 @@ shared resources are isolated. Site and release recovery run only manually;
 recovery defaults to Linux verification without publication. Avoid dispatching
 remote workflows for checks already established locally.
 
+### Run CI locally with act
+
+The repository's `.actrc` maps the GitHub and Blacksmith Ubuntu 24.04 runner
+labels to the same Noble container. This keeps workflow YAML identical locally
+and on GitHub. With Docker running, use an explicit non-publishing CI suite:
+
+```sh
+act workflow_dispatch -W .github/workflows/ci.yml --input suite=docs -j changes
+act workflow_dispatch -W .github/workflows/ci.yml --input suite=frontend
+```
+
+Override the image with `-P blacksmith-4vcpu-ubuntu-2404=<local-image>` if you
+already have a compatible prewarmed container. When adding a new Linux runner
+size, add its mapping in `.actrc`. Forge requires Ubuntu 24.04 or an equivalent
+compatible environment; a generic `ubuntu-latest` container is not a substitute.
+Native Windows and its WebView2 tests still require an actual Windows runner.
+Local act checks do not replace hosted CI, publishing, or signing validation.
+Do not pass release credentials to these development runs.
+
 `frontend-lint` includes Vue type checking and package SDK/UI checks.
 `bun run ci` also checks the signer revision, universal widget contracts,
 native batched-like regression, optional local-browser adapter, sandbox API
