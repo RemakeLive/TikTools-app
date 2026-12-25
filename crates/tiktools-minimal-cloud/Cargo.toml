@@ -1,0 +1,28 @@
+[package]
+name = "tiktools-minimal-cloud"
+version.workspace = true
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+tiktools-cloud-auth = { path = "../tiktools-cloud-auth", default-features = false }
+url.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+ring.workspace = true
+schemars.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+tiktools-tls = { path = "../tiktools-tls", features = ["ring"] }
+
+[lints]
+workspace = true
