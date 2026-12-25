@@ -2,6 +2,7 @@ import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 import vize from '@vizejs/vite-plugin';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { managerAssets } from './scripts/lib/manager-assets.ts';
 
 const root = resolve(process.cwd(), 'src/web');
 
@@ -55,7 +56,7 @@ const devOrigin = `http://127.0.0.1:${process.env.TIKTOOLS_WEB_PORT}`;
 
 export default defineConfig({
   root,
-  plugins: [vize(), localBrowserDevelopment(), excludeDesignInspector()],
+  plugins: [vize(), managerAssets(process.cwd()), localBrowserDevelopment(), excludeDesignInspector()],
   resolve: { tsconfigPaths: true },
   define: {
     __VUE_I18N_FULL_INSTALL__: true,

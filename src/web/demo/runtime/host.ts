@@ -11,6 +11,7 @@ import { isRuntimeVariable, variableText } from '@/entities/runtime-global/lib/r
 import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
 import { demoCatalogPlugins, catalogWireItem } from '../fixtures/catalog.ts';
+import { demoManagerProfile } from '../fixtures/manager-profile.ts';
 import { demoActivity } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
 import { openLiveRelay, LIVE_RELAY_API_URL, type LiveRelaySession } from './live-relay.ts';
@@ -412,7 +413,21 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (!entry || (typeof p.kind === 'string' && p.kind !== 'plugin')) throw new DemoRpcError('not_found', 'Unknown catalog item.');
     return catalogWireItem(entry);
   });
-  add('catalog.mine', () => ({ items: [], nextCursor: null, dataState: 'ready' })); add('cloudLibrary.list', () => ({ items: [], nextCursor: null }));
+  add('catalog.mine', () => ({ items: [], nextCursor: null, dataState: 'ready' }));
+  add('cloudLibrary.list', (p) => {
+    const { meta } = demoManagerProfile;
+    const query = typeof p.query === 'string' ? p.query.trim().toLowerCase() : '';
+    const matches = p.scope === 'public' && !p.after && (!p.kind || p.kind === meta.kind) &&
+      [meta.title, meta.slug].some(value => value.toLowerCase().includes(query));
+    return { items: matches ? [clone(meta)] : [], nextCursor: null };
+  });
+  add('cloudLibrary.read', (p) => {
+    const { meta } = demoManagerProfile;
+    if (p.scope !== 'public' || p.id !== meta.id || p.revision !== meta.revision) {
+      throw new DemoRpcError('not_found', 'Unknown demo library revision.');
+    }
+    return clone(demoManagerProfile);
+  });
   const demoRegistry = { name: 'official', url: 'https://registry.example.test', enabled: true, priority: 1, scopes: ['*'], builtin: true, verified: true, fingerprints: [], description: 'Fictional demo registry; nothing is downloaded from it.', refreshedAt: DEMO_AT };
   add('registry.list', () => ({ registries: [clone(demoRegistry)] }));
   add('registry.defaults.get', () => ({ channel: 'stable', autoUpdate: 'notify', checkIntervalHours: 12, allowSideload: false }));

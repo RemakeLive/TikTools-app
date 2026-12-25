@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownerIpc } from '@/shared/api/owner-ipc.ts';
 import { computed, markRaw, onScopeDispose, ref, useTemplateRef, watch, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
@@ -102,7 +103,7 @@ function serializeMenuEntry(entry: MenuEntry): WireMenuEntry {
   return wire;
 }
 
-const ipc = window.ipc;
+const ipc = ownerIpc();
 if (ipc) {
   const root = document.documentElement;
   const theme = ref(currentAppTheme());

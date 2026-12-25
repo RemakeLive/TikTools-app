@@ -17,6 +17,7 @@ import importDialog from './import-dialog.fr.ts';
 import type { MessageSchema } from '../i18n.ts';
 
 export default {
+  manager: { title: 'Gestionnaire' },
   providers,
   
   ...remakeUi,

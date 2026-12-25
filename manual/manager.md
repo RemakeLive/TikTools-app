@@ -1,0 +1,41 @@
+# Shared Manager preview
+
+TikTools reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The checked-in archive was built with Node 24.22.1 and npm 11.9.0 from [4abd090f41a4b29e8ebb3acd6de314617bc1eeba](https://github.com/RemakeLive/RemakeBackend/tree/4abd090f41a4b29e8ebb3acd6de314617bc1eeba/manager). The package and app both use `@remakelive/ui` 0.5.0-dev.5.
+
+```text
+vendor/remakelive-manager/remakelive-manager-0.1.0.tgz
+SHA-256 61b85d1caf097a30d075b5c258598677da6b9aeb10a6a095bd54be11e066cf9d
+```
+
+The TikTools host exposes read-only summary lists. It validates automation rule templates from the host snapshot, reads the existing condition presets, checks published profile documents against the portable profile schema, and projects published plugin releases through the catalog schema. Each response contains display metadata and uses the shared Manager schema. The native host keeps ownership of the session and existing product flows.
+
+## Run the shared package with the local demo
+
+Run `bun ci`, then start the pinned asset server in embedded mode:
+
+```sh
+bun node_modules/@remakelive/manager/server/serve.ts --embed http://127.0.0.1:4174
+```
+
+Set `TIKTOOLS_MANAGER_LOOPBACK_PORT` to the port the command printed and start the demo in a second terminal:
+
+```sh
+TIKTOOLS_MANAGER_LOOPBACK_PORT=45439 bun x --no-install vite --config src/web/demo/vite.config.ts
+```
+
+Use the printed port in your command. Visit `http://127.0.0.1:4174/TikTools-app/demo/?scenario=automation&locale=en` and open **Manager**. Both servers bind to IPv4 loopback. The demo supplies fictional profile and catalog data through its own in-memory host. The package server uses embedded mode and serves the same unmodified Vue bundle used by the Backend Manager.
+
+The preview checks the configured HTTP origin, the exact iframe window and a single-use UUIDv4 on each read, scoped to the current modal opening. The separate sandbox fixture uses an opaque origin and a host-generated nonce, including the dismiss message for Escape pressed inside the iframe.
+
+## Verify
+
+With the two preview servers running:
+
+```sh
+bun x --no-install playwright test -c playwright.manager-package.config.ts
+bun x --no-install playwright test -c playwright.manager.config.ts
+```
+
+Set `TIKTOOLS_TEST_CHROMIUM` to an installed Chromium executable if needed.
+
+The pinned package expects two distinct HTTP origins. Packaged desktop and single-origin static demo builds need compatible offline embedding support from the shared package. The draft leaves those entry points disabled. The local preview closes through the modal controls and restores focus to the launcher. Escape from inside the shared bundle needs a frame-dismiss message from that bundle. Native WebView behavior still needs acceptance on each supported platform.

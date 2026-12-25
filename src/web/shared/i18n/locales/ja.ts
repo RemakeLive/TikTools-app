@@ -15,6 +15,7 @@ import syncChanges from './sync-changes.ja.ts';
 import exploreCatalog from './explore-catalog.ja.ts';
 import importDialog from './import-dialog.ja.ts';
 export default {
+  manager: { title: 'マネージャー' },
   providers,
   
   ...remakeUi,

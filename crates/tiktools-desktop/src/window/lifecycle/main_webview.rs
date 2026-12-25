@@ -31,6 +31,7 @@ impl DesktopApp {
     /// terminal embedding differs (native child window vs GTK widget).
     fn main_webview_builder(&mut self) -> Result<wry::WebViewBuilder<'_>, String> {
         let bridge = MainIpcBridge::new(self);
+        let owner_gate = crate::webview::OwnerIpcGate::new()?;
         let page_emitter = self.emitter.clone();
         let navigation_frontend = self.frontend.clone();
         #[cfg(all(test, feature = "live-benchmark"))]
@@ -49,6 +50,7 @@ impl DesktopApp {
             // inspector): on Linux the child WebView holds keyboard focus,
             // so the Winit window never sees these keys. The script reloads
             // in-page and asks the host for the inspector.
+            .with_initialization_script(owner_gate.initialization_script())
             .with_initialization_script(crate::webview::MAIN_INIT_SCRIPT)
             .with_initialization_script("window.__tiktools_remote_client_available__ = false;")
             .with_navigation_handler(move |url| {
@@ -95,22 +97,17 @@ impl DesktopApp {
                     }
                 }
             });
-        // WebView2 provides the document source on WebMessageReceived.
-        // Only the selected frontend may enter the owner bridge, including
-        // the boot and acknowledgement paths that precede RPC decoding.
-        #[cfg(windows)]
-        {
-            let ipc_frontend = self.frontend.clone();
-            builder = remakelive_webview::request_bridge(builder, move |request| {
-                if ipc_frontend.allows_owner_ipc(&request.uri().to_string()) {
-                    bridge.handle(request.body());
-                }
-            });
-        }
-        #[cfg(not(windows))]
-        {
-            builder = remakelive_webview::bridge(builder, move |raw| bridge.handle(raw));
-        }
+        // WebKitGTK can attribute a subframe message to the top-level URI.
+        // Require the main-frame capability as well as the selected origin.
+        let ipc_frontend = self.frontend.clone();
+        builder = remakelive_webview::request_bridge(builder, move |request| {
+            if !ipc_frontend.allows_owner_ipc(&request.uri().to_string()) {
+                return;
+            }
+            if let Some(message) = owner_gate.authorize(request.body()) {
+                bridge.handle(message);
+            }
+        });
 
         if let Some(assets) = self.frontend.asset_server() {
             builder = builder.with_custom_protocol("tiktools".to_owned(), move |_id, request| {

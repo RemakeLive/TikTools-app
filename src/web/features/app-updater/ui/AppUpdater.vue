@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ownerIpc } from '@/shared/api/owner-ipc.ts';
 import { TaskProgress } from '@remakelive/ui';
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
 import { computed, ref } from 'vue';
@@ -31,7 +32,7 @@ function setChannel(value: UpdateChannel | undefined): void {
   if (value && value !== updater.preferences.channel) void updater.setChannel(value);
 }
 function install(): void {
-  window.ipc?.postMessage(JSON.stringify({ type: 'app-update-install', locale: locale.value }));
+  ownerIpc()?.postMessage(JSON.stringify({ type: 'app-update-install', locale: locale.value }));
 }
 const checking = computed(() => status.value?.state === 'checking');
 const downloading = computed(() => status.value?.state === 'downloading');

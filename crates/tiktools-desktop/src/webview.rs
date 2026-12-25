@@ -31,6 +31,7 @@ const WINDOWS_WORKAROUND_HOST: &str = "tiktools.app";
 /// property installed before init scripts run.
 pub(crate) const MAIN_INIT_SCRIPT: &str = r#"(function () {
   'use strict';
+  if (window.top !== window) return;
   function isReloadKey(e) {
     if (e.key === 'F5') return true;
     return (e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'r' || e.key === 'R');
@@ -46,13 +47,51 @@ pub(crate) const MAIN_INIT_SCRIPT: &str = r#"(function () {
         window.location.reload();
       } else if (isDevtoolsKey(e)) {
         e.preventDefault();
-        if (window.ipc && typeof window.ipc.postMessage === 'function') {
-          window.ipc.postMessage('{"type":"open-devtools"}');
+        if (window.__tiktoolsOwnerIpc) {
+          window.__tiktoolsOwnerIpc.postMessage('{"type":"open-devtools"}');
         }
       }
     } catch (err) { /* never break page input */ }
   }, true);
 })();"#;
+
+/// Authenticates IPC to the top-level app document, including platforms where
+/// the native message handler does not report the sending frame's URL.
+pub(crate) struct OwnerIpcGate(String);
+
+impl OwnerIpcGate {
+    pub(crate) fn new() -> Result<Self, String> {
+        let mut bytes = [0u8; 32];
+        getrandom::fill(&mut bytes)
+            .map_err(|_| "Could not initialize the desktop IPC capability.".to_owned())?;
+        let mut prefix = String::with_capacity(65);
+        use std::fmt::Write as _;
+        for byte in bytes {
+            write!(prefix, "{byte:02x}").expect("writing into a String cannot fail");
+        }
+        prefix.push(':');
+        Ok(Self(prefix))
+    }
+
+    pub(crate) fn initialization_script(&self) -> String {
+        // WebView2 runs initialization scripts in child frames too. Return
+        // before making the capability callable in any of those frames.
+        format!(
+            r#"(() => {{
+                if (window.top !== window || !window.ipc) return;
+                const send = window.ipc.postMessage.bind(window.ipc);
+                Object.defineProperty(window, '__tiktoolsOwnerIpc', {{
+                    value: Object.freeze({{ postMessage: message => send('{prefix}' + message) }})
+                }});
+            }})();"#,
+            prefix = self.0,
+        )
+    }
+
+    pub(crate) fn authorize<'a>(&self, raw: &'a str) -> Option<&'a str> {
+        raw.strip_prefix(self.0.as_str())
+    }
+}
 
 const PACKAGED_CONTENT_SECURITY_POLICY: &str = concat!(
     "default-src 'self'; ",
@@ -221,7 +260,6 @@ impl FrontendSource {
         }
     }
 
-    #[cfg(any(windows, test))]
     pub(crate) fn allows_owner_ipc(&self, source: &str) -> bool {
         let Ok(url) = Url::parse(source) else {
             return false;
@@ -503,7 +541,7 @@ mod tests {
         assert!(script.contains("F12"));
         assert!(script.contains("location.reload"));
         assert!(script.contains("open-devtools"));
-        assert!(script.contains("window.ipc && typeof window.ipc.postMessage"));
+        assert!(script.contains("window.__tiktoolsOwnerIpc.postMessage"));
         assert!(!script.contains("window.ipc = "));
         assert!(!script.contains("delete window.ipc"));
     }
@@ -608,6 +646,19 @@ mod tests {
         ] {
             assert_eq!(content_type(Path::new(file)), expected, "{file}");
         }
+    }
+
+    #[test]
+    fn owner_ipc_requires_the_current_webview_capability() {
+        let previous = OwnerIpcGate::new().unwrap();
+        let current = OwnerIpcGate::new().unwrap();
+        let message = r#"{"type":"frontend-ready"}"#;
+        assert_eq!(current.authorize(message), None);
+        assert_eq!(current.authorize(&format!("{}{message}", previous.0)), None);
+        assert_eq!(
+            current.authorize(&format!("{}{message}", current.0)),
+            Some(message)
+        );
     }
 
     #[test]

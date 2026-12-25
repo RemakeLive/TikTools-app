@@ -279,6 +279,7 @@ export async function installFakeHost(
   if (options.fonts) await installDeterministicFonts(page);
   await page.addInitScript(
     ({ initial, locale, theme, localeKey }) => {
+      if (window.top !== window) return;
       window.__TIKTOOLS_E2E_STATE__ = initial;
       try {
         if (locale) localStorage.setItem(localeKey, locale);

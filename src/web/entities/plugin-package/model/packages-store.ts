@@ -1,3 +1,4 @@
+import { ownerIpc } from '@/shared/api/owner-ipc.ts';
 import { defineStore } from 'pinia';
 import { computed, onScopeDispose, ref, shallowRef } from 'vue';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
@@ -137,8 +138,9 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
         restartPromptedJobs.add(job.id);
         // Only native libraries and napi addons need this; the host owns the
         // confirmation and the relaunch (legacy `app-restart` IPC).
-        if (typeof window !== 'undefined' && typeof window.ipc?.postMessage === 'function') {
-          window.ipc.postMessage(JSON.stringify({ type: 'app-restart', locale: locale.locale }));
+        const ipc = ownerIpc();
+        if (ipc) {
+          ipc.postMessage(JSON.stringify({ type: 'app-restart', locale: locale.locale }));
         }
       }
     }

@@ -106,7 +106,7 @@ impl ApplicationHandler<DesktopEvent> for Driver {
         if self.app.page_ready && Instant::now() >= self.next_sample {
             self.next_sample = Instant::now() + Duration::from_secs(1);
             self.app.webview.as_ref().unwrap().evaluate_script(
-                "window.ipc.postMessage(JSON.stringify({type:'benchmark-sample',data:window.__tiktools_frontend_diagnostics__?.() ?? null}));"
+                "window.__tiktoolsOwnerIpc.postMessage(JSON.stringify({type:'benchmark-sample',data:window.__tiktools_frontend_diagnostics__?.() ?? null}));"
             ).unwrap();
             if self.case == "J" && self.remounts < 100 && self.phase() == "load" {
                 match std::env::var("TIKTOOLS_BENCH_LIFECYCLE").as_deref() {

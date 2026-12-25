@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import vize from '@vizejs/vite-plugin';
 import { resolve } from 'node:path';
+import { managerAssets, managerLoopbackOrigin } from '../../../scripts/lib/manager-assets.ts';
 import { siteConfig } from '../../../scripts/lib/site-config.ts';
 import { buildProvenance } from '../../../scripts/lib/build-provenance.ts';
 import { relayCsp, relayOrigin } from './runtime/relay-origin.ts';
@@ -16,13 +17,15 @@ function developmentHmrCsp(): Plugin {
     apply: 'serve',
     transformIndexHtml(html) {
       if (!html.includes('connect-src ')) throw new Error('Demo CSP is missing connect-src.');
-      return html.replace('connect-src ', 'connect-src ws://127.0.0.1:4174 ws://localhost:4174 ');
+      const origin = managerLoopbackOrigin();
+      const development = html.replace('connect-src ', 'connect-src ws://127.0.0.1:4174 ws://localhost:4174 ');
+      return origin ? development.replace("frame-src 'self';", `frame-src 'self' ${origin};`) : development;
     },
   };
 }
 
 export default defineConfig({
-  root, base: `${siteConfig().base}demo/`, plugins: [vize(), {
+  root, base: `${siteConfig().base}demo/`, plugins: [vize(), managerAssets(repository), {
     name: 'demo-relay-csp',
     transformIndexHtml: { order: 'pre', handler: html => relayCsp(html, relay) },
   }, developmentHmrCsp(), { name: 'demo-provenance', generateBundle() { this.emitFile({ type: 'asset', fileName: '.build-info.json', source: JSON.stringify(buildProvenance('demo')) + '\n' }); } }],
