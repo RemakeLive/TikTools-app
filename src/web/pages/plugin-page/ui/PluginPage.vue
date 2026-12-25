@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import type { PluginStatus } from '@automation/behavior/types.ts';
 import { adaptLegacyPage, collectOptionSources, type PluginUiPage } from '@plugin-ui/index.ts';
+import { resolvePluginRenderMode } from '@plugin-ui/render-mode.ts';
+import PluginRenderModeInfo from '@/widgets/plugin-page/ui/PluginRenderModeInfo.vue';
 import { optionFields } from '@automation/plugins/declarative.ts';
 import { storeToRefs } from 'pinia';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
@@ -29,6 +31,7 @@ import IconPopout from '@/shared/ui/icon/icons/IconPopout.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
+import { localTrustedLabEnabled } from '@/entities/plugin/lib/local-plugin-host-view.ts';
 import PluginInlineFrame from '@/widgets/plugin-page/ui/PluginInlineFrame.vue';
 import PluginUiNode from '@/widgets/plugin-page/ui/PluginUiNode.vue';
 import { PLUGIN_PAGE_CLASSES } from './plugin-page-classes.ts';
@@ -106,10 +109,28 @@ const webviewPage = computed(() => {
 const frameSrc = computed(() =>
   ui.value?.entry && webviewPage.value ? pluginUiUrl(pluginId.value, ui.value.entry, webviewPage.value.id) : null,
 );
+// The application-bundled sample is selectable only in the local development
+// build. An installed manifest cannot register a module or confer trust.
+const LocalIntegratedLab = import.meta.env.DEV && import.meta.env.MODE === 'host-view-local'
+  ? defineAsyncComponent(() => import('@/widgets/plugin-page/ui/local-lab/IntegratedWebApiLab.vue'))
+  : null;
+const localLabMount = computed(() => Boolean(webviewPage.value) && Boolean(LocalIntegratedLab) && localTrustedLabEnabled()
+  && pluginId.value === 'example.web-api-lab' && routePageId.value === 'lab'
+  && ui.value?.renderMode === 'integrated');
+const nativeLabActive = computed(() => localLabMount.value && !pluginDisabled.value);
+const renderMode = computed(() => nativeLabActive.value
+  ? { requested: 'integrated', active: 'integrated', reason: 'local-fixture' } as const
+  : resolvePluginRenderMode({
+    requested: ui.value?.renderMode,
+    iframeAvailable: !pluginDisabled.value && Boolean(frameSrc.value),
+  }));
+const visibleDeclarativePage = computed(() =>
+  frameSrc.value || localLabMount.value || (webviewPage.value && pluginDisabled.value) ? null : declarative.value,
+);
 const scopedStyles = createPluginScopedStyles({
   control,
   pluginId: () => pluginId.value,
-  enabled: () => Boolean(declarative.value) && !webviewPage.value,
+  enabled: () => Boolean(visibleDeclarativePage.value),
 });
 /// Full hot-reload. The authoritative signal is the host lifecycle event:
 /// `plugin.started` publishes after the process is genuinely up (enable,
@@ -166,8 +187,8 @@ const backend = computed(() => {
   };
 });
 const title = computed(() => {
-  if (webviewPage.value) return localizedText(webviewPage.value.title);
-  return declarative.value ? localizedText(declarative.value.title) : '';
+  const current = visibleDeclarativePage.value ?? webviewPage.value;
+  return current ? localizedText(current.title) : '';
 });
 const desktop = isDesktopHost();
 
@@ -216,7 +237,7 @@ const context = computed<PluginUiContext>(() => {
 });
 
 watch(
-  () => `${pluginId.value}:${declarative.value?.id ?? ''}`,
+  () => `${pluginId.value}:${visibleDeclarativePage.value?.id ?? ''}`,
   () => {
     void scopedStyles.refresh();
   },
@@ -224,8 +245,8 @@ watch(
 );
 
 function requestSources(): void {
-  const body = declarative.value?.body;
-  if (!body || webviewPage.value) return;
+  const body = visibleDeclarativePage.value?.body;
+  if (!body) return;
   const current = context.value;
   if (!current.settings.state) current.settings.get();
   for (const source of collectOptionSources(body)) current.options.get(source);
@@ -249,7 +270,7 @@ function reloadWindow(): void {
 }
 
 watch(
-  () => `${pluginId.value}:${page.value?.id ?? ''}`,
+  () => `${pluginId.value}:${page.value?.id ?? ''}:${Boolean(visibleDeclarativePage.value)}`,
   () => {
     drafts.value = createPluginFormDrafts();
     local.value = {};
@@ -271,7 +292,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
       :flush="Boolean(frameSrc)"
     >
       <template
-        v-if="webviewPage && (frameSrc || desktop)"
+        v-if="!visibleDeclarativePage && webviewPage && ui?.entry && !nativeLabActive && (frameSrc || desktop)"
         #actions
       >
         <BaseButton
@@ -305,14 +326,20 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
           {{ t('plugins.page.reloadWindow') }}
         </BaseButton>
       </template>
+      <PluginRenderModeInfo
+        v-if="webviewPage && ui?.renderMode"
+        :result="renderMode"
+        :locale="localeStore.locale"
+      />
       <BaseEmptyState
-        v-if="pluginDisabled && frameSrc"
+        v-if="pluginDisabled && webviewPage"
         :title="t('plugins.page.disabled')"
       >
         <template #icon>
           <IconPuzzle :size="28" />
         </template>
       </BaseEmptyState>
+      <LocalIntegratedLab v-else-if="nativeLabActive && LocalIntegratedLab" />
       <PluginInlineFrame
         v-else-if="frameSrc && backend && !pluginDisabled"
         :key="`${pluginId}:${frameSrc}:${frameReload}`"
@@ -322,7 +349,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
         :subscribe-topic="backend.subscribeTopic"
       />
       <BaseEmptyState
-        v-else-if="webviewPage"
+        v-else-if="!visibleDeclarativePage && webviewPage && ui?.entry"
         :title="desktop ? t('plugins.page.windowHint') : t('plugins.page.desktopOnly')"
       >
         <template #icon>
@@ -330,12 +357,12 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
         </template>
       </BaseEmptyState>
       <div
-        v-else-if="declarative"
+        v-else-if="visibleDeclarativePage"
         :class="PLUGIN_PAGE_CLASSES.body"
         :data-plugin-scope="pluginId"
       >
         <PluginUiNode
-          v-for="(node, index) in childNodes(declarative.body)"
+          v-for="(node, index) in childNodes(visibleDeclarativePage.body)"
           :key="`${pluginId}:${page.id}:${index}`"
           :node="node"
           :context="context"

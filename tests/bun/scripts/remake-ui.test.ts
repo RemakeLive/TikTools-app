@@ -129,5 +129,9 @@ test('eligible application controls use shared adapters and keep reviewed native
   expect(keys).toContain('features/cloud-account/ui/CloudBackupFileDialog.vue#BaseTextField:1');
   expect(keys).toContain('features/guided-help/ui/tutorial-catalog/TutorialDetailScreen.vue#TutorialSteps:1');
   expect(new Set(sites.map(site => site.key)).size).toBe(sites.length);
-  expect(sites.filter(site => site.kind === 'exception')).toHaveLength(6);
+  const exceptions = sites.filter(site => site.kind === 'exception');
+  expect(exceptions.filter(site => site.key.startsWith('widgets/plugin-page/ui/local-lab/IntegratedWebApiLab.vue#'))
+    .map(site => site.key.split('#')[1])).toEqual(['input:1', 'input:2', 'button:1', 'button:2']);
+  expect(exceptions.filter(site => !site.key.startsWith('widgets/plugin-page/ui/local-lab/IntegratedWebApiLab.vue#')))
+    .toHaveLength(6);
 });

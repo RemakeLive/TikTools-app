@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 3,
+  "id": "example.web-api-lab",
+  "name": "Web API Lab",
+  "license": "MIT",
+  "version": "0.1.0",
+  "runtime": "declarative",
+  "ui": {
+    "apiVersion": 1,
+    "mode": "webview",
+    "entry": "ui/index.html",
+    "pages": [{ "id": "lab", "title": { "default": "Web API Lab" }, "icon": "puzzle" }]
+  }
+}
