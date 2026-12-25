@@ -94,6 +94,11 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
 .demo-toolbar__case { max-width:340px; }
 @media(min-width:851px) { .demo-toolbar { padding:10px 20px; } }
 
+.demo-overlay-preview { display:grid; gap:8px; }
+.demo-overlay-preview__canvas { min-height:104px; padding:8px; display:grid; gap:8px; align-content:start; background:var(--color-bg-panel, #151823); border:1px solid var(--color-border, #475569); text-align:center; }
+.demo-overlay-preview__alert { display:grid; gap:4px; padding:10px; color:var(--color-text, #fff); border:1px solid var(--color-success, #22c55e); overflow-wrap:anywhere; }
+.demo-overlay-preview__canvas small { font-size:11px; }
+
 /* Tour layer: one spotlight that glides between targets, a tooltip and a cursor. Nothing here loops forever. */
 .showcase {
   position: fixed;

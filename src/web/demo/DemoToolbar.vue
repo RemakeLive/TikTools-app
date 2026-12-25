@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import type { DemoOverlayAlert } from './runtime/host.ts';
 import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
@@ -28,6 +29,7 @@ import { connectionCopy } from './connection-copy.ts';
 
 const props = defineProps<{
   locale: DemoLocale;
+  overlayPreview?: { installed: boolean; alert: DemoOverlayAlert | null };
   paused: boolean;
   busy: boolean;
   events: number;
@@ -94,6 +96,8 @@ async function setControls(open: boolean) {
   const id = open ? demoTestId.closeControls : demoTestId.openControls;
   document.querySelector<HTMLElement>(`#demo-controls [data-testid="${id}"]`)?.focus();
 }
+const overlayOpen = ref(false);
+watch(() => props.overlayPreview?.installed, installed => { if (!installed) overlayOpen.value = false; });
 const catalogOpen = ref(false);
 const moreOpen = ref(false);
 const menuAnchor = shallowRef<HTMLElement | null>(null);
@@ -275,6 +279,16 @@ function demoPreviewUrl(id: string): string {
           >
             {{ t.closeGuide }}
           </BaseButton>
+        </div>
+      </div>
+      <div v-if="overlayPreview?.installed && !liveMode && !embed" class="demo-overlay-preview">
+        <BaseButton :pressed="overlayOpen" @click="overlayOpen = !overlayOpen">{{ overlayOpen ? t.hideOverlayPreview : t.openOverlayPreview }}</BaseButton>
+        <div v-if="overlayOpen" class="demo-overlay-preview__canvas" role="region" :aria-label="t.overlayPreview">
+          <small>{{ t.overlayPreview }}</small>
+          <div v-if="overlayPreview.alert" role="status" class="demo-overlay-preview__alert" data-testid="demo-overlay-alert">
+            <small v-if="overlayPreview.alert.document">{{ overlayPreview.alert.document }}</small><strong>{{ overlayPreview.alert.text }}</strong>
+          </div>
+          <p v-else>{{ t.overlayWaiting }}</p>
         </div>
       </div>
       <div
