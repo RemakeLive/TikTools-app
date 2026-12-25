@@ -21,7 +21,7 @@ export interface Appearance {
 export declare const defaultAppearance: () => Appearance;
 export declare const tikToolsAppearance: (mode?: "dark" | "light") => Appearance;
 /** The catalog and consumers share one set of named appearance presets. */
-export declare const appearancePresetIds: readonly ["tiktoolsDark", "tiktoolsLight", "default", "remakeLight", "compact", "emerald", "warmLight", "highContrast"];
+export declare const appearancePresetIds: readonly ["tiktoolsDark", "tiktoolsLight", "default", "remakeLight", "compact", "emerald", "warmLight", "highContrast", "midnight", "graphite", "ocean", "violetNight", "rosewood", "forest", "ember", "terminal", "paper", "porcelain", "mint", "lavender", "roseQuartz", "sandstone", "steel", "highContrastLight"];
 export type AppearancePresetId = typeof appearancePresetIds[number];
 export declare const appearanceAccentColors: readonly ["#d81b3c", "#6d8cf0", "#7c3aed", "#eab308", "#10b981", "#0ea5e9", "#c2410c"];
 export declare function appearancePreset(id: AppearancePresetId): Appearance;

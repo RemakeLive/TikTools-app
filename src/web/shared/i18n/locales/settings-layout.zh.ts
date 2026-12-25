@@ -2,7 +2,7 @@ export default {
   labels: { general: "常规", plugins: "插件", account: "账户与云端" },
   nav: { general: "语言与应用", plugins: "来源与更新", account: "会话与同步" },
   appearance: { group: "外观", label: "主题", light: "浅色", dark: "深色", accent: "强调色", themeDefault: "主题默认",
-    themes: {"dark": "深色", "light": "浅色", "system": "系统", "tiktoolsDark": "TikTools 深色", "tiktoolsLight": "TikTools 浅色", "default": "Remake 深色", "remakeLight": "Remake 浅色", "compact": "紧凑", "emerald": "翡翠绿", "warmLight": "暖浅色", "highContrast": "高对比度"},
+    themes: {"dark": "深色", "light": "浅色", "system": "系统", "tiktoolsDark": "TikTools 深色", "tiktoolsLight": "TikTools 浅色", "default": "Remake 深色", "remakeLight": "Remake 浅色", "compact": "紧凑", "emerald": "翡翠绿", "warmLight": "暖浅色", "highContrast": "高对比度", "midnight": "午夜", "graphite": "石墨", "ocean": "海洋", "violetNight": "紫夜", "rosewood": "玫瑰木", "forest": "森林", "ember": "余烬", "terminal": "终端", "paper": "纸张", "porcelain": "瓷白", "mint": "薄荷", "lavender": "薰衣草", "roseQuartz": "粉晶", "sandstone": "砂岩", "steel": "钢铁", "highContrastLight": "高对比度浅色"},
     accents: {"d81b3c": "红色", "6d8cf0": "蓝色", "7c3aed": "紫色", "eab308": "金色", "10b981": "翡翠绿", "0ea5e9": "天蓝色", "c2410c": "橙色"} },
   plugins: "管理插件更新、安装来源和信任。",
 

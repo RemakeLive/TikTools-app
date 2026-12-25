@@ -42,7 +42,8 @@ export const tikToolsAppearance = (mode: 'dark' | 'light' = 'dark'): Appearance 
 });
 
 /** The catalog and consumers share one set of named appearance presets. */
-export const appearancePresetIds = ['tiktoolsDark', 'tiktoolsLight', 'default', 'remakeLight', 'compact', 'emerald', 'warmLight', 'highContrast'] as const;
+export const appearancePresetIds = ['tiktoolsDark', 'tiktoolsLight', 'default', 'remakeLight', 'compact', 'emerald', 'warmLight', 'highContrast',
+  'midnight', 'graphite', 'ocean', 'violetNight', 'rosewood', 'forest', 'ember', 'terminal', 'paper', 'porcelain', 'mint', 'lavender', 'roseQuartz', 'sandstone', 'steel', 'highContrastLight'] as const;
 export type AppearancePresetId = typeof appearancePresetIds[number];
 export const appearanceAccentColors = ['#d81b3c', '#6d8cf0', '#7c3aed', '#eab308', '#10b981', '#0ea5e9', '#c2410c'] as const;
 export function appearancePreset(id: AppearancePresetId): Appearance {
@@ -55,6 +56,22 @@ export function appearancePreset(id: AppearancePresetId): Appearance {
     case 'emerald': return { ...defaultAppearance(), accent: '#10b981', radius: 10, surfaces: { app: '#0f1c17', panel: '#16261f', card: '#1d3329', control: '#243d31' }, borderColor: '#3c6b58', borderOpacity: 80, shadow: 'soft' };
     case 'warmLight': return { ...defaultAppearance(), mode: 'light', accent: '#c2410c', radius: 12, surfaces: { app: '#f7f1e8', panel: '#fffaf3', card: '#ffffff', control: '#fff5e8' }, borderColor: '#d9c7b2', borderOpacity: 90, shadow: 'soft' };
     case 'highContrast': return { ...defaultAppearance(), accent: '#facc15', radius: 2, borderWidth: 2, borderColor: '#ffffff', borderOpacity: 70, shadow: 'none', weight: 500 };
+    case 'midnight': return { ...defaultAppearance(), mode: 'dark', accent: '#7dd3fc', density: 'normal', radius: 8, shadow: 'medium', font: 'sans', finish: 'flat', motion: 'normal', borderColor: '#405778', surfaces: { app: '#090f1b', panel: '#111b2d', card: '#19273b', control: '#23334b' } };
+    case 'graphite': return { ...defaultAppearance(), mode: 'dark', accent: '#a3a3a3', density: 'compact', radius: 4, shadow: 'none', font: 'sans', finish: 'flat', motion: 'fast', borderColor: '#505050', surfaces: { app: '#111111', panel: '#1d1d1d', card: '#252525', control: '#303030' } };
+    case 'ocean': return { ...defaultAppearance(), mode: 'dark', accent: '#22d3ee', density: 'normal', radius: 10, shadow: 'soft', font: 'sans', finish: 'flat', motion: 'normal', borderColor: '#326b78', surfaces: { app: '#071b23', panel: '#0e2b36', card: '#153d4a', control: '#20515d' } };
+    case 'violetNight': return { ...defaultAppearance(), mode: 'dark', accent: '#c4b5fd', density: 'normal', radius: 12, shadow: 'medium', font: 'sans', finish: 'flat', motion: 'normal', borderColor: '#654c82', surfaces: { app: '#180e26', panel: '#251937', card: '#322344', control: '#403054' } };
+    case 'rosewood': return { ...defaultAppearance(), mode: 'dark', accent: '#f9a8d4', density: 'normal', radius: 9, shadow: 'soft', font: 'sans', finish: 'flat', motion: 'normal', borderColor: '#784955', surfaces: { app: '#210f17', panel: '#301a24', card: '#412431', control: '#503040' } };
+    case 'forest': return { ...defaultAppearance(), mode: 'dark', accent: '#bef264', density: 'compact', radius: 5, shadow: 'none', font: 'sans', finish: 'flat', motion: 'fast', borderColor: '#506b43', surfaces: { app: '#111b10', panel: '#202d1c', card: '#293b24', control: '#354b2e' } };
+    case 'ember': return { ...defaultAppearance(), mode: 'dark', accent: '#fb923c', density: 'normal', radius: 8, shadow: 'soft', font: 'sans', finish: 'tactile', motion: 'normal', borderColor: '#7c5336', surfaces: { app: '#21130c', panel: '#302016', card: '#402c20', control: '#503a2a' } };
+    case 'terminal': return { ...defaultAppearance(), mode: 'dark', accent: '#4ade80', density: 'compact', radius: 1, shadow: 'none', font: 'mono', finish: 'flat', motion: 'none', borderColor: '#365b42', surfaces: { app: '#080d0a', panel: '#101a13', card: '#16241b', control: '#1c2e23' } };
+    case 'paper': return { ...defaultAppearance(), mode: 'light', accent: '#315c94', density: 'normal', radius: 3, shadow: 'none', font: 'serif', finish: 'flat', motion: 'fast', borderColor: '#c2c4b9', surfaces: { app: '#f1f1ed', panel: '#fafaf7', card: '#ffffff', control: '#eeefea' } };
+    case 'porcelain': return { ...defaultAppearance(), mode: 'light', accent: '#146aa3', density: 'spacious', radius: 12, shadow: 'soft', font: 'sans', finish: 'flat', motion: 'normal', borderColor: '#b6cbd9', surfaces: { app: '#eef5f9', panel: '#f8fcff', card: '#ffffff', control: '#e7f0f6' } };
+    case 'mint': return { ...defaultAppearance(), mode: 'light', accent: '#047857', density: 'normal', radius: 10, shadow: 'soft', font: 'sans', finish: 'flat', motion: 'normal', borderColor: '#a5cdb7', surfaces: { app: '#eaf5ef', panel: '#f4fcf7', card: '#ffffff', control: '#e4f1e9' } };
+    case 'lavender': return { ...defaultAppearance(), mode: 'light', accent: '#6d28d9', density: 'normal', radius: 12, shadow: 'soft', font: 'sans', finish: 'flat', motion: 'normal', borderColor: '#c5b8dc', surfaces: { app: '#f1edf9', panel: '#faf7ff', card: '#ffffff', control: '#ede5f7' } };
+    case 'roseQuartz': return { ...defaultAppearance(), mode: 'light', accent: '#be185d', density: 'spacious', radius: 14, shadow: 'soft', font: 'sans', finish: 'flat', motion: 'normal', borderColor: '#ddbbc8', surfaces: { app: '#f9edf0', panel: '#fff8fa', card: '#ffffff', control: '#f5e4ea' } };
+    case 'sandstone': return { ...defaultAppearance(), mode: 'light', accent: '#92400e', density: 'normal', radius: 5, shadow: 'none', font: 'serif', finish: 'flat', motion: 'fast', borderColor: '#c7b18e', surfaces: { app: '#f4e9d6', panel: '#fcf4e5', card: '#fffaf0', control: '#efe2cd' } };
+    case 'steel': return { ...defaultAppearance(), mode: 'light', accent: '#334e68', density: 'compact', radius: 3, shadow: 'soft', font: 'sans', finish: 'flat', motion: 'fast', borderColor: '#a7b8c4', surfaces: { app: '#e7edf0', panel: '#f3f6f8', card: '#ffffff', control: '#e0e8ed' } };
+    case 'highContrastLight': return { ...defaultAppearance(), mode: 'light', accent: '#1d4ed8', density: 'normal', radius: 2, shadow: 'none', font: 'sans', finish: 'flat', motion: 'none', borderColor: '#000000', surfaces: { app: '#ffffff', panel: '#ffffff', card: '#ffffff', control: '#f5f5f5' }, borderWidth: 2, weight: 500 };
   }
 }
 

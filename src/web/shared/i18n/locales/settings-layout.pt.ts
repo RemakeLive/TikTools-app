@@ -2,7 +2,7 @@ export default {
   labels: { general: 'Geral', plugins: 'Plugins', account: 'Conta e Cloud' },
   nav: { general: 'Idioma e aplicativo', plugins: 'Fontes e atualizações', account: 'Sessão e sincronização' },
   appearance: { group: 'Aparência', label: 'Tema', light: 'Claro', dark: 'Escuro', accent: "Destaque", themeDefault: "Padrão do tema",
-    themes: {"dark": "Escuro", "light": "Claro", "system": "Sistema", "tiktoolsDark": "TikTools escuro", "tiktoolsLight": "TikTools claro", "default": "Remake escuro", "remakeLight": "Remake claro", "compact": "Compacto", "emerald": "Esmeralda", "warmLight": "Claro quente", "highContrast": "Alto contraste"},
+    themes: {"dark": "Escuro", "light": "Claro", "system": "Sistema", "tiktoolsDark": "TikTools escuro", "tiktoolsLight": "TikTools claro", "default": "Remake escuro", "remakeLight": "Remake claro", "compact": "Compacto", "emerald": "Esmeralda", "warmLight": "Claro quente", "highContrast": "Alto contraste", "midnight": "Meia-noite", "graphite": "Grafite", "ocean": "Oceano", "violetNight": "Noite violeta", "rosewood": "Pau-rosa", "forest": "Floresta", "ember": "Brasa", "terminal": "Terminal", "paper": "Papel", "porcelain": "Porcelana", "mint": "Menta", "lavender": "Lavanda", "roseQuartz": "Quartzo rosa", "sandstone": "Arenito", "steel": "Aço", "highContrastLight": "Alto contraste claro"},
     accents: {"d81b3c": "Vermelho", "6d8cf0": "Azul", "7c3aed": "Violeta", "eab308": "Dourado", "10b981": "Esmeralda", "0ea5e9": "Azul-celeste", "c2410c": "Laranja"} },
   plugins: 'Gerencie atualizações de plugins, fontes de instalação e confiança.',
 

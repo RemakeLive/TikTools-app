@@ -72,8 +72,8 @@ test('appearance presets and accent swatches update the real app and persist aft
   await openApp(page, ROUTE.settings);
   const root = page.locator('html');
   await page.locator('#settings-theme').click();
-  await expect(page.getByRole('option')).toHaveCount(11);
-  await expect(page.getByRole('option').locator('.settings-page__swatch')).toHaveCount(11);
+  await expect(page.getByRole('option')).toHaveCount(27);
+  await expect(page.getByRole('option').locator('.settings-page__swatch')).toHaveCount(27);
   await page.screenshot({path:info.outputPath('appearance-themes.png')});
   await page.getByRole('option',{name:'Emerald',exact:true}).click();
   await expect(root).toHaveAttribute('data-appearance','emerald');
