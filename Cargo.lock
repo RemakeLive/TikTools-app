@@ -4658,6 +4658,7 @@ dependencies = [
 name = "tiktools-desktop"
 version = "4.8.0-alpha.2"
 dependencies = [
+ "getrandom 0.4.4",
  "gtk",
  "open",
  "percent-encoding",

@@ -1,0 +1,16 @@
+/* src/web/features/shared-manager/ui/ManagerEntry.vue. */
+.manager-frame {
+  display: block;
+  width: 100%;
+  height: min(68vh, 720px);
+  height: min(68dvh, 720px);
+  border: 0;
+  background: var(--color-bg-panel);
+}
+
+@media (width < 640px) {
+  .manager-frame {
+    height: 100%;
+    min-height: 220px;
+  }
+}

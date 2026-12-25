@@ -7,11 +7,13 @@
       "dependencies": {
         "@bufbuild/protobuf": "2.17.0",
         "@remakelive/host": "https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz",
+        "@remakelive/manager": "file:vendor/remakelive-manager/remakelive-manager-0.2.3.tgz",
         "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.5/remakelive-ui-0.5.0-dev.5.tgz",
         "@vueuse/motion": "^3.0.3",
         "animejs": "^5.1.0",
         "pinia": "^4.1.1",
         "qrcode": "1.5.4",
+        "valibot": "1.2.0",
         "vue": "^3.5.48",
         "vue-i18n": "^11.5.2",
         "vue-router": "^5.7.6",
@@ -119,6 +121,8 @@
     "@playwright/test": ["@playwright/test@1.66.1", "", { "dependencies": { "playwright": "1.66.1" }, "bin": { "playwright": "cli.js" } }, "sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA=="],
 
     "@remakelive/host": ["@remakelive/host@https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz", { "peerDependencies": { "vue": "^3.3.0" }, "optionalPeers": ["vue"] }, "sha512-uauy98sNDQdjQBbCTubcyM4AFsxeFlVumH2rwlcYAabktv/o1lcPmnjEp6jNqrGSOrfdvYCuHd8Ms1Qz+oHprQ=="],
+
+    "@remakelive/manager": ["@remakelive/manager@vendor/remakelive-manager/remakelive-manager-0.2.3.tgz", { "dependencies": { "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.5/remakelive-ui-0.5.0-dev.5.tgz", "valibot": "1.2.0", "vue": "3.5.48" } }, "sha512-K4BXEdp9HWNj4Q1CBU4xGqUFf6vfTJXwKuCsTHLsSR2FdsHEDN2hbkXdBIMEfJiRK1jueP1P0ZcTQ+1tKTd+oQ=="],
 
     "@remakelive/tour-engine": ["@remakelive/tour-engine@https://github.com/RemakeLive/tour-engine/releases/download/v0.2.1/remakelive-tour-engine-0.2.1.tgz", {}, "sha512-7fDKv4ZG8flR7aIQekBjbHukIceAvPFlChpQ1x7BbBgnzh7UkSgSH+5g6qe/tGyTGhUKciXULDK/7PRnK+1Hyg=="],
 
@@ -541,6 +545,8 @@
     "unplugin-utils": ["unplugin-utils@0.3.2", "", { "dependencies": { "pathe": "^2.0.3", "picomatch": "^4.0.4" } }, "sha512-xVToRh2CTmLk2HnEG7ac4rl1MJTT3RFkpS8B++/SnB0kXvuaavD+n3m/vrzyWQOdJNSZQACnbz01pnppbwV5BA=="],
 
     "untyped": ["untyped@2.0.0", "", { "dependencies": { "citty": "^0.1.6", "defu": "^6.1.4", "jiti": "^2.4.2", "knitwork": "^1.2.0", "scule": "^1.3.0" }, "bin": { "untyped": "dist/cli.mjs" } }, "sha512-nwNCjxJTjNuLCgFr42fEak5OcLuB3ecca+9ksPFNvtfYSLpjf+iJqSIaSnIile6ZPbKYxI5k2AfXqeopGudK/g=="],
+
+    "valibot": ["valibot@1.2.0", "", { "peerDependencies": { "typescript": ">=5" }, "optionalPeers": ["typescript"] }, "sha512-mm1rxUsmOxzrwnX5arGS+U4T25RdvpPjPN4yR0u9pUBov9+zGVtO84tif1eY4r6zWxVxu3KzIyknJy3rxfRZZg=="],
 
     "vite": ["vite@8.4.4", "", { "dependencies": { "lightningcss": "^1.33.0", "picomatch": "^4.0.7", "postcss": "^8.5.35", "rolldown": "~1.5.0", "tinyglobby": "^0.2.17" }, "optionalDependencies": { "fsevents": "~2.3.3", "napi-windows-process-start-time": "^0.1.0" }, "peerDependencies": { "@types/node": "^20.19.0 || >=22.12.0", "@vitejs/devtools": "^0.7.1 || ^0.8.0 || ^0.9.0", "esbuild": "^0.27.0 || ^0.28.0", "jiti": ">=1.21.0", "less": "^4.0.0", "sass": "^1.70.0", "sass-embedded": "^1.70.0", "stylus": ">=0.54.8", "sugarss": "^5.0.0", "terser": "^5.16.0", "tsx": "^4.8.1", "yaml": "^2.4.2" }, "optionalPeers": ["@types/node", "@vitejs/devtools", "esbuild", "jiti", "less", "sass", "sass-embedded", "stylus", "sugarss", "terser", "tsx", "yaml"], "bin": { "vite": "bin/vite.js" } }, "sha512-UTXAyqEBRcwJNo562rfFirbxBDHRJg7RbYGBdSDsBp+UyZQqc3aOX39Mi0ga4gPT8T0/9w8lMTaDC/RTaJO+RQ=="],
 

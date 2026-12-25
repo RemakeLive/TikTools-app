@@ -15,6 +15,7 @@ import syncChanges from './sync-changes.zh.ts';
 import exploreCatalog from './explore-catalog.zh.ts';
 import importDialog from './import-dialog.zh.ts';
 export default {
+  manager: { title: '管理器' },
   providers,
   
   ...remakeUi,

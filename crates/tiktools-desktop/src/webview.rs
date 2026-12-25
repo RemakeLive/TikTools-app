@@ -15,6 +15,18 @@ use wry::http::{
 
 const PACKAGED_ASSET_SCHEME: &str = "tiktools";
 const PACKAGED_ASSET_HOST: &str = "app";
+#[cfg(target_os = "linux")]
+pub(crate) const MANAGER_ASSET_SCHEME: &str = "tiktools-manager";
+#[cfg(target_os = "linux")]
+pub(crate) const MANAGER_FRAME_URL: &str = "tiktools-manager://app/index.html";
+#[cfg(target_os = "linux")]
+const MANAGER_CONTENT_SECURITY_POLICY: &str = concat!(
+    "default-src 'none'; ",
+    "frame-ancestors tiktools://app; ",
+    "script-src 'self'; style-src 'self' 'unsafe-inline'; ",
+    "img-src 'self' data:; ",
+    "connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+);
 const WINDOWS_PACKAGED_ASSET_HOST: &str = "tiktools.localhost";
 /// Wry serves custom protocols on Windows through WebView2, which cannot
 /// handle arbitrary schemes. It rewrites `{scheme}://{rest}` to
@@ -31,6 +43,7 @@ const WINDOWS_WORKAROUND_HOST: &str = "tiktools.app";
 /// property installed before init scripts run.
 pub(crate) const MAIN_INIT_SCRIPT: &str = r#"(function () {
   'use strict';
+  if (window.top !== window) return;
   function isReloadKey(e) {
     if (e.key === 'F5') return true;
     return (e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'r' || e.key === 'R');
@@ -46,13 +59,51 @@ pub(crate) const MAIN_INIT_SCRIPT: &str = r#"(function () {
         window.location.reload();
       } else if (isDevtoolsKey(e)) {
         e.preventDefault();
-        if (window.ipc && typeof window.ipc.postMessage === 'function') {
-          window.ipc.postMessage('{"type":"open-devtools"}');
+        if (window.__tiktoolsOwnerIpc) {
+          window.__tiktoolsOwnerIpc.postMessage('{"type":"open-devtools"}');
         }
       }
     } catch (err) { /* never break page input */ }
   }, true);
 })();"#;
+
+/// Authenticates IPC to the top-level app document, including platforms where
+/// the native message handler does not report the sending frame's URL.
+pub(crate) struct OwnerIpcGate(String);
+
+impl OwnerIpcGate {
+    pub(crate) fn new() -> Result<Self, String> {
+        let mut bytes = [0u8; 32];
+        getrandom::fill(&mut bytes)
+            .map_err(|_| "Could not initialize the desktop IPC capability.".to_owned())?;
+        let mut prefix = String::with_capacity(65);
+        use std::fmt::Write as _;
+        for byte in bytes {
+            write!(prefix, "{byte:02x}").expect("writing into a String cannot fail");
+        }
+        prefix.push(':');
+        Ok(Self(prefix))
+    }
+
+    pub(crate) fn initialization_script(&self) -> String {
+        // WebView2 runs initialization scripts in child frames too. Return
+        // before making the capability callable in any of those frames.
+        format!(
+            r#"(() => {{
+                if (window.top !== window || !window.ipc || location.protocol === 'tiktools-manager:') return;
+                const send = window.ipc.postMessage.bind(window.ipc);
+                Object.defineProperty(window, '__tiktoolsOwnerIpc', {{
+                    value: Object.freeze({{ postMessage: message => send('{prefix}' + message) }})
+                }});
+            }})();"#,
+            prefix = self.0,
+        )
+    }
+
+    pub(crate) fn authorize<'a>(&self, raw: &'a str) -> Option<&'a str> {
+        raw.strip_prefix(self.0.as_str())
+    }
+}
 
 const PACKAGED_CONTENT_SECURITY_POLICY: &str = concat!(
     "default-src 'self'; ",
@@ -206,6 +257,11 @@ impl FrontendSource {
         }
     }
 
+    #[cfg(target_os = "linux")]
+    pub(crate) fn manager_asset_server(&self) -> Option<ManagerAssetServer> {
+        self.asset_server()?.manager()
+    }
+
     /// The exact native debug parent, with no document path or request data.
     /// Release builds and the packaged-asset development launcher never opt in.
     pub(crate) fn native_dev_origin(&self) -> Option<String> {
@@ -221,7 +277,6 @@ impl FrontendSource {
         }
     }
 
-    #[cfg(any(windows, test))]
     pub(crate) fn allows_owner_ipc(&self, source: &str) -> bool {
         let Ok(url) = Url::parse(source) else {
             return false;
@@ -275,13 +330,46 @@ impl AssetServer {
             Ok(path) => path,
             Err(error) => return error_response(StatusCode::BAD_REQUEST, error),
         };
+        if tiktools_core::paths::is_manager_asset_path(&path) {
+            return error_response(StatusCode::NOT_FOUND, "asset not found".to_owned());
+        }
+        #[cfg(target_os = "linux")]
+        if path == Path::new("index.html") && self.manager().is_some() {
+            let policy = PACKAGED_CONTENT_SECURITY_POLICY
+                .replace("frame-src ", "frame-src tiktools-manager://app/index.html ");
+            return self.respond_path(&path, &policy, AssetScope::Owner);
+        }
+        self.respond_path(&path, PACKAGED_CONTENT_SECURITY_POLICY, AssetScope::Owner)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn manager(&self) -> Option<ManagerAssetServer> {
+        let root = self.root.canonicalize().ok()?;
+        let manager = root.join("manager");
+        if manager.canonicalize().ok()? != manager
+            || !manager.join("index.html").is_file()
+            || !manager.join("assets").is_dir()
+        {
+            return None;
+        }
+        Some(ManagerAssetServer(Self {
+            root: Arc::new(manager),
+        }))
+    }
+
+    fn respond_path(
+        &self,
+        path: &Path,
+        policy: &str,
+        scope: AssetScope,
+    ) -> Response<Cow<'static, [u8]>> {
         let root = match fs::canonicalize(self.root.as_path()) {
             Ok(root) => root,
             Err(error) => {
                 return error_response(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
             }
         };
-        let candidate = root.join(&path);
+        let candidate = root.join(path);
         let canonical = match fs::canonicalize(&candidate) {
             Ok(path) => path,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -291,7 +379,18 @@ impl AssetServer {
                 return error_response(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
             }
         };
-        if !canonical.starts_with(&root) || !canonical.is_file() {
+        let Ok(relative) = canonical.strip_prefix(&root) else {
+            return error_response(
+                StatusCode::FORBIDDEN,
+                "asset path escapes frontend root".to_owned(),
+            );
+        };
+        if matches!(scope, AssetScope::Owner)
+            && tiktools_core::paths::is_manager_asset_path(relative)
+        {
+            return error_response(StatusCode::NOT_FOUND, "asset not found".to_owned());
+        }
+        if !canonical.is_file() {
             return error_response(
                 StatusCode::FORBIDDEN,
                 "asset path escapes frontend root".to_owned(),
@@ -306,10 +405,59 @@ impl AssetServer {
         Response::builder()
             .status(StatusCode::OK)
             .header(CONTENT_TYPE, content_type(&canonical))
-            .header(CACHE_CONTROL, cache_control(&path))
-            .header("content-security-policy", PACKAGED_CONTENT_SECURITY_POLICY)
+            .header(CACHE_CONTROL, cache_control(path))
+            .header("content-security-policy", policy)
             .body(Cow::Owned(bytes))
             .expect("asset response builder should accept static headers")
+    }
+}
+
+enum AssetScope {
+    Owner,
+    #[cfg(target_os = "linux")]
+    Manager,
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) struct ManagerAssetServer(AssetServer);
+
+#[cfg(target_os = "linux")]
+impl ManagerAssetServer {
+    pub(crate) fn respond(&self, request: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
+        let uri = request.uri();
+        if request.method() != wry::http::Method::GET
+            || uri.scheme_str() != Some(MANAGER_ASSET_SCHEME)
+            || uri.authority().map(|authority| authority.as_str()) != Some("app")
+            || uri.query().is_some()
+        {
+            return error_response(
+                StatusCode::FORBIDDEN,
+                "Manager asset request denied".to_owned(),
+            );
+        }
+        let path = uri.path();
+        let asset = path.strip_prefix("/assets/").is_some_and(|name| {
+            name.rsplit_once('.').is_some_and(|(stem, extension)| {
+                matches!(extension, "js" | "css")
+                    && !stem.is_empty()
+                    && stem
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+            })
+        });
+        if path != "/index.html" && !asset {
+            return error_response(StatusCode::NOT_FOUND, "Manager asset not found".to_owned());
+        }
+        let mut response = self.0.respond_path(
+            Path::new(&path[1..]),
+            MANAGER_CONTENT_SECURITY_POLICY,
+            AssetScope::Manager,
+        );
+        response.headers_mut().insert(
+            "x-content-type-options",
+            wry::http::HeaderValue::from_static("nosniff"),
+        );
+        response
     }
 }
 
@@ -503,7 +651,7 @@ mod tests {
         assert!(script.contains("F12"));
         assert!(script.contains("location.reload"));
         assert!(script.contains("open-devtools"));
-        assert!(script.contains("window.ipc && typeof window.ipc.postMessage"));
+        assert!(script.contains("window.__tiktoolsOwnerIpc.postMessage"));
         assert!(!script.contains("window.ipc = "));
         assert!(!script.contains("delete window.ipc"));
     }
@@ -607,6 +755,84 @@ mod tests {
             ("module.wasm", "application/wasm"),
         ] {
             assert_eq!(content_type(Path::new(file)), expected, "{file}");
+        }
+    }
+
+    #[test]
+    fn owner_ipc_requires_the_current_webview_capability() {
+        let previous = OwnerIpcGate::new().unwrap();
+        let current = OwnerIpcGate::new().unwrap();
+        let message = r#"{"type":"frontend-ready"}"#;
+        assert_eq!(current.authorize(message), None);
+        assert_eq!(current.authorize(&format!("{}{message}", previous.0)), None);
+        assert_eq!(
+            current.authorize(&format!("{}{message}", current.0)),
+            Some(message)
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn packaged_manager_assets_are_confined_to_the_dedicated_origin() {
+        let root = tempfile::tempdir().unwrap();
+        fs::create_dir_all(root.path().join("manager/assets")).unwrap();
+        for (file, content) in [
+            ("index.html", "main"),
+            ("manager/index.html", "manager"),
+            ("manager/assets/frame.js", "bundle"),
+            ("manager/assets/private.json", "private"),
+        ] {
+            fs::write(root.path().join(file), content).unwrap();
+        }
+        let frontend = FrontendSource::EmbeddedAssets {
+            root: Arc::new(root.path().to_owned()),
+        };
+        let owner = frontend.asset_server().unwrap();
+        let manager = frontend.manager_asset_server().unwrap();
+        let request = |url: &str| Request::get(url).body(Vec::new()).unwrap();
+        let index = owner.respond(request("tiktools://app/index.html"));
+        assert!(index.headers()["content-security-policy"]
+            .to_str()
+            .unwrap()
+            .contains(MANAGER_FRAME_URL));
+        std::os::unix::fs::symlink(
+            root.path().join("manager/index.html"),
+            root.path().join("alias.html"),
+        )
+        .unwrap();
+        for url in [
+            "tiktools://app/manager/index.html",
+            "tiktools://app/%2e%2fmanager/index.html",
+            "tiktools://app/%2e%2fmanager/assets/frame.js",
+            "tiktools://app/alias.html",
+        ] {
+            assert_eq!(
+                owner.respond(request(url)).status(),
+                StatusCode::NOT_FOUND,
+                "{url}"
+            );
+        }
+        assert!(!frontend.allows_owner_ipc(MANAGER_FRAME_URL));
+        let frame = manager.respond(request(MANAGER_FRAME_URL));
+        assert_eq!(frame.status(), StatusCode::OK);
+        assert_eq!(
+            frame.headers()["content-security-policy"],
+            MANAGER_CONTENT_SECURITY_POLICY
+        );
+        assert_eq!(frame.body().as_ref(), b"manager");
+        assert_eq!(
+            manager
+                .respond(request("tiktools-manager://app/assets/frame.js"))
+                .status(),
+            StatusCode::OK
+        );
+        for url in [
+            "tiktools://app/index.html",
+            "tiktools-manager://other/index.html",
+            "tiktools-manager://app/assets/private.json",
+            "tiktools-manager://app/assets/%2e%2e/anything.js",
+        ] {
+            assert_ne!(manager.respond(request(url)).status(), StatusCode::OK);
         }
     }
 

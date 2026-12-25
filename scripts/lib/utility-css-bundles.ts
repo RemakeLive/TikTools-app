@@ -22,6 +22,7 @@ export const APP_RECIPE_MODULES = [
   'src/web/app/styles/popup.css',
   'node_modules/@remakelive/ui/src/primitives/workspace.css',
   'src/web/app/layout/app-shell.css',
+  'src/web/features/shared-manager/ui/ManagerEntry.css',
   'src/web/app/layout/screen-transition.css',
   'src/web/shared/ui/button/BaseButton.css',
   'src/web/shared/ui/button/BaseIconButton.css',

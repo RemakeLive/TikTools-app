@@ -3,8 +3,17 @@
 
 use std::{
     env, fs, io,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
+
+/// The Manager bundle is reserved for its dedicated origin. Check both the
+/// requested relative path and the resolved path so aliases cannot expose it.
+pub fn is_manager_asset_path(relative: &Path) -> bool {
+    relative
+        .components()
+        .find(|component| *component != Component::CurDir)
+        .is_some_and(|component| component.as_os_str().eq_ignore_ascii_case("manager"))
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppPaths {

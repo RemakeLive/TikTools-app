@@ -1,4 +1,5 @@
 /** URL and window lifecycle for plugin UI frames. */
+import { ownerIpc } from '@/shared/api/owner-ipc.ts';
 
 declare global {
   interface Window {
@@ -46,27 +47,24 @@ export function pluginUiUrl(pluginId: string, entry: string, pageId: string): st
 }
 
 export function isDesktopHost(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.ipc?.postMessage === 'function'
-  );
+  return typeof ownerIpc()?.postMessage === 'function';
 }
 
 export function openPluginUi(pluginId: string, pageId: string): boolean {
   if (!isDesktopHost()) return false;
-  window.ipc?.postMessage(JSON.stringify({ type: 'plugin-ui-open', pluginId, pageId }));
+  ownerIpc()?.postMessage(JSON.stringify({ type: 'plugin-ui-open', pluginId, pageId }));
   return true;
 }
 
 export function closePluginUi(pluginId: string, pageId: string): boolean {
   if (!isDesktopHost()) return false;
-  window.ipc?.postMessage(JSON.stringify({ type: 'plugin-ui-close', pluginId, pageId }));
+  ownerIpc()?.postMessage(JSON.stringify({ type: 'plugin-ui-close', pluginId, pageId }));
   return true;
 }
 
 /** Reloads an already-open plugin window in place, e.g. after staging new UI assets. */
 export function reloadPluginUi(pluginId: string, pageId: string): boolean {
   if (!isDesktopHost()) return false;
-  window.ipc?.postMessage(JSON.stringify({ type: 'plugin-ui-reload', pluginId, pageId }));
+  ownerIpc()?.postMessage(JSON.stringify({ type: 'plugin-ui-reload', pluginId, pageId }));
   return true;
 }

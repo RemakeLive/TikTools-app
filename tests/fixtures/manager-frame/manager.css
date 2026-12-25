@@ -1,0 +1,7 @@
+body {
+  margin: 1rem;
+}
+output {
+  display: block;
+  white-space: pre-wrap;
+}

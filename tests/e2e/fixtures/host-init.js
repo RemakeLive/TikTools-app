@@ -1,4 +1,5 @@
 (() => {
+  if (window.top !== window) return;
   // The dispatcher closes over this object identity: writeHostState mutates
   // it in place (never replaces it) so mid-test changes take effect.
   const state = window.__TIKTOOLS_E2E_STATE__;
