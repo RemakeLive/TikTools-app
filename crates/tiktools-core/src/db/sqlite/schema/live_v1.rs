@@ -412,9 +412,11 @@ mod tests {
         for group in ["event_type", "user", "custom_key", "option", "gift", "team"] {
             let mut checkpoint = serde_json::json!({
                 "definition":{"groupBy":group,"sources":[{"source":"tiktok.like"}]},
-                "snapshot":{"entries":[{"key":"tiktok.like","label":"tiktok.like","score":15}]},
+                "snapshot":{"entries":[{"key":"tiktok.like","score":15}]},
                 "windowEvents":[[1,"tiktok.like",7],[2,"tiktok.like",8]]
             });
+            checkpoint["snapshot"]["entries"][0]["label"] =
+                checkpoint["snapshot"]["entries"][0]["key"].clone();
             let expected = if group == "event_type" {
                 "live.like"
             } else {

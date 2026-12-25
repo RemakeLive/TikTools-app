@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createControlClient } from '@/shared/api/control-client.ts';
 import { createDemoHost } from '@demo/runtime/host.ts';
+import * as liveRelay from '@demo/runtime/live-relay.ts';
 import { createDemoFixture } from '../support/host.ts';
 import { toUiEvent } from '../support/ui-event.ts';
 import { isScenario, parseDemoOptions, scenarios } from '@demo/scenarios.ts';
+import { useCreators } from '@/entities/connection/model/creators-state.ts';
 import { createLiveFeedState } from '@/entities/live-event/model/live-feed-state.ts';
 import { snapshotRuleTemplates } from '@/entities/rule-template/lib/rule-templates.ts';
 import type { BehaviorSnapshot } from '@automation/behavior/types.ts';
@@ -236,6 +238,65 @@ describe('public demo host', () => {
       dispose();
     }
   });
+  it('keeps fictional journal entries out of the real relay session', async () => {
+    const relay = vi.spyOn(liveRelay, 'openLiveRelay').mockResolvedValue({
+      roomId: 'real-room', snapshot: null,
+      stats: () => ({ messages: 0, bytes: 0, acks: 0, decodeErrors: 0 }),
+      close: vi.fn(), setCloseHandler: vi.fn(),
+    });
+    const host = createDemoHost('feed', 'en', { liveRelay: true });
+    const client = createControlClient({ transport: host.transport });
+    client.attach();
+    try {
+      expect(host.step()).toBe(true);
+      expect(host.state.feedJournal).toHaveLength(1);
+      await client.call(RPC.liveConnect, { uniqueId: 'relay_creator' });
+      expect(relay).toHaveBeenCalledTimes(1);
+      expect(host.state.feedJournal).toEqual([]);
+      expect(host.step()).toBe(false);
+    } finally {
+      client.detach();
+      host.dispose();
+    }
+  });
+  it('updates creator subscribers on both connection and reconnect', async () => {
+    const { client, dispose } = createDemoFixture('connection');
+    const creators = useCreators(client, { noteCreatorSeen: vi.fn(), mergeRecentNames: vi.fn() });
+    try {
+      await creators.refresh();
+      expect(creators.activeCreatorRecord.value?.uniqueId).toBe('demo_creator');
+      await client.call(RPC.liveConnect, { uniqueId: 'channel_a' });
+      await vi.waitFor(() => expect(creators.activeCreatorRecord.value).toMatchObject({ uniqueId: 'channel_a', connectCount: 1 }));
+      await client.call(RPC.liveDisconnect, {});
+      await client.call(RPC.liveConnect, { uniqueId: 'channel_a' });
+      await vi.waitFor(() => expect(creators.activeCreatorRecord.value?.connectCount).toBe(2));
+      expect(creators.recentCreators.value[0]?.uniqueId).toBe('channel_a');
+    } finally {
+      creators.dispose();
+      dispose();
+    }
+  });
+  it('keeps global automation cooldowns across simulated room changes', async () => {
+    const { host, client, dispose } = createDemoFixture('connection');
+    try {
+      await client.call(RPC.automationCreate, { kind: 'event', record: {
+        schemaVersion: 1, id: 'global-cooldown', name: 'Global cooldown', enabled: true, trigger: EVENT_KIND.liveChat,
+        filters: [], cooldownMs: 60000, cooldownScope: 'global', actionIds: ['welcome-action'], runMode: 'all',
+      } });
+      await client.call(RPC.liveConnect, { uniqueId: 'channel_a' });
+      expect(host.step()).toBe(true);
+      await flushPromises();
+      expect(host.state.automationRuns.filter(run => run.eventId === 'global-cooldown')).toHaveLength(1);
+      await client.call(RPC.liveConnect, { uniqueId: 'channel_b' });
+      expect(host.step()).toBe(true);
+      expect(host.step()).toBe(true);
+      expect(host.step()).toBe(true);
+      await flushPromises();
+      expect(host.state.automationRuns.filter(run => run.eventId === 'global-cooldown')).toHaveLength(1);
+    } finally {
+      dispose();
+    }
+  });
   it('renders an overlay action only for an installed, enabled simulated plugin', async () => {
     const onOverlayAlert = vi.fn();
     const host = createDemoHost('feed', 'en', { onOverlayAlert });
@@ -325,6 +386,10 @@ describe('public demo host', () => {
     expect(parseDemoOptions('?preview=1').preview).toBe(true);
     expect(parseDemoOptions('').preview).toBe(false);
     expect(parseDemoOptions('?live=1').live).toBe(true);
+    for (const params of [
+      '?live=1&framed=1', '?live=1&embed=feed', '?live=1&showcase=1',
+      '?live=1&preview=1', '?live=1&tour=connection',
+    ]) expect(() => parseDemoOptions(params)).toThrow('Real LIVE requires the standalone demo.');
     expect(parseDemoOptions('').live).toBe(false);
     for (const params of ['?framed=0', '?framed=true', '?framed=other', '?preview=0', '?preview=true']) {
       expect(() => parseDemoOptions(params)).toThrow();

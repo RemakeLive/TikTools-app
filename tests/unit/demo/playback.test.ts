@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { createDemoHost } from '@demo/runtime/host.ts';
+import { createControlClient } from '@/shared/api/control-client.ts';
 import { createDemoPlayback, type PlaybackState } from '@demo/playback.ts';
 import { demoTourScenarios, demoTourUrl, isDemoTour } from '@demo/tours.ts';
 import { demoParam } from '@demo/contract.ts';
@@ -69,6 +71,24 @@ describe('demo playback controls', () => {
       expect(f.host.state.liveStatus).toMatchObject({ connected: true, uniqueId: 'visitor_channel' });
       expect(f.host.state.feedJournal?.[0]?.event.creatorId).toBe('visitor_channel');
     } finally { f.dispose(); }
+  });
+  it('never asks the live relay to connect during scripted playback', async () => {
+    const host = createDemoHost('connection', 'en', { liveRelay: true });
+    const client = createControlClient({ transport: host.transport });
+    client.attach();
+    const call = vi.spyOn(client, 'call');
+    const playback = createDemoPlayback(host, client, () => {});
+    try {
+      await playback.play();
+      await playback.step();
+      playback.tick();
+      expect(call).not.toHaveBeenCalled();
+      expect(host.diagnostics().ticks).toBe(0);
+    } finally {
+      playback.dispose();
+      client.detach();
+      host.dispose();
+    }
   });
   it('disposal during the connect handshake prevents events and late UI callbacks', async () => {
     const f = fixture();

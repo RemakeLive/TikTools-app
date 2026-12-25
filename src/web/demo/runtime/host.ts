@@ -298,7 +298,6 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
         syntheticCreator = uniqueId;
         syntheticRoom = uniqueId === 'demo_creator' ? 'demo-room' : `demo-room-${uniqueId}`;
         sessionLikes.clear();
-        cooldowns.clear();
         // Retained journal entries belong to the old room. Cursor and event
         // sequences remain monotonic, so reconnects cannot replay effects.
         state.feedJournal = [];
@@ -309,6 +308,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       const creator = { ...creatorIdentity(), nickname: uniqueId === 'demo_creator' ? 'Demo Creator' : uniqueId, avatarUrl: null, title: 'Fictional LIVE', lastConnected: DEMO_AT + ticks * demoTiming.tickMs, connectCount: Number(previous?.connectCount ?? 0) + 1 };
       state.creator = creator;
       state.recentCreators = [creator, ...state.recentCreators.filter(item => item.uniqueId !== uniqueId)].slice(0, 10);
+      wire.emitTopic('creator.changed', { uniqueId });
       wire.emitTopic('live.connected', state.liveStatus);
       return state.liveStatus;
     }
@@ -329,6 +329,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       session.close();
       throw new DemoRpcError('superseded', 'The LIVE connection was replaced before it finished opening.');
     }
+    // The real relay uses a different journal and room identity, even when
+    // a visitor typed a handle previously used in the fictional scenario.
+    state.feedJournal = [];
+    sessionLikes.clear();
     relaySession = session;
     session.setCloseHandler((code, reason) => {
       if (relaySession !== session) return;
@@ -652,7 +656,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     }
     return true;
   }
-  return { ...wire, state, step, get paused() { return paused; }, setPaused(value: boolean) { paused = value; }, tick() { return !paused && step(); }, simulateError(value: boolean) { logError = value; },
+  return { ...wire, state, step, scriptedPlaybackAllowed: !options.liveRelay, get paused() { return paused; }, setPaused(value: boolean) { paused = value; }, tick() { return !paused && step(); }, simulateError(value: boolean) { logError = value; },
     setConnectionExample(kind: ConnectionCase, message = '') { connectionExample = { kind, message }; },
     diagnostics: () => ({ ...wire.diagnostics(), ticks, paused, disposed, calls: state.calls.length, events: state.feedJournal?.length ?? 0, runs: state.automationRuns.length, relay: relaySession?.stats() ?? null }),
     wasSuccessful(method: string) { return committed.has(method); },
