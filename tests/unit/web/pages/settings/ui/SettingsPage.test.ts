@@ -132,3 +132,28 @@ it('keeps synchronization controls out of account settings', async () => {
   expect(wrapper.findComponent({ name: 'CloudSyncEditor' }).exists()).toBe(false);
   await showSection('');
 });
+
+it('offers theme presets and color accents with visible swatches and persists selection', async () => {
+  const { wrapper } = await mountPage();
+  const { appThemePresets, appAccentColors } = await import('@/shared/lib/app-appearance.ts');
+  const { applyAppTheme, currentAppAppearance } = await import('@/shared/lib/app-theme.ts');
+  await wrapper.get('#settings-theme').trigger('click');
+  await flushPromises();
+  const themes = [...document.querySelectorAll<HTMLElement>('[role=option]')];
+  expect(themes).toHaveLength(appThemePresets.length);
+  expect(themes.every(option => !!option.querySelector('.settings-page__swatch'))).toBe(true);
+  themes.find(option => option.textContent?.trim() === 'Emerald')?.click();
+  await flushPromises();
+  await wrapper.get('#settings-accent').trigger('click');
+  await flushPromises();
+  const accents = [...document.querySelectorAll<HTMLElement>('[role=option]')];
+  expect(accents).toHaveLength(appAccentColors.length + 1);
+  accents.find(option => option.textContent?.trim() === 'Violet')?.click();
+  await flushPromises();
+  expect(currentAppAppearance()).toEqual({ preset: 'emerald', accent: '#7c3aed' });
+  expect(document.documentElement.style.getPropertyValue('--color-accent')).toBe('#7c3aed');
+  wrapper.unmount();
+  applyAppTheme('dark');
+  localStorage.removeItem('tiktools-appearance-v1');
+  localStorage.removeItem('tiktok-live-theme');
+});

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemplateRef, computed, markRaw, ref, type Component } from 'vue';
+import { useTemplateRef, computed, defineComponent, h, markRaw, ref, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
@@ -9,7 +9,8 @@ import CloudAccountEditor from '@/features/cloud-account/ui/CloudAccountEditor.v
 import AppUpdater from '@/features/app-updater/ui/AppUpdater.vue';
 import LanguageSelect from '@/features/change-language/ui/LanguageSelect.vue';
 import type { Locale } from '@/shared/i18n/i18n.ts';
-import { currentAppTheme, setAppThemePreference, type AppTheme } from '@/shared/lib/app-theme.ts';
+import { currentAppAppearance, setAppAppearancePreference } from '@/shared/lib/app-theme.ts';
+import { appAccentColors, appThemePresets, presetAccent, type AppAccent, type AppThemePreset } from '@/shared/lib/app-appearance.ts';
 import SettingsRow from '@/shared/ui/settings-row/SettingsRow.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
@@ -58,16 +59,30 @@ const locale = computed<Locale>({
 
 // The docs demo follows its host or the OS instead of the app preference.
 const canChangeTheme = !document.documentElement.hasAttribute('data-demo');
-const theme = ref(currentAppTheme());
-const themeOptions = computed(() => [
-  { value: 'light', label: t('settingsLayout.appearance.light') },
-  { value: 'dark', label: t('settingsLayout.appearance.dark') },
-] as const);
-
-function changeTheme(value: AppTheme | undefined): void {
+const appearance = ref(currentAppAppearance());
+function swatch(color: string) {
+  return markRaw(defineComponent({ name: 'AppearanceSwatch', setup: () => () => h('span', {
+    class: 'settings-page__swatch', style: { backgroundColor: color }, 'aria-hidden': 'true',
+  }) }));
+}
+const themeIcons = Object.fromEntries(appThemePresets.map(preset => [preset, swatch(presetAccent(preset))]));
+const accentIcons = Object.fromEntries(appAccentColors.map(color => [color, swatch(color)]));
+const themeOptions = computed(() => appThemePresets.map(preset => ({
+  value: preset, label: t(`settingsLayout.appearance.themes.${preset}`), icon: themeIcons[preset],
+})));
+const accentOptions = computed(() => [
+  { value: 'default' as const, label: t('settingsLayout.appearance.themeDefault'), icon: themeIcons[appearance.value.preset] },
+  ...appAccentColors.map(color => ({ value: color, label: t(`settingsLayout.appearance.accents.${color.slice(1)}`), icon: accentIcons[color] })),
+]);
+function changeTheme(value: AppThemePreset | undefined): void {
   if (!value) return;
-  theme.value = value;
-  setAppThemePreference(value);
+  appearance.value = { preset: value, accent: 'default' };
+  setAppAppearancePreference(appearance.value);
+}
+function changeAccent(value: AppAccent | undefined): void {
+  if (!value) return;
+  appearance.value = { ...appearance.value, accent: value };
+  setAppAppearancePreference(appearance.value);
 }
 </script>
 
@@ -104,10 +119,13 @@ function changeTheme(value: AppTheme | undefined): void {
             >
               <BaseComboBox
                 id="settings-theme"
-                :model-value="theme"
+                :model-value="appearance.preset"
                 :options="themeOptions"
                 @update:model-value="changeTheme"
               />
+            </SettingsRow>
+            <SettingsRow for="settings-accent" :label="t('settingsLayout.appearance.accent')">
+              <BaseComboBox id="settings-accent" :model-value="appearance.accent" :options="accentOptions" @update:model-value="changeAccent" />
             </SettingsRow>
           </BaseGroupBox>
           <BaseGroupBox data-guide="settings-review" :title="t('settingsLayout.resolution.group')">

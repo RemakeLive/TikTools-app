@@ -66,3 +66,42 @@ test('without announcements the Cloud areas stay hidden', async ({ page }) => {
   await openApp(page, ROUTE.connections);
   await expect(page.getByRole('button', { name: t('connections.tabs.webhooks') })).toHaveCount(0);
 });
+
+test('appearance presets and accent swatches persist on desktop and mobile', async ({ page }) => {
+  const consoleCapture = await installFakeHost(page, emptyState());
+  await openApp(page, ROUTE.settings);
+  const root = page.locator('html');
+  const theme = page.locator('#settings-theme');
+  const accent = page.locator('#settings-accent');
+  const options = page.getByRole('option');
+  const emerald = t('settingsLayout.appearance.themes.emerald');
+  const violet = t('settingsLayout.appearance.accents.7c3aed');
+
+  await theme.click();
+  await expect(options).toHaveCount(27);
+  await expect(options.locator('.settings-page__swatch')).toHaveCount(27);
+  await page.getByRole('option', { name: emerald, exact: true }).click();
+  await expect(root).toHaveAttribute('data-appearance', 'emerald');
+  await expect(root).toHaveCSS('--color-accent', '#10b981');
+
+  await accent.click();
+  await expect(options).toHaveCount(8);
+  await expect(options.locator('.settings-page__swatch')).toHaveCount(8);
+  await page.getByRole('option', { name: violet, exact: true }).click();
+  await expect(root).toHaveCSS('--color-accent', '#7c3aed');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(theme).toBeInViewport();
+  await expect(accent).toBeInViewport();
+  await expect(theme).toContainText(emerald);
+  await expect(accent).toContainText(violet);
+  await expect(root).toHaveCSS('--color-accent', '#7c3aed');
+
+  await theme.click();
+  await page.getByRole('option', { name: t('settingsLayout.appearance.light'), exact: true }).click();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).not.toHaveAttribute('data-appearance', /.+/);
+  await expect(accent).toContainText(t('settingsLayout.appearance.themeDefault'));
+  consoleCapture.assertClean();
+});

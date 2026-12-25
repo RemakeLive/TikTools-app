@@ -1,7 +1,9 @@
 export default {
   labels: { general: 'General', plugins: 'Plugins', account: 'Account & Cloud' },
   nav: { general: 'Language and application', plugins: 'Sources and updates', account: 'Session and synchronization' },
-  appearance: { group: 'Appearance', label: 'Theme', light: 'Light', dark: 'Dark' },
+  appearance: { group: 'Appearance', label: 'Theme', light: 'Light', dark: 'Dark', accent: "Accent", themeDefault: "Theme default",
+    themes: {"dark": "Dark", "light": "Light", "system": "System", "tiktoolsDark": "TikTools dark", "tiktoolsLight": "TikTools light", "default": "Remake dark", "remakeLight": "Remake light", "compact": "Compact", "emerald": "Emerald", "warmLight": "Warm light", "highContrast": "High contrast", "midnight": "Midnight", "graphite": "Graphite", "ocean": "Ocean", "violetNight": "Violet night", "rosewood": "Rosewood", "forest": "Forest", "ember": "Ember", "terminal": "Terminal", "paper": "Paper", "porcelain": "Porcelain", "mint": "Mint", "lavender": "Lavender", "roseQuartz": "Rose quartz", "sandstone": "Sandstone", "steel": "Steel", "highContrastLight": "High contrast light"},
+    accents: {"d81b3c": "Red", "6d8cf0": "Blue", "7c3aed": "Violet", "eab308": "Gold", "10b981": "Emerald", "0ea5e9": "Sky blue", "c2410c": "Orange"} },
   plugins: 'Manage plugin updates, installation sources and trust.',
 
   connectionSettings: 'Connection settings', credentials: 'Server authorization',

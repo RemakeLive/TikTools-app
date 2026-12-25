@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // Vitest does not inject SFC styles into happy-dom, so assert the responsive
-// style contract directly on the compiled recipe source instead of measuring layout.
-const menuListStyles = readFileSync('src/web/shared/ui/menu/MenuList.css', 'utf8');
+// style contract against the stylesheet shipped by the app.
+const menuListStyles = readFileSync('src/web/app/styles/app.generated.css', 'utf8');
 
 describe('MenuList responsive styles', () => {
   it('caps the popup to the viewport and scrolls overflowing entries', () => {

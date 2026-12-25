@@ -1,7 +1,9 @@
 export default {
   labels: { general: "一般", plugins: "プラグイン", account: "アカウントとクラウド" },
   nav: { general: "言語とアプリ", plugins: "ソースとアップデート", account: "セッションと同期" },
-  appearance: { group: "外観", label: "テーマ", light: "ライト", dark: "ダーク" },
+  appearance: { group: "外観", label: "テーマ", light: "ライト", dark: "ダーク", accent: "アクセント", themeDefault: "テーマの既定色",
+    themes: {"dark": "ダーク", "light": "ライト", "system": "システム", "tiktoolsDark": "TikTools ダーク", "tiktoolsLight": "TikTools ライト", "default": "Remake ダーク", "remakeLight": "Remake ライト", "compact": "コンパクト", "emerald": "エメラルド", "warmLight": "ウォームライト", "highContrast": "ハイコントラスト", "midnight": "ミッドナイト", "graphite": "グラファイト", "ocean": "オーシャン", "violetNight": "バイオレットナイト", "rosewood": "ローズウッド", "forest": "フォレスト", "ember": "エンバー", "terminal": "ターミナル", "paper": "ペーパー", "porcelain": "ポーセリン", "mint": "ミント", "lavender": "ラベンダー", "roseQuartz": "ローズクォーツ", "sandstone": "サンドストーン", "steel": "スチール", "highContrastLight": "ハイコントラストライト"},
+    accents: {"d81b3c": "赤", "6d8cf0": "青", "7c3aed": "紫", "eab308": "金", "10b981": "エメラルド", "0ea5e9": "空色", "c2410c": "オレンジ"} },
   plugins: "プラグインの更新、インストール元、信頼設定を管理します。",
 
   connectionSettings: "接続設定", credentials: "サーバー認証",

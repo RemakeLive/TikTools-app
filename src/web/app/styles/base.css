@@ -59,16 +59,30 @@ textarea {
   caret-color: var(--color-text);
 }
 
-/* The host uses a pale selection surface in light mode, not an accent fill. */
-:root[data-theme='light'] :is(
-  .app-navigation__link--active,
-  .base-combo-box__option--active,
-  .base-list__item[aria-selected='true'],
-  .base-menu-bar__item[aria-expanded='true'],
-  .menu-list__item--active,
-  .base-search-select__option--active,
-  .base-segmented__option[aria-checked='true'],
-  .base-table__row[aria-selected='true']
-):where(:not(:disabled, [aria-disabled='true'])) {
-  color: var(--color-text);
+:root[data-appearance] :is(
+  .sync-panel__choice:has(.base-radio__input:checked),
+  .event-card--selected,
+  .event-row--selected
+) {
+  color: var(--color-text-on-selection);
+}
+
+:root[data-appearance] .event-row--selected :is(.event-row__text, .event-row__time) {
+  color: var(--color-text-on-selection);
+  opacity: 1;
+}
+
+:root[data-appearance] :is(.event-row--selected, .event-card--selected) .event-role-badge {
+  color: var(--color-text-on-selection);
+  background: transparent;
+  border-color: currentColor;
+}
+
+:root[data-appearance] .profile-panel__option--active {
+  color: var(--color-profile-active-muted);
+}
+
+:root[data-appearance-dots='true'] .rm-workspace {
+  background-image: radial-gradient(var(--color-border-subtle) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
