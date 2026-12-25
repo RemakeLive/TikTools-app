@@ -330,20 +330,16 @@ impl AssetServer {
             Ok(path) => path,
             Err(error) => return error_response(StatusCode::BAD_REQUEST, error),
         };
-        if path
-            .iter()
-            .next()
-            .is_some_and(|part| part.eq_ignore_ascii_case("manager"))
-        {
+        if tiktools_core::paths::is_manager_asset_path(&path) {
             return error_response(StatusCode::NOT_FOUND, "asset not found".to_owned());
         }
         #[cfg(target_os = "linux")]
         if path == Path::new("index.html") && self.manager().is_some() {
             let policy = PACKAGED_CONTENT_SECURITY_POLICY
                 .replace("frame-src ", "frame-src tiktools-manager://app/index.html ");
-            return self.respond_path(&path, &policy);
+            return self.respond_path(&path, &policy, AssetScope::Owner);
         }
-        self.respond_path(&path, PACKAGED_CONTENT_SECURITY_POLICY)
+        self.respond_path(&path, PACKAGED_CONTENT_SECURITY_POLICY, AssetScope::Owner)
     }
 
     #[cfg(target_os = "linux")]
@@ -361,7 +357,12 @@ impl AssetServer {
         }))
     }
 
-    fn respond_path(&self, path: &Path, policy: &str) -> Response<Cow<'static, [u8]>> {
+    fn respond_path(
+        &self,
+        path: &Path,
+        policy: &str,
+        scope: AssetScope,
+    ) -> Response<Cow<'static, [u8]>> {
         let root = match fs::canonicalize(self.root.as_path()) {
             Ok(root) => root,
             Err(error) => {
@@ -378,11 +379,17 @@ impl AssetServer {
                 return error_response(StatusCode::INTERNAL_SERVER_ERROR, error.to_string())
             }
         };
-        if !canonical.starts_with(&root) || !canonical.is_file() {
+        let Ok(relative) = canonical.strip_prefix(&root) else {
             return error_response(
                 StatusCode::FORBIDDEN,
                 "asset path escapes frontend root".to_owned(),
             );
+        };
+        if !canonical.is_file()
+            || (matches!(scope, AssetScope::Owner)
+                && tiktools_core::paths::is_manager_asset_path(relative))
+        {
+            return error_response(StatusCode::NOT_FOUND, "asset not found".to_owned());
         }
         let bytes = match fs::read(&canonical) {
             Ok(bytes) => bytes,
@@ -398,6 +405,12 @@ impl AssetServer {
             .body(Cow::Owned(bytes))
             .expect("asset response builder should accept static headers")
     }
+}
+
+enum AssetScope {
+    Owner,
+    #[cfg(target_os = "linux")]
+    Manager,
 }
 
 #[cfg(target_os = "linux")]
@@ -430,9 +443,11 @@ impl ManagerAssetServer {
         if path != "/index.html" && !asset {
             return error_response(StatusCode::NOT_FOUND, "Manager asset not found".to_owned());
         }
-        let mut response = self
-            .0
-            .respond_path(Path::new(&path[1..]), MANAGER_CONTENT_SECURITY_POLICY);
+        let mut response = self.0.respond_path(
+            Path::new(&path[1..]),
+            MANAGER_CONTENT_SECURITY_POLICY,
+            AssetScope::Manager,
+        );
         response.headers_mut().insert(
             "x-content-type-options",
             wry::http::HeaderValue::from_static("nosniff"),
@@ -775,12 +790,23 @@ mod tests {
             .to_str()
             .unwrap()
             .contains(MANAGER_FRAME_URL));
-        assert_eq!(
-            owner
-                .respond(request("tiktools://app/manager/index.html"))
-                .status(),
-            StatusCode::NOT_FOUND
-        );
+        std::os::unix::fs::symlink(
+            root.path().join("manager/index.html"),
+            root.path().join("alias.html"),
+        )
+        .unwrap();
+        for url in [
+            "tiktools://app/manager/index.html",
+            "tiktools://app/%2e%2fmanager/index.html",
+            "tiktools://app/%2e%2fmanager/assets/frame.js",
+            "tiktools://app/alias.html",
+        ] {
+            assert_eq!(
+                owner.respond(request(url)).status(),
+                StatusCode::NOT_FOUND,
+                "{url}"
+            );
+        }
         assert!(!frontend.allows_owner_ipc(MANAGER_FRAME_URL));
         let frame = manager.respond(request(MANAGER_FRAME_URL));
         assert_eq!(frame.status(), StatusCode::OK);

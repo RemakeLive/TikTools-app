@@ -1,13 +1,13 @@
 # Shared Manager preview
 
-TikTools reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The checked-in archive was built with Node 24.22.1 and npm 11.9.0 from [635164cd7ee21d54f877dc1c45e5f23ad6ad7003](https://github.com/RemakeLive/RemakeBackend/tree/635164cd7ee21d54f877dc1c45e5f23ad6ad7003/manager). The package and app both use `@remakelive/ui` 0.5.0-dev.5.
+TikTools reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The checked-in archive was built with Node 24.22.1 and npm 11.9.0 from [1083ca2ada3f112657811848640265fbbb02d31e](https://github.com/RemakeLive/RemakeBackend/tree/1083ca2ada3f112657811848640265fbbb02d31e/manager). The package and app both use `@remakelive/ui` 0.5.0-dev.5.
 
 ```text
-vendor/remakelive-manager/remakelive-manager-0.2.2.tgz
-SHA-256 ad2477d119d3c88873ade273da7762f0214eacdb2c3b14582d978478049cce34
+vendor/remakelive-manager/remakelive-manager-0.2.3.tgz
+SHA-256 86b1039cc7e64612961b47c4083c3c4f41e1b417371ba293b7373400043536f9
 ```
 
-The TikTools host exposes read-only summary lists. It validates automation rule templates from the host snapshot, reads the existing condition presets, checks published profile documents against the portable profile schema, and projects published plugin releases through the catalog schema. The preview shows the first public page of profiles and plugin releases. Each response contains display metadata and uses the shared Manager schema. Catalog entries open a detail view. The native host keeps ownership of the session and the review for applying templates or profiles. The Backend Manager’s document editor is available in the package’s standalone mode.
+The TikTools host exposes read-only summary lists. It validates automation rule templates from the host snapshot, reads the existing condition presets, checks published profile documents against the portable profile schema, and projects published plugin releases through the catalog schema. The preview reads the first public page of profiles and plugin releases. It returns validated profile summaries that finish within six seconds and cancels pending frontend reads when the modal closes. Each response contains display metadata and uses the shared Manager schema. Catalog entries open a detail view. The native host keeps ownership of the session and the review for applying templates or profiles. The Backend Manager’s document editor is available in the package’s standalone mode.
 
 ## Run the shared package with the local demo
 

@@ -2,6 +2,7 @@ use super::{
     header, json, App, Arc, Body, ControlClient, HeaderMap, HeaderValue, IntoResponse, Path,
     PathBuf, Request, Response, State, StatusCode, PAIR_PAGE,
 };
+use tiktools_core::paths::is_manager_asset_path;
 use tiktools_core::plugin_ui_resources::{
     plugin_ui_module_bytes, BROKER_CLIENT_BYTES, VUE_RUNTIME_BYTES,
 };
@@ -14,13 +15,9 @@ pub(super) async fn asset(
     if request.uri().path().starts_with("/__plugins/") {
         return plugin_asset(app, headers, request).await;
     }
-    if request
-        .uri()
-        .path()
-        .split('/')
-        .nth(1)
-        .is_some_and(|segment| segment.eq_ignore_ascii_case("manager"))
-    {
+    let raw = request.uri().path();
+    let relative = Path::new(raw.trim_start_matches('/'));
+    if is_manager_asset_path(relative) {
         return StatusCode::NOT_FOUND.into_response();
     }
     if is_host_resource_path(request.uri().path()) {
@@ -34,21 +31,25 @@ pub(super) async fn asset(
         )
             .into_response();
     };
-    let raw = request.uri().path();
     // URL decoding is deliberately disallowed for static paths in the first adapter.
     if raw.contains('%') || raw.contains('\\') || raw.split('/').any(|part| part == "..") {
         return StatusCode::BAD_REQUEST.into_response();
     }
-    let path = app.root.join(raw.trim_start_matches('/'));
     let path = if raw == "/" {
         app.root.join("index.html")
     } else {
-        path
+        app.root.join(relative)
     };
     let path = match tokio::fs::canonicalize(path).await {
         Ok(path) if path.starts_with(&app.root) && path.is_file() => path,
         _ => return StatusCode::NOT_FOUND.into_response(),
     };
+    if path
+        .strip_prefix(&app.root)
+        .is_ok_and(is_manager_asset_path)
+    {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     let mime = match path.extension().and_then(|ext| ext.to_str()).unwrap_or("") {
         "html" => "text/html; charset=utf-8",
         "js" => "text/javascript",

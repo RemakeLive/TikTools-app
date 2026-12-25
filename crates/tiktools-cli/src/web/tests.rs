@@ -570,6 +570,63 @@ async fn pairing_attempts_and_time_are_bounded() {
     );
 }
 #[tokio::test]
+async fn paired_web_assets_keep_manager_files_off_the_app_origin() {
+    let root = std::env::temp_dir().join(format!("tt-web-{}", secret()));
+    tokio::fs::create_dir_all(root.join("manager/assets"))
+        .await
+        .unwrap();
+    let root = root.canonicalize().unwrap();
+    tokio::fs::write(root.join("manager/index.html"), "manager")
+        .await
+        .unwrap();
+    tokio::fs::write(root.join("manager/assets/frame.js"), "bundle")
+        .await
+        .unwrap();
+    tokio::fs::write(root.join("index.html"), "<html><head></head></html>")
+        .await
+        .unwrap();
+    let app = state(root.clone());
+    let response = pair(State(app.clone()), origin(), Json(json!({"code":"012345"}))).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let cookie = response.headers()[header::SET_COOKIE]
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap();
+    let mut headers = HeaderMap::new();
+    headers.insert(header::COOKIE, cookie.parse().unwrap());
+
+    let mut denied = vec![
+        "/manager/index.html",
+        "//manager/index.html",
+        "/./manager/index.html",
+        "/.//./manager/assets/frame.js",
+    ];
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(root.join("manager/index.html"), root.join("alias.html"))
+            .unwrap();
+        denied.push("/alias.html");
+    }
+    for uri in denied {
+        let request = Request::builder().uri(uri).body(Body::empty()).unwrap();
+        let response = asset(State(app.clone()), headers.clone(), request).await;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND, "{uri}");
+    }
+    for uri in ["/", "/index.html"] {
+        let request = Request::builder().uri(uri).body(Body::empty()).unwrap();
+        let response = asset(State(app.clone()), headers.clone(), request).await;
+        assert_eq!(response.status(), StatusCode::OK, "{uri}");
+        let bytes = axum::body::to_bytes(response.into_body(), 4096)
+            .await
+            .unwrap();
+        assert!(std::str::from_utf8(&bytes).unwrap().contains("local-web"));
+    }
+    tokio::fs::remove_dir_all(root).await.unwrap();
+}
+
+#[tokio::test]
 async fn assets_reject_traversal_and_symlink_escape() {
     let root = std::env::temp_dir().join(format!("tt-web-{}", secret()));
     tokio::fs::create_dir(&root).await.unwrap();

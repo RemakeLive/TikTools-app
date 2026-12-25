@@ -13,6 +13,10 @@ import {
   type List, type ManagerAdapter,
 } from '@remakelive/manager/contract/v1';
 
+// Leave time for v1 validation and message delivery before the frame's 7s deadline.
+const READ_BUDGET_MS = 6_000;
+const MAX_PARALLEL_PROFILE_READS = 4;
+
 function rows<Input, Output>(values: readonly Input[], parse: (value: Input) => Output | undefined): Output[] {
   const result: Output[] = [];
   for (const value of values) {
@@ -62,7 +66,27 @@ export function managerProfile(id: string, document: unknown) {
   return summary.success ? summary.output : undefined;
 }
 
-export function useManagerAdapter(snapshot: () => BehaviorSnapshot): ManagerAdapter {
+async function listProfiles(library: ReturnType<typeof useCloudLibrary>, signal: AbortSignal): Promise<List> {
+  const page = await library.list({ scope: 'public', kind: 'profile', query: '', after: null }, { signal });
+  const profiles = page.items.filter(item => item.kind === 'profile');
+  const summaries: ReturnType<typeof managerProfile>[] = [];
+  let next = 0;
+  async function worker() {
+    while (!signal.aborted && next < profiles.length) {
+      const index = next++;
+      const item = profiles[index];
+      if (!item) return;
+      const document = await library.read('public', item, { signal }).catch(() => undefined);
+      if (document && !signal.aborted) summaries[index] = managerProfile(document.meta.id, document.document);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL_PROFILE_READS, profiles.length) }, worker));
+  const entries = rows(summaries, row => row);
+  if (page.items.length > 0 && entries.length === 0) throw new ManagerError('failed');
+  return { domain: 'profiles', entries };
+}
+
+export function useManagerAdapter(snapshot: () => BehaviorSnapshot, openSignal: () => AbortSignal | undefined): ManagerAdapter {
   const client = useControlClient();
   const library = useCloudLibrary();
   const capabilities = useCapabilityStore();
@@ -79,8 +103,13 @@ export function useManagerAdapter(snapshot: () => BehaviorSnapshot): ManagerAdap
     async list(domain) {
       if (domain === 'actions') return managerActions(snapshot());
       if (domain === 'conditions') return managerConditions();
-      if (domain === 'plugins') {
-        const page = await fetchCatalogPage(client, { text: '', kinds: ['plugin'] }, null);
+      const deadline = new AbortController();
+      const timer = setTimeout(() => deadline.abort(), READ_BUDGET_MS);
+      const session = openSignal();
+      const signal = session ? AbortSignal.any([session, deadline.signal]) : deadline.signal;
+      try {
+        if (domain === 'profiles') return await listProfiles(library, signal);
+        const page = await fetchCatalogPage(client, { text: '', kinds: ['plugin'] }, null, { signal });
         const entries = rows(page.items, (item) => {
           if (item.kind !== 'plugin' || !item.published || item.yanked) return undefined;
           const parsed = safeParse(PluginSummarySchema, {
@@ -90,24 +119,9 @@ export function useManagerAdapter(snapshot: () => BehaviorSnapshot): ManagerAdap
           return parsed.success ? parsed.output : undefined;
         });
         return { domain, entries };
+      } finally {
+        clearTimeout(timer);
       }
-      const page = await library.list({ scope: 'public', kind: 'profile', query: '', after: null });
-      const entries: Extract<List, { domain: 'profiles' }>['entries'] = [];
-      // The public wire parser bounds a page. Read every listed profile with
-      // limited concurrency and match the exact revision before projecting it.
-      const profiles = page.items.filter(item => item.kind === 'profile');
-      const concurrency = 4;
-      for (let offset = 0; offset < profiles.length; offset += concurrency) {
-        const batch = profiles.slice(offset, offset + concurrency);
-        const documents = await Promise.all(batch.map(item => library.read('public', item).catch(() => undefined)));
-        for (const document of documents) {
-          if (!document) continue;
-          const row = managerProfile(document.meta.id, document.document);
-          if (row) entries.push(row);
-        }
-      }
-      if (page.items.length > 0 && entries.length === 0) throw new ManagerError('failed');
-      return { domain, entries };
     },
   };
 }

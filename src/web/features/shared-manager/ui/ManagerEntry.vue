@@ -16,7 +16,8 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const automation = useAutomationStore();
-const receive = createManagerFrameHost(useManagerAdapter(() => automation.behavior));
+let session: AbortController | undefined;
+const receive = createManagerFrameHost(useManagerAdapter(() => automation.behavior, () => session?.signal));
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
 const open = ref(false);
 const nonce = ref('');
@@ -37,11 +38,18 @@ const src = computed(() => {
 
 function launch(): void {
   nonce.value = newManagerNonce();
+  session = new AbortController();
   open.value = true;
 }
 
+function disposeSession(): void {
+  session?.abort();
+  session = undefined;
+  nonce.value = '';
+}
+
 watch(open, value => {
-  if (!value) nonce.value = '';
+  if (!value) disposeSession();
 }, { flush: 'sync' });
 
 function onMessage(event: MessageEvent): void {
@@ -66,7 +74,10 @@ function onMessage(event: MessageEvent): void {
 }
 
 onMounted(() => window.addEventListener('message', onMessage));
-onBeforeUnmount(() => window.removeEventListener('message', onMessage));
+onBeforeUnmount(() => {
+  window.removeEventListener('message', onMessage);
+  disposeSession();
+});
 </script>
 
 <template>

@@ -8,6 +8,8 @@ export const RPC = {
   cloudPlanGet: 'cloud.plan.get',
   cloudBackupList: 'cloud.backup.list',
   catalogItems: 'catalog.items',
+  cloudLibraryList: 'cloudLibrary.list',
+  cloudLibraryRead: 'cloudLibrary.read',
   catalogMine: 'catalog.mine',
   appStateGet: 'app.state.get',
   appStateSet: 'app.state.set',
