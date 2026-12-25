@@ -54,6 +54,15 @@ fn migrate_document(document: &mut Value, pointer: &str) -> Result<bool, Databas
         {
             let mut keys = std::collections::HashSet::new();
             for entry in entries {
+                // Event-type rows default their display label to the source key.
+                // Rewrite that generated label with the key, but preserve any
+                // independently supplied presentation label.
+                let original_key = entry.get("key").and_then(Value::as_str);
+                if let Some(replacement) = original_key.and_then(metric) {
+                    if entry.get("label").and_then(Value::as_str) == original_key {
+                        entry["label"] = Value::from(replacement);
+                    }
+                }
                 changed |= rewrite(entry.get_mut("key"));
                 if let Some(key) = entry.get("key").and_then(Value::as_str) {
                     if !keys.insert(key) {
@@ -403,7 +412,7 @@ mod tests {
         for group in ["event_type", "user", "custom_key", "option", "gift", "team"] {
             let mut checkpoint = serde_json::json!({
                 "definition":{"groupBy":group,"sources":[{"source":"tiktok.like"}]},
-                "snapshot":{"entries":[{"key":"tiktok.like","score":15}]},
+                "snapshot":{"entries":[{"key":"tiktok.like","label":"tiktok.like","score":15}]},
                 "windowEvents":[[1,"tiktok.like",7],[2,"tiktok.like",8]]
             });
             let expected = if group == "event_type" {
@@ -414,6 +423,7 @@ mod tests {
             assert!(migrate_document(&mut checkpoint, "/definition/sources").unwrap());
             assert!(!migrate_document(&mut checkpoint, "/definition/sources").unwrap());
             assert_eq!(checkpoint["snapshot"]["entries"][0]["key"], expected);
+            assert_eq!(checkpoint["snapshot"]["entries"][0]["label"], expected);
             assert_eq!(
                 checkpoint["windowEvents"],
                 serde_json::json!([[1, expected, 7], [2, expected, 8]])

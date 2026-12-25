@@ -1586,13 +1586,49 @@ fn workflow_writes_reject_unbounded_or_ambiguous_ids_before_creating_outbox_rows
 
 #[test]
 fn legacy_ranking_backup_reopens_with_the_same_scope_and_checkpoint() {
+    use tiktools_aggregation::engine::Engine;
+    use tiktools_aggregation::model::{Contribution, Definition, GroupBy, SourceRule, Window};
     let paths = templated_paths();
     let db = DatabaseManager::new(paths.clone());
-    insert_chat_ranking(&db);
-    let expected = db.load_aggregation_definitions().unwrap().remove(0);
-    let mut engine = tiktools_aggregation::engine::Engine::default();
+    let expected = Definition {
+        schema_version: 1,
+        id: "rank".into(),
+        creator_id: "creator".into(),
+        room_id: "room".into(),
+        group_by: GroupBy::EventType,
+        window: Window::Rolling {
+            duration_ms: 1000,
+            max_events: 20,
+        },
+        user_limits: None,
+        sources: vec![SourceRule {
+            source: "live.gift".into(),
+            metric: "gift.diamonds".into(),
+            weight: 2,
+            enabled: true,
+            gift_multipliers: Default::default(),
+        }],
+        limit: 10,
+        capacity: 20,
+    };
+    db.insert_aggregation_definition(&expected).unwrap();
+    let mut engine = Engine::default();
     engine.create(expected.clone()).unwrap();
+    let contribution = Contribution {
+        creator_id: "creator",
+        room_id: "room",
+        source: "live.gift",
+        user: Some("viewer"),
+        gift: Some("rose"),
+        option: None,
+        team: None,
+        custom_key: None,
+        metrics: &[("gift.diamonds", 30)],
+    };
+    engine.apply_at(&contribution, 10);
+    engine.apply_at(&contribution, 20);
     let checkpoint = engine.session_checkpoint("rank").unwrap();
+    assert_eq!(checkpoint.snapshot.total_score, 120);
     db.claim_aggregation_checkpoints("owner").unwrap();
     db.save_aggregation_checkpoint(&checkpoint, "owner")
         .unwrap();
@@ -1600,17 +1636,19 @@ fn legacy_ranking_backup_reopens_with_the_same_scope_and_checkpoint() {
     {
         let conn = db.open(&db.automation_path()).unwrap();
         conn.execute_batch(
-            "UPDATE aggregation_definitions SET definition_json = replace(definition_json,'live.chat','tiktok.chat');
-             UPDATE aggregation_session_checkpoints SET checkpoint_json = replace(checkpoint_json,'live.chat','tiktok.chat');
+            "UPDATE aggregation_definitions SET definition_json = replace(definition_json,'live.gift','tiktok.gift');
+             UPDATE aggregation_session_checkpoints SET checkpoint_json = replace(checkpoint_json,'live.gift','tiktok.gift');
              PRAGMA application_id=4;",
         ).unwrap();
         conn.execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
             .unwrap();
     }
+    let restored = templated_paths();
+    let copy = DatabaseManager::new(restored.clone());
+    fs::copy(&backup, copy.automation_path()).unwrap();
+    // Reopen the same migrated copy twice, rather than migrating independent
+    // empty copies: exercise both the upgrade and the current-schema reopen.
     for _ in 0..2 {
-        let restored = templated_paths();
-        let copy = DatabaseManager::new(restored.clone());
-        fs::copy(&backup, copy.automation_path()).unwrap();
         let upgraded = DatabaseManager::new(restored.clone());
         assert_eq!(
             upgraded.load_aggregation_definitions().unwrap(),
@@ -1622,7 +1660,14 @@ fn legacy_ranking_backup_reopens_with_the_same_scope_and_checkpoint() {
             .unwrap();
         assert_eq!(saved.definition, expected);
         assert_eq!(saved.snapshot, checkpoint.snapshot);
-        fs::remove_dir_all(restored.root).unwrap();
+        let mut replay = Engine::default();
+        replay.create(expected.clone()).unwrap();
+        replay.restore_session_checkpoint(&saved).unwrap();
+        replay.expire_at(1010);
+        assert_eq!(replay.snapshot("rank").unwrap().total_score, 60);
+        replay.expire_at(1020);
+        assert_eq!(replay.snapshot("rank").unwrap().total_score, 0);
     }
+    fs::remove_dir_all(restored.root).unwrap();
     fs::remove_dir_all(paths.root).unwrap();
 }
