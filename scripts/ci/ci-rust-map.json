@@ -32,6 +32,7 @@
     "tiktools-control-api",
     "tiktools-core",
     "tiktools-desktop",
+    "tiktools-minimal-cloud",
     "tiktools-provider-mock"
   ],
   "crates/tiktools-cloud-sync": [
@@ -88,6 +89,9 @@
   "crates/tiktools-desktop": [
     "tiktools-desktop"
   ],
+  "crates/tiktools-minimal-cloud": [
+    "tiktools-minimal-cloud"
+  ],
   "crates/tiktools-provider-host": [
     "tiktools-cli",
     "tiktools-client",
@@ -112,6 +116,7 @@
     "tiktools-client",
     "tiktools-control-api",
     "tiktools-desktop",
+    "tiktools-minimal-cloud",
     "tiktools-tls"
   ],
   "providers/mock": [
