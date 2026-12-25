@@ -15,11 +15,11 @@ function progress(phase) {
   void fetch('/__probe/' + phase, { cache: 'no-store' }).catch(() => {});
 }
 function signal(pageId) {
-  if (typeof window.ipc?.postMessage !== 'function') {
+  if (typeof window.__tiktoolsOwnerIpc?.postMessage !== 'function') {
     progress('shell-no-ipc');
     return;
   }
-  window.ipc.postMessage(JSON.stringify({ type: 'plugin-ui-open', pluginId: 'native_dev_broker_smoke', pageId }));
+  window.__tiktoolsOwnerIpc.postMessage(JSON.stringify({ type: 'plugin-ui-open', pluginId: 'native_dev_broker_smoke', pageId }));
 }
 window.addEventListener('error', () => progress('shell-script-error'));
 progress('shell-running');
@@ -72,8 +72,8 @@ window.addEventListener('message', ({ source, data, origin }) => {
     reply(null);
   }
 });
-if (typeof window.ipc?.postMessage === 'function') {
-  window.ipc.postMessage('{"type":"frontend-ready"}');
+if (typeof window.__tiktoolsOwnerIpc?.postMessage === 'function') {
+  window.__tiktoolsOwnerIpc.postMessage('{"type":"frontend-ready"}');
 } else {
   progress('shell-no-ipc');
 }

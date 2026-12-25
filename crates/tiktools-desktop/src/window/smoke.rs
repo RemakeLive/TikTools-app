@@ -17,7 +17,7 @@ const PAGE: &str = r#"<!doctype html><html><head><meta charset="utf-8"></head><b
   const prefix = 'smoke-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + '-';
   const seen = new Uint8Array(expected), times = new Float64Array(expected);
   const began = performance.now(); let received = 0;
-  const marker = pageId => window.ipc.postMessage(JSON.stringify({type:'plugin-ui-open',pluginId:'transport_smoke',pageId}));
+  const marker = pageId => window.__tiktoolsOwnerIpc.postMessage(JSON.stringify({type:'plugin-ui-open',pluginId:'transport_smoke',pageId}));
   window.__tiktools_receive_batch__ = batch => {
     for (const raw of batch) {
       const message = JSON.parse(raw);
@@ -35,10 +35,10 @@ const PAGE: &str = r#"<!doctype html><html><head><meta charset="utf-8"></head><b
       marker('done-' + Math.ceil(sorted[Math.floor(expected * .95)]) + '-' + Math.ceil(sorted[Math.floor(expected * .99)]));
     }
   };
-  window.ipc.postMessage(JSON.stringify({type:'frontend-ready'}));
-  for (let index=0; index<count; ++index) window.ipc.postMessage(JSON.stringify({jsonrpc:'2.0',id:prefix+index,method:'system.health',params:{}}));
-  window.ipc.postMessage(JSON.stringify({jsonrpc:'2.0',id:prefix+count,method:'system.health',params:{blob:'x'.repeat(1024*1024)}}));
-  window.ipc.postMessage('{"id":"' + prefix + (count+1) + '","method":"system.health"');
+  window.__tiktoolsOwnerIpc.postMessage(JSON.stringify({type:'frontend-ready'}));
+  for (let index=0; index<count; ++index) window.__tiktoolsOwnerIpc.postMessage(JSON.stringify({jsonrpc:'2.0',id:prefix+index,method:'system.health',params:{}}));
+  window.__tiktoolsOwnerIpc.postMessage(JSON.stringify({jsonrpc:'2.0',id:prefix+count,method:'system.health',params:{blob:'x'.repeat(1024*1024)}}));
+  window.__tiktoolsOwnerIpc.postMessage('{"id":"' + prefix + (count+1) + '","method":"system.health"');
 })();
 </script></body></html>"#;
 
@@ -137,6 +137,7 @@ fn native_main_rpc_reload() {
         .0;
     std::fs::write(assets.join("index.html"), r#"<!doctype html><html><head><meta charset="utf-8"></head><body><script src="./probe.js"></script></body></html>"#).unwrap();
     std::fs::write(assets.join("probe.js"), script).unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     crate::platform::initialize().unwrap();
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()

@@ -6,7 +6,7 @@ import { applyAppTheme } from '@/shared/lib/app-theme.ts';
 import DemoToolbar from './DemoToolbar.vue';
 import { createControlClient } from '@/shared/api/control-client.ts';
 import { mountWorkspace } from '@/app/mount-workspace.ts';
-import { createDemoHost } from './runtime/host.ts';
+import { createDemoHost, type DemoOverlayAlert } from './runtime/host.ts';
 import { demoRoute, validDemoRoute, type parseDemoOptions, type DemoLocale } from './scenarios.ts';
 import { demoParam, demoTiming, frameMessageType } from './contract.ts';
 import { startTour, stopTour, type GuideSession } from '@/features/guided-help/index.ts';
@@ -35,7 +35,14 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   if (!options.showcase && !options.framed && !options.embed && !options.tour && window.matchMedia?.('(max-width: 699px)').matches && loadViewState().aside?.open === undefined) {
     document.documentElement.dataset.demoMobileInspectorClosed = 'true';
   }
-  const host = createDemoHost(options.scenario, options.locale, { liveRelay: options.live });
+  const overlayPreview = reactive<{ installed: boolean; alert: DemoOverlayAlert | null }>({ installed: false, alert: null });
+  let alertTimer: ReturnType<typeof setTimeout> | undefined;
+  function showOverlayAlert(alert: DemoOverlayAlert) {
+    clearTimeout(alertTimer);
+    overlayPreview.alert = alert;
+    alertTimer = setTimeout(() => { overlayPreview.alert = null; }, alert.durationMs);
+  }
+  const host = createDemoHost(options.scenario, options.locale, { liveRelay: options.live, onOverlayAlert: showOverlayAlert });
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);
   const client = createControlClient({ transport: host.transport });
   if (options.embed || !validDemoRoute(location.hash.slice(1))) location.hash = options.route;
@@ -76,7 +83,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     location.assign(url.href);
   };
   const toolbarApp = createApp({ setup: () => () => h(DemoToolbar, {
-    ...toolbarState, locale: options.locale, embed: options.embed, liveMode: liveToggleMode,
+    ...toolbarState, locale: options.locale, embed: options.embed, liveMode: liveToggleMode, overlayPreview,
     onToggleLive: toggleLiveMode,
     docsUrl: new URL(`../${options.locale}/`, location.href).href,
     onLocale,
@@ -205,12 +212,12 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   publishFrameState();
   const timer = setInterval(() => playback.tick(), demoTiming.autoplayMs);
   // Observable state has no mutators or test-only globals, and is useful for support diagnostics.
-  const publishMetrics = () => { toolbarState.paused = host.paused; toolbarState.metrics = JSON.stringify({ host: host.diagnostics(), client: client.diagnostics?.() }); publishFrameState(); };
+  const publishMetrics = () => { overlayPreview.installed = host.overlayInstalled(); if (!overlayPreview.installed) overlayPreview.alert = null; toolbarState.paused = host.paused; toolbarState.metrics = JSON.stringify({ host: host.diagnostics(), client: client.diagnostics?.() }); publishFrameState(); };
   // Publish once now so the first sample does not wait a whole interval.
   publishMetrics();
   const metricsTimer = setInterval(publishMetrics, demoTiming.metricsMs);
   let disposed = false;
-  function cleanup() { if (disposed) return; disposed = true; showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
+  function cleanup() { if (disposed) return; disposed = true; clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
   function dispose() { if (disposed) return; cleanup(); app.unmount(); }
   function resetDemo() {
     // Stop pending preference writes before clearing this instance's storage.

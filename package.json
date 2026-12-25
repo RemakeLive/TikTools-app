@@ -46,11 +46,13 @@
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",
     "@remakelive/host": "https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz",
+    "@remakelive/manager": "file:vendor/remakelive-manager/remakelive-manager-0.2.3.tgz",
     "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.5/remakelive-ui-0.5.0-dev.5.tgz",
     "@vueuse/motion": "^3.0.3",
     "animejs": "^5.1.0",
     "pinia": "^4.1.1",
     "qrcode": "1.5.4",
+    "valibot": "1.2.0",
     "vue": "^3.5.48",
     "vue-i18n": "^11.5.2",
     "vue-router": "^5.7.6"

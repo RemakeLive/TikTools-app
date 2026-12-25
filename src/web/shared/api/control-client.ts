@@ -3,13 +3,18 @@ import type { ControlTransport } from './control-transport.ts';
 import { isHostMessage } from './host-message.ts';
 import { ControlCallError, type ControlClient, type TopicHandler, type PushHandler, type TransportErrorHandler, type GapHandler, type Unsubscribe } from './control-contracts.ts';
 import { isRecord } from './control-wire.ts';
+import { ownerIpc } from './owner-ipc.ts';
 import { createControlRequests } from './control-requests.ts';
 export * from './control-contracts.ts';
 
 export function createControlClient(options?: { timeoutMs?: number; transport?: ControlTransport }): ControlClient {
   // The host window may be installed after the client is constructed.
   let transport = options?.transport;
-  const getTransport = (): ControlTransport => transport ??= createWebViewTransport(window, (onMessage) => {
+  const getTransport = (): ControlTransport => transport ??= createWebViewTransport({
+    get ipc() { return ownerIpc(); },
+    get __webview_on_message__() { return window.__webview_on_message__; },
+    set __webview_on_message__(receive) { window.__webview_on_message__ = receive; },
+  }, (onMessage) => {
     window.__tiktools_receive_batch__ = receiveBatch;
     const queued = window.__tiktools_host_message_queue__ ?? [];
     window.__tiktools_host_message_queue__ = [];
@@ -224,8 +229,9 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
 }
 
 export function notifyFrontendReady(): void {
-  if (!window.ipc) {
+  const ipc = ownerIpc();
+  if (!ipc) {
     throw new Error('TikTools native IPC bridge is unavailable during frontend startup');
   }
-  window.ipc.postMessage(JSON.stringify({ type: 'frontend-ready' }));
+  ipc.postMessage(JSON.stringify({ type: 'frontend-ready' }));
 }

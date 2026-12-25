@@ -21,6 +21,11 @@ const exceptions = new Map([
   ['features/app-updater/ui/AppUpdater.vue#a:1', 'External update link'],
   ['widgets/plugin-remote-details/ui/RemotePluginDetails.vue#a:1', 'External plugin homepage'],
   ['widgets/plugin-remote-details/ui/RemotePluginDetails.vue#a:2', 'External plugin repository'],
+  // The development-only integrated fixture intentionally exercises native DOM controls.
+  ['widgets/plugin-page/ui/local-lab/IntegratedWebApiLab.vue#input:1', 'Development-only native text input fixture'],
+  ['widgets/plugin-page/ui/local-lab/IntegratedWebApiLab.vue#input:2', 'Development-only native range input fixture'],
+  ['widgets/plugin-page/ui/local-lab/IntegratedWebApiLab.vue#button:1', 'Development-only native form submission fixture'],
+  ['widgets/plugin-page/ui/local-lab/IntegratedWebApiLab.vue#button:2', 'Development-only native browser API trigger fixture'],
 ]);
 
 export function controlInventory() {

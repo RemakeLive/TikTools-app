@@ -186,6 +186,44 @@ describe('public demo host', () => {
     dispose();
     expect(host.diagnostics()).toMatchObject({ callbacks: 0, queuedResponses: 0, disposed: true, events: 0, runs: 0 });
   });
+  it('renders an overlay action only for an installed, enabled simulated plugin', async () => {
+    const onOverlayAlert = vi.fn();
+    const host = createDemoHost('feed', 'en', { onOverlayAlert });
+    const client = createControlClient({ transport: host.transport });
+    client.attach();
+    const record = { schemaVersion: 1, id: 'overlay-test', name: 'Show alert', enabled: true,
+      typeId: 'event-gateway.overlay-alert', config: { text: '{{ event.user.uniqueId }} followed!',
+        document: 'demo-overlay', durationMs: '5000' } };
+    const testAction = () => client.call('automation.test', { kind: 'action', record });
+    try {
+      expect(host.overlayInstalled()).toBe(false);
+      await expect(testAction()).resolves.toMatchObject({ status: 'error' });
+      expect(onOverlayAlert).not.toHaveBeenCalled();
+      const spec = { kind: 'registry', id: 'tiktools.event-gateway' };
+      const result = await client.call<{ consentToken: string }>(RPC.pluginsPackagesInspect, { spec });
+      await client.call(RPC.pluginsPackagesInstall, { spec, consentToken: result.consentToken });
+      await vi.waitFor(() => expect(host.overlayInstalled()).toBe(true), { timeout: 5000 });
+      await expect(testAction()).resolves.toMatchObject({ status: 'ok', summary: 'luna followed!' });
+      expect(onOverlayAlert).toHaveBeenCalledWith({
+        document: 'demo-overlay', text: 'luna followed!', durationMs: 5000, eventId: expect.any(String),
+      });
+      const globalRecord = { ...record, config: { ...record.config, document: '',
+        text: '{{ globals.greeting }} {{ event.user.uniqueId }}' } };
+      await expect(client.call('automation.test', { kind: 'action', record: globalRecord })).resolves.toMatchObject({
+        status: 'ok', summary: 'Hello luna',
+      });
+      expect(onOverlayAlert).toHaveBeenLastCalledWith({
+        document: '', text: 'Hello luna', durationMs: 5000, eventId: expect.any(String),
+      });
+      await client.call('plugins.toggle', { pluginId: 'tiktools.event-gateway', enabled: false });
+      expect(host.overlayInstalled()).toBe(false);
+      await expect(testAction()).resolves.toMatchObject({ status: 'error' });
+      expect(onOverlayAlert).toHaveBeenCalledTimes(2);
+    } finally {
+      client.detach();
+      host.dispose();
+    }
+  });
   it('rejects stale changes and never executes supplied code or network effects', async () => {
     const { client, dispose } = createDemoFixture('cloud');
     const call = () => client.call(RPC.syncV2VariablesApply, { review: 'demo-review-1' });

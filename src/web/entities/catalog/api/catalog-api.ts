@@ -1,4 +1,4 @@
-import { ControlCallError, type ControlClient } from '@/shared/api/control-client.ts';
+import { ControlCallError, type ControlCallOptions, type ControlClient } from '@/shared/api/control-client.ts';
 import type { CatalogDataState, CatalogKind, CatalogPage, CatalogQuery } from '../model/catalog-query.ts';
 
 /**
@@ -116,8 +116,9 @@ export async function fetchCatalogPage(
   client: ControlClient,
   query: CatalogQuery,
   cursor: string | null,
+  options?: ControlCallOptions,
 ): Promise<CatalogPage<CatalogItemSummary>> {
-  return parseCatalogPage(await client.call<unknown>('catalog.items', catalogItemsParams(query, cursor)));
+  return parseCatalogPage(await client.call<unknown>('catalog.items', catalogItemsParams(query, cursor), options));
 }
 
 export async function fetchCatalogItem(

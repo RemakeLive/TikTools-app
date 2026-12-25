@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'">
+    <title>Manager bridge test fixture</title>
+    <link rel="stylesheet" href="./manager.css">
+    <script src="./manager.js" defer></script>
+  </head>
+  <body>
+    <label>Fixture domain
+      <select>
+        <option>conditions</option>
+        <option>actions</option>
+        <option>profiles</option>
+        <option>plugins</option>
+      </select>
+    </label>
+    <button type="button">Request summaries</button>
+    <output aria-live="polite"></output>
+  </body>
+</html>

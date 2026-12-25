@@ -788,7 +788,7 @@ impl DesktopApp {
         let generation = self.emitter.generation.load(Ordering::Acquire);
         let sequence = self.emitter.batch_sequence.fetch_add(1, Ordering::AcqRel) + 1;
         let script = format!(
-            "(() => {{ const batch = {argument}; if (typeof window.__tiktools_receive_batch__ === 'function') {{ window.__tiktools_receive_batch__(batch, {generation}); }} else if (typeof window.__webview_on_message__ === 'function') {{ for (const item of batch) window.__webview_on_message__(item); }} else {{ return; }} window.ipc.postMessage('tiktools-batch-ack:{generation}:{sequence}'); }})();"
+            "(() => {{ const batch = {argument}; if (typeof window.__tiktools_receive_batch__ === 'function') {{ window.__tiktools_receive_batch__(batch, {generation}); }} else if (typeof window.__webview_on_message__ === 'function') {{ for (const item of batch) window.__webview_on_message__(item); }} else {{ return; }} window.__tiktoolsOwnerIpc.postMessage('tiktools-batch-ack:{generation}:{sequence}'); }})();"
         );
         self.emitter
             .batch_messages

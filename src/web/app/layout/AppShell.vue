@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NATIVE_MANAGER_ORIGINS } from '@remakelive/manager/contract/v1';
 import { WorkspaceLayout } from '@remakelive/ui';
 import { useDiagnostics } from '../model/use-diagnostics.ts';
 import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
@@ -8,6 +9,15 @@ import { computed, defineAsyncComponent, ref, useTemplateRef, watch } from 'vue'
 
 // The panel and its code load only when Diagnostics is opened; closing unmounts it but never clears the log.
 const DiagnosticsPanel = defineAsyncComponent(() => import('@/shared/diagnostics/DiagnosticsPanel.vue'));
+const packagedManager = import.meta.env.VITE_TIKTOOLS_MANAGER_NATIVE === '1' &&
+  window.origin === NATIVE_MANAGER_ORIGINS.parent && window.__tiktoolsManagerAvailable === true;
+const managerUrl = packagedManager
+  ? `${NATIVE_MANAGER_ORIGINS.frame}/index.html`
+  : import.meta.env.VITE_TIKTOOLS_MANAGER_FRAME;
+// Loopback cookies are keyed by host, independent of port. Keep the preview
+// on localhost and its pinned Manager package on 127.0.0.1.
+const managerAvailable = managerUrl && (!managerUrl.startsWith('http://') || window.location.hostname === 'localhost');
+const ManagerEntry = managerAvailable ? defineAsyncComponent(() => import('@/features/shared-manager/ui/ManagerEntry.vue')) : null;
 const diagnosticsOpen = computed(() => diagnosticView.open.value);
 // Keep the guard inline so Vite drops the dynamic import before it emits chunks.
 const DesignDevtools = import.meta.env.DEV && import.meta.env.MODE !== 'production'
@@ -235,6 +245,7 @@ if (desktopShell) {
         @reconnect="connection.handleReconnect()"
         @open-feed="openFeed"
       >
+        <ManagerEntry v-if="ManagerEntry" :url="managerUrl" />
         <DesignDevtools v-if="DesignDevtools" />
         <BaseButton
           v-if="route.path !== '/debug'"

@@ -19,6 +19,7 @@
 
 import type { Localized } from '../shared/localized.ts';
 import type { JsonObject } from '../shared/json.ts';
+import type { PluginRenderMode } from './render-mode.ts';
 
 /** Contract version carried by plugin manifests (`ui.uiVersion`). */
 export const PLUGIN_UI_VERSION = 1;
@@ -251,6 +252,8 @@ export interface PluginUiDescriptor {
   pluginId: string;
   apiVersion: number;
   mode: PluginUiMode;
+  /** Requested only; the host must make a separate authorization decision. */
+  renderMode?: PluginRenderMode;
   /** Webview entry asset (e.g. `ui/dist/index.html`). Declarative omits it. */
   entry?: string;
   pages: PluginUiDescriptorPage[];

@@ -28,6 +28,10 @@ import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 import type { PluginDetailsRequest, PluginDetailsTab } from '../model/details-tab.ts';
+import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
+import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
+import { installedPluginRenderDisplay } from '@/entities/plugin/lib/plugin-render-display.ts';
+import PluginRenderModeInfo from '@/widgets/plugin-page/ui/PluginRenderModeInfo.vue';
 import PluginGeneralPane from './PluginGeneralPane.vue';
 import PluginConnectionPane from './PluginConnectionPane.vue';
 import PluginVersionsPane from './PluginVersionsPane.vue';
@@ -63,6 +67,12 @@ async function restart(): Promise<void> {
 
 const descriptor = computed(() => props.plugin.descriptor);
 const id = computed(() => descriptor.value.id);
+const automation = useAutomationStore();
+const locale = useLocaleStore();
+const renderMode = computed(() => installedPluginRenderDisplay(
+  automation.pluginUis.find(ui => ui.pluginId === id.value),
+  props.plugin.installed && props.plugin.enabled,
+));
 const name = computed(() => localizedText(descriptor.value.name));
 const removable = computed(() => descriptor.value.source === 'user');
 const hasSettings = computed(() => props.plugin.installed && descriptor.value.hasSettings === true);
@@ -283,11 +293,10 @@ function uninstall(): void {
         :tabs="tabs"
       >
         <template #default="{ value }">
-          <PluginGeneralPane
-            v-if="value === 'general'"
-            :descriptor="descriptor"
-            :action-types="actionTypes"
-          />
+          <template v-if="value === 'general'">
+            <PluginRenderModeInfo v-if="renderMode" :result="renderMode" :locale="locale.locale" />
+            <PluginGeneralPane :descriptor="descriptor" :action-types="actionTypes" />
+          </template>
           <div
             v-else-if="value === 'settings'"
             class="plugin-details__pane"

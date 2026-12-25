@@ -1,6 +1,10 @@
 import type { DemoLocale } from "./scenarios.ts";
 export const toolbarCopy = {
   en: {
+    openOverlayPreview: "Open overlay preview",
+    hideOverlayPreview: "Hide overlay preview",
+    overlayPreview: "Simulated overlay preview",
+    overlayWaiting: "Waiting for a configured overlay event…",
     events: "Events",
     connecting: "Connecting sample LIVE…",
     playing: "Playing sample events",
@@ -42,6 +46,10 @@ export const toolbarCopy = {
     closeControls: "Close demo controls",
   },
   es: {
+    openOverlayPreview: "Abrir vista previa de overlays",
+    hideOverlayPreview: "Ocultar vista previa de overlays",
+    overlayPreview: "Vista previa simulada del overlay",
+    overlayWaiting: "Esperando un evento de overlay configurado…",
     events: "Eventos",
     connecting: "Conectando LIVE de ejemplo…",
     playing: "Reproduciendo eventos de ejemplo",
@@ -84,6 +92,10 @@ export const toolbarCopy = {
     closeControls: "Cerrar controles de la demo",
   },
   pt: {
+    openOverlayPreview: "Abrir prévia de overlays",
+    hideOverlayPreview: "Ocultar prévia de overlays",
+    overlayPreview: "Prévia simulada de overlay",
+    overlayWaiting: "Aguardando um evento de overlay configurado…",
     events: "Eventos",
     connecting: "Conectando LIVE de exemplo…",
     playing: "Reproduzindo eventos de exemplo",
@@ -126,6 +138,10 @@ export const toolbarCopy = {
     closeControls: "Fechar controles da demo",
   },
   fr: {
+    openOverlayPreview: "Ouvrir l’aperçu de l’overlay",
+    hideOverlayPreview: "Masquer l’aperçu de l’overlay",
+    overlayPreview: "Aperçu simulé de l’overlay",
+    overlayWaiting: "En attente d’un événement d’overlay configuré…",
     events: "Événements",
     connecting: "Connexion au LIVE d’exemple…",
     playing: "Lecture des événements d’exemple",
@@ -168,6 +184,10 @@ export const toolbarCopy = {
     closeControls: "Fermer les commandes",
   },
   zh: {
+    openOverlayPreview: "打开叠加层预览",
+    hideOverlayPreview: "隐藏叠加层预览",
+    overlayPreview: "模拟叠加层预览",
+    overlayWaiting: "等待已配置的叠加层事件…",
     events: "事件",
     connecting: "正在连接示例 LIVE…",
     playing: "正在播放示例事件",
@@ -207,6 +227,10 @@ export const toolbarCopy = {
     closeControls: "关闭演示控制",
   },
   ja: {
+    openOverlayPreview: "オーバーレイのプレビューを開く",
+    hideOverlayPreview: "オーバーレイのプレビューを閉じる",
+    overlayPreview: "オーバーレイのシミュレーションプレビュー",
+    overlayWaiting: "設定したオーバーレイイベントを待機中…",
     events: "イベント",
     connecting: "サンプル LIVE に接続しています…",
     playing: "サンプルイベントを再生中",

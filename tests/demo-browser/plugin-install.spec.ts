@@ -12,6 +12,8 @@ test.describe('simulated catalog installation', () => {
     const heading = page.getByRole('heading', { name: 'Plugins', exact: true }).first();
     await expect(heading).toBeVisible({ timeout: 15000 });
 
+    await expect(page.getByRole('button', { name: 'Open overlay preview' })).toHaveCount(0);
+
     // Act: open the browse tab and pick the overlay plugin from the Cloud catalog.
     await page.getByRole('tab', { name: /browse|explore|discover/i }).first().click().catch(() => {});
     const row = page.getByText('Event Gateway & Overlays', { exact: false }).first();
@@ -39,6 +41,12 @@ test.describe('simulated catalog installation', () => {
     await expect(rowAgain).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Installed', { exact: true }).first()).toBeVisible({ timeout: 10000 });
 
+    const openPreview = page.getByRole('button', { name: 'Open overlay preview' });
+    await expect(openPreview).toBeVisible();
+    await openPreview.click();
+    const preview = page.getByRole('region', { name: 'Simulated overlay preview' });
+    await expect(preview).toContainText('Waiting for a configured overlay event');
+
     // Assert: the plugin-owned automation templates joined the catalog with
     // the install, gated behind it — they do not exist without the plugin.
     // Navigate in-app: a second full page load would boot a fresh memory-host
@@ -47,6 +55,28 @@ test.describe('simulated catalog installation', () => {
     await page.getByRole('button', { name: 'From template…', exact: true }).click();
     await expect(page.getByText('Rule templates', { exact: true }).first()).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Gift alert on overlays', { exact: true })).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Follow alert on overlays', { exact: true })).toBeVisible({ timeout: 10000 });
+    const follow = page.getByText('Follow alert on overlays', { exact: true });
+    await expect(follow).toBeVisible({ timeout: 10000 });
+    await follow.click();
+    await page.locator('input[type=text]').last().fill('demo-overlay');
+    await page.getByRole('button', { name: 'Create event and actions' }).click();
+    const confirmEnablement = async (name: string) => {
+      const toggle = page.getByRole('switch', { name });
+      await expect(toggle).toBeVisible();
+      await toggle.click();
+      await page.getByRole('button', { name: 'Confirm change' }).click();
+      await expect(toggle).toBeChecked();
+    };
+    await confirmEnablement('Enable Follow alert on overlays');
+    await page.getByText(/Actions \(5\)/).first().click();
+    await confirmEnablement('Enable Show alert');
+
+    // A scripted follow triggers the configured action and updates the local preview.
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    const alert = preview.getByTestId('demo-overlay-alert');
+    await expect(alert).toContainText('demo-overlay', { timeout: 40_000 });
+    await expect(alert).toContainText('leo followed!');
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(alert).toHaveCount(0, { timeout: 10_000 });
   });
 });

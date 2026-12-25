@@ -26,6 +26,9 @@ describe('shared test tokens', () => {
   });
 
   it('keeps dotted method names well-formed and without spaces', () => {
-    for (const method of Object.values(tokens.RPC)) expect(method).toMatch(/^[a-z][a-z0-9-]*(\.[a-zA-Z0-9_-]+)+$/);
+    // The published cloudLibrary methods retain their original namespace casing.
+    for (const method of Object.values(tokens.RPC)) {
+      expect(method).toMatch(/^(?:cloudLibrary|[a-z][a-z0-9-]*)(\.[a-zA-Z0-9_-]+)+$/);
+    }
   });
 });
