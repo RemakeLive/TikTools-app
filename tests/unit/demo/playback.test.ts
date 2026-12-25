@@ -4,6 +4,7 @@ import { createControlClient } from '@/shared/api/control-client.ts';
 import { createDemoPlayback, type PlaybackState } from '@demo/playback.ts';
 import { demoTourScenarios, demoTourUrl, isDemoTour } from '@demo/tours.ts';
 import { demoParam } from '@demo/contract.ts';
+import { demoLiveModeUrl, parseDemoOptions } from '@demo/scenarios.ts';
 import { createDemoFixture } from './support/host.ts';
 import { RPC } from '../../shared/index.ts';
 
@@ -136,5 +137,19 @@ it('each selectable walkthrough prepares the matching fixtures and preserves loc
     expect(url.searchParams.get(demoParam.locale)).toBe('fr');
     expect(url.searchParams.get(demoParam.instance)).toBe('own');
     expect(url.searchParams.has(demoParam.route)).toBe(false);
+  }
+});
+
+
+it('switches between the real relay and fictional guides without invalid URLs', () => {
+  const current = 'https://example.test/sub/demo/?locale=fr&instance=own&tour=connection#/connections';
+  const live = new URL(demoLiveModeUrl(current, true));
+  expect(parseDemoOptions(live.search)).toMatchObject({ live: true, tour: null, locale: 'fr', instance: 'own' });
+  expect(live.hash).toBe('#/connections');
+  const sample = new URL(demoLiveModeUrl(live.href, false));
+  expect(parseDemoOptions(sample.search).live).toBe(false);
+  for (const id of Object.keys(demoTourScenarios).filter(isDemoTour)) {
+    const tour = new URL(demoTourUrl(live.href, id));
+    expect(parseDemoOptions(tour.search)).toMatchObject({ live: false, tour: id, scenario: demoTourScenarios[id] });
   }
 });

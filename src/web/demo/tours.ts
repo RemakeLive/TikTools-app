@@ -67,6 +67,7 @@ export function demoTourUrl(current: string, id: DemoTourId): string {
   url.searchParams.set(demoParam.scenario, scenario);
   url.searchParams.set(demoParam.tour, id);
   url.searchParams.delete(demoParam.route);
+  url.searchParams.delete(demoParam.live);
   url.hash = scenarios[scenario].route;
   return url.href;
 }

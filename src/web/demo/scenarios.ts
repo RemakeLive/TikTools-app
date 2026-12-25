@@ -83,3 +83,13 @@ export function parseDemoOptions(search: string) {
   if (showcase && (panel || tour || preview || scenario !== 'feed')) throw new Error('The showcase runs on the feed scenario without a tour, panel or preview.');
   return { scenario, locale, route, instance, tour, embed: panel, initialEvents, framed, preview, showcase, record, pace, live };
 }
+
+/** Switching to the real relay leaves any fictional tutorial behind. */
+export function demoLiveModeUrl(current: string, live: boolean): string {
+  const url = new URL(current);
+  if (live) {
+    url.searchParams.delete(demoParam.tour);
+    url.searchParams.set(demoParam.live, FLAG_ON);
+  } else url.searchParams.delete(demoParam.live);
+  return url.href;
+}
