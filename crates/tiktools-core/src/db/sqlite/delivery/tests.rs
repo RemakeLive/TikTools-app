@@ -698,3 +698,22 @@ fn process_death_after_audit_or_publication_replays_metadata_without_reapplying_
         assert_coordination_drained(&f, &mut domains);
     }
 }
+
+#[test]
+fn schema_migration_delivers_once_as_host_runtime() {
+    let f = Fixture::new();
+    let db = f.core().db.open(&f.core().db.automation_path()).unwrap();
+    db.execute(
+        "INSERT INTO control_resource_outbox(kind,scope,resource_id,revision,change,committed_at)
+         VALUES ('automation','event','chat',4,'schema-migrated',?1)",
+        [now()],
+    )
+    .unwrap();
+
+    let pending = f.core().db.pending_coordination().unwrap();
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0].audit.principal_id, "host-runtime");
+    assert_eq!(pending[0].audit.method, "automation.schema.migrate");
+    assert_eq!(f.core().deliver_coordination().unwrap(), 1);
+    assert_eq!(f.core().deliver_coordination().unwrap(), 0);
+}

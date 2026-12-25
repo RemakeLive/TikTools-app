@@ -104,6 +104,9 @@ fn legacy_audit(
         (ResourceKind::Automation, "enabled") => "automation.enable",
         (ResourceKind::Automation, "disabled") => "automation.disable",
         (ResourceKind::Automation, "deleted") => "automation.delete",
+        (ResourceKind::Automation, "schema-migrated") if resource.scope == "event" => {
+            "automation.schema.migrate"
+        }
         (ResourceKind::Automation, "references-updated") => "automation.references.update",
         (ResourceKind::Automation, "library-updated")
             if resource.scope == "library" && resource.id == "catalog" =>
@@ -123,6 +126,7 @@ fn legacy_audit(
         .ok_or_else(|| DatabaseError::Invalid("invalid outbox revision".into()))?;
     let actor = if (resource.kind == ResourceKind::Viewer
         && matches!(row.change.as_str(), "awarded" | "automation-adjusted"))
+        || (resource.kind == ResourceKind::Automation && row.change == "schema-migrated")
         || (resource.kind == ResourceKind::Competition && row.change == "state-changed")
     {
         "host-runtime"
