@@ -1,7 +1,9 @@
 export default {
   labels: { general: 'General', plugins: 'Plugins', account: 'Cuenta y Cloud' },
   nav: { general: 'Idioma y aplicación', plugins: 'Fuentes y actualizaciones', account: 'Sesión y sincronización' },
-  appearance: { group: 'Apariencia', label: 'Tema', light: 'Claro', dark: 'Oscuro' },
+  appearance: { group: 'Apariencia', label: 'Tema', light: 'Claro', dark: 'Oscuro', accent: "Acento", themeDefault: "Predeterminado del tema",
+    themes: {"dark": "Oscuro", "light": "Claro", "system": "Sistema", "tiktoolsDark": "TikTools oscuro", "tiktoolsLight": "TikTools claro", "default": "Remake oscuro", "remakeLight": "Remake claro", "compact": "Compacto", "emerald": "Esmeralda", "warmLight": "Claro cálido", "highContrast": "Alto contraste"},
+    accents: {"d81b3c": "Rojo", "6d8cf0": "Azul", "7c3aed": "Violeta", "eab308": "Dorado", "10b981": "Esmeralda", "0ea5e9": "Celeste", "c2410c": "Naranja"} },
   plugins: 'Gestiona actualizaciones, fuentes de instalación y confianza de plugins.',
 
   connectionSettings: 'Ajustes de conexión', credentials: 'Autorización del servidor',

@@ -9617,6 +9617,7 @@ h1 { margin: 0; font-size: 22px; }
  .settings-page__tabs > .base-tabs .base-tabs__tab { justify-content:center; padding:0 var(--space-4); font-size:var(--font-size-sm); }
 }
 
+.settings-page__swatch { display:inline-block; flex:none; width:14px; height:14px; border:1px solid var(--color-border-strong); border-radius:50%; }
 /* src/web/pages/ui-kit/ui/UiKitJson.vue. */
 .ui-kit-json {
   display: flex;

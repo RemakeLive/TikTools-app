@@ -72,3 +72,21 @@ textarea {
 ):where(:not(:disabled, [aria-disabled='true'])) {
   color: var(--color-text);
 }
+
+/* Remake appearance overrides use the generated accent foreground rather than
+   assuming a light-mode selection is a pale blue surface. */
+:root[data-appearance] :is(
+  .app-navigation__link--active, .base-combo-box__option--active,
+  .base-list__item[aria-selected='true'], .base-menu-bar__item[aria-expanded='true'],
+  .menu-list__item--active, .base-search-select__option--active,
+  .sync-panel__choice:has(.base-radio__input:checked), .event-card--selected,
+  .base-segmented__option[aria-checked='true'], .base-table__row[aria-selected='true']
+):where(:not(:disabled, [aria-disabled='true'])) { color: var(--color-text-on-selection, var(--color-text-on-accent)); }
+:root[data-appearance] .base-button--danger { color: #fff; }
+:root[data-appearance] .profile-panel__option--active { color: var(--color-profile-active-text, var(--color-text)); }
+:root[data-appearance-dots='true'] .rm-workspace { background-image: radial-gradient(var(--color-border-subtle) 1px, transparent 1px); background-size: 16px 16px; }
+:root[data-appearance-finish='tactile'] .base-button:not(.base-button--ghost):not(:disabled) { box-shadow: inset 0 1px 0 var(--button-highlight), 0 var(--button-depth) 0 var(--button-side); }
+:root[data-appearance-finish='tactile'] .base-button:not(.base-button--ghost):active { box-shadow: inset 0 1px 0 var(--button-highlight), 0 var(--button-depth-active) 0 var(--button-side); }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-appearance] { --duration-fast: 0ms !important; --duration-normal: 0ms !important; --duration-slow: 0ms !important; }
+}

@@ -15,7 +15,7 @@ test('appearance switches the app and native menu and remembers the theme after 
   await expect.poll(lastMenu).toMatchObject({ theme: 'dark' });
 
   await themePicker('en').click();
-  await page.getByRole('option', { name: testMessage('en', 'settingsLayout.appearance.light') }).click();
+  await page.getByRole('option', { name: testMessage('en', 'settingsLayout.appearance.light'), exact: true }).click();
   await expect(root).toHaveAttribute('data-theme', 'light');
   await expect.poll(lastMenu).toMatchObject({ theme: 'light' });
 
@@ -34,7 +34,7 @@ test('appearance switches the app and native menu and remembers the theme after 
   });
 
   await themePicker('es').click();
-  await page.getByRole('option', { name: testMessage('es', 'settingsLayout.appearance.dark') }).click();
+  await page.getByRole('option', { name: testMessage('es', 'settingsLayout.appearance.dark'), exact: true }).click();
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await expect.poll(lastMenu).toMatchObject({
     theme: 'dark',

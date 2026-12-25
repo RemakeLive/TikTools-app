@@ -66,3 +66,35 @@ test('without announcements the Cloud areas stay hidden', async ({ page }) => {
   await openApp(page, ROUTE.connections);
   await expect(page.getByRole('button', { name: t('connections.tabs.webhooks') })).toHaveCount(0);
 });
+
+test('appearance presets and accent swatches update the real app and persist after reload', async ({page}, info) => {
+  const consoleCapture = await installFakeHost(page, emptyState());
+  await openApp(page, ROUTE.settings);
+  const root = page.locator('html');
+  await page.locator('#settings-theme').click();
+  await expect(page.getByRole('option')).toHaveCount(11);
+  await expect(page.getByRole('option').locator('.settings-page__swatch')).toHaveCount(11);
+  await page.screenshot({path:info.outputPath('appearance-themes.png')});
+  await page.getByRole('option',{name:'Emerald',exact:true}).click();
+  await expect(root).toHaveAttribute('data-appearance','emerald');
+  await expect(root).toHaveCSS('--color-accent','#10b981');
+  await page.locator('#settings-accent').click();
+  await expect(page.getByRole('option')).toHaveCount(8);
+  await page.screenshot({path:info.outputPath('appearance-accents.png')});
+  await page.getByRole('option',{name:'Violet',exact:true}).click();
+  await expect(root).toHaveCSS('--color-accent','#7c3aed');
+  await page.reload();
+  await expect(page.locator('#settings-theme')).toContainText('Emerald');
+  await expect(page.locator('#settings-accent')).toContainText('Violet');
+  await expect(root).toHaveCSS('--color-accent','#7c3aed');
+  await page.screenshot({path:info.outputPath('appearance-emerald-violet.png')});
+  await page.setViewportSize({width:390,height:844});
+  await page.screenshot({path:info.outputPath('appearance-mobile.png')});
+  await page.setViewportSize({width:1440,height:900});
+  await page.locator('#settings-theme').click();
+  await page.getByRole('option',{name:'Light',exact:true}).click();
+  await expect(root).toHaveAttribute('data-theme','light');
+  await expect(root).not.toHaveAttribute('data-appearance',/.+/);
+  await expect(page.locator('#settings-accent')).toContainText('Theme default');
+  consoleCapture.assertClean();
+});

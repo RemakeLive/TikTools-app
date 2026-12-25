@@ -4,7 +4,7 @@ import { createSessionRecovery, sessionRecoveryKey, type SessionRecovery } from 
 import type { App as VueApp } from 'vue';
 import { createControlClient, notifyFrontendReady } from '@/shared/api/control-client.ts';
 import { detectLocale } from '@/shared/i18n/locale-preference.ts';
-import { applyAppTheme, loadAppThemePreference } from '@/shared/lib/app-theme.ts';
+import { applyAppAppearance, loadAppAppearancePreference } from '@/shared/lib/app-theme.ts';
 import { mountWorkspace } from './mount-workspace.ts';
 
 declare global {
@@ -73,7 +73,7 @@ async function mountApp(): Promise<VueApp> {
   return app;
 }
 
-applyAppTheme(loadAppThemePreference());
+applyAppAppearance(loadAppAppearancePreference());
 let app = await mountApp();
 
 if (import.meta.env.DEV || import.meta.env.VITE_TIKTOOLS_DIAGNOSTICS === '1') {
