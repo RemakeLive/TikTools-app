@@ -1,13 +1,13 @@
 # Shared Manager preview
 
-TikTools reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The checked-in archive was built with Node 24.22.1 and npm 11.9.0 from [4abd090f41a4b29e8ebb3acd6de314617bc1eeba](https://github.com/RemakeLive/RemakeBackend/tree/4abd090f41a4b29e8ebb3acd6de314617bc1eeba/manager). The package and app both use `@remakelive/ui` 0.5.0-dev.5.
+TikTools reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The checked-in archive was built with Node 24.22.1 and npm 11.9.0 from [eeb5e4f08f66e629d1e783e48a5d1fbb4300cc82](https://github.com/RemakeLive/RemakeBackend/tree/eeb5e4f08f66e629d1e783e48a5d1fbb4300cc82/manager). The package and app both use `@remakelive/ui` 0.5.0-dev.5.
 
 ```text
-vendor/remakelive-manager/remakelive-manager-0.1.0.tgz
-SHA-256 61b85d1caf097a30d075b5c258598677da6b9aeb10a6a095bd54be11e066cf9d
+vendor/remakelive-manager/remakelive-manager-0.2.0.tgz
+SHA-256 f4d913a3ba31b57ac7887979cb4eed644ee9ce1b32fb941dd0345fdf3491f787
 ```
 
-The TikTools host exposes read-only summary lists. It validates automation rule templates from the host snapshot, reads the existing condition presets, checks published profile documents against the portable profile schema, and projects published plugin releases through the catalog schema. Each response contains display metadata and uses the shared Manager schema. The native host keeps ownership of the session and existing product flows.
+The TikTools host exposes read-only summary lists. It validates automation rule templates from the host snapshot, reads the existing condition presets, checks published profile documents against the portable profile schema, and projects published plugin releases through the catalog schema. Each response contains display metadata and uses the shared Manager schema. Catalog entries open a detail view. The native host keeps ownership of the session and the review for applying templates or profiles. The Backend Manager’s document editor is available in the package’s standalone mode.
 
 ## Run the shared package with the local demo
 

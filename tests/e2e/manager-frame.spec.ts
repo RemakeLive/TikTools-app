@@ -31,7 +31,7 @@ test('Manager rejects untrusted dismissals and restores the launcher focus from 
     if (!child?.contentWindow) throw new Error('Manager frame is missing');
     const nonce = new URLSearchParams(new URL(child.src).hash.slice(1)).get('nonce');
     const data = { protocol, nonce, type: 'dismiss' };
-    window.postMessage(data, window.location.origin);
+    window.dispatchEvent(new MessageEvent('message', { data, source: window, origin: 'null' }));
     window.dispatchEvent(new MessageEvent('message', {
       data, source: child.contentWindow, origin: window.location.origin,
     }));

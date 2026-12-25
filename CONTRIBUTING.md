@@ -319,6 +319,7 @@ port configuration live in TikTools-site.
 | Operator, desktop | `TIKTOOLS_WEBKIT_CPU`, `TIKTOOLS_DIAGNOSTICS`, `TIKTOOLS_THEME` | Set the first for software rendering on Linux, the second for diagnostic logging. The third selects light or dark plugin appearance. |
 | Developer, desktop | `TIKTOOLS_DEV_URL`, `TIKTOOLS_FRONTEND_URL`, `TIKTOOLS_WEB_ROOT` | Debug frontend URL, fallback URL and local asset root override. |
 | Developer, web launcher | `TIKTOOLS_WEB_PORT`, `TIKTOOLS_DEV_WEB_ADAPTER` | Vite port and launcher-provided local adapter URL. Playwright defaults to port 3000. |
+| Developer, Manager preview | `TIKTOOLS_MANAGER_LOOPBACK_PORT` | Serve the app preview with the pinned [Manager package](manual/manager.md) on a dedicated local HTTP port. |
 | Developer, Cloud | `TIKTOOLS_CLOUD_ORIGIN`, `TIKTOOLS_E2E_CLOUD_ORIGIN` | Debug origin override and feature-gated loopback test origin. Normal builds use the configured Cloud origin. |
 | Developer, plugins | `TIKTOOLS_PLUGINS_REPO`, `TIKTOOLS_DEV_PLUGINS_DIR`, `TIKTOOLS_SKIP_DEV_PLUGINS` | Locate the examples checkout, override staged directory or set the skip switch to 1 to disable staging. |
 | Developer, staging | `TIKTOOLS_DEV_PLUGINS_ONLY`, `TIKTOOLS_DEV_PLUGINS_SKIP`, `TIKTOOLS_DEV_PLUGINS_RELEASE` | Comma-separated allow, skip and release-build lists. Release defaults to moderation and textintel. An empty release list stages debug builds. |

@@ -23,6 +23,12 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
 
   const actions = frame.getByRole('list', { name: 'Action templates' });
   await expect(actions).toContainText('Gift to webhook');
+  await actions.getByRole('button', { name: /Gift to webhook/ }).click();
+  const details = frame.getByRole('dialog', { name: 'Gift to webhook' });
+  await expect(details).toBeVisible();
+  await expect(details).toContainText('core.fetch');
+  await details.getByRole('button', { name: 'Close details' }).click();
+  await expect(details).toBeHidden();
   await frame.getByRole('tab', { name: 'Conditions', exact: true }).click();
   await expect(frame.getByRole('list', { name: 'Condition templates' })).toContainText('Chat command');
   await frame.getByRole('tab', { name: 'Profiles', exact: true }).click();
