@@ -201,8 +201,31 @@ fn live_matching_uses_only_active_v1_destinations_and_retains_native_scope() {
         matches("tiktok.subscribe"),
         ["tiktok.subscribe", "live.subscription"]
     );
+    // Unstamped canonical input carries no evidence of being native, so it
+    // does not cross onto legacy rules; only the positive native stamp does.
     assert_eq!(matches("live.subscription"), ["live.subscription"]);
     assert!(matches("tiktok.question").is_empty());
+
+    let stamped = |topic: &str, platform: &str| {
+        service
+            .matching_events(&json!({"type":topic,"platform":platform,"data":{}}))
+            .into_iter()
+            .map(|r| r["id"].clone())
+            .collect::<Vec<_>>()
+    };
+    // The native platform's own canonical observations still visit legacy
+    // rules; another provider's never do.
+    assert_eq!(
+        stamped(
+            "live.subscription",
+            crate::live_platforms::TIKTOK_PROVIDER_ID
+        ),
+        ["live.subscription", "tiktok.subscribe"]
+    );
+    assert_eq!(
+        stamped("live.subscription", "acme.twitch"),
+        ["live.subscription"]
+    );
 }
 
 #[test]
@@ -229,7 +252,7 @@ fn migrated_live_filters_preserve_the_original_provider_and_or_conditions() {
 }
 
 #[test]
-fn canonical_live_trigger_aliases_are_indexed_and_one_way() {
+fn canonical_live_trigger_aliases_never_cross_providers() {
     let service = AutomationService::default();
     service.upsert_event(json!({
         "id":"generic-chat","enabled":true,"trigger":"live.chat","filters":[],"actionIds":[]

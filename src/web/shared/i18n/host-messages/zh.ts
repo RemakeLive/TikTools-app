@@ -1,4 +1,8 @@
 export default {
+  'automation.event.field.event.data.aggregation.global.previous.label': "直播间先前观测点赞数",
+  'automation.event.field.event.data.aggregation.global.total.label': "直播间观测点赞数",
+  'automation.event.field.event.data.aggregation.user.previous.label': "观众先前观测点赞数",
+  'automation.event.field.event.data.aggregation.user.total.label': "观众观测点赞数",
   'automation.action.core.fetch.title': '请求 URL',
   'automation.action.core.fetch.description': '通过 POST 或 GET 将事件数据发送到服务器或网络钩子。',
   'automation.action.core.fetch.field.method.option.GET': 'GET',

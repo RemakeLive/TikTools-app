@@ -17,10 +17,11 @@ export interface ShowcaseStage {
 
 export interface ShowcaseEnv {
   stage: ShowcaseStage;
-  navigate(route: string): Promise<void>;
+  navigate(route: string, signal: AbortSignal): Promise<void>;
+  prepare?(step: ShowcaseStep, signal: AbortSignal): Promise<void>;
   /** Resolves with the visible element for a `data-guide` target, or null after a timeout. */
   target(name: string): Promise<HTMLElement | null>;
-  stepEvent(): Promise<void>;
+  stepEvent(signal: AbortSignal): Promise<void>;
   guide(scope: string, action: string, target: string): Promise<boolean>;
   /** Rejects with an AbortError when `signal` aborts. */
   sleep(ms: number, signal: AbortSignal): Promise<void>;
@@ -39,6 +40,8 @@ export interface ShowcaseDirector {
   start(): void;
   play(): void;
   pause(): void;
+  /** Give the workspace back to the visitor, including during a single-step preview. */
+  interrupt(): void;
   goto(index: number): void;
   dispose(): void;
 }
@@ -50,6 +53,8 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
   let disposed = false;
   let controller = new AbortController();
   let route: string | undefined;
+  let active = false;
+  let ownsStage = false;
   const snapshot = (): ShowcaseState => ({ step: index, count: steps.length, paused, done });
   const emit = () => { if (!disposed) env.changed(snapshot()); };
   const aborted = (signal: AbortSignal) => { if (signal.aborted) throw abortError(); };
@@ -58,7 +63,9 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
     // A new view removes the old target, so drop its spotlight instead of leaving it on empty space.
     if (route !== undefined && route !== step.route) env.stage.release();
     route = step.route;
-    await env.navigate(step.route);
+    await env.navigate(step.route, signal);
+    aborted(signal);
+    await env.prepare?.(step, signal);
     aborted(signal);
     const focus = (element: HTMLElement) => env.stage.focus(element, step);
     // A target that an operation reveals (the inspector profile, an open editor) cannot be awaited up front.
@@ -72,7 +79,7 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
     for (const op of step.ops) {
       aborted(signal);
       if (op.kind === 'events') {
-        for (let n = 0; n < op.count; n += 1) { await env.stepEvent(); aborted(signal); await env.sleep(op.gap, signal); }
+        for (let n = 0; n < op.count; n += 1) { aborted(signal); await env.stepEvent(signal); aborted(signal); await env.sleep(op.gap, signal); }
       } else {
         if (op.cursor) {
           const pointer = await env.target(op.cursor);
@@ -97,6 +104,8 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
     controller.abort();
     const mine = new AbortController();
     controller = mine;
+    active = true;
+    ownsStage = true;
     try {
       for (;;) {
         done = false;
@@ -104,14 +113,17 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
         const step = steps[index];
         if (step === undefined) { paused = true; done = true; emit(); return; }
         await playStep(step, mine.signal);
+        aborted(mine.signal);
         if (!continuous) { paused = true; emit(); return; }
         if (index === steps.length - 1) {
-          if (!options.loop) { paused = true; done = true; env.stage.clear(); emit(); return; }
+          if (!options.loop) { paused = true; done = true; ownsStage = false; env.stage.clear(); emit(); return; }
           index = 0;
         } else index += 1;
       }
     } catch (error) {
-      if (!isAbortError(error)) { paused = true; emit(); throw error; }
+      if (!mine.signal.aborted) { paused = true; ownsStage = false; env.stage.clear(); emit(); if (!isAbortError(error)) throw error; }
+    } finally {
+      if (controller === mine) active = false;
     }
   }
   const run = (continuous: boolean) => { void drive(continuous).catch(() => undefined); };
@@ -121,6 +133,16 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
     start() { if (disposed) return; paused = !options.autoplay; run(options.autoplay); },
     play() { if (disposed || !paused) return; paused = false; if (done) index = 0; run(true); },
     pause() { if (disposed || paused) return; paused = true; controller.abort(); emit(); },
+    interrupt() {
+      if (disposed || (!active && !ownsStage)) return;
+      active = false;
+      ownsStage = false;
+      paused = true;
+      controller.abort();
+      env.stage.clear();
+      route = undefined;
+      emit();
+    },
     goto(next) {
       if (disposed || !Number.isInteger(next) || next < 0 || next >= steps.length) return;
       index = next;

@@ -167,6 +167,7 @@ export type FilterOperator =
   | 'lte'
   | 'lt'
   | 'eq'
+  | 'eq-text'
   | 'neq'
   | 'contains'
   | 'starts-with'

@@ -10,6 +10,7 @@ import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-vari
 import { isRuntimeVariable, variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
+import { demoCatalogPlugins, catalogWireItem } from '../fixtures/catalog.ts';
 import { demoActivity } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
 import { openLiveRelay, LIVE_RELAY_API_URL, type LiveRelaySession } from './live-relay.ts';
@@ -394,9 +395,148 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (operation === 'apply') { if (row.cloud) state.typedGlobals[row.name] = clone(row.cloud); else delete state.typedGlobals[row.name]; state.typedGlobalsRevision = (BigInt(`0x${variables().revision}`) + 1n).toString(16).padStart(64, '0'); }
     state.globals = Object.fromEntries(Object.entries(state.typedGlobals).map(([key, value]) => [key, variableText(value)])); state.variableComparisons = state.variableComparisons.filter((r) => r !== row); return operation === 'apply' ? null : { conflicts: [] };
   });
-  add('catalog.items', () => ({ items: [], nextCursor: null, dataState: 'ready' })); add('catalog.mine', () => ({ items: [], nextCursor: null, dataState: 'ready' })); add('cloudLibrary.list', () => ({ items: [], nextCursor: null }));
-  add('registry.list', () => ({ registries: [] })); add('registry.defaults.get', () => ({ channel: 'stable', autoUpdate: 'notify', checkIntervalHours: 12, allowSideload: false }));
-  add('plugins.packages.receipts', () => ({ receipts: [] })); add('plugins.jobs.list', () => ({ jobs: [] })); add('plugins.updates.list', () => ({ updates: [], checkedAt: DEMO_AT, errors: [] }));
+  // Simulated catalog and signed-review install lifecycle. Everything is local
+  // presentation: no archive exists, no network is contacted and the job stages
+  // advance on bounded wall-clock timers so the review stays interactive.
+  const catalogEntry = (id: unknown) => demoCatalogPlugins.find((entry) => entry.id === id);
+  add('catalog.items', (p) => {
+    const text = typeof p.query === 'string' ? p.query.toLowerCase() : '';
+    const kind = typeof p.kind === 'string' ? p.kind : null;
+    const matches = demoCatalogPlugins
+      .filter((entry) => (!kind || kind === 'plugin') && (!text || entry.id.toLowerCase().includes(text) || entry.title.toLowerCase().includes(text)))
+      .slice(0, 25);
+    return { items: matches.map(catalogWireItem), nextCursor: null, dataState: 'ready' };
+  });
+  add('catalog.item', (p) => {
+    const entry = catalogEntry(p.id);
+    if (!entry || (typeof p.kind === 'string' && p.kind !== 'plugin')) throw new DemoRpcError('not_found', 'Unknown catalog item.');
+    return catalogWireItem(entry);
+  });
+  add('catalog.mine', () => ({ items: [], nextCursor: null, dataState: 'ready' })); add('cloudLibrary.list', () => ({ items: [], nextCursor: null }));
+  const demoRegistry = { name: 'official', url: 'https://registry.example.test', enabled: true, priority: 1, scopes: ['*'], builtin: true, verified: true, fingerprints: [], description: 'Fictional demo registry; nothing is downloaded from it.', refreshedAt: DEMO_AT };
+  add('registry.list', () => ({ registries: [clone(demoRegistry)] }));
+  add('registry.defaults.get', () => ({ channel: 'stable', autoUpdate: 'notify', checkIntervalHours: 12, allowSideload: false }));
+  const registryEntry = (entry: (typeof demoCatalogPlugins)[number]) => ({
+    id: entry.id, name: entry.title, publisher: entry.publisher, description: entry.description,
+    categories: [...entry.categories], latest: entry.version, runtime: 'js', channel: 'stable', updatedAt: DEMO_AT, registry: 'official',
+  });
+  add('registry.search', (p) => {
+    const text = typeof p.query === 'string' ? p.query.toLowerCase() : '';
+    const entries = demoCatalogPlugins
+      .filter((entry) => !text || entry.id.toLowerCase().includes(text) || entry.title.toLowerCase().includes(text))
+      .map(registryEntry);
+    return { entries, total: entries.length, page: 1, pages: 1 };
+  });
+  add('registry.package', (p) => {
+    const entry = catalogEntry(p.id);
+    if (!entry) throw new DemoRpcError('not_found', 'Unknown registry package.');
+    return {
+      registry: 'official',
+      document: {
+        id: entry.id, name: entry.title, publisher: entry.publisher, description: entry.description,
+        categories: [...entry.categories], 'dist-tags': { stable: entry.version },
+        releases: [{
+          version: entry.version, channel: 'stable', publishedAt: DEMO_AT, yanked: false, runtime: 'js',
+          permissions: [...entry.permissions], capabilities: [...entry.capabilities],
+        }],
+      },
+      liveStatuses: { [entry.version]: 'approved' },
+    };
+  });
+  const installJobs = new Map<string, Record<string, unknown>>();
+  const installReceipts: Array<Record<string, unknown>> = [];
+  const jobTimers: Array<ReturnType<typeof setTimeout>> = [];
+  const publishJob = (job: Record<string, unknown>) => wire.emitTopic('plugin.job', { job: clone(job) });
+  const catalogPreview = (entry: (typeof demoCatalogPlugins)[number]) => ({
+    id: entry.id,
+    name: entry.title,
+    version: entry.version,
+    description: entry.description,
+    runtime: 'js',
+    securityModel: 'sandboxed',
+    permissions: [...entry.permissions],
+    capabilities: [...entry.capabilities],
+    size: entry.size,
+    digest: `demo-${entry.id}-${entry.version}`,
+    origin: { kind: 'registry', registry: 'demo', url: 'https://registry.example.test' },
+    signature: { status: 'verified', publisher: entry.publisher, keyId: 'demo-key', source: 'demo' },
+    change: 'install',
+    permissionDiff: { addedPermissions: [...entry.permissions], removedPermissions: [], addedCapabilities: [...entry.capabilities], removedCapabilities: [] },
+    requiresSideloadConsent: false,
+    metadata: { publisher: entry.publisher, categories: [...entry.categories] },
+    consentToken: `demo-consent-${entry.id}-${entry.version}`,
+  });
+  add('plugins.packages.inspect', (p) => {
+    const spec = objectParams(p.spec);
+    const entry = spec.kind === 'registry' ? catalogEntry(spec.id) : undefined;
+    if (!entry) throw new DemoRpcError('not_found', 'The demo catalog only publishes its fixture plugins.');
+    return catalogPreview(entry);
+  });
+  const finishInstall = (job: Record<string, unknown>, entry: (typeof demoCatalogPlugins)[number]) => {
+    job.stage = 'done'; job.status = 'succeeded'; job.updatedAt = Date.now();
+    publishJob(job);
+    if (!snapshot.plugins.some((plugin) => plugin.descriptor.id === entry.id)) {
+      snapshot.plugins.push({ descriptor: clone(entry.descriptor), installed: true, enabled: true, available: true, running: true });
+    }
+    // Plugin-owned automation contributions land in the same snapshot arrays
+    // the real host stamps from the manifest: action types, namespaced
+    // templates and per-locale translations.
+    if (entry.contributions) {
+      const idOf = (value: unknown): unknown =>
+        typeof value === 'object' && value !== null && 'id' in value ? value.id : undefined;
+      for (const actionType of entry.contributions.actionTypes) {
+        if (!snapshot.actionTypes.some((existing) => existing.id === actionType.id)) snapshot.actionTypes.push(clone(actionType));
+      }
+      const pluginTemplates = (snapshot.pluginTemplates ??= []);
+      for (const template of entry.contributions.templates) {
+        if (!pluginTemplates.some((existing) => idOf(existing) === idOf(template))) pluginTemplates.push(clone(template));
+      }
+      for (const [locale, keys] of Object.entries(entry.contributions.translations)) {
+        const target = (snapshot.translations[locale] ??= {});
+        Object.assign(target, keys);
+      }
+    }
+    installReceipts.push({
+      id: entry.id, version: entry.version, origin: { kind: 'registry', registry: 'demo', url: 'https://registry.example.test' },
+      archiveDigest: `demo-${entry.id}-${entry.version}`, signature: { status: 'verified', publisher: entry.publisher, keyId: 'demo-key', source: 'demo' },
+      runtime: 'js', grantedPermissions: [...entry.permissions], grantedCapabilities: [...entry.capabilities],
+      installedAt: Date.now(), updatedAt: Date.now(), policy: { channel: 'stable', autoUpdate: 'notify', pinned: false }, retained: [],
+    });
+    wire.emitTopic('plugin.updated', { pluginId: entry.id });
+  };
+  add('plugins.packages.install', (p) => {
+    const spec = objectParams(p.spec);
+    const entry = spec.kind === 'registry' ? catalogEntry(spec.id) : undefined;
+    if (!entry) throw new DemoRpcError('not_found', 'The demo catalog only publishes its fixture plugins.');
+    if (p.consentToken !== `demo-consent-${entry.id}-${entry.version}`) throw new DemoRpcError('consent_required', 'The review consent is stale; inspect the package again.');
+    const job: Record<string, unknown> = {
+      id: `demo-job-${entry.id}-${installJobs.size + 1}`, kind: 'install', pluginId: entry.id, toVersion: entry.version,
+      stage: 'queued', status: 'queued', createdAt: Date.now(), updatedAt: Date.now(),
+    };
+    installJobs.set(String(job.id), job);
+    const stages: Array<[string, number]> = [['resolve', 350], ['download', 700], ['verify', 350], ['extract', 350], ['activate', 350]];
+    let elapsed = 250;
+    for (const [stage, delay] of stages) {
+      jobTimers.push(setTimeout(() => {
+        if (disposed || job.status !== 'queued' && job.status !== 'running') return;
+        job.stage = stage; job.status = 'running'; job.updatedAt = Date.now();
+        if (stage === 'download') job.progress = { done: entry.size, total: entry.size };
+        publishJob(job);
+      }, elapsed));
+      elapsed += delay;
+    }
+    jobTimers.push(setTimeout(() => { if (!disposed && (job.status === 'queued' || job.status === 'running')) finishInstall(job, entry); }, elapsed));
+    return { job: clone(job) };
+  });
+  add('plugins.jobs.cancel', (p) => {
+    const job = installJobs.get(String(p.jobId));
+    if (!job) throw new DemoRpcError('not_found', 'Unknown job.');
+    if (job.status === 'queued' || job.status === 'running') { job.status = 'cancelled'; job.updatedAt = Date.now(); publishJob(job); }
+    return { job: clone(job) };
+  });
+  add('plugins.packages.receipts', () => ({ receipts: clone(installReceipts) }));
+  add('plugins.jobs.list', () => ({ jobs: [...installJobs.values()].map((job) => clone(job)) }));
+  add('plugins.updates.list', () => ({ updates: [], checkedAt: DEMO_AT, errors: [] }));
   add('plugins.settings.get', (p) => { const pluginId = bounded(p.pluginId, 'pluginId'); const settings = Object.hasOwn(state.pluginSettings, pluginId) ? state.pluginSettings[pluginId] : undefined; if (!settings) throw new DemoRpcError('not_found', 'Unknown plugin.'); return { pluginId, ...settings }; });
   add('plugins.settings.set', (p) => { const pluginId = bounded(p.pluginId, 'pluginId'); const settings = Object.hasOwn(state.pluginSettings, pluginId) ? state.pluginSettings[pluginId] : undefined; if (!settings) throw new DemoRpcError('not_found', 'Unknown plugin.'); const values = objectParams(p.values); settings.values = { enabled: values.enabled === true, volume: Math.max(0, Math.min(100, safeNumber(values.volume, 50))) }; return { pluginId, ...settings }; });
   add('plugins.health', (p) => ({ pluginId: p.pluginId, ...(state.pluginHealth[String(p.pluginId)] ?? { ok: false, error: 'No simulated service.', latencyMs: 0 }) }));

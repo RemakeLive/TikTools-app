@@ -23,6 +23,11 @@
  *    makes the manifest order a silent cascade fight. The one intentional
  *    app-bundle override is baselined below and may only shrink.
  * 7. Imports spanning four or more parent directories use the shared aliases.
+ * 8. Legacy `tiktok.*` event identifiers are a ratchet for the canonical `live.*`
+ *    migration (TikTools-app#276): the survivors are the permanent compatibility
+ *    and migration layer plus its tests. Counts may shrink but never grow, and
+ *    new files must use the canonical vocabulary — host-stamped provider identity
+ *    (`org.remakelive.tiktok`) replaces source-specific event types.
 
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -456,6 +461,107 @@ for (const scope of ['src']) {
     const allowed = TYPE_ASSERTION_BASELINE[relative] ?? 0;
     if (count > allowed) {
       problems.push(`${relative} has ${count} type assertions (baseline ${allowed}); narrow with a guard or fix the source type instead`);
+    }
+  }
+}
+
+
+// Legacy `tiktok.*` event identifiers survive only in the compatibility and
+// migration layer (canonical mapping tables, ingress normalization history,
+// versioned migration, import conversion and their tests). New code uses the
+// canonical `live.*` vocabulary; the host-stamped provider id preserves
+// source-specific behavior. Ratchet: shrink when a transitional input retires,
+// never raise.
+const LEGACY_EVENT_IDENTIFIER = /(?<![\w.])tiktok\.(?:banner|chat|connected|control|disconnected|emote_chat|envelope|follow|gift|goal_update|join|like|link_mic|question|repost|room_notice|room_pin|room_stats|share|social|subscribe)\b/g;
+const LEGACY_EVENT_BASELINE: Record<string, number> = {
+  'crates/tiktools-cli/src/commands/template.rs': 2,
+  'crates/tiktools-cli/tests/template_import.rs': 4,
+  'crates/tiktools-client/src/automation.rs': 1,
+  'crates/tiktools-client/src/automation_approval/native/review/tests.rs': 1,
+  'crates/tiktools-client/src/automation_library/tests.rs': 1,
+  'crates/tiktools-client/tests/owner_library.rs': 1,
+  'crates/tiktools-client/tests/parity.rs': 1,
+  'crates/tiktools-cloud-sync/src/workspace/tests.rs': 1,
+  'crates/tiktools-cloud-sync/tests/contract/portable.rs': 1,
+  'crates/tiktools-contracts/src/chat_command.rs': 6,
+  'crates/tiktools-contracts/src/event_catalog.rs': 2,
+  'crates/tiktools-contracts/src/lib.rs': 2,
+  'crates/tiktools-control-api/tests/automation_manifest.rs': 1,
+  'crates/tiktools-control-api/tests/automation_provenance.rs': 9,
+  'crates/tiktools-control-api/tests/automation_versions.rs': 3,
+  'crates/tiktools-control-api/tests/headless_flow.rs': 1,
+  'crates/tiktools-control-api/tests/ipc.rs': 1,
+  'crates/tiktools-control-api/tests/owner_adoption.rs': 1,
+  'crates/tiktools-control-api/tests/owner_approval.rs': 1,
+  'crates/tiktools-control-api/tests/owner_definition.rs': 1,
+  'crates/tiktools-control-api/tests/owner_library.rs': 2,
+  'crates/tiktools-core/src/automation_runtime/context/tests.rs': 3,
+  'crates/tiktools-core/src/automation_runtime/context/tests/approved_points_replay.rs': 2,
+  'crates/tiktools-core/src/automation_runtime/dispatch.rs': 1,
+  'crates/tiktools-core/src/automation_runtime/samples.rs': 55,
+  'crates/tiktools-core/src/automation_runtime/tests.rs': 9,
+  'crates/tiktools-core/src/automation_runtime/tests/provenance.rs': 7,
+  'crates/tiktools-core/src/automation_runtime/tests/versioned.rs': 9,
+  'crates/tiktools-core/src/control/automation/approval_commands/tests.rs': 3,
+  'crates/tiktools-core/src/control/automation/approval_commands/tests/external.rs': 1,
+  'crates/tiktools-core/src/control/automation/approval_commands/tests/scoped_flow.rs': 1,
+  'crates/tiktools-core/src/control/automation/execution_manifest/tests.rs': 2,
+  'crates/tiktools-core/src/control/automation_adoption/tests.rs': 1,
+  'crates/tiktools-core/src/control/automation_library_sync/tests.rs': 1,
+  'crates/tiktools-core/src/control/owner_approval/tests.rs': 1,
+  'crates/tiktools-core/src/control/owner_approval_review/tests.rs': 2,
+  'crates/tiktools-core/src/control/owner_definition/tests.rs': 3,
+  'crates/tiktools-core/src/control/owner_library/tests.rs': 3,
+  'crates/tiktools-core/src/db/analytics/mod.rs': 1,
+  'crates/tiktools-core/src/db/sqlite/automation_library/tests.rs': 1,
+  'crates/tiktools-core/src/db/sqlite/behavior/approvals/tests.rs': 1,
+  'crates/tiktools-core/src/db/sqlite/behavior/provenance/tests.rs': 2,
+  'crates/tiktools-core/src/db/sqlite/behavior/tests.rs': 1,
+  'crates/tiktools-core/src/db/sqlite/owner_definition/tests.rs': 1,
+  'crates/tiktools-core/src/db/sqlite/schema/live_v1.rs': 41,
+  'crates/tiktools-core/src/db/sqlite/tests.rs': 2,
+  'crates/tiktools-core/src/decision_engine.rs': 1,
+  'crates/tiktools-core/src/live_events/dedup.rs': 1,
+  'crates/tiktools-core/src/live_events/envelope/tests.rs': 4,
+  'crates/tiktools-core/src/live_events/handlers/publication.rs': 1,
+  'crates/tiktools-core/src/live_events/ingress/tests.rs': 1,
+  'crates/tiktools-core/src/live_events/mapping.rs': 25,
+  'crates/tiktools-core/src/live_platforms/ingest.rs': 1,
+  'crates/tiktools-core/src/persistence/persistence_tests.rs': 2,
+  'crates/tiktools-core/src/persistence/runtime_catalog_tests.rs': 3,
+  'crates/tiktools-core/src/plugin_events/tests.rs': 1,
+  'crates/tiktools-core/src/plugin_processors/mod.rs': 1,
+  'crates/tiktools-core/src/plugin_processors/tests.rs': 19,
+  'crates/tiktools-core/src/runtime_state/mod.rs': 1,
+  'crates/tiktools-core/src/services/automation/approval/tests.rs': 2,
+  'crates/tiktools-core/src/services/automation/authority/tests.rs': 2,
+  'crates/tiktools-core/src/services/automation/manifest/tests.rs': 5,
+  'crates/tiktools-core/src/services/automation/tests.rs': 42,
+  'crates/tiktools-core/src/services/automation_approval_policy.rs': 2,
+  'crates/tiktools-core/src/services/templates/bounded/tests.rs': 1,
+  'crates/tiktools-core/src/services/templates/tests.rs': 7,
+  'crates/tiktools-core/src/tests.rs': 38,
+  'crates/tiktools-core/src/tests/approved_observer.rs': 2,
+  'crates/tiktools-core/tests/condition_template_goals.rs': 2,
+  'crates/tiktools-desktop/src/window/live_benchmark.rs': 1,
+  'src/automation/behavior/builtin-condition-templates.ts': 8,
+  'src/automation/behavior/live-goal-templates.ts': 1,
+  'src/automation/contracts/generated/event-catalog.generated.ts': 63,
+  'src/automation/contracts/generated/event-registry.generated.ts': 42,
+  'src/web/features/guided-help/tours/automation-event-chat.ts': 6,
+  'tests/shared/events.ts': 10,
+  'tests/unit/automation/event-registry.test.ts': 3,
+  'tests/unit/web/entities/automation/lib/automation-records.test.ts': 2,
+  'tests/unit/web/entities/automation/model/automation-state.test.ts': 4,
+};
+for (const scope of ['src', 'crates', 'tests', 'scripts']) {
+  for (const file of walk(join(root, scope))) {
+    if (!/\.(?:ts|vue|tsx|rs|mjs|js)$/.test(file)) continue;
+    const relative = file.slice(root.length + 1);
+    const count = [...readFileSync(file, 'utf8').matchAll(LEGACY_EVENT_IDENTIFIER)].length;
+    const allowed = LEGACY_EVENT_BASELINE[relative] ?? 0;
+    if (count > allowed) {
+      problems.push(`${relative} has ${count} legacy tiktok.* event identifiers (baseline ${allowed}); use the canonical live.* vocabulary (TikTools-app#276)`);
     }
   }
 }

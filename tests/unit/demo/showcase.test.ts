@@ -32,6 +32,27 @@ describe('showcase director', () => {
     h.director.dispose();
   });
 
+  it('prepares a responsive view before looking for its spotlight target', async () => {
+    let prepared = false;
+    let release: () => void = () => {};
+    const h = createShowcaseHarness({
+      prepare: () => new Promise<void>((resolve) => {
+        release = () => {
+          prepared = true;
+          resolve();
+        };
+      }),
+    });
+    h.director.start();
+    await h.flush();
+    expect(h.log).toEqual(['nav:/feed']);
+    release();
+    await h.flush();
+    expect(prepared).toBe(true);
+    expect(h.log).toContain(focusLog('feed'));
+    h.director.dispose();
+  });
+
   it('moves the cursor before running a guide action and spotlights the result afterwards', async () => {
     const h = createShowcaseHarness();
     h.director.start();
@@ -92,6 +113,41 @@ describe('showcase director', () => {
     h.director.play();
     await h.flush();
     expect(h.director.state).toMatchObject({ paused: false, step: before });
+    h.director.dispose();
+  });
+
+  it('gives the workspace back to the visitor and resumes only on request', async () => {
+    const h = createShowcaseHarness();
+    h.director.start();
+    await h.flush();
+    h.director.interrupt();
+    const count = h.log.length;
+    expect(h.director.state).toMatchObject({ step: 0, paused: true });
+    expect(h.log.at(-1)).toBe('clear');
+    h.director.interrupt();
+    await h.tick();
+    expect(h.log).toHaveLength(count);
+    h.director.play();
+    await h.flush();
+    expect(h.director.state).toMatchObject({ step: 0, paused: false });
+    expect(h.log.slice(count)).toContain('nav:/feed');
+    h.director.dispose();
+  });
+
+  it('interrupts a reduced-motion preview while preparing and prevents late operations', async () => {
+    let complete: () => void = () => {};
+    const h = createShowcaseHarness({
+      autoplay: false,
+      prepare: () => new Promise<void>((resolve) => { complete = resolve; }),
+    });
+    h.director.start();
+    await h.flush();
+    h.director.interrupt();
+    expect(h.log).toEqual(['nav:/feed', 'clear']);
+    complete();
+    await h.flush();
+    expect(h.log).toEqual(['nav:/feed', 'clear']);
+    expect(h.director.state).toMatchObject({ step: 0, paused: true });
     h.director.dispose();
   });
 

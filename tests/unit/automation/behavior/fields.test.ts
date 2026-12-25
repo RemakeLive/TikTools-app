@@ -28,7 +28,7 @@ describe('condition fields', () => {
     expect(operatorsFor('number')).toContain('gte');
     expect(operatorsFor('number')).not.toContain('contains');
     expect(operatorsFor('boolean')).toEqual(['is-true', 'is-false']);
-    expect(operatorsFor('gift')).toEqual(['eq', 'neq', 'in']);
+    expect(operatorsFor('gift')).toEqual(['eq', 'eq-text', 'neq', 'in']);
     expect(operatorsFor('text')).toContain('starts-with');
   });
 
@@ -54,6 +54,7 @@ describe('operatorsForPath', () => {
     expect(findField(EVENT_KIND.tiktokChat, 'event.data.comment')?.kind).toBe('text');
     expect(operatorsForPath(EVENT_KIND.tiktokChat, 'event.data.comment')).toEqual([
       'eq',
+      'eq-text',
       'neq',
       'in',
       'contains',
@@ -75,6 +76,7 @@ describe('operatorsForPath', () => {
     expect(findField(EVENT_KIND.tiktokChat, path)).toBeUndefined();
     expect(operatorsForPath(EVENT_KIND.tiktokChat, path)).toEqual([
       'eq',
+      'eq-text',
       'neq',
       'in',
       'contains',

@@ -3,8 +3,7 @@ import { readFileSync } from 'node:fs';
 import { repositoryPath } from '@tests/shared/repository-path.ts';
 
 import { applyConditionTemplate, type ConditionTemplate } from '@automation/behavior/condition-templates.ts';
-import { liveGoalTemplates } from '@automation/behavior/live-goal-templates.ts';
-import { moderationConditionTemplates } from '@automation/behavior/moderation-templates.ts';
+import { builtinConditionTemplates } from '@automation/behavior/builtin-condition-templates.ts';
 import { filterOutcome, matchesAllFilters, recordOutcome } from '@automation/behavior/testing/filter-matcher.ts';
 import { propertyOf } from '../../support/json.ts';
 
@@ -51,7 +50,7 @@ function eventOf(entry: CorpusCase): unknown {
 }
 
 function templateById(id: string): ConditionTemplate {
-  const found = [...liveGoalTemplates(), ...moderationConditionTemplates()].find((template) => template.id === id);
+  const found = builtinConditionTemplates().find((template) => template.id === id);
   if (!found) throw new Error(`unknown template ${id}`);
   return found;
 }
@@ -62,7 +61,7 @@ describe('shared filter corpus', () => {
     expect(corpus.recordCases.length).toBeGreaterThan(0);
     expect(corpus.productionCases.length).toBeGreaterThan(0);
     const operators = new Set(corpus.filterCases.map((entry) => propertyOf(filterOf(entry), 'operator')));
-    for (const operator of ['gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in', 'is-true', 'is-false']) {
+    for (const operator of ['gte', 'gt', 'lte', 'lt', 'eq', 'eq-text', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in', 'is-true', 'is-false']) {
       expect(operators.has(operator)).toBe(true);
     }
   });

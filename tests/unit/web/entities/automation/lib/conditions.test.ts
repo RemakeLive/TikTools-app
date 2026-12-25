@@ -1,3 +1,4 @@
+import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
 import type { EventFilter } from '@automation/behavior/types.ts';
@@ -25,6 +26,18 @@ describe('conditions', () => {
     expect(gift?.kind).toBe('gift');
     expect(spanish.find((field) => field.path === 'event.data.giftName')?.label).toBeTruthy();
     expect(english.every((field) => !field.path.includes('.0.'))).toBe(true);
+  });
+
+  it('renders observed like counters as localized numeric fields on both trigger types', async () => {
+    await activateLocale('es');
+    await activateLocale('en');
+    for (const trigger of [EVENT_KIND.tiktokLike, EVENT_KIND.liveLike]) {
+      const fields = conditionFields(trigger, 'es').filter(field => field.path.startsWith('event.data.aggregation.'));
+      expect(fields).toHaveLength(4);
+      expect(fields.every(field => field.kind === 'number')).toBe(true);
+      expect(fields.find(field => field.path.endsWith('global.previous'))?.label).toBe('Likes anteriores observados de la sala');
+    }
+    expect(conditionFields(EVENT_KIND.liveGift, 'en').some(field => field.path.startsWith('event.data.aggregation.'))).toBe(false);
   });
 
   it('starts new filters on the first field with a valid operator', () => {

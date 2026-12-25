@@ -71,6 +71,20 @@ describe('demo playback controls', () => {
     expect(f.states).toHaveLength(count);
     f.dispose();
   });
+  it('does not emit a scripted event if its connection handshake is interrupted', async () => {
+    const f = fixture();
+    const controller = new AbortController();
+    try {
+      const pending = f.playback.step(controller.signal);
+      controller.abort();
+      await pending;
+      expect(f.host.diagnostics().ticks).toBe(0);
+      expect(f.states.at(-1)).toMatchObject({ paused: true, busy: false });
+      await f.playback.step();
+      expect(f.host.diagnostics().ticks).toBe(1);
+    } finally { f.dispose(); }
+  });
+
   it('keeps RPC errors visible and releases the busy state', async () => {
     const f = fixture();
     f.client.detach();
