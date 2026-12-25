@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
+import { appStorage } from '@/shared/lib/app-storage.ts';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { Badge } from '@remakelive/ui';
@@ -30,11 +32,34 @@ const filtersOpen = ref(false);
 const rawId = ref('');
 const filtersButton = ref<InstanceType<typeof BaseButton> | null>(null);
 const filterId = useId();
-const filterCount = computed(() => [source.value, entityId.value, level.value, search.value.trim()].filter(Boolean).length);
+const repeated = ref(false);
+const withDetails = ref(false);
+const displayKeys = ['showTime', 'showSource', 'wrapMessages'] as const;
+const display = ref({ showTime: true, showSource: true, wrapMessages: false });
+const storageKey = 'tiktools.diagnostics.display';
+try {
+  const saved = JSON.parse(appStorage().getItem(storageKey) ?? 'null');
+  for (const key of displayKeys) {
+    if (typeof saved?.[key] === 'boolean') display.value[key] = saved[key];
+  }
+} catch {
+  // Storage may be unavailable in a restricted webview.
+}
+watch(display, (preferences) => {
+  try {
+    appStorage().setItem(storageKey, JSON.stringify(preferences));
+  } catch {
+    // Keep the current view usable without persistence.
+  }
+}, { deep: true });
+
+const filterCount = computed(() => [repeated.value, withDetails.value, source.value, entityId.value, level.value, search.value.trim()].filter(Boolean).length);
 const hasFilters = computed(() => filterCount.value > 0);
-const contextualEntries = computed(() => entityId.value
-  ? entries.value.filter(entry => entry.entityId === entityId.value)
-  : entries.value);
+const contextualEntries = computed(() => entries.value.filter(entry =>
+  (!entityId.value || entry.entityId === entityId.value)
+  && (!repeated.value || entry.repeatCount > 1)
+  && (!withDetails.value || entry.details || entry.fields.length || entry.requestId),
+));
 const sources = ['live', 'monitor', 'discovery', 'plugins', 'account', 'sync', 'updates', 'transport', 'catalog', 'install', 'relay', 'integrations'] as const;
 const sourceOptions = computed(() => [{ value: '', label: t('diagnostics.allSources') }, ...sources.map(value => ({ value, label: t(`diagnostics.sources.${value}`) }))]);
 const levelOptions = computed(() => [
@@ -56,6 +81,8 @@ function reset(): void {
   setSource('');
   level.value = '';
   search.value = '';
+  repeated.value = false;
+  withDetails.value = false;
 }
 
 // Clipboard and IPC promises may settle after a filter change or account switch.
@@ -95,6 +122,8 @@ async function exportText(filtered: readonly DiagnosticEntry[]): Promise<void> {
 
 watch(request, () => {
   search.value = '';
+  repeated.value = false;
+  withDetails.value = false;
   level.value = '';
 });
 watch(entries, () => diagnosticLog.markRead());
@@ -102,7 +131,7 @@ watch(entries, current => {
   // A live log keeps receiving events while someone manually copies a snapshot.
   if (!current.length) resetExport();
 }, { flush: 'sync' });
-watch([source, entityId, level, search, request], resetExport, { flush: 'sync' });
+watch([source, entityId, level, search, repeated, withDetails, request], resetExport, { flush: 'sync' });
 watch(selectedId, () => { rawId.value = ''; });
 function selectFallback(event: FocusEvent): void {
   if (event.target instanceof HTMLTextAreaElement) event.target.select();
@@ -113,6 +142,11 @@ function selectFallback(event: FocusEvent): void {
   <LogViewer
     :key="request"
     class="logs"
+    :class="{
+      'logs--hide-time': !display.showTime,
+      'logs--hide-source': !display.showSource,
+      'logs--wrap': display.wrapMessages,
+    }"
     :label="t('diagnostics.title')"
     :entries="contextualEntries"
     :selected-id="selectedId || null"
@@ -198,6 +232,23 @@ function selectFallback(event: FocusEvent): void {
           :aria-label="t('diagnostics.allLevels')"
           @update:model-value="level = $event ?? ''"
         /></label>
+        <BaseCheckbox v-model="repeated" data-test="logs-repeated">
+          {{ t('diagnostics.repeatedOnly') }}
+        </BaseCheckbox>
+        <BaseCheckbox v-model="withDetails" data-test="logs-details">
+          {{ t('diagnostics.withDetails') }}
+        </BaseCheckbox>
+        <fieldset class="logs__display">
+          <legend>{{ t('diagnostics.display') }}</legend>
+          <BaseCheckbox
+            v-for="key in displayKeys"
+            :key="key"
+            v-model="display[key]"
+            :data-test="'logs-' + key"
+          >
+            {{ t('diagnostics.' + key) }}
+          </BaseCheckbox>
+        </fieldset>
         <div class="logs__filter-actions">
           <BaseButton
             variant="ghost"
@@ -218,10 +269,28 @@ function selectFallback(event: FocusEvent): void {
         </div>
       </div>
       <div
-        v-if="source || level || entityId"
+        v-if="source || level || entityId || repeated || withDetails"
         class="logs__chips"
         :aria-label="t('diagnostics.activeFilters')"
       >
+        <BaseButton
+          v-if="repeated"
+          size="sm"
+          class="logs__chip"
+          :aria-label="t('diagnostics.removeFilter', { value: t('diagnostics.repeatedOnly') })"
+          @click="repeated = false"
+        >
+          {{ t('diagnostics.repeatedOnly') }}<IconClose aria-hidden="true" />
+        </BaseButton>
+        <BaseButton
+          v-if="withDetails"
+          size="sm"
+          class="logs__chip"
+          :aria-label="t('diagnostics.removeFilter', { value: t('diagnostics.withDetails') })"
+          @click="withDetails = false"
+        >
+          {{ t('diagnostics.withDetails') }}<IconClose aria-hidden="true" />
+        </BaseButton>
         <BaseButton
           size="sm"
           v-if="source"

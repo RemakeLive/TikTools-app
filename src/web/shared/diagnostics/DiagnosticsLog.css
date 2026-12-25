@@ -42,3 +42,19 @@
 
 .logs__chip > .base-button__label,
 .logs__level > .base-button__label { display: contents; }
+
+.logs__display {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.logs__display legend { color: var(--color-text-muted); margin-bottom: var(--space-2); }
+.logs--hide-time .log-viewer__meta time,
+.logs--hide-source .log-viewer__origin { display: none; }
+.logs--wrap .log-viewer__message { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.logs .logs__filters { max-height: 40dvh; overflow: auto; }

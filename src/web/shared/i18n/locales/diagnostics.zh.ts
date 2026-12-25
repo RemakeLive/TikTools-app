@@ -1,4 +1,10 @@
 export default {
+  display: '显示设置',
+  showTime: '显示时间',
+  showSource: '显示来源',
+  wrapMessages: '消息自动换行',
+  repeatedOnly: '仅重复项',
+  withDetails: '含技术详情',
   emptyHistory: "暂无条目。",
   filters: "筛选", actions: "日志操作", searchShort: "搜索日志", sourceLabel: "来源", levelLabel: "级别", activeFilters: "当前筛选", removeFilter: "移除筛选：{value}", results: "共 {total} 条，显示 {count} 条", sessionShort: "仅当前会话 · 敏感数据已遮蔽", selectionFiltered: "所选条目被筛选条件隐藏。", loadMore: "再加载 100 条",
   title: "诊断", viewLogs: "查看日志", session: "仅限本次界面会话。敏感字段已遮蔽；重新加载后历史将重置。",

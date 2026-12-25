@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { quietCall } from '../model/quiet-call.ts';
 import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
-import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useAutomationGuideActions } from '../model/use-automation-guide-actions.ts';
 import { useAutomationLibraryData } from '../model/use-automation-library-data.ts';
 import { useAutomationRecordSession } from '../model/use-automation-record-session.ts';
@@ -270,7 +269,7 @@ onBeforeUnmount(() => {
       data-test="library-loading"
       role="status"
     >
-      {{ t('libraryRecovery.loading') }}
+      {{ automation.profileError.value || t('libraryRecovery.loading') }}
       <BaseButton
         size="sm"
         :disabled="retryingLibrary"
@@ -280,20 +279,6 @@ onBeforeUnmount(() => {
         {{ t('libraryRecovery.retryLoading') }}
       </BaseButton>
     </div>
-    <BaseAlert
-      v-if="automation.profileError.value"
-      class="automations-page__banner automations-page__banner--error"
-      inline
-      :title="automation.profileError.value"
-    />
-    <BaseAlert
-      v-else-if="automation.profileNotice.value"
-      class="automations-page__banner"
-      inline
-      tone="info"
-      :title="automation.profileNotice.value"
-    />
-
     <!-- One navigation area: the library, or the open record with a way back. Runs stay below. -->
     <div class="automations-page__work">
       <div class="automations-page__nav">

@@ -1,4 +1,10 @@
 export default {
+  display: 'Visualização',
+  showTime: 'Mostrar hora',
+  showSource: 'Mostrar fonte',
+  wrapMessages: 'Quebrar linhas',
+  repeatedOnly: 'Somente repetidos',
+  withDetails: 'Com detalhes técnicos',
   emptyHistory: 'Nenhum registro ainda.',
   filters: 'Filtros', actions: 'Ações do log', searchShort: 'Pesquisar logs', sourceLabel: 'Origem', levelLabel: 'Nível', activeFilters: 'Filtros ativos', removeFilter: 'Remover filtro: {value}', results: '{count} de {total} registros', sessionShort: 'Somente sessão · dados sensíveis ocultados', selectionFiltered: 'O registro selecionado está oculto pelos filtros.', loadMore: 'Carregar mais 100',
   title: 'Diagnóstico', viewLogs: 'Ver logs', session: 'Somente esta sessão da interface. Campos sensíveis são ocultados; o histórico é reiniciado ao recarregar.',

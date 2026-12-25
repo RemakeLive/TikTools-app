@@ -1,4 +1,10 @@
 export default {
+  display: 'Display',
+  showTime: 'Show time',
+  showSource: 'Show source',
+  wrapMessages: 'Wrap messages',
+  repeatedOnly: 'Repeated only',
+  withDetails: 'With technical details',
   emptyHistory: 'No entries yet.',
   filters: 'Filters', actions: 'Log actions', searchShort: 'Search logs', sourceLabel: 'Source', levelLabel: 'Level', activeFilters: 'Active filters', removeFilter: 'Remove filter: {value}', results: '{count} of {total} entries', sessionShort: 'Session only · Sensitive data redacted', selectionFiltered: 'The selected entry is hidden by filters.', loadMore: 'Load 100 more',
   title: 'Diagnostics', viewLogs: 'View logs', session: 'This UI session only. Sensitive fields are redacted; history resets on reload.',

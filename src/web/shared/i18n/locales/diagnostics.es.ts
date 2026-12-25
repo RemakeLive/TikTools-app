@@ -1,4 +1,10 @@
 export default {
+  display: 'Vista',
+  showTime: 'Mostrar hora',
+  showSource: 'Mostrar fuente',
+  wrapMessages: 'Ajustar texto',
+  repeatedOnly: 'Solo repetidos',
+  withDetails: 'Con detalles técnicos',
   emptyHistory: 'Aún no hay entradas.',
   filters: 'Filtros', actions: 'Acciones del historial', searchShort: 'Buscar logs', sourceLabel: 'Fuente', levelLabel: 'Nivel', activeFilters: 'Filtros activos', removeFilter: 'Quitar filtro: {value}', results: '{count} de {total} entradas', sessionShort: 'Esta sesión · Datos sensibles ocultos', selectionFiltered: 'Los filtros ocultan la entrada seleccionada.', loadMore: 'Cargar 100 más',
   title: 'Diagnóstico', viewLogs: 'Ver logs', session: 'Solo esta sesión de la interfaz. Datos sensibles ocultos; el historial se reinicia al recargar.',

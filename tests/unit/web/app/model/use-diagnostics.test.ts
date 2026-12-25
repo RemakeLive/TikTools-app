@@ -1,7 +1,10 @@
+import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, nextTick } from 'vue';
 import { enableAutoUnmount } from '@vue/test-utils';
+import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
+import { useRuleProfilesStore } from '@/entities/rule-template/model/rule-profiles-store.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import type { AccountStatus } from '@/entities/cloud-account/api/account-types.ts';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
@@ -29,6 +32,22 @@ async function mountDiagnostics() {
 }
 
 describe('useDiagnostics', () => {
+  it('records plugin and library errors without opening either page', async () => {
+    const stores = await mountDiagnostics();
+    const automation = stores.use(() => useAutomationStore());
+    const profiles = stores.use(() => useRuleProfilesStore());
+    const packages = stores.use(() => usePackagesStore());
+    packages.jobsError = 'jobs offline';
+    packages.receiptsError = 'receipts offline';
+    automation.behaviorError = 'Plugin unavailable';
+    profiles.error = 'Library unavailable';
+    const codes = diagnosticLog.entries.value.map((entry) => entry.code);
+    expect(codes).toContain('plugins.jobs');
+    expect(codes).toContain('plugins.receipts');
+    expect(codes).toContain('plugins.behavior');
+    expect(codes).toContain('automation.library');
+  });
+
   it('records Cloud failures under their own sources instead of leaving them on the panels', async () => {
     const stores = await mountDiagnostics();
     stores.use(() => useCatalogStore()).error = 'The catalog service did not answer';
