@@ -93,13 +93,18 @@ export function useManagerAdapter(snapshot: () => BehaviorSnapshot): ManagerAdap
       }
       const page = await library.list({ scope: 'public', kind: 'profile', query: '', after: null });
       const entries: Extract<List, { domain: 'profiles' }>['entries'] = [];
-      // Bound the number of reads per open. A document can disappear or be
-      // unpublished between listing and reading, so use the exact revision.
-      for (const item of page.items.filter(item => item.kind === 'profile').slice(0, 8)) {
-        const result = await library.read('public', item).catch(() => undefined);
-        if (!result) continue;
-        const row = managerProfile(item.id, result.document);
-        if (row) entries.push(row);
+      // The public wire parser bounds a page. Read every listed profile with
+      // limited concurrency and match the exact revision before projecting it.
+      const profiles = page.items.filter(item => item.kind === 'profile');
+      const concurrency = 4;
+      for (let offset = 0; offset < profiles.length; offset += concurrency) {
+        const batch = profiles.slice(offset, offset + concurrency);
+        const documents = await Promise.all(batch.map(item => library.read('public', item).catch(() => undefined)));
+        for (const document of documents) {
+          if (!document) continue;
+          const row = managerProfile(document.meta.id, document.document);
+          if (row) entries.push(row);
+        }
       }
       if (page.items.length > 0 && entries.length === 0) throw new ManagerError('failed');
       return { domain, entries };

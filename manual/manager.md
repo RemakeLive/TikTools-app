@@ -7,7 +7,7 @@ vendor/remakelive-manager/remakelive-manager-0.2.0.tgz
 SHA-256 f4d913a3ba31b57ac7887979cb4eed644ee9ce1b32fb941dd0345fdf3491f787
 ```
 
-The TikTools host exposes read-only summary lists. It validates automation rule templates from the host snapshot, reads the existing condition presets, checks published profile documents against the portable profile schema, and projects published plugin releases through the catalog schema. Each response contains display metadata and uses the shared Manager schema. Catalog entries open a detail view. The native host keeps ownership of the session and the review for applying templates or profiles. The Backend Manager’s document editor is available in the package’s standalone mode.
+The TikTools host exposes read-only summary lists. It validates automation rule templates from the host snapshot, reads the existing condition presets, checks published profile documents against the portable profile schema, and projects published plugin releases through the catalog schema. The preview shows the first public page of profiles and plugin releases. Each response contains display metadata and uses the shared Manager schema. Catalog entries open a detail view. The native host keeps ownership of the session and the review for applying templates or profiles. The Backend Manager’s document editor is available in the package’s standalone mode.
 
 ## Run the shared package with the local demo
 
