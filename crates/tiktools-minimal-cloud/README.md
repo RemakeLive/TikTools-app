@@ -1,14 +1,14 @@
 # Experimental minimal cloud SDK and CLI
 
-This native Rust experiment talks to [RemakeBackend at 19f2e94](https://github.com/RemakeLive/RemakeBackend/tree/19f2e94f8f5e1d770495be792e47d93025d71e21/minimal) (a follow-up to [backend PR #25](https://github.com/RemakeLive/RemakeBackend/pull/25)). The desktop app still uses its production cloud client and consent, outbox and recovery flows. No browser bridge, background sync, provider discovery or account migration is enabled.
+This native Rust experiment talks to [RemakeBackend at a128efb](https://github.com/RemakeLive/RemakeBackend/tree/a128efb13e1945cebfc2b3c54b171f57f1e846cb/minimal) in [backend PR #26](https://github.com/RemakeLive/RemakeBackend/pull/26). The desktop app still uses its production cloud client and consent, outbox and recovery flows. No browser bridge, background sync, provider discovery or account migration is enabled.
 
 ## Run the real client and server
 
 Use a Linux development machine with Rust 1.101 and Python 3.11+. From the app root, point the runner at a separate, clean checkout. The following commands create one in a new sibling directory.
 
 ```sh
-git clone --branch experiment/minimal-rust-backend --single-branch https://github.com/RemakeLive/RemakeBackend.git ../minimal-server
-git -C ../minimal-server switch --detach 19f2e94f8f5e1d770495be792e47d93025d71e21
+git clone --branch experiment/minimal-hosted-auth --single-branch https://github.com/RemakeLive/RemakeBackend.git ../minimal-server
+git -C ../minimal-server switch --detach a128efb13e1945cebfc2b3c54b171f57f1e846cb
 crates/tiktools-minimal-cloud/tests/local.sh ../minimal-server
 ```
 
@@ -59,4 +59,4 @@ Pipe one JSON object through private stdin, up to 1 MiB. No arguments or interac
 | `export`, `import` | Serialize the entire backup/v2 envelope with serde_json. Keep the readable data private. The destination server verifies the MAC and requires a fresh store for the same owner and recovery key. Keep the key separate on the server. |
 | `catalog` | Treat references as display metadata. Keep package verification, signature checks, installation and activation in their existing trusted paths. |
 
-The [v1 API](https://github.com/RemakeLive/RemakeBackend/blob/19f2e94f8f5e1d770495be792e47d93025d71e21/minimal/openapi.json) accepts preferences, plugin selection, variables, notes and tasks. Plugin selection represents desired state only. Supply only portable, nonsecret variables. Numeric values must be safe integers. The SDK never reads the host variable store. Server rejections expose the HTTP status only. The SDK caps decoded response bodies at 4 MiB and rejects unknown document and backup versions.
+The [v1 API](https://github.com/RemakeLive/RemakeBackend/blob/a128efb13e1945cebfc2b3c54b171f57f1e846cb/minimal/openapi.json) accepts preferences, plugin selection, variables, notes and tasks. Plugin selection represents desired state only. Supply only portable, nonsecret variables. Numeric values must be safe integers. The SDK never reads the host variable store. Server rejections expose the HTTP status only. The SDK caps decoded response bodies at 4 MiB and rejects unknown document and backup versions.
