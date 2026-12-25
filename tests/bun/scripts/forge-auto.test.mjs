@@ -10,6 +10,29 @@ const workflow = name => readFileSync(`.github/workflows/${name}.yml`, 'utf8');
 const job = (source, name) => source.split(`\n  ${name}:\n`)[1]?.split(/\n  [\w-]+:\n/u)[0];
 const ci = workflow('ci');
 
+// Validate the host contract, not a single provider's machine-size label.
+// Ubuntu 24.04 is intentional: Forge and the apt cache assume Noble.
+const nobleRunner = /^(?:ubuntu-24\.04|blacksmith-\d+vcpu-ubuntu-2404)$/u;
+const windowsRunner = /^(?:windows-(?:latest|2022|2025)|blacksmith-\d+vcpu-windows-2025)$/u;
+const runnerLabel = source => source.match(/^    runs-on: ([^\s]+)\s*$/mu)?.[1] ?? '';
+
+test('runner contracts accept equivalent hosted and act-mapped labels only', () => {
+  for (const label of ['ubuntu-24.04', 'blacksmith-4vcpu-ubuntu-2404', 'blacksmith-8vcpu-ubuntu-2404']) {
+    assert.match(label, nobleRunner);
+  }
+  for (const label of ['ubuntu-22.04', 'ubuntu-latest', 'blacksmith-4vcpu-ubuntu-2604', 'windows-latest']) {
+    assert.doesNotMatch(label, nobleRunner);
+  }
+  for (const label of ['windows-latest', 'windows-2022', 'windows-2025', 'blacksmith-4vcpu-windows-2025']) {
+    assert.match(label, windowsRunner);
+  }
+  assert.doesNotMatch('ubuntu-24.04', windowsRunner);
+  for (const lane of ['changes', 'docs', 'frontend-checks', 'frontend', 'frontend-report', 'rust', 'forge-pilot', 'tls-providers', 'msrv', 'result']) {
+    assert.match(runnerLabel(job(ci, lane)), nobleRunner, lane);
+  }
+  assert.match(runnerLabel(job(ci, 'desktop')), windowsRunner);
+});
+
 test('metadata jobs reuse compatible Cargo and fall back to the pinned toolchain', { skip: process.platform !== 'linux' }, (t) => {
   const script = 'scripts/ci/select-metadata-cargo.sh';
   for (const lane of ['changes', 'frontend-checks']) assert.ok(job(ci, lane).includes(script));
@@ -196,7 +219,8 @@ test('the host exercises the mock in its workspace without compiling standalone 
 test('the Linux test runner pilot is opt-in and independent of required CI', () => {
   const pilot = job(ci, 'forge-pilot');
   assert.match(pilot, /if: github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot'/u);
-  assert.match(pilot, /runs-on: blacksmith-4vcpu-ubuntu-2404\s+timeout-minutes: 10/u);
+  assert.match(runnerLabel(pilot), nobleRunner);
+  assert.match(pilot, /timeout-minutes: 10/u);
   assert.match(pilot, /validation-tool: cargo/u);
   assert.match(pilot, /scripts\/ci\/forge-pilot\.sh cold/u);
   assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/ci\/forge-pilot\.sh warm/u);
@@ -227,7 +251,7 @@ test('desktop jobs use strict Forge while the MSRV stays native', () => {
   assert.match(rust, /Check native inline broker on WebKitGTK\s+if: needs.changes.outputs.desktop == 'true' && needs.changes.outputs.checkNativeDevBroker == 'true'/u);
   assert.match(rust, /grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK'/u);
   assert.doesNotMatch(desktop, /WebKitGTK|--forge/u);
-  assert.match(desktop, /runs-on: blacksmith-4vcpu-windows-2025/u);
+  assert.match(runnerLabel(desktop), windowsRunner);
   assert.match(desktop, /forge-windows-pilot\.ps1 -Mode Desktop/u);
   const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /Run-Native \$forge \(@\('build'\) \+ \$strict/u);
