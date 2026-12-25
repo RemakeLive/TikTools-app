@@ -4,6 +4,7 @@ import { PluginBroker as LegacyBroker } from './__tiktools/broker.js';
 
 async function check() {
   if (self.origin !== 'null') throw new Error('iframe lost its opaque origin');
+  if (window.__tiktoolsOwnerIpc !== undefined) throw new Error('iframe can access the desktop owner sender');
   parent.postMessage({ phase: 'modules-loaded' }, '*');
   const bundledFirst = location.hash === '#bundled-first';
   const types = bundledFirst ? [BundledBroker, HostedBroker] : [HostedBroker, BundledBroker];
