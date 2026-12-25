@@ -4732,6 +4732,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "tiktools-minimal-cloud"
+version = "4.8.0-alpha.2"
+dependencies = [
+ "reqwest",
+ "ring",
+ "rustls",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tiktools-cloud-auth",
+ "tiktools-tls",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "tiktools-plugin-api"
 version = "4.7.0"
 source = "git+https://github.com/RemakeLive/tiktools-plugin-sdk.git?rev=88363b3eaad85ac45036e93b1074e9748df134b7#88363b3eaad85ac45036e93b1074e9748df134b7"

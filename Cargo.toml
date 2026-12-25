@@ -14,6 +14,7 @@ members = [
     "crates/tiktools-provider-registry",
     "crates/tiktools-tls",
     "crates/tiktools-cloud-auth",
+    "crates/tiktools-minimal-cloud",
     "crates/tiktools-cloud-sync",
     "crates/tiktools-collaboration",
 ]
