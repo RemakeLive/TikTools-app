@@ -385,11 +385,16 @@ impl AssetServer {
                 "asset path escapes frontend root".to_owned(),
             );
         };
-        if !canonical.is_file()
-            || (matches!(scope, AssetScope::Owner)
-                && tiktools_core::paths::is_manager_asset_path(relative))
+        if matches!(scope, AssetScope::Owner)
+            && tiktools_core::paths::is_manager_asset_path(relative)
         {
             return error_response(StatusCode::NOT_FOUND, "asset not found".to_owned());
+        }
+        if !canonical.is_file() {
+            return error_response(
+                StatusCode::FORBIDDEN,
+                "asset path escapes frontend root".to_owned(),
+            );
         }
         let bytes = match fs::read(&canonical) {
             Ok(bytes) => bytes,

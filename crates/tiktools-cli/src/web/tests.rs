@@ -597,19 +597,16 @@ async fn paired_web_assets_keep_manager_files_off_the_app_origin() {
     let mut headers = HeaderMap::new();
     headers.insert(header::COOKIE, cookie.parse().unwrap());
 
-    let mut denied = vec![
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(root.join("manager/index.html"), root.join("alias.html")).unwrap();
+    for uri in [
         "/manager/index.html",
         "//manager/index.html",
         "/./manager/index.html",
         "/.//./manager/assets/frame.js",
-    ];
-    #[cfg(unix)]
-    {
-        std::os::unix::fs::symlink(root.join("manager/index.html"), root.join("alias.html"))
-            .unwrap();
-        denied.push("/alias.html");
-    }
-    for uri in denied {
+        #[cfg(unix)]
+        "/alias.html",
+    ] {
         let request = Request::builder().uri(uri).body(Body::empty()).unwrap();
         let response = asset(State(app.clone()), headers.clone(), request).await;
         assert_eq!(response.status(), StatusCode::NOT_FOUND, "{uri}");
