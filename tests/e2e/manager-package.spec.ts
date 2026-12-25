@@ -34,8 +34,9 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
   const details = frame.getByRole('dialog', { name: 'Gift to webhook' });
   await expect(details).toBeVisible();
   await expect(details).toContainText(ACTION_TYPE.coreFetch);
-  await details.getByRole('button', { name: 'Close details' }).click();
+  await details.getByRole('button', { name: 'Close details' }).press('Escape');
   await expect(details).toBeHidden();
+  await expect(dialog).toBeVisible();
   await frame.getByRole('tab', { name: 'Conditions', exact: true }).click();
   await expect(frame.getByRole('list', { name: 'Condition templates' })).toContainText('Chat command');
   await frame.getByRole('tab', { name: 'Profiles', exact: true }).click();
@@ -49,8 +50,14 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
   await expect(plugins).not.toContainText('Event Gateway');
   await page.screenshot({ path: testInfo.outputPath('manager-desktop.png') });
 
-  await dialog.getByRole('button', { name: t('common.close'), exact: true }).last().click();
+  const search = frame.getByRole('searchbox', { name: 'Search catalog' });
+  await search.evaluate(element => {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+  await expect(dialog).toBeVisible();
+  await search.press('Escape');
   await expect(dialog).toBeHidden();
+  await expect(page.locator('iframe.manager-frame')).toHaveCount(0);
   await expect(launch).toBeFocused();
   await page.setViewportSize({ width: 360, height: 740 });
   await launch.click();

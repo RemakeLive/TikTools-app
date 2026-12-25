@@ -1,5 +1,5 @@
 import { safeParse } from 'valibot';
-import { PROTOCOL, RequestSchema, respond, type ManagerAdapter } from '@remakelive/manager/contract/v1';
+import { DismissSchema, PROTOCOL, RequestSchema, respond, type ManagerAdapter } from '@remakelive/manager/contract/v1';
 
 const MAX_CONCURRENT_REQUESTS = 4;
 const MAX_REQUESTS_PER_OPEN = 256;
@@ -22,7 +22,7 @@ export function createManagerFrameHost(adapter: ManagerAdapter) {
     if (session.opaque && message['nonce'] !== session.id) return;
     const { nonce: _nonce, ...opaqueRequest } = message;
     const request = session.opaque ? opaqueRequest : message;
-    if (session.opaque && request['type'] === 'dismiss' && Object.keys(request).length === 2) {
+    if (safeParse(DismissSchema, request).success) {
       session.close();
       return;
     }
