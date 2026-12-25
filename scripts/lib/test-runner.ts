@@ -2,7 +2,7 @@
  *
  * Pure parsing/dispatch lives here so `scripts/lib/test-runner.test.ts`
  * can cover it without spawning. Execution reuses the existing runners
- * (Cargo via `scripts/cargo-with-linker.mjs`, Bun, Vitest, Playwright)
+ * (Cargo via `scripts/build/cargo-with-linker.mjs`, Bun, Vitest, Playwright)
  * and never falls back to "run everything" on invalid input.
  */
 
@@ -16,11 +16,13 @@ export const TEST_USAGE =
   'Areas: rust <crate> [filter], web [filter], bun <area> [filter], plugin <name> [filter], e2e [filter].\n' +
   'Bun/plugin filters match test names; web/e2e filters match files; rust filters match test paths.\n' +
   'Options: --features <list> (rust only), --watch (web only), --changed (default/web/bun/plugin).\n' +
+  'For e2e, put wrapper flags before Playwright options. The first Playwright option or -- starts verbatim forwarding.\n' +
   'Examples: bun run test | bun run test rust tiktools-core batched_likes | bun run test web live-batch | bun run test e2e.';
 
 export const FAST_BUN_ROOTS = ['tests/bun'];
 
 export const BUN_TEST_PARALLELISM = '--parallel=2';
+const PROVIDER_EXPORT_TEST = 'tests/bun/scripts/export-tiktok-provider.test.ts';
 
 /** `bun x --no-install vitest ...`: never installs, always the locked local binary. */
 function vitestCommand(
@@ -42,18 +44,21 @@ function vitestCommand(
 }
 
 /**
- * The fast frontend suites, in order: Bun units over `FAST_BUN_ROOTS` and
- * the web Vitest project (which also covers the widget runtime cases under
- * `tests/unit/widgets`). Shared by `bun run test`, `frontend-test` and the
- * frontend step of `ci`, so they can never drift. Pure; launches no E2E,
- * Rust build, plugin clone or browser download.
+ * The fast frontend suites, in order: Bun units over `FAST_BUN_ROOTS`, the
+ * isolated provider export integration test, and the web Vitest project (which also covers the ranking adapter cases under
+ * `tests/unit/web/entities/ranking`). Shared by `bun run test`, `frontend-test` and the
+ * frontend step of `ci`, so they can never drift. The provider export exercises a pinned Git checkout and Cargo metadata.
+ * No E2E, Rust build, plugin clone or browser download is launched.
  */
 export function fastSuiteCommands(options: { bun?: string; changed?: boolean } = {}): string[][] {
   const bun = options.bun ?? process.execPath;
   const changed = options.changed ?? false;
   return [
     // `bun test --changed` and the `./` root prefixes are covered by `bunPathArg`.
-    [bun, 'test', BUN_TEST_PARALLELISM, ...(changed ? ['--changed'] : []), ...FAST_BUN_ROOTS.map(bunPathArg)],
+    [bun, 'test', BUN_TEST_PARALLELISM, '--path-ignore-patterns=**/export-tiktok-provider.test.ts',
+      ...(changed ? ['--changed'] : []), ...FAST_BUN_ROOTS.map(bunPathArg)],
+    // The export performs a real pinned Git fetch; give it its own bounded process (#431).
+    [bun, 'test', ...(changed ? ['--changed'] : []), bunPathArg(PROVIDER_EXPORT_TEST)],
     vitestCommand(bun, { changed }),
   ];
 }
@@ -63,7 +68,6 @@ export const BUN_AREA_DIRS: Record<string, string> = {
   automation: 'tests/unit/automation',
   'plugin-ui': 'tests/unit/plugin-ui',
   shared: 'tests/unit/shared',
-  widgets: 'tests/bun/widgets',
   scripts: 'tests/bun/scripts',
   packages: 'tests/bun/packages',
 };
@@ -128,7 +132,7 @@ export function parseTestArgs(args: string[]): ParsedTestRequest {
   let watch = false;
   let changed = false;
   const positionals: string[] = [];
-  const e2ePassthrough: string[] = [];
+  let e2ePassthrough: string[] = [];
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
@@ -142,10 +146,10 @@ export function parseTestArgs(args: string[]): ParsedTestRequest {
       features = parseFeatureList(next);
     } else if (arg.startsWith('--features=')) {
       features = parseFeatureList(arg.slice('--features='.length));
-    } else if (arg.startsWith('--') && positionals[0] !== 'e2e') {
-      fail(`unsupported flag: ${JSON.stringify(arg)}`);
-    } else if (positionals[0] === 'e2e' && arg.startsWith('--')) {
-      e2ePassthrough.push(arg);
+    } else if (positionals[0] === 'e2e' && arg.startsWith('-')) {
+      // Even a wrapper flag can be a literal Playwright value after this boundary.
+      e2ePassthrough = args.slice(arg === '--' ? i + 1 : i);
+      break;
     } else if (arg.startsWith('-')) {
       fail(`unsupported flag: ${JSON.stringify(arg)}`);
     } else {
@@ -162,7 +166,7 @@ export function parseTestArgs(args: string[]): ParsedTestRequest {
 
   const [area, second, third, ...rest] = positionals;
   if (!SUPPORTED_AREAS.has(area!)) fail(`unknown test area: ${JSON.stringify(area)}`);
-  if (rest.length > 0) fail(`too many arguments: ${JSON.stringify(positionals)}`);
+  if (area !== 'e2e' && rest.length > 0) fail(`too many arguments: ${JSON.stringify(positionals)}`);
 
   if (features !== undefined && area !== 'rust') fail('`--features` only applies to `rust <crate>`');
   if (watch && area !== 'web') fail('`--watch` only applies to `web [filter]`');
@@ -195,20 +199,12 @@ export function parseTestArgs(args: string[]): ParsedTestRequest {
       return { area: 'plugin', plugin: second, filter: third, watch: false, changed };
     }
     case 'e2e': {
-      // Extra positionals beyond one filter are playwright passthrough only
-      // when they look like flags is too clever; keep one optional filter and
-      // let `--`-style args collected above pass through verbatim.
-      void e2ePassthrough;
-      const extraFromPositionals: string[] = [];
-      // `third` here would be a second positional (rest already rejected
-      // longer lists, so third is at most one extra positional).
-      if (second !== undefined) assertSafeToken(second, 'filter');
-      if (third !== undefined) assertSafeToken(third, 'filter');
-      if (third !== undefined) extraFromPositionals.push(third);
+      const filters = positionals.slice(1);
+      for (const filter of filters) assertSafeToken(filter, 'filter');
       return {
         area: 'e2e',
-        filter: second,
-        extraArgs: [...extraFromPositionals, ...e2ePassthrough],
+        filter: filters[0],
+        extraArgs: [...filters.slice(1), ...e2ePassthrough],
         watch: false,
         changed: false,
       };
@@ -300,7 +296,7 @@ export function buildTestCommands(
     case 'rust': {
       if (!ctx.workspaceCrates) throw new Error('workspace crate list is required for rust targets');
       validateRustCrate(request.crate, ctx.workspaceCrates);
-      const cmd = [bun, 'scripts/cargo-with-linker.mjs', 'test', '-p', request.crate, '--locked'];
+      const cmd = [bun, 'scripts/build/cargo-with-linker.mjs', 'test', '-p', request.crate, '--locked'];
       if (request.features) cmd.push('--features', request.features);
       if (request.filter) cmd.push(request.filter);
       return [cmd];
@@ -340,7 +336,7 @@ export async function verifyRustFilter(
   check: { crate: string; features?: string; filter: string; lib?: boolean },
 ): Promise<void> {
   const bun = process.execPath;
-  const cmd = [bun, 'scripts/cargo-with-linker.mjs', 'test', '-p', check.crate, '--locked'];
+  const cmd = [bun, 'scripts/build/cargo-with-linker.mjs', 'test', '-p', check.crate, '--locked'];
   if (check.features) cmd.push('--features', check.features);
   if (check.lib) cmd.push('--lib');
   cmd.push('--', '--list');

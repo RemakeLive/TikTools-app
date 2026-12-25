@@ -1,7 +1,10 @@
 name = "tiktools-desktop"
 product-name = "TikTools"
+# Keep the original installed identity across repository transfers (#182).
+# Changing it can break upgrades, OS registration and existing data paths.
+# The MIT notice retains the original copyright holder for attribution.
 identifier = "com.nglmercer.tiktools"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 publisher = "TikTools"
 description = "TikTools desktop application"
 homepage = "https://github.com/RemakeLive/TikTools-app"
@@ -32,13 +35,12 @@ depends = [
   "libgtk-3-0 | libgtk-3-0t64",
   "libwebkit2gtk-4.1-0 | libwebkit2gtk-4.1-0t64",
   "libasound2 | libasound2t64",
-  "libappindicator3-1 | libayatana-appindicator3-1",
 ]
 
 [appimage]
 # Bundles WebKitGTK's helper processes and rewrites their hardcoded host path
 # so the Ubuntu-built AppImage also starts on Arch, Fedora, etc.
-# scripts/package-installers.ts installs the in-repo copy of this plugin into
+# scripts/release/package-installers.ts installs the in-repo copy of this plugin into
 # cargo-packager's tool cache before packaging, so the URL is only a fallback.
 linuxdeploy-plugins = { "tiktoolswebkit" = "https://raw.githubusercontent.com/RemakeLive/TikTools-app/remake/scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh" }
 

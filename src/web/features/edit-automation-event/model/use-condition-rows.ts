@@ -40,9 +40,31 @@ export function editedFilter(trigger: string, filter: EventFilter, rule: Conditi
   return typeof rule.value === 'string' ? { ...filter, value: rule.value, values: undefined } : filter;
 }
 
+// Only suggest short, non-personal values from tests of this event. Never copy
+// chat messages, identity fields or arbitrary plugin payloads into the picker.
+const suggestedFields = new Set([
+  'action', 'method', 'unit', 'command', 'count', 'amount', 'followCount', 'shareCount',
+  'diamondCount', 'repeatCount', 'comboCount', 'likeCount', 'memberCount', 'viewers',
+]);
+
+export function conditionSuggestions(path: string, samples: readonly unknown[]): string[] {
+  const key = path.slice('event.data.'.length);
+  if (!path.startsWith('event.data.') || !suggestedFields.has(key)) return [];
+  const result = new Set<string>();
+  for (let i = samples.length - 1; i >= 0 && result.size < 8; i--) {
+    const sample = samples[i];
+    if (!sample || typeof sample !== 'object' || !Object.hasOwn(sample, key)) continue;
+    const value: unknown = Reflect.get(sample, key);
+    if (typeof value === 'number' && Number.isFinite(value)) result.add(String(value));
+    if (typeof value === 'string' && value.trim() && value.length <= 64) result.add(value);
+  }
+  return [...result];
+}
+
 /** Project trigger-specific fields and persisted filters onto the shared condition builder. */
 export function useConditionRows(
   trigger: () => string,
+  samples: () => readonly unknown[],
   filters: Readonly<Ref<EventFilter[]>>,
   anyOf: Readonly<Ref<EventFilter[][]>>,
   matchMode: Readonly<Ref<ConditionMatchMode>>,
@@ -70,12 +92,14 @@ export function useConditionRows(
     const result = fields.value.map((field): ConditionField => ({
       value: field.path,
       label: field.label,
+      description: field.path,
+      suggestions: field.options.length ? undefined : conditionSuggestions(field.path, samples()),
       kind: field.kind === 'number' || field.kind === 'boolean' ? field.kind : 'text',
       options: field.options.length ? field.options : undefined,
       customValue: field.kind === 'gift' || field.kind === 'user' || Boolean(field.options.length),
       operators: operatorsFor(field.kind).map(operator),
     }));
-    // A provider template can compare an unregistered numeric path, e.g. a moderation score.
+    // A provider template can compare an unregistered numeric path, e.g. an observed aggregation total.
     const customOperators = new Set(operatorsForPath(trigger(), ''));
     for (const filter of conditions.value) {
       if (!byPath.value.has(filter.path) && isOperator(filter.operator)) customOperators.add(filter.operator);

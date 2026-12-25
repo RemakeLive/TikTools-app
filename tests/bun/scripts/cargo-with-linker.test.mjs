@@ -2,18 +2,42 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  applyTestRunEnvironment,
   mergeEnvironment,
   parseEnvironmentDump,
   resolveCargoEnvironment,
   resolveMsvcEnvironment,
   resolveWindowsPerlEnvironment,
   shouldLogCargoToolchain,
-} from '../../../scripts/cargo-with-linker.mjs';
+} from '../../../scripts/build/cargo-with-linker.mjs';
 
 const X64_LINKER = 'CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER';
 const ARM64_LINKER = 'CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_LINKER';
 const LINUX_LINKER = 'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER';
 const QUIET_ENVIRONMENT = 'TIKTOOLS_CARGO_WRAPPER_QUIET';
+
+test('pinned MSRV tests use the same temporary storage and SQLite settings as native tests', () => {
+  const native = {};
+  applyTestRunEnvironment(native, ['test', '--workspace']);
+  assert.equal(native.TIKTOOLS_SQLITE_SYNCHRONOUS, 'OFF');
+  if (process.platform === 'linux') assert.equal(native.TMPDIR, '/dev/shm');
+
+  const pinned = {};
+  applyTestRunEnvironment(pinned, ['+1.100.0', 'test', '--locked']);
+  assert.deepEqual(pinned, native);
+  const configured = { TIKTOOLS_SQLITE_SYNCHRONOUS: 'FULL', TMPDIR: '/custom' };
+  const explicit = { ...configured };
+  applyTestRunEnvironment(explicit, ['+stable', 'test']);
+  assert.deepEqual(explicit, configured);
+});
+
+test('a toolchain prefix never enables test settings for other Cargo subcommands', () => {
+  for (const command of ['check', 'build', 'clean']) {
+    const environment = {};
+    applyTestRunEnvironment(environment, ['+1.100.0', command, '--package', 'test']);
+    assert.deepEqual(environment, {});
+  }
+});
 
 test('quiet mode suppresses repeated toolchain notices but keeps the default', () => {
   assert.equal(shouldLogCargoToolchain({}), true);

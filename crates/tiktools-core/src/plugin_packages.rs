@@ -227,9 +227,11 @@ impl PluginPackages {
 }
 
 pub(crate) fn host_compat() -> HostCompat {
-    HostCompat::new(
-        semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap_or(semver::Version::new(0, 0, 0)),
-    )
+    let mut version =
+        semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap_or(semver::Version::new(0, 0, 0));
+    // Match discovery: plugin engine ranges are checked against the base release.
+    version.pre = semver::Prerelease::EMPTY;
+    HostCompat::new(version)
 }
 
 fn builtin_registries() -> Vec<RegistrySource> {
@@ -574,6 +576,23 @@ mod tests {
     use super::*;
     use crate::{ipc::messages::HostMessage, AppCore, HostEmitter, NoopMediaHost};
 
+    #[test]
+    fn package_compatibility_uses_the_base_host_version() {
+        let parsed =
+            semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("valid package version");
+        let compat = host_compat();
+        assert!(compat.host_version.pre.is_empty());
+        assert_eq!(
+            compat.host_version,
+            semver::Version::new(parsed.major, parsed.minor, parsed.patch)
+        );
+        // Artifact-style stable range around the current major: prerelease
+        // host builds must match it exactly like their base release.
+        let range = semver::VersionReq::parse(&format!(">=0.3.3, <{}.0.0", parsed.major + 1))
+            .expect("stable range");
+        assert!(range.matches(&compat.host_version));
+    }
+
     struct NoopEmitter;
     impl HostEmitter for NoopEmitter {
         fn emit(&self, _: HostMessage) {}
@@ -595,7 +614,10 @@ mod tests {
                 "name": "Demo",
                 "version": version,
                 "runtime": "process",
-                "entry": "demo-host"
+                "entry": "demo-host",
+                "settings": {"schema": {"type": "object", "properties": {
+                    "caption": {"type": "string", "default": "initial"}
+                }}}
             }))
             .unwrap(),
         )
@@ -610,6 +632,52 @@ mod tests {
         })
         .unwrap();
         output
+    }
+
+    #[cfg(feature = "persistence")]
+    #[tokio::test]
+    async fn uninstall_retains_saved_settings_until_the_owner_requests_purge() {
+        let root = std::env::temp_dir().join(format!(
+            "plugin-package-settings-{}-{}",
+            std::process::id(),
+            fastrand::u64(..)
+        ));
+        let paths = AppPaths {
+            data: root.join("data"),
+            plugins: root.join("plugins"),
+            plugin_data: root.join("plugin-data"),
+            builtin_plugins: root.join("absent"),
+            development_plugins: None,
+            logs: root.join("logs"),
+            temp: root.join("temp"),
+            root: root.clone(),
+        };
+        paths.ensure_directories().unwrap();
+        let core = Arc::new(AppCore::with_paths(
+            Arc::new(NoopEmitter),
+            Arc::new(NoopMediaHost),
+            paths.clone(),
+        ));
+        let package = package_fixture(&root, "1.0.0");
+        let id = "acme.package";
+        core.install_plugin(&package, false).unwrap();
+        let caption = serde_json::json!("saved caption");
+        core.plugin_settings_save(id, [("caption".to_owned(), caption.clone())].into())
+            .unwrap();
+        core.plugin_uninstall(id, false).unwrap();
+        assert!(!paths.plugins.join(id).exists());
+        core.install_plugin(&package, false).unwrap();
+        assert_eq!(core.plugin_settings(id).unwrap().values["caption"], caption);
+        core.plugin_uninstall(id, true).unwrap();
+        assert!(!paths.plugin_data.join(id).exists());
+        core.install_plugin(&package, false).unwrap();
+        assert_ne!(
+            core.plugin_settings(id).unwrap().values.get("caption"),
+            Some(&caption)
+        );
+        core.shutdown().await;
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[cfg(feature = "persistence")]

@@ -1,62 +1,20 @@
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import {
   applyConditionTemplate,
-  clearConditionTemplates,
-  conditionTemplatesFor,
-  registerConditionTemplates,
   type ConditionTemplate,
-} from '../../../../src/automation/behavior/condition-templates.ts';
+} from '@automation/behavior/condition-templates.ts';
 import { EVENT_KIND } from '../../../shared/index.ts';
-
-afterEach(() => {
-  clearConditionTemplates();
-});
 
 function template(overrides: Partial<ConditionTemplate> = {}): ConditionTemplate {
   return {
     id: 'demo.basic',
+    triggers: [EVENT_KIND.tiktokChat],
     title: { default: 'Demo', i18key: '' },
     rows: [{ path: 'event.data.comment', operator: 'contains', value: 'hi' }],
     ...overrides,
   };
 }
-
-describe('condition template registry', () => {
-  test('registers and filters templates per trigger', () => {
-    registerConditionTemplates([
-      template({ id: 'chat.only', triggers: [EVENT_KIND.tiktokChat] }),
-      template({ id: 'any.where' }),
-    ]);
-    expect(conditionTemplatesFor(EVENT_KIND.tiktokChat).map((entry) => entry.id).sort())
-      .toEqual(['any.where', 'chat.only']);
-    expect(conditionTemplatesFor(EVENT_KIND.tiktokGift).map((entry) => entry.id)).toEqual(['any.where']);
-  });
-
-  test('re-registering an id replaces the template', () => {
-    registerConditionTemplates([template({ rows: [{ path: 'event.data.a', operator: 'eq', value: '1' }] })]);
-    registerConditionTemplates([template({ rows: [{ path: 'event.data.b', operator: 'eq', value: '2' }] })]);
-    const found = conditionTemplatesFor(EVENT_KIND.tiktokChat);
-    expect(found).toHaveLength(1);
-    expect(found[0]?.rows[0]?.path).toBe('event.data.b');
-  });
-
-  test('entries without id, rows, or paths are skipped', () => {
-    registerConditionTemplates([
-      template({ id: '  ' }),
-      template({ id: 'norows', rows: [] }),
-      template({ id: 'badrows', rows: [{ path: '  ', operator: 'eq', value: 'x' }] }),
-      template({ id: 'ok' }),
-    ]);
-    expect(conditionTemplatesFor(EVENT_KIND.tiktokChat).map((entry) => entry.id)).toEqual(['ok']);
-  });
-
-  test('clear drops everything', () => {
-    registerConditionTemplates([template()]);
-    clearConditionTemplates();
-    expect(conditionTemplatesFor(EVENT_KIND.tiktokChat)).toEqual([]);
-  });
-});
 
 describe('applyConditionTemplate', () => {
   test('literals pass through with values carried over', () => {

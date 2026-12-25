@@ -7,10 +7,8 @@ import { ControlCallError } from './control-client.ts';
  * reads a message, so the wording never depends on the server's text.
  */
 export type LifecycleFailureKind =
-  /** An overlay revision still names the image: remove it from the overlay first. */
+  /** Another record still uses the image. */
   | 'assetReferenced'
-  /** A package still pins the overlay: delete the package first. */
-  | 'overlayPinned'
   | 'alreadyInLibrary'
   | 'notPublished'
   /** The account's storage limit is reached. */
@@ -35,7 +33,7 @@ export function lifecycleFailure(failure: unknown): LifecycleFailureKind {
   const reason = reasonOf(failure);
   switch (failure.code) {
     case 'conflict':
-      if (reason === 'assetReferenced' || reason === 'overlayPinned' || reason === 'alreadyInLibrary') return reason;
+      if (reason === 'assetReferenced' || reason === 'alreadyInLibrary') return reason;
       return 'other';
     case 'quota_exceeded':
       return reason === 'libraryQuota' ? 'libraryQuota' : 'quota';

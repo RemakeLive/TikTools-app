@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
   allocateFreePort,
+  checkViteDependencies,
   devUrl,
   findDesktopOwners,
   ipcEndpoint,
@@ -15,7 +17,7 @@ import {
   waitForControlHostToStop,
   waitForHttp,
   windowsUserSid,
-} from '../../../../scripts/lib/dev-launch.ts';
+} from '@repo/scripts/lib/dev-launch.ts';
 
 describe('dev-launch', () => {
   test('devUrl pins loopback host', () => {
@@ -158,4 +160,18 @@ describe('dev-launch', () => {
     expect(() => findDesktopOwners('linux')).not.toThrow();
     expect(Array.isArray(findDesktopOwners('linux'))).toBe(true);
   });
+});
+
+test('development requires both Vite config dependencies before staging', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'tiktools-vite-'));
+  try {
+    for (const name of ['vite', '@vizejs/vite-plugin']) {
+      expect(() => checkViteDependencies(root)).toThrow(name);
+      expect(() => checkViteDependencies(root)).toThrow('bun install --frozen-lockfile');
+      const dir = join(root, 'node_modules', name);
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, 'index.js'), '');
+    }
+    expect(() => checkViteDependencies(root)).not.toThrow();
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

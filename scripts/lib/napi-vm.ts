@@ -5,7 +5,7 @@ import type { PluginBuildTarget } from './plugin-targets.ts';
 
 /**
  * Shared, bounded steps of the napi-vm pipeline used by development staging
- * (`scripts/dev-plugins.ts`) and by packaging (`scripts/build-plugin.ts`):
+ * (`scripts/dev/dev-plugins.ts`) and by packaging (`scripts/build/build-plugin.ts`):
  * compile the TypeScript guest, then make the declared native addons
  * available to the package directory.
  *

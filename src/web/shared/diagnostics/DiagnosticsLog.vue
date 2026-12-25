@@ -136,6 +136,7 @@ function selectFallback(event: FocusEvent): void {
         <BaseButton
           ref="filtersButton"
           class="logs__filter-button"
+          data-guide="diagnostics-filters"
           :aria-expanded="filtersOpen"
           :aria-controls="filterId"
           @click="filtersOpen = !filtersOpen"
@@ -154,7 +155,6 @@ function selectFallback(event: FocusEvent): void {
           role="group"
           :aria-label="t('diagnostics.actions')"
         >
-          <slot name="guide" />
           <BaseIconButton
             :label="t(hasFilters ? 'diagnostics.copyFiltered' : 'diagnostics.copyAll')"
             :disabled="!filtered.length"

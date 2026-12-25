@@ -52,7 +52,7 @@ test('the old plugin updates link lands on the plugin preferences', async ({ pag
 
 test('Cloud areas appear in their own page only when the host announces them', async ({ page }) => {
   const state = emptyState();
-  state.announcedMethods = [RPC.bundlesOverlaysCreate, RPC.bundlesPackagesPreflight, RPC.integrationsConnections];
+  state.announcedMethods = [RPC.bundlesPackagesPreflight, RPC.integrationsConnections];
   await installFakeHost(page, state);
   await openApp(page, ROUTE.automationsCloud);
   await expect(page.getByRole('heading', { name: t('cloudLibrary.title'), level: 3 })).toBeVisible();
@@ -63,8 +63,6 @@ test('Cloud areas appear in their own page only when the host announces them', a
 
 test('without announcements the Cloud areas stay hidden', async ({ page }) => {
   await installFakeHost(page, emptyState());
-  await openApp(page, ROUTE.overlays);
-  await expect(page.getByRole('button', { name: t('overlays.cloud'), exact: true })).toHaveCount(0);
-  await page.goto(ROUTE.connections);
+  await openApp(page, ROUTE.connections);
   await expect(page.getByRole('button', { name: t('connections.tabs.webhooks') })).toHaveCount(0);
 });

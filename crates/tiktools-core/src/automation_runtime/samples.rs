@@ -4,7 +4,7 @@
 //! structs in [`crate::contracts`]; samples do the same, so a test event can
 //! never drift from the shape real events carry (same constructors, same
 //! `camelCase` keys). Values mirror the frontend registry
-//! (`scripts/generate-contracts.ts`): curated identities plus
+//! (`scripts/build/generate-contracts.ts`): curated identities plus
 //! discriminator-correct sentinels (share action 3, plain join action 0,
 //! fresh emit depth 0).
 
@@ -45,7 +45,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
     let method = || SAMPLE_METHOD.to_owned();
     let msg_id = || SAMPLE_MSG_ID.to_owned();
     match event_type {
-        "tiktok.chat" => (
+        "tiktok.chat" | "live.chat" => (
             sample_data(ChatAutomationData {
                 comment: "Hello there".to_owned(),
                 emotes: Vec::new(),
@@ -74,7 +74,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.gift" => (
+        "tiktok.gift" | "live.gift" => (
             sample_data(GiftAutomationData {
                 aggregation: None,
                 gift_id: "5655".to_owned(),
@@ -92,7 +92,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.like" => (
+        "tiktok.like" | "live.like" => (
             sample_data(LikeAutomationData {
                 aggregation: None,
                 count: 1,
@@ -103,7 +103,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.follow" => (
+        "tiktok.follow" | "live.follow" => (
             sample_data(SocialAutomationData {
                 action: 1,
                 follow_count: 1,
@@ -114,7 +114,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.share" => (
+        "tiktok.share" | "live.share" => (
             sample_data(SocialAutomationData {
                 action: 3,
                 follow_count: 1,
@@ -147,7 +147,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.join" => (
+        "tiktok.join" | "live.join" => (
             sample_data(MemberAutomationData {
                 member_count: 1,
                 action: 0,
@@ -157,7 +157,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.room_stats" => (
+        "tiktok.room_stats" | "live.room_stats" => (
             sample_data(RoomStatsAutomationData {
                 viewers: 1,
                 total_users: 1,
@@ -169,8 +169,15 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
+        "live.subscription" => (
+            crate::live_events::subscription_fields(json!({
+                "months": 1, "tier": null, "gifted": false,
+                "method": method(), "msgId": msg_id(), "isHistory": false,
+            })),
+            user(),
+        ),
         "tiktok.subscribe" => (
-            sample_data(crate::contracts::SubscribeAutomationData {
+            crate::live_events::subscription_data(crate::contracts::SubscribeAutomationData {
                 sub_month: 1,
                 subscribe_type: 0,
                 old_subscribe_status: 0,
@@ -370,7 +377,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.connected" | "tiktok.disconnected" => (
+        "tiktok.connected" | "tiktok.disconnected" | "live.connected" | "live.disconnected" => (
             sample_data(ConnectionAutomationData {
                 unique_id: "sample".to_owned(),
                 room_id: "sample".to_owned(),
@@ -568,7 +575,10 @@ fn coerce_pin_value(existing: Option<&Value>, value: &str) -> Value {
 /// makes the sample survive the authoritative parse unchanged. No-op when
 /// nothing command-shaped was pinned or the comment already agrees.
 pub(crate) fn cohere_chat_command_pin(event: &mut Value) {
-    if event.get("type").and_then(Value::as_str) != Some("tiktok.chat") {
+    if !matches!(
+        event.get("type").and_then(Value::as_str),
+        Some("live.chat" | "tiktok.chat")
+    ) {
         return;
     }
     let Some(data) = event.get_mut("data").and_then(Value::as_object_mut) else {
@@ -617,7 +627,10 @@ pub(crate) fn cohere_chat_command_pin(event: &mut Value) {
 /// unpinned side is ever adjusted, and unknown names leave the sample id
 /// untouched instead of inventing one.
 pub(crate) fn cohere_gift_pair(event: &mut Value, pinned: &[String], catalog: &[Value]) -> bool {
-    if event.get("type").and_then(Value::as_str) != Some("tiktok.gift") {
+    if !matches!(
+        event.get("type").and_then(Value::as_str),
+        Some("tiktok.gift" | "live.gift")
+    ) {
         return false;
     }
     let Some(data) = event.get_mut("data").and_then(Value::as_object_mut) else {
@@ -689,6 +702,26 @@ fn catalog_entry_by_name<'a>(catalog: &'a [Value], name: &str) -> Option<&'a Val
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn active_live_samples_include_data_and_keep_the_requested_type() {
+        for entry in tiktools_contracts::event_catalog::EVENTS {
+            if !entry.v1 || entry.legacy_id.is_none() {
+                continue;
+            }
+            let sample = sample_automation_event(entry.id);
+            assert_eq!(sample["type"], entry.id);
+            assert!(
+                !sample["data"].as_object().unwrap().is_empty(),
+                "{}",
+                entry.id
+            );
+        }
+        let mut chat = sample_automation_event("live.chat");
+        chat["data"]["command"] = json!("join");
+        cohere_chat_command_pin(&mut chat);
+        assert_eq!(chat["data"]["comment"], "!join");
+    }
 
     /// Every built-in trigger samples the contract the frontend registry
     /// documents for it — no shared generic blob.

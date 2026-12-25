@@ -6,7 +6,7 @@ This guide is for source contributors. TikTools uses Vue/Bun for the frontend
 and a Rust Winit/Wry desktop host around AppCore. Keep changes focused and
 preserve the shared typed control surface, runtime boundaries and existing
 owners' work. User installation belongs in the
-[user documentation](docs/content/en/user/installation.md).
+[user documentation](https://remakelive.github.io/TikTools-app/en/user/installation.html).
 
 <span id="supported-toolchain-"></span>
 
@@ -14,15 +14,15 @@ owners' work. User installation belongs in the
 
 - Bun 1.5.0, pinned by `package.json`, and Node.js compatible with the locked
   Vite toolchain.
-- Rust 1.95.0 or newer. The workspace MSRV is 1.95; CI uses Rust 1.99.1.
+- Rust 1.100.0 or newer. Native CI uses Rust 1.100.1 and checks MSRV 1.100.0.
 - Windows: MSVC Build Tools, WebView2 and native Strawberry Perl for vendored
   OpenSSL. LLVM `lld-link` is optional; the Cargo wrapper discovers it when
   available. MSYS/Cygwin Perl is unsuitable for this MSVC build path.
-- Linux desktop development: GTK 3, WebKitGTK 4.1, ALSA, appindicator, libxdo
+- Linux desktop development: GTK 3, WebKitGTK 4.1, ALSA, libxdo
   and `pkg-config` development packages. Use the current CI dependency list
-  and [platform setup](docs/content/en/developer/setup.md).
+  and [platform setup](https://remakelive.github.io/TikTools-app/en/developer/setup.html).
 - Android/Termux: use the native Android Rust toolchain and the
-  [platform guide](docs/content/en/developer/platforms.md). Desktop WebView
+  [platform guide](https://remakelive.github.io/TikTools-app/en/developer/platforms.html). Desktop WebView
   libraries are not prerequisites for the native CLI.
 
 <span id="setup-and-checks-"></span>
@@ -38,7 +38,7 @@ bun ci
 
 Use `bun install` only for an intentional dependency change. Preserve both
 lockfiles for unrelated work. The docs workspace pins the VizePress release archive in
-`docs/package.json`. Its CLI requires Node.js 22.18 or later.
+TikTools-site `docs/package.json`. Its CLI requires Node.js 22.18 or later.
 Keep the three dev-server prebundle dependencies aligned with VizePress until
 [workspace resolution](https://github.com/RemakeLive/vizepress/issues/11) is
 fixed and [the local smoke check](https://github.com/RemakeLive/TikTools-app/issues/305)
@@ -56,7 +56,7 @@ bun scripts/task.ts serve     # frontend Vite server only
 or `TIKTOOLS_PLUGINS_REPO`. `TIKTOOLS_SKIP_DEV_PLUGINS=1` disables that
 preparation; `dev` sets it automatically. Plugin sources, dependencies and
 their tests belong to that separate repository. `build` compiles the app's
-widgets, frontend and desktop binary without bundling external plugins.
+frontend and desktop binary without bundling external plugins.
 
 Use an isolated `TIKTOOLS_HOME` for native tests or experiments. Stop a running
 owner cleanly before starting a competing host, and use the same isolated home
@@ -105,22 +105,26 @@ remote workflows for checks already established locally.
 `bun run ci` also checks the signer revision, universal widget contracts,
 native batched-like regression, optional local-browser adapter, sandbox API
 verification and production application build. Browser tests use
-`bun run test e2e`; follow the [testing guide](docs/content/en/developer/testing.md)
+`bun run test e2e`; follow the [testing guide](https://remakelive.github.io/TikTools-app/en/developer/testing.html)
 for built assets, Playwright browsers and fixture requirements.
 
 Report what changed, which checks ran, their results and any remaining
 environment limits. A filter that runs zero tests is not evidence. A fake-host
 browser pass does not establish native Wry, real-account or physical two-PC
 acceptance. Pull requests to `remake` run the applicable frontend, Rust,
-desktop, MSRV and plugin-runtime jobs. The versioned CodeQL workflow runs on
-release tags or manually, not on PRs. No dependency-review workflow is
-versioned here; externally administered checks depend on repository policy.
-Do not wait for a check this checkout does not configure.
+desktop and MSRV jobs. CodeQL runs after CI and release succeed for the
+same commit or by manual dispatch.
+
+On Linux x86-64, run `bash scripts/ci/check-rust-dependencies.sh` to reproduce
+the Rust job's dependency checks. It verifies the downloaded tools, runs
+`cargo deny --locked check` with the workspace policy in [deny.toml](deny.toml)
+and checks every workspace member with `cargo machete --with-metadata`.
+Review new Git sources and license requirements when changing dependencies.
 
 For changes to the Rust TLS feature graph, run the opt-in provider check:
 
 ```sh
-node scripts/verify-tls-providers.mjs
+node scripts/ci/verify-tls-providers.mjs
 ```
 
 This inspects normal (non-dev) dependency features for both CLI and desktop,
@@ -133,11 +137,13 @@ Use `--graphs-only` for just the fast graph check, or `--check-apps` to also
 type-check both app binary targets in each configuration on the current host.
 The latter needs the normal desktop build dependencies and does not establish
 native GUI acceptance. For a single opt-in binary check below the ten-minute
-diagnostic budget, run `node scripts/verify-tls-providers.mjs --check-app cli ring`
+diagnostic budget, run `node scripts/ci/verify-tls-providers.mjs --check-app cli ring`
 (or choose `desktop` and `default`). It checks only that graph and binary;
 run the default command separately for both HTTPS fixtures. The verifier stops
 the build process tree on timeout and reports separately if cleanup could not
-be confirmed. No extra hosted workflows are required.
+be confirmed. To run all four binary checks and both HTTPS fixtures
+on Ubuntu 24.04, select `verify_tls` when dispatching CI. This opt-in job
+runs alongside the selected suite and is skipped on pull requests.
 
 ## Test text conventions
 
@@ -170,90 +176,42 @@ under the ignored `dist/reports/` directory, not in tracked documentation.
 Move lasting instructions into the maintained guides and remove temporary
 reports when their work is finished.
 
-Public articles live under `docs/content/{en,es,pt,fr,zh,ja}/`, separated
-into user and developer audiences. Read current source before updating a
-guide, especially when an old design contains future requirements. Update
-all six equivalent paths in the same change with complete localized prose.
+Documentation and the landing page live in
+[RemakeLive/TikTools-site](https://github.com/RemakeLive/TikTools-site).
+This repo owns the app, the demo (`src/web/demo/`) and the versioned data
+contract the site consumes (`api/v1/`).
 
-Each public article needs exactly one H1, a clear goal and prerequisites,
-concrete steps or examples, an expected result, failure recovery and an honest
-feature status. Preserve stable `docId` and `translationKey` values. Metadata
-includes localized `title`, `locale`, `audience`, `featureStatus`,
-`contentStatus: reviewed`, `sourceLocale: en` and numeric `order`.
-`featureStatus` is `available`, `experimental`, `planned` or `historical`.
+- Articles, locales, theme and site checks: TikTools-site `docs/`
+  (`bun run docs:check`, `bun run docs:build`, `bun run site:build` there).
+  Article metadata, revision hashes (`record-review.ts`) and translation
+  rules are unchanged; they now run in that repo.
+- This repo publishes `demo/` and `api/v1/` to the shared `gh-pages`
+  branch under its own manifest (`site-manifest.app.json`) through the
+  manual `Demo and site artifacts` workflow; the site repo publishes
+  docs under `site-manifest.site.json`. Neither writer touches the
+  other's paths.
+- After changing RPC/CLI commands or contract sources, regenerate here
+  (`bun scripts/build/regenerate-control.ts`), then regenerate the site
+  snapshot (`bun scripts/build/generate-site-artifacts.ts`) and copy
+  `api/v1/` into TikTools-site `docs/contracts/`.
+- The demo must use fictional fixtures and remain usable without native
+  IPC, real accounts, production requests or effectful plugin execution.
+  Keep demo behavior behind its explicit transport/bootstrap boundary;
+  do not introduce demo-only business rules into the production core.
 
-Set `sourceRevision` to the SHA-256 of the English Markdown body and
-`translationRevision` to the SHA-256 of that article's own localized body,
-after removing frontmatter and trimming outer whitespace. Review source and
-translations before recording revisions with
-`bun docs/scripts/record-review.ts developer/example.md` (the path after the
-locale directory). It updates the six equivalents only when explicitly run.
-Hashes detect body drift; they do not prove semantic equivalence or identify
-a human reviewer. Compare commands, RPC names, environment variables, payload
-keys, limits and negations in technical review. CJK prose is counted with word
-segmentation instead of whitespace. A copied English article is not a translation. Keep UI
-labels and API identifiers exact when they name real controls or methods.
-
-```sh
-bun scripts/task.ts docs check
-bun scripts/task.ts docs test
-bun scripts/task.ts docs build
-bun scripts/task.ts demo build
-TIKTOOLS_SITE_ALLOW_DIRTY=1 bun scripts/task.ts site build
-bun scripts/task.ts site preview
-```
-
-For a full development loop with working embedded demos use
-`bun scripts/task.ts site dev`, which starts docs and demo together; VizePress
-proxies `/demo/` to the demo dev server. For separate loops use
-`bun scripts/task.ts docs dev` and `bun scripts/task.ts demo dev`. The default combined preview uses
-`http://127.0.0.1:4173/TikTools-app/`; the demo is under `demo/`. The dirty-build
-flag permits a local review artifact and records its dirty status. It is not
-a source revision or publication claim. Keep `TIKTOOLS_SITE_BASE` consistent
-across docs, demo and assembly; see
-[the demo development guide](docs/content/en/developer/demo.md).
-
-Documentation reference fragments in `docs/.generated/` are generated locally
-from the committed contracts and component source before checks, development
-and builds. Review changes to the source contracts and generated references.
-The generator supports `--check` for inspecting an existing local output.
-
-The demo must use fictional fixtures and remain usable without native IPC,
-real accounts, production requests or effectful plugin execution. Keep demo
-behavior behind its explicit transport/bootstrap boundary. Do not introduce
-demo-only business rules into the production core.
-
-`docs/inventory.json` is the migration baseline. Every original document and heading must retain a recorded destination in
-`docs/migration-map.json`. Retired Markdown stubs and duplicate images have
-been removed from the active tree; use current guides or versioned originals.
-Keep the historical root entry-point snapshots byte-for-byte in
-`docs/internal/archive/`. Retired historical documents and images use
-`archiveRetention: git-only`, a reason and an immutable source-commit URL in
-the migration map. The archive provenance summary links to the canonical
-inventory, map and immutable historical link decisions. Keep the baseline inventory and
-current topic destinations intact. The migration check also rejects restored
-legacy or archive copies of retired artifacts. Historical links from the
-retained originals resolve via the map. The archive remains outside public
-content and search.
-
-The site and release-feed workflows share the exported `reapplyWithCas`
-contract in `scripts/publish-site.ts`: fetch the current head on every attempt,
-reconstruct only authorized changes, and use a normal fast-forward push. Site
-publication requires the manual publish input on `remake` and credentials for
-the selected target. The feed writer reauthenticates and selects channels from
-current signed heads on every retry; it never restores an old snapshot. GitHub
-concurrency groups do not serialize writers running in different repositories.
-`RELEASE_REPO` selects the actual target, including when a fork builds for the
-canonical repository.
-
-The site publisher verifies the assembled manifest's hashes, source commit and
-central base, and rejects dirty production artifacts. Its default mode computes
-a plan; `--publish` is the explicit write mode. It preserves `updates/`, CNAME,
-`.nojekyll` and all foreign paths. First publication over a legacy site requires
-an explicit reviewed ownership seed with hashes matching the current branch;
-the publisher refuses to adopt existing files implicitly. A conflict reapplies
-the site to the new branch head without restoring any earlier feed snapshot.
-The local `TIKTOOLS_SITE_ALLOW_DIRTY` flag never enables production publication.
+The site publisher and the release-feed writer share the exported
+`reapplyWithCas` contract in `scripts/release/publish-site.ts`: fetch the
+current head on every attempt, reconstruct only authorized changes, and
+use a normal fast-forward push. App publication requires the manual
+publish input on `remake`; the feed writer reauthenticates and selects
+channels from current signed heads on every retry and never restores an
+old snapshot. The release and feed workflows run in `RemakeLive/TikTools-app`
+with the repository workflow token. Each owner
+publishes only paths listed in its own manifest; first publication over
+a legacy site requires an explicit reviewed ownership seed with hashes
+matching the current branch, and the publisher refuses to adopt existing
+files implicitly. The local `TIKTOOLS_SITE_ALLOW_DIRTY` flag never
+enables production publication.
 
 <span id="security-and-privacy-"></span>
 
@@ -289,7 +247,7 @@ license and README, with separately installed external plugins. Extraction
 checks complement real install, upgrade, shutdown and restart tests.
 
 Follow `.github/workflows/release.yml` and the
-[release engineering guide](docs/content/en/developer/releases.md):
+[release engineering guide](https://remakelive.github.io/TikTools-app/en/developer/releases.html):
 
 - Keep historical tags and published assets immutable. Produce and verify
   checksums before exposing a release. New source tags carry the exact
@@ -316,5 +274,66 @@ applicable status checks and an up-to-date branch; keep force pushes and branch
 deletion disabled. Preserve other owners' changes and document any checks
 that the local environment cannot run.
 
-The [exact original contributor guide](docs/internal/archive/CONTRIBUTING.md)
-is retained with its hashes in the [migration map](docs/migration-map.json).
+The [exact original contributor guide](https://github.com/RemakeLive/TikTools-site/blob/main/docs/internal/archive/CONTRIBUTING.md)
+is retained with its hashes in the [migration map](https://github.com/RemakeLive/TikTools-site/blob/main/docs/migration-map.json).
+
+## Preparing Dependabot Cargo updates
+
+When a dependency PR edits a crate manifest, check out its exact head in a
+clean worktree. Review the manifest and lockfile diff first. Run the following
+from the repository root with the pinned toolchain and an isolated profile.
+
+```sh
+bun scripts/build/regenerate-control.ts
+git diff -- contracts/control-api.json contracts/cli-help.json contracts/provenance.json
+bun -e 'import { checkControlContract } from "./scripts/lib/control-contract.ts"; await checkControlContract()'
+bun scripts/task.ts contracts --check
+```
+
+The first command builds the CLI with the generator features. Verify any
+schema or help changes against the dependency update. A manifest-only
+feature or version change can alter just the source fingerprints. Commit the
+generated changes to the update branch and rerun **Contracts and site
+artifacts**. If the bot branch is read-only, prepare the same update on a
+maintainer branch. Resolve build failures before generating the snapshot.
+Repeat after Dependabot rebases or rewrites the branch.
+
+## Environment reference
+
+Set overrides before starting the indicated process. Unless specified, paths
+come from the active profile or packaged layout. Crash fixtures, benchmark
+controls, internal CI selectors, plugin protocol fields and subprocess test
+hooks are internal implementation details. The site preview server and its
+port configuration live in TikTools-site.
+
+| Audience and reader | Variables | Effect and default |
+| --- | --- | --- |
+| Operator, host and CLI | `TIKTOOLS_HOME`, `TIKTOOLS_IPC_NAME` | Override profile root and IPC identity. Use matching settings for the host and its CLI. |
+| Operator, host paths | `TIKTOOLS_DATA_DIR`, `TIKTOOLS_TEMP_DIR`, `TIKTOOLS_LOG_DIR` | Override database, temporary and log directories individually. |
+| Operator, plugin loader | `TIKTOOLS_BUILTIN_PLUGINS_DIR`, `TIKTOOLS_PLUGINS_DIR`, `TIKTOOLS_PLUGIN_DATA_DIR`, `TIKTOOLS_BUNDLED_PROVIDERS_DIR` | Override built-in packages, installed packages, mutable plugin data or bundled providers respectively. |
+| Operator, CLI | `TIKTOOLS_LANG`, `TIKTOOLS_SESSION_COOKIE` | Override the system locale for human help or supply private LIVE session material. |
+| Operator, SQLite | `TIKTOOLS_SQLITE_SYNCHRONOUS` | FULL by default, NORMAL trades durability for speed. OFF is intended for disposable tests. |
+| Operator, points | `TIKTOOLS_POINTS_CACHE_CAPACITY` | Hot viewer capacity at startup, default 10,000. |
+| Operator, rankings | `TIKTOOLS_RANKING_PUBLISH_INTERVAL_MS`, `TIKTOOLS_RANKING_CHECKPOINT_INTERVAL_MS` | Publish every 250 ms (50–1,000), checkpoint every 10,000 ms (1,000–300,000). |
+| Operator, LIVE shutdown | `TIKTOOLS_LIVE_PUMP_STOP_DEADLINE_MS`, `TIKTOOLS_LIVE_DRAIN_DEADLINE_MS`, `TIKTOOLS_LIVE_INGRESS_STOP_DEADLINE_MS` | Budget for pump stop, graceful drain and emergency stop, respectively 5,000, 10,000 and 5,000 ms. |
+| Operator, desktop | `TIKTOOLS_WEBKIT_CPU`, `TIKTOOLS_DIAGNOSTICS`, `TIKTOOLS_THEME` | Set the first for software rendering on Linux, the second for diagnostic logging. The third selects light or dark plugin appearance. |
+| Developer, desktop | `TIKTOOLS_DEV_URL`, `TIKTOOLS_FRONTEND_URL`, `TIKTOOLS_WEB_ROOT` | Debug frontend URL, fallback URL and local asset root override. |
+| Developer, web launcher | `TIKTOOLS_WEB_PORT`, `TIKTOOLS_DEV_WEB_ADAPTER` | Vite port and launcher-provided local adapter URL. Playwright defaults to port 3000. |
+| Developer, Cloud | `TIKTOOLS_CLOUD_ORIGIN`, `TIKTOOLS_E2E_CLOUD_ORIGIN` | Debug origin override and feature-gated loopback test origin. Normal builds use the configured Cloud origin. |
+| Developer, plugins | `TIKTOOLS_PLUGINS_REPO`, `TIKTOOLS_DEV_PLUGINS_DIR`, `TIKTOOLS_SKIP_DEV_PLUGINS` | Locate the examples checkout, override staged directory or set the skip switch to 1 to disable staging. |
+| Developer, staging | `TIKTOOLS_DEV_PLUGINS_ONLY`, `TIKTOOLS_DEV_PLUGINS_SKIP`, `TIKTOOLS_DEV_PLUGINS_RELEASE` | Comma-separated allow, skip and release-build lists. Release defaults to moderation and textintel. An empty release list stages debug builds. |
+| Developer, desktop launcher | `TIKTOOLS_DEV_UI_WATCH` | Set to 0 to disable automatic UI reload during development. |
+| Developer, tooling | `TIKTOOLS_PREBUILT_TOOLS`, `TIKTOOLS_TOOLCHAIN_REPO`, `TIKTOOLS_TOOLCHAIN_BIN` | Prefer pinned binaries on Linux/Windows x64, set 0 for source builds. Override the sibling toolchain checkout or debug compiler path. |
+| Developer, Cargo wrapper | `TIKTOOLS_CARGO_WRAPPER_QUIET`, `TIKTOOLS_KACHE`, `TIKTOOLS_JS_CACHE_DIR` | Suppress wrapper diagnostics, select compiler caching (0 disables) or locate cached JS runtime assets. |
+| Developer, Forge | `TIKTOOLS_FORGE_DIST`, `TIKTOOLS_FORGE_BUILD_JOBS` | Absolute verified distribution directory and compilation concurrency (1–3, default 1). |
+| Test, Rust runner | `TIKTOOLS_RUST_TEST_FILTER`, `TIKTOOLS_RUST_TEST_PARALLEL` | Comma-separated filters and additional parallel targets. By default run all selected targets with the built-in parallel list. |
+| Test, Rust runner | `TIKTOOLS_RUST_TEST_POOL`, `TIKTOOLS_RUST_TEST_SHARDS`, `TIKTOOLS_RUST_TEST_SHARD_THRESHOLD` | Worker pool and shard count default to 8 each (1–16), sharding threshold to 200 tests. |
+| Test, browser | `TIKTOOLS_E2E_BUILT_APP`, `TIKTOOLS_E2E_OWN_SERVER`, `TIKTOOLS_E2E_WORKERS` | Select built preview, force a fresh server or override two workers. Defaults to development with server reuse. |
+| Test, CLI | `TIKTOOLS_BIN`, `TIKTOOLS_VERIFY_UPDATE_BIN` | Override the Termux smoke CLI or use an existing update verifier executable. |
+| Release, providers | `TIKTOOLS_BUNDLED_PROVIDERS`, `TIKTOOLS_NO_BUNDLED_PROVIDERS` | All locked providers by default. Select comma-separated IDs or set the second flag to 1 for an empty bundle. |
+| Release, providers | `TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE`, `TIKTOOLS_TIKTOK_PROVIDER_SOURCE` | Opt into source builds or specify a local TikTok checkout instead of downloading locked binaries. |
+| Release, trust configuration | `TIKTOOLS_OFFICIAL_REGISTRY_ROOT_KEYS`, `TIKTOOLS_UPDATE_PUBLIC_KEY`, `TIKTOOLS_TIKTOK_BUNDLE_SHA256` | Registry trust roots, updater verification key and expected provider bundle digest. |
+| Release, cut and watch | `TIKTOOLS_RELEASE_REMOTE` | The default remote is `origin`. Both fetch and push must point to `RemakeLive/TikTools-app`. |
+| Release, site assembly | `TIKTOOLS_SITE_BASE`, `TIKTOOLS_SITE_ORIGIN`, `TIKTOOLS_SITE_ALLOW_DIRTY` | Defaults to /TikTools-app/ on https://remakelive.github.io. Set the last flag to 1 only for a local preview with pending changes. |
+| Release, update generator | `TIKTOOLS_RELEASE_MANIFESTS` | Read versions from a recovered checkout. Defaults to the current tree. |
+| CI, Forge pilot | `TIKTOOLS_FORGE_STORE`, `TIKTOOLS_FORGE_STORE_PROBE` | Opt into the store or its diagnostic probe with 1. |

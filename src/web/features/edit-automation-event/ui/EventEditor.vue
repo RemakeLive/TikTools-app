@@ -3,14 +3,14 @@ import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { computed, markRaw, ref, shallowRef, useId, watch } from 'vue';
 import type { BehaviorRun, LiveAction, LiveEvent, PluginEventType } from '@automation/behavior/types.ts';
 import type { HotkeyStatusData } from '@shared/messages.ts';
-import { cloneRecord, normalizeEventDraft } from '@/entities/automation/lib/automation-records.ts';
+import { automationTriggerMatches, cloneRecord, normalizeEventDraft } from '@/entities/automation/lib/automation-records.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import TestRunList from '@/entities/automation/ui/TestRunList.vue';
 import { blankEventForType } from '@automation/event-registry.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import RecordEditorActions from '@/features/edit-automation-record/ui/RecordEditorActions.vue';
-import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
+import BaseSearchSelect from '@/shared/ui/search-select/BaseSearchSelect.vue';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import IconCode from '@/shared/ui/icon/icons/IconCode.vue';
@@ -57,7 +57,7 @@ const emit = defineEmits<{
 
 const dirty = defineModel<boolean>('dirty', { default: false });
 
-const { t, triggers } = useAutomationText();
+const { t, triggers, triggerName } = useAutomationText();
 const id = useId();
 const draft = ref<LiveEvent>(normalizeEventDraft(cloneRecord(props.event)));
 const deleteOpen = ref(false);
@@ -84,12 +84,22 @@ function onCustomValidation(result: { value?: Record<string, unknown>; error: st
 const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.baseline ?? props.event));
 // A new record may be saved with its defaults, but it is not "unsaved" until edited.
 const canSave = computed(() => props.isNew || changed.value);
-const triggerOptions = computed(() =>
-  triggers(props.eventTypes).map((option) => ({
+const conditionSamples = computed(() => props.testRuns
+  .filter(run => run.eventId === draft.value.id && automationTriggerMatches(draft.value.trigger, run.eventName))
+  .map(run => run.eventData));
+const lastTestData = computed(() => conditionSamples.value.findLast(data => data !== undefined));
+const triggerOptions = computed(() => {
+  const options: SearchOption[] = triggers(props.eventTypes).map((option) => ({
     value: option.value,
     label: option.plugin ? `${option.label} (${option.plugin})` : option.label,
-  })),
-);
+  }));
+  // Legacy provider triggers remain readable without offering them for new rules.
+  const value = draft.value.trigger;
+  if (value && !options.some(option => option.value === value)) {
+    options.unshift({ value, label: triggerName(value, props.eventTypes), disabled: true });
+  }
+  return options;
+});
 
 watch(
   () => props.event,
@@ -131,7 +141,7 @@ function pickRun(action: MenuAction): void {
 }
 
 function useLastTestData(): void {
-  const lastData = [...props.testRuns].reverse().find((run) => run.eventData !== undefined)?.eventData;
+  const lastData = lastTestData.value;
   if (lastData === undefined) return;
   // Run snapshots are the `data` object; the RPC expects a full envelope.
   customText.value = JSON.stringify({ type: draft.value.trigger, data: lastData }, null, 2);
@@ -213,11 +223,13 @@ function runCustom(kind: 'test' | 'fire'): void {
               :aria-label="t('automations.editor.name')"
               @update:model-value="update({ name: $event })"
             />
-            <BaseComboBox
+            <BaseSearchSelect
               :id="`${id}-trigger`"
               data-guide="event-editor-trigger"
               :model-value="draft.trigger"
               :options="triggerOptions"
+              :title="draft.trigger"
+              :aria-description="draft.trigger"
               :aria-label="t('automations.event.trigger')"
               @update:model-value="$event && update({ trigger: $event })"
             />
@@ -225,6 +237,7 @@ function runCustom(kind: 'test' | 'fire'): void {
 
           <EventConditionsSection
             :event="draft"
+            :samples="conditionSamples"
             :gifts="gifts"
             :viewers="viewers"
             :hotkey-status="hotkeyStatus"
@@ -270,7 +283,7 @@ function runCustom(kind: 'test' | 'fire'): void {
         @validation="onCustomValidation"
       />
       <BaseButton
-        v-if="testRuns.some((run) => run.eventData !== undefined)"
+        v-if="lastTestData !== undefined"
         variant="ghost"
         size="sm"
         class="event-editor__custom-reuse"

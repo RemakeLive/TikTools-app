@@ -1,36 +1,36 @@
 import { defineTour } from '../model/define-tour.ts';
-import { guideScope } from '../model/guide-vocabulary.ts';
+import { guideAction, guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'pluginSetup',
-  version: 1,
+  version: 2,
   route: '/plugins',
   scope: guideScope.plugins,
   tags: ['plugins'],
   icon: 'download',
   shape: 'custom',
   layout: [
-    { id: 'catalog', target: 'plugin-catalog', policy: 'cancel' },
-    { id: 'details', target: 'plugin-details', policy: 'skip', prepare: ['[data-guide="plugin-tab-installed"]', '[data-plugin-key] .plugin-catalog__open'], prepareActions: ['plugins.openInstalled'] },
-    { id: 'settings', target: 'plugin-settings', policy: 'skip', prepare: ['[data-guide="plugin-tab-settings"]'], prepareActions: ['plugins.showSettings'] },
-    { id: 'connection', target: 'plugin-connection', policy: 'skip', prepare: ['[data-guide="plugin-tab-connection"]'], prepareActions: ['plugins.showConnection'] },
+    { id: 'catalog', target: 'plugin-tab-installed', policy: 'skip', prepareActions: [guideAction.plugins.showCatalog] },
+    { id: 'details', target: 'plugin-details', policy: 'skip', prepare: ['[data-guide="plugin-tab-installed"]', '[data-plugin-key] .plugin-catalog__open'], prepareActions: [guideAction.plugins.openInstalled] },
+    { id: 'settings', target: 'plugin-settings', policy: 'skip', prepare: ['[data-guide="plugin-tab-settings"]'], prepareActions: [guideAction.plugins.openInstalled, guideAction.plugins.showSettings] },
+    { id: 'connection', target: 'plugin-connection', policy: 'skip', prepare: ['[data-guide="plugin-tab-connection"]'], prepareActions: [guideAction.plugins.openInstalled, guideAction.plugins.showConnection] },
   ],
   steps: {
     catalog: {
-      es: ['Abre el plugin instalado', 'Empieza en Instalados, no en Explorar, cuando configures un plugin ya confiable en esta máquina.'],
-      en: ['Open the installed plugin', 'Start from Installed, not Explore, when configuring a plugin already trusted on this machine.'],
-      pt: ['Abra o plugin instalado', 'Comece em Instalados, não em Explorar, ao configurar um plugin já confiável nesta máquina.'],
-      fr: ['Ouvrez le plugin installé', 'Commencez dans Installed, pas Explore, pour configurer un plugin déjà approuvé sur cette machine.'],
-      ja: ['インストール済みプラグインを開く', 'このマシンで信頼済みのプラグインを設定するときは、ExploreではなくInstalledから始めます。'],
-      zh: ['打开已安装插件', '配置这台机器上已信任的插件时，从 Installed 而不是 Explore 开始。'],
+      es: ['Abre el plugin instalado', 'Empieza en Instalados al configurar un plugin existente. Selecciona su nombre para revisar los detalles sin cambiar su activación.'],
+      en: ['Open the installed plugin', 'Start in Installed when configuring an existing plugin. Select its name to inspect details without changing its enabled state.'],
+      pt: ['Abra o plugin instalado', 'Comece em Instalados ao configurar um plugin existente. Selecione o nome para verificar os detalhes sem alterar sua ativação.'],
+      fr: ['Ouvrez le plugin installé', 'Commencez dans Installés pour configurer un plugin existant. Sélectionnez son nom pour consulter ses détails sans changer son activation.'],
+      ja: ['インストール済みプラグインを開く', '既存のプラグインを設定する場合はインストール済みから始めます。名前を選ぶと有効状態を変更せずに詳細を確認できます。'],
+      zh: ['打开已安装插件', '配置现有插件时从已安装开始。选择插件名称可查看详情而不改变启用状态。'],
     },
     details: {
-      es: ['Revisa permisos y estado', 'La cabecera muestra activación, versión y acciones del runtime. Revisa permisos antes de activarlo.'],
-      en: ['Review permissions and state', 'The details header shows enabled state, version and actions that affect the runtime. Review permissions before enabling.'],
-      pt: ['Revise permissões e estado', 'O cabeçalho de detalhes mostra estado de ativação, versão e ações que afetam o runtime. Revise permissões antes de ativar.'],
-      fr: ['Vérifiez permissions et état', 'L’en-tête des détails montre l’état d’activation, la version et les actions qui affectent le runtime. Vérifiez les permissions avant l’activation.'],
-      ja: ['権限と状態を確認', '詳細ヘッダーには有効状態、バージョン、ランタイムに影響するアクションが表示されます。有効化前に権限を確認します。'],
-      zh: ['检查权限和状态', '详情头部显示启用状态、版本以及影响运行时的操作。启用前先检查权限。'],
+      es: ['Revisa el estado y los permisos', 'La cabecera muestra versión, interruptor de activación y acciones de reinicio o retirada. General reúne información y permisos. Revisa antes de habilitar o reiniciar.'],
+      en: ['Review state and permissions', 'The header shows the version, activation switch and restart or removal actions. General lists information and permissions. Review these before enabling or restarting.'],
+      pt: ['Revise estado e permissões', 'O cabeçalho mostra versão, interruptor de ativação e ações para reiniciar ou remover. Geral reúne informações e permissões. Confira antes de ativar ou reiniciar.'],
+      fr: ['Vérifiez état et permissions', 'L’en-tête indique version, interrupteur d’activation et actions de redémarrage ou retrait. Général présente informations et permissions. Vérifiez avant toute activation ou redémarrage.'],
+      ja: ['状態と権限を確認', 'ヘッダーにはバージョン、有効化スイッチ、再起動や削除の操作があります。一般タブには情報と権限が表示されます。有効化や再起動前に確認します。'],
+      zh: ['检查状态与权限', '头部显示版本、启用开关及重启或移除操作。常规页提供信息和权限。启用或重启前先检查。'],
     },
     settings: {
       es: ['Configura ajustes', 'La pestaña Ajustes contiene valores específicos del plugin. Guarda primero cuando el plugin lo pida antes de probar.'],

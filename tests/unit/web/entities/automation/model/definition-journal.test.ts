@@ -14,8 +14,8 @@ import {
 } from '@/entities/automation/model/definition-contracts.ts';
 import { definitionJournal } from '@/entities/automation/model/definition-journal.ts';
 import { ACTION_TYPE, ERROR_CODE, FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
-import { isLiveAction, toLiveAction } from '../../../../support/automation.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { isLiveAction, toLiveAction } from '@tests/unit/support/automation.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 
 const WRITE_METHODS: string[] = [RPC.automationCreate, RPC.automationUpdate, RPC.automationEnable, RPC.automationDisable];
 

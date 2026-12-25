@@ -4,7 +4,7 @@ Most scripts use TypeScript with Bun. Node-based CI tooling uses plain JavaScrip
 
 ## Runtimes
 
-- **Bun** runs `scripts/*.ts` (the task runner `task.ts`, packaging, release and site helpers).
+- **Bun** runs the TypeScript scripts (`task.ts` at the top level; the rest under the `ci/`, `build/`, `dev/` and `release/` cohorts).
 - **Node** runs the dependency-free CI selector, Cargo wrapper, release helpers and their JavaScript tests, including jobs that run before Bun setup. Keep those helpers as `.mjs` so they can run without workspace packages or a transpiler.
 - **Node 22.18 or newer** runs the Termux scripts and the Windows PE checker. Node runs
   these files directly with native type stripping, so they need no build step. Termux
@@ -13,60 +13,77 @@ Most scripts use TypeScript with Bun. Node-based CI tooling uses plain JavaScrip
 Most scripts are not run directly: use `bun scripts/task.ts <task>` (see `bun scripts/task.ts tasks`),
 which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `ci` and `test`.
 
-Frontend lint combines `lint-custom.ts` with the Vize content mapper on TypeScript 7.1.
-The frontend, demo and widget builds use the Vize Vite plugin. The root
+Frontend lint combines `ci/lint-custom.ts` with the Vize content mapper on TypeScript 7.1.
+The frontend and demo builds use the Vize Vite plugin. The root
 TypeScript configuration is the source of truth for Vite module aliases.
-Run `bun scripts/task.ts frontend-typecheck:vize` for types alone or
-`bun scripts/task.ts docs check` for documentation checks and native Vue typechecking.
+Run `bun scripts/task.ts frontend-typecheck:vize` for types alone. Documentation checks live in RemakeLive/TikTools-site.
 
-## Top-level scripts
+`ci/ci-scope.mjs` selects CI domains from the compared paths. For a change confined
+to Bun library tests (including installer and provider packaging fixtures),
+`frontend-checks` runs the existing Bun suite without building the native host.
+Production build and release scripts, native integration and cross-platform
+tooling test exceptions, shared lockfiles and unknown paths retain the full
+fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
+
+## Cohort scripts
 
 | Script | Runtime | Purpose |
 | --- | --- | --- |
 | `task.ts` | Bun | Task runner: build, test, lint, CI, site, release and plugin tasks |
-| `audit-upstream-urls.ts` | Bun | Checks canonical upstream URLs and their allowlist |
-| `frontend-ci.ts` | Bun | Runs frontend checks and the built-app browser suite |
-| `ci-merge.mjs` | Node | Reuses successful CI for the exact tested PR merge |
-| `generate-ci-rust-map.mjs` | Node | Generates the workspace reverse dependency map used for CI scope |
-| `generate-utility-css.ts` | Bun | Compiles and checks generated utility CSS bundles |
-| `build-plugin-ui-host-resources.ts` | Bun | Builds embedded plugin UI browser resources |
-| `install-tools.ts` | Bun | Installs the pinned standalone developer tools |
-| `refresh-provider-releases.ts` | Bun | Refreshes pinned standalone provider releases |
-| `test-plugin-frame.ts` | Bun | Runs the external plugin UI inside a local browser fixture |
-| `start-dev.ts` | Bun | Desktop dev loop: allocates a Vite port, then launches the desktop host against it |
-| `start-web-dev.ts` | Bun | Headless dev loop: a control host plus the Vite server for browser work |
-| `start-packaged.ts` | Bun | Builds `dist/web` and launches the desktop host through the packaged-asset path |
-| `sync-web-assets.ts` | Bun | Replaces the `web/` directory a packaged host reads with a fresh copy of `dist/web` |
-| `serve-widgets.ts` | Bun | Static loopback server for the built OBS widgets (Playwright and manual checks) |
-| `cargo-with-linker.mjs` | Node/Bun | Cargo wrapper for platform linkers/caches and explicit `--forge` experiments |
-| `rust-test-sharded.ts` | Bun | Builds once and runs Rust tests in parallel processes |
-| `lint-custom.ts` | Bun | Project-specific lint rules (`<details>` ban, test token and readability rules) |
-| `generate-contracts.ts` | Bun | Generates the TypeScript automation event contracts (`bun scripts/task.ts contracts`) |
-| `check-tiktok-signer-revision.ts` | Bun | Checks that Cargo pins the expected TikTok signer crates and revision |
-| `ci-scope.mjs` | Node | Decides which CI gates a change needs from its changed paths |
-| `ci-result.mjs` | Node | Verifies results of the selected CI gates |
-| `ensure-cargo-packager.mjs` | Node | Installs the pinned release packager when needed |
-| `verify-tls-providers.mjs` | Node | Checks native TLS provider feature graphs |
-| `check-version.ts` | Bun | Validates that Cargo, `package.json`, the tag and the binary agree on one version |
-| `bump-version.ts` | Bun | Bumps the version across every manifest |
-| `release-cut.ts` | Bun | Cuts a release: bump, regenerate docs provenance, verify, commit, push and tag |
-| `release-watch.ts` | Bun | Follows a release workflow; `--replacement-site-run` verifies a newer deployment separately when the recorded run was cancelled |
-| `refresh-docs-releases.ts` | Bun | Refreshes the documentation releases snapshot from the GitHub API |
-| `package-release.ts` | Bun | Stages and archives the portable release and its bundled LIVE providers |
-| `stage-bundled-providers.ts` | Bun | Stages signed LIVE providers alongside the local CLI and desktop executables |
-| `export-tiktok-provider.ts` | Bun | Writes a standalone TikTok provider source checkout |
-| `sign-provider-package.mjs` | Node | Creates a signed provider package and exports a raw public key |
-| `package-installers.ts` | Bun | Packages installers from the already verified staging tree |
-| `smoke-appimage.ts` | Bun | Starts an AppImage with disposable data and waits for the real frontend |
-| `check-windows-pe.ts` | Bun or Node | Confirms a Windows executable uses the GUI subsystem |
-| `generate-update-manifest.ts` | Bun | Signs or verifies the upstream-format update manifest for release assets |
-| `stage-update-channels.ts` | Bun | Stages an authenticated stable/beta update-channel snapshot for deployment |
-| `assemble-site.ts` | Bun | Assembles `dist/site` (docs, demo and landing) with build provenance |
-| `check-site.ts` | Bun | Validates links and assets of the assembled site |
-| `preview-site.ts` | Bun | Serves `dist/site` on loopback for preview (`TIKTOOLS_SITE_PORT`) |
-| `publish-site.ts` | Bun | Publishes the site and update feeds to the `gh-pages` branch with checked writes |
-| `build-plugin.ts` | Bun | Builds and packs a plugin for a target (`.plugin` archive) |
-| `dev-plugins.ts` | Bun | Stages development plugins into `.dev-plugins` |
+| `ci/audit-upstream-urls.ts` | Bun | Checks canonical upstream URLs and their allowlist |
+| `ci/frontend-ci.ts` | Bun | Runs frontend checks and the built-app browser suite |
+| `ci/ci-merge.mjs` | Node | Reuses successful CI for the exact tested PR merge |
+| `ci/generate-ci-rust-map.mjs` | Node | Generates the workspace reverse dependency map used for CI scope |
+| `build/generate-utility-css.ts` | Bun | Compiles and checks generated utility CSS bundles |
+| `build/build-plugin-ui-host-resources.ts` | Bun | Builds embedded plugin UI browser resources |
+| `build/install-tools.ts` | Bun | Installs the pinned standalone developer tools |
+| `release/refresh-provider-releases.ts` | Bun | Refreshes pinned standalone provider releases |
+| `dev/test-plugin-frame.ts` | Bun | Runs the external plugin UI inside a local browser fixture |
+| `dev/start-dev.ts` | Bun | Desktop dev loop: allocates a Vite port, then launches the desktop host against it |
+| `dev/start-web-dev.ts` | Bun | Headless dev loop: a control host plus the Vite server for browser work |
+| `dev/start-packaged.ts` | Bun | Builds `dist/web` and launches the desktop host through the packaged-asset path |
+| `build/sync-web-assets.ts` | Bun | Replaces the `web/` directory a packaged host reads with a fresh copy of `dist/web` |
+| `build/cargo-with-linker.mjs` | Node/Bun | Cargo wrapper for platform linkers/caches and explicit `--forge` experiments |
+| `ci/rust-test-sharded.ts` | Bun | Builds once and runs Rust tests in parallel processes |
+| `ci/lint-custom.ts` | Bun | Project-specific lint rules (disclosure primitive, test tokens and readability, imports with four or more parent directories) |
+| `build/generate-contracts.ts` | Bun | Generates the TypeScript automation event contracts (`bun scripts/task.ts contracts`) |
+| `ci/check-tiktok-signer-revision.ts` | Bun | Checks that Cargo pins the expected TikTok signer crates and revision |
+| `ci/ci-scope.mjs` | Node | Decides which CI gates a change needs from its changed paths |
+| `ci/ci-result.mjs` | Node | Verifies results of the selected CI gates |
+| `release/ensure-cargo-packager.mjs` | Node | Installs the pinned release packager when needed |
+| `ci/verify-tls-providers.mjs` | Node | Checks native TLS provider feature graphs |
+| `release/check-version.ts` | Bun | Validates that Cargo, `package.json`, the tag and the binary agree on one version |
+| `release/bump-version.ts` | Bun | Bumps the version across every manifest |
+| `release/release-cut.ts` | Bun | Prepares a version branch for review. Repeat on the merged, up-to-date remake branch to tag and watch the official release. |
+| `release/release-watch.ts` | Bun | Follows a release workflow; `--replacement-site-run` verifies a newer deployment separately when the recorded run was cancelled |
+| `release/refresh-docs-releases.ts` | Bun | Refreshes the documentation releases snapshot from the GitHub API |
+| `release/package-release.ts` | Bun | Stages and archives the portable release and its bundled LIVE providers |
+| `release/stage-bundled-providers.ts` | Bun | Stages signed LIVE providers alongside the local CLI and desktop executables |
+| `release/export-tiktok-provider.ts` | Bun | Writes a standalone TikTok provider source checkout |
+| `release/sign-provider-package.mjs` | Node | Creates a signed provider package and exports a raw public key |
+| `release/package-installers.ts` | Bun | Packages installers from the already verified staging tree |
+| `release/package-backend-release.ts` | Bun | Packages the public Rust crates, SDK contracts and Rust documentation |
+| `release/check-release-assets.ts` | Bun | Validates the exact release artifact inventory and writes SHA-256 checksums |
+| `release/publish-backend-crates.ts` | Bun | Verifies and publishes registry packages in the opt-in release job |
+| `release/smoke-appimage.ts` | Bun | Starts an AppImage with disposable data and waits for the real frontend |
+| `release/check-windows-pe.ts` | Bun or Node | Confirms a Windows executable uses the GUI subsystem |
+| `release/generate-update-manifest.ts` | Bun | Signs or verifies the upstream-format update manifest for release assets |
+| `release/stage-update-channels.ts` | Bun | Stages an authenticated stable/beta update-channel snapshot for deployment |
+| `build/assemble-site.ts` | Bun | Assembles `dist/site` (docs, demo and landing) with build provenance |
+| `build/check-site.ts` | Bun | Validates links and assets of the assembled site |
+| `dev/preview-site.ts` | Bun | Serves `dist/site` on loopback for preview (`TIKTOOLS_SITE_PORT`) |
+| `release/publish-site.ts` | Bun | Publishes the site and update feeds to the `gh-pages` branch with checked writes |
+| `build/build-plugin.ts` | Bun | Builds and packs a plugin for a target (`.plugin` archive) |
+| `dev/dev-plugins.ts` | Bun | Stages development plugins into `.dev-plugins` |
+
+## Documentation paths
+
+Documentation lives in RemakeLive/TikTools-site. This repo publishes the
+data it renders: `scripts/build/generate-site-artifacts.ts` emits
+`api/v1/site-api.json` (demo/tours/showcase/component APIs) plus the
+RPC/CLI/event contracts from `contracts/`, and the manual
+`Demo and site artifacts` workflow publishes `demo/` + `api/` under the
+app-owned `site-manifest.app.json`.
 
 ## `tools/`
 
@@ -75,28 +92,10 @@ Opt-in diagnostics, capture and development utilities. Run direct scripts from t
 | Script | Runtime | Purpose |
 | --- | --- | --- |
 | `test-literals.ts` | Bun | Read-only report of identifier literals that unit tests repeat |
-| `capture-overlay-editor.ts` | Bun | Manually captures the local overlay editor before and after resizing its panes |
-| `record-intro.ts` | Bun | Records the demo showcase into the intro video, animation and poster |
 | `collaboration-lab.ts` | Bun | Prepares an isolated host for manual two-PC HTTPS/WSS acceptance |
 | `profile-live-memory.ts` | Bun | Opt-in process-tree RSS sampler for LIVE memory profiling |
 | `run-live-webview-benchmark.ts` | Bun | Runs one isolated Wry/Vue synthetic case and records memory |
 | `plugin-tour-testbed.ts` | Bun | Starts a plugin guided-tour browser testbed (`bun scripts/task.ts plugin-tour-testbed`) |
-
-## Capture The Overlay Editor
-
-Use this script for still images of the local template editor, including its
-resizable panes. It uses the Playwright fake host, so it needs no running
-desktop host or OBS instance. Use `bun scripts/task.ts site record-intro` for the public
-site's animated demo showcase.
-
-Install Chromium with `bun x playwright install chromium --only-shell`. Start
-Vite with `bun scripts/task.ts serve --port 42927 --strictPort`, then run
-`bun scripts/tools/capture-overlay-editor.ts` in a second terminal.
-
-- `TIKTOOLS_CAPTURE_URL`: the running app's URL (default `http://127.0.0.1:42927`).
-- `TIKTOOLS_CAPTURE_OUT`: the output directory (default `tiktools-overlay-editor`
-  under the OS temporary directory). The script writes `01-local-editor.png`
-  and `02-local-editor-resized.png`.
 
 ## `lib/`
 
@@ -131,7 +130,6 @@ Helpers imported by the scripts above (never run directly).
 | `forge-compiler.mjs` | [Strict Forge compiler experiment](../docs/internal/forge/compiler-backend.md) with separate output and a time budget |
 | `fs-artifacts.ts` | Artifact walking, hashing, checked writes and scoped temporary directories |
 | `git-tools.ts` | Shared Git revision, dirty-state and GitHub remote helpers |
-| `gateway-widgets.ts` | Event Gateway widget kinds, staging and bundle assertions |
 | `host-message-contract.ts` | Reads native display keys for tests without duplicating schemas |
 | `napi-vm.ts` | Shared napi-vm steps: compile the guest and prepare native addons |
 | `plugin-build.ts` | Plugin crate and UI build helpers |
@@ -175,11 +173,13 @@ Run with Node from the checkout root.
 
 ## Linux shell entry points
 
-- `install-linux-deps.sh`: installs native build dependencies in Linux CI.
-- `with-ubuntu-apt.sh`: wraps Ubuntu dependency installation for CI.
-- `verify-live-feed.sh`: verifies the published feed during release and recovery.
-- `forge-pilot.sh`: runs and measures the CI Forge pilot.
-- `verify-forge-pilot.py`: checks the measured Forge pilot results against the recorded CI baseline (Python).
+- `ci/check-rust-dependencies.sh` verifies pinned cargo-deny and cargo-machete tools and checks the Rust workspace on Linux x86-64.
+- `ci/select-metadata-cargo.sh` selects an installed Cargo for metadata-only jobs, installing the CI pin if needed.
+- `ci/install-linux-deps.sh`: installs native build dependencies in Linux CI.
+- `ci/with-ubuntu-apt.sh`: wraps Ubuntu dependency installation for CI.
+- `release/verify-live-feed.sh`: verifies the published feed during release and recovery.
+- `ci/forge-pilot.sh`: runs and measures the CI Forge pilot.
+- `ci/verify-forge-pilot.py`: checks the measured Forge pilot results against the recorded CI baseline (Python).
 
 ## Other
 
@@ -193,7 +193,7 @@ Portable packaging downloads all locked, signed provider binaries by default. Se
 Packaging verifies the manifest digest, Ed25519 signature and executable SHA-256 before staging. See [provider releases](../providers/README.md#signed-binary-distribution) for the release and cache policy.
 
 Desktop development stages the same selection automatically. For a direct CLI
-or desktop launch, run `bun scripts/stage-bundled-providers.ts` first. Pass
+or desktop launch, run `bun scripts/release/stage-bundled-providers.ts` first. Pass
 `--release` when launching a locally built release binary. Each provider is
 staged in `providers/<id>` next to the chosen build profile.
 
@@ -208,7 +208,7 @@ The export fetches the pinned Git commit, including fixtures, lockfile and the s
 Cargo can then resolve the provider without the TikTools checkout.
 
 ```sh
-bun scripts/export-tiktok-provider.ts ../tiktools-provider-tiktok
+bun scripts/release/export-tiktok-provider.ts ../tiktools-provider-tiktok
 cargo build --manifest-path ../tiktools-provider-tiktok/Cargo.toml --release --locked --bin tiktools-provider-tiktok
 ```
 
@@ -229,10 +229,10 @@ export TIKTOOLS_HOME="$(mktemp -d)"
 keys="$TIKTOOLS_HOME/data/providers/trusted-keys"
 mkdir -p "$keys"
 (umask 077 && openssl genpkey -algorithm ED25519 -out "$TIKTOOLS_HOME/local.pem")
-node scripts/sign-provider-package.mjs public-key "$TIKTOOLS_HOME/local.pem" "$keys/local.pub"
+node scripts/release/sign-provider-package.mjs public-key "$TIKTOOLS_HOME/local.pem" "$keys/local.pub"
 
 cargo build --locked -p tiktools-provider-mock
-node scripts/sign-provider-package.mjs sign providers/mock/provider.json \
+node scripts/release/sign-provider-package.mjs sign providers/mock/provider.json \
   target/debug/tiktools-provider-mock "$TIKTOOLS_HOME/local.pem" "$TIKTOOLS_HOME/mock-package"
 bun run tiktools provider install "$TIKTOOLS_HOME/mock-package" local --first-rollback none
 ```
@@ -243,3 +243,203 @@ Use the Windows executable's `.exe` filename on Windows. Sign on the intended
 host platform so the manifest carries its target and the copied executable's
 SHA-256. The tool requires a new package directory and a new public key file.
 Keep the private PEM outside the package when sharing the signed files.
+
+### Cargo cache measurements (#223)
+
+Times in seconds from Actions job logs, measured from cache lookup or
+save-key selection to completion (including extraction or compression and
+transfer). Linux and Windows cache Cargo inputs. The MSRV column measures
+only its separate compiled dependency archive. A dash means no save.
+
+| Actions run | Linux restore/save | Windows restore/save | MSRV restore/save |
+| --- | ---: | ---: | ---: |
+| [remake 51055782612](https://github.com/RemakeLive/TikTools-app/actions/runs/51055782612) | 20.0/12.2 | 19.2/35.1 | miss/7.3 |
+| [#489 first](https://github.com/RemakeLive/TikTools-app/actions/runs/51058561117) | 25.6/– | 20.0/– | miss/– |
+| [#489 update](https://github.com/RemakeLive/TikTools-app/actions/runs/51069982498) | 15.8/13.8 | 19.8/– | miss/– |
+| [remake 51073677303](https://github.com/RemakeLive/TikTools-app/actions/runs/51073677303) | 27.5/13.4 | 19.1/30.6 | miss/5.0 |
+| [#490](https://github.com/RemakeLive/TikTools-app/actions/runs/51078524903) | 23.8/– | 19.1/– | miss/– |
+| [remake 51082553932](https://github.com/RemakeLive/TikTools-app/actions/runs/51082553932) | 19.6/14.4 | 21.8/51.8 | miss/6.9 |
+
+Both #489 runs restored the same Linux (1,287,051,484 bytes) and Windows
+(614,967,631 bytes) inputs. The update saved 1,287,072,390 bytes on Linux.
+The next two remake runs saved 1,286,984,082 and 1,287,064,786 bytes on Linux,
+616,283,003 and 616,332,705 on Windows, and 435,056,191 and 422,168,753 for
+MSRV. [#491](https://github.com/RemakeLive/TikTools-app/actions/runs/51084472691)
+restored the last Windows inputs in 24.2s and the MSRV job restored the last
+Linux inputs in 23.6s. Compiled MSRV misses alone cannot establish eviction.
+
+Keep the current single Linux input writer and push-only Windows and MSRV
+saves. Preserve runner, compiler and profile boundaries. The historical
+full-target saves cost 124s and 146s for 6,479,560,933 and 6,742,027,535 bytes
+on #207 and #222. A [remake restore](https://github.com/RemakeLive/TikTools-app/actions/runs/48933750511/job/150502086055)
+took 199s. Restoring full targets on PRs would need matched compile savings
+to justify that cost. These observations support keeping the current policy
+without claiming a wall-clock speedup or changing coverage.
+
+### Cloud wire contract updates (#171)
+
+RemakeBackend owns the wire types, portable collection rules and version
+changes. TikTools consumes that exact Git revision from the workspace
+manifest and keeps native preferences, storage and session handling local.
+Test changes in the backend checkout with `cargo test --locked -p cloud-contracts`.
+Update the app revision and Cargo.lock together, then run
+`bun scripts/task.ts rust test --locked -p tiktools-cloud-sync`.
+The portable test exercises the backend validator and the desktop adapter
+on the same v2 snapshot, including v1 preferences, additive plugin settings
+and unsupported versions. Preserve local extensions outside the wire data.
+The workspace test also round-trips the shared v1 template with the optional
+variables collection. To verify both consumers, use a clean backend worktree
+at the pinned revision. Compare the two copies of
+`tests/fixtures/templates/minecraft-gift-command.tiktemplate.json` with `cmp`.
+Copy `crates/tiktools-cloud-sync/tests/contract/workspace.rs` into that worktree
+at `crates/cloud-contracts/tests/contract/workspace.rs`, add
+`include!("contract/workspace.rs");` to a temporary `tests/desktop.rs` in
+that crate and run the locked backend tests above. Keep this harness in the
+temporary worktree only.
+For rollback restore the previous revision and lockfile together, rerun
+the same suites and check payload compatibility before deployment.
+
+### Repeatable Rust CI measurements (#159, #232, #234, #322, #430)
+
+Use the latest attempt of a successful full run. The report refuses partial
+job pages, mixed attempts, missing lanes and failed runs. It prints elapsed
+seconds for each successful step, from first job start through the required
+check, and summed runner seconds across the workflow, excluding queue time.
+It does not download logs or need any remote store credentials.
+
+```sh
+gh api 'repos/RemakeLive/TikTools-app/actions/runs/51089321673/jobs?filter=latest&per_page=100' |
+  node scripts/ci/rust-lane-report.mjs
+```
+
+| Run | Required check | Runner sum | Linux Forge | Windows Forge | MSRV |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 51055782612 | 729 | 2075 | 667 | 698 | 331 |
+| 51058561117 | 652 | 1726 | 629 | 311 | 448 |
+| 51069982498 | 664 | 1507 | 622 | 261 | 274 |
+| 51073677303 | 744 | 1790 | 716 | 421 | 276 |
+| 51082553932 | 867 | 2237 | 686 | 824 | 355 |
+| 51089321673 | 551 | 1696 | 522 | 260 | 275 |
+
+On 51089321673 the Actions store restore took 65s on Linux and 45s on
+Windows. Linux workspace tests took 183s, Clippy 49s, optional local browser
+37s, CLI build and verification 34s and desktop build 33s. Windows CLI and
+desktop build with subsystem verification took 139s. The MSRV workspace
+check took 79s and client/CLI testing 131s. These step times include
+execution overhead. Runs have different inputs and cache states. Use them
+as a baseline only. A build layout change still needs matched cold and warm
+inputs, unit-level comparison and preserved test coverage. Remote store and
+release packaging performance remain unmeasured.
+
+### Runtime boundaries
+
+- Run `bun test tests/bun/scripts/runtime-pins.test.ts tests/bun/scripts/web-sdk-artifacts.test.ts`
+  to verify the Rust SDK, JS runtime and headless host dependency graph,
+  compare the host client version, and load packaged plugin exports. For
+  rollback restore the previous source pins, vendor archives, provenance
+  and both lockfiles together before running `bun ci` and the same checks.
+- `bun scripts/ci/check-plugin-distribution.ts` optionally compares the exact
+  package versions and SHA-512 integrity metadata on the public npm registry.
+  It exits nonzero when a package is absent, differs or cannot be checked.
+  Publication belongs to the standalone SDK repository. A repacked archive
+  requires a separate review before switching sources.
+- Linux uses the StatusNotifierItem backend of tray-icon 0.26.1 (`ksni`).
+  The default backend loads the deprecated GTK 3 AppIndicator library and
+  has no GLib-only selector. Keep the WebView GTK dependencies separate.
+  Run `bun scripts/task.ts rust test -p tiktools-desktop tray_actions`,
+  then hide the window, restore via both primary activation and Show,
+  recreate the icon and repeat before choosing Quit. Use a desktop with
+  a StatusNotifierWatcher on the session bus.
+
+### Reproducing the CI timing window
+
+Run `node scripts/ci/rust-lane-window.mjs jobs/*.json` on complete first-attempt
+jobs responses fetched as above, one file per successful full workflow run.
+The report refuses duplicate run IDs and retries. It uses nearest ranks,
+counts a step only when it ran successfully and lists required checks taking
+at least 30 minutes. Step names stay separate across workflow revisions.
+
+On December 21–22, 2026, 35 of the 42 green first attempts in the latest 70
+CI runs included all four lanes. Seven lacked a successful Linux Forge lane.
+The window spans [50880181012](https://github.com/RemakeLive/TikTools-app/actions/runs/50880181012)
+through [51094986595](https://github.com/RemakeLive/TikTools-app/actions/runs/51094986595).
+These are elapsed seconds, excluding initial queue time. Failed and partial
+runs are outside this baseline.
+
+| Measurement | Samples | p50 | p95 |
+| --- | ---: | ---: | ---: |
+| First start through required check | 35 | 542 | 744 |
+| Summed runner time | 35 | 1555 | 2075 |
+| Linux workspace tests | 35 | 209 | 269 |
+| Linux Clippy | 35 | 25 | 94 |
+| Linux local browser feature | 35 | 17 | 59 |
+| Linux CLI build and verification | 35 | 8 | 50 |
+| Linux desktop link and build | 35 | 9 | 49 |
+| Windows strict Forge build and GUI check | 35 | 143 | 191 |
+| MSRV workspace check | 35 | 75 | 104 |
+| MSRV client and CLI tests | 35 | 129 | 178 |
+| MSRV compiled dependency restore | 11 | 0 | 6 |
+| Linux compiled Forge restore | 35 | 54 | 63 |
+| Windows compiled Forge restore under the current step name | 11 | 65 | 81 |
+| WebKitGTK broker smoke | 11 | 37 | 47 |
+| WebView2 broker smoke | 11 | 195 | 243 |
+
+The required check p99 was 867s, the maximum at this sample size. No run
+crossed 30 minutes. Prioritize measuring test compilation and WebView2
+setup before changing coverage. Cache step duration cannot establish a hit.
+Use matching toolchains, feature sets, fingerprints and known cache states
+for a cold/warm comparison. These observations do not measure release builds
+or a private remote store.
+
+### Runtime and demo verification
+
+- After `cargo fetch --locked`, compare the pinned JS client inventory with
+  published asset digests. Run
+  `gh api repos/RemakeLive/tiktools-js-runtime/releases/tags/v0.1.2 | node scripts/ci/check-js-release.mjs`.
+  Use the tag in the pinned client's `runtimes.lock` after an upgrade.
+  All six targets, the inventory, its signature and public key matched for
+  v0.1.2. Its release commit `6dcbaca639ad6622c18c778fdc47e9a416747fc5`
+  locks rquickjs 0.15.0. The client build still verifies the signature and
+  selected binary. An Android device run is a separate check.
+- The SDK registry check also streams the canonical npm archive and compares
+  each byte to the pinned local package. Do not switch sources on metadata alone.
+- To stage a demo relay cutover set `TIKTOOLS_DEMO_RELAY_ORIGIN` to a bare
+  HTTPS origin for `bun scripts/task.ts demo build`. The build derives both
+  HTTPS and WSS policy entries from that origin. Set the same GitHub repository
+  variable before dispatching the demo workflow with publication disabled.
+  Check the retained artifact for the selected origin, then verify connect,
+  snapshot, the live socket and Explore search at `/v1/discovery/channels`.
+  Follow a returned cursor to a second page and check the end of results.
+  The selected origin owns all requests. There is no per-request failover.
+  Keep the existing worker operational. Dispatch publication with the same
+  variable and revision after verification. To roll back, remove the repository
+  variable and rebuild and republish the demo. The old host remains the default
+  until a project-owned route is verified.
+
+## Review an offline LIVE migration
+
+Use an unsigned owner export containing exactly `actions` and `events` arrays,
+a v1 rule template, or a v1 profile with embedded templates.
+Do not pass a database, a signed bundle, a sync envelope or a delegated approval.
+The tool never writes to an active profile. Keep the output directory private.
+
+```sh
+bun scripts/tools/migrate-live-v1.ts definitions.json
+bun scripts/tools/migrate-live-v1.ts definitions.json new-directory --confirm
+bun scripts/tools/migrate-live-v1.ts new-directory --restore restored-copy.json
+```
+
+Use a local filesystem with hard-link support. The preview reports IDs only. The output directory contains the original
+bytes, a versioned report with a SHA-256 checksum and a separate definitions file for owner review.
+Active catalog aliases acquire an exact platform condition. OR alternatives
+retain their own groups and capture order. Inactive types, ambiguous references,
+and rules with insufficient filter capacity stay unchanged for review. Keep
+the original until the reviewed definitions pass local tests. This command
+does not transform stored scores or plugin subscriptions.
+
+For templates and profiles the output keeps the original import shape. Check
+`definitions.json` with `tiktools --standalone --json template import FILE --dry-run`
+or `template profile-import FILE --dry-run` in a disposable profile. Verify
+that the instantiated filter list includes the original platform. Template v1
+cannot encode nested groups, so OR rules and full filter lists require manual
+review. Profile report IDs include the zero-based entry position.

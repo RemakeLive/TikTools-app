@@ -47,6 +47,7 @@ const props = defineProps<{
 const frame = useTemplateRef('frame');
 const loading = ref(true);
 let host: PluginWebviewHost | null = null;
+let retired = false;
 
 function disposeHost(): void {
   host?.dispose();
@@ -56,27 +57,39 @@ function disposeHost(): void {
 function mountHost(): void {
   disposeHost();
   const element = frame.value;
-  if (!element) return;
-  host = new PluginWebviewHost(element.contentWindow, {
+  const target = element?.contentWindow;
+  if (!target || retired) return;
+  const broker = new PluginWebviewHost(target, {
     pluginId: props.pluginId,
     backend: props.backend,
-    postToFrame: (envelope: BrokerResponse | BrokerEvent) => element.contentWindow?.postMessage(envelope, '*'),
+    postToFrame: (envelope: BrokerResponse | BrokerEvent) => {
+      // The sandbox deliberately omits allow-same-origin. Browsers require
+      // '*' for this opaque destination. Never retarget an old response.
+      if (broker === host && target === frame.value?.contentWindow) target.postMessage(envelope, '*');
+    },
     subscribeTopic: props.subscribeTopic,
     watchHost,
   });
+  host = broker;
 }
 
 function onMessage(event: MessageEvent): void {
-  if (!host || event.source !== (frame.value?.contentWindow ?? null)) return;
+  if (!host || event.origin !== 'null' || !event.source || event.source !== frame.value?.contentWindow) return;
   void host.handleFrameMessage(event.data, event.source);
 }
 
 function onFrameLoad(): void {
+  // A WindowProxy survives navigation. Only the initial document may use
+  // this broker. The parent mounts a new keyed frame for explicit reloads.
+  if (!loading.value) {
+    retired = true;
+    disposeHost();
+    return;
+  }
   loading.value = false;
 }
 
 watch([() => props.src, () => props.pluginId, () => props.backend], () => {
-  loading.value = true;
   mountHost();
 });
 

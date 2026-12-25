@@ -10,17 +10,24 @@ the code they exercise (Rust `#[cfg(test)]` modules inside `crates/*/src/`,
 tests/
   rust/<crate>/<module>.rs   # Cargo [[test]] targets (path="../../tests/rust/...")
   unit/web/...               # Vitest (happy-dom), migrated from src/web
-  unit/widgets/...           # Vitest (same vitest.config.ts as unit/web)
+  unit/web/entities/ranking/...           # Host ranking adapter. OBS runtime tests live in plugins-example-tiktools.
   unit/demo|automation|plugin-ui|shared|pairing/...  # Vitest, converted from bun:test
-  bun/scripts|packages|widgets/  # `bun test` suites needing Bun-only APIs
-  site/                      # Playwright site specs (playwright.site.config.ts)
+  bun/scripts|packages/  # `bun test` suites needing Bun-only APIs
+  site/                      # moved to RemakeLive/TikTools-site (Playwright site specs)
   e2e/                       # Playwright e2e specs (playwright.config.ts)
   fixtures/ helpers/         # shared spec helpers
 ```
 
-The root Vite configuration files build the application and the public demo.
-Vitest shares a single `vitest.config.ts` across frontend and widget units.
+The root `vite.config.ts` builds the application and
+`src/web/demo/vite.config.ts` builds the public demo.
+Vitest shares a single `vitest.config.ts` across frontend units.
 Playwright configuration files at the root select independent browser suites.
+
+Use the domain aliases in `tsconfig.json` for imports that would traverse
+four or more parent directories. `@tests` locates test helpers and fixtures;
+`@repo` locates other repository modules. For filesystem paths in Node or Bun
+tests, import `repositoryPath` from `@tests/shared/repository-path.ts` so paths
+remain relative to the repository when the test changes working directory.
 
 Decision rule for Rust: a test module moves to `tests/rust/<crate>/` only when
 it uses the crate's public API. Anything touching private fields/functions (or
@@ -45,8 +52,8 @@ bun scripts/task.ts rust-test-sharded   # full Rust suite via the local sharded 
 bun run lint                  # project frontend lint, Vize typecheck, Rust fmt and clippy
 bun scripts/task.ts frontend-typecheck:vize # native TypeScript 7.1 and Vue mapper
 bun run check:remake-ui        # Remake UI type and resource fixtures
-bun scripts/task.ts docs check
-TIKTOOLS_SITE_PORT=4176 bun x --no-install playwright test --config playwright.site.config.ts
+# Documentation/site browser suite lives in RemakeLive/TikTools-site (tests/site/).
+bun x --no-install playwright test tests/e2e/native-entry.spec.ts  # built-app mode only
 ```
 
 Screenshot baselines use the diagnostics-enabled production build, including
@@ -57,8 +64,47 @@ VITE_TIKTOOLS_DIAGNOSTICS=1 bun scripts/task.ts frontend-build --outDir "$PWD/pl
 TIKTOOLS_E2E_BUILT_APP=1 bun x --no-install playwright test tests/e2e/screenshots.spec.ts
 ```
 
+For visual review, dispatch **CI** with the **frontend** or **full** suite and
+enable **visual_evidence**. The shard running the SonicBoom connection test
+links three Linux Chromium PNGs in its summary for three days. The test uses
+synthetic data and attempts another capture on failure. To reproduce locally,
+set `TIKTOOLS_VISUAL_EVIDENCE=1` alongside the built-app flag above and inspect
+`test-results/connection-flow/` before the next Playwright run.
+
 The required Linux CI uses `forge test --fast` and runs doctests separately.
 For local platforms without Forge, the sharded runner keeps each shard in a
 separate process and uses serial test threads for targets with process-global
 state. Unit tests that leave `TIKTOOLS_HOME` unset use a per-process temp dir,
 never the real data root.
+
+The provider export integration test runs separately after the parallel Bun suite. It fetches the pinned provider and checks the exported lockfile with Cargo metadata. Its 30-second deadline accounts for network latency (#431).
+
+### Linux WebKitGTK controls
+
+After `bun scripts/task.ts frontend-build`, run `python3 tests/shell/webkit-controls.py`
+from the repository root with Python GObject bindings, GTK 3, WebKit2 4.1,
+Xvfb, xauth and xdotool installed. The launcher creates its own display and
+temporary home. It drives the production web bundle with the shared fictional
+host, checks keyboard and label navigation in Rankings and toggles a dummy
+secret. It prints the WebKit version, commit and assertion names. These tests
+do not install a desktop package or use a real account.
+
+### Linux desktop controls with native IPC
+
+Stage a Linux portable package with a current debug desktop binary
+(`RELEASE_BINARY=target/debug/tiktools-desktop`) and production frontend
+using `scripts/release/package-release.ts`. Run
+`python3 tests/shell/desktop-controls.py` with GTK, WebKitGTK, PyGObject,
+AT-SPI 2, dbus-run-session, Xvfb and xdotool installed. The script launches
+its own display, session bus and empty home. It serves the staged web assets
+on loopback to open the intentionally hidden Rankings route through the debug
+URL option. It uses the actual native IPC host, OS keyboard and accessibility
+tree. Release binaries reject this URL override. Separately smoke the default
+entry point of published packages without an override.
+
+The manual native suite in CI also stages the production frontend next to
+the Windows release executable and drives its WebView2 using native keyboard input in a
+temporary profile. The probe checks label focus, Tab order and disclosure
+keyboard behavior. It logs the commit, executable digest and browser version.
+Run this only on an isolated Windows runner. The temporary loopback test endpoint
+belongs to that test process and is never enabled in distribution builds.

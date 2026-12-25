@@ -31,6 +31,7 @@ export interface E2EHostState {
    * none by default, so optional Cloud areas stay hidden. */
   announcedMethods?: string[];
   livePlatforms?: Array<{
+    source?: string;
     id: string;
     enabled: boolean;
     manifest: {
@@ -38,6 +39,8 @@ export interface E2EHostState {
       capabilities: string[];
     };
   }>;
+  /** Hold the provider inventory until `releaseLiveProviderList` is called. */
+  holdLiveProviderList?: boolean;
   liveProviderSessions?: Array<{
     sessionId: string;
     platform: string;
@@ -325,6 +328,14 @@ export async function writeHostState(page: Page, state: E2EHostState): Promise<v
     current.unhandled.length = 0;
     current.unhandled.push(...unhandled);
   }, state);
+}
+
+/** Releases provider discovery after the test has observed startup state. */
+export async function releaseLiveProviderList(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.__TIKTOOLS_E2E_STATE__.holdLiveProviderList = false;
+    window.dispatchEvent(new Event('tiktools:e2e:release-live-provider-list'));
+  });
 }
 
 /** Fails when the app called RPC methods the fake host does not implement. */

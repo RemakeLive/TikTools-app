@@ -1,12 +1,14 @@
 import { nextTick } from 'vue';
 import type { Router } from 'vue-router';
+import { guideAction, guideScope } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { runGuideAction } from '@/features/guided-help/model/guide-actions.ts';
 import type { DemoLocale } from '../scenarios.ts';
 import { createShowcaseDirector, type ShowcaseDirector, type ShowcaseState } from './director.ts';
 import { createShowcaseStage } from './stage.ts';
-import { abortableSleep, prefersReducedMotion, waitForTarget } from './dom.ts';
+import { abortError, abortableSleep, prefersReducedMotion, waitForTarget } from './dom.ts';
 import { showcaseSteps } from './script.ts';
 import { demoRootData } from '../contract.ts';
+import { watchShowcaseInteraction } from './interaction.ts';
 
 export interface ShowcaseHandle extends ShowcaseDirector {
   readonly reducedMotion: boolean;
@@ -14,7 +16,7 @@ export interface ShowcaseHandle extends ShowcaseDirector {
 
 export interface ShowcaseMountOptions {
   router: Router;
-  stepEvent(): Promise<void>;
+  stepEvent(signal: AbortSignal): Promise<void>;
   locale: DemoLocale;
   /** Recording mode plays once and flags the end on `<html data-showcase-done>`. */
   record: boolean;
@@ -26,12 +28,32 @@ export interface ShowcaseMountOptions {
 export function mountShowcase(options: ShowcaseMountOptions): ShowcaseHandle {
   const reducedMotion = prefersReducedMotion();
   const stage = createShowcaseStage({ locale: options.locale, reducedMotion, pace: options.pace });
+  let scriptedRoute: { route: string; signal: AbortSignal; claimed: boolean } | undefined;
   const director = createShowcaseDirector(showcaseSteps, {
     stage,
-    async navigate(route) {
+    async navigate(route, signal) {
+      if (signal.aborted) throw abortError();
       if (options.router.currentRoute.value.fullPath === route) return;
-      // The app's own screen transition animates the change; the director only waits for the new view.
-      await options.router.push(route);
+      // A dedicated marker allows only the intended router push, not unrelated
+      // navigation while a guard or view is still loading.
+      const navigation = { route, signal, claimed: false };
+      scriptedRoute = navigation;
+      try {
+        await options.router.push(route);
+        await nextTick();
+        if (signal.aborted || options.router.currentRoute.value.fullPath !== route) throw abortError();
+      } finally {
+        if (scriptedRoute === navigation) scriptedRoute = undefined;
+      }
+    },
+    async prepare(step, signal) {
+      if (!window.matchMedia('(max-width: 699px)').matches) return;
+      // The phone inspector is a sheet over the stream. Open it specifically
+      // for the profile step and close it for the event-feed step.
+      if (step.id !== 'feed' && step.id !== 'inspector') return;
+      if (!await waitForTarget('feed-stage') || signal.aborted) return;
+      if (step.id === 'feed') await runGuideAction(document, guideScope.feed, guideAction.feed.closeInspector, step.target);
+      else if (step.id === 'inspector') await runGuideAction(document, guideScope.feed, guideAction.feed.openInspector, step.target);
       await nextTick();
     },
     target: (name) => waitForTarget(name),
@@ -43,6 +65,32 @@ export function mountShowcase(options: ShowcaseMountOptions): ShowcaseHandle {
       options.changed(state);
     },
   }, { loop: !options.record, autoplay: !reducedMotion });
+  const interrupt = () => {
+    const navigation = scriptedRoute;
+    scriptedRoute = undefined;
+    director.interrupt();
+    // Before the first guard, there is no normalized route object to cancel.
+    // Replacing the current location invalidates that pending push immediately;
+    // the visitor's subsequent navigation can then proceed independently.
+    if (navigation && !navigation.claimed) void options.router.replace(options.router.currentRoute.value.fullPath).catch(() => undefined);
+  };
+  const stopInteraction = options.record ? () => {} : watchShowcaseInteraction(document, interrupt);
+  // Remember the actual normalized route object so a cancelled scripted push
+  // cannot finish loading after a visitor takes control.
+  const pendingScripted = new WeakMap<object, AbortSignal>();
+  const stopNavigation = options.router.beforeEach((to) => {
+    if (scriptedRoute?.route === to.fullPath && !scriptedRoute.claimed) {
+      scriptedRoute.claimed = true;
+      if (scriptedRoute.signal.aborted) return false;
+      pendingScripted.set(to, scriptedRoute.signal);
+    } else if (!options.record) { scriptedRoute = undefined; director.interrupt(); }
+  });
+  const stopResolve = options.router.beforeResolve((to) => {
+    if (pendingScripted.get(to)?.aborted) return false;
+  });
   const dispose = director.dispose;
-  return Object.assign(director, { reducedMotion, dispose() { dispose(); stage.dispose(); } });
+  return Object.assign(director, {
+    reducedMotion,
+    dispose() { stopInteraction(); stopNavigation(); stopResolve(); dispose(); stage.dispose(); },
+  });
 }

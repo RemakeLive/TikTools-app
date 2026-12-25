@@ -856,6 +856,31 @@ async fn fire_synthetic_event_runs_disabled_draft_once() {
 }
 
 #[tokio::test]
+async fn live_gift_sample_matches_repeat_count_in_dry_run_and_fire() {
+    isolated_test_home();
+    let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
+    core.automation.upsert_action(serde_json::json!({
+        "id": "gift-log", "name": "Gift log", "enabled": true,
+        "typeId": "core.log", "config": {"message": "sample gift"}
+    }));
+    let draft = serde_json::json!({
+        "id": "generic-gift", "name": "Generic gift", "enabled": false,
+        "trigger": "live.gift",
+        "filters": [{"path": "event.data.repeatCount", "operator": "gte", "value": "1"}],
+        "cooldownMs": 0, "actionIds": ["gift-log"], "runMode": "all"
+    });
+    let dry = core.test_event(&draft, None).await;
+    assert_eq!(dry["eventSource"], "sample", "{dry}");
+    assert_eq!(dry["status"], "ok", "{dry}");
+    let fire = core
+        .fire_synthetic_event("live.gift", None, Some(&draft))
+        .await;
+    assert_eq!(fire["eventSource"], "sample", "{fire}");
+    assert_eq!(fire["draftMatched"], true, "{fire}");
+    assert_eq!(fire["matched"], 1);
+}
+
+#[tokio::test]
 async fn fire_synthetic_event_pins_sample_to_draft_filters() {
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));
@@ -946,6 +971,41 @@ async fn fire_synthetic_event_names_draft_mismatch() {
     let summary = result["summary"].as_str().unwrap_or_default();
     assert!(summary.contains("'Whale gate' did not match"), "{summary}");
     assert!(summary.contains("fired data:"), "{summary}");
+}
+
+#[tokio::test]
+async fn fire_replays_native_subscription_for_generic_draft_only_when_compatible() {
+    let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
+    for trigger in ["tiktok.subscribe", "live.subscription"] {
+        let mut event = sample_automation_event(trigger);
+        assert_eq!(event["data"]["action"], 3);
+        assert_eq!(event["data"]["memberCount"], 0);
+        event["data"]["months"] = serde_json::json!(9);
+        // Captured native observations carry the ingress platform stamp, and
+        // the reverse crossing depends on that positive evidence.
+        event["platform"] = serde_json::json!(crate::live_platforms::TIKTOK_PROVIDER_ID);
+        core.remember_automation_event(&AutomationEvent::owner(event));
+    }
+    let mut draft = serde_json::json!({
+        "id":"subscription-draft", "name":"Subscription", "enabled":false,
+        "trigger":"live.subscription", "actionIds":[], "runMode":"all",
+        "filters":[{"path":"event.data.months","operator":"gte","value":"6"}]
+    });
+    let fire = core
+        .fire_synthetic_event("tiktok.subscribe", None, Some(&draft))
+        .await;
+    assert_eq!(fire["eventSource"], "live", "{fire}");
+    assert_eq!(fire["draftMatched"], true);
+    assert_eq!(fire["eventData"]["months"], 9);
+    // The harness mirrors live matching in both directions: a legacy draft
+    // consumes the native-stamped canonical replacement too.
+    draft["trigger"] = serde_json::json!("tiktok.subscribe");
+    let reverse = core
+        .fire_synthetic_event("live.subscription", None, Some(&draft))
+        .await;
+    assert_eq!(reverse["eventSource"], "live");
+    assert_eq!(reverse["draftMatched"], true);
+    assert_eq!(reverse["eventData"]["months"], 9);
 }
 
 #[tokio::test]
@@ -2370,6 +2430,49 @@ async fn shutdown_on_single_thread_does_not_wait_for_blocked_plugin_onload() {
 }
 
 #[tokio::test]
+async fn failed_push_and_stalled_observer_each_prevent_update_handoff() {
+    for panic in [true, false] {
+        let (core, _, root) = core_with_fake_hotkeys(Arc::new(FakePluginState::default()));
+        if panic {
+            *core.plugin_state.push_task.lock().unwrap() = Some(tokio::spawn(async {
+                panic!("injected push task failure");
+            }));
+        } else {
+            *core.plugin_state.observer_task.lock().unwrap() =
+                Some(tokio::spawn(std::future::pending()));
+        }
+        tokio::time::timeout(std::time::Duration::from_secs(8), core.shutdown())
+            .await
+            .unwrap();
+        assert!(!core.update_shutdown_safe());
+        let _ = std::fs::remove_dir_all(root);
+    }
+}
+
+#[tokio::test]
+async fn poisoned_collaboration_lock_rejects_both_gateway_changes_before_publication() {
+    let (core, _, root) = core_with_fake_hotkeys(Arc::new(FakePluginState::default()));
+    let other = Arc::clone(&core);
+    assert!(std::thread::spawn(move || {
+        let _lock = other.collaboration.lock().unwrap();
+        panic!("poison collaboration");
+    })
+    .join()
+    .is_err());
+    assert!(core.set_collaboration_gateway_available(true).is_err());
+    assert!(core.set_collaboration_peer_available(true).is_err());
+    assert!(!core
+        .collaboration_gateway_available
+        .load(std::sync::atomic::Ordering::SeqCst));
+    assert!(!core
+        .collaboration_peer_available
+        .load(std::sync::atomic::Ordering::SeqCst));
+    core.collaboration.clear_poison();
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
 async fn failed_poll_task_prevents_update_handoff() {
     let state = Arc::new(FakePluginState::default());
     let (core, _, root) = core_with_fake_hotkeys(state);
@@ -2911,7 +3014,7 @@ async fn external_ranking_contribution_is_idempotent_and_grouped_by_team() {
     assert_eq!(snapshot.entries[0].key, "red");
     assert!(core
         .ranking_contribute(control::ExternalContribution {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             ..input
         })
         .is_err());

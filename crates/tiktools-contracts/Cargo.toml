@@ -4,7 +4,13 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
 description = "Automation event contracts and their JSON Schema generator"
+publish = false
+readme = "README.md"
+keywords = ["automation", "events", "json-schema"]
+categories = ["encoding", "data-structures"]
 
 [dependencies]
 tiktools-competitions = { path = "../tiktools-competitions" }
@@ -13,3 +19,6 @@ serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
 thiserror.workspace = true
+
+[lints]
+workspace = true

@@ -13,6 +13,7 @@ async fn owner_administration_uses_the_shared_store_and_never_grants_remote_admi
     let home = std::env::temp_dir().join(format!("tt-collaboration-api-{}", std::process::id()));
     std::env::set_var("TIKTOOLS_HOME", &home);
     std::env::set_var("TIKTOOLS_BUILTIN_PLUGINS_DIR", home.join("builtins"));
+    tiktools_tls::ensure_default_crypto_provider();
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
     let api = ControlApi::new(core.clone());
     let request = |method: &str, params| RpcRequest::new(RpcId::Number(1), method, params);
@@ -40,7 +41,7 @@ async fn owner_administration_uses_the_shared_store_and_never_grants_remote_admi
             .code,
             "unsupported_remote"
         );
-        core.set_collaboration_gateway_available(true);
+        core.set_collaboration_gateway_available(true).unwrap();
         assert!(api
             .execute(request(
                 "collaboration.configure",

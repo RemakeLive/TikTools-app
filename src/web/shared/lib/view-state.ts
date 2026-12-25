@@ -1,5 +1,4 @@
 
-import { onBeforeUnmount, watch, type WatchSource } from 'vue';
 import { parsePluginNavId } from '../../../automation/plugins/declarative.ts';
 import { appStorage } from './app-storage.ts';
 import type { BuiltinAppTab, EventFilter } from '@/types.ts';
@@ -20,7 +19,6 @@ const BUILTIN_TABS: readonly BuiltinAppTab[] = [
   'connect',
   'behavior',
   'plugins',
-  'widgets',
   // 'rankings' is hidden from navigation while in development; never
   // restore it as the startup tab.
   'settings',
@@ -57,10 +55,6 @@ export interface AnalyticsViewState {
   customEnd?: string;
 }
 
-export interface WidgetsViewState {
-  selectedKind?: 'follow' | 'gift' | 'chat' | 'share' | 'subscribe' | 'likes' | 'ranking';
-}
-
 export interface PluginsViewState {
   view?: 'plugins' | 'processors' | 'cloud' | 'catalog';
   catalog?: 'installed' | 'browse' | 'updates';
@@ -92,7 +86,6 @@ export interface ViewState {
   behavior?: BehaviorViewState;
   points?: PointsViewState;
   analytics?: AnalyticsViewState;
-  widgets?: WidgetsViewState;
   plugins?: PluginsViewState;
   connections?: ConnectionsViewState;
   automationRuns?: AutomationRunsViewState;
@@ -203,14 +196,6 @@ function cleanAnalytics(value: unknown): AnalyticsViewState | undefined {
   return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
-function cleanWidgets(value: unknown): WidgetsViewState | undefined {
-  if (!isRecord(value)) return undefined;
-  const cleaned = pickDefined({
-    selectedKind: oneOf(value['selectedKind'], ['follow', 'gift', 'chat', 'share', 'subscribe', 'likes', 'ranking'] as const),
-  });
-  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
-}
-
 function cleanPlugins(value: unknown): PluginsViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({
@@ -277,7 +262,6 @@ export function loadViewState(): ViewState {
     behavior: cleanBehavior(parsed['behavior']),
     points: cleanPoints(parsed['points']),
     analytics: cleanAnalytics(parsed['analytics']),
-    widgets: cleanWidgets(parsed['widgets']),
     plugins: cleanPlugins(parsed['plugins']),
     connections: cleanConnections(parsed['connections']),
     automationRuns: cleanAutomationRuns(parsed['automationRuns']),
@@ -322,25 +306,4 @@ export function debounce(fn: () => void, ms = 150): DebouncedCallback {
     }, ms);
   };
   return Object.assign(callback, { cancel });
-}
-
-/**
- * Persist one view-state section with debounced writes and correct unmount
- * semantics. A pending debounced write must never outlive the component —
- * after unmount the refs freeze and the late write would restore stale state
- * into whatever mounts next — so the timer is cancelled at unmount and the
- * user's final state is flushed synchronously instead of being lost.
- */
-export function usePersistentViewState<K extends keyof ViewState>(
-  section: K,
-  snapshot: () => NonNullable<ViewState[K]>,
-  sources: WatchSource | WatchSource[],
-): void {
-  const persistView = (): void => saveViewState(section, snapshot());
-  const persist = debounce(persistView);
-  watch(sources, persist);
-  onBeforeUnmount(() => {
-    persist.cancel();
-    persistView();
-  });
 }

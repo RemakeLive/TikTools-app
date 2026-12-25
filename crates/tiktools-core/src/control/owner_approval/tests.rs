@@ -887,7 +887,7 @@ fn real_process_death_around_native_intent_matrix_case(
 macro_rules! owner_approval_process_death {
     ($($name:ident => $op:expr),+ $(,)?) => {
         $(
-            paste::paste! {
+            pastey::paste! {
                 #[test]
                 fn [<$name _before_intent>]() {
                     real_process_death_around_native_intent_matrix_case($op, "before_intent", false);

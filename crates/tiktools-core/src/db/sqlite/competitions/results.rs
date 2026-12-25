@@ -212,7 +212,7 @@ impl DatabaseManager {
     }
 
     /// A corrupt result must not prevent other finished competitions from
-    /// refreshing read-only widgets. Invalid rows remain errors in history API.
+    /// refreshing read-only subscribers. Invalid rows remain errors in history API.
     pub(crate) fn latest_competition_results_for_presentation(
         &self,
     ) -> Result<Vec<ResultRecord>, DatabaseError> {

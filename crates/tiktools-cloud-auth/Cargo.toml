@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
 description = "Optional Cloud account for TikTools Desktop: system-browser login, OS keychain tokens, session restore"
 publish = false
 
@@ -17,28 +19,29 @@ account = ["dep:cloud-client"]
 system-browser = ["account", "dep:open", "cloud-client/system-browser"]
 os-keychain = ["account", "cloud-client/os-keychain"]
 
-[dependencies.open]
-version = "5"
-optional = true
-
 [dependencies]
+open = { workspace = true, optional = true }
 cloud-client = { workspace = true, optional = true }
 getrandom.workspace = true
 schemars.workspace = true
-secrecy = "0.10"
+secrecy.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tempfile = "3"
+tempfile.workspace = true
 tokio = { workspace = true }
 url.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-libc = "0.2"
+libc.workspace = true
 
 [dev-dependencies]
 tiktools-route-stub.workspace = true
 # Tests build real clients; rustls gets its aws-lc-rs provider in test builds only.
-reqwest = { version = "0.13.5", default-features = false, features = ["json", "query", "rustls"] }
+reqwest = { workspace = true, features = ["rustls"] }
 
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util"] }
+
+[lints]
+# Unix FIFO fixtures require direct FFI.
+clippy.correctness = { level = "deny", priority = -1 }

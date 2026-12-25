@@ -1,15 +1,20 @@
 [package]
 name = "tiktools-provider-host"
 version.workspace = true
+publish = false
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
 
 [dependencies]
 tiktools-provider-api.workspace = true
 tiktools-provider-registry = { path = "../tiktools-provider-registry" }
 tiktools-plugin-api.workspace = true
 tokio = { workspace = true, features = ["process"] }
-tracing.workspace = true
 tokio-util.workspace = true
 serde.workspace = true
+
+[lints]
+workspace = true

@@ -211,8 +211,6 @@ fn effect(v: &Value, id: &str, exists: bool) -> Result<(), ClientError> {
                 | "plugins.settings.read"
                 | "plugins.settings.write"
                 | "plugins.action.execute"
-                | "widgets.read"
-                | "widgets.configure"
                 | "commands.read"
         ) || !seen.insert(name)
         {

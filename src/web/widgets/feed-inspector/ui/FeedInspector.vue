@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
-import { Badge } from '@remakelive/ui';
+import { Badge, InspectorPanel } from '@remakelive/ui';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -9,15 +9,14 @@ import EventDetails from '@/entities/live-event/ui/EventDetails.vue';
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import TopViewersList from '@/entities/viewer/ui/TopViewersList.vue';
 import { rankingLeaders } from '@/entities/viewer/lib/top-viewers.ts';
-import type { RankingSnapshot } from '@widgets/shared/ranking-controller.ts';
+import type { RankingSnapshot } from '@/entities/ranking/model/ranking-controller.ts';
 import TopLikesList from '@/entities/viewer/ui/TopLikesList.vue';
 import ViewerProfile from '@/entities/viewer/ui/ViewerProfile.vue';
-import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
-import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
-import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import { onSwipe } from '@/shared/lib/touch-gestures.ts';
+import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
+import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
-import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 import type { DisplayEvent, LikeLeaderPayload, TopViewerPayload, UserCardUser, ViewerRecord } from '@/types.ts';
 import type { InspectorTab } from '../model/inspector-tab.ts';
 
@@ -71,124 +70,110 @@ onMounted(() => {
 onBeforeUnmount(() => disposeSwipe?.());
 
 const tabs = computed(() => [
-  { value: 'viewers' as const, label: t('feed.inspector.viewers'), guide: 'feed-inspector-tab-viewers' },
-  { value: 'event' as const, label: t('feed.inspector.details'), disabled: !props.event, guide: 'feed-inspector-tab-event' },
-  { value: 'user' as const, label: t('feed.inspector.profile'), disabled: !props.viewer, guide: 'feed-inspector-tab-user' },
+  { value: 'viewers' as const, icon: IconUsers, label: t('feed.inspector.viewers'), guide: 'feed-inspector-tab-viewers' },
+  { value: 'event' as const, icon: IconInfo, label: t('feed.inspector.details'), disabled: !props.event, guide: 'feed-inspector-tab-event' },
+  { value: 'user' as const, icon: IconUser, label: t('feed.inspector.profile'), disabled: !props.viewer, guide: 'feed-inspector-tab-user' },
 ]);
 </script>
 
 <template>
-  <BasePanel
+  <InspectorPanel
     ref="panel"
+    v-model="tab"
     class="feed-inspector"
     data-guide="feed-inspector"
     :title="t('feed.inspector.title')"
-    flush
+    :close-label="t('feed.inspector.hide')"
+    :tabs="tabs"
+    @close="emit('close')"
   >
-    <template #actions>
-      <BaseIconButton
-        :label="t('feed.inspector.hide')"
-        size="sm"
-        @click="emit('close')"
-      >
-        <IconClose />
-      </BaseIconButton>
-    </template>
-    <BaseTabs
-      v-model="tab"
-      class="feed-inspector__tabs"
-      :tabs="tabs"
-    >
-      <template #default="{ value }">
-        <div class="feed-inspector__body">
-          <template v-if="value === 'viewers'">
-            <div class="feed-inspector__viewer-bar" data-guide="feed-inspector-viewers">
-              <BaseSegmented
-                v-model="viewerMode"
-                class="feed-inspector__viewer-filter"
-                :options="viewerModes"
-              />
-            </div>
-            <TopLikesList
-              v-if="viewerMode === 'likes'"
-              :leaders="likes"
-              :images="images"
-              @select="emit('open-viewer', $event)"
-            />
-            <TopViewersList
-              v-else
-              :top-viewers="topViewers"
-              :leaderboard="leaderboard"
-              :ranking="topRanking"
-              :images="images"
-              @select="emit('open-viewer', $event)"
-            />
-          </template>
-          <template v-else-if="value === 'event'">
-            <EventDetails
-              v-if="event"
-              data-guide="feed-inspector-details"
-              :event="event"
-              :images="images"
-              @open-viewer="emit('open-viewer', $event)"
-            />
-            <BaseEmptyState
-              v-else
-              class="feed-inspector__empty"
-              inline
-              role="none"
-              :title="t('feed.inspector.emptyEvent')"
-            />
-          </template>
-          <template v-else>
-            <ViewerProfile
-              v-if="viewer"
-              data-guide="feed-inspector-profile"
-              :viewer="viewer"
-              :images="images"
-            >
-              <section class="feed-inspector__messages">
-                <h3 class="feed-inspector__heading">
-                  {{ t('feed.profile.recentMessages') }}
-                  <Badge class="feed-inspector__count">{{ messages.length }}</Badge>
-                </h3>
-                <ol
-                  v-if="messages.length"
-                  class="feed-inspector__list"
-                >
-                  <li
-                    v-for="message in messages"
-                    :key="message.id"
-                  >
-                    <BaseButton
-                      class="feed-inspector__message"
-                      variant="ghost"
-                      @click="emit('select-event', message)"
-                    >
-                      <span class="feed-inspector__message-text">{{ eventText(message, t) }}</span>
-                      <time class="feed-inspector__message-time">{{ formatEventTime(message.receivedAt, locale) }}</time>
-                    </BaseButton>
-                  </li>
-                </ol>
-                <BaseEmptyState
-                  v-else
-                  class="feed-inspector__empty"
-                  inline
-                  role="none"
-                  :title="t('feed.profile.noMessages')"
-                />
-              </section>
-            </ViewerProfile>
-            <BaseEmptyState
-              v-else
-              class="feed-inspector__empty"
-              inline
-              role="none"
-              :title="t('feed.inspector.emptyUser')"
-            />
-          </template>
+    <template #default="{ value }">
+      <template v-if="value === 'viewers'">
+        <div class="feed-inspector__viewer-bar" data-guide="feed-inspector-viewers">
+          <BaseSegmented
+            v-model="viewerMode"
+            class="feed-inspector__viewer-filter"
+            :options="viewerModes"
+          />
         </div>
+        <TopLikesList
+          v-if="viewerMode === 'likes'"
+          :leaders="likes"
+          :images="images"
+          @select="emit('open-viewer', $event)"
+        />
+        <TopViewersList
+          v-else
+          :top-viewers="topViewers"
+          :leaderboard="leaderboard"
+          :ranking="topRanking"
+          :images="images"
+          @select="emit('open-viewer', $event)"
+        />
       </template>
-    </BaseTabs>
-  </BasePanel>
+      <template v-else-if="value === 'event'">
+        <EventDetails
+          v-if="event"
+          data-guide="feed-inspector-details"
+          :event="event"
+          :images="images"
+          @open-viewer="emit('open-viewer', $event)"
+        />
+        <BaseEmptyState
+          v-else
+          class="feed-inspector__empty"
+          inline
+          role="none"
+          :title="t('feed.inspector.emptyEvent')"
+        />
+      </template>
+      <template v-else>
+        <ViewerProfile
+          v-if="viewer"
+          data-guide="feed-inspector-profile"
+          :viewer="viewer"
+          :images="images"
+        >
+          <section class="feed-inspector__messages">
+            <h3 class="feed-inspector__heading">
+              {{ t('feed.profile.recentMessages') }}
+              <Badge class="feed-inspector__count">{{ messages.length }}</Badge>
+            </h3>
+            <ol
+              v-if="messages.length"
+              class="feed-inspector__list"
+            >
+              <li
+                v-for="message in messages"
+                :key="message.id"
+              >
+                <BaseButton
+                  class="feed-inspector__message"
+                  variant="ghost"
+                  @click="emit('select-event', message)"
+                >
+                  <span class="feed-inspector__message-text">{{ eventText(message, t) }}</span>
+                  <time class="feed-inspector__message-time">{{ formatEventTime(message.receivedAt, locale) }}</time>
+                </BaseButton>
+              </li>
+            </ol>
+            <BaseEmptyState
+              v-else
+              class="feed-inspector__empty"
+              inline
+              role="none"
+              :title="t('feed.profile.noMessages')"
+            />
+          </section>
+        </ViewerProfile>
+        <BaseEmptyState
+          v-else
+          class="feed-inspector__empty"
+          inline
+          role="none"
+          :title="t('feed.inspector.emptyUser')"
+        />
+      </template>
+    </template>
+  </InspectorPanel>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue';
+import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { tutorialCard } from '@/features/guided-help/model/tutorial-catalog.ts';
@@ -23,7 +24,7 @@ import type { DemoLocale, EmbeddedPanel } from './scenarios.ts';
 import { demoPreviewUrl as buildDemoPreviewUrl } from './preview-url.ts';
 import { toolbarCopy } from './toolbar-copy.ts';
 import { demoTestId } from './test-ids.ts';
-import { experienceCopy } from '../../../docs/experience/copy.ts';
+import { connectionCopy } from './connection-copy.ts';
 
 const props = defineProps<{
   locale: DemoLocale;
@@ -66,18 +67,33 @@ const emit = defineEmits<{
 
 const { t: translate } = useI18n();
 const t = computed(() => toolbarCopy[props.locale]);
-const copy = computed(() => experienceCopy[props.locale]);
+const copy = computed(() => connectionCopy[props.locale]);
 const recommended = computed(() => props.recommendedTour ?? 'connection');
 const guidesLabel = computed(() => translate('guides.catalog.button'));
 const recommendedTitle = computed(() => tutorialCard(isLocale(props.locale) ? props.locale : 'en', recommended.value).title);
-const connectionOptions = computed(() => (['normal', 'offline', 'auth'] as const).map((value) => ({ value, label: copy.value.connectionStates[value] })));
+const connectionOptions = computed(() => (['normal', 'offline', 'auth'] as const).map((value) => ({ value, label: copy.value[value] })));
 const playbackLabel = computed(() => {
   const labels = { ready: t.value.ready, connecting: t.value.connecting, playing: t.value.playing, paused: t.value.paused, disconnected: t.value.disconnected, limit: t.value.limitReached, error: t.value.playbackError };
   return labels[props.status];
 });
 const guideLabel = computed(() => ({ preparing: t.value.preparingGuide, active: t.value.activeGuide, completed: t.value.guideComplete, dismissed: t.value.guideDismissed, unavailable: t.value.guideUnavailable })[props.guideState]);
 const playbackDisabled = computed(() => !props.ready || props.busy || props.status === 'limit' || ['preparing', 'active'].includes(props.guideState));
-const controlsOpen = ref(true);
+// On phones the controls occupy real layout space when expanded, rather
+// than obscuring the workspace. A visitor can open them from the header.
+const compact = useMediaQuery('(max-width: 600px)');
+const controlsOpen = ref(!compact.value);
+watch(compact, (small) => {
+  const focused = document.activeElement;
+  const ownedFocus = Boolean(focused?.closest('.demo-dock, .demo-dock__trigger'));
+  if (ownedFocus) void setControls(!small);
+  else controlsOpen.value = !small;
+});
+async function setControls(open: boolean) {
+  controlsOpen.value = open;
+  await nextTick();
+  const id = open ? demoTestId.closeControls : demoTestId.openControls;
+  document.querySelector<HTMLElement>(`#demo-controls [data-testid="${id}"]`)?.focus();
+}
 const catalogOpen = ref(false);
 const moreOpen = ref(false);
 const menuAnchor = shallowRef<HTMLElement | null>(null);
@@ -156,7 +172,8 @@ function demoPreviewUrl(id: string): string {
       variant="primary"
       :data-testid="demoTestId.openControls"
       :aria-label="t.openControls"
-      @click="controlsOpen = true"
+      aria-expanded="false"
+      @click="setControls(true)"
     >
       <template #icon>
         <IconGear />
@@ -175,8 +192,9 @@ function demoPreviewUrl(id: string): string {
           variant="ghost"
           :data-testid="demoTestId.closeControls"
           :aria-label="t.closeControls"
+          aria-expanded="true"
           :title="t.closeControls"
-          @click="controlsOpen = false"
+          @click="setControls(false)"
         >
           <template #icon>
             <IconClose />
@@ -187,8 +205,8 @@ function demoPreviewUrl(id: string): string {
         <label
           v-if="showCases && !liveMode"
           class="demo-toolbar__field demo-toolbar__case"
-        ><span>{{ copy.connectionStates.label }}</span><BaseComboBox
-          :aria-label="copy.connectionStates.label"
+        ><span>{{ copy.label }}</span><BaseComboBox
+          :aria-label="copy.label"
           :options="connectionOptions"
           :model-value="connectionCase ?? 'normal'"
           :disabled="!ready || busy"

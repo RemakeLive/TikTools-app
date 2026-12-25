@@ -14,8 +14,8 @@ import {
   runTargetedTests,
   rustFilterMatchesList,
   validateRustCrate,
-} from '../../../../scripts/lib/test-runner.ts';
-import { ProcessCancelled, createProcessRunner } from '../../../../scripts/lib/process-runner.ts';
+} from '@repo/scripts/lib/test-runner.ts';
+import { ProcessCancelled, createProcessRunner } from '@repo/scripts/lib/process-runner.ts';
 import { defined } from '../../../shared/index.ts';
 
 const CRATES = ['tiktools-cli', 'tiktools-core', 'tiktools-desktop'];
@@ -74,6 +74,31 @@ describe('parseTestArgs dispatch', () => {
 
   test('plugin name', () => {
     expect(parseTestArgs(['plugin', 'sonicboom'])).toMatchObject({ area: 'plugin', plugin: 'sonicboom' });
+  });
+
+  test('keeps spaced Playwright values and options in their original order', () => {
+    for (const options of [['--workers', '3'], ['--workers=3'], ['--headed', '--grep', 'two words', '--project', 'chromium']]) {
+      for (const filters of [[], ['feed.spec.ts']]) {
+        const request = parseTestArgs(['e2e', ...filters, ...options]);
+        expect(request).toMatchObject({ area: 'e2e', filter: filters[0], extraArgs: options });
+        expect(buildTestCommands(request, {})[0]?.slice(3)).toEqual(['playwright', 'test', ...filters, ...options]);
+      }
+    }
+  });
+
+  test('stops parsing wrapper flags at the first Playwright option or separator', () => {
+    for (const args of [
+      ['--grep', '--watch', '--workers', '3'],
+      ['-g', '--features', 'feed.spec.ts'],
+      ['a.spec.ts', 'b.spec.ts', 'c.spec.ts', '-j', '3', '--grep', '--changed'],
+    ]) {
+      const request = parseTestArgs(['e2e', ...args]);
+      expect(buildTestCommands(request, {})[0]?.slice(5)).toEqual(args);
+    }
+    const literal = parseTestArgs(['e2e', 'feed.spec.ts', '--', '--watch', '--features=x']);
+    expect(buildTestCommands(literal, {})[0]?.slice(5)).toEqual(['feed.spec.ts', '--watch', '--features=x']);
+    expect(() => parseTestArgs(['e2e', 'feed.spec.ts', '--watch'])).toThrow(/--watch/);
+    expect(() => parseTestArgs(['--changed', 'e2e', '-j', '3'])).toThrow(/--changed/);
   });
 
   test('e2e with optional filter', () => {
@@ -168,19 +193,26 @@ describe('workspace metadata and crate validation', () => {
 });
 
 describe('command dispatch', () => {
-  test('default builds the two fast suites through the shared builder', () => {
+  test('default builds the fast suites and isolated provider export through the shared builder', () => {
     const cmds = buildTestCommands({ area: 'default', watch: false, changed: false }, {});
     expect(cmds).toEqual(fastSuiteCommands());
-    expect(cmds).toHaveLength(2);
-    expect(cmds[0]?.slice(1)).toEqual(['test', BUN_TEST_PARALLELISM, ...FAST_BUN_ROOTS.map(bunPathArg)]);
-    expect(cmds[0]?.[3]).toBe('./tests/bun');
-    expect(cmds[1]?.slice(1)).toEqual(['x', '--no-install', 'vitest', 'run']);
+    expect(cmds).toHaveLength(3);
+    expect(cmds[0]?.slice(1)).toEqual([
+      'test', BUN_TEST_PARALLELISM, '--path-ignore-patterns=**/export-tiktok-provider.test.ts',
+      ...FAST_BUN_ROOTS.map(bunPathArg),
+    ]);
+    expect(cmds[1]?.slice(1)).toEqual(['test', './tests/bun/scripts/export-tiktok-provider.test.ts']);
+    expect(cmds[2]?.slice(1)).toEqual(['x', '--no-install', 'vitest', 'run']);
   });
 
   test('--changed reaches every fast suite and filters stay name based', () => {
     const cmds = fastSuiteCommands({ bun: 'bun', changed: true });
-    expect(cmds[0]).toEqual(['bun', 'test', BUN_TEST_PARALLELISM, '--changed', ...FAST_BUN_ROOTS.map(bunPathArg)]);
-    expect(cmds[1]).toEqual(['bun', 'x', '--no-install', 'vitest', 'run', '--changed']);
+    expect(cmds[0]).toEqual([
+      'bun', 'test', BUN_TEST_PARALLELISM, '--path-ignore-patterns=**/export-tiktok-provider.test.ts',
+      '--changed', ...FAST_BUN_ROOTS.map(bunPathArg),
+    ]);
+    expect(cmds[1]).toEqual(['bun', 'test', '--changed', './tests/bun/scripts/export-tiktok-provider.test.ts']);
+    expect(cmds[2]).toEqual(['bun', 'x', '--no-install', 'vitest', 'run', '--changed']);
     expect(buildTestCommands({ area: 'default', watch: false, changed: true }, {})).toEqual(fastSuiteCommands({ changed: true }));
   });
 
@@ -212,7 +244,7 @@ describe('command dispatch', () => {
       { workspaceCrates: CRATES },
     ));
     expect(cmd?.slice(1)).toEqual([
-      'scripts/cargo-with-linker.mjs',
+      'scripts/build/cargo-with-linker.mjs',
       'test',
       '-p',
       'tiktools-core',

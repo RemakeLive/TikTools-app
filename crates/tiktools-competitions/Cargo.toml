@@ -4,6 +4,13 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Headless contest, voting and winner selection state machines"
+publish = true
+readme = "README.md"
+keywords = ["competition", "voting", "state-machine"]
+categories = ["algorithms", "data-structures"]
 
 [dependencies]
 serde.workspace = true
@@ -14,3 +21,6 @@ getrandom.workspace = true
 [[test]]
 name = "competitions"
 path = "../../tests/rust/tiktools-competitions/competitions.rs"
+
+[lints]
+workspace = true

@@ -39,6 +39,7 @@ function harness() {
   const window = new FakeWindow(requests, listeners);
   runInNewContext(script, {
     window,
+    TextEncoder,
     setTimeout: (callback: () => void) => {
       const id = ++sequence;
       timers.set(id, callback);
@@ -91,4 +92,25 @@ test('native subscriptions bound topic and callback ownership and dispose idempo
   window.__tiktools_broker_dispose__();
   await Promise.resolve();
   expect(window.__tiktools_broker_diagnostics__()).toEqual({ pending: 0, topics: 0, listeners: 0 });
+});
+
+test('the native broker does not inject a built-in overlay API', () => {
+  expect(harness().window.tiktools).not.toHaveProperty('overlaysV1');
+});
+
+test('native saturation settles a request after a client timeout frees a pending slot', async () => {
+  const { window, timers, requests } = harness();
+  const older = Array.from({ length: 128 }, () => window.tiktools.settings.get().catch((error: Error) => error.message));
+  const [timer, timeout] = defined([...timers.entries()][0]);
+  timers.delete(timer);
+  timeout();
+  expect(await older[0]).toContain('timed out');
+  const save = window.tiktools.settings.get();
+  expect(requests).toHaveLength(129);
+  window.__tiktools_broker_push__({ apiVersion: 1, id: defined(requests[128]).id, ok: false, error: 'plugin broker busy' });
+  await expect(save).rejects.toThrow('plugin broker busy');
+  expect(window.__tiktools_broker_diagnostics__().pending).toBe(127);
+  window.__tiktools_broker_dispose__();
+  await Promise.all(older);
+  expect(window.__tiktools_broker_diagnostics__().pending).toBe(0);
 });

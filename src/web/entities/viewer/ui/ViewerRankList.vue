@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import { computed } from 'vue';
+import { RankList } from '@remakelive/ui';
 import { useI18n } from 'vue-i18n';
 import { formatCount } from '@/shared/lib/intl.ts';
 import type { ViewerIdentity } from '../lib/viewer-profile.ts';
@@ -15,7 +15,7 @@ export interface ViewerRankEntry {
   score: number;
 }
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     entries: readonly ViewerRankEntry[];
     caption?: string;
@@ -32,56 +32,30 @@ const { locale } = useI18n();
 
 const displayName = (entry: ViewerRankEntry): string =>
   entry.nickname && entry.nickname !== entry.uniqueId ? entry.nickname : `@${entry.uniqueId}`;
+const rows = computed(() => props.entries.map((entry) => ({
+  key: entry.key,
+  rank: entry.rank,
+  label: displayName(entry),
+  title: entry.nickname || entry.uniqueId,
+  score: entry.score > 0 ? formatCount(entry.score, locale.value) : undefined,
+  viewer: { uniqueId: entry.uniqueId, nickname: entry.nickname, avatarUrl: entry.avatarUrl },
+})));
 </script>
 
 <template>
-  <div
-    class="viewer-rank"
-    :class="prefix"
+  <RankList
+    class-prefix="viewer-rank"
+    :prefix="prefix"
+    :entries="rows"
+    :caption="caption"
+    :empty="empty"
+    @select="emit('select', $event.viewer)"
   >
-    <p
-      v-if="caption && entries.length"
-      class="viewer-rank__caption"
-    >
-      {{ caption }}
-    </p>
-    <ol
-      v-if="entries.length"
-      class="viewer-rank__list"
-    >
-      <li
-        v-for="entry in entries"
-        :key="entry.key"
-      >
-        <BaseButton
-          class="viewer-rank__row"
-          :class="prefix && `${prefix}__row`"
-          variant="ghost"
-          :title="entry.nickname || entry.uniqueId"
-          @click="emit('select', { uniqueId: entry.uniqueId, nickname: entry.nickname, avatarUrl: entry.avatarUrl })"
-        >
-          <span
-            class="viewer-rank__rank"
-            :class="entry.rank <= 3 && `viewer-rank__rank--${entry.rank}`"
-          >{{ entry.rank }}</span>
-          <ViewerAvatar
-            :handle="entry.uniqueId"
-            :src="images ? entry.avatarUrl : undefined"
-          />
-          <span class="viewer-rank__name">{{ displayName(entry) }}</span>
-          <span
-            v-if="entry.score > 0"
-            class="viewer-rank__score"
-          >{{ formatCount(entry.score, locale) }}</span>
-        </BaseButton>
-      </li>
-    </ol>
-    <BaseEmptyState
-      v-else
-      class="viewer-rank__empty"
-      inline
-      role="none"
-      :title="empty"
-    />
-  </div>
+    <template #avatar="{ entry }">
+      <ViewerAvatar
+        :handle="entry.viewer.uniqueId"
+        :src="images ? entry.viewer.avatarUrl : undefined"
+      />
+    </template>
+  </RankList>
 </template>

@@ -1,7 +1,5 @@
 //! Deterministic, offline sample of the TikTools LIVE provider protocol.
 
-#![forbid(unsafe_code)]
-
 use std::io;
 
 use tiktools_provider_sdk::{
@@ -111,8 +109,20 @@ async fn subscribe(mut session: Session, stream: String, channel: String) -> io:
                         occurred_at: None,
                         is_history: false,
                         user,
+                        extensions: if matches!(&payload, LivePayload::Chat { .. }) {
+                            serde_json::Map::from_iter([(
+                                "chatEmotes".into(),
+                                serde_json::json!([{
+                                    "id": "demo-wave",
+                                    "shortcode": "Hello",
+                                    "index": 0,
+                                    "imageUrl": "https://example.invalid/wave.png"
+                                }]),
+                            )])
+                        } else {
+                            Default::default()
+                        },
                         payload,
-                        extensions: Default::default(),
                     }),
                 })
                 .collect(),

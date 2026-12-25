@@ -1,9 +1,12 @@
 [package]
 name = "tiktools-tls"
 version.workspace = true
+publish = false
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
 description = "Installs the single process-wide rustls crypto provider for TikTools binaries"
 
 [features]
@@ -27,3 +30,6 @@ path = "../../tests/rust/tiktools-tls/crypto-provider.rs"
 [[test]]
 name = "verified-https"
 path = "../../tests/rust/tiktools-tls/verified-https.rs"
+
+[lints]
+workspace = true

@@ -5,7 +5,6 @@
 //! ```text
 //! TikToolsClient -> ControlApi -> AppCore        (direct, in-process)
 //! TikToolsClient -> IPC -> ControlApi -> AppCore (connected, local socket)
-//! TikToolsClient -> HTTPS/WSS -> ControlApi      (optional remote, no client core)
 //! ```
 //!
 //! Typed methods mirror the registry one-to-one: each RPC name has one
@@ -13,7 +12,6 @@
 //! test pins [`TikToolsClient::covered_methods`] to the registry in both
 //! directions, so a new RPC method without a typed wrapper fails CI.
 
-#![forbid(unsafe_code)]
 pub mod analytics;
 pub mod app;
 pub mod automation;
@@ -53,7 +51,6 @@ pub mod teams;
 pub mod ui;
 pub mod updates;
 pub mod validate;
-pub mod widgets;
 pub mod workflows;
 
 pub use tiktools_control_api::{
@@ -210,7 +207,6 @@ impl TikToolsClient {
             teams::METHODS,
             ui::METHODS,
             updates::METHODS,
-            widgets::METHODS,
             workflows::METHODS,
         ]
         .concat()

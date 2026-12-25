@@ -185,6 +185,25 @@ function lookupEmote(
   return { id: fromCatalog.id, shortcode: fromCatalog.shortcode, imageUrl: fromCatalog.imageUrl };
 }
 
+/** A provider identifies individual occurrences. Never replace other uses of the same word. */
+function providerSegments(comment: string, emotes: readonly LiveEmote[]): ChatSegment[] {
+  const segments: ChatSegment[] = [];
+  let cursor = 0;
+  for (const entry of emotes.slice(0, MAX_EMOTES_PER_EVENT)) {
+    if (entry?.source !== 'provider') continue;
+    const { id, index, shortcode, imageUrl } = entry;
+    if (typeof id !== 'string' || !id.trim() || id.length > MAX_EMOTE_ID_LENGTH
+      || typeof index !== 'number' || !Number.isSafeInteger(index) || index < cursor
+      || typeof shortcode !== 'string' || !shortcode.trim() || shortcode.length > 128
+      || !comment.startsWith(shortcode, index) || !isSafeEmoteImageUrl(imageUrl)) continue;
+    if (index > cursor) segments.push({ type: 'text', value: comment.slice(cursor, index) });
+    segments.push({ type: 'emote', id, shortcode, imageUrl, fallbackText: shortcode });
+    cursor = index + shortcode.length;
+  }
+  if (cursor < comment.length) segments.push({ type: 'text', value: comment.slice(cursor) });
+  return segments;
+}
+
 /**
  * Splits a comment into text and emote segments. Unknown bracketed text
  * (`[debug]`, `[1,2,3]`) stays literal text, and adjacent text runs are
@@ -194,6 +213,7 @@ export function resolveChatSegments(
   comment: string,
   emotes?: readonly LiveEmote[],
 ): ChatSegment[] {
+  if (emotes?.[0]?.source === 'provider') return providerSegments(comment, emotes);
   const emoteList = normalizeEmoteList(emotes);
   if (!comment) {
     return emoteList.flatMap((emote) => {

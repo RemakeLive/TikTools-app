@@ -50,9 +50,9 @@ async fn mixed_poll_scores_canonical_likes_and_recovers_them() {
         user_limits: None,
         sources: vec![
             rule("competition.vote", "event.count", 1),
-            rule("tiktok.like", "like.count", 2),
-            rule("tiktok.share", "share.count", 3),
-            rule("tiktok.gift", "gift.diamonds", 1),
+            rule("live.like", "like.count", 2),
+            rule("live.share", "share.count", 3),
+            rule("live.gift", "gift.diamonds", 1),
         ],
         limit: 10,
         capacity: 10,
@@ -628,6 +628,17 @@ async fn mixed_poll_scores_canonical_likes_and_recovers_them() {
 #[cfg(feature = "persistence")]
 #[tokio::test]
 async fn matching_live_commands_are_persisted_once_after_native_dedup() {
+    check_command_ingress(false).await;
+}
+
+#[cfg(feature = "persistence")]
+#[tokio::test]
+async fn historical_competition_command_marks_a_gap_without_casting_a_vote() {
+    check_command_ingress(true).await;
+}
+
+#[cfg(feature = "persistence")]
+async fn check_command_ingress(history_only: bool) {
     use tiktools_aggregation::model::{Definition as Ranking, SourceRule};
     use tiktools_competitions::{
         CommandParticipation, CompetitionKind, Definition, OptionDefinition, ParticipationOutcome,
@@ -635,7 +646,7 @@ async fn matching_live_commands_are_persisted_once_after_native_dedup() {
     };
     use tiktools_provider_host::events::ChatEvent;
     let root = std::env::temp_dir().join(format!(
-        "tiktools-command-ingress-{}-{}",
+        "tiktools-command-ingress-{history_only}-{}-{}",
         std::process::id(),
         crate::now_millis()
     ));
@@ -729,6 +740,20 @@ async fn matching_live_commands_are_persisted_once_after_native_dedup() {
         },
         gift: None,
     };
+    if history_only {
+        let mut history = event;
+        history.metadata.is_history = true;
+        core.handle_live_event(history).await;
+        let incomplete = core.ranking_snapshot("rank").unwrap();
+        assert_eq!(incomplete.integrity_status, "degraded");
+        assert_eq!(incomplete.total_score, 0);
+        assert_eq!(core.competitions.diagnostics()["accepted"], 0);
+        assert!(core.competition_manual_candidates("poll").is_err());
+        core.shutdown().await;
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
+        return;
+    }
     core.handle_live_event(event.clone()).await;
     core.handle_live_event(event.clone()).await;
     assert_eq!(core.competitions.diagnostics()["accepted"], 1);
@@ -771,7 +796,7 @@ async fn matching_live_commands_are_persisted_once_after_native_dedup() {
                 creator_id: "creator",
                 room_id: "room",
                 participant_id: "42",
-                event_identity: "tiktok.chat:12345",
+                event_identity: "live.chat:12345",
                 command: "!a",
                 received_at: crate::now_millis(),
             },
@@ -1179,7 +1204,7 @@ async fn runtime_ranking_checkpoint_survives_crash_and_reset() {
         capacity: 20,
         limit: 5,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -1264,7 +1289,7 @@ async fn session_ranking_recovers_after_drained_shutdown() {
         capacity: 20,
         limit: 1,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -1341,7 +1366,7 @@ async fn ranking_uses_deduplicated_like_packet_deltas() {
         capacity: 20,
         limit: 10,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -1514,7 +1539,7 @@ async fn ranking_updates_publish_snapshot_and_reconnect_can_read_it() {
         capacity: 10,
         limit: 10,
         sources: vec![SourceRule {
-            source: "tiktok.like".into(),
+            source: "live.like".into(),
             metric: "like.count".into(),
             weight: 1,
             enabled: true,
@@ -1579,12 +1604,24 @@ async fn ranking_updates_publish_snapshot_and_reconnect_can_read_it() {
     assert_eq!(refresh, snapshot);
     core.shutdown().await;
 }
-#[cfg(not(feature = "persistence"))]
 #[tokio::test]
 async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
     use tiktools_aggregation::model::{Definition, SourceRule};
     use tiktools_provider_host::events::LikeEvent;
+    #[cfg(not(feature = "persistence"))]
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
+    #[cfg(feature = "persistence")]
+    let root = std::env::temp_dir().join(format!(
+        "ranking-coverage-{}-{}",
+        std::process::id(),
+        fastrand::u64(..)
+    ));
+    #[cfg(feature = "persistence")]
+    let core = Arc::new(AppCore::with_paths(
+        Arc::new(Emitter),
+        Arc::new(crate::NoopMediaHost),
+        crate::db::test_templates::materialize(&root),
+    ));
     *core.connection_context.write().unwrap() = Some(LiveContext {
         unique_id: "creator".into(),
         room_id: "room".into(),
@@ -1592,10 +1629,10 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
         creator_verified: true,
     });
     for (id, source, metric) in [
-        ("likes", "tiktok.like", "like.count"),
-        ("diamonds", "tiktok.gift", "gift.diamonds"),
-        ("gifts", "tiktok.gift", "gift.count"),
-        ("shares", "tiktok.share", "share.count"),
+        ("likes", "live.like", "like.count"),
+        ("diamonds", "live.gift", "gift.diamonds"),
+        ("gifts", "live.gift", "gift.count"),
+        ("shares", "live.share", "share.count"),
     ] {
         core.ranking_create(Definition {
             schema_version: 1,
@@ -1675,7 +1712,7 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
         },
         gift: None,
     };
-    core.handle_live_event(gift).await;
+    core.handle_live_event(gift.clone()).await;
     assert_eq!(core.ranking_snapshot("gifts").unwrap().total_score, 1);
     let diamonds = core.ranking_snapshot("diamonds").unwrap();
     assert_eq!(diamonds.total_score, 0);
@@ -1684,6 +1721,13 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
         core.ranking_snapshot("gifts").unwrap().integrity_status,
         "unknown"
     );
+    let mut historical_gift = gift;
+    historical_gift.metadata.is_history = true;
+    historical_gift.metadata.msg_id = 1000;
+    core.handle_live_event(historical_gift).await;
+    let gifts = core.ranking_snapshot("gifts").unwrap();
+    assert_eq!(gifts.total_score, 1);
+    assert_eq!(gifts.integrity_status, "degraded");
     let mut share = NativeLiveEvent {
         base: CanonicalLiveEvent::Social(tiktools_provider_host::events::SocialEvent {
             user: EventUser {
@@ -1725,6 +1769,11 @@ async fn ranking_rejects_unidentified_events_and_marks_missing_price() {
         "unseen historical packets must report a gap"
     );
     core.shutdown().await;
+    #[cfg(feature = "persistence")]
+    {
+        drop(core);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }
 #[cfg(not(feature = "persistence"))]
 #[tokio::test]
@@ -1749,14 +1798,14 @@ async fn ranking_gifts_use_combo_deltas_and_atomic_metrics() {
         limit: 10,
         sources: vec![
             SourceRule {
-                source: "tiktok.gift".into(),
+                source: "live.gift".into(),
                 metric: "gift.count".into(),
                 weight: 1,
                 enabled: true,
                 gift_multipliers: Default::default(),
             },
             SourceRule {
-                source: "tiktok.gift".into(),
+                source: "live.gift".into(),
                 metric: "gift.diamonds".into(),
                 weight: 2,
                 enabled: true,
@@ -1776,7 +1825,7 @@ async fn ranking_gifts_use_combo_deltas_and_atomic_metrics() {
         capacity: 10,
         limit: 10,
         sources: vec![SourceRule {
-            source: "tiktok.gift".into(),
+            source: "live.gift".into(),
             metric: "gift.diamonds".into(),
             weight: 2,
             enabled: true,
@@ -1963,5 +2012,34 @@ async fn gift_progress_finalization_and_replay_award_only_incremental_coins() {
     assert_eq!(coins() - before, 6);
     assert_eq!(core.live_ingress.ui_published.load(Ordering::Relaxed), 3);
     assert_eq!(core.live_dedup.duplicate_count(), 1);
+    let mut combo = NativeLiveEvent {
+        base: CanonicalLiveEvent::Gift(GiftEvent {
+            user: EventUser {
+                id: 71,
+                unique_id: "gift-delta-accounting-viewer".into(),
+                ..Default::default()
+            },
+            gift_id: 1,
+            group_id: 94,
+            repeat_count: 5,
+            ..Default::default()
+        }),
+        metadata: EventMetadata {
+            method: "WebcastGiftMessage".into(),
+            msg_id: 8010,
+            is_history: true,
+        },
+        gift: None,
+    };
+    core.handle_live_event(combo.clone()).await;
+    assert_eq!(coins() - before, 6);
+    if let CanonicalLiveEvent::Gift(gift) = &mut combo.base {
+        gift.repeat_count = 6;
+        gift.diamond_count = 2;
+    }
+    combo.metadata.msg_id += 1;
+    combo.metadata.is_history = false;
+    core.handle_live_event(combo).await;
+    assert_eq!(coins() - before, 8);
     core.shutdown().await;
 }

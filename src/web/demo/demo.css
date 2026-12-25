@@ -7,14 +7,15 @@ html[data-demo] #app > .app-layout { height:100%; min-height:0; }
 html[data-demo-frame], html[data-demo-frame] body { overscroll-behavior-y: auto; }
 /* Long panels still scroll inside the demo, but hand the wheel back to the
    article once their own content ends instead of trapping it. */
-html[data-demo-frame] .live-feed__stream,
-html[data-demo-frame] .overlay-library__content { overscroll-behavior-y: auto; }
+html[data-demo-frame] .live-feed__stream { overscroll-behavior-y: auto; }
 #demo-controls { position:relative; z-index:110; flex:0 0 auto; border-bottom:1px solid var(--color-border); background:var(--color-bg-app); color:var(--color-text); }
 html[data-demo-frame] #demo-controls,
 html[data-demo-showcase] #demo-controls { display:none; }
 .demo-toolbar { --control-height-md:34px; --space-5:12px; padding:10px 20px 12px; font:13px/1.5 var(--font-family); }
 .demo-toolbar__heading,.demo-toolbar__identity,.demo-toolbar__utilities,.demo-toolbar__playback,.demo-toolbar__guides { display:flex; align-items:center; gap:12px; min-width:0; }
-.demo-toolbar__heading { justify-content:space-between; gap:20px; }
+.demo-toolbar__heading { justify-content:space-between; flex-wrap:wrap; gap:6px 20px; }
+.demo-toolbar__identity { flex-wrap:wrap; }
+.demo-toolbar__utilities { margin-inline-start:auto; flex-wrap:wrap; }
 .demo-toolbar__brand { display:inline-flex; align-items:center; gap:12px; color:var(--color-text); font-weight:600; text-decoration:none; white-space:nowrap; }
 .demo-toolbar__brand > span:last-child { font-weight:400; color:var(--color-text-muted); }
 .demo-toolbar__brand-divider { color:var(--color-border-strong); }
@@ -27,7 +28,7 @@ html[data-demo-showcase] #demo-controls { display:none; }
 .demo-toolbar__live-toggle:focus-visible { outline:2px solid var(--color-accent); outline-offset:1px; border-radius:2px; }
 .demo-toolbar__docs { display:inline-flex; gap:6px; color:var(--color-text-muted); text-decoration:none; white-space:nowrap; }
 .demo-toolbar__docs:hover { color:var(--color-text); }
-.demo-toolbar__language { width:112px; }
+.demo-toolbar__language { min-width:128px; flex:none; }
 
 /* Floating controls keep the workspace free of toolbars and wrap-free on phones. */
 .demo-dock,.demo-dock__trigger { position:fixed; left:16px; bottom:52px; z-index:var(--z-floating,120); }
@@ -47,12 +48,32 @@ html[data-demo-showcase] #demo-controls { display:none; }
 .demo-toolbar__status [data-status="playing"] { color:var(--color-success); }
 @media(max-width:600px) {
   .demo-toolbar { padding:10px 12px; --control-height-md:44px; }
-  .demo-toolbar__identity { gap:6px; } .demo-toolbar__brand { gap:7px; }
+  .demo-toolbar__heading { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 6px; }
+  .demo-toolbar__identity { display:contents; }
+  .demo-toolbar__brand { gap:7px; min-width:0; }
+  .demo-toolbar__badge { justify-self:end; }
+  .demo-toolbar__live-toggle { justify-self:start; white-space:normal; text-align:start; }
   .demo-toolbar__brand > span:last-child { max-width:110px; overflow:hidden; text-overflow:ellipsis; }
   .demo-toolbar__docs { display:none; }
-  .demo-toolbar__utilities { gap:4px; } .demo-toolbar__language { width:128px; }
-  .demo-dock,.demo-dock__trigger { left:12px; bottom:48px; }
-  .demo-dock { width:min(280px,calc(100vw - 24px)); max-height:calc(100dvh - 64px); }
+  .demo-toolbar__utilities { grid-column:2; gap:4px; }
+  .demo-toolbar { display:grid; gap:6px; padding-block:6px; }
+  .demo-toolbar__language { min-width:0; max-width:112px; }
+  .demo-toolbar__utilities { min-width:0; }
+  .demo-toolbar__live-toggle { min-height:32px; }
+  .demo-dock,.demo-dock__trigger { position:static; }
+  .demo-dock__trigger { justify-self:start; min-height:44px; }
+  .demo-toolbar:has(.demo-dock__trigger) .demo-toolbar__heading { display:contents; }
+  .demo-toolbar:has(.demo-dock__trigger) { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+  .demo-toolbar:has(.demo-dock__trigger) .demo-toolbar__brand { grid-column:1; grid-row:1; }
+  .demo-toolbar:has(.demo-dock__trigger) .demo-toolbar__badge { grid-column:2; grid-row:1; }
+  .demo-toolbar:has(.demo-dock__trigger) .demo-toolbar__utilities { grid-column:2; grid-row:2; }
+  .demo-toolbar:has(.demo-dock__trigger) .demo-dock__trigger { grid-column:1; grid-row:2; }
+  .demo-toolbar:has(.demo-dock__trigger) .demo-toolbar__live-toggle { grid-column:1/-1; grid-row:3; min-height:24px; }
+  .demo-dock { width:100%; max-height: min(40dvh, 300px); overflow:auto; box-shadow:none; }
+  .demo-dock .base-panel__header { position:sticky; top:0; z-index:1; background:var(--color-bg-panel); }
+  .demo-toolbar__playback > button { min-height:44px; }
+  .demo-toolbar__guides { flex-direction:row; flex-wrap:wrap; align-items:center; }
+  .demo-toolbar__recommendation { flex:1 1 120px; }
 }
 @media(max-width:360px) { .demo-toolbar__brand > span:last-child,.demo-toolbar__brand-divider { display:none; } }
 

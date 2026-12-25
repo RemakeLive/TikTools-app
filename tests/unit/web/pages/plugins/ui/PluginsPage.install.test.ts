@@ -46,6 +46,7 @@ describe('PluginsPage install', () => {
         name: 'Acme TTS',
         publisher: 'acme',
         description: 'Reads chat aloud.',
+        categories: ['overlays'],
         'dist-tags': { stable: '2.0.0' },
         releases: [
           { version: '1.2.0', channel: 'stable', publishedAt: 0, yanked: false, runtime: 'process', permissions: [], capabilities: [] },
@@ -62,6 +63,7 @@ describe('PluginsPage install', () => {
     await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
     await selectPlugin(wrapper, 'Acme TTS');
     await flushPromises();
+    expect(wrapper.get('dd .remote-details__chip').text()).toBe(t('packages.categories.overlays'));
     expect(buttonByText(wrapper, t('packages.remote.install')).attributes('disabled')).toBeUndefined();
     await buttonByText(wrapper, t('packages.remote.install')).trigger('click');
     await flushPromises();

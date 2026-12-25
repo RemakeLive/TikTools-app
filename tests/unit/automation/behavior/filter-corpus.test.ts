@@ -1,12 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { repositoryPath } from '@tests/shared/repository-path.ts';
 
-import { applyConditionTemplate, type ConditionTemplate } from '../../../../src/automation/behavior/condition-templates.ts';
-import { liveGoalTemplates } from '../../../../src/automation/behavior/live-goal-templates.ts';
-import { moderationConditionTemplates } from '../../../../src/automation/behavior/moderation-templates.ts';
-import { filterOutcome, matchesAllFilters, recordOutcome } from '../../../../src/automation/behavior/testing/filter-matcher.ts';
+import { applyConditionTemplate, type ConditionTemplate } from '@automation/behavior/condition-templates.ts';
+import { builtinConditionTemplates } from '@automation/behavior/builtin-condition-templates.ts';
+import { filterOutcome, matchesAllFilters, recordOutcome } from '@automation/behavior/testing/filter-matcher.ts';
 import { propertyOf } from '../../support/json.ts';
 
 /**
@@ -36,7 +34,7 @@ interface Corpus {
 }
 
 const corpus: Corpus = JSON.parse(
-  readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../../tests/fixtures/automation-filters/filter-corpus.json'), 'utf8'),
+  readFileSync(repositoryPath('tests/fixtures/automation-filters/filter-corpus.json'), 'utf8'),
 );
 
 function filterOf(entry: CorpusCase): object {
@@ -52,7 +50,7 @@ function eventOf(entry: CorpusCase): unknown {
 }
 
 function templateById(id: string): ConditionTemplate {
-  const found = [...liveGoalTemplates(), ...moderationConditionTemplates()].find((template) => template.id === id);
+  const found = builtinConditionTemplates().find((template) => template.id === id);
   if (!found) throw new Error(`unknown template ${id}`);
   return found;
 }
@@ -63,7 +61,7 @@ describe('shared filter corpus', () => {
     expect(corpus.recordCases.length).toBeGreaterThan(0);
     expect(corpus.productionCases.length).toBeGreaterThan(0);
     const operators = new Set(corpus.filterCases.map((entry) => propertyOf(filterOf(entry), 'operator')));
-    for (const operator of ['gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in', 'is-true', 'is-false']) {
+    for (const operator of ['gte', 'gt', 'lte', 'lt', 'eq', 'eq-text', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in', 'is-true', 'is-false']) {
       expect(operators.has(operator)).toBe(true);
     }
   });

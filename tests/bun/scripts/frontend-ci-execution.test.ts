@@ -8,7 +8,7 @@ async function measureLanes(mode: 'success' | 'lint-fails', args = ['--parallel'
   const root = await mkdtemp(join(tmpdir(), 'frontend-ci-lanes-'));
   try {
     const scripts = join(root, 'scripts');
-    const copies = ['frontend-ci.ts', 'lib/process-runner.ts', 'lib/test-runner.ts', 'lib/frontend-e2e-path.ts', 'lib/external-plugins.ts'];
+    const copies = ['ci/frontend-ci.ts', 'lib/process-runner.ts', 'lib/test-runner.ts', 'lib/frontend-e2e-path.ts', 'lib/external-plugins.ts'];
     for (const name of copies) {
       const target = join(scripts, name);
       await mkdir(dirname(target), { recursive: true });
@@ -19,8 +19,8 @@ async function measureLanes(mode: 'success' | 'lint-fails', args = ['--parallel'
     // Only shell stubs are concurrent here; this never launches a real suite.
     await cp(join(import.meta.dirname, '../../fixtures/ci/frontend-bun-stub.sh'), stub);
     await chmod(stub, 0o700);
-    await writeFile(join(scripts, 'with-ubuntu-apt.sh'), '#!/bin/bash\nexec "$@"\n');
-    const script = join(scripts, 'frontend-ci.ts');
+    await writeFile(join(scripts, 'ci', 'with-ubuntu-apt.sh'), '#!/bin/bash\nexec "$@"\n');
+    const script = join(scripts, 'ci', 'frontend-ci.ts');
     await writeFile(script, (await readFile(script, 'utf8')).replace('const bun = process.execPath;', "const bun = process.env.PROBE_BUN ?? '';"));
     const p = Bun.spawn([process.execPath, script, ...args], {
       cwd: root,
@@ -46,7 +46,7 @@ test.skipIf(process.platform !== 'linux')('both hosted frontend lanes overlap an
   const r = await measureLanes('success');
   expect(r.code, r.stderr).toBe(0);
   expect(r.browserDone).toBe(true);
-  expect(r.checks).toBe('bun\nvitest\n');
+  expect(r.checks).toBe('bun\nbun\nvitest\n');
   // Browser-lane argv contract (formerly regex-pinned on source): the
   // diagnostic build goes to the e2e cache dir, and Playwright runs the
   // full suite with snapshot updates off. The stub records one argument
@@ -85,7 +85,7 @@ test.skipIf(process.platform !== 'linux')('checks-only runs every fast suite wit
   const r = await measureLanes('success', ['--checks-only']);
   expect(r.code, r.stderr).toBe(0);
   expect(r.browserDone).toBe(false);
-  expect(r.checks).toBe('bun\nvitest\n');
+  expect(r.checks).toBe('bun\nbun\nvitest\n');
   expect(r.argv).not.toContain('playwright');
   expect(r.argv).not.toContain('--maxWorkers=2');
 });

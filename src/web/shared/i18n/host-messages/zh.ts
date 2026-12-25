@@ -1,4 +1,8 @@
 export default {
+  'automation.event.field.event.data.aggregation.global.previous.label': "直播间先前观测点赞数",
+  'automation.event.field.event.data.aggregation.global.total.label': "直播间观测点赞数",
+  'automation.event.field.event.data.aggregation.user.previous.label': "观众先前观测点赞数",
+  'automation.event.field.event.data.aggregation.user.total.label': "观众观测点赞数",
   'automation.action.core.fetch.title': '请求 URL',
   'automation.action.core.fetch.description': '通过 POST 或 GET 将事件数据发送到服务器或网络钩子。',
   'automation.action.core.fetch.field.method.option.GET': 'GET',
@@ -26,7 +30,7 @@ export default {
   'automation.action.core.log.title': '写入日志',
   'automation.action.core.log.description': '在自动化日志中记录一行消息。',
   'automation.action.core.code.title': '代码',
-  'automation.action.core.code.description': '在 napi-vm 中运行受限的 JavaScript，并返回 JSON 格式的操作意图。',
+  'automation.action.core.code.description': '在 QuickJS 中运行受限的 JavaScript，并返回 JSON 格式的操作意图。',
   'automation.action.core.decision.title': '决策',
   'automation.action.core.decision.description': '为匹配的消息设置宿主审核决策。',
   'automation.action.core.decision.field.action.label': '决策',

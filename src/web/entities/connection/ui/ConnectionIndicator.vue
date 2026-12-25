@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { ConnectionStatus } from '@remakelive/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ConnectionStatus } from '@/types.ts';
 import { connectionStatusLabel, connectionTone } from '../lib/connection-status.ts';
 
 const props = defineProps<{
-  status: ConnectionStatus;
+  status: import('@/types.ts').ConnectionStatus;
   label?: string;
   reconnectAttempt?: number | null;
   reconnectDelayMs?: number | null;
@@ -22,15 +22,8 @@ const label = computed(() => {
 </script>
 
 <template>
-  <span
-    class="connection-indicator"
-    :class="`connection-indicator--${tone}`"
-    role="status"
-  >
-    <span
-      class="connection-indicator__dot"
-      :class="{ 'motion-pulse': tone === 'busy' }"
-    />
-    {{ label }}
-  </span>
+  <ConnectionStatus
+    :tone="tone"
+    :label="label"
+  />
 </template>

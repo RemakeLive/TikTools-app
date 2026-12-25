@@ -14,7 +14,7 @@ export const RANKING_LIMITS = {
 } as const;
 
 /** Sources a competition vote may be counted from. */
-export const VOTE_COMPATIBLE_SOURCES: readonly string[] = ['competition.vote', 'tiktok.like', 'tiktok.share', 'tiktok.gift'];
+export const VOTE_COMPATIBLE_SOURCES: readonly string[] = ['competition.vote', 'live.like', 'live.share', 'live.gift'];
 export const GROUPS_FROM_EXTERNAL_SOURCES: readonly string[] = ['team', 'custom_key'];
 
 export interface GiftRule { giftId: string; multiplier: number }
@@ -32,7 +32,7 @@ export interface RankingDraft {
   maxEvents: number;
   utcOffset: number;
   sources: RankingSource[];
-  /** Gift multiplier rules per `sourceKey`, only used by `tiktok.gift` sources. */
+  /** Gift multiplier rules per `sourceKey`, only used by `live.gift` sources. */
   giftOverrides: Record<string, GiftRule[]>;
   limitUsers: boolean;
   maxContributions: number;
@@ -81,7 +81,7 @@ function windowIsValid(draft: RankingDraft): boolean {
 }
 
 function giftRulesAreValid(draft: RankingDraft): boolean {
-  return draft.sources.filter((source) => source.source === 'tiktok.gift').every((source) => {
+  return draft.sources.filter((source) => source.source === 'live.gift').every((source) => {
     const rules = draft.giftOverrides[sourceKey(source)] ?? [];
     const ids = rules.map((rule) => rule.giftId.trim());
     return rules.length <= RANKING_LIMITS.giftRules
@@ -100,7 +100,7 @@ function groupingIsValid(draft: RankingDraft): boolean {
   }
   if (group === 'option' && !sources.every(isExternal)) return false;
   if (GROUPS_FROM_EXTERNAL_SOURCES.includes(group) && !sources.every(isExternal)) return false;
-  return group !== 'gift' || sources.every((source) => source.source === 'tiktok.gift');
+  return group !== 'gift' || sources.every((source) => source.source === 'live.gift');
 }
 
 /** The first problem with the draft, or null when it can be sent to the host. */
@@ -127,7 +127,7 @@ export function toRankingDefinition(draft: RankingDraft, initial: RankingDefinit
     window,
     sources: draft.sources.map((source) => {
       const result = { ...source };
-      const rules = source.source === 'tiktok.gift' ? draft.giftOverrides[sourceKey(source)] ?? [] : [];
+      const rules = source.source === 'live.gift' ? draft.giftOverrides[sourceKey(source)] ?? [] : [];
       if (rules.length) result.giftMultipliers = Object.fromEntries(rules.map((rule) => [rule.giftId.trim(), rule.multiplier]));
       else delete result.giftMultipliers;
       return result;

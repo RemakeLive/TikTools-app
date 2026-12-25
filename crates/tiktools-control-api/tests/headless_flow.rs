@@ -58,6 +58,7 @@ async fn call_expect_error(api: &ControlApi, method: &str, params: Value) -> (St
 #[tokio::test]
 async fn headless_control_flow() {
     let _home = isolated_home("flow");
+    tiktools_tls::ensure_default_crypto_provider();
     let api = ControlApi::new(Arc::new(AppCore::new(Arc::new(NullEmitter))));
 
     // Discovery first: agents find methods dynamically.

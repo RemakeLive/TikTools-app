@@ -1,9 +1,12 @@
 [package]
 name = "tiktools-collaboration"
 version.workspace = true
+publish = false
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
 description = "Host-owned collaborative LIVE identity, grants and durable sessions"
 
 [dependencies]
@@ -14,15 +17,19 @@ thiserror.workspace = true
 rusqlite = { workspace = true, features = ["bundled"] }
 ring.workspace = true
 getrandom.workspace = true
-fs2 = "0.4"
-uuid = { version = "1", features = ["v4"] }
+fs2.workspace = true
+uuid = { workspace = true, features = ["v4"] }
 url.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-libc = "0.2"
+libc.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Registry", "Win32_System_SystemInformation"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_Registry", "Win32_System_SystemInformation"] }
 
 [dev-dependencies]
-tempfile = "3"
+tempfile.workspace = true
+
+[lints]
+# Platform monotonic clocks require direct FFI.
+clippy.correctness = { level = "deny", priority = -1 }

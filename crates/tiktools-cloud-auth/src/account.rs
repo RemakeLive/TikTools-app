@@ -113,13 +113,23 @@ struct AccountProfile {
 /// transient borrow for building an `Authorization` header; it is never
 /// persisted, logged, or serialized.
 #[derive(Debug, Clone)]
-pub struct NativeToken(String);
+pub struct NativeToken(secrecy::SecretString);
+
+#[cfg(test)]
+#[test]
+fn native_token_debug_never_contains_the_header_value() {
+    let token = NativeToken("fixture-bearer".into());
+    assert_eq!(token.expose(), "fixture-bearer");
+    assert!(!format!("{token:?}").contains(token.expose()));
+    assert!(!format!("{token:#?}").contains(token.expose()));
+}
 
 impl NativeToken {
     /// Transient borrow for one request. Callers must mark the header
     /// sensitive and never store the result.
     pub fn expose(&self) -> &str {
-        &self.0
+        use secrecy::ExposeSecret;
+        self.0.expose_secret()
     }
 }
 
@@ -484,10 +494,10 @@ impl CloudAuth {
     /// publisher flow). The secret never leaves process memory: callers must
     /// not persist, log, or forward it, and must mark auth headers sensitive.
     pub async fn native_token(&self) -> Option<NativeToken> {
-        use secrecy::ExposeSecret;
         let inner = self.inner.lock().await;
-        let token = inner.session.as_ref()?.token_for_keychain();
-        Some(NativeToken(token.expose_secret().to_owned()))
+        Some(NativeToken(
+            inner.session.as_ref()?.token_for_keychain().clone(),
+        ))
     }
 
     /// Non-blocking share of the live session, if signed in. Lock holds are

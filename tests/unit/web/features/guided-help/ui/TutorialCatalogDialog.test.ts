@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { testMessage } from '@/shared/i18n/test-message.ts';
-import { toElement } from '../../../../support/dom.ts';
+import { toElement } from '@tests/unit/support/dom.ts';
 import { startDynamicTour, startTour } from '@/features/guided-help/model/coordinator.ts';
 import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { tutorialCard, tutorialCategories, tutorialEntries, tutorialSteps } from '@/features/guided-help/model/tutorial-catalog.ts';
@@ -47,7 +47,13 @@ it('opens a catalog of category cards with the icon category select', () => {
   expect(wrapper.find('[role="combobox"]').exists()).toBe(true);
   expect(wrapper.find('.tutorial-catalog__pager').exists()).toBe(false);
   expect(wrapper.find('.tutorial-catalog__screen--catalog').exists()).toBe(true);
-  expect(wrapper.findAll('.tutorial-catalog__category-card')).toHaveLength(tutorialCategories.length);
+  const cards = wrapper.findAll('.tutorial-catalog__category-card');
+  const categoriesWithGuides = tutorialCategories.filter((category) => entriesByCategory(category).length > 0);
+  expect(cards).toHaveLength(categoriesWithGuides.length);
+  for (const [index, category] of categoriesWithGuides.entries()) {
+    expect(defined(cards[index]).text()).toContain(testMessage('en', `guides.catalog.tags.${category}`));
+  }
+  expect(categoriesWithGuides).not.toContain('overlays');
   expect(wrapper.get('.tutorial-catalog__wizard').text()).toContain(testMessage('en', 'guides.catalog.screens.catalog'));
   wrapper.unmount();
 });
@@ -129,24 +135,22 @@ it('navigates catalog, category and detail as a three-step wizard', async () => 
   wrapper.unmount();
 });
 
-it('shows one step indicator with previous and next controls synchronized with the miniature demo', async () => {
+it('keeps the selected step and its instructions synchronized without an embedded demo', async () => {
   const wrapper = mountDialog();
   await openTutorialByTitle(wrapper, titleOf('automationEvents'));
 
   const steps = tutorialSteps('en', 'automationEvents');
-  expect(wrapper.findAll('.tutorial-step-preview__numbers button')).toHaveLength(steps.length);
-  expect(wrapper.find('.tutorial-demo-preview').exists()).toBe(true);
-  expect(wrapper.get('.tutorial-step-preview__body').text()).toContain(defined(steps[0]).title);
-  expect(wrapper.get('.tutorial-demo-preview__zone--toolbar').classes()).toContain('tutorial-demo-preview__zone--active');
+  expect(wrapper.findAll('.rm-tutorial-steps button')).toHaveLength(steps.length);
+  expect(wrapper.find('iframe').exists()).toBe(false);
+  expect(wrapper.get('.rm-tutorial-preview__panel').text()).toContain(defined(steps[0]).title);
 
   const controls = wrapper.findAll('.tutorial-step-preview__controls button');
   await defined(controls.at(-1)).trigger('click');
-  expect(wrapper.get('.tutorial-step-preview__body').text()).toContain(defined(steps[1]).title);
-  expect(wrapper.get('.tutorial-demo-preview__zone--tabs').classes()).toContain('tutorial-demo-preview__zone--active');
-  expect(wrapper.get('.tutorial-step-preview__numbers button[aria-current=\'step\']').text()).toBe('2');
+  expect(wrapper.get('.rm-tutorial-preview__panel').text()).toContain(defined(steps[1]).title);
+  expect(wrapper.get('.rm-tutorial-steps button[aria-current=\'step\']').text()).toContain(defined(steps[1]).title);
 
   await defined(controls[0]).trigger('click');
-  expect(wrapper.get('.tutorial-step-preview__body').text()).toContain(defined(steps[0]).title);
+  expect(wrapper.get('.rm-tutorial-preview__panel').text()).toContain(defined(steps[0]).title);
   wrapper.unmount();
 });
 
@@ -163,11 +167,11 @@ it('moves focus into detail, restores it to the card and supports step arrow key
   expect(document.activeElement).toBe(wrapper.get('.tutorial-catalog__detail').element);
 
   const steps = tutorialSteps('en', 'automationEvents');
-  const numbers = wrapper.findAll('.tutorial-step-preview__numbers button');
+  const numbers = wrapper.findAll('.rm-tutorial-steps button');
   toElement(defined(numbers[1]).element, HTMLElement).focus();
   await defined(numbers[1]).trigger('keydown', { key: 'ArrowRight' });
   await flushPromises();
-  expect(wrapper.get('.tutorial-step-preview__body').text()).toContain(defined(steps[2]).title);
+  expect(wrapper.get('.rm-tutorial-preview__panel').text()).toContain(defined(steps[2]).title);
   expect(document.activeElement).toBe(defined(numbers[2]).element);
 
   await wrapper.get('.tutorial-catalog__back').trigger('click');
@@ -258,8 +262,8 @@ it('uses the host interactive demo frame when a preview URL is supplied', async 
   await flushPromises();
 
   expect(previewUrl).toHaveBeenCalledWith('connection');
-  expect(wrapper.get('[data-testid="tutorial-demo-frame"]').attributes('src')).toContain('/demo/');
-  expect(wrapper.find('.tutorial-demo-preview__window').exists()).toBe(false);
+  expect(wrapper.get('.rm-tutorial-frame iframe').attributes('src')).toContain('/demo/');
+  expect(wrapper.find('.rm-tutorial-preview__canvas').exists()).toBe(false);
   wrapper.unmount();
 });
 
@@ -281,7 +285,7 @@ it('shows the registry steps in the detail screen and starts the selected host t
   const wrapper = mountDialog();
   await openTutorialByTitle(wrapper, titleOf('changes'));
   expect(wrapper.get('.tutorial-catalog__detail h3').text()).toBe(titleOf('changes'));
-  expect(wrapper.findAll('.tutorial-step-preview__numbers button')).toHaveLength(tourRegistry.changes.steps.length);
+  expect(wrapper.findAll('.rm-tutorial-steps button')).toHaveLength(tourRegistry.changes.steps.length);
 
   await wrapper.get('.tutorial-catalog__detail .tutorial-catalog__start').trigger('click');
   await flushPromises();
@@ -341,7 +345,7 @@ it('lists a plugin-contributed action guide and starts it as a dynamic tour', as
   await flushPromises();
   // Assert: the card opens the plugin guide's detail and shows its field step before anything starts
   expect(wrapper.get('.tutorial-catalog__detail h3').text()).toBe('Create a SonicBoom voice action');
-  expect(wrapper.get('.tutorial-step-preview__body').text()).toContain('Choose what is spoken');
+  expect(wrapper.get('.rm-tutorial-preview__panel').text()).toContain('Choose what is spoken');
 
   // Act: start the guide; it must run as a dynamic tour bound to the plugin's action type
   await wrapper.get('.tutorial-catalog__start').trigger('click');

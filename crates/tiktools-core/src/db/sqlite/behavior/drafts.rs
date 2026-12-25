@@ -62,6 +62,7 @@ fn validate_filter(filter: &mut Value) -> Result<(), DatabaseError> {
                         | "lte"
                         | "lt"
                         | "eq"
+                        | "eq-text"
                         | "neq"
                         | "contains"
                         | "starts-with"

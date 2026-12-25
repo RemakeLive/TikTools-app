@@ -29,12 +29,14 @@ async function mountPanel(
   initialSessions: unknown = [],
   failure?: 'sync' | 'list' | 'cleanup',
   installation?: Promise<ProviderEntry>,
+  connectReply?: Promise<unknown>,
 ) {
   let mutated = false;
   const methods = [RPC.liveProviderList, RPC.liveProviderSessions, RPC.liveProviderConnect, RPC.liveProviderDisconnect];
+  const supported: string[] = [...methods, RPC.liveProviderChannels];
   let sessions = initialSessions;
   const fake = createFakeControlClient((method, params) => {
-    if (method === RPC.rpcDiscover) return { methods: methods.map((name) => ({ name })) };
+    if (method === RPC.rpcDiscover) return { methods: supported.map((name) => ({ name })) };
     if (method === RPC.liveProviderList && mutated && failure === 'list') throw new Error('Inventory unavailable');
     if (method === RPC.liveProviderList) return [...entries];
     if (method === RPC.providerEnable) {
@@ -53,6 +55,11 @@ async function mountPanel(
       entries.push({ ...installed, id: 'org.example.new', manifest: { ...manifest, name: 'New platform' } });
       return entries.at(-1);
     }
+    if (method === RPC.liveProviderChannels) return {
+      source: params?.providerId,
+      rooms: [{ uniqueId: session.channel.handle, nickname: 'Demo Room', title: 'Art', viewers: 12, roomId: '42' }],
+    };
+    if (method === RPC.liveProviderConnect) return connectReply ?? {};
     if (method === RPC.liveProviderSessions) return sessions;
     if (method === RPC.liveProviderDisconnect) sessions = [];
     return {};
@@ -71,6 +78,56 @@ async function mountPanel(
 }
 
 describe('ProviderManagerPanel', () => {
+  it.each(['connected', 'error', 'reconnecting'])(
+    'handles %s before acknowledgement without opening the feed on retries',
+    async (state) => {
+      const reply = Promise.withResolvers<void>();
+      const { wrapper, calls, emitTopic } = await mountPanel([installed], [], undefined, undefined, reply.promise);
+      await flushPromises();
+      await wrapper.get('form input[role="switch"]').setValue(true);
+      await wrapper.get('input').setValue(session.channel.handle);
+      await wrapper.get('form').trigger('submit');
+      const stream = calls.find(call => call.method === RPC.liveProviderConnect)?.params?.stream;
+      if (typeof stream !== 'string') throw new Error('Missing requested stream');
+      const panel = wrapper.getComponent(ProviderManagerPanel);
+      const update = (state: string) => emitTopic(TOPIC.livePlatformSession, {
+        session: { ...session, stream, state },
+      });
+      update(state);
+      update('connected');
+      expect(panel.emitted('open-feed')).toBeUndefined();
+      reply.resolve();
+      await flushPromises();
+      update('reconnecting');
+      update('connected');
+      await flushPromises();
+      expect(panel.emitted('open-feed') ?? []).toHaveLength(state === 'connected' ? 1 : 0);
+      await wrapper.get('form input[role="switch"]').setValue(false);
+    },
+  );
+
+  it('cancels a pending redirect when disconnecting the requested stream from the list', async () => {
+    const other = { ...session, sessionId: 'prior', channel: { handle: 'prior' } };
+    const { wrapper, calls, emitTopic } = await mountPanel([installed], [other]);
+    await flushPromises();
+    await wrapper.get('form input[role="switch"]').setValue(true);
+    await wrapper.get('input').setValue(session.channel.handle);
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    const stream = calls.find(call => call.method === RPC.liveProviderConnect)?.params?.stream;
+    if (typeof stream !== 'string') throw new Error('Missing requested stream');
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, stream, state: 'connecting' } });
+    await flushPromises();
+    const rows = wrapper.findAll('.provider-manager__session');
+    const row = defined(rows.find(item => item.text().includes(session.channel.handle)));
+    await row.get('button').trigger('click');
+    emitTopic(TOPIC.livePlatformSession, { session: { ...session, stream } });
+    await flushPromises();
+    expect(calls.find(call => call.method === RPC.liveProviderDisconnect)?.params?.stream).toBe(stream);
+    expect(wrapper.getComponent(ProviderManagerPanel).emitted('open-feed')).toBeUndefined();
+    await wrapper.get('form input[role="switch"]').setValue(false);
+  });
+
   it('preserves the channel draft and live session when navigating between platforms', async () => {
     const other = { ...installed, id: 'org.example.second', manifest: { ...manifest, name: 'Other' } };
     const { wrapper, calls } = await mountPanel([installed, other], [session]);
@@ -329,5 +386,25 @@ describe('ProviderManagerPanel', () => {
     await flushPromises();
     expect(wrapper.text()).toContain(t('providers.empty'));
     expect(wrapper.find('button[aria-haspopup="dialog"]').exists()).toBe(true);
+  });
+});
+
+
+it('browses only on request and selects the login without connecting or sending cookies', async () => {
+  const entry = { ...installed, manifest: { ...manifest, capabilities: ['live.ingest', 'live.discovery'] } };
+  const { wrapper, calls } = await mountPanel([entry]);
+  await flushPromises();
+  const requests = () => calls.filter(call => call.method === RPC.liveProviderChannels);
+  expect(requests()).toHaveLength(0);
+  const button = (text: string) => defined(wrapper.findAll('button').find(item => item.text().includes(text)));
+  await button(t('connections.explore.open')).trigger('click');
+  await flushPromises();
+  expect(requests().map(call => call.params)).toEqual([{ providerId: provider }]);
+  await button('Demo Room').trigger('click');
+  expect(calls.some(call => call.method === RPC.liveProviderConnect)).toBe(false);
+  await wrapper.get('form').trigger('submit');
+  expect(calls.find(call => call.method === RPC.liveProviderConnect)?.params).toMatchObject({
+    providerId: provider,
+    channel: session.channel.handle,
   });
 });

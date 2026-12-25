@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 
-import type { PluginPageDescriptor } from '../../../../src/automation/behavior/types.ts';
-import type { JsonValue } from '../../../../src/automation/types.ts';
-import type { PluginUiDescriptor } from '../../../../src/plugin-ui/index.ts';
+import type { PluginPageDescriptor } from '@automation/behavior/types.ts';
+import type { JsonValue } from '@automation/types.ts';
+import type { PluginUiDescriptor } from '@plugin-ui/index.ts';
 import {
   HOST_GIFTS_SOURCE,
   isConnectionOnlyPage,
@@ -21,7 +21,7 @@ import {
   toPluginAutocompleteContribution,
   toPluginPageDescriptor,
   isSecretField,
-} from '../../../../src/automation/plugins/declarative.ts';
+} from '@automation/plugins/declarative.ts';
 import { EVENT_KIND, PLUGIN_ID, PLUGIN_SOURCE } from '../../../shared/index.ts';
 
 test('option source ids round-trip', () => {
@@ -140,7 +140,7 @@ test('mergePluginUis drops invalid descriptors and dedupes by plugin', () => {
     pages: [{ id: 'tts', title: text }],
   };
   expect(mergePluginUis(undefined)).toEqual([]);
-  const merged = mergePluginUis([valid, valid, { mode: 'nope' }, null]);
+  const merged = mergePluginUis([valid, valid, { ...valid, pluginId: 'a:b' }, { mode: 'nope' }, null]);
   expect(merged).toHaveLength(1);
   expect(merged[0]?.pluginId).toBe(PLUGIN_ID.sonicboomServer);
 });
@@ -168,7 +168,10 @@ test('typed ui-only pages join navigation without duplicating legacy entries', (
       },
     ],
   };
-  const merged = mergePluginNavigationPages([legacy], [ui]);
+  const merged = mergePluginNavigationPages(
+    [{ ...legacy, id: 'a:b' }, legacy],
+    [{ ...ui, pluginId: 'a/b' }, { ...ui, pages: [...ui.pages, { id: 'a/b', title }] }],
+  );
   expect(merged.map((page) => page.id)).toEqual(['tts', 'main']);
   expect(merged[0]).toMatchObject({ pluginId: PLUGIN_ID.sonicboomServer, connectionOnly: false });
   expect(merged[1]).toMatchObject({ pluginId: PLUGIN_ID.sonicboomServer, connectionOnly: false });

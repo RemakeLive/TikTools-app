@@ -1,28 +1,28 @@
 import { describe, expect, test } from 'vitest';
-import type { AutomationEvent } from '../../../../src/automation/types.ts';
-import { matchesFilter } from '../../../../src/automation/behavior/testing/filter-matcher.ts';
-import { applyConditionTemplate } from '../../../../src/automation/behavior/condition-templates.ts';
-import { liveGoalTemplates } from '../../../../src/automation/behavior/live-goal-templates.ts';
-import { normalizeEvent } from '../../../../src/automation/behavior/schema.ts';
-import { parseRuleTemplate } from '../../../../src/web/entities/rule-template/lib/rule-templates.ts';
+import type { AutomationEvent } from '@automation/types.ts';
+import { matchesFilter } from '@automation/behavior/testing/filter-matcher.ts';
+import { applyConditionTemplate } from '@automation/behavior/condition-templates.ts';
+import { liveGoalTemplates } from '@automation/behavior/live-goal-templates.ts';
+import { normalizeEvent } from '@automation/behavior/schema.ts';
+import { parseRuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { ACTION_TYPE, EVENT_KIND, defined } from '../../../shared/index.ts';
 import { automationEvent } from '../../support/automation-event.ts';
 
 function likeBatch(previous: number, total: number, count = total - previous): AutomationEvent {
   return automationEvent({
     id: `simulated-like-${total}`,
-    type: EVENT_KIND.tiktokLike,
+    type: EVENT_KIND.liveLike,
     timestamp: total,
     data: {
       count,
-      // A TikTok room snapshot is not an increment to the observed counter.
+      // A provider room snapshot is not an increment to the observed counter.
       total: 50_000 + total,
       aggregation: { global: { previous, total }, user: { previous, total } },
     },
   });
 }
 
-describe('legacy like goal template compatibility', () => {
+describe('live like goal templates', () => {
   test('preserves both preset IDs and the existing threshold operators', () => {
     const templates = liveGoalTemplates();
     expect(templates.map((template) => template.id)).toEqual(['likes-goal-global', 'likes-goal-user']);
@@ -63,14 +63,14 @@ describe('legacy like goal template compatibility', () => {
     const filters = applyConditionTemplate(defined(liveGoalTemplates()[0]), { goal: '150' });
     const normalized = normalizeEvent({
       schemaVersion: 1, id: 'like-150', name: 'First 150',
-      enabled: true, trigger: EVENT_KIND.tiktokLike, filters,
+      enabled: true, trigger: EVENT_KIND.liveLike, filters,
       cooldownMs: 0, cooldownScope: 'global', actionIds: [], runMode: 'all',
     });
     expect(normalized.filters).toEqual(filters);
     const result = parseRuleTemplate({
       templateVersion: 1, id: 'like-150', title: 'First 150 likes',
       actions: [{ name: 'Log likes', typeId: ACTION_TYPE.coreLog, config: { message: '150 likes' } }],
-      event: { name: 'First 150', trigger: EVENT_KIND.tiktokLike, filters },
+      event: { name: 'First 150', trigger: EVENT_KIND.liveLike, filters },
     });
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.template.event.filters).toEqual(filters);

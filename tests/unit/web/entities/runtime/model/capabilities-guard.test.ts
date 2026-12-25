@@ -4,7 +4,7 @@ import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts
 import { useSyncStore } from '@/entities/cloud-sync/model/sync-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { FIXTURE_ID, RPC } from '@tests/shared/index.ts';
-import { signedOutStatus } from '../../../../support/cloud-host.ts';
+import { signedOutStatus } from '@tests/unit/support/cloud-host.ts';
 
 function host(announced: string[]) {
   const { client, calls } = createFakeControlClient((method) => {

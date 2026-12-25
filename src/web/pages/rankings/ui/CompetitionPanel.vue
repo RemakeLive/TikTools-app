@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EntityList } from '@remakelive/ui';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CompetitionDefinition } from '@/entities/competition/types.ts';
@@ -8,7 +9,6 @@ import { useControlClient } from '@/shared/api/use-control-client.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import CompetitionDetail from './CompetitionDetail.vue';
 import CompetitionForm from './CompetitionForm.vue';
-import EntityList from './EntityList.vue';
 
 defineProps<{ rankings: RankingDefinition[] }>();
 const { t } = useI18n();

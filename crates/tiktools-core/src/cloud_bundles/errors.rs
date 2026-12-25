@@ -4,16 +4,7 @@ use crate::cloud_http::FailureEnvelope;
 use reqwest::StatusCode;
 use serde_json::json;
 
-/// What a `409` means for one delete, so the UI can explain it.
-#[derive(Clone, Copy)]
-enum Blocked {
-    /// An overlay revision still names the asset.
-    AssetReferenced,
-    /// A package still pins the overlay.
-    OverlayPinned,
-}
-
-/// Cloud failure wording for overlays, packages, assets and the owner library.
+/// Cloud failure wording for packages, assets and the owner library.
 /// It names none of them in particular, so every operation here reads sensibly.
 pub(super) fn map_failure(status: StatusCode, body: &[u8]) -> OperationError {
     let envelope = FailureEnvelope::parse(body);
@@ -40,7 +31,7 @@ pub(super) fn map_failure(status: StatusCode, body: &[u8]) -> OperationError {
     envelope.attach(error)
 }
 
-/// An account limit (assets, overlays, revisions, library) is full.
+/// An account limit (assets, revisions, library) is full.
 fn quota_exceeded() -> OperationError {
     OperationError {
         code: "quota_exceeded",
@@ -50,34 +41,16 @@ fn quota_exceeded() -> OperationError {
     }
 }
 
-fn map_blocked(status: StatusCode, body: &[u8], blocked: Blocked) -> OperationError {
+pub(super) fn map_asset_delete_failure(status: StatusCode, body: &[u8]) -> OperationError {
     let envelope = FailureEnvelope::parse(body);
     if status.as_u16() != 409 && envelope.code() != Some("conflict") {
         return map_failure(status, body);
     }
-    let (reason, message) = match blocked {
-        Blocked::AssetReferenced => (
-            "assetReferenced",
-            "an overlay still uses this image; remove it from the overlay first",
-        ),
-        Blocked::OverlayPinned => (
-            "overlayPinned",
-            "a package still pins this overlay; delete the package first",
-        ),
-    };
-    let mut error = envelope.attach(OperationError::conflict(message));
+    let mut error = envelope.attach(OperationError::conflict("this image is still in use"));
     let mut data = error.data.take().unwrap_or_else(|| json!({}));
-    data["reason"] = json!(reason);
+    data["reason"] = json!("assetReferenced");
     error.data = Some(data);
     error
-}
-
-pub(super) fn map_asset_delete_failure(status: StatusCode, body: &[u8]) -> OperationError {
-    map_blocked(status, body, Blocked::AssetReferenced)
-}
-
-pub(super) fn map_overlay_delete_failure(status: StatusCode, body: &[u8]) -> OperationError {
-    map_blocked(status, body, Blocked::OverlayPinned)
 }
 
 /// Fork answers with bare status codes (the v2 library routes).

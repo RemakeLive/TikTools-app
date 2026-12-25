@@ -48,7 +48,7 @@ impl AppCore {
             .unwrap_or_default();
         // Originals are delivered before any persistence work. Backfill only
         // reads their journal; it never calls this admission path again.
-        if let Some(automation) = automation {
+        if let Some(automation) = automation.filter(|_| !event.is_history()) {
             let envelope = if context.is_some() {
                 AutomationEvent::owner(automation)
             } else {
@@ -160,7 +160,11 @@ impl AppCore {
                 }
             }
             if !suppress_feed {
-                self.events.publish_live_event_from_creator(ui, creator);
+                if event.is_history() {
+                    self.events.publish_history_row(ui, creator);
+                } else {
+                    self.events.publish_live_event_from_creator(ui, creator);
+                }
             } else {
                 // Decision-suppressed events are invisible in the feed by
                 // design, but they are exactly the evidence a post-hoc
@@ -177,6 +181,9 @@ impl AppCore {
                         .unwrap_or_default(),
                 });
                 self.events.record_suppressed_live_event(ui, creator);
+            }
+            if event.is_history() {
+                return (correlation, None);
             }
             if let (tiktools_provider_host::events::CanonicalLiveEvent::Like(like), Some(context)) =
                 (&event.base, context)
@@ -209,6 +216,9 @@ impl AppCore {
             });
             (should_award && !suppress_points).then_some((author, action, options, reason))
         } else {
+            if event.is_history() {
+                return (correlation, None);
+            }
             if let (
                 tiktools_provider_host::events::CanonicalLiveEvent::RoomUser(room),
                 Some(context),

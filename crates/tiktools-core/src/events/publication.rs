@@ -21,6 +21,12 @@ impl EventBus {
         self.publish(DomainEvent::LiveUiEvent { event }, true, creator);
     }
 
+    /// Keep recovered feed rows in the same scoped journal as fresh rows,
+    /// without dispatching them to effectful plugin observers.
+    pub(crate) fn publish_history_row(&self, event: Value, creator: Option<&str>) {
+        self.publish(DomainEvent::LiveUiEvent { event }, false, creator);
+    }
+
     /// Preserve state/history/UI delivery without invoking arbitrary plugin
     /// observers from an approved restricted effect. These events never enter
     /// the plugin rings, so bursts cannot manufacture executable gap events.

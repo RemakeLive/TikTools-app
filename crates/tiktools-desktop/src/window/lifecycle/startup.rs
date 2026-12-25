@@ -213,7 +213,7 @@ impl DesktopApp {
         self.reload.on_navigation_started(now);
         tracing::info!("WebView lifecycle Loading: waiting for frontend-ready");
         if self.tray.is_none() {
-            match TrayController::create(self.proxy.clone()) {
+            match TrayController::create() {
                 Ok(tray) => self.tray = Some(tray),
                 Err(error) => {
                     tracing::warn!(%error, "system tray is unavailable; window remains usable")
@@ -314,6 +314,7 @@ mod tests {
     }
 
     fn isolated_core() -> (Arc<AppCore>, tempfile::TempDir) {
+        tiktools_tls::ensure_default_crypto_provider();
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path().join("host");
         let paths = AppPaths {

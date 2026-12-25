@@ -1,4 +1,4 @@
-import { watch } from 'vue';
+import { nextTick, watch } from 'vue';
 import { appStorage } from '@/shared/lib/app-storage.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
@@ -6,7 +6,7 @@ import { createTourDriver, type Config, type Driver } from './tour-driver.ts';
 import { tourCatalogs, type TourCatalog } from '../catalogs/index.ts';
 import { isTourId, tourRegistry } from './registry.ts';
 import { readTourProgress, writeTourProgress } from './progress.ts';
-import { hasGuideAction, runGuideAction } from './guide-actions.ts';
+import { hasGuideAction, prepareGuideAction } from './guide-actions.ts';
 import { guideScopeSelector, guideTargetSelector, isVisible, queryGuide } from './guide-dom.ts';
 import { guideTargetMetadata, type GuideLayoutZone } from './guide-targets.ts';
 import { pausedGuide } from './paused-guide.ts';
@@ -30,7 +30,7 @@ export interface InlineGuideOptions {
   labels?: TourCatalog['controls'];
   onActiveChange?: (active: boolean) => void;
 }
-interface RunStep extends GuideStep { zone?: GuideLayoutZone; version?: number; missingTargetPolicy?: 'skip' | 'cancel'; prepareClick?: readonly string[]; prepareActions?: readonly string[]; popoverSide?: 'top' | 'right' | 'bottom' | 'left'; popoverAlign?: 'start' | 'center' | 'end'; available?: () => boolean; availabilityPending?: () => boolean }
+interface RunStep extends GuideStep { zone?: GuideLayoutZone; version?: number; missingTargetPolicy?: 'skip' | 'cancel'; prepareClick?: readonly string[]; prepareActions?: readonly string[]; prepareAlways?: boolean; popoverSide?: 'top' | 'right' | 'bottom' | 'left'; popoverAlign?: 'start' | 'center' | 'end'; available?: () => boolean; availabilityPending?: () => boolean }
 interface RunOptions extends StartTourOptions {
   id: string;
   version?: number;
@@ -157,6 +157,7 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
     };
     const completionAccepted = () => taskComplete() || (!requiresVerification && reachedFinalStep);
     function save(status: 'in-progress' | 'dismissed' | 'completed'): void {
+      if (options.demo && options.onStep) return;
       if (!lastStepId && status === 'completed') lastStepId = options.steps().at(-1)?.id ?? '';
       if (!lastStepId) return;
       if (options.version !== undefined) {
@@ -313,6 +314,21 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
             const available = await waitFor(() => checkAvailable() ? true : undefined, pending.signal, Math.min(waitMs, 600));
             if (!available) { skip(); continue; }
           }
+          // A visible target may still be obscured by an inspector. Only its
+          // registered owner can prepare it proactively, never a fallback click.
+          if (step.prepareAlways && scope && moveTarget(step)) {
+            for (const action of step.prepareActions ?? []) {
+              if (finished || pending.signal.aborted || ticket !== moveGeneration) return;
+              const result = await prepareGuideAction(scope, options.scopeName, action, step.selector);
+              if (finished || pending.signal.aborted || ticket !== moveGeneration) return;
+              if (result === 'blocked') { finish('unavailable'); return; }
+              if (result) {
+                prepared = true;
+                await nextTick();
+                break;
+              }
+            }
+          }
           let element = await waitFor(() => moveTarget(step), pending.signal, Math.min(waitMs, 600));
           // Targets can be several interactions away. Prefer semantic operations
           // registered by the page: they know whether closing an editor is safe,
@@ -321,7 +337,10 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
           for (let round = 0; !element && (step.prepareActions?.length || step.prepareClick?.length) && scope && round < 5; round++) {
             let acted = false;
             for (const action of step.prepareActions ?? []) {
-              if (await runGuideAction(scope, options.scopeName, action, step.selector)) { acted = true; break; }
+              const result = await prepareGuideAction(scope, options.scopeName, action, step.selector);
+              if (finished || pending.signal.aborted || ticket !== moveGeneration) return;
+              if (result === 'blocked') { finish('unavailable'); return; }
+              if (result) { acted = true; break; }
             }
             const semanticOwner = (step.prepareActions ?? []).some((action) => hasGuideAction(options.scopeName, action, scope));
             if (!acted && !semanticOwner) {
@@ -369,9 +388,11 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
           options.onActiveChange?.(true);
           displayedTarget = element;
           driver.drive(index);
+          options.onStep?.(step.id);
           resolveReady(true);
           return;
         }
+        if (direction < 0 && active) options.onStep?.(lastStepId);
         if (direction > 0) {
           if (active) reachedFinalStep = true;
           finish(active ? completionAccepted() ? 'completed' : 'dismissed' : 'unavailable');
@@ -395,6 +416,15 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
       id: options.id, ready, done,
       get active() { return active; },
       stop: (reason = 'dismissed') => finish(reason),
+      selectStep(id) {
+        if (!active || finished || options.version === undefined) return;
+        const index = options.steps().findIndex(step => step.id === id);
+        if (index < 0 || (!moving && index === activeIndex)) {
+          options.onStep?.(lastStepId);
+          return;
+        }
+        void moveToStep(index, index < activeIndex ? -1 : 1);
+      },
       refresh,
       updateTaskState: (state) => { suppliedTaskState = state; refresh(); },
     };
@@ -420,7 +450,7 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
         if (!scope || finished) { finish('unavailable'); return; }
         if (options.version !== undefined) {
           const steps = options.steps();
-          const saved = savedStep(steps);
+          const saved = options.demo && options.onStep ? undefined : savedStep(steps);
           await moveToStep(Math.max(0, steps.findIndex((step) => step.id === saved)));
         } else {
           const found = await waitFor(() => options.steps().some((step) => target(step)) ? true : undefined, abort.signal, waitMs);
@@ -459,10 +489,10 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
       labels: controls,
       steps: () => (definition.steps as readonly TourStepDefinition[]).map((step) => ({
         id: step.id, version: step.version, selector: guideTargetSelector(step.target), zone: guideTargetMetadata(step.target).zone,
-        title: textAt(step.titleKey), description: textAt(step.descriptionKey), missingTargetPolicy: step.missingTargetPolicy, prepareClick: step.prepareClick, prepareActions: step.prepareActions,
+        title: textAt(step.titleKey), description: textAt(step.descriptionKey), missingTargetPolicy: step.missingTargetPolicy, prepareClick: step.prepareClick, prepareActions: step.prepareActions, prepareAlways: step.prepareAlways,
         popoverSide: step.popoverSide, popoverAlign: step.popoverAlign,
-        available: () => accountAvailable() && requirementsAvailable() && step.requiredCapabilities.every((method) => !options.capabilities || ('supports' in options.capabilities ? options.capabilities.supports(method) !== false : options.capabilities.includes(method))),
-        availabilityPending: () => accountAvailable()
+        available: () => (!options.demo || step.demo !== false) && accountAvailable() && requirementsAvailable() && step.requiredCapabilities.every((method) => !options.capabilities || ('supports' in options.capabilities ? options.capabilities.supports(method) !== false : options.capabilities.includes(method))),
+        availabilityPending: () => (!options.demo || step.demo !== false) && accountAvailable()
           && step.requiredCapabilities.every((method) => !options.capabilities || ('supports' in options.capabilities ? options.capabilities.supports(method) !== false : options.capabilities.includes(method)))
           && !requirementsAvailable(),
       })),

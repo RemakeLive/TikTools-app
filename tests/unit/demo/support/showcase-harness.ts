@@ -1,5 +1,5 @@
-import { createShowcaseDirector, type ShowcaseEnv, type ShowcaseState } from '../../../../src/web/demo/showcase/director.ts';
-import { showcaseSteps, type ShowcaseStep } from '../../../../src/web/demo/showcase/script.ts';
+import { createShowcaseDirector, type ShowcaseEnv, type ShowcaseState } from '@demo/showcase/director.ts';
+import { showcaseSteps, type ShowcaseStep } from '@demo/showcase/script.ts';
 
 /**
  * A hand-driven clock: every sleep waits until the test releases it.
@@ -10,7 +10,8 @@ export function createShowcaseHarness(
     missing?: string[];
     late?: string[];
     loop?: boolean;
-    autoplay?: boolean
+    autoplay?: boolean;
+    prepare?: ShowcaseEnv['prepare'];
   } = {},
 ) {
   let revealed = false;
@@ -35,6 +36,7 @@ export function createShowcaseHarness(
       clear: () => { log.push('clear'); },
     },
     navigate: async (route) => { log.push(`nav:${route}`); },
+    ...(options.prepare ? { prepare: options.prepare } : {}),
     target: async (name) => (options.missing?.includes(name) || (!revealed && options.late?.includes(name)) ? null : element(name)),
     stepEvent: async () => { log.push('event'); },
     guide: async (scope, action) => {

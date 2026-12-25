@@ -95,9 +95,9 @@ const showConfirm = (pending: SyncConfirmation | null): boolean => pending !== n
   <BaseDialog
     v-model:open="open"
     class="sync-panel"
-    :class="{ 'sync-panel--preparing': preparing }"
+    :class="{ 'sync-panel--preparing': preparing, 'sync-panel--review': !preparing && panel.view.value === 'changes' }"
     :title="title"
-    :width="preparing ? 760 : 1100"
+    :width="preparing ? 760 : panel.view.value === 'changes' ? 900 : 1100"
   >
     <template #header-actions>
       <template v-if="!preparing">
@@ -200,12 +200,8 @@ const showConfirm = (pending: SyncConfirmation | null): boolean => pending !== n
         <span class="sync-panel__cloud">
           <IconCloud />
           <strong>{{ adapter.requiresCloud === false ? t('syncChanges.thisDevice') : t('syncChanges.cloud') }}</strong>
-          <span
-            class="sync-panel__muted sync-panel__notice"
-            :title="notice"
-          >{{ notice ?? lastSync }}</span>
+          <span class="sync-panel__muted sync-panel__notice" :title="notice">{{ notice ?? lastSync }}</span>
         </span>
-        <span class="sync-panel__spacer" />
         <span
           v-for="side in (['local', 'remote', 'conflict'] as const)"
           v-show="panel.counts.value[side] > 0"

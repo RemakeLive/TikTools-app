@@ -39,19 +39,28 @@ impl WorkspaceCoordinator {
                     let ticket = self.update_product(
                         eligibility.ok_or(WorkspaceCoordError::Ineligible)?,
                         |state| {
-                            Ok(state.prepare_product_push_fenced(
+                            let ticket = state.prepare_product_push_fenced(
                                 proof,
                                 product_epoch
                                     .as_ref()
                                     .ok_or(WorkspaceCoordError::Ineligible)?,
-                            )?)
+                            )?;
+                            super::super::portable_secrets::check(ticket.edit())?;
+                            Ok(ticket)
                         },
                     )?;
                     Ok((ticket, Some(proof.clone())))
                 },
             )?
         } else {
-            (self.update(|state| Ok(state.prepare_push(key)?))?, None)
+            (
+                self.update(|state| {
+                    let ticket = state.prepare_push(key)?;
+                    super::super::portable_secrets::check(ticket.edit())?;
+                    Ok(ticket)
+                })?,
+                None,
+            )
         };
         *attempts += 1;
         // Take the cross-process product fence after durable prepare and

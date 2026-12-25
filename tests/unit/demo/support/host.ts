@@ -1,6 +1,6 @@
 import { createControlClient } from '@/shared/api/control-client.ts';
-import { createDemoHost } from '../../../../src/web/demo/runtime/host.ts';
-import type { ScenarioId } from '../../../../src/web/demo/scenarios.ts';
+import { createDemoHost } from '@demo/runtime/host.ts';
+import type { ScenarioId } from '@demo/scenarios.ts';
 
 /**
  * A demo host with an attached control client, the wiring most demo tests start from.

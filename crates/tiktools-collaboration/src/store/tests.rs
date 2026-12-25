@@ -526,21 +526,18 @@ fn browser_activity_slides_the_session_up_to_a_hard_ceiling() {
     let (_dir, s) = service();
     let b = pair(&s, ClientKind::Browser);
     let start = now();
-    let hour = 60 * MINUTE;
-    // Browsers have no refresh token: an actively used tab must survive past
-    // the original seven-day absolute expiry by renewing in place.
-    let mut elapsed = 0;
+    let interval = 20 * 60 * MINUTE;
+    let mut elapsed = interval;
     while elapsed < BROWSER_SESSION_MAX {
-        elapsed += 20;
-        clock.set(start + elapsed * hour);
-        if elapsed < 30 * 24 {
-            assert!(
-                s.authenticate(&b.access_token, true, true).is_ok(),
-                "hour {elapsed}"
-            );
-        }
+        clock.set(start + elapsed);
+        s.authenticate(&b.access_token, true, true).unwrap();
+        elapsed += interval;
     }
-    // The ceiling is measured from pairing, so activity cannot renew forever.
+    let ceiling = start + BROWSER_SESSION_MAX;
+    clock.set(ceiling - 1);
+    let active = s.authenticate(&b.access_token, true, true).unwrap();
+    assert_eq!(active.access_expires_at, ceiling);
+    clock.set(ceiling);
     assert!(s.authenticate(&b.access_token, true, true).is_err());
 }
 

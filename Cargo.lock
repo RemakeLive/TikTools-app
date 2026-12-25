@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "ab_glyph"
-version = "0.2.32"
+version = "0.2.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "01c0457472c38ea5bd1c3b5ada5e368271cb550be7a4ca4a0b4634e9913f6cc2"
+checksum = "b197ad61b81eb8cd7e6feaab2e6c3bbca6c3a6f0ab37555c193658a7ff2bffe9"
 dependencies = [
  "ab_glyph_rasterizer",
  "owned_ttf_parser",
@@ -94,20 +94,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "arboard"
-version = "3.7.0"
+name = "arc-swap"
+version = "1.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aeb9553e62312c8756a5979254fc6d7da8bbeb5986a1e17037fab932f7037917"
+checksum = "84a22b5d51209f6de83d37a0b33d320acb8da88823e42a94c075140708f032a5"
 dependencies = [
- "clipboard-win",
- "log",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "parking_lot",
- "percent-encoding",
- "windows-sys 0.61.2",
- "x11rb",
+ "rustversion",
 ]
 
 [[package]]
@@ -166,6 +158,126 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "async-broadcast"
+version = "0.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "435a87a52755b8f27fcf321ac4f04b2802e337c8c4872923137471ec39c37532"
+dependencies = [
+ "event-listener",
+ "event-listener-strategy",
+ "futures-core",
+ "pin-project-lite",
+]
+
+[[package]]
+name = "async-channel"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "924ed96dd52d1b75e9c1a3e6275715fd320f5f9439fb5a4a11fa51f4221158d2"
+dependencies = [
+ "concurrent-queue",
+ "event-listener-strategy",
+ "futures-core",
+ "pin-project-lite",
+]
+
+[[package]]
+name = "async-executor"
+version = "1.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f426a31126c735126297bc5ea7a521263c9faff4f63ca415267ee625651c4f37"
+dependencies = [
+ "async-task",
+ "concurrent-queue",
+ "fastrand",
+ "futures-lite",
+ "pin-project-lite",
+ "slab",
+]
+
+[[package]]
+name = "async-io"
+version = "2.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2e652d45e3db18e801f4895dee115f87caeffee0b3b991606756c2c8a950087"
+dependencies = [
+ "autocfg",
+ "cfg-if",
+ "concurrent-queue",
+ "futures-io",
+ "futures-lite",
+ "parking",
+ "polling",
+ "rustix 1.1.6",
+ "slab",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "async-lock"
+version = "3.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0876700b0d007ad25d5508865a4259c3af9af6d296bf663a0d586d0bc3369f6f"
+dependencies = [
+ "event-listener",
+ "event-listener-strategy",
+ "pin-project-lite",
+]
+
+[[package]]
+name = "async-process"
+version = "2.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d70bec07044e0c42fcd4189783da1f378c3664e63145570fe43599b76a7dfba"
+dependencies = [
+ "async-channel",
+ "async-io",
+ "async-lock",
+ "async-signal",
+ "async-task",
+ "blocking",
+ "cfg-if",
+ "event-listener",
+ "futures-lite",
+ "rustix 1.1.6",
+]
+
+[[package]]
+name = "async-recursion"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4f8abc12baad266b1c8cec146854c195b5864b4221d4b2ca7296a7ae82d9e451"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "async-signal"
+version = "0.2.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "779776577c3b472c39320a898d999b19e3d31f416bfb5818df71c2f50dc5b17b"
+dependencies = [
+ "async-io",
+ "async-lock",
+ "atomic-waker",
+ "cfg-if",
+ "futures-core",
+ "futures-io",
+ "rustix 1.1.6",
+ "signal-hook-registry",
+ "slab",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "async-task"
+version = "4.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ba73fde82d895a41b0f864a3657264424d9804474e343edc5ca2a4a804218736"
 
 [[package]]
 name = "async-trait"
@@ -297,7 +409,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 [[package]]
 name = "better-auth"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/better-auth-rs.git?rev=a2bfb5d#a2bfb5d8a06e28cfb9bd09c40925a0470078586c"
+source = "git+https://github.com/RemakeLive/better-auth-rs.git?rev=a2bfb5d#a2bfb5d8a06e28cfb9bd09c40925a0470078586c"
 dependencies = [
  "base64",
  "better-auth-core",
@@ -314,7 +426,7 @@ dependencies = [
 [[package]]
 name = "better-auth-core"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/better-auth-rs.git?rev=a2bfb5d#a2bfb5d8a06e28cfb9bd09c40925a0470078586c"
+source = "git+https://github.com/RemakeLive/better-auth-rs.git?rev=a2bfb5d#a2bfb5d8a06e28cfb9bd09c40925a0470078586c"
 dependencies = [
  "async-trait",
  "http",
@@ -404,6 +516,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cdeb9d870516001442e364c5220d3574d2da8dc765554b4a617230d33fa58ef5"
 dependencies = [
  "objc2 0.6.5",
+]
+
+[[package]]
+name = "blocking"
+version = "1.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a70e4329df6cb94385eed412ec92375c3cdd8a6e502493d1229b6414e4036dfa"
+dependencies = [
+ "async-channel",
+ "async-task",
+ "futures-io",
+ "futures-lite",
+ "piper",
 ]
 
 [[package]]
@@ -552,18 +677,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "clipboard-win"
-version = "5.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "052af7878466feccda12ba7a6a67d019d712f296809559b47c12c8cc196d3a9a"
-dependencies = [
- "error-code",
-]
-
-[[package]]
 name = "cloud-client"
 version = "0.1.0"
-source = "git+https://github.com/RemakeLive/RemakeBackend.git?rev=8eacc62cce3ac7d479b8960025814122a6655682#8eacc62cce3ac7d479b8960025814122a6655682"
+source = "git+https://github.com/RemakeLive/RemakeBackend.git?rev=1115a86ffeb24df5f86a5bed2b388c37d6372bff#1115a86ffeb24df5f86a5bed2b388c37d6372bff"
 dependencies = [
  "apple-native-keyring-store",
  "base64",
@@ -592,7 +708,7 @@ dependencies = [
 [[package]]
 name = "cloud-contracts"
 version = "0.1.0"
-source = "git+https://github.com/RemakeLive/RemakeBackend.git?rev=8eacc62cce3ac7d479b8960025814122a6655682#8eacc62cce3ac7d479b8960025814122a6655682"
+source = "git+https://github.com/RemakeLive/RemakeBackend.git?rev=1115a86ffeb24df5f86a5bed2b388c37d6372bff#1115a86ffeb24df5f86a5bed2b388c37d6372bff"
 dependencies = [
  "semver",
  "serde",
@@ -645,9 +761,9 @@ dependencies = [
 
 [[package]]
 name = "cookie"
-version = "0.18.2"
+version = "0.18.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a373e3602691c3cdea496d2f0ee5935151e6168fe87739483c463db1b2f2f87"
+checksum = "6d1051564d50bd034562c2205b1757823903e6bdf5f9cc4b0bb1d3d757889010"
 dependencies = [
  "time",
  "version_check",
@@ -735,6 +851,15 @@ name = "crossbeam-channel"
 version = "0.5.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "98b0cc327b5bc766e7fda9c9260cc0fa81b43a8e240440422dff70788e3f9ef1"
+dependencies = [
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "crossbeam-queue"
+version = "0.3.14"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "03e8bd762f7479489c70ed6c768ddca99d7296857de437a68dcb2a94365b3fae"
 dependencies = [
  "crossbeam-utils",
 ]
@@ -1017,6 +1142,33 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
+name = "endi"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
+
+[[package]]
+name = "enumflags2"
+version = "0.7.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1027f7680c853e056ebcec683615fb6fbbc07dbaa13b4d5d9442b146ded4ecef"
+dependencies = [
+ "enumflags2_derive",
+ "serde",
+]
+
+[[package]]
+name = "enumflags2_derive"
+version = "0.7.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "67c78a4d8fdf9953a5c9d458f9efe940fd97a0cab0941c075a813ac594733827"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1033,10 +1185,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "error-code"
-version = "3.4.0"
+name = "event-listener"
+version = "5.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b5343afd4a8365a643ac588dab4cf234a190c7f6c88c9f6dd6ffe00837661b7"
+checksum = "5a23add41df1562121a9393cb065eab5146a1242410f23a644851e90cfd669d2"
+dependencies = [
+ "parking",
+ "pin-project-lite",
+]
+
+[[package]]
+name = "event-listener-strategy"
+version = "0.5.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8be9f3dfaaffdae2972880079a491a1a8bb7cbed0b8dd7a347f668b4150a3b93"
+dependencies = [
+ "event-listener",
+ "pin-project-lite",
+]
 
 [[package]]
 name = "fallible-iterator"
@@ -1206,6 +1372,19 @@ name = "futures-io"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "53c0fa8157de1303bfffdaa1cc2a673bfffb60102f76b0ef4441659124373fed"
+
+[[package]]
+name = "futures-lite"
+version = "2.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28aadd44bf60a243dd4f49b467a5ff30fee9e4dbaed326795d433ffa8a561730"
+dependencies = [
+ "fastrand",
+ "futures-core",
+ "futures-io",
+ "parking",
+ "pin-project-lite",
+]
 
 [[package]]
 name = "futures-macro"
@@ -1553,6 +1732,12 @@ name = "hermit-abi"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
+
+[[package]]
+name = "hex"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hkdf"
@@ -1987,6 +2172,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "281c851dbae0de36d405299dd463126df4826dc32665c1314e931696b8cdee77"
 dependencies = [
  "log",
+]
+
+[[package]]
+name = "ksni"
+version = "0.3.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a8d7f1e0780c380123b30566c46f273a42612eb54b607724ed99a6f7dedb332"
+dependencies = [
+ "arc-swap",
+ "async-executor",
+ "async-io",
+ "async-lock",
+ "crossbeam-queue",
+ "futures-channel",
+ "futures-lite",
+ "futures-util",
+ "pastey",
+ "serde",
+ "task-local",
+ "zbus",
 ]
 
 [[package]]
@@ -2465,7 +2670,6 @@ dependencies = [
  "block2 0.6.2",
  "objc2 0.6.5",
  "objc2-core-foundation",
- "objc2-core-graphics",
  "objc2-foundation 0.3.2",
  "objc2-uniform-type-identifiers 0.3.2",
 ]
@@ -2524,10 +2728,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807"
 dependencies = [
  "bitflags 2.13.2",
- "dispatch2",
- "objc2 0.6.5",
  "objc2-core-foundation",
- "objc2-io-surface",
 ]
 
 [[package]]
@@ -2590,17 +2791,6 @@ checksum = "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272"
 dependencies = [
  "bitflags 2.13.2",
  "block2 0.6.2",
- "objc2 0.6.5",
- "objc2-core-foundation",
-]
-
-[[package]]
-name = "objc2-io-surface"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "180788110936d59bab6bd83b6060ffdfffb3b922ba1396b312ae795e1de9d81d"
-dependencies = [
- "bitflags 2.13.2",
  "objc2 0.6.5",
  "objc2-core-foundation",
 ]
@@ -2828,10 +3018,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "owned_ttf_parser"
-version = "0.25.1"
+name = "ordered-stream"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36820e9051aca1014ddc75770aab4d68bc1e9e632f0f5627c4086bc216fb583b"
+checksum = "9aa2b01e1d916879f73a53d01d1d6cee68adbb31d6d9177a8cfce093cced1d50"
+dependencies = [
+ "futures-core",
+ "pin-project-lite",
+]
+
+[[package]]
+name = "owned_ttf_parser"
+version = "0.25.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f"
 dependencies = [
  "ttf-parser",
 ]
@@ -2862,6 +3062,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "parking"
+version = "2.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
+
+[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2885,20 +3091,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "paste"
-version = "1.0.15"
+name = "pastey"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
-
-[[package]]
-name = "pem"
-version = "4.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d354a98a3d1251555de99e8fdd8afda05573c31b82f59063a7b0a29b5527f120"
-dependencies = [
- "base64",
- "serde_core",
-]
+checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "percent-encoding"
@@ -2981,9 +3177,20 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.18"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
+
+[[package]]
+name = "piper"
+version = "0.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c835479a4443ded371d6c535cbfd8d31ad92c5d23ae9770a61bc155e4992a3c1"
+dependencies = [
+ "atomic-waker",
+ "fastrand",
+ "futures-io",
+]
 
 [[package]]
 name = "pkg-config"
@@ -3238,7 +3445,6 @@ version = "0.14.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "583c44c2a24fa99b42f798a62fb22a13ec819d1d381d58a424453ebfda8e724e"
 dependencies = [
- "pem",
  "ring",
  "rustls-pki-types",
  "time",
@@ -3431,27 +3637,6 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
-]
-
-[[package]]
-name = "rpassword"
-version = "7.5.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1fa2c5d9304b618df61ff17f3d3485c6e1854a3d94902a49abbb8d43dfbe0464"
-dependencies = [
- "libc",
- "rtoolbox",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "rtoolbox"
-version = "0.0.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a1efe12a1469752d0e6ff5ebec0b6ef4924cc5c4c71046b0ec730040535819d"
-dependencies = [
- "libc",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3801,6 +3986,17 @@ dependencies = [
  "itoa",
  "serde",
  "serde_core",
+]
+
+[[package]]
+name = "serde_repr"
+version = "0.1.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d3b1629de253c70a0508c3899572da79ca359fdab27c7920ff00406df418906"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -4163,6 +4359,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "61c41af27dd6d1e27b1b16b489db798443478cef1f06a660c96db617ba5de3b1"
 
 [[package]]
+name = "task-local"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2972044a9e5e448a506a7ff6f0d03b566d8ef4cd6918a58fc59835a0f8666626"
+dependencies = [
+ "pin-project-lite",
+]
+
+[[package]]
 name = "tempfile"
 version = "3.27.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4235,7 +4440,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-aggregation"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "getrandom 0.4.4",
  "schemars",
@@ -4244,7 +4449,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-app-update"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "base64",
  "minisign-verify",
@@ -4261,16 +4466,12 @@ dependencies = [
 
 [[package]]
 name = "tiktools-cli"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "axum",
  "futures-util",
  "rand",
- "rcgen",
  "remakelive-host",
- "reqwest",
- "ring",
- "rpassword",
  "serde",
  "serde_json",
  "tempfile",
@@ -4281,44 +4482,26 @@ dependencies = [
  "tiktools-tls",
  "tokio",
  "tokio-tungstenite",
- "url",
- "zeroize",
 ]
 
 [[package]]
 name = "tiktools-client"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
- "fs2",
- "futures-util",
- "getrandom 0.4.4",
- "libc",
- "rcgen",
- "reqwest",
  "ring",
- "rustls",
- "rustls-native-certs",
  "ryu-js",
- "secrecy",
  "serde",
  "serde_json",
  "tempfile",
- "tiktools-collaboration",
  "tiktools-control-api",
  "tiktools-core",
+ "tiktools-tls",
  "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "tokio-util",
- "url",
- "uuid",
- "x509-parser",
- "zeroize",
 ]
 
 [[package]]
 name = "tiktools-cloud-auth"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "cloud-client",
  "getrandom 0.4.4",
@@ -4338,7 +4521,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-cloud-sync"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "cloud-client",
  "cloud-contracts",
@@ -4360,7 +4543,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-collaboration"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "fs2",
  "getrandom 0.4.4",
@@ -4379,7 +4562,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-competitions"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "getrandom 0.4.4",
  "schemars",
@@ -4389,7 +4572,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-contracts"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "schemars",
  "serde",
@@ -4401,16 +4584,14 @@ dependencies = [
 
 [[package]]
 name = "tiktools-control-api"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "libc",
  "remakelive-host",
- "reqwest",
  "rusqlite",
  "schemars",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
  "tiktools-aggregation",
  "tiktools-cloud-auth",
  "tiktools-competitions",
@@ -4425,16 +4606,15 @@ dependencies = [
 
 [[package]]
 name = "tiktools-core"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
- "arboard",
  "base64",
  "cloud-client",
  "fastrand",
  "futures-util",
  "getrandom 0.4.4",
  "libc",
- "paste",
+ "pastey",
  "regex",
  "reqwest",
  "ring",
@@ -4476,17 +4656,15 @@ dependencies = [
 
 [[package]]
 name = "tiktools-desktop"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "gtk",
  "open",
  "percent-encoding",
- "rcgen",
  "remakelive-webview",
  "reqwest",
  "rfd",
- "ring",
- "rustls",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
  "tempfile",
@@ -4545,12 +4723,30 @@ dependencies = [
 [[package]]
 name = "tiktools-live"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=288e4158932da51e2a7095311a6b4e5df7b912b2#288e4158932da51e2a7095311a6b4e5df7b912b2"
+source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7#8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7"
 dependencies = [
  "schemars",
  "serde",
  "serde_json",
  "sha2 0.11.3",
+]
+
+[[package]]
+name = "tiktools-minimal-cloud"
+version = "4.8.0-alpha.2"
+dependencies = [
+ "reqwest",
+ "ring",
+ "rustls",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tiktools-cloud-auth",
+ "tiktools-tls",
+ "tokio",
+ "url",
 ]
 
 [[package]]
@@ -4570,7 +4766,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-installer"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=9b5eb30d95b4c503a0114a2f578b92932d694875#9b5eb30d95b4c503a0114a2f578b92932d694875"
 dependencies = [
  "fs2",
  "libc",
@@ -4591,7 +4787,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-loader"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=9b5eb30d95b4c503a0114a2f578b92932d694875#9b5eb30d95b4c503a0114a2f578b92932d694875"
 dependencies = [
  "getrandom 0.4.4",
  "libloading 0.9.1",
@@ -4614,7 +4810,7 @@ source = "git+https://github.com/RemakeLive/tiktools-plugin-sdk.git?rev=88363b3e
 [[package]]
 name = "tiktools-plugin-package"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=9b5eb30d95b4c503a0114a2f578b92932d694875#9b5eb30d95b4c503a0114a2f578b92932d694875"
 dependencies = [
  "base64",
  "ring",
@@ -4629,7 +4825,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-registry"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5#0e86bb1ecaadd4bc0b10b8c55860bee570ed79d5"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-runtime?rev=9b5eb30d95b4c503a0114a2f578b92932d694875#9b5eb30d95b4c503a0114a2f578b92932d694875"
 dependencies = [
  "reqwest",
  "schemars",
@@ -4677,7 +4873,7 @@ dependencies = [
 [[package]]
 name = "tiktools-provider-api"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=288e4158932da51e2a7095311a6b4e5df7b912b2#288e4158932da51e2a7095311a6b4e5df7b912b2"
+source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7#8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7"
 dependencies = [
  "serde",
  "serde_json",
@@ -4689,7 +4885,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-provider-host"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "serde",
  "tiktools-plugin-api",
@@ -4697,13 +4893,13 @@ dependencies = [
  "tiktools-provider-registry",
  "tokio",
  "tokio-util",
- "tracing",
 ]
 
 [[package]]
 name = "tiktools-provider-mock"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
+ "serde_json",
  "tempfile",
  "tiktools-core",
  "tiktools-provider-registry",
@@ -4714,7 +4910,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-provider-registry"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "ring",
  "semver",
@@ -4728,7 +4924,7 @@ dependencies = [
 [[package]]
 name = "tiktools-provider-sdk"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=288e4158932da51e2a7095311a6b4e5df7b912b2#288e4158932da51e2a7095311a6b4e5df7b912b2"
+source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7#8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7"
 dependencies = [
  "tiktools-provider-api",
  "tokio",
@@ -4737,7 +4933,7 @@ dependencies = [
 [[package]]
 name = "tiktools-provider-testkit"
 version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=288e4158932da51e2a7095311a6b4e5df7b912b2#288e4158932da51e2a7095311a6b4e5df7b912b2"
+source = "git+https://github.com/RemakeLive/tiktools-provider-sdk?rev=8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7#8354e07e3cda414eb6bd8e132d23af0c0d2f1bf7"
 dependencies = [
  "tiktools-provider-api",
  "tiktools-provider-sdk",
@@ -4755,7 +4951,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-tls"
-version = "4.7.0"
+version = "4.8.0-alpha.2"
 dependencies = [
  "rcgen",
  "reqwest",
@@ -5054,9 +5250,9 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "tracing"
-version = "0.1.44"
+version = "0.1.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
+checksum = "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
 dependencies = [
  "log",
  "pin-project-lite",
@@ -5066,13 +5262,13 @@ dependencies = [
 
 [[package]]
 name = "tracing-attributes"
-version = "0.1.31"
+version = "0.1.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7490cfa5ec963746568740651ac6781f701c9c5ea257c58e057f3ba8cf69e8da"
+checksum = "a1bf18edb3c3149ac77584ae2b04ad490ff938f9acf35a61296cf105509fef64"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -5098,9 +5294,9 @@ dependencies = [
 
 [[package]]
 name = "tracing-subscriber"
-version = "0.3.23"
+version = "0.3.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
+checksum = "9e98ad6ef3fc67ef03a0d0907ced80cb96de58862a9bcca4cb7b97405178c213"
 dependencies = [
  "matchers",
  "nu-ansi-term",
@@ -5122,6 +5318,7 @@ checksum = "4f5cc5858ecf9574ddd8f0032a2ff7ffd6f7724d2b81e48b9374984b3fd6ddc9"
 dependencies = [
  "crossbeam-channel",
  "dirs",
+ "ksni",
  "libappindicator",
  "muda",
  "objc2 0.6.5",
@@ -5176,6 +5373,17 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "uds_windows"
+version = "1.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
+dependencies = [
+ "memoffset",
+ "tempfile",
+ "windows-sys 0.61.2",
+]
 
 [[package]]
 name = "unicode-ident"
@@ -6168,6 +6376,76 @@ dependencies = [
 ]
 
 [[package]]
+name = "zbus"
+version = "5.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907"
+dependencies = [
+ "async-broadcast",
+ "async-executor",
+ "async-io",
+ "async-lock",
+ "async-process",
+ "async-recursion",
+ "async-task",
+ "async-trait",
+ "blocking",
+ "enumflags2",
+ "event-listener",
+ "futures-core",
+ "futures-lite",
+ "hex",
+ "libc",
+ "ordered-stream",
+ "rustix 1.1.6",
+ "serde",
+ "serde_repr",
+ "tracing",
+ "uds_windows",
+ "uuid",
+ "windows-sys 0.61.2",
+ "winnow 1.0.5",
+ "zbus_macros",
+ "zbus_names",
+ "zvariant",
+]
+
+[[package]]
+name = "zbus_macros"
+version = "5.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2990635d09ade6df1868f72f8cac69a876a90981e8bd3c40b1be413f8dc88f40"
+dependencies = [
+ "proc-macro-crate 3.5.0",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+ "zbus_names",
+ "zvariant",
+ "zvariant_utils",
+]
+
+[[package]]
+name = "zbus_names"
+version = "4.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "812a12be4ead7a59e18ea8f047d08add0066b73bc62fc1467066a2472ae088dd"
+dependencies = [
+ "serde",
+ "winnow 1.0.5",
+ "zvariant",
+]
+
+[[package]]
+name = "zcheapstr"
+version = "1.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2da34e7164b75d803c3197b86e6cf61b874106fbd472c5082575a8bc5fbd0907"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "zerocopy"
 version = "0.8.64"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6303,4 +6581,45 @@ dependencies = [
  "crc32fast",
  "log",
  "simd-adler32",
+]
+
+[[package]]
+name = "zvariant"
+version = "5.15.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "80bf6d6cd6a4b601acb64cfb8284cdc643fcfa75ef26ae3c46ec8aa4e8a1fbb7"
+dependencies = [
+ "endi",
+ "enumflags2",
+ "serde",
+ "winnow 1.0.5",
+ "zcheapstr",
+ "zvariant_derive",
+ "zvariant_utils",
+]
+
+[[package]]
+name = "zvariant_derive"
+version = "5.15.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef2672456ba1cb54b5eaec136e63135b3c7495fb938e53b28a62e633496d486d"
+dependencies = [
+ "proc-macro-crate 3.5.0",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+ "zvariant_utils",
+]
+
+[[package]]
+name = "zvariant_utils"
+version = "4.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bad0294361a320b694a328460dc73add56c306150f5cb6bfafc44446120008a3"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "syn 3.0.10",
+ "winnow 1.0.5",
 ]

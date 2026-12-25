@@ -11,8 +11,9 @@ export interface GuidePrepareContext {
   action: string;
 }
 
-/** Return true only when the handler changed state toward the target. */
-export type GuidePrepareHandler = (context: GuidePrepareContext) => boolean | Promise<boolean>;
+/** A blocked owner must not fall back to an unrelated visible control. */
+export type GuidePreparation = boolean | 'blocked';
+export type GuidePrepareHandler = (context: GuidePrepareContext) => GuidePreparation | Promise<GuidePreparation>;
 export type GuidePrepareHandlers = Readonly<Record<string, GuidePrepareHandler>>;
 interface GuidePrepareRegistration {
   owner?: Element;
@@ -68,9 +69,13 @@ export function hasGuideAction(scopeName: string | undefined, action: string, sc
 }
 
 /** Run one named operation if the mounted scope owner provides it. */
-export async function runGuideAction(scope: Element | Document, scopeName: string | undefined, action: string, target: string): Promise<boolean> {
+export async function prepareGuideAction(scope: Element | Document, scopeName: string | undefined, action: string, target: string): Promise<GuidePreparation> {
   const handler = candidates(scopeName, action, scope)[0]?.handler;
   if (!handler) return false;
-  try { return await handler({ scope, target, action }) === true; }
-  catch { return false; }
+  try { return await handler({ scope, target, action }); }
+  catch { return 'blocked'; }
+}
+
+export async function runGuideAction(scope: Element | Document, scopeName: string | undefined, action: string, target: string): Promise<boolean> {
+  return await prepareGuideAction(scope, scopeName, action, target) === true;
 }

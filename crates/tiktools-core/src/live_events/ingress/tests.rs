@@ -298,11 +298,9 @@ async fn contradictory_connected_identity_never_authorizes_lifecycle_events() {
     let mut lifecycle_events = 0;
     while let Ok(event) = projection.try_recv() {
         if let crate::events::DomainEvent::LiveEvent { event_type, event } = event {
-            if matches!(
-                event_type.as_str(),
-                "tiktok.connected" | "tiktok.disconnected"
-            ) {
+            if matches!(event_type.as_str(), "live.connected" | "live.disconnected") {
                 lifecycle_events += 1;
+                assert_eq!(event["platform"], crate::live_platforms::TIKTOK_PROVIDER_ID);
                 assert!(event.get("creator").is_none());
             }
         }

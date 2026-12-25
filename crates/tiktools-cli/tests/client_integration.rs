@@ -204,6 +204,7 @@ async fn connected_subscribe_receives_domain_events() {
 #[tokio::test]
 async fn direct_concurrent_calls_and_events() {
     let _home = HomeGuard::set("direct");
+    tiktools_tls::ensure_default_crypto_provider();
     let api = Arc::new(tiktools_control_api::ControlApi::new(Arc::new(
         AppCore::new(Arc::new(TestEmitter)),
     )));

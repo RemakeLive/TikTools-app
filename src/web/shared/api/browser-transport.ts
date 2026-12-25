@@ -18,6 +18,7 @@ export async function touchLocalSession(): Promise<LocalSessionState> {
     if (response.status === 401 || response.status === 403) return 'expired';
     return 'unavailable';
   } catch {
+    // intentionally ignored: session recovery handles unavailability without retaining fetch errors.
     return 'unavailable';
   }
 }
@@ -32,7 +33,7 @@ export function createBrowserTransport(options: Omit<Parameters<typeof createWeb
         try {
           const method = (JSON.parse(message) as { method?: unknown }).method;
           if (method === 'automation.library.submit' || method === 'automation.library.enqueue') limit = 8 * 1024 * 1024 + 64 * 1024;
-        } catch { /* malformed frames retain the ordinary ceiling */ }
+        } catch { /* intentionally ignored: malformed frames retain the ordinary ceiling */ }
       }
       return limit;
     },

@@ -31,7 +31,7 @@ runs:
         if command -v pkg-config >/dev/null && pkg-config --exists dbus-1; then
           exit 0
         fi
-        bash scripts/with-ubuntu-apt.sh bash -c '
+        bash scripts/ci/with-ubuntu-apt.sh bash -c '
           set -euo pipefail
           opts=(-o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
           sudo apt-get "${opts[@]}" update
@@ -67,6 +67,13 @@ runs:
         restore-keys: cargo-inputs-linux-v1-${{ runner.arch }}-
 
     - uses: ./.github/actions/forge
+
+    - name: Check workspace dependencies with cargo-deny and cargo-machete
+      if: inputs.validation-tool == 'lint'
+      shell: bash
+      env:
+        CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+      run: bash scripts/ci/check-rust-dependencies.sh
 
     # Save immediately after fetch so a later timeout cannot lose the cache;
     # one writer prevents the parallel jobs from racing to upload it.

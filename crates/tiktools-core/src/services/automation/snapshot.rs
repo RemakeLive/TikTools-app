@@ -360,6 +360,37 @@ fn events_by_trigger(events: &BTreeMap<String, IndexedRecord>) -> BTreeMap<Strin
                 .push(id.clone());
         }
     }
+    // Compile V1 compatibility once per snapshot instead of resolving aliases
+    // per observation. Keep original definitions and approval hashes intact.
+    // Both directions expand: canonical rules also visit native legacy input,
+    // and legacy rules also visit the canonical replacement — the reverse
+    // crossing is restricted to the native platform's own observations at
+    // evaluation time, so a legacy rule never fires on another provider.
+    // Read both sides before extending either so copied ids never re-enter
+    // the opposite direction, and collect after grouping so direct rules
+    // always run first, regardless of IDs.
+    for entry in tiktools_contracts::event_catalog::EVENTS {
+        let Some(native) = entry.legacy_id else {
+            continue;
+        };
+        if AutomationService::generic_live_trigger(native) != Some(entry.id) {
+            continue;
+        }
+        let canonical_ids = grouped.get(entry.id).cloned().unwrap_or_default();
+        let native_ids = grouped.get(native).cloned().unwrap_or_default();
+        if !canonical_ids.is_empty() {
+            grouped
+                .entry(native.to_owned())
+                .or_default()
+                .extend(canonical_ids);
+        }
+        if !native_ids.is_empty() {
+            grouped
+                .entry(entry.id.to_owned())
+                .or_default()
+                .extend(native_ids);
+        }
+    }
     grouped
 }
 

@@ -1,21 +1,30 @@
 import { defineTour } from '../model/define-tour.ts';
-import { guideScope } from '../model/guide-vocabulary.ts';
+import { guideAction, guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'feed',
-  version: 2,
+  version: 3,
   route: '/feed',
   scope: guideScope.feed,
   tags: ['feed'],
   icon: 'chat',
   shape: 'custom',
   layout: [
-    { id: 'view', target: 'feed-view', policy: 'cancel' },
+    { id: 'view', target: 'feed-view', policy: 'cancel', prepareAlways: true, prepareActions: [guideAction.feed.closeInspector] },
     { id: 'filters', target: 'feed-filters', policy: 'skip' },
+    { id: 'search', target: 'feed-search', policy: 'skip', version: 3 },
     { id: 'stage', target: 'feed-stage', policy: 'skip', version: 2 },
     { id: 'controls', target: 'feed-controls', policy: 'skip' },
   ],
   steps: {
+    search: {
+      es: ["Busca un mensaje", "Escribe parte del nombre del espectador o del mensaje. Borra el texto para mostrar de nuevo todos los eventos del tipo elegido."],
+      en: ["Search for a message", "Enter part of the viewer name or message. Clear the text to see all events of the selected type again."],
+      pt: ["Pesquise uma mensagem", "Digite parte do nome do espectador ou da mensagem. Limpe o texto para voltar a ver todos os eventos do tipo selecionado."],
+      fr: ["Rechercher un message", "Saisissez une partie du nom du spectateur ou du message. Effacez le texte pour revoir tous les événements du type choisi."],
+      ja: ["メッセージを検索", "視聴者名またはメッセージの一部を入力します。文字を消すと選択中の種類の全イベントが再表示されます。"],
+      zh: ["搜索消息", "输入部分观众名称或消息内容。清空文字即可重新显示所选类型的所有事件。"],
+    },
     view: {
       es: ['Elige la vista del feed', 'Feed en vivo muestra chat, regalos y seguidores como tarjetas; cambia a Lista para ver el registro compacto.'],
       en: ['Choose the feed view', 'Live feed shows chat, gifts and follows as cards; switch to List for the compact log.'],

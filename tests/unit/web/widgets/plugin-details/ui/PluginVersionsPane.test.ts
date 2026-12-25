@@ -6,7 +6,7 @@ import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testin
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import PluginVersionsPane from '@/widgets/plugin-details/ui/PluginVersionsPane.vue';
 import { RPC } from '@tests/shared/index.ts';
-import { packagePreview } from '../../../../support/package-preview.ts';
+import { packagePreview } from '@tests/unit/support/package-preview.ts';
 
 enableAutoUnmount(afterEach);
 afterEach(async () => { await activateLocale('en'); });

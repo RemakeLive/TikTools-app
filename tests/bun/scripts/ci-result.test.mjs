@@ -3,8 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { requireSelectedChecks } from '../../../scripts/ci-result.mjs';
-import { fullScope, scopeForPaths, selectScope } from '../../../scripts/ci-scope.mjs';
+import { requireSelectedChecks } from '../../../scripts/ci/ci-result.mjs';
+import { fullScope, scopeForPaths, selectScope } from '../../../scripts/ci/ci-scope.mjs';
 
 function dependencyResults(scope = fullScope()) {
   const outputs = {};
@@ -20,7 +20,7 @@ function dependencyResults(scope = fullScope()) {
 }
 
 test('accepts full, docs-only and explicitly selected CI plans', () => {
-  const docs = scopeForPaths(['docs/content/es/user/live/feed.md']);
+  const docs = scopeForPaths(['contracts/control-api.json']);
   assert.doesNotThrow(() => requireSelectedChecks(dependencyResults(docs)));
   assert.doesNotThrow(() => requireSelectedChecks(dependencyResults()));
   for (const suite of ['docs', 'frontend', 'native', 'full']) {
@@ -80,7 +80,7 @@ test('fails when a selected native matrix lane is unsuccessful', () => {
 });
 
 test('rejects unexpected execution of an unselected job', () => {
-  const jobs = dependencyResults(scopeForPaths(['docs/index.md']));
+  const jobs = dependencyResults(scopeForPaths(['contracts/control-api.json']));
   jobs.rust.result = 'success';
   assert.throws(() => requireSelectedChecks(jobs), /rust: expected skipped, got success/);
 });
@@ -113,11 +113,11 @@ test('the workflow preserves the required check and runs the tested entry point'
   assert.match(gate, /if: >-\s+always\(\) &&/);
   assert.match(gate, /!contains\(github.event.pull_request.labels\.\*\.name, 'run-ci'\)[\s\S]*?exit 1/);
   assert.match(gate, /RESULTS: \$\{\{ toJSON\(needs\) \}\}/);
-  assert.match(gate, /run: node scripts\/ci-result\.mjs/);
+  assert.match(gate, /run: node scripts\/ci\/ci-result\.mjs/);
   assert.ok(workflow.includes('tests/bun/scripts/ci-result.test.mjs'));
   const jobs = dependencyResults();
   jobs.rust.result = 'skipped';
-  const result = spawnSync(process.execPath, ['scripts/ci-result.mjs'], {
+  const result = spawnSync(process.execPath, ['scripts/ci/ci-result.mjs'], {
     env: { ...process.env, RESULTS: JSON.stringify(jobs) }, encoding: 'utf8',
   });
   assert.equal(result.status, 1);

@@ -75,24 +75,37 @@ impl AnalyticsWriter {
         })
     }
     pub(crate) fn new(db: Arc<DatabaseManager>) -> Self {
+        Self::start(db, |run| {
+            std::thread::Builder::new()
+                .name("tiktools-analytics".into())
+                .spawn(run)
+        })
+    }
+
+    fn start(
+        db: Arc<DatabaseManager>,
+        spawn: impl FnOnce(Box<dyn FnOnce() + Send>) -> std::io::Result<std::thread::JoinHandle<()>>,
+    ) -> Self {
         let (sender, receiver) = mpsc::channel(CAPACITY);
         let (ready_tx, ready) = watch::channel(false);
         let stop = Arc::new(AtomicBool::new(false));
         let counters = Arc::new(Counters::default());
         let worker_stop = Arc::clone(&stop);
         let worker_counters = Arc::clone(&counters);
-        let worker = std::thread::Builder::new()
-            .name("tiktools-analytics".into())
-            .spawn(move || {
-                run_writer(db, receiver, ready_tx, worker_stop, worker_counters);
-            })
-            .expect("analytics owner thread");
+        let worker = spawn(Box::new(move || {
+            run_writer(db, receiver, ready_tx, worker_stop, worker_counters);
+        }))
+        .inspect_err(|error| {
+            counters.failures.fetch_add(1, Ordering::Relaxed);
+            tracing::error!(%error, "analytics writer unavailable");
+        })
+        .ok();
         Self {
             sender,
             ready,
             stop,
             counters,
-            worker: Mutex::new(Some(worker)),
+            worker: Mutex::new(worker),
         }
     }
 
@@ -414,6 +427,18 @@ mod tests {
         while !*ready.borrow_and_update() {
             ready.changed().await.unwrap();
         }
+    }
+
+    #[tokio::test]
+    async fn spawn_failure_leaves_analytics_unavailable_without_blocking_shutdown() {
+        let db = Arc::new(super::super::tests::test_manager());
+        let writer = AnalyticsWriter::start(db, |_| Err(std::io::Error::other("spawn failed")));
+        assert_eq!(
+            writer.submit(chat("creator")).await.unwrap_err(),
+            "analytics writer unavailable"
+        );
+        assert_eq!(writer.diagnostics()["failures"], 1);
+        assert!(writer.shutdown().await);
     }
 
     #[tokio::test]

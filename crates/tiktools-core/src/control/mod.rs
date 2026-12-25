@@ -105,19 +105,19 @@ mod plugins;
     feature = "plugin-install"
 ))]
 pub(crate) use plugins::with_fenced_plugin_removal;
-#[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+#[cfg(all(feature = "cloud-sync", feature = "persistence"))]
 pub(crate) use plugins::PluginSyncRuntimeGuard;
 mod points;
 pub use points::{valid_currency, PointsAdjustment};
 mod processors;
 mod rankings;
 mod system;
-mod widgets;
 mod workflows;
 
 #[cfg(all(test, feature = "persistence"))]
 pub(crate) mod approval_test_support;
 #[cfg(any(test, feature = "test-support"))]
+#[allow(clippy::unwrap_used)] // Shared fixtures compiled by external integration tests.
 pub mod test_support;
 
 pub use crate::input_access::InputAccessResult;
@@ -132,7 +132,7 @@ pub use automation_library_sync::{
 };
 #[cfg(feature = "cloud-auth")]
 pub use cloud_account::{
-    AccountPlanView, CloudLoginUrl, PlanLimitsView, PlanUsageView, StoredBackupView,
+    backup_id, AccountPlanView, CloudLoginUrl, PlanLimitsView, PlanUsageView, StoredBackupView,
 };
 #[cfg(feature = "plugin-install")]
 pub use cloud_catalog::{
@@ -171,14 +171,12 @@ pub use plugin_packages::{
     RegistryRootKey, RegistryRootPreview,
 };
 pub use plugin_settings::{PluginConnectionResult, PluginProvisionResult, PluginSettingsResult};
-pub use plugins::{PluginActionOutcome, PluginInstallResult, PluginRescanResult, PluginUiStyles};
+pub use plugins::{
+    PluginActionOutcome, PluginInstallResult, PluginRescanResult, PluginUiStyles, PluginUiTarget,
+};
 pub use processors::ProcessorOutcomeDto;
 pub use rankings::{ContributionOutcome, ExternalContribution};
 pub use system::{DoctorCheck, DoctorReport};
-pub use widgets::{
-    WidgetDocument, WidgetDocumentSaveResult, WidgetDocumentSummary, WidgetsCopyResult,
-    WidgetsState, WidgetsStatusResult, GATEWAY_PLUGIN_ID,
-};
 
 /// Machine-readable operation failure. The control API maps this 1:1 onto
 /// the JSON-RPC error envelope (`code` + `message`).

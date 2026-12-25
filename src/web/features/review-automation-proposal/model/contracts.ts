@@ -70,7 +70,7 @@ function definition(v: unknown, expectedId: string): ReviewedDefinition {
   // This is raw saved-source inspection, not executable-schema approval.
   // Legacy/incomplete bodies stay visible without inventing missing fields.
   if (v.record !== null && (!object(v.record) || v.record.id !== expectedId)) return invalid();
-  return { record: v.record as Record<string, unknown> | null, provenance: provenance(v.provenance) };
+  return { record: v.record, provenance: provenance(v.provenance) };
 }
 
 /** Review bodies and all revisions are one response, never the editor candidate. */
@@ -86,23 +86,25 @@ export function parseReview(result: unknown, meta: unknown, target: ProposalTarg
   }
   const references = primary.record?.actionIds;
   if (target.kind === 'event' && references !== undefined && (!Array.isArray(references) || !references.every(id))) return invalid();
-  const expectedIds = [...new Set(target.kind === 'event' && Array.isArray(references) ? references as string[] : [])];
+  const expectedIds = [...new Set(target.kind === 'event' && Array.isArray(references) ? references : [])];
   if (ids.size !== expectedIds.length || dependencies.some((node, i) => node.id !== expectedIds[i])) return invalid();
   const versionMap = automationVersions(meta);
   const orderedKeys = [recordKey(target.kind, target.id), ...dependencies.map((node) => recordKey('action', node.id))];
   const keys = new Set(orderedKeys);
   if (versionMap.size !== keys.size || [...keys].some((key) => !versionMap.has(key))) return invalid();
-  const rawVersions = (meta as { resourceVersions: unknown[] }).resourceVersions;
-  if (rawVersions.some((v, i) => !object(v) || Object.keys(v).length !== 4 ||
-      !Object.keys(v).every((key) => ['kind', 'scope', 'id', 'revision'].includes(key)) || recordKey(v.scope as AutomationKind, String(v.id)) !== orderedKeys[i])) return invalid();
+  if (!object(meta) || !Array.isArray(meta.resourceVersions)) return invalid();
+  const versions = meta.resourceVersions.map((v: unknown, i: number) => {
+    if (!object(v) || Object.keys(v).length !== 4 || v.kind !== 'automation' || !kind(v.scope) ||
+        typeof v.id !== 'string' || !validRevision(v.revision) || recordKey(v.scope, v.id) !== orderedKeys[i]) return invalid();
+    return { kind: v.kind, scope: v.scope, id: v.id, revision: v.revision };
+  });
   for (const [family, resourceId, node] of [[target.kind, target.id, primary], ...dependencies.map((d) => ['action', d.id, d] as const)] as const) {
-    const revision = versionMap.get(recordKey(family as AutomationKind, resourceId));
+    const revision = versionMap.get(recordKey(family, resourceId));
     if (revision === undefined) return invalid();
     if (node.record && revision === '0') return invalid();
   }
   const source: ProposalReview = { ...target, ...primary, dependencies };
-  const versions = (meta as { resourceVersions: ResourceVersion[] }).resourceVersions.map((v) => ({ ...v }));
-  return { source, versions, fingerprint: stableJson({ source, versions: [...versions].sort((a, b) => recordKey(a.scope as AutomationKind, a.id).localeCompare(recordKey(b.scope as AutomationKind, b.id))) }) };
+  return { source, versions, fingerprint: stableJson({ source, versions: [...versions].sort((a, b) => recordKey(a.scope, a.id).localeCompare(recordKey(b.scope, b.id))) }) };
 }
 
 function intent(v: unknown): AdoptionIntent {
@@ -148,7 +150,8 @@ export const sameHost = (a: { hostId: string; hostInstanceId: string }, b: { hos
  * has actually observed the reviewed identity at its revision or later. */
 export function projectionChanged(review: CapturedReview, current: ReadonlyMap<string, string>, observedReviewed: Set<string>): boolean {
   return review.versions.some((version) => {
-    const key = recordKey(version.scope as AutomationKind, version.id);
+    if (!kind(version.scope)) return true;
+    const key = recordKey(version.scope, version.id);
     const observed = current.get(key);
     if (observed !== undefined) {
       if (!validRevision(observed)) return true;

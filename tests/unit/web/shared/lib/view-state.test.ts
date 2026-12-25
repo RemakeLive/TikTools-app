@@ -28,7 +28,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 });
 
 import { debounce, loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
-import { STORAGE_KEY } from '../../../../shared/index.ts';
+import { STORAGE_KEY } from '@tests/shared/index.ts';
 
 const KEY = STORAGE_KEY.viewState;
 
@@ -67,7 +67,6 @@ test('save and load round-trips every section', () => {
     customStart: '2026-01-01',
     customEnd: '2026-01-31',
   });
-  saveViewState('widgets', { selectedKind: 'chat' });
   saveViewState('plugins', { view: 'plugins', catalog: 'browse', query: 'tts' });
   saveViewState('connections', {
     showCookie: true,
@@ -101,7 +100,6 @@ test('save and load round-trips every section', () => {
     customStart: '2026-01-01',
     customEnd: '2026-01-31',
   });
-  expect(state.widgets).toEqual({ selectedKind: 'chat' });
   expect(state.plugins).toEqual({ view: 'plugins', catalog: 'browse', query: 'tts' });
   expect(state.connections).toEqual({
     showCookie: true,
@@ -112,7 +110,7 @@ test('save and load round-trips every section', () => {
   // Sections never clobber each other: the blob holds all of them.
   const stored = readStored();
   expect(stored?.['version']).toBe(1);
-  expect(Object.keys(stored ?? {})).toHaveLength(10);
+  expect(Object.keys(stored ?? {})).toHaveLength(9);
 });
 
 test('empty storage and corrupt JSON load as empty state', () => {
@@ -166,8 +164,11 @@ test('strings are capped at 256 characters', () => {
 
 test('tab accepts builtins and well-formed plugin pages only', () => {
   localStorage.clear();
-  saveViewState('tab', 'widgets');
-  expect(loadViewState().tab).toBe('widgets');
+  localStorage.setItem(KEY, JSON.stringify({ version: 1, tab: 'widgets', widgets: { selectedKind: 'chat' } }));
+  expect(loadViewState().tab).toBeUndefined();
+  saveViewState('tab', 'feed');
+  expect(loadViewState().tab).toBe('feed');
+  expect(readStored()?.widgets).toEqual({ selectedKind: 'chat' });
 
   saveViewState('tab', 'plugin:my-plugin:settings');
   expect(loadViewState().tab).toBe('plugin:my-plugin:settings');

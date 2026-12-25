@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import type { BehaviorSnapshot, LiveEvent, LiveAction } from '@automation/behavior/types.ts';
 import type { AutomationEdit } from '@/features/edit-automation-record/model/automation-editor.ts';
 import type { AutomationControls } from '@/features/manage-automations/model/use-automation-controls.ts';
+import { automationTriggerMatches } from '@/entities/automation/lib/automation-records.ts';
 import { eventCaptures } from '@/entities/automation/lib/conditions.ts';
 import ActionEditor from '@/features/edit-automation-action/ui/ActionEditor.vue';
 import EventEditor from '@/features/edit-automation-event/ui/EventEditor.vue';
@@ -40,7 +41,7 @@ const actionTriggers = computed(() => [...new Set(linkedEvents.value.map(event =
 const liveData = computed(() => {
   if (props.editing.kind !== 'action' || actionTriggers.value.length !== 1) return undefined;
   return props.automation.testRuns.value.findLast(run => run.eventSource === 'live' && run.status === 'ok'
-    && linkedEvents.value.some(event => event.id === run.eventId && event.trigger === run.eventName))?.eventData;
+    && linkedEvents.value.some(event => event.id === run.eventId && automationTriggerMatches(event.trigger, run.eventName)))?.eventData;
 });
 
 /** Captures exposed by the events that reference the action being edited. */

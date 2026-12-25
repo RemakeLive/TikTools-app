@@ -12,7 +12,7 @@ use wry::{WebView, WebViewBuilder};
 use std::time::Duration;
 use std::time::Instant;
 
-/// How often the Linux event loop wakes while idle. GTK/libappindicator has
+/// How often the Linux event loop wakes while idle. GTK has
 /// no source attached to Winit's loop, so both the steady-state wait and the
 /// WebView startup wait reuse this interval to keep GTK/WebKit progressing.
 /// The webview is a GTK child window: every keystroke, click and WebKit frame
@@ -112,7 +112,7 @@ pub fn pump() {
 pub fn prepare_for_wait(event_loop: &ActiveEventLoop) {
     #[cfg(target_os = "linux")]
     {
-        // GTK/libappindicator has no source attached to Winit's event loop.
+        // GTK has no source attached to Winit's event loop.
         // Wake periodically so menu callbacks are dispatched even while no
         // window/X11 event is pending. This keeps the UI responsive without
         // switching the whole desktop loop to a busy Poll cycle.

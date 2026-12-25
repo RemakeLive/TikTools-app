@@ -61,11 +61,8 @@ const PACKAGED_CONTENT_SECURITY_POLICY: &str = concat!(
     "frame-ancestors 'none'; ",
     // Both the custom scheme and its Windows WebView2 rewrite (see
     // `WINDOWS_WORKAROUND_HOST`): a `tiktools-plugin:` scheme source never
-    // matches the rewritten `http:` frame URLs. Loopback http sources
-    // frame the Event Gateway widget preview (scripted editor preview);
-    // the gateway binds loopback only and serves that page under its
-    // own strict CSP.
-    "frame-src tiktools-plugin: http://tiktools-plugin.app http://127.0.0.1:* http://localhost:*; ",
+    // matches the rewritten `http:` frame URLs.
+    "frame-src tiktools-plugin: http://tiktools-plugin.app; ",
     "form-action 'none'; ",
     "script-src 'self'; ",
     "style-src 'self' 'unsafe-inline'; ",
@@ -221,6 +218,22 @@ impl FrontendSource {
                 Some(url.origin().ascii_serialization())
             }
             _ => None,
+        }
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn allows_owner_ipc(&self, source: &str) -> bool {
+        let Ok(url) = Url::parse(source) else {
+            return false;
+        };
+        match self {
+            Self::DevelopmentServer(expected) => same_origin(expected, &url),
+            Self::EmbeddedAssets { .. } => {
+                self.allows_navigation(source)
+                    && url.port().is_none()
+                    && url.username().is_empty()
+                    && url.password().is_none()
+            }
         }
     }
 
@@ -496,6 +509,29 @@ mod tests {
     }
 
     #[test]
+    fn windows_owner_ipc_accepts_only_the_selected_frontend_source() {
+        let packaged = FrontendSource::EmbeddedAssets {
+            root: Arc::new(PathBuf::new()),
+        };
+        let dev = FrontendSource::DevelopmentServer(Url::parse("http://localhost:3000").unwrap());
+        assert!(packaged.allows_owner_ipc("http://tiktools.app/index.html"));
+        assert!(dev.allows_owner_ipc("http://localhost:3000/settings"));
+        for source in [
+            "null",
+            "about:blank",
+            "about:srcdoc",
+            "tiktools-plugin://app/sample/index.html",
+            "http://tiktools-plugin.app/sample/index.html",
+            "http://tiktools.app:3001/",
+            "http://localhost:3001/",
+            "http://127.0.0.1:8788/widgets/cloud-overlay/",
+        ] {
+            assert!(!packaged.allows_owner_ipc(source), "{source}");
+            assert!(!dev.allows_owner_ipc(source), "{source}");
+        }
+    }
+
+    #[test]
     fn development_frontend_is_limited_to_loopback() {
         let localhost = FrontendSource::DevelopmentServer(
             Url::parse("http://127.0.0.1:3000").expect("valid URL"),
@@ -585,10 +621,10 @@ mod tests {
             .expect("frame-src missing from packaged CSP");
         assert!(frame_src.contains("tiktools-plugin:"));
         assert!(frame_src.contains("http://tiktools-plugin.app"));
-        // Gateway widget preview frames: loopback http only, never a
-        // bare host wildcard that would frame arbitrary origins.
-        assert!(frame_src.contains("http://127.0.0.1:*"));
-        assert!(frame_src.contains("http://localhost:*"));
+        assert_eq!(
+            frame_src.trim(),
+            "tiktools-plugin: http://tiktools-plugin.app"
+        );
         assert!(!frame_src.contains("http://*"));
         assert!(!frame_src.contains("'self'"));
         assert!(!frame_src.contains("https:"));

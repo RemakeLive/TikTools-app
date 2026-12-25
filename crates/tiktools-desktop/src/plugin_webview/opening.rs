@@ -49,7 +49,7 @@ impl PluginUiWindows {
         }
         let target = core
             .plugin_ui_target(plugin_id, page_id)
-            .map_err(|error| error.to_string())?;
+            .map_err(|e| e.to_string())?;
         let window = event_loop
             .create_window(
                 Window::default_attributes()
@@ -74,7 +74,8 @@ impl PluginUiWindows {
         let ipc_runtime = runtime.clone();
         let ipc_control = control.clone();
         let host_theme = self.host_theme.clone();
-        let ipc_slots = Arc::new(tokio::sync::Semaphore::new(128));
+        let ipc_slots = Arc::new(tokio::sync::Semaphore::new(super::admission::CAPACITY));
+        let busy = Arc::new(super::Mutex::new(super::BusyReplies::default()));
         let handler_slots = Arc::clone(&ipc_slots);
         let generation = Arc::new(AtomicU64::new(
             NEXT_PAGE_GENERATION.fetch_add(1, Ordering::AcqRel),
@@ -138,11 +139,12 @@ impl PluginUiWindows {
                     tracing::warn!(plugin = %ipc_plugin, "plugin broker request exceeds size limit");
                     return;
                 }
-                let Ok(permit) = Arc::clone(&handler_slots).try_acquire_owned() else {
-                    tracing::warn!(plugin = %ipc_plugin, "plugin broker admission full or closed");
-                    return;
-                };
                 let generation = handler_generation.load(Ordering::Acquire);
+                let Some(permit) = super::BusyReplies::admit(&handler_slots, &busy, generation, request.body(), |busy| {
+                    let _ = ipc_proxy.send_event(DesktopEvent::Command(DesktopCommand::PluginUiBusy {
+                        window_id: ipc_window_id, owner, plugin_id: ipc_plugin.clone(), page_id: ipc_page.clone(), busy,
+                    }));
+                }) else { return; };
                 let task_generation = handler_generation.clone();
                 let mut cancelled = shutdown_receiver.clone();
                 let raw = request.body().clone();
@@ -156,12 +158,7 @@ impl PluginUiWindows {
                     let (mut response, effect) = tokio::select! {
                         biased;
                         _ = cancelled.changed() => return,
-                        result = tokio::time::timeout(std::time::Duration::from_secs(30), broker.handle(&raw)) => {
-                            match result {
-                                Ok(result) => result,
-                                Err(_) => { tracing::warn!(plugin = %plugin_id, "plugin broker host request timed out"); return; },
-                            }
-                        },
+                        result = broker.handle_until_deadline(&raw) => result,
                     };
                     // Rejections are host-side diagnostics (a page that
                     // only sees `broker error` cannot tell a bad method

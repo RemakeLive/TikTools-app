@@ -27,7 +27,7 @@ impl AppCore {
         tokio::spawn(async move {
             let mut published = std::collections::HashMap::<String, (u64, u64)>::new();
             // Gateway observers are lossy and cannot invoke privileged RPCs.
-            // Periodic full refresh allows read-only widgets to recover even
+            // Periodic full refresh allows read-only subscribers to recover even
             // when no score changes after they reconnect.
             let mut refreshed = std::time::Instant::now();
             #[cfg(feature = "provider-runtime")]
@@ -57,7 +57,7 @@ impl AppCore {
                         let mut snapshots = Vec::new();
                         for (id, instance, revision) in tokens {
                             if published.get(&id) != Some(&(instance, revision)) {
-                                // Browser widgets render at most 100 rows; keep
+                                // Live views display at most 100 rows; keep
                                 // presentation traffic bounded independently of
                                 // the complete control API and selection state.
                                 if let Some(snapshot) = engine.snapshot_unranked_capped(&id, 100) {

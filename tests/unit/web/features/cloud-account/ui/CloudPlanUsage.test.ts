@@ -5,7 +5,7 @@ import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts'
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { FakeMediaQuery } from '../../../../support/media.ts';
+import { FakeMediaQuery } from '@tests/unit/support/media.ts';
 import CloudPlanUsage from '@/features/cloud-account/ui/CloudPlanUsage.vue';
 import { RPC, defined } from '@tests/shared/index.ts';
 
@@ -18,12 +18,10 @@ const freePlan: AccountPlan = {
     maxBytes: 8_388_608,
     maxAssets: 200,
     maxAssetsBytes: 33_554_432,
-    maxOverlays: 50,
-    maxOverlayBytes: 16_777_216,
     maxBackups: 3,
     maxBackupBytes: 16_777_216,
   },
-  usage: { records: 3, recordBytes: 120, assets: 1, assetBytes: 5, overlays: 0, overlayBytes: 0, backups: 0, backupBytes: 0 },
+  usage: { records: 3, recordBytes: 120, assets: 1, assetBytes: 5, backups: 0, backupBytes: 0 },
 };
 
 function mountWith(plan: () => unknown) {
@@ -36,14 +34,13 @@ function mountWith(plan: () => unknown) {
 }
 
 describe('CloudPlanUsage', () => {
-  it('lists four areas with one count, one bar and the space used each', async () => {
+  it('lists three areas with one count, one bar and the space used each', async () => {
     const { wrapper, calls } = mountWith(() => freePlan);
     await flushPromises();
     expect(calls.map((call) => call.method)).toContain(RPC.cloudPlanGet);
     expect(wrapper.findAll('.cloud-plan__label').map((node) => node.text())).toEqual([
       t('account.plan.workspace'),
       t('account.plan.assets'),
-      t('account.plan.overlays'),
       t('account.plan.backups'),
     ]);
     expect(wrapper.text()).toContain(`3 ${t('account.plan.of')} 1,000`);
@@ -53,7 +50,7 @@ describe('CloudPlanUsage', () => {
     expect(wrapper.text()).toContain(`0 ${t('account.plan.of')} 3`);
     // One bar per area, filled by whichever of count or space is closer to its limit.
     const bars = wrapper.findAll('progress');
-    expect(bars).toHaveLength(4);
+    expect(bars).toHaveLength(3);
     for (const bar of bars) {
       const label = wrapper.get(`label[for="${bar.attributes('id')}"]`);
       expect(label.text()).toContain(t('account.plan.of'));
@@ -73,7 +70,7 @@ describe('CloudPlanUsage', () => {
       const id = wrapper.get('progress').attributes('id');
       expect(wrapper.get(`label[for="${id}"]`).text()).toContain(t('account.plan.backups'));
       await wrapper.get('button').trigger('click');
-      expect(wrapper.findAll('.cloud-plan__area')).toHaveLength(4);
+      expect(wrapper.findAll('.cloud-plan__area')).toHaveLength(3);
       expect(wrapper.get('button').attributes('aria-expanded')).toBe('true');
     } finally {
       window.matchMedia = original;

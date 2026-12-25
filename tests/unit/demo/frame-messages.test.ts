@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { isDemoFrameState, parseFrameCommand } from '../../../src/web/demo/frame-messages.ts';
+import { isDemoFrameState, parseFrameCommand } from '@demo/frame-messages.ts';
 import { commandMessage, stateMessage } from './support/messages.ts';
 import { FIXTURE_ID } from '../../shared/index.ts';
 

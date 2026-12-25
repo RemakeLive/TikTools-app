@@ -33,10 +33,10 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       RELEASE_TAG: ${{ inputs.tag }}
-      RELEASE_REPO: ${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
+      RELEASE_REPO: ${{ github.repository }}
       TIKTOOLS_RELEASE_MANIFESTS: recovery-source
-      GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
-      HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN != '' }}
+      GH_TOKEN: ${{ github.token }}
+      HAS_RELEASE_TOKEN: 'false'
       TIKTOOLS_UPDATE_PUBLIC_KEY: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY }}
     steps:
       - name: Check publication configuration
@@ -56,8 +56,8 @@ jobs:
             echo "::error::TIKTOOLS_UPDATE_PUBLIC_KEY is required"
             exit 1
           fi
-          if [ "$RELEASE_REPO" != "$GITHUB_REPOSITORY" ] && [ "$HAS_RELEASE_TOKEN" != "true" ]; then
-            echo "::error::RELEASE_REPO requires the RELEASE_REPO_TOKEN secret"
+          if [ "$GITHUB_REPOSITORY" != "RemakeLive/TikTools-app" ]; then
+            echo "::error::Publication is restricted to RemakeLive/TikTools-app"
             exit 1
           fi
 
@@ -86,7 +86,7 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       - name: Verify tag and version manifests before downloading the release
-        run: bun scripts/check-version.ts --source "$TIKTOOLS_RELEASE_MANIFESTS"
+        run: bun scripts/release/check-version.ts --source "$TIKTOOLS_RELEASE_MANIFESTS"
 
       - name: Install current Rust
         run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
@@ -95,10 +95,10 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-packager
-          key: cargo-packager-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ensure-cargo-packager.mjs') }}
+          key: cargo-packager-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/release/ensure-cargo-packager.mjs') }}
 
       - name: Install pinned cargo-packager
-        run: node scripts/ensure-cargo-packager.mjs
+        run: node scripts/release/ensure-cargo-packager.mjs
 
       - name: Download published release assets
         run: |
@@ -119,14 +119,14 @@ jobs:
           mkdir update-candidate
           cp "release-assets/TikTools-${version}-x86_64-installer.AppImage" \
              "release-assets/TikTools-${version}-windows-x86_64-installer.exe" update-candidate/
-          bun scripts/generate-update-manifest.ts --sign update-candidate
+          bun scripts/release/generate-update-manifest.ts --sign update-candidate
 
       - name: Publish signed channels
         run: |
           set -euo pipefail
           gh auth setup-git --hostname github.com
-          bun scripts/publish-site.ts --feed-candidate update-candidate \
+          bun scripts/release/publish-site.ts --feed-candidate update-candidate \
             --repository "$RELEASE_REPO" --publish
 
       - name: Wait for the live update feed
-        run: bash scripts/verify-live-feed.sh
+        run: bash scripts/release/verify-live-feed.sh

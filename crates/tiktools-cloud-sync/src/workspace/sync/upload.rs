@@ -31,7 +31,11 @@ impl WorkspaceCoordinator {
             let Some(pending) = state.entry(&key).and_then(|entry| entry.pending.as_ref()) else {
                 continue;
             };
-            if pending.status != WorkspacePendingStatus::Queued {
+            // Older clients may have staged concrete secrets. Keep the
+            // edit locally for correction without starving later records.
+            if pending.status != WorkspacePendingStatus::Queued
+                || super::super::portable_secrets::check(&pending.edit).is_err()
+            {
                 continue;
             }
             if pending.base_revision.is_none() && matches!(pending.edit, WorkspaceEdit::Delete) {

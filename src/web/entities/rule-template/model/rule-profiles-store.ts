@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import type { AutomationHost, AutomationKind, AutomationRecordVersion, AutomationRevision, AutomationWriteBase } from '@/entities/automation/model/record-versions.ts';
+import { diagnosticLog } from '@/shared/diagnostics/log.ts';
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
@@ -158,7 +159,11 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
           {
             id: 'open-folder',
             label: i18n.global.t('common.openFolder'),
-            run: () => { void client.call('system.revealFile', { path }).catch(() => {}); },
+            run: () => {
+              void client.call('system.revealFile', { path }).catch(() => {
+                diagnosticLog.record({ source: 'catalog', level: 'warning', code: 'profile.reveal', message: 'Could not reveal the exported profile.' });
+              });
+            },
           },
         ],
       });
@@ -238,7 +243,10 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
       // Owner journal before the host's persistence capability has been read.
       let memoryHost = memory.value;
       if (automation.persistent === null) {
-        const info = await client.call<{ features?: { persistence?: boolean } }>('system.info', {}).catch(() => null);
+        const info = await client.call<{ features?: { persistence?: boolean } }>('system.info', {}).catch(() => {
+          diagnosticLog.record({ source: 'catalog', level: 'warning', code: 'profile.persistence', message: 'Could not check profile persistence support.' });
+          return null;
+        });
         memoryHost = info?.features?.persistence === false;
         if (memoryHost) await automation.refresh();
       }

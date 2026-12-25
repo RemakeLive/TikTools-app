@@ -696,7 +696,7 @@ fn real_process_death_matrix_case(
 macro_rules! owner_definition_process_death {
     ($($name:ident => ($kind:expr, $op:expr)),+ $(,)?) => {
         $(
-            paste::paste! {
+            pastey::paste! {
                 #[test]
                 fn [<$name _before_intent>]() {
                     real_process_death_matrix_case($kind, $op, "before_intent", false, 90);

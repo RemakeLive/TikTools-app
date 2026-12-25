@@ -224,6 +224,15 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
             DesktopEvent::Command(DesktopCommand::ReloadPluginUi { plugin_id, page_id }) => {
                 self.plugin_ui.reload_page(&plugin_id, &page_id);
             }
+            DesktopEvent::Command(DesktopCommand::PluginUiBusy {
+                window_id,
+                owner,
+                plugin_id,
+                page_id,
+                busy,
+            }) => self
+                .plugin_ui
+                .reject_busy(&plugin_id, &page_id, window_id, owner, busy),
             DesktopEvent::Command(DesktopCommand::PluginUiRespond {
                 window_id,
                 plugin_id,

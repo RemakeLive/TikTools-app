@@ -34,6 +34,7 @@ const emit = defineEmits<{
   loadOptions: [source: string];
   save: [pluginId: string, values: PluginSettingValues];
   test: [pluginId: string];
+  dirtyChange: [dirty: boolean];
 }>();
 
 const { t } = useI18n();
@@ -100,6 +101,7 @@ onMounted(() => {
       :saving="saving"
       switches
       @change="saved = false"
+      @dirty-change="emit('dirtyChange', $event)"
       @save="save"
     >
       <template #preset="{ preset, active, disabled, apply }">

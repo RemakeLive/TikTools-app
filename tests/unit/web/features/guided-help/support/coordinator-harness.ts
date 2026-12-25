@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, vi } from 'vitest';
 import type { Config, DriveStep, Driver } from '@/features/guided-help/model/tour-driver.ts';
 import { createTourCoordinator } from '@/features/guided-help/model/coordinator.ts';
-import { rectList } from '../../../../support/dom.ts';
+import { rectList } from '@tests/unit/support/dom.ts';
 import { removeGuideFixtures } from './dom.ts';
 
 /** The title and description a tour catalog holds for one step. */

@@ -166,7 +166,7 @@ pub enum DomainEvent {
         room_id: String,
         leaders: Vec<Value>,
     },
-    /// Bounded wider native like projection for read-only widgets.
+    /// Bounded wider native like projection for read-only subscribers.
     #[serde(rename = "live.likes-ranking-full", rename_all = "camelCase")]
     LiveLikesRankingFull {
         creator_id: String,

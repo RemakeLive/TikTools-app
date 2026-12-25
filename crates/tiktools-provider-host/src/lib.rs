@@ -1,5 +1,4 @@
 //! Local LIVE provider process supervision.
-#![forbid(unsafe_code)]
 pub use tiktools_provider_api::*;
 mod bus;
 mod loss_tracking;

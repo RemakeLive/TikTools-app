@@ -5,14 +5,20 @@
 export const guideScope = {
   feed: 'feed',
   automations: 'automations',
-  overlays: 'overlays',
   points: 'points',
   plugins: 'plugins',
   analytics: 'analytics',
 } as const;
 
 export const guideAction = {
+  settings: { selectGeneral: 'settings.selectGeneral' },
+  account: { selectCloud: 'account.selectCloud', selectLocal: 'account.selectLocal' },
+  rankings: {
+    selectRankings: 'rankings.selectRankings',
+    selectCompetitions: 'rankings.selectCompetitions',
+  },
   feed: {
+    closeInspector: 'feed.closeInspector',
     openInspector: 'feed.openInspector',
     showViewers: 'feed.showViewers',
     showEvent: 'feed.showEvent',
@@ -24,6 +30,7 @@ export const guideAction = {
     selectSessions: 'analytics.selectSessions',
   },
   plugins: {
+    showCatalog: 'plugins.showCatalog',
     openInstalled: 'plugins.openInstalled',
     showSettings: 'plugins.showSettings',
     showConnection: 'plugins.showConnection',

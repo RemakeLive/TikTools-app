@@ -20,36 +20,25 @@
   }
 }
 
-.feed-inspector__tabs {
-  height: 100%;
-  padding-top: var(--space-2);
-}
-
-.feed-inspector__tabs .base-tabs__list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  flex: 1;
-  width: 100%;
-  gap: 0;
-}
-
-.feed-inspector__tabs .base-tabs__tab {
-  justify-content: center;
-  min-width: 0;
-  padding-inline: var(--space-2);
-}
-
-.feed-inspector__body {
-  height: 100%;
-  padding: var(--space-4);
-  overflow-y: auto;
-}
-
 .feed-inspector__viewer-bar {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-3);
+}
+
+/* Keep labels available when the inspector docks in a narrow sidebar. */
+.feed-inspector {
+  container: feed-inspector / inline-size;
+}
+
+@container feed-inspector (width < 25rem) {
+  .feed-inspector .base-tabs__icon { display: none; }
+  .feed-inspector .base-tabs__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* Equal-width tabs that fill the panel. */

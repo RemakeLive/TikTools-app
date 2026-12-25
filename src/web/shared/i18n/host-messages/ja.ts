@@ -1,4 +1,8 @@
 export default {
+  'automation.event.field.event.data.aggregation.global.previous.label': "ルームで観測された直前のいいね数",
+  'automation.event.field.event.data.aggregation.global.total.label': "ルームで観測されたいいね数",
+  'automation.event.field.event.data.aggregation.user.previous.label': "視聴者の観測された直前のいいね数",
+  'automation.event.field.event.data.aggregation.user.total.label': "視聴者の観測されたいいね数",
   "automation.action.core.fetch.title": "URLを呼び出す",
   "automation.action.core.fetch.description": "POSTまたはGETでイベントデータをサーバーやWebhookに送信します。",
   "automation.action.core.fetch.field.method.option.GET": "GET",
@@ -26,7 +30,7 @@ export default {
   "automation.action.core.log.title": "メッセージをログに記録",
   "automation.action.core.log.description": "自動化ログに1行記録します。",
   "automation.action.core.code.title": "コード",
-  "automation.action.core.code.description": "napi-vmで制限付きのJavaScriptを実行し、JSON形式の実行要求を返します。",
+  "automation.action.core.code.description": "QuickJSで制限付きのJavaScriptを実行し、JSON形式の実行要求を返します。",
   "automation.action.core.decision.title": "判定",
   "automation.action.core.decision.description": "一致したメッセージに対するホストのモデレーション判定を設定します。",
   "automation.action.core.decision.field.action.label": "判定",

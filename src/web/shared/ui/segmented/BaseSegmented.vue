@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
 import { Segmented } from '@remakelive/ui/advanced';
-import { designEnabled, useDesignProps } from '@/shared/lib/design-props.ts';
+import { designEnabled, useDesignProps } from '@/shared/composables/design-props.ts';
 import { type ControlSize, type SelectOption } from '../types.ts';
 
 const props = withDefaults(

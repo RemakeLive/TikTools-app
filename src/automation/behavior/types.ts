@@ -84,9 +84,9 @@ export interface ActionTypeDefinition {
   /** Versioned configuration contract shared by the host and plugins. */
   version?: number;
   title: Localized;
-  description: Localized;
+  description?: Localized;
   /** Short machine-ish label shown on the card: fetch, emit, audio… */
-  tag: string;
+  tag?: string;
   /**
    * Host-registry icon name for the picker card (`gift`, `terminal`, …).
    * Unknown names fall back to a heuristic icon — plugins can only name
@@ -167,6 +167,7 @@ export type FilterOperator =
   | 'lte'
   | 'lt'
   | 'eq'
+  | 'eq-text'
   | 'neq'
   | 'contains'
   | 'starts-with'

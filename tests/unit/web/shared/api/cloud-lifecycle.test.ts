@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { lifecycleFailure, lifecycleMessageKey } from '@/shared/api/cloud-lifecycle.ts';
-import { ERROR_CODE } from '../../../../shared/index.ts';
+import { ERROR_CODE } from '@tests/shared/index.ts';
 
 const fail = (code: string, reason?: string) => new ControlCallError(code, 'host text', reason ? { reason } : undefined);
 
 describe('lifecycle failure mapping', () => {
   it('maps the conflicts the host explains by reason', () => {
     expect(lifecycleFailure(fail('conflict', 'assetReferenced'))).toBe('assetReferenced');
-    expect(lifecycleFailure(fail('conflict', 'overlayPinned'))).toBe('overlayPinned');
     expect(lifecycleFailure(fail('conflict', 'alreadyInLibrary'))).toBe('alreadyInLibrary');
     expect(lifecycleFailure(fail('conflict'))).toBe('other');
     expect(lifecycleFailure(fail('conflict', 'somethingNew'))).toBe('other');

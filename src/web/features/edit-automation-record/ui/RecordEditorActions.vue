@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
-import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
-import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
-import IconGitMerge from '@/shared/ui/icon/icons/IconGitMerge.vue';
-import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
-import IconUndo from '@/shared/ui/icon/icons/IconUndo.vue';
+import { EditorActions } from '@remakelive/ui';
 
 /**
  * The header buttons every automation record editor (event, action) shares: compare with the host copy, then
  * whatever the editor adds in the default slot (test / run), a divider, and discard, save and delete.
  */
-defineProps<{
+const props = defineProps<{
   busy: boolean;
   changed: boolean;
   isNew: boolean;
@@ -23,46 +19,19 @@ const { t } = useAutomationText();
 </script>
 
 <template>
-  <BaseIconButton
-    :label="t('automations.conflict.compare')"
-    variant="default"
-    size="sm"
-    :disabled="busy || compareBlocked"
-    @click="emit('compare')"
+  <EditorActions
+    v-bind="props"
+    :labels="{
+      compare: t('automations.conflict.compare'),
+      discard: t('automations.editor.discard'),
+      save: t('automations.editor.save'),
+      delete: t('automations.editor.delete'),
+    }"
+    @compare="emit('compare')"
+    @discard="emit('discard')"
+    @save="emit('save')"
+    @delete="emit('delete')"
   >
-    <IconGitMerge />
-  </BaseIconButton>
-  <slot />
-  <span
-    class="record-editor-actions__divider"
-    aria-hidden="true"
-  />
-  <BaseIconButton
-    :label="t('automations.editor.discard')"
-    variant="default"
-    size="sm"
-    :disabled="!changed || isNew || busy"
-    @click="emit('discard')"
-  >
-    <IconUndo />
-  </BaseIconButton>
-  <BaseIconButton
-    :label="t('automations.editor.save')"
-    variant="primary"
-    size="sm"
-    :disabled="!canSave || busy || saveBlocked"
-    @click="emit('save')"
-  >
-    <IconCheck />
-  </BaseIconButton>
-  <BaseIconButton
-    v-if="!isNew"
-    :label="t('automations.editor.delete')"
-    variant="danger"
-    size="sm"
-    :disabled="busy || saveBlocked"
-    @click="emit('delete')"
-  >
-    <IconTrash />
-  </BaseIconButton>
+    <slot />
+  </EditorActions>
 </template>

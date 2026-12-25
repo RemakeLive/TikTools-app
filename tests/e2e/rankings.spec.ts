@@ -2,62 +2,11 @@ import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test, type Page } from '@playwright/test';
 
 import { installFakeHost, openApp, waitForFrontend } from './fixtures/tiktools-host.ts';
+import { RANKINGS_HOST } from './fixtures/rankings-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { EVENT_KIND, ROUTE, RPC } from '../shared/index.ts';
 
 const t = translator();
-
-/**
- * Ranking and competition RPCs are answered by a small in-page store layered
- * over the shared fake host, so create → list → detail round-trips for real.
- */
-const RANKINGS_HOST = `(() => {
-  const base = window.ipc.postMessage;
-  const store = { rankings: [], competitions: [], calls: [] };
-  window.__RANKINGS_E2E__ = store;
-  const metrics = [['tiktok.like', 'like.count'], ['tiktok.gift', 'gift.diamonds'], ['competition.vote', 'event.count']]
-    .map(([source, metric]) => ({ source, metric, description: metric, unit: 'x' }));
-  const snapshot = (id) => ({ rankingId: id, schemaVersion: 1, creatorId: 'creator', roomId: 'room', revision: 1, integrityStatus: 'unknown', paused: false,
-    entries: [{ key: '1', label: 'Ana', rank: 1, score: 30 }], totalScore: 30, totalParticipants: 1, instanceId: '0123456789abcdef0123456789abcdef' });
-  const handlers = {
-    // Seeds are read lazily: a test may register them after this script.
-    'rankings.list': () => ({ rankings: [...(window.__RANKINGS_SEED__ || []), ...store.rankings] }),
-    'rankings.metrics': () => ({ metrics }),
-    'rankings.create': (params) => {
-      store.rankings.push(params);
-      return { ok: true };
-    },
-    'rankings.snapshot': (params) => snapshot(params.id),
-    'competitions.list': () => ({ competitions: store.competitions }),
-    'competitions.create': (params) => {
-      store.competitions.push(params);
-      return { ok: true };
-    },
-    'competitions.state': () => ({ lifecycle: 'draft', generation: 0, deadlineMs: null, remainingMs: null }),
-    'competitions.results': () => ({ results: [] }),
-    'automation.list': () => ({ actions: [] }),
-    'widgets.documentsEnsure': (params) => ({
-      id: 'doc-ensure-1',
-      title: 'Ranking',
-      behavior: { type: 'ranking', rankingId: params.rankingId },
-      template: '<template><p>{{ rows }}</p></template>',
-      css: '',
-      updatedAt: 1,
-    }),
-    'widgets.copyDocumentUrl': () => ({ ok: true }),
-  };
-  window.ipc.postMessage = (raw) => {
-    const message = JSON.parse(raw);
-    const handler = message && message.jsonrpc === '2.0' && handlers[message.method];
-    if (!handler) return base(raw);
-    store.calls.push({ method: message.method, params: message.params || {} });
-    const response = JSON.stringify({
-      type: 'rpc-response',
-      response: { jsonrpc: '2.0', id: message.id, result: handler(message.params || {}) },
-    });
-    queueMicrotask(() => window.__webview_on_message__(response));
-  };
-})();`;
 
 type Store = {
   calls: Array<{
@@ -103,7 +52,7 @@ test.beforeEach(async ({ page }) => {
   await openApp(page, ROUTE.rankings);
 });
 
-test('creates a gift ranking prefilled from the live room and copies its OBS URL', async ({ page }) => {
+test('creates a gift ranking prefilled from the live room', async ({ page }) => {
   await page.getByRole('button', { name: t('rankingsPage.list.new') }).click();
   await expect(page.getByLabel(t('rankingsPage.form.creator'))).toHaveValue('creator');
   await page.getByLabel(t('rankingsPage.form.id')).fill('top-gifts');
@@ -120,24 +69,18 @@ test('creates a gift ranking prefilled from the live room and copies its OBS URL
     creatorId: 'creator',
     roomId: 'room',
     window: { type: 'daily' },
-    sources: [{ source: EVENT_KIND.tiktokGift, metric: 'gift.diamonds' }],
+    sources: [{ source: EVENT_KIND.liveGift, metric: 'gift.diamonds' }],
   });
   await expect(page.getByText('Ana — 30')).toBeVisible();
-
-  await page.getByRole('button', { name: t('rankingsPage.detail.copyUrl') }).click();
-  expect(await calls(page, RPC.widgetsDocumentsEnsure)).toEqual([
-    expect.objectContaining({ kind: 'ranking', rankingId: 'top-gifts' }),
-  ]);
-  expect(await calls(page, RPC.widgetsCopyDocumentUrl)).toHaveLength(1);
 });
 
 test('creates a leaderboard challenge without options', async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((giftSource) => {
     window.__RANKINGS_SEED__ = [{
       schemaVersion: 1, id: 'top-gifts', creatorId: 'creator', roomId: 'room', groupBy: 'user', window: { type: 'session' },
-      sources: [{ source: 'tiktok.gift', metric: 'gift.diamonds', weight: 1, enabled: true }], limit: 10, capacity: 100000,
+      sources: [{ source: giftSource, metric: 'gift.diamonds', weight: 1, enabled: true }], limit: 10, capacity: 100000,
     }];
-  });
+  }, EVENT_KIND.liveGift);
   await page.reload();
   await waitForFrontend(page);
   await page.getByRole('tab', { name: t('rankingsPage.tabs.competitions') }).click();

@@ -5,6 +5,7 @@ export default {
   enableNamed: "{platform} を有効にする",
   removeNamed: "{platform} を削除する",
   removeMessage: "インストール済みパッケージまたはローカルリンクを削除します。同梱のパッケージは引き続き利用できます。",
+  directorySource: "{source} からチャンネルを選択して接続します。",
   discoveryGuide: "手動で接続",
   discoveryUnavailable: "現在、TikTools では {platform} のライブ配信を検索できません。",
   discoveryChoosePlatform: "プラットフォームを追加または選択してください。",

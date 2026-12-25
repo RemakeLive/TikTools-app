@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { EntityList } from '@remakelive/ui';
+import { useTemplateRef, computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
+import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
 import { useI18n } from 'vue-i18n';
 import type { MetricDescriptor, RankingDefinition } from '@/entities/ranking/types.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
-import { RankingController, parseRankingSnapshot, type RankingSnapshot } from '@widgets/shared/ranking-controller.ts';
+import { RankingController, parseRankingSnapshot, type RankingSnapshot } from '@/entities/ranking/model/ranking-controller.ts';
 import { rankingSummary } from '../lib/metric-labels.ts';
 import CompetitionPanel from './CompetitionPanel.vue';
-import EntityList from './EntityList.vue';
 import RankingDetail from './RankingDetail.vue';
 import RankingForm from './RankingForm.vue';
 
@@ -28,8 +30,22 @@ const message = ref('');
 const current = computed(() => rankings.value.find((ranking) => ranking.id === selected.value));
 const tabs = computed(() => [
   { value: 'rankings' as const, label: t('rankingsPage.tabs.rankings') },
-  { value: 'competitions' as const, label: t('rankingsPage.tabs.competitions') },
+  { value: 'competitions' as const, label: t('rankingsPage.tabs.competitions'), guide: 'rankings-tab-competitions' },
 ]);
+const guideOwner = useTemplateRef<HTMLElement>('guideOwner');
+useGuideActions('rankings', {
+  [guideAction.rankings.selectRankings]: () => {
+    if (tab.value === 'rankings') return false;
+    tab.value = 'rankings';
+    return true;
+  },
+  [guideAction.rankings.selectCompetitions]: () => {
+    // Switching panels would discard the mounted form's unsaved fields.
+    if (tab.value === 'competitions' || form.value) return false;
+    tab.value = 'competitions';
+    return true;
+  },
+}, guideOwner);
 const listItems = computed(() => rankings.value.map((ranking) => ({ id: ranking.id, title: ranking.id, subtitle: rankingSummary(t, ranking) })));
 let disposed = false;
 let request = 0;
@@ -102,7 +118,7 @@ onBeforeUnmount(() => { disposed = true; request += 1; snapshotController?.dispo
 </script>
 
 <template>
-  <main class="rankings-page" data-guide-scope="rankings">
+  <main class="rankings-page" ref="guideOwner" data-guide-scope="rankings">
     <h1>{{ t('rankingsPage.title') }}</h1>
     <BaseAlert
       v-if="error || message"
@@ -146,7 +162,6 @@ onBeforeUnmount(() => { disposed = true; request += 1; snapshotController?.dispo
           @edit="openForm(current)"
           @operation="operation"
           @refresh="loadSnapshot"
-          @notify="notify"
         />
       </div>
       <CompetitionPanel

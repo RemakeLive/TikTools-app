@@ -12,7 +12,7 @@ on:
     paths:
       - '.github/workflows/forge-windows-pilot.yml'
       - 'Cargo.lock'
-      - 'scripts/forge-windows-pilot.ps1'
+      - 'scripts/ci/forge-windows-pilot.ps1'
       - 'crates/tiktools-cloud-sync/**'
       - 'crates/tiktools-desktop/examples/gtk_wayland_probe.rs'
       - 'crates/tiktools-core/src/services/token_import/discovery.rs'
@@ -61,7 +61,7 @@ jobs:
           key: forge-windows-pilot-inputs-v1-rust1.100.1-${{ hashFiles('Cargo.lock') }}
       - name: Run Windows compiler and runner validation
         shell: pwsh
-        run: ./scripts/forge-windows-pilot.ps1 -Mode ${{ matrix.mode }}
+        run: ./scripts/ci/forge-windows-pilot.ps1 -Mode ${{ matrix.mode }}
       - name: Preserve workspace testcase outcomes
         if: always() && matrix.mode != 'Parity'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

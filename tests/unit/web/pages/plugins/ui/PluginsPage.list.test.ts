@@ -21,6 +21,15 @@ import {
 import { ACCOUNT_STATE, EVENT_KIND, RPC, STORAGE_KEY, defined } from '@tests/shared/index.ts';
 
 describe('PluginsPage list', () => {
+  it('shows package refresh failures on opening the page', async () => {
+    const { wrapper } = await mountPage(undefined, undefined, undefined, undefined, [], '', (method) => {
+      if (method === 'plugins.jobs.list') throw new Error('jobs offline');
+      if (method === 'plugins.packages.receipts') throw new Error('receipts offline');
+    });
+    expect(wrapper.text()).toContain('jobs offline');
+    expect(wrapper.text()).toContain('receipts offline');
+  });
+
   it('saves the current view on leaving and cannot overwrite a later view from a delayed callback', async () => {
     vi.useFakeTimers();
     try {
@@ -93,11 +102,12 @@ describe('PluginsPage list', () => {
   });
 
   it('moves install and sync into the overflow menu on narrow screens', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
+    const content = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(640);
     try {
       const { wrapper, calls } = await mountPage();
-      expect(buttonByLabel(wrapper, t('plugins.install.package')).exists()).toBe(false);
-      expect(wrapper.find('button[aria-label^="Sync changes"]').exists()).toBe(false);
+      // Buttons stay mounted for intrinsic sizing. Browser tests check visibility.
+      expect(wrapper.get('.plugin-catalog').attributes('data-layout')).toBe('scroll');
       expect(buttonByLabel(wrapper, t('plugins.tools.rescan')).exists()).toBe(true);
       await buttonByLabel(wrapper, t('syncChanges.more')).trigger('click');
       const items = menuItems();
@@ -111,12 +121,14 @@ describe('PluginsPage list', () => {
       await flushPromises();
       expect(calls.some((call) => call.method === 'media.pick')).toBe(true);
     } finally {
-      vi.unstubAllGlobals();
+      width.mockRestore();
+      content.mockRestore();
     }
   });
 
   it('opens the sync panel from the overflow menu when sync is available', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
+    const content = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(640);
     try {
       const signedInSync = (method: string): unknown => {
         if (method === RPC.cloudStatus || method === RPC.cloudRestore) {
@@ -136,7 +148,8 @@ describe('PluginsPage list', () => {
       expect(wrapper.find('dialog[open]').exists()).toBe(true);
       expect(wrapper.text()).toContain(`${t('syncChanges.title')} · ${t('syncChanges.scopes.plugins')}`);
     } finally {
-      vi.unstubAllGlobals();
+      width.mockRestore();
+      content.mockRestore();
     }
   });
 
@@ -285,6 +298,41 @@ describe('PluginsPage list', () => {
     await selectPlugin(wrapper, 'HOTKEYS');
     expect(wrapper.get('[role="alert"]').text()).toBe('This plugin cannot load on this machine: No input access');
     expect(wrapper.text().match(/No input access/g)).toHaveLength(1);
+  });
+
+  it('forgets purge consent after cancel and sends false after clearing it', async () => {
+    const { wrapper, calls } = await mountPage();
+    await selectPlugin(wrapper, 'DECK');
+    const open = async () => {
+      await buttonByLabel(wrapper, t('plugins.details.uninstall')).trigger('click');
+      await flushPromises();
+      return defined(document.querySelector<HTMLInputElement>('.base-checkbox__input'));
+    };
+    const choose = async (label: string) => {
+      const button = defined(Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
+        (item) => item.textContent?.trim() === label,
+      ));
+      button.click();
+      await flushPromises();
+    };
+
+    const first = await open();
+    expect(first.checked).toBe(false);
+    first.click();
+    expect(first.checked).toBe(true);
+    await choose(t('common.cancel'));
+    expect(calls.some((call) => call.method === 'plugins.uninstall')).toBe(false);
+
+    const second = await open();
+    expect(second.checked).toBe(false);
+    second.click();
+    await nextTick();
+    second.click();
+    await nextTick();
+    await choose(t('plugins.details.uninstallConfirm'));
+    const uninstall = calls.filter((call) => call.method === 'plugins.uninstall');
+    expect(uninstall).toHaveLength(1);
+    expect(uninstall[0]?.params).toEqual({ pluginId: 'deck', purgeData: false });
   });
 
   it('confirms uninstall with the action usage', async () => {

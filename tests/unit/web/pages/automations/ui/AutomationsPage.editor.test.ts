@@ -17,7 +17,7 @@ import {
 } from '@/pages/automations/ui/automations-page-fixture.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { ACTION_TYPE, EVENT_KIND, LIBRARY_OPERATION, RPC, STORAGE_KEY, defined } from '@tests/shared/index.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 const itn = (key: string, params?: Record<string, string>) => i18n.global.t(key, params ?? {});
 
 beforeEach(() => {
@@ -111,7 +111,7 @@ it('offers the sync panel for the events and for the actions, but not on the var
     expect(calls.find((call) => call.method === RPC.automationLibraryEnqueue)?.params?.mutation).toMatchObject({
       operation: LIBRARY_OPERATION.saveRecord,
       kind: 'event',
-      record: { name: 'Followers', trigger: EVENT_KIND.tiktokGift },
+      record: { name: 'Followers', trigger: EVENT_KIND.liveGift },
     });
     expect(calls.some((call) => call.method === RPC.automationDefinitionSubmit)).toBe(false);
   });

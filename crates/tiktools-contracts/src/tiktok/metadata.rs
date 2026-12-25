@@ -23,7 +23,7 @@ pub struct PathMetadata {
 /// Resolves a dotted protobuf path against the current registry.
 ///
 /// Nested segments (e.g. `gift` in `gift.name`) must be message-typed and are
-/// followed through [`schema_by_name`]. Any drift — unknown
+/// followed through `schema_by_name`. Any drift — unknown
 /// method, renamed field, scalar in the middle of the path, missing nested
 /// descriptor — is an error so generation fails instead of stamping stale
 /// provenance.

@@ -134,12 +134,10 @@ describe('CloudAccountEditor', () => {
             maxBytes: 8_388_608,
             maxAssets: 200,
             maxAssetsBytes: 33_554_432,
-            maxOverlays: 50,
-            maxOverlayBytes: 16_777_216,
             maxBackups: 3,
             maxBackupBytes: 16_777_216,
           },
-          usage: { records: 0, recordBytes: 0, assets: 0, assetBytes: 0, overlays: 0, overlayBytes: 0, backups: 0, backupBytes: 0 },
+          usage: { records: 0, recordBytes: 0, assets: 0, assetBytes: 0, backups: 0, backupBytes: 0 },
         };
       }
       if (method === RPC.cloudBackupList) return { items: [] };

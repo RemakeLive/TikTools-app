@@ -7,8 +7,8 @@ import {
   type RankingDraft,
 } from '@/pages/rankings/lib/ranking-draft.ts';
 
-const like = { source: EVENT_KIND.tiktokLike, metric: 'like.count', weight: 1, enabled: true };
-const gift = { source: EVENT_KIND.tiktokGift, metric: 'coins', weight: 1, enabled: true };
+const like = { source: EVENT_KIND.liveLike, metric: 'like.count', weight: 1, enabled: true };
+const gift = { source: EVENT_KIND.liveGift, metric: 'coins', weight: 1, enabled: true };
 
 function draft(overrides: Partial<RankingDraft> = {}): RankingDraft {
   return {

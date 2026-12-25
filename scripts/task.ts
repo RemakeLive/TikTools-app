@@ -1,9 +1,10 @@
-import { cp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { assertWidgetBundle, GATEWAY_WIDGET_KINDS } from './lib/gateway-widgets.ts';
+import { checkViteDependencies } from './lib/dev-launch.ts';
 import { ProcessCancelled, createProcessRunner, exitCodeForSignal, forwardTerminationSignals } from './lib/process-runner.ts';
 import { fastSuiteCommands, runTargetedTests } from './lib/test-runner.ts';
-import { runSiteTask } from './lib/site-tasks.ts';
+import { runDemoTask } from './lib/site-tasks.ts';
 import { getTask, listTasks, registerPluginTasks } from './lib/task-registry.ts';
 
 const root = join(import.meta.dir, '..');
@@ -17,9 +18,9 @@ const USAGE =
   '`test web [filter] [--watch|--changed]`, `test bun <area> [filter]`,\n' +
   '`test plugin <name> [filter]`, `test e2e [filter]`, `test --changed`.\n' +
   'Internal steps used by CI and guides: frontend-lint, frontend-typecheck:vize, frontend-test, frontend-build,\n' +
-  'rust-lint, rust <cargo args>, rust-forge <build|test|run|check|clippy>, rust-test-sharded, widgets, utility-css, utility-css:check, plugins <args>, plugin-tour-testbed [--build] [--port=N], plugin-ui-lab [--mode=both|iframe|integrated] [--headed], tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
+  'rust-lint, rust <cargo args>, rust-forge <build|test|run|check|clippy>, rust-test-sharded, pairing:check, utility-css, utility-css:check, plugins <args>, plugin-tour-testbed [--build] [--port=N], plugin-ui-lab [--mode=both|iframe|integrated] [--headed], tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
   'version [check|bump <v>], release [cut <v>|watch [run-id]], contracts [args], serve [args], packaged, prepare-plugins, sync-web [target-web-directory].\n' +
-  'Site tasks: docs dev|check|build|test|preview, demo dev|build, site dev|build|preview.';
+  'Demo tasks: demo dev|build. Documentation lives in RemakeLive/TikTools-site.';
 
 // Every spawned child is tracked by the shared runner so SIGINT/SIGTERM stop
 // the whole launcher tree (Vite, the desktop host, cargo) instead of orphaning
@@ -40,7 +41,7 @@ const tool = (name: string, ...args: string[]) => {
   }
   return run(bun, 'x', '--no-install', name, ...args);
 };
-const cargo = (...args: string[]) => run(bun, 'scripts/cargo-with-linker.mjs', ...args);
+const cargo = (...args: string[]) => run(bun, 'scripts/build/cargo-with-linker.mjs', ...args);
 
 function needNoArgs(command: string, args: string[]): void {
   if (args.length > 0) {
@@ -59,31 +60,12 @@ async function assertFile(relative: string, hint: string): Promise<void> {
 }
 
 async function utilityCss(check = false): Promise<void> {
-  await script('generate-utility-css.ts', ...(check ? ['--check'] : []));
-}
-
-async function widgets(): Promise<void> {
-  await utilityCss();
-  // One schema-driven runtime bundle serves every widget path: the unified
-  // overlay bundle builds once and fans out into each `/widgets/<kind>/`
-  // directory, where the runtime derives the kind and behavior from the URL.
-  await tool('vite', 'build', '--config', 'src/widgets/overlay/vite.config.ts');
-  const built = join(root, 'dist', 'widgets', 'overlay');
-  if (!(await stat(join(built, 'index.html')).then((info) => info.isFile(), () => false)))
-    throw new Error('overlay runtime bundle missing: dist/widgets/overlay/index.html');
-  for (const kind of GATEWAY_WIDGET_KINDS) {
-    const target = join(root, 'dist', 'widgets', kind);
-    await rm(target, { recursive: true, force: true });
-    await cp(built, target, { recursive: true });
-  }
-  // Fail loudly when a widget bundle is absent instead of letting the
-  // gateway or the widget suites serve a 404.
-  await assertWidgetBundle(join(root, 'dist', 'widgets'));
+  await script('build/generate-utility-css.ts', ...(check ? ['--check'] : []));
 }
 
 async function frontendLint(checkUpstreamUrls = true): Promise<void> {
-  if (checkUpstreamUrls) await script('audit-upstream-urls.ts');
-  await script('lint-custom.ts');
+  if (checkUpstreamUrls) await script('ci/audit-upstream-urls.ts');
+  await script('ci/lint-custom.ts');
   // TypeScript 7.1 through Vize is the primary typecheck gate.
   await frontendTypecheckVize();
 }
@@ -103,13 +85,12 @@ async function rustLint(): Promise<void> {
 }
 
 async function tests(): Promise<void> {
-  // The same two suites as `bun run test`: Bun units and web Vitest (which
-  // includes the widget runtime cases), one invocation each so an unmatched
+  // Run the same suites as `bun run test` separately so an unmatched
   // pattern fails loudly instead of hiding behind a sibling suite that
   // still matches.
   // Plugin packages live in the external plugins-example-tiktools
   // repository and run their own suites there.
-  // Browser specs (tests/e2e, widget/gateway .e2e.ts) need
+  // Browser specs (tests/e2e) need
   // built assets and Playwright browsers; run them explicitly with
   // `bun scripts/task.ts e2e ...` after `bun run build`.
   for (const cmd of fastSuiteCommands({ bun })) await run(...cmd);
@@ -130,14 +111,23 @@ async function controlApiVerify(): Promise<void> {
  * The adapter's pairing page is a committed static build embedded with
  * `include_str!`; `src/pairing` is its only source.
  */
-async function pairingPage(): Promise<void> {
-  await tool('vite', 'build', '--config', 'src/pairing/vite.config.ts');
+async function pairingPage(...args: string[]): Promise<void> {
+  await tool('vite', 'build', '--config', 'src/pairing/vite.config.ts', ...args);
+}
+
+async function checkPairingPage(): Promise<void> {
+  // Compare entire trees so a new chunk fails too. Never overwrite local edits.
+  const output = await mkdtemp(join(tmpdir(), 'tiktools-pairing-'));
+  try {
+    await pairingPage('--outDir', output);
+    await run('git', 'diff', '--no-index', '--exit-code', '--', 'crates/tiktools-cli/src/web/generated', output);
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
 }
 
 async function build(): Promise<void> {
-  // Widget bundles are TikTools-owned OBS widgets (served by the external
-  // Event Gateway plugin); build them explicitly first.
-  await widgets();
+  await utilityCss();
   await pairingPage();
   await tool('vite', 'build');
   await assertFile('dist/web/index.html', 'run `bun run build` again');
@@ -149,19 +139,17 @@ async function build(): Promise<void> {
   // The release host reads <executable directory>/web, never dist/web. Copy a
   // complete, fresh bundle next to the binary so running it directly cannot
   // mix a new JS chunk with CSS left over from an older build.
-  await script('sync-web-assets.ts');
+  await script('build/sync-web-assets.ts');
   if (isWindows) {
-    await run(bun, 'scripts/check-windows-pe.ts', 'target/release/tiktools-desktop.exe');
+    await run(bun, 'scripts/release/check-windows-pe.ts', 'target/release/tiktools-desktop.exe');
   }
 }
 
 async function ci(): Promise<void> {
-  // Rebuild the embedded pairing page and fail if the committed output drifted.
-  await pairingPage();
-  await run('git', 'diff', '--exit-code', '--', 'crates/tiktools-cli/src/web/generated');
+  await checkPairingPage();
   await utilityCss(true);
-  await script('generate-contracts.ts', '--check');
-  await script('check-tiktok-signer-revision.ts');
+  await script('build/generate-contracts.ts', '--check');
+  await script('ci/check-tiktok-signer-revision.ts');
   await frontendLint();
   await rustLint();
   await tests();
@@ -176,9 +164,9 @@ async function ci(): Promise<void> {
 async function versionCommand(args: string[]): Promise<void> {
   if (args.length === 0 || args[0] === 'check') {
     if (args.length > 1) throw new Error(`\`version check\` takes no arguments.\n${USAGE}`);
-    await script('check-version.ts');
+    await script('release/check-version.ts');
   } else if (args[0] === 'bump') {
-    await script('bump-version.ts', ...args.slice(1));
+    await script('release/bump-version.ts', ...args.slice(1));
   } else {
     throw new Error(`unknown version subcommand: ${args[0]} (expected check or bump).\n${USAGE}`);
   }
@@ -187,18 +175,18 @@ async function versionCommand(args: string[]): Promise<void> {
 const [command, ...args] = process.argv.slice(2);
 try {
   switch (command) {
-    case 'docs':
     case 'demo':
-    case 'site':
-      await runSiteTask(command, args, { run, script, tool, bun });
+      await runDemoTask(args, { run, script, tool, bun });
       break;
     case 'start':
       needNoArgs('start', args);
-      await script('start-dev.ts');
+      checkViteDependencies(root);
+      await script('dev/start-dev.ts');
       break;
     case 'dev':
       needNoArgs('dev', args);
-      await script('start-web-dev.ts');
+      checkViteDependencies(root);
+      await script('dev/start-web-dev.ts');
       break;
     case 'build':
       needNoArgs('build', args);
@@ -215,6 +203,10 @@ try {
       break;
     case 'test':
       await runTargetedTests(args, { root, runner });
+      break;
+    case 'pairing:check':
+      needNoArgs('pairing:check', args);
+      await checkPairingPage();
       break;
     case 'utility-css':
       needNoArgs('utility-css', args);
@@ -290,14 +282,10 @@ try {
     }
     case 'rust-test-sharded':
       needNoArgs('rust-test-sharded', args);
-      await script('rust-test-sharded.ts');
-      break;
-    case 'widgets':
-      needNoArgs('widgets', args);
-      await widgets();
+      await script('ci/rust-test-sharded.ts');
       break;
     case 'plugins':
-      await script('build-plugin.ts', ...args);
+      await script('build/build-plugin.ts', ...args);
       break;
     case 'plugin-ui-lab':
       await script('tools/plugin-ui-lab.ts', ...args);
@@ -316,37 +304,37 @@ try {
       break;
     case 'package':
       needNoArgs('package', args);
-      await script('package-release.ts');
+      await script('release/package-release.ts');
       break;
     case 'version':
       await versionCommand(args);
       break;
     case 'release':
       if (args[0] === 'watch') {
-        await script('release-watch.ts', ...args.slice(1));
+        await script('release/release-watch.ts', ...args.slice(1));
       } else if (args[0] === 'cut') {
-        await script('release-cut.ts', ...args.slice(1));
+        await script('release/release-cut.ts', ...args.slice(1));
       } else {
         throw new Error(`unknown release subcommand: ${args[0] ?? '(none)'} (expected cut or watch).\n${USAGE}`);
       }
       break;
     case 'contracts':
-      await script('generate-contracts.ts', ...args);
+      await script('build/generate-contracts.ts', ...args);
       break;
     case 'serve':
       await tool('vite', '--host', '127.0.0.1', ...args);
       break;
     case 'packaged':
       needNoArgs('packaged', args);
-      await script('start-packaged.ts');
+      await script('dev/start-packaged.ts');
       break;
     case 'prepare-plugins':
       needNoArgs('prepare-plugins', args);
-      await (await import('./dev-plugins.ts')).prepareDevelopmentPlugins();
+      await (await import('./dev/dev-plugins.ts')).prepareDevelopmentPlugins();
       break;
     case 'sync-web':
       if (args.length > 1) throw new Error('`sync-web` takes at most one target directory');
-      await script('sync-web-assets.ts', ...args);
+      await script('build/sync-web-assets.ts', ...args);
       break;
     default: {
       // Plugin-contributed tasks are registered from installed manifests and

@@ -116,6 +116,58 @@ async fn validated_batches_create_sessions_feed_rows_and_deduplicate_sources() {
     assert_eq!(duplicate.duplicates, 1);
     assert_eq!(duplicate.accepted, 0);
 
+    // Equal content from the same viewer is a new observation with a new source ID.
+    let replay = core
+        .ingest_live_platform_batch(
+            "acme.twitch",
+            batch(json!([
+                chat("source-2"),
+                chat("source-1"),
+                chat("source-2")
+            ])),
+        )
+        .await
+        .unwrap();
+    assert_eq!((replay.accepted, replay.duplicates), (1, 2));
+    let feed = core
+        .events
+        .creator_feed(&creator, None, 0, 10, 64 * 1024)
+        .unwrap();
+    assert_eq!(
+        feed.events
+            .iter()
+            .filter(|event| event.kind == "chat" && event.text == "hello")
+            .count(),
+        2
+    );
+
+    // A full cache must still recognize its oldest live entry. Fill the
+    // remaining slots directly so the regression does not emit 50k events.
+    {
+        let mut seen = recover_mutex(&core.live_platforms.dedup, "live platform dedup");
+        let oldest = seen.1.front().unwrap().clone();
+        assert_eq!(oldest.source, "source-1");
+        for index in seen.0.len()..DEDUP_CAPACITY {
+            let key = DedupKey {
+                source: format!("filler-{index}"),
+                ..oldest.clone()
+            };
+            seen.0.insert(key.clone(), Instant::now());
+            seen.1.push_back(key);
+        }
+    }
+    let retry = core
+        .ingest_live_platform_batch("acme.twitch", batch(json!([chat("source-1")])))
+        .await
+        .unwrap();
+    assert_eq!((retry.accepted, retry.duplicates), (0, 1));
+    let viewer = core
+        .points
+        .viewer(&identity_key("acme.twitch", "user-1"))
+        .unwrap();
+    assert_eq!(viewer["totalChats"], 2);
+    assert_eq!(viewer["points"], 2.0);
+
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -178,11 +230,12 @@ async fn fast_decision_lane_redacts_platform_feed_text_without_hiding_shell() {
     let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
     core.automation
         .replace_snapshot(&decision_snapshot("redact", "feed"));
+    let mut message = chat_text("bad-1", "bad hello");
+    message["event"]["extensions"] = json!({"chatEmotes":[
+        {"id":"word","shortcode":"bad","index":0,"imageUrl":"https://example.org/bad.png"}
+    ]});
     let outcome = core
-        .ingest_live_platform_batch(
-            "acme.twitch",
-            batch(json!([session_start(), chat_text("bad-1", "bad hello")])),
-        )
+        .ingest_live_platform_batch("acme.twitch", batch(json!([session_start(), message])))
         .await
         .expect("valid batch");
     assert_eq!(outcome.accepted, 2);
@@ -198,6 +251,13 @@ async fn fast_decision_lane_redacts_platform_feed_text_without_hiding_shell() {
         .find(|event| event.kind == "chat")
         .expect("redacted chat shell remains in feed");
     assert_eq!(row.text, "");
+    let feed = core.events.feed_backfill(0, 10);
+    let chat = feed
+        .events
+        .iter()
+        .find(|row| row.event["kind"] == "chat")
+        .unwrap();
+    assert_eq!(chat.event["emotes"], json!([]));
     assert_eq!(
         core.automation_state
             .decision_fast_redacted
@@ -315,6 +375,215 @@ async fn delayed_stop_cannot_cancel_the_replacement_session() {
     assert!(legacy.is_cancelled());
     recover_mutex(&core.live_platforms.sidecars, "provider processes").clear();
     core.shutdown().await;
+    drop(core);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn chat_occurrences_reach_feed_and_automation_only_at_verified_utf16_offsets() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    let mut domain = core.events.subscribe_domain();
+    let text = "🙂 Kappa Kappa Kappa";
+    let mut message = chat_text("emotes", text);
+    message["event"]["isHistory"] = json!(true);
+    let item = |index| json!({"id":"25","shortcode":"Kappa","index":index,"imageUrl":"https://example.org/k.png"});
+    let mut invalid = item(9);
+    invalid["imageUrl"] = json!("file:///image.png");
+    message["event"]["extensions"] = json!({"chatEmotes":[
+        item(1), item(3), item(3), invalid, item(15), item(200)
+    ]});
+    core.ingest_live_platform_batch("acme.twitch", batch(json!([session_start(), message])))
+        .await
+        .unwrap();
+
+    let feed = core.events.feed_backfill(0, 10);
+    let chat = feed
+        .events
+        .iter()
+        .find(|row| row.event["kind"] == "chat")
+        .unwrap();
+    assert_eq!(chat.event["text"], text);
+    assert_eq!(chat.event["emotes"].as_array().unwrap().len(), 2);
+    assert_eq!(chat.event["emotes"][0]["source"], "provider");
+    assert_eq!(chat.event["emotes"][1]["index"], 15);
+    let mut data = Value::Null;
+    while let Ok(event) = domain.try_recv() {
+        if let crate::events::DomainEvent::LiveEvent { event_type, event } = event {
+            if event_type == "live.chat" {
+                data = event["data"].clone();
+            }
+        }
+    }
+    assert_eq!(data["comment"], text);
+    assert_eq!(data["emotes"], json!([item(3), item(15)]));
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn repeated_start_preserves_the_room_capabilities_and_reconnect_state() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    let owner = "acme.twitch";
+    let mut domain = core.events.subscribe_domain();
+    let mut changed_room = session_start();
+    changed_room["channel"]["roomId"] = json!("another-room");
+    let mut changed_caps = session_start();
+    changed_caps["capabilities"]["subscriptions"] = json!(true);
+    let outcome = core.ingest_live_platform_batch(owner, batch(json!([
+        session_start(),
+        {"kind":"session_state","stream":"main","state":"reconnecting","reconnectAttempt":1},
+        session_start(), changed_room, changed_caps, chat("offline")
+    ]))).await.unwrap();
+    assert_eq!(
+        (outcome.accepted, outcome.duplicates, outcome.rejected),
+        (2, 1, 3)
+    );
+    let sessions = core.live_platform_sessions();
+    let session = &sessions[0];
+    assert_eq!(session.state, SessionState::Reconnecting);
+    assert_eq!(session.channel.as_ref().unwrap().room_id, "room-1");
+    assert!(!session.capabilities.subscriptions);
+    let mut connections = 0;
+    while let Ok(event) = domain.try_recv() {
+        if let crate::events::DomainEvent::LivePlatformEvent { event } = event {
+            assert_eq!(event.session_id, session.session_id);
+            assert!(matches!(
+                event.payload,
+                tiktools_live::LivePayload::Connected
+            ));
+            connections += 1;
+        }
+    }
+    assert_eq!(connections, 1);
+    drop(core);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn only_session_end_emits_disconnect_and_releases_the_stream() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    let owner = "acme.twitch";
+    let mut domain = core.events.subscribe_domain();
+    let lifecycle = |kind: &str| {
+        json!({
+            "kind":"event", "stream":"main","event":{"payload":{"kind":kind}}
+        })
+    };
+    let outcome = core
+        .ingest_live_platform_batch(
+            owner,
+            batch(json!([
+                session_start(), lifecycle("connected"), lifecycle("disconnected"),
+                {"kind":"session_state","stream":"main","state":"disconnected"},
+                chat("still-active"), {"kind":"session_end","stream":"main"}
+            ])),
+        )
+        .await
+        .unwrap();
+    assert_eq!((outcome.accepted, outcome.rejected), (3, 3));
+    assert!(core.live_platform_sessions().is_empty());
+    let mut payloads = Vec::new();
+    while let Ok(event) = domain.try_recv() {
+        if let crate::events::DomainEvent::LivePlatformEvent { event } = event {
+            payloads.push(event.payload.event_type());
+        }
+    }
+    assert_eq!(
+        payloads,
+        ["live.connected", "live.chat", "live.disconnected"]
+    );
+    drop(core);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn history_carries_host_identity_and_cannot_award_points_on_retry() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    let owner = "acme.twitch";
+    let mut domain = core.events.subscribe_domain();
+    let mut history = chat("archive");
+    history["event"]["isHistory"] = json!(true);
+    history["event"]["extensions"] = json!({
+        "platform":"other","sessionId":"other","connectionId":"other","roomId":"other"
+    });
+    let outcome = core
+        .ingest_live_platform_batch(
+            owner,
+            batch(json!([
+                session_start(),
+                history,
+                chat("archive"),
+                chat("fresh")
+            ])),
+        )
+        .await
+        .unwrap();
+    assert_eq!((outcome.accepted, outcome.duplicates), (3, 1));
+    let sessions = core.live_platform_sessions();
+    let mut found = false;
+    while let Ok(event) = domain.try_recv() {
+        if let crate::events::DomainEvent::LiveEvent { event, .. } = event {
+            if event["sourceEventId"] == "archive" {
+                assert_eq!(event["platform"], owner);
+                assert_eq!(event["connectionId"], sessions[0].connection_id);
+                assert_eq!(event["sessionId"], sessions[0].session_id);
+                assert_eq!(event["creator"]["roomId"], "room-1");
+                assert_eq!(event["data"]["isHistory"], true);
+                found = true;
+            }
+        }
+    }
+    assert!(found);
+    let viewer = core.points.viewer(&identity_key(owner, "user-1")).unwrap();
+    assert_eq!(viewer["totalChats"], 1);
+    assert_eq!(viewer["points"], 1.0);
+    drop(core);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[cfg(feature = "persistence")]
+#[tokio::test]
+async fn identical_start_repairs_failed_analytics_once_without_replaying_connection() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    let owner = "acme.twitch";
+    let mut domain = core.events.subscribe_domain();
+    let database = rusqlite::Connection::open(core.db.analytics_path()).unwrap();
+    database
+        .execute_batch(
+            "CREATE TRIGGER reject_start BEFORE INSERT ON live_sessions
+         BEGIN SELECT RAISE(ABORT, 'fixture unavailable'); END;",
+        )
+        .unwrap();
+    let start = || core.ingest_live_platform_batch(owner, batch(json!([session_start()])));
+    assert_eq!(start().await.unwrap().rejected, 1);
+    let original = core.live_platform_sessions().remove(0);
+    assert_eq!(start().await.unwrap().rejected, 1);
+    database.execute_batch("DROP TRIGGER reject_start").unwrap();
+    let (left, right) = tokio::join!(start(), start());
+    assert_eq!(left.unwrap().duplicates, 1);
+    assert_eq!(right.unwrap().duplicates, 1);
+    assert_eq!(start().await.unwrap().duplicates, 1);
+    assert_eq!(
+        core.live_platform_sessions()[0].session_id,
+        original.session_id
+    );
+    let row: (i64, i64, Option<i64>) = database
+        .query_row(
+            "SELECT COUNT(*), started_at, ended_at FROM live_sessions WHERE room_id = 'room-1'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(row, (1, (original.started_at / 1000) as i64, None));
+    let mut connections = 0;
+    while let Ok(event) = domain.try_recv() {
+        if let crate::events::DomainEvent::LivePlatformEvent { event } = event {
+            if matches!(event.payload, tiktools_live::LivePayload::Connected) {
+                connections += 1;
+            }
+        }
+    }
+    assert_eq!(connections, 1);
+    drop(database);
     drop(core);
     let _ = std::fs::remove_dir_all(root);
 }

@@ -5,7 +5,7 @@ import { createFakeControlClient } from '@/shared/lib/testing/fake-control-clien
 import type { RankingDefinition } from '@/entities/ranking/types.ts';
 import { createFeedRankings, feedRankingDefinition, FEED_RANKING_IDS } from '@/entities/ranking/model/feed-rankings.ts';
 import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC, defined } from '@tests/shared/index.ts';
-import { isRecord, propertyOf } from '../../../../support/json.ts';
+import { isRecord, propertyOf } from '@tests/unit/support/json.ts';
 
 function isRankingDefinition(value: unknown): value is RankingDefinition {
   return isRecord(value)
@@ -65,7 +65,7 @@ describe('feed rankings', () => {
 
     expect(host.definitions.get(FEED_RANKING_IDS.top)).toEqual(feedRankingDefinition('top', 'luna', FIXTURE_ID.room1));
     expect(host.definitions.get(FEED_RANKING_IDS.likes)?.sources).toEqual([
-      { source: EVENT_KIND.tiktokLike, metric: 'like.count', weight: 1, enabled: true },
+      { source: EVENT_KIND.liveLike, metric: 'like.count', weight: 1, enabled: true },
     ]);
     expect(rankings.rankingsAvailable.value).toBe(true);
     expect(rankings.topRanking.value?.entries.map((entry) => entry.score)).toEqual([500, 20]);

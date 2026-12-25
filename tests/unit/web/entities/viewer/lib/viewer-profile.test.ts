@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TopViewerPayload, ViewerRecord } from '@/types.ts';
-import { avatarColor, avatarInitials } from '@/entities/viewer/lib/avatar-color.ts';
+import { mount } from '@vue/test-utils';
+import ViewerAvatar from '@/entities/viewer/ui/ViewerAvatar.vue';
 import { rankedViewers } from '@/entities/viewer/lib/top-viewers.ts';
 import { enrichViewer, sameHandle } from '@/entities/viewer/lib/viewer-profile.ts';
 
@@ -37,9 +38,15 @@ describe('viewer profile', () => {
     expect(sameHandle('@Luna', 'luna ')).toBe(true);
   });
 
-  it('derives stable initials and colors', () => {
-    expect(avatarInitials('@luna')).toBe('LU');
-    expect(avatarColor('luna')).toBe(avatarColor('luna'));
+  it('keeps decorative viewer initials when an image fails and retries a new source', async () => {
+    const avatar = mount(ViewerAvatar, { props: { handle: '@luna', src: 'avatar.webp' } });
+    expect(avatar.attributes('aria-hidden')).toBe('true');
+    expect(avatar.get('img').attributes('referrerpolicy')).toBe('no-referrer');
+    await avatar.get('img').trigger('error');
+    expect(avatar.text()).toBe('LU');
+    await avatar.setProps({ src: 'replacement.webp' });
+    expect(avatar.get('img').attributes('src')).toBe('replacement.webp');
+    avatar.unmount();
   });
 });
 

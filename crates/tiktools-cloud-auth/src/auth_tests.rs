@@ -9,7 +9,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
+#[path = "../../shared/http_request.rs"]
+pub(crate) mod http_request;
 
 use crate::{
     AccountState, AccountStatus, AuthError, CloudAuth, MemoryTokenStore, Persistence, TokenStore,
@@ -92,13 +94,9 @@ impl MockCloud {
                     let state = state.clone();
                     let hold = hold.clone();
                     tokio::spawn(async move {
-                        let mut buffer = vec![0_u8; 16 * 1024];
-                        let Ok(read) = socket.read(&mut buffer).await else {
-                            return;
-                        };
-                        let request = tiktools_route_stub::parse_request(&String::from_utf8_lossy(
-                            &buffer[..read],
-                        ));
+                        let request = http_request::read_request(&mut socket)
+                            .await
+                            .expect("complete fixture request");
                         let (method, path, query, headers, body) = request.parts();
                         let (status, payload) = route(method, path, query, headers, body, &state);
                         let should_hold = {

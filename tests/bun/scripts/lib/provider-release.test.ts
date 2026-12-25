@@ -3,7 +3,7 @@ import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildProviderPackages, stageProviderPackages } from '../../../../scripts/lib/provider-packaging.ts';
+import { buildProviderPackages, stageProviderPackages } from '@repo/scripts/lib/provider-packaging.ts';
 
 const target = 'linux-x86_64';
 const id = 'org.example.live';

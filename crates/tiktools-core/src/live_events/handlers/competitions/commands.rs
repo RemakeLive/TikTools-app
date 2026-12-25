@@ -60,7 +60,7 @@ impl AppCore {
             let core = Arc::clone(self);
             let creator = context.unique_id.clone();
             let room = context.room_id.clone();
-            let identity = format!("tiktok.chat:{}", effect.event.msg_id());
+            let identity = format!("live.chat:{}", effect.event.msg_id());
             let command = chat.comment.clone();
             let received_at = crate::now_millis();
             let route_count = routes.len() as u64;

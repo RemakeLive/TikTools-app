@@ -34,5 +34,5 @@ export function processorPreviewEvent(
   lastEvent?: AutomationEvent | null,
 ): AutomationEvent {
   const [first] = entry.eventTypes;
-  return emulateEventForType(first ?? 'tiktok.chat', lastEvent).event;
+  return emulateEventForType(first ?? 'live.chat', lastEvent).event;
 }

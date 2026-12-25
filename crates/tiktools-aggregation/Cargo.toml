@@ -4,6 +4,13 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Bounded incremental aggregation, scoring and ranking primitives"
+publish = true
+readme = "README.md"
+keywords = ["aggregation", "ranking", "scoring"]
+categories = ["algorithms", "data-structures"]
 
 [dependencies]
 serde.workspace = true
@@ -21,3 +28,6 @@ path = "../../tests/rust/tiktools-aggregation/engine.rs"
 [[test]]
 name = "ranking"
 path = "../../tests/rust/tiktools-aggregation/ranking.rs"
+
+[lints]
+workspace = true

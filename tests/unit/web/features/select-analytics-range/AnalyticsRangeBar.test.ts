@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import AnalyticsRangeBar from '@/features/select-analytics-range/ui/AnalyticsRangeBar.vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { defined } from '../../../../shared/index.ts';
+import { defined } from '@tests/shared/index.ts';
 
 function mountBar(range: 'today' | '7d' | '30d' | '90d' | 'custom') {
   const state = { start: ref('2026-11-20'), end: ref('2026-11-26') };
@@ -21,6 +21,22 @@ function mountBar(range: 'today' | '7d' | '30d' | '90d' | 'custom') {
 }
 
 describe('AnalyticsRangeBar', () => {
+  it('shares the preset selection and accessible label across controlled layouts', async () => {
+    const { wrapper } = mountBar('7d');
+    const layout = wrapper.get('.rm-adaptive-segmented');
+    expect(layout.attributes('data-mode')).toBe('full');
+    const radio = wrapper.get('[role="radio"][aria-checked="true"]');
+    const picker = wrapper.get('[role="combobox"]');
+    expect(picker.attributes('aria-label')).toBe(wrapper.get('[role="radiogroup"]').attributes('aria-label'));
+    await wrapper.setProps({ compact: true });
+    expect(layout.attributes('data-mode')).toBe('compact');
+    expect(picker.text()).toContain(defined(radio.attributes('aria-label')));
+    await wrapper.setProps({ compact: false });
+    expect(layout.attributes('data-mode')).toBe('full');
+    expect(radio.attributes('aria-checked')).toBe('true');
+    wrapper.unmount();
+  });
+
   it('hides the custom trigger behind preset ranges', () => {
     const { wrapper } = mountBar('7d');
     expect(wrapper.find('.range-bar__trigger').exists()).toBe(false);

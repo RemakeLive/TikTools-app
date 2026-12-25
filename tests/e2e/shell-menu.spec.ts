@@ -42,3 +42,21 @@ test('appearance switches the app and native menu and remembers the theme after 
   });
   capture.assertClean();
 });
+
+test('native header Help opens the guide catalog from the feed', async ({ page }) => {
+  await installFakeHost(page, emptyState());
+  await openApp(page, ROUTE.root);
+
+  const catalogTitle = testMessage('en', 'guides.catalog.title');
+  const lastMenu = async () => (await legacyMessagesOf(page, 'shell-menu')).at(-1);
+  await expect.poll(lastMenu).toMatchObject({
+    menus: expect.arrayContaining([expect.objectContaining({
+      id: 'help',
+      label: testMessage('en', 'menu.help'),
+      items: [{ id: 'help:guides', label: catalogTitle }],
+    })]),
+  });
+  await expect(page.getByRole('button', { name: catalogTitle, exact: true })).toHaveCount(0);
+  await emitPush(page, { type: 'shell-menu-action', id: 'help:guides' });
+  await expect(page.getByRole('dialog', { name: catalogTitle })).toBeVisible();
+});

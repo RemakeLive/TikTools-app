@@ -28,6 +28,7 @@ async fn lock_env() -> tokio::sync::MutexGuard<'static, ()> {
 /// Points the process at a fresh isolated home. The caller must hold the
 /// env lock for the whole test.
 fn isolated_home(tag: &str) -> std::path::PathBuf {
+    tiktools_tls::ensure_default_crypto_provider();
     let unique = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_nanos())

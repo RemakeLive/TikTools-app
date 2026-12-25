@@ -19,7 +19,7 @@ pub fn one_arg(args: &[String], usage: &str) -> Result<String, String> {
 
 pub fn positional(args: &[String], index: usize, usage: &str) -> Result<String, String> {
     args.iter()
-        .filter(|arg| !arg.starts_with("--"))
+        .filter(|arg| !arg.starts_with("--") || matches!(arg.as_str(), "--json" | "--standalone"))
         .nth(index)
         .cloned()
         .ok_or_else(|| usage.to_owned())

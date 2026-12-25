@@ -1,5 +1,5 @@
 import { setPluginEventTypes } from '@automation/event-registry.ts';
-import { pluginEventType, text } from '../../../../support/automation.ts';
+import { pluginEventType, text } from '@tests/unit/support/automation.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, expect, it } from 'vitest';
 import { nextTick } from 'vue';

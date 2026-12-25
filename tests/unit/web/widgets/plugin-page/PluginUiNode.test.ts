@@ -7,7 +7,7 @@ import type { PluginUiContext } from '@/entities/plugin/model/plugin-ui-context.
 import type { PluginActionOutcome } from '@/entities/plugin/model/plugins-state.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import PluginUiNode from '@/widgets/plugin-page/ui/PluginUiNode.vue';
-import { defined, NODE_TYPE } from '../../../../shared/index.ts';
+import { defined, NODE_TYPE } from '@tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 

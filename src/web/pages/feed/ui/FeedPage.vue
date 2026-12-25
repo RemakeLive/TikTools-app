@@ -30,7 +30,7 @@ const feedEvents = computed(() => {
   return events.value.filter(event => event.platform === `provider:${props.providerId}` && (!props.roomId || event.roomId === props.roomId));
 });
 
-const inspectorOpen = ref(loadViewState().aside?.open !== false);
+const inspectorOpen = ref(loadViewState().aside?.open ?? !document.documentElement.hasAttribute('data-demo-mobile-inspector-closed'));
 const tab = ref<InspectorTab>('viewers');
 const selectedEventId = ref<number | null>(null);
 const selectedEventSnapshot = shallowRef<DisplayEvent | null>(null);
@@ -65,7 +65,11 @@ function openViewer(identity: ViewerIdentity): void {
   inspectorOpen.value = true;
 }
 
-watch(inspectorOpen, (open) => saveViewState('aside', { open }));
+// The showcase is a scripted presentation. Its temporary choices must
+// not replace the visitor's saved inspector preference for this instance.
+watch(inspectorOpen, (open) => {
+  if (!document.documentElement.hasAttribute('data-demo-showcase')) saveViewState('aside', { open });
+});
 
 watch([() => props.providerId, () => props.roomId], () => {
   if (liveStore.autoScroll) liveStore.scrollToBottom();
@@ -93,6 +97,11 @@ function onKeydown(event: KeyboardEvent): void {
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
 useGuideActions(guideScopeNames.feed, {
+    [guideAction.feed.closeInspector]: () => {
+      if (!inspectorOpen.value) return false;
+      inspectorOpen.value = false;
+      return true;
+    },
     [guideAction.feed.openInspector]: () => {
       if (inspectorOpen.value) return false;
       inspectorOpen.value = true;

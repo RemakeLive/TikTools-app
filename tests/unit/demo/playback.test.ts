@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createDemoPlayback, type PlaybackState } from '../../../src/web/demo/playback.ts';
-import { demoTourScenarios, demoTourUrl, isDemoTour } from '../../../src/web/demo/tours.ts';
-import { demoParam } from '../../../src/web/demo/contract.ts';
+import { createDemoPlayback, type PlaybackState } from '@demo/playback.ts';
+import { demoTourScenarios, demoTourUrl, isDemoTour } from '@demo/tours.ts';
+import { demoParam } from '@demo/contract.ts';
 import { createDemoFixture } from './support/host.ts';
 import { RPC } from '../../shared/index.ts';
 
@@ -71,6 +71,20 @@ describe('demo playback controls', () => {
     expect(f.states).toHaveLength(count);
     f.dispose();
   });
+  it('does not emit a scripted event if its connection handshake is interrupted', async () => {
+    const f = fixture();
+    const controller = new AbortController();
+    try {
+      const pending = f.playback.step(controller.signal);
+      controller.abort();
+      await pending;
+      expect(f.host.diagnostics().ticks).toBe(0);
+      expect(f.states.at(-1)).toMatchObject({ paused: true, busy: false });
+      await f.playback.step();
+      expect(f.host.diagnostics().ticks).toBe(1);
+    } finally { f.dispose(); }
+  });
+
   it('keeps RPC errors visible and releases the busy state', async () => {
     const f = fixture();
     f.client.detach();

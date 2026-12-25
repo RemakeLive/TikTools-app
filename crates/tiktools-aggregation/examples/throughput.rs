@@ -22,21 +22,21 @@ fn main() {
                 limit: 10,
                 sources: vec![
                     SourceRule {
-                        source: "tiktok.like".into(),
+                        source: "live.like".into(),
                         metric: "like.count".into(),
                         weight: 1,
                         enabled: true,
                         gift_multipliers: Default::default(),
                     },
                     SourceRule {
-                        source: "tiktok.gift".into(),
+                        source: "live.gift".into(),
                         metric: "gift.diamonds".into(),
                         weight: 2,
                         enabled: true,
                         gift_multipliers: Default::default(),
                     },
                     SourceRule {
-                        source: "tiktok.share".into(),
+                        source: "live.share".into(),
                         metric: "share.count".into(),
                         weight: 3,
                         enabled: true,
@@ -50,9 +50,9 @@ fn main() {
         let mut rejected = 0;
         for i in 0..events {
             let (source, metric) = match i % 10 {
-                0 => ("tiktok.gift", "gift.diamonds"),
-                1 => ("tiktok.share", "share.count"),
-                _ => ("tiktok.like", "like.count"),
+                0 => ("live.gift", "gift.diamonds"),
+                1 => ("live.share", "share.count"),
+                _ => ("live.like", "like.count"),
             };
             rejected += engine
                 .apply_at(

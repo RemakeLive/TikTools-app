@@ -154,7 +154,7 @@ impl DatabaseManager {
         tx.execute("INSERT INTO competition_participation_counts(competition_id,generation,participants,contributions) VALUES (?1,?2,?3,1) ON CONFLICT(competition_id,generation) DO UPDATE SET participants=participants+excluded.participants,contributions=contributions+1", params![id,generation,i64::from(new_gift_participant)])?;
         tx.execute("INSERT INTO competition_gift_receipts(competition_id,generation,event_identity,participant_id,gift_id,group_id,observed_quantity,price) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",params![id,generation,input.event_identity,input.participant_id,input.gift_id,input.group_id,input.observed_quantity.to_string(),input.price.to_string()])?;
         if let Some(option) = credited_option {
-            tx.execute("INSERT INTO competition_scored_contributions(competition_id,generation,source,event_identity,participant_id,option_id,score,created_at) VALUES (?1,?2,'tiktok.gift',?3,?4,?5,?6,?7)",params![id,generation,input.event_identity,input.participant_id,option,score.to_string(),input.received_at as i64])?;
+            tx.execute("INSERT INTO competition_scored_contributions(competition_id,generation,source,event_identity,participant_id,option_id,score,created_at) VALUES (?1,?2,'live.gift',?3,?4,?5,?6,?7)",params![id,generation,input.event_identity,input.participant_id,option,score.to_string(),input.received_at as i64])?;
         }
         tx.commit()?;
         Ok(Some(outcome))

@@ -1,9 +1,12 @@
 [package]
 name = "tiktools-provider-registry"
 version.workspace = true
+publish = false
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
 description = "Local discovery and verified installation of TikTools LIVE providers"
 
 [dependencies]
@@ -11,8 +14,12 @@ ring.workspace = true
 semver.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tempfile = "3"
+tempfile.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[lints]
+# Windows filesystem operations require direct FFI.
+clippy.correctness = { level = "deny", priority = -1 }

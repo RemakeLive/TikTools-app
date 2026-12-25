@@ -198,16 +198,17 @@ impl AppCore {
             room_id: info.room_id,
         })
         .expect("connection automation data must serialize");
-        let connected = if creator_verified {
+        let mut connected = if creator_verified {
             self.make_automation_event_with_context(
-                "tiktok.connected",
+                "live.connected",
                 connected_data,
                 None,
                 &context,
             )
         } else {
-            self.make_automation_event_without_context("tiktok.connected", connected_data, None)
+            self.make_automation_event_without_context("live.connected", connected_data, None)
         };
+        connected["platform"] = json!(crate::live_platforms::TIKTOK_PROVIDER_ID);
         self.queue_automation_event(if creator_verified {
             AutomationEvent::owner(connected)
         } else {

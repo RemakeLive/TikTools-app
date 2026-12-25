@@ -14,10 +14,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tiktools_live::{LiveEnvelope, PlatformSessionSnapshot, SessionState, INGEST_EVENT_TYPE};
 
+mod emotes;
 mod ingest;
 mod project;
 mod sidecar;
-#[cfg(feature = "provider-runtime")]
 pub(crate) use sidecar::TIKTOK_PROVIDER_ID;
 mod validate;
 
@@ -36,6 +36,9 @@ struct DedupKey {
 #[derive(Default)]
 pub(crate) struct LivePlatformService {
     sessions: Mutex<BTreeMap<(String, String), PlatformSessionSnapshot>>,
+    // Shared by retries until the start commits or the stream ends.
+    #[cfg(feature = "persistence")]
+    pending_starts: Mutex<BTreeMap<String, Arc<Mutex<bool>>>>,
     sidecars: Mutex<BTreeMap<(String, String), (u64, tokio_util::sync::CancellationToken)>>,
     sidecars_changed: tokio::sync::Notify,
     dedup: Mutex<(HashMap<DedupKey, Instant>, VecDeque<DedupKey>)>,
@@ -94,22 +97,28 @@ impl LivePlatformService {
             source: source.to_owned(),
         };
         let mut seen = recover_mutex(&self.dedup, "live platform dedup");
-        while let Some(front) = seen.1.front().cloned() {
+        let now = Instant::now();
+        // A retry must not displace the oldest live observation at capacity.
+        if seen
+            .0
+            .get(&key)
+            .is_some_and(|at| now.duration_since(*at) < DEDUP_TTL)
+        {
+            return true;
+        }
+        while let Some(front) = seen.1.front() {
             if seen.0.len() < DEDUP_CAPACITY
                 && seen
                     .0
-                    .get(&front)
-                    .is_some_and(|at| at.elapsed() < DEDUP_TTL)
+                    .get(front)
+                    .is_some_and(|at| now.duration_since(*at) < DEDUP_TTL)
             {
                 break;
             }
-            seen.1.pop_front();
-            seen.0.remove(&front);
+            let oldest = seen.1.pop_front().expect("front was present");
+            seen.0.remove(&oldest);
         }
-        if seen.0.contains_key(&key) {
-            return true;
-        }
-        seen.0.insert(key.clone(), Instant::now());
+        seen.0.insert(key.clone(), now);
         seen.1.push_back(key);
         false
     }

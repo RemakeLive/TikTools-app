@@ -46,6 +46,8 @@ pub(crate) struct CloudSync {
     #[cfg(feature = "persistence")]
     worker: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
     #[cfg(all(feature = "persistence", feature = "plugin-install"))]
+    pub(crate) apply_failures: std::sync::atomic::AtomicU64,
+    #[cfg(all(feature = "persistence", feature = "plugin-install"))]
     apply_running: std::sync::atomic::AtomicBool,
     #[cfg(all(feature = "persistence", feature = "plugin-install"))]
     apply_cursor: std::sync::atomic::AtomicUsize,
@@ -77,6 +79,8 @@ impl CloudSync {
             stopping: tokio_util::sync::CancellationToken::new(),
             #[cfg(feature = "persistence")]
             worker: std::sync::Mutex::new(None),
+            #[cfg(all(feature = "persistence", feature = "plugin-install"))]
+            apply_failures: std::sync::atomic::AtomicU64::new(0),
             #[cfg(all(feature = "persistence", feature = "plugin-install"))]
             apply_running: std::sync::atomic::AtomicBool::new(false),
             #[cfg(all(feature = "persistence", feature = "plugin-install"))]

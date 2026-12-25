@@ -1,8 +1,7 @@
 //! Bounded input validation before any Cloud request is sent.
 use super::OperationError;
-use super::{PackageItemParams, KINDS, MAX_DOCUMENT_BYTES, MAX_LABEL_CHARS};
+use super::{PackageItemParams, KINDS, MAX_LABEL_CHARS};
 use crate::cloud_teams::valid_uuid;
-use serde_json::Value;
 
 /// The hyphenated lowercase form of an identifier, which is what goes in a path.
 pub(super) fn canonical_id(value: &str) -> Result<String, OperationError> {
@@ -61,19 +60,6 @@ pub(super) fn clean_label(label: &str) -> Result<String, OperationError> {
         ));
     }
     Ok(label.to_owned())
-}
-
-pub(super) fn bounded_document(value: &Value) -> Result<(), OperationError> {
-    if !value.is_object() {
-        return Err(OperationError::invalid("the document must be an object"));
-    }
-    let size = serde_json::to_vec(value)
-        .map(|bytes| bytes.len())
-        .unwrap_or(usize::MAX);
-    if size > MAX_DOCUMENT_BYTES {
-        return Err(OperationError::invalid("the document is too large"));
-    }
-    Ok(())
 }
 
 pub(super) fn validate_item(item: &PackageItemParams) -> Result<(), OperationError> {

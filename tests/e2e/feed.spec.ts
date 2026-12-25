@@ -156,3 +156,26 @@ test('a flood of one event type keeps the newest 100 and search stays within the
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });
+
+test('feed keeps pause beside search and preserves input across header layouts', async ({ page }) => {
+  await installFakeHost(page, emptyState(), { locale: 'es' });
+  await openApp(page);
+  const header = page.locator('.feed-header');
+  const search = page.locator(SEL.feedSearch);
+  await search.fill('alice');
+  for (const width of [1440, 1137, 900, 706, 550, 400, 320, 1440]) {
+    await page.setViewportSize({ width, height: 755 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const row = header.locator('.base-panel__header');
+    const extraWidth = await row.evaluate(el => el.scrollWidth - el.clientWidth);
+    expect(extraWidth, 'feed at ' + width).toBe(0);
+    const controls = await header.locator('.live-feed__controls').boundingBox();
+    const field = await search.boundingBox();
+    if (!controls || !field) throw new Error('Missing feed controls');
+    expect(Math.abs(controls.y + controls.height / 2 - field.y - field.height / 2)).toBeLessThan(3);
+    if (width === 1440) await expect(header).toHaveAttribute('data-layout', 'full');
+    if (width === 400) await expect(header.locator(".live-feed__more")).toBeVisible();
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('alice');
+  }
+});

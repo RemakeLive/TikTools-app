@@ -156,7 +156,7 @@ export async function buildProviderPackages(
     if (profile === 'release') cargoArguments.push('--release');
     const buildEnvironment = { ...env };
     delete buildEnvironment.CARGO_BUILD_BUILD_DIR;
-    const child = Bun.spawn(['node', 'scripts/cargo-with-linker.mjs', ...cargoArguments], {
+    const child = Bun.spawn(['node', 'scripts/build/cargo-with-linker.mjs', ...cargoArguments], {
       cwd: repository,
       env: buildEnvironment,
       stdin: 'ignore',

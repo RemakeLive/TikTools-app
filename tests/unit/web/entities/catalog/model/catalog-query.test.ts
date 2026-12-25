@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activeFilterCount, createCatalogSearch, DEFAULT_CATALOG_FILTERS, filtersToQuery, normalizeQuery, queryKey } from '@/entities/catalog/model/catalog-query.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 
 describe('catalog query', () => {
   it('bounds the text, deduplicates kinds and defaults to every kind', () => {

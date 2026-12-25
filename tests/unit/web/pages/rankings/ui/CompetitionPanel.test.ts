@@ -5,7 +5,7 @@ import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { RankingDefinition } from '@/entities/ranking/types.ts';
 import CompetitionPanel from '@/pages/rankings/ui/CompetitionPanel.vue';
-import { comboOptionLabels, pickOption } from '../../../../support/form.ts';
+import { comboOptionLabels, pickOption } from '@tests/unit/support/form.ts';
 import { EVENT_KIND, RPC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
@@ -61,10 +61,10 @@ describe('competition controls', () => {
       return { ok: true };
     });
     const mixed: RankingDefinition = { ...ranking, id: 'mixed', sources: [...ranking.sources,
-      { source: EVENT_KIND.tiktokLike, metric: 'like.count', weight: 2, enabled: true },
-      { source: EVENT_KIND.tiktokShare, metric: 'share.count', weight: 3, enabled: true }] };
+      { source: EVENT_KIND.liveLike, metric: 'like.count', weight: 2, enabled: true },
+      { source: EVENT_KIND.liveShare, metric: 'share.count', weight: 3, enabled: true }] };
     const gift: RankingDefinition = { ...mixed, id: 'unsupported', sources: [...mixed.sources,
-      { source: EVENT_KIND.tiktokFollow, metric: 'event.count', weight: 1, enabled: true }] };
+      { source: EVENT_KIND.liveFollow, metric: 'event.count', weight: 1, enabled: true }] };
     const wrapper = mountWithPlugins(CompetitionPanel, { props: { rankings: [mixed, gift] }, global: { plugins: storePlugins(client) } });
     await flushPromises();
     await defined(wrapper.findAll('button').find((item) => item.text() === t('competitionsPanel.list.new'))).trigger('click');
@@ -243,13 +243,7 @@ describe('competition controls', () => {
     await wrapper.get('[data-item="poll"]').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain(t('competitionsPanel.lifecycle.draft'));
-    await defined(wrapper.findAll('button').find((item) => item.text() === t('competitionsPanel.operate.copyReveal'))).trigger('click');
-    await flushPromises();
-    expect(calls.find((call) => call.method === RPC.widgetsDocumentsEnsure)?.params).toEqual({
-      kind: 'reveal',
-      rankingId: 'vote',
-      competitionId: 'poll',
-    });
+    expect(calls.some((call) => call.method.startsWith('widgets.'))).toBe(false);
     await defined(wrapper.findAll('button').find((item) => item.text() === t('competitionsPanel.operate.start'))).trigger('click');
     await flushPromises();
     expect(calls.find((call) => call.method === 'competitions.start')?.params).toEqual({ id: 'poll' });

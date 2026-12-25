@@ -167,22 +167,14 @@ fn configured() -> CloudAuth {
 
 #[tokio::test]
 async fn local_read_waits_for_mutex_but_rejects_pending_transition_and_same_account_replacement() {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::io::AsyncWriteExt;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let origin = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move {
         while let Ok((mut socket, _)) = listener.accept().await {
-            let mut request = Vec::new();
-            while !request.windows(4).any(|bytes| bytes == b"\r\n\r\n") {
-                let mut chunk = [0; 1024];
-                let read = socket.read(&mut chunk).await.unwrap();
-                assert!(read > 0, "test request ended before its headers");
-                request.extend_from_slice(&chunk[..read]);
-                assert!(
-                    request.len() <= 8192,
-                    "test request headers exceed the limit"
-                );
-            }
+            crate::auth_tests::http_request::read_bounded(&mut socket, 8192, 0)
+                .await
+                .expect("complete account GET");
             let body = r#"{"id":"alice"}"#;
             socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await.unwrap();
         }

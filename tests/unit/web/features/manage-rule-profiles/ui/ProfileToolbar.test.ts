@@ -3,7 +3,7 @@ import { enableAutoUnmount, flushPromises, type VueWrapper } from '@vue/test-uti
 import { afterEach, expect, test, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { mediaQueryList } from '../../../../support/media-query.ts';
+import { mediaQueryList } from '@tests/unit/support/media-query.ts';
 import type { ProfilePack } from '@/entities/rule-template/lib/rule-profiles.ts';
 import ProfileToolbar from '@/features/manage-rule-profiles/ui/ProfileToolbar.vue';
 import { defined } from '@tests/shared/index.ts';
@@ -49,7 +49,7 @@ function panelButton(label: string): HTMLButtonElement {
 
 function option(label: string): HTMLElement {
   return defined(
-    Array.from(panel().querySelectorAll<HTMLElement>('[role="option"]')).find((entry) => entry.textContent?.includes(label)),
+    Array.from(panel().querySelectorAll<HTMLElement>('[data-profile-id]')).find((entry) => entry.textContent?.includes(label)),
     `profile option ${label}`,
   );
 }
@@ -82,8 +82,8 @@ test('lists profiles with the active one marked, filters by search and switches 
   expect(trigger.findAll('.profile-toolbar__stat').map((stat) => stat.text())).toEqual(['2', '1']);
 
   await openPanel(wrapper);
-  expect(panel().querySelectorAll('[role="option"]')).toHaveLength(3);
-  const activeOption = defined(panel().querySelector<HTMLElement>('[role="option"][aria-selected="true"]'), 'active option');
+  expect(panel().querySelectorAll('[data-profile-id]')).toHaveLength(3);
+  const activeOption = defined(panel().querySelector<HTMLElement>('[data-profile-id][aria-current="true"]'), 'active option');
   expect(activeOption.classList.contains('profile-panel__option--active')).toBe(true);
   expect(option('Shows').classList.contains('profile-panel__option--active')).toBe(false);
 
@@ -91,7 +91,7 @@ test('lists profiles with the active one marked, filters by search and switches 
   search.value = 'mine';
   search.dispatchEvent(new Event('input', { bubbles: true }));
   await nextTick();
-  expect(panel().querySelectorAll('[role="option"]')).toHaveLength(1);
+  expect(panel().querySelectorAll('[data-profile-id]')).toHaveLength(1);
   const minecraft = option('Minecraft gifts');
   expect(Array.from(minecraft.querySelectorAll('.profile-panel__stat')).map((stat) => stat.textContent)).toEqual(['0', '0']);
   expect(minecraft.querySelector('.profile-panel__stats')?.getAttribute('aria-label'))
@@ -99,9 +99,9 @@ test('lists profiles with the active one marked, filters by search and switches 
   search.value = '';
   search.dispatchEvent(new Event('input', { bubbles: true }));
   await nextTick();
-  expect(panel().querySelectorAll('[role="option"]')).toHaveLength(3);
+  expect(panel().querySelectorAll('[data-profile-id]')).toHaveLength(3);
 
-  option('Shows').click();
+  defined(option('Shows').querySelector<HTMLButtonElement>('.rm-catalog-row__open')).click();
   await nextTick();
   expect(wrapper.emitted('switch')).toEqual([['shows']]);
   expect(document.querySelector('.profile-panel')).toBeNull();

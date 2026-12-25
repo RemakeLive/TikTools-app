@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import RankingsPage from '@/pages/rankings/ui/RankingsPage.vue';
-import { fieldByLabel, pickOption, setNumber } from '../../../../support/form.ts';
+import { fieldByLabel, pickOption, setNumber } from '@tests/unit/support/form.ts';
 import { EVENT_KIND, RPC, TOPIC, defined } from '@tests/shared/index.ts';
 
 const t = translator();
@@ -17,7 +17,7 @@ const definition = {
   roomId: 'room',
   groupBy: 'user',
   window: { type: 'session' },
-  sources: [{ source: EVENT_KIND.tiktokLike, metric: 'like.count', weight: 1, enabled: true }],
+  sources: [{ source: EVENT_KIND.liveLike, metric: 'like.count', weight: 1, enabled: true }],
   limit: 10,
   capacity: 100000,
 };
@@ -40,8 +40,8 @@ async function setup(paused = false) {
     if (method === RPC.rankingsList) return { rankings: [definition] };
     if (method === 'rankings.metrics') return {
       metrics: [
-        { source: EVENT_KIND.tiktokLike, metric: 'like.count', description: 'Accepted likes', unit: 'likes' },
-        { source: EVENT_KIND.tiktokGift, metric: 'gift.diamonds', description: 'Diamonds', unit: 'diamonds' },
+        { source: EVENT_KIND.liveLike, metric: 'like.count', description: 'Accepted likes', unit: 'likes' },
+        { source: EVENT_KIND.liveGift, metric: 'gift.diamonds', description: 'Diamonds', unit: 'diamonds' },
       ],
     };
     if (method === RPC.rankingsSnapshot) return { ...snapshot, paused };
@@ -79,20 +79,12 @@ describe('rankings management', () => {
     expect(wrapper.text()).toContain('Bob — 5');
     expect(wrapper.text()).not.toContain('Alice — 5');
   });
-  it('loads an authoritative snapshot and requests a ranking document OBS URL', async () => {
+  it('loads an authoritative snapshot without invoking a gateway', async () => {
     const { wrapper, calls } = await setup();
     await wrapper.get('[data-item="top"]').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Alice — 5');
-    await pickOption(fieldByLabel(wrapper, t('rankingsPage.detail.visualization')), t('rankingsPage.detail.visualizations.donut'));
-    const percentages = defined(wrapper.findAll('label').find((label) => label.text().includes(t('rankingsPage.detail.showPercentages'))));
-    await percentages.get('input').setValue(true);
-    await button(wrapper, t('rankingsPage.detail.copyUrl')).trigger('click');
-    await flushPromises();
-    expect(calls.find((call) => call.method === RPC.widgetsDocumentsEnsure)?.params).toEqual({
-      kind: 'ranking',
-      rankingId: 'top',
-    });
+    expect(calls.some((call) => call.method.startsWith('widgets.'))).toBe(false);
   });
   it('creates a backend definition from the metric controls', async () => {
     const { wrapper, calls } = await setup();
@@ -108,7 +100,7 @@ describe('rankings management', () => {
       id: 'new-rank',
       creatorId: 'creator',
       roomId: 'room',
-      sources: [{ source: EVENT_KIND.tiktokLike, metric: 'like.count', weight: 1, enabled: true }],
+      sources: [{ source: EVENT_KIND.liveLike, metric: 'like.count', weight: 1, enabled: true }],
     });
   });
   it('edits a paused definition and preserves scores when reset is not selected', async () => {
@@ -154,7 +146,7 @@ describe('rankings management', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(calls.find((call) => call.method === RPC.rankingsCreate)?.params).toMatchObject({
-      sources: [{ source: EVENT_KIND.tiktokGift, giftMultipliers: { '42': 3 } }],
+      sources: [{ source: EVENT_KIND.liveGift, giftMultipliers: { '42': 3 } }],
     });
   });
 });

@@ -267,7 +267,7 @@ fn parse_event_get(args: &[String]) -> Result<Command, CommandError> {
     }
     let name = rest
         .first()
-        .filter(|arg| !arg.starts_with("--"))
+        .filter(|arg| !arg.starts_with("--") || matches!(arg.as_str(), "--json" | "--standalone"))
         .ok_or_else(|| U_EVENT_GET.to_owned())?
         .clone();
     let flags = &rest[1..];

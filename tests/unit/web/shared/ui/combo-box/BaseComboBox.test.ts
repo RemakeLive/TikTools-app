@@ -1,6 +1,6 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { toElement } from '../../../../support/dom.ts';
+import { toElement } from '@tests/unit/support/dom.ts';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import { defined } from '@tests/shared/index.ts';
 

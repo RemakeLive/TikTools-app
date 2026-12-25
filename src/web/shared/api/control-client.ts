@@ -1,20 +1,10 @@
 import { createWebViewTransport } from '@remakelive/host';
 import type { ControlTransport } from './control-transport.ts';
-import type { HostMessage } from '../../../shared/messages.ts';
+import { isHostMessage } from './host-message.ts';
 import { ControlCallError, type ControlClient, type TopicHandler, type PushHandler, type TransportErrorHandler, type GapHandler, type Unsubscribe } from './control-contracts.ts';
-import { isRecord, type RpcResponseWire } from './control-wire.ts';
+import { isRecord } from './control-wire.ts';
 import { createControlRequests } from './control-requests.ts';
 export * from './control-contracts.ts';
-
-declare global {
-  interface Window {
-    ipc?: { postMessage: (message: string) => void };
-    __webview_on_message__?: (message: string) => void;
-    __tiktools_receive_batch__?: (messages: string[], generation?: number) => void;
-    __tiktools_host_message_queue__?: string[];
-    __tiktools_presentation_revision__?: number;
-  }
-}
 
 export function createControlClient(options?: { timeoutMs?: number; transport?: ControlTransport }): ControlClient {
   // The host window may be installed after the client is constructed.
@@ -76,24 +66,24 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
     parsedMessages += 1;
     parsedBytes += raw.length;
     try {
-      value = JSON.parse(raw) as unknown;
+      value = JSON.parse(raw);
     } catch {
       return;
     }
     parseMs += performance.now() - parseStarted;
     if (!isRecord(value)) return;
     if (value['type'] === 'rpc-response' && isRecord(value['response'])) {
-      requests.settle(value['response'] as RpcResponseWire);
+      requests.settle(value['response']);
       return;
     }
     if (value['method'] === 'event.gap' && isRecord(value['params'])) {
-      const params = value['params'] as { lost?: unknown };
+      const params = value['params'];
       const lost = typeof params.lost === 'number' ? params.lost : 0;
       for (const handler of gaps) notify('event.gap', handler, lost);
       return;
     }
     if (value['method'] === 'event' && isRecord(value['params'])) {
-      const params = value['params'] as { topic?: unknown; data?: unknown; revision?: unknown; generation?: unknown };
+      const params = value['params'];
       if (typeof params.generation === 'number' && params.generation !== presentationGeneration) { ignoredMessages += 1; return; }
       if (typeof params.revision === 'number' && params.revision !== presentationRevision) { ignoredMessages += 1; return; }
       if (typeof params.topic !== 'string') return;
@@ -105,14 +95,9 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
     }
     if (typeof value['type'] === 'string') {
       const handlers = pushes.get(value['type']);
-      if (!handlers) { ignoredMessages += 1; return; }
+      if (!handlers || !isHostMessage(value)) { ignoredMessages += 1; return; }
       handledMessages += 1;
-      // Trust boundary: `type` is already proven by the `pushes` registry lookup
-      // above, but payload shapes are the Rust host's contract (mirrored by hand
-      // in shared/messages.ts). There is no generated message schema to validate
-      // against; per-type guards would duplicate the Rust contract and drift.
-      const message = value as unknown as HostMessage;
-      for (const handler of handlers) notify(`push ${message.type}`, handler, message);
+      for (const handler of handlers) notify(`push ${value.type}`, handler, value);
     }
   };
 
@@ -196,6 +181,8 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
         handlers = new Set();
         topics.set(topic, handlers);
       }
+      // The map erases T across subscriptions. Dispatch looks up the same
+      // topic key, and each subscriber owns decoding of its topic data.
       const erased = handler as TopicHandler<unknown>;
       handlers.add(erased);
       return () => {

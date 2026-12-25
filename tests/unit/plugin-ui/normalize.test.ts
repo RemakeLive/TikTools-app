@@ -6,6 +6,13 @@ import { NODE_TYPE, PLUGIN_ID, PLUGIN_SOURCE } from '../../shared/index.ts';
 
 const text = { default: 'Hello', i18key: '' };
 
+test.each(['a:b', 'a/b'])('rejects invalid navigation id %s on either side of a page', (id) => {
+  const page = { id: 'main', pluginId: PLUGIN_ID.sonicboomServer, title: text, body: { type: 'separator' } };
+  expect(normalizePage({ ...page, id })).toBeUndefined();
+  expect(normalizePage({ ...page, pluginId: id })).toBeUndefined();
+  expect(normalizeUiDescriptor({ pluginId: id, apiVersion: 1, pages: [page] })).toBeUndefined();
+});
+
 test('normalizes a nested declarative page', () => {
   const page = normalizePage({
     id: 'tts',
@@ -219,6 +226,14 @@ test('collects option sources from lists, selects, and refresh buttons', () => {
   });
   expect(body && collectOptionSources(body)).toEqual(['source-a', 'source-b']);
 });
+
+test.each(['host.state', 'invalid source', 'plugin-action-options:a:'])(
+  'rejects unsupported option source %s before collecting requests',
+  (optionsFrom) => {
+    expect(normalizeNode({ type: 'list', optionsFrom })).toBeUndefined();
+    expect(normalizeNode({ type: 'select', bind: 'settings.v', optionsFrom })).toBeUndefined();
+  },
+);
 
 test('permits an integrated request without an iframe asset but never invents a fallback', () => {
   const descriptor = {

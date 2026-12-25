@@ -11,13 +11,14 @@ import { demoRoute, validDemoRoute, type parseDemoOptions, type DemoLocale } fro
 import { demoParam, demoTiming, frameMessageType } from './contract.ts';
 import { startTour, stopTour, type GuideSession } from '@/features/guided-help/index.ts';
 import { guideCatalogContextKey } from '@/features/guided-help/model/catalog-context.ts';
+import { loadViewState } from '@/shared/lib/view-state.ts';
 import { configureAppClock } from '@/shared/lib/app-clock.ts';
 import { DEMO_AT } from './fixtures/scenario-state.ts';
 import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
 import { createDemoPlayback, type PlaybackState } from './playback.ts';
 import { demoTourScenarios, demoTourUrl, isDemoTour, scenarioTour, tourForRoute, demoTutorialIds } from './tours.ts';
 import type { GuideOutcome } from '@/features/guided-help/model/types.ts';
-import { experienceCopy } from '../../../docs/experience/copy.ts';
+import { connectionCopy } from './connection-copy.ts';
 import { useNavigationStore } from '@/shared/model/navigation-store.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import type { BuiltinAppTab } from '@/types.ts';
@@ -29,6 +30,11 @@ import type { ShowcaseFrameState } from './frame-messages.ts';
 const GUIDE_BUSY_STATES: readonly string[] = ['preparing', 'active'];
 const isGuideBusy = (guideState: string) => GUIDE_BUSY_STATES.includes(guideState);
 export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, storage: { clear(): void }) {
+  // A first visit on a phone should show the event stream, not its overlay.
+  // Keep explicit inspector preferences and the scripted showcase intact.
+  if (!options.showcase && !options.framed && !options.embed && !options.tour && window.matchMedia?.('(max-width: 699px)').matches && loadViewState().aside?.open === undefined) {
+    document.documentElement.dataset.demoMobileInspectorClosed = 'true';
+  }
   const host = createDemoHost(options.scenario, options.locale, { liveRelay: options.live });
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);
   const client = createControlClient({ transport: host.transport });
@@ -52,7 +58,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     playback.pause();
     await client.call('live.disconnect', {});
     toolbarState.connectionCase = kind;
-    const copy = experienceCopy[options.locale].connectionStates;
+    const copy = connectionCopy[options.locale];
     host.setConnectionExample(kind, kind === 'offline' ? copy.offlineHelp : kind === 'auth' ? copy.authHelp : '');
     publishFrameState();
   }
@@ -99,7 +105,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (options.embed) {
       // Real connection actions normally open the feed. A focused lesson keeps
       // its panel visible so successes and failures can be inspected in place.
-      const tabs: Record<NonNullable<typeof options.embed>, BuiltinAppTab> = { connection: 'connect', feed: 'feed', automation: 'behavior', points: 'points', overlays: 'widgets' };
+      const tabs: Record<NonNullable<typeof options.embed>, BuiltinAppTab> = { connection: 'connect', feed: 'feed', automation: 'behavior', points: 'points' };
       const target = tabs[options.embed];
       const navigation = app.runWithContext(() => useNavigationStore());
       navigation.open(target);
@@ -127,12 +133,12 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     'connection.connected': host.state.liveStatus.connected,
     'automation.saved': host.wasSuccessful('automation.create') || host.wasSuccessful('automation.update'),
     'plugin.installed': host.wasSuccessful('plugins.install.set') && host.pluginInstalled(),
-    'overlay.previewed': host.wasSuccessful('widgets.copyDocumentUrl') || host.wasSuccessful('widgets.documentsSave') || host.wasSuccessful('bundles.overlays.create'),
     'points.reviewed': host.wasSuccessful('points.config.set') || host.wasSuccessful('points.adjust'),
     'changes.reviewed': host.state.variableComparisons?.length === 0,
     'diagnostics.inspected': diagnosticLog.entries.value.some((entry) => entry.id === diagnosticView.selectedId.value),
   });
   const outcomeState = (outcome: GuideOutcome) => outcome === 'completed' || outcome === 'task-completed' ? 'completed' : outcome === 'unavailable' ? 'unavailable' : 'dismissed';
+  const guideFrame = options.preview && options.framed && window.parent !== window;
   const launchTour = (id: string, trigger?: HTMLElement) => {
     if (!isDemoTour(id)) return;
     playback.pause();
@@ -142,10 +148,18 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     }
     tour?.stop('replaced');
     toolbarState.guideState = 'preparing';
-    const session = startTour(id, { router: app.config.globalProperties.$router, capabilities: discovery.methods.map((method) => method.name), locale: options.locale, trigger, taskState, automationSnapshot: () => automation.behavior });
+    const session = startTour(id, {
+      demo: true,
+      onStep: guideFrame ? step => window.parent.postMessage({ type: 'remake-tutorial:step', step }, location.origin) : undefined,
+      router: app.config.globalProperties.$router, capabilities: discovery.methods.map((method) => method.name), locale: options.locale, trigger, taskState, automationSnapshot: () => automation.behavior });
     tour = session;
     void session.ready.then((active) => { if (tour === session && active) toolbarState.guideState = 'active'; });
-    void session.done.then((outcome) => { if (tour === session) { toolbarState.guideState = outcomeState(outcome); tour = undefined; } });
+    void session.done.then((outcome) => {
+      if (tour !== session) return;
+      if (guideFrame) window.parent.postMessage({ type: 'remake-tutorial:end' }, location.origin);
+      toolbarState.guideState = outcomeState(outcome);
+      tour = undefined;
+    });
   };
   tourActions.start = (id, trigger) => {
     if (tour?.id === id && toolbarState.guideState === 'active') tour.stop('dismissed');
@@ -155,11 +169,13 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
 
   toolbarState.ready = true;
   if (options.embed === 'feed') for (let index = 0; index < options.initialEvents; index += 1) await playback.step();
+  // A direct inspector lesson needs a selectable event before the tour pauses playback.
+  if (options.tour === 'feedInspector' && options.scenario === 'feed' && !toolbarState.events) await playback.step();
   if (options.tour) launchTour(options.tour);
   if (options.showcase && workspaceRouter) {
     showcase = mountShowcase({
       router: workspaceRouter, record: options.record, pace: options.pace,
-      stepEvent: () => playback.step(),
+      stepEvent: (signal) => playback.step(signal),
       locale: options.locale,
       changed(state) { showcaseState = state; publishFrameState(); },
     });
@@ -167,6 +183,10 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   }
   function onFrameCommand(event: MessageEvent) {
     if (!options.framed || !toolbarState.ready || event.origin !== location.origin || event.source !== window.parent) return;
+    if (guideFrame && event.data?.type === 'remake-tutorial:select' && typeof event.data.step === 'string') {
+      if (tour?.id === options.tour) tour?.selectStep?.(event.data.step);
+      return;
+    }
     const command = parseFrameCommand(event.data, options.instance);
     if (!command) return;
     if (command.action === 'showcase-play') showcase?.play();
@@ -176,6 +196,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     else if (command.action === 'theme') applyAppTheme(command.value);
     else if (command.action === 'connection-case') void changeConnectionCase(command.value);
     else if (!toolbarState.busy && !isGuideBusy(toolbarState.guideState)) {
+      showcase?.interrupt();
       if (command.action === 'play') void playback.play();
       else void playback.step();
     }

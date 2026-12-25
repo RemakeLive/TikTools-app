@@ -1,14 +1,16 @@
 import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/behavior/types.ts';
+import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts';
 import type { AutomationEvent } from '../../../automation/types.ts';
 import { matchesAllFilters } from '../../../automation/behavior/filter-simulation.ts';
 import { renderTemplate } from '../../../automation/behavior/templates.ts';
-import { GENERIC_TRIGGER_ALIASES } from '@/entities/automation/lib/automation-records.ts';
+import { automationTriggerMatches } from '@/entities/automation/lib/automation-records.ts';
 import type { AnalyticsTotals, UiEvent } from '../../../shared/messages.ts';
 import type { RequestMetadata, ResourceVersion } from '@/shared/api/control-contracts.ts';
 import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import { isRuntimeVariable, variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
+import { demoCatalogPlugins, catalogWireItem } from '../fixtures/catalog.ts';
 import { demoActivity } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
 import { openLiveRelay, LIVE_RELAY_API_URL, type LiveRelaySession } from './live-relay.ts';
@@ -24,7 +26,6 @@ const bounded = (value: unknown, name: string, max = 512) => stringParam(value, 
 const fail = (message: string): never => { throw new DemoRpcError('demo_unsupported', message); };
 const safeNumber = (value: unknown, fallback = 0) => typeof value === 'number' && Number.isFinite(value) ? Math.max(-10000, Math.min(10000, value)) : fallback;
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
-const automationTriggerMatches = (ruleTrigger: string, eventType: string): boolean => ruleTrigger === eventType || GENERIC_TRIGGER_ALIASES[eventType] === ruleTrigger;
 const isLiveAction = (value: unknown): value is LiveAction =>
   isObject(value) && (value.schemaVersion === 1 || value.schemaVersion === 2) && typeof value.id === 'string' &&
   typeof value.name === 'string' && typeof value.typeId === 'string' && typeof value.enabled === 'boolean' && isObject(value.config);
@@ -58,32 +59,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   let logError = false;
   let connectionExample: { kind: ConnectionCase; message: string } = { kind: 'normal', message: '' };
   let runSequence = 0;
-  let overlaySequence = 1;
   const sum = (key: string) => state.leaderboard.reduce((total, viewer) => total + safeNumber(viewer[key]), 0);
   const totals: AnalyticsTotals = { chats: sum('totalChats'), giftEvents: state.leaderboard.length, gifts: sum('totalCoins'), diamonds: sum('totalCoins'), likeEvents: state.leaderboard.length, likes: sum('totalLikes'), joins: state.leaderboard.length, follows: 2, shares: sum('totalShares'), peakViewers: state.leaderboard.length };
   const sessionLikes = new Map<string, number>();
   const board = () => [...state.leaderboard].sort((left, right) => Number(right.points) - Number(left.points));
-  const overlayId = '00000000-0000-4000-8000-000000000001';
-  const overlays = new Map<string, { id: string; revision: number; status: string; document: Record<string, unknown> }>([[overlayId, { id: overlayId, revision: 1, status: 'draft', document: { title: 'Demo chat', kind: 'chat', behavior: { type: 'chat-list', limit: 6 }, template: '<template><p>{{ name }}: {{ message }}</p></template>' } }]]);
-  // Declarative equivalents of the scripted starter templates in
-  // tiktools-widget-template/templates: the site preview renders with
-  // the Vue runtime compiler and cannot execute <script setup>, so the
-  // demo keeps the same designs expressed without scripts. The real
-  // defaults (host seeds, published widget files) are the scripted ones.
-  const demoWidgetDefaults: Record<string, { title: string; behavior: Record<string, unknown>; template: string }> = {
-    follow: { title: 'Follow alert', behavior: { type: 'alert', event: 'follow', visibleMs: 4000 }, template: "<template>\n  <div class=\"animate-fade-in-up flex items-center gap-4 rounded-md border-l-4 border-[#22c55e] bg-[linear-gradient(135deg,#1f1f30,#12121a)] px-5 py-4 text-white shadow-lg\">\n    <img v-if=\"avatarUrl\" :src=\"avatarUrl\" alt=\"\" referrerpolicy=\"no-referrer\" class=\"h-14 w-14 shrink-0 rounded-full object-cover\" />\n    <div v-else class=\"flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#22c55e] text-xl font-extrabold text-[#101018]\">{{ name[0] }}</div>\n    <div class=\"min-w-0\">\n      <p :key=\"name\" class=\"animate-fade-in truncate text-xl font-extrabold\">{{ name }}</p>\n      <p class=\"text-sm text-[#ffffffb3]\">just followed!</p>\n    </div>\n  </div>\n</template>\n" },
-    gift: { title: 'Gift alert', behavior: { type: 'gift-combo', visibleMs: 4000, comboTimeoutMs: 8000, minDiamonds: 1 }, template: "<template>\n  <div class=\"animate-pop flex items-center gap-4 rounded-md border-l-4 border-[#f5c518] bg-[linear-gradient(135deg,#2b2413,#12121a)] px-5 py-4 text-white shadow-lg\">\n    <img v-if=\"giftIconUrl\" :key=\"gift\" :src=\"giftIconUrl\" alt=\"\" referrerpolicy=\"no-referrer\" class=\"animate-float h-20 w-20 shrink-0 rounded-md bg-[#23233a] object-contain\" />\n    <div v-else class=\"animate-float flex h-20 w-20 shrink-0 items-center justify-center rounded-md bg-[#23233a] text-[#f5c518]\">\n      <svg viewBox=\"0 0 24 24\" width=\"36\" height=\"36\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M12 8v13\"/><path d=\"M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7\"/><path d=\"M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5\"/></svg>\n    </div>\n    <div class=\"min-w-0\">\n      <p class=\"truncate text-2xl font-extrabold\">{{ name }}</p>\n      <p class=\"text-lg text-[#ffffffcc]\">sent {{ gift }}</p>\n      <p class=\"text-sm text-[#ffffff80]\">{{ diamonds }} diamonds</p>\n    </div>\n    <span :key=\"count\" class=\"animate-pop ml-auto shrink-0 text-2xl font-extrabold text-[#f5c518]\">x{{ count }}</span>\n  </div>\n</template>\n" },
-    chat: { title: 'Chat message', behavior: { type: 'chat-list', limit: 6 }, template: "<template>\n  <div class=\"animate-fade-in-left mb-2 flex items-start gap-3 rounded-md bg-[#16161ddb] px-4 py-3 text-white shadow-lg\">\n    <img v-if=\"avatarUrl\" :src=\"avatarUrl\" alt=\"\" referrerpolicy=\"no-referrer\" class=\"h-9 w-9 shrink-0 rounded-full object-cover\" />\n    <div v-else class=\"flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2a2a3d] text-sm font-extrabold\">{{ name[0] }}</div>\n    <div class=\"min-w-0\">\n      <p class=\"truncate text-sm font-bold\">{{ name }}<span class=\"ml-2 text-xs font-normal text-[#ffffff80]\">{{ username }}</span></p>\n      <p class=\"text-sm text-[#ffffffd9]\">{{ message }}<img v-for=\"emote in emotes\" :key=\"emote.id\" :src=\"emote.imageUrl\" alt=\"\" referrerpolicy=\"no-referrer\" class=\"inline h-5 w-5 object-contain\" /></p>\n    </div>\n  </div>\n</template>\n" },
-    share: { title: 'Share alert', behavior: { type: 'alert', event: 'share', visibleMs: 4000 }, template: "<template>\n  <div class=\"animate-fade-in-up flex items-center gap-4 rounded-md border-l-4 border-[#22d3ee] bg-[linear-gradient(135deg,#1f1f30,#12121a)] px-5 py-4 text-white shadow-lg\">\n    <img v-if=\"avatarUrl\" :src=\"avatarUrl\" alt=\"\" referrerpolicy=\"no-referrer\" class=\"h-14 w-14 shrink-0 rounded-full object-cover\" />\n    <div v-else class=\"flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#22d3ee] text-xl font-extrabold text-[#101018]\">{{ name[0] }}</div>\n    <div class=\"min-w-0\">\n      <p :key=\"name\" class=\"animate-fade-in truncate text-xl font-extrabold\">{{ name }}</p>\n      <p class=\"text-sm text-[#22d3ee]\">shared the LIVE!</p>\n    </div>\n  </div>\n</template>\n" },
-    subscribe: { title: 'Subscribe alert', behavior: { type: 'alert', event: 'subscribe', visibleMs: 5000 }, template: "<template>\n  <div class=\"animate-fade-in-up flex items-center gap-4 rounded-md border-l-4 border-[#fb7185] bg-[linear-gradient(135deg,#2b1d2b,#12121a)] px-5 py-4 text-white shadow-lg\">\n    <img v-if=\"avatarUrl\" :src=\"avatarUrl\" alt=\"\" referrerpolicy=\"no-referrer\" class=\"h-14 w-14 shrink-0 rounded-full object-cover\" />\n    <div v-else class=\"flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#fb7185] text-xl font-extrabold text-[#101018]\">{{ name[0] }}</div>\n    <div class=\"min-w-0\">\n      <p class=\"text-xs font-bold tracking-widest text-[#fb7185] uppercase\">New subscriber</p>\n      <p :key=\"name\" class=\"animate-fade-in truncate text-xl font-extrabold\">{{ name }}</p>\n      <p class=\"text-sm text-[#ffffffb3]\">just subscribed!</p>\n    </div>\n  </div>\n</template>\n" },
-    likes: { title: 'Top likes', behavior: { type: 'leaderboard', limit: 5 }, template: "<template>\n  <section class=\"animate-fade-in-up rounded-md bg-[linear-gradient(160deg,#221826,#12121a)] px-5 py-4 text-white shadow-lg\">\n    <div class=\"mb-3 flex items-center gap-2\">\n      <svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"currentColor\" class=\"text-[#fb7185]\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg>\n      <h2 class=\"text-lg font-extrabold text-[#fb7185]\">Top likes</h2>\n    </div>\n    <ol class=\"grid gap-2\">\n      <li v-for=\"row in rows\" :key=\"row.rank\" class=\"animate-fade-in flex items-center gap-3 rounded-md bg-[#ffffff08] px-2 py-1\" :style=\"'animation-delay:' + row.rank * 90 + 'ms'\">\n        <span class=\"flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold\" :class=\"row.rank === 1 ? 'bg-[#ffd700] text-[#101018]' : row.rank === 2 ? 'bg-[#c7ccd6] text-[#101018]' : row.rank === 3 ? 'bg-[#e09a63] text-[#101018]' : 'bg-[#2a2a3a] text-white'\">{{ row.rank }}</span>\n        <img v-if=\"row.avatarUrl\" :src=\"row.avatarUrl\" alt=\"\" referrerpolicy=\"no-referrer\" class=\"h-8 w-8 shrink-0 rounded-full object-cover\" />\n        <span v-else class=\"flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2a2a3d] text-xs font-extrabold\">{{ row.name[0] }}</span>\n        <span class=\"min-w-0 flex-1 truncate font-bold\">{{ row.name }}</span>\n        <span :key=\"row.count\" class=\"animate-pop font-extrabold text-[#fb7185]\">x{{ row.count }}</span>\n      </li>\n    </ol>\n    <p v-if=\"degraded\" class=\"mt-2 text-xs text-[#fbbf24]\">Ranking incomplete</p>\n  </section>\n</template>\n" },
-    ranking: { title: 'Ranking', behavior: { type: 'ranking', rankingId: 'preview' }, template: "<template>\n  <section class=\"animate-fade-in-up rounded-md bg-[linear-gradient(160deg,#1b1b2c,#12121a)] px-5 py-4 text-white shadow-lg\">\n    <div class=\"mb-3 flex items-center gap-2\">\n      <svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"text-[#fb7185]\"><path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/><path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/><path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/></svg>\n      <h2 class=\"text-lg font-extrabold text-[#fb7185]\">Ranking</h2>\n      <span v-if=\"paused\" class=\"ml-auto rounded-full bg-[#fbbf2433] px-2 py-0 text-xs font-bold text-[#fbbf24]\">Paused</span>\n    </div>\n    <ol class=\"grid gap-2\">\n      <li v-for=\"row in rows\" :key=\"row.rank\" class=\"animate-fade-in relative flex items-center gap-3 overflow-hidden rounded-md bg-[#ffffff08] px-2 py-2\" :style=\"'animation-delay:' + row.rank * 90 + 'ms'\">\n        <span class=\"flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold\" :class=\"row.rank === 1 ? 'bg-[#ffd700] text-[#101018]' : row.rank === 2 ? 'bg-[#c7ccd6] text-[#101018]' : row.rank === 3 ? 'bg-[#e09a63] text-[#101018]' : 'bg-[#2a2a3a] text-white'\">{{ row.rank }}</span>\n        <img v-if=\"row.avatarUrl\" :src=\"row.avatarUrl\" alt=\"\" referrerpolicy=\"no-referrer\" class=\"h-8 w-8 shrink-0 rounded-full object-cover\" />\n        <span v-else class=\"flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2a2a3d] text-xs font-extrabold\">{{ row.label[0] }}</span>\n        <span class=\"min-w-0 flex-1 truncate font-bold\">{{ row.label }}</span>\n        <span class=\"text-xs text-[#ffffff80]\">{{ row.percent }}</span>\n        <span class=\"font-extrabold\">{{ row.score }}</span>\n        <span class=\"absolute bottom-0 left-0 h-0.5 bg-[#fb7185] transition-all duration-700\" :style=\"'width:' + row.percent\" />\n      </li>\n    </ol>\n  </section>\n</template>\n" },
-    reveal: { title: 'Winner reveal', behavior: { type: 'reveal', rankingId: 'preview' }, template: "<template>\n  <div class=\"animate-zoom-in rounded-md bg-[linear-gradient(160deg,#2b2413,#12121a)] px-8 py-6 text-center text-white shadow-lg\">\n    <p class=\"text-xs font-bold tracking-widest text-[#fbbf24] uppercase\">Winner</p>\n    <p class=\"animate-pop animate-delay-200 mt-2 text-3xl font-extrabold\">{{ winner }}</p>\n  </div>\n</template>\n" },
-  };
-  const widgetDocuments = new Map<string, { id: string; title: string; behavior: Record<string, unknown>; template: string; updatedAt: number }>(
-    Object.entries(demoWidgetDefaults).map(([kind, doc]) => [`default-${kind}`, { id: `default-${kind}`, ...clone(doc), updatedAt: DEMO_AT }]),
-  );
-  let widgetSequence = 0;
   const resource = (kind: string, id: string): ResourceVersion => ({ kind: 'automation', scope: kind, id, revision: versions.get(`${kind}:${id}`) ?? (rows(kind).some((r) => r.id === id) ? '1' : '0') });
   function rows(kind: string): Array<LiveAction | LiveEvent> {
     if (kind !== 'action' && kind !== 'event') throw new DemoRpcError('invalid_params', 'Expected action or event.');
@@ -152,7 +131,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     return { result: operation === 'delete' ? { id, deleted: true } : clone(list.find((r) => r.id === id)), meta: { resourceVersions: [resource(kind, id)], ...(meta?.commandId ? { command: { commandId: meta.commandId, state: 'succeeded' as const, committedAt: DEMO_AT + ticks } } : {}) } };
   }, true);
   add('automation.runs', () => ({ runs: state.automationRuns }));
-  function sample(type: AutomationEvent['type'] = 'tiktok.chat'): AutomationEvent {
+  function sample(type: AutomationEvent['type'] = 'live.chat'): AutomationEvent {
     return { id: `demo-message-${ticks}`, type, timestamp: DEMO_AT + ticks * demoTiming.tickMs, user: { uniqueId: 'luna', nickname: 'Luna', secUid: 'demo', userId: '1', avatarUrl: null, isSubscriber: true, isModerator: false }, data: { comment: ticks % 2 ? '!hello' : 'Hello TikTools!', giftName: 'Rose', repeatCount: 1, diamondCount: 1 }, creator: { uniqueId: 'demo_creator', roomId: 'demo-room' } };
   }
   function runAction(action: LiveAction, eventId?: string, test = true, event = sample()): BehaviorRun {
@@ -233,16 +212,16 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       };
       if (item.type === 'chat') {
         event.text = item.comment;
-        event.sourceType = 'tiktok.chat';
+        event.sourceType = 'live.chat';
         if (item.emotes?.length) event.emotes = item.emotes;
       } else if (item.type === 'emoteChat') {
-        event.sourceType = 'tiktok.chat';
+        event.sourceType = 'live.chat';
         if (item.emotes?.length) event.emotes = item.emotes;
       } else if (item.type === 'gift') {
         event.kind = 'gift';
         event.text = item.giftName;
         event.i18nKey = 'giftSent';
-        event.sourceType = 'tiktok.gift';
+        event.sourceType = 'live.gift';
         event.giftDetails = {
           giftId: item.giftId, name: item.giftName, count: item.repeatCount,
           diamonds: item.diamondCount * item.repeatCount,
@@ -253,7 +232,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
         event.kind = 'like';
         event.text = `${item.count} likes`;
         event.i18nKey = 'likeSent';
-        event.sourceType = 'tiktok.like';
+        event.sourceType = 'live.like';
         event.likeCount = item.count;
         const key = user.userId || author;
         const previous = relayLikes.get(key)?.total ?? 0;
@@ -265,12 +244,12 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
         event.kind = 'member';
         event.text = 'Joined the LIVE';
         event.i18nKey = 'joinedLive';
-        event.sourceType = 'tiktok.join';
+        event.sourceType = 'live.join';
       } else if (item.type === 'social') {
         event.kind = 'social';
         event.text = item.action === 1 ? 'Followed the creator' : 'Shared the LIVE';
         event.i18nKey = item.action === 1 ? 'followedCreator' : 'sharedLive';
-        event.sourceType = item.action === 1 ? 'tiktok.follow' : 'tiktok.share';
+        event.sourceType = item.action === 1 ? 'live.follow' : 'live.share';
       } else continue;
       wire.emitTopic('live.ui-event', { event, cursor: relayCursor, sequence: relayCursor });
     }
@@ -394,10 +373,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     demoBackups.unshift(item);
     return item;
   });
-  add('cloud.plan.get', () => ({
+  add('cloud.plan.get', (): AccountPlan => ({
     plan: 'free',
-    limits: { maxRecords: 1000, maxBytes: 8_388_608, maxAssets: 200, maxAssetsBytes: 33_554_432, maxOverlays: 50, maxOverlayBytes: 16_777_216, maxBackups: 3, maxBackupBytes: 16_777_216 },
-    usage: { records: 0, recordBytes: 0, assets: 0, assetBytes: 0, overlays: 0, overlayBytes: 0, backups: demoBackups.length, backupBytes: 0 },
+    limits: { maxRecords: 1000, maxBytes: 8_388_608, maxAssets: 200, maxAssetsBytes: 33_554_432, maxBackups: 3, maxBackupBytes: 16_777_216 },
+    usage: { records: 0, recordBytes: 0, assets: 0, assetBytes: 0, backups: demoBackups.length, backupBytes: 0 },
   }));
   add('cloud.backup.get', () => demoBackup());
   add('cloud.backup.delete', (p) => {
@@ -416,9 +395,148 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (operation === 'apply') { if (row.cloud) state.typedGlobals[row.name] = clone(row.cloud); else delete state.typedGlobals[row.name]; state.typedGlobalsRevision = (BigInt(`0x${variables().revision}`) + 1n).toString(16).padStart(64, '0'); }
     state.globals = Object.fromEntries(Object.entries(state.typedGlobals).map(([key, value]) => [key, variableText(value)])); state.variableComparisons = state.variableComparisons.filter((r) => r !== row); return operation === 'apply' ? null : { conflicts: [] };
   });
-  add('catalog.items', () => ({ items: [], nextCursor: null, dataState: 'ready' })); add('catalog.mine', () => ({ items: [], nextCursor: null, dataState: 'ready' })); add('cloudLibrary.list', () => ({ items: [], nextCursor: null }));
-  add('registry.list', () => ({ registries: [] })); add('registry.defaults.get', () => ({ channel: 'stable', autoUpdate: 'notify', checkIntervalHours: 12, allowSideload: false }));
-  add('plugins.packages.receipts', () => ({ receipts: [] })); add('plugins.jobs.list', () => ({ jobs: [] })); add('plugins.updates.list', () => ({ updates: [], checkedAt: DEMO_AT, errors: [] }));
+  // Simulated catalog and signed-review install lifecycle. Everything is local
+  // presentation: no archive exists, no network is contacted and the job stages
+  // advance on bounded wall-clock timers so the review stays interactive.
+  const catalogEntry = (id: unknown) => demoCatalogPlugins.find((entry) => entry.id === id);
+  add('catalog.items', (p) => {
+    const text = typeof p.query === 'string' ? p.query.toLowerCase() : '';
+    const kind = typeof p.kind === 'string' ? p.kind : null;
+    const matches = demoCatalogPlugins
+      .filter((entry) => (!kind || kind === 'plugin') && (!text || entry.id.toLowerCase().includes(text) || entry.title.toLowerCase().includes(text)))
+      .slice(0, 25);
+    return { items: matches.map(catalogWireItem), nextCursor: null, dataState: 'ready' };
+  });
+  add('catalog.item', (p) => {
+    const entry = catalogEntry(p.id);
+    if (!entry || (typeof p.kind === 'string' && p.kind !== 'plugin')) throw new DemoRpcError('not_found', 'Unknown catalog item.');
+    return catalogWireItem(entry);
+  });
+  add('catalog.mine', () => ({ items: [], nextCursor: null, dataState: 'ready' })); add('cloudLibrary.list', () => ({ items: [], nextCursor: null }));
+  const demoRegistry = { name: 'official', url: 'https://registry.example.test', enabled: true, priority: 1, scopes: ['*'], builtin: true, verified: true, fingerprints: [], description: 'Fictional demo registry; nothing is downloaded from it.', refreshedAt: DEMO_AT };
+  add('registry.list', () => ({ registries: [clone(demoRegistry)] }));
+  add('registry.defaults.get', () => ({ channel: 'stable', autoUpdate: 'notify', checkIntervalHours: 12, allowSideload: false }));
+  const registryEntry = (entry: (typeof demoCatalogPlugins)[number]) => ({
+    id: entry.id, name: entry.title, publisher: entry.publisher, description: entry.description,
+    categories: [...entry.categories], latest: entry.version, runtime: 'js', channel: 'stable', updatedAt: DEMO_AT, registry: 'official',
+  });
+  add('registry.search', (p) => {
+    const text = typeof p.query === 'string' ? p.query.toLowerCase() : '';
+    const entries = demoCatalogPlugins
+      .filter((entry) => !text || entry.id.toLowerCase().includes(text) || entry.title.toLowerCase().includes(text))
+      .map(registryEntry);
+    return { entries, total: entries.length, page: 1, pages: 1 };
+  });
+  add('registry.package', (p) => {
+    const entry = catalogEntry(p.id);
+    if (!entry) throw new DemoRpcError('not_found', 'Unknown registry package.');
+    return {
+      registry: 'official',
+      document: {
+        id: entry.id, name: entry.title, publisher: entry.publisher, description: entry.description,
+        categories: [...entry.categories], 'dist-tags': { stable: entry.version },
+        releases: [{
+          version: entry.version, channel: 'stable', publishedAt: DEMO_AT, yanked: false, runtime: 'js',
+          permissions: [...entry.permissions], capabilities: [...entry.capabilities],
+        }],
+      },
+      liveStatuses: { [entry.version]: 'approved' },
+    };
+  });
+  const installJobs = new Map<string, Record<string, unknown>>();
+  const installReceipts: Array<Record<string, unknown>> = [];
+  const jobTimers: Array<ReturnType<typeof setTimeout>> = [];
+  const publishJob = (job: Record<string, unknown>) => wire.emitTopic('plugin.job', { job: clone(job) });
+  const catalogPreview = (entry: (typeof demoCatalogPlugins)[number]) => ({
+    id: entry.id,
+    name: entry.title,
+    version: entry.version,
+    description: entry.description,
+    runtime: 'js',
+    securityModel: 'sandboxed',
+    permissions: [...entry.permissions],
+    capabilities: [...entry.capabilities],
+    size: entry.size,
+    digest: `demo-${entry.id}-${entry.version}`,
+    origin: { kind: 'registry', registry: 'demo', url: 'https://registry.example.test' },
+    signature: { status: 'verified', publisher: entry.publisher, keyId: 'demo-key', source: 'demo' },
+    change: 'install',
+    permissionDiff: { addedPermissions: [...entry.permissions], removedPermissions: [], addedCapabilities: [...entry.capabilities], removedCapabilities: [] },
+    requiresSideloadConsent: false,
+    metadata: { publisher: entry.publisher, categories: [...entry.categories] },
+    consentToken: `demo-consent-${entry.id}-${entry.version}`,
+  });
+  add('plugins.packages.inspect', (p) => {
+    const spec = objectParams(p.spec);
+    const entry = spec.kind === 'registry' ? catalogEntry(spec.id) : undefined;
+    if (!entry) throw new DemoRpcError('not_found', 'The demo catalog only publishes its fixture plugins.');
+    return catalogPreview(entry);
+  });
+  const finishInstall = (job: Record<string, unknown>, entry: (typeof demoCatalogPlugins)[number]) => {
+    job.stage = 'done'; job.status = 'succeeded'; job.updatedAt = Date.now();
+    publishJob(job);
+    if (!snapshot.plugins.some((plugin) => plugin.descriptor.id === entry.id)) {
+      snapshot.plugins.push({ descriptor: clone(entry.descriptor), installed: true, enabled: true, available: true, running: true });
+    }
+    // Plugin-owned automation contributions land in the same snapshot arrays
+    // the real host stamps from the manifest: action types, namespaced
+    // templates and per-locale translations.
+    if (entry.contributions) {
+      const idOf = (value: unknown): unknown =>
+        typeof value === 'object' && value !== null && 'id' in value ? value.id : undefined;
+      for (const actionType of entry.contributions.actionTypes) {
+        if (!snapshot.actionTypes.some((existing) => existing.id === actionType.id)) snapshot.actionTypes.push(clone(actionType));
+      }
+      const pluginTemplates = (snapshot.pluginTemplates ??= []);
+      for (const template of entry.contributions.templates) {
+        if (!pluginTemplates.some((existing) => idOf(existing) === idOf(template))) pluginTemplates.push(clone(template));
+      }
+      for (const [locale, keys] of Object.entries(entry.contributions.translations)) {
+        const target = (snapshot.translations[locale] ??= {});
+        Object.assign(target, keys);
+      }
+    }
+    installReceipts.push({
+      id: entry.id, version: entry.version, origin: { kind: 'registry', registry: 'demo', url: 'https://registry.example.test' },
+      archiveDigest: `demo-${entry.id}-${entry.version}`, signature: { status: 'verified', publisher: entry.publisher, keyId: 'demo-key', source: 'demo' },
+      runtime: 'js', grantedPermissions: [...entry.permissions], grantedCapabilities: [...entry.capabilities],
+      installedAt: Date.now(), updatedAt: Date.now(), policy: { channel: 'stable', autoUpdate: 'notify', pinned: false }, retained: [],
+    });
+    wire.emitTopic('plugin.updated', { pluginId: entry.id });
+  };
+  add('plugins.packages.install', (p) => {
+    const spec = objectParams(p.spec);
+    const entry = spec.kind === 'registry' ? catalogEntry(spec.id) : undefined;
+    if (!entry) throw new DemoRpcError('not_found', 'The demo catalog only publishes its fixture plugins.');
+    if (p.consentToken !== `demo-consent-${entry.id}-${entry.version}`) throw new DemoRpcError('consent_required', 'The review consent is stale; inspect the package again.');
+    const job: Record<string, unknown> = {
+      id: `demo-job-${entry.id}-${installJobs.size + 1}`, kind: 'install', pluginId: entry.id, toVersion: entry.version,
+      stage: 'queued', status: 'queued', createdAt: Date.now(), updatedAt: Date.now(),
+    };
+    installJobs.set(String(job.id), job);
+    const stages: Array<[string, number]> = [['resolve', 350], ['download', 700], ['verify', 350], ['extract', 350], ['activate', 350]];
+    let elapsed = 250;
+    for (const [stage, delay] of stages) {
+      jobTimers.push(setTimeout(() => {
+        if (disposed || job.status !== 'queued' && job.status !== 'running') return;
+        job.stage = stage; job.status = 'running'; job.updatedAt = Date.now();
+        if (stage === 'download') job.progress = { done: entry.size, total: entry.size };
+        publishJob(job);
+      }, elapsed));
+      elapsed += delay;
+    }
+    jobTimers.push(setTimeout(() => { if (!disposed && (job.status === 'queued' || job.status === 'running')) finishInstall(job, entry); }, elapsed));
+    return { job: clone(job) };
+  });
+  add('plugins.jobs.cancel', (p) => {
+    const job = installJobs.get(String(p.jobId));
+    if (!job) throw new DemoRpcError('not_found', 'Unknown job.');
+    if (job.status === 'queued' || job.status === 'running') { job.status = 'cancelled'; job.updatedAt = Date.now(); publishJob(job); }
+    return { job: clone(job) };
+  });
+  add('plugins.packages.receipts', () => ({ receipts: clone(installReceipts) }));
+  add('plugins.jobs.list', () => ({ jobs: [...installJobs.values()].map((job) => clone(job)) }));
+  add('plugins.updates.list', () => ({ updates: [], checkedAt: DEMO_AT, errors: [] }));
   add('plugins.settings.get', (p) => { const pluginId = bounded(p.pluginId, 'pluginId'); const settings = Object.hasOwn(state.pluginSettings, pluginId) ? state.pluginSettings[pluginId] : undefined; if (!settings) throw new DemoRpcError('not_found', 'Unknown plugin.'); return { pluginId, ...settings }; });
   add('plugins.settings.set', (p) => { const pluginId = bounded(p.pluginId, 'pluginId'); const settings = Object.hasOwn(state.pluginSettings, pluginId) ? state.pluginSettings[pluginId] : undefined; if (!settings) throw new DemoRpcError('not_found', 'Unknown plugin.'); const values = objectParams(p.values); settings.values = { enabled: values.enabled === true, volume: Math.max(0, Math.min(100, safeNumber(values.volume, 50))) }; return { pluginId, ...settings }; });
   add('plugins.health', (p) => ({ pluginId: p.pluginId, ...(state.pluginHealth[String(p.pluginId)] ?? { ok: false, error: 'No simulated service.', latencyMs: 0 }) }));
@@ -427,29 +545,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   for (const operation of ['enable', 'disable', 'install.set', 'uninstall']) add(`plugins.${operation}`, (p) => { const plugin = snapshot.plugins.find((v) => v.descriptor.id === p.pluginId); if (!plugin) throw new DemoRpcError('not_found', 'Unknown plugin.'); if (operation === 'enable' || operation === 'disable') plugin.enabled = operation === 'enable'; else plugin.installed = operation === 'install.set' && p.installed === true; return { ok: true }; });
   add('sync.v2.stagePluginSettings', () => null);
   add('automation.set_enablement', (p) => { if (!Array.isArray(p.updates) || p.updates.length > 200) throw new DemoRpcError('invalid_params', 'Invalid enablement batch.'); let updated = 0; const missing: Array<{ kind: string; id: string }> = []; for (const value of p.updates) { const update = objectParams(value); const kind = bounded(update.kind, 'kind'); const id = bounded(update.id, 'id'); const row = rows(kind).find((r) => r.id === id); if (!row) missing.push({ kind, id }); else { row.enabled = update.enabled === true; updated++; } } return { updated, missing }; });
-  add('widgets.status', () => ({ state: 'ready', port: 17452, error: null }));
-  add('widgets.documentsList', () => [...widgetDocuments.values()].map((doc) => ({ id: doc.id, title: doc.title, behaviorType: String(doc.behavior.type ?? ''), hasScript: /<script[\s>]/.test(doc.template), updatedAt: doc.updatedAt })));
-  add('widgets.documentsGet', (p) => { const doc = widgetDocuments.get(bounded(p.id, 'id')); if (!doc) throw new DemoRpcError('not_found', 'Widget document not found.'); return clone(doc); });
-  add('widgets.documentsCreate', (p) => { const kind = bounded(p.kind, 'kind'); const seed = demoWidgetDefaults[kind]; if (!seed) throw new DemoRpcError('invalid_params', 'Unknown widget kind.'); const id = `demo-doc-${++widgetSequence}`; const doc = { id, ...clone(seed), updatedAt: DEMO_AT }; widgetDocuments.set(id, doc); return clone(doc); });
-  add('widgets.documentsSave', (p) => { const id = bounded(p.id, 'id'); const doc = { id, title: bounded(p.title, 'title', 120), behavior: objectParams(p.behavior), template: bounded(p.template, 'template', 32768), updatedAt: DEMO_AT }; widgetDocuments.set(id, doc); return { id, diagnostics: [], updatedAt: DEMO_AT }; });
-  add('widgets.documentsDelete', (p) => { widgetDocuments.delete(bounded(p.id, 'id')); return { ok: true }; });
-  add('widgets.documentsEnsure', (p) => {
-    const kind = bounded(p.kind, 'kind');
-    const rankingId = bounded(p.rankingId, 'rankingId');
-    const found = [...widgetDocuments.values()].find((doc) => doc.behavior.type === kind && doc.behavior.rankingId === rankingId);
-    if (found) return clone(found);
-    const seed = demoWidgetDefaults[kind];
-    if (!seed) throw new DemoRpcError('invalid_params', 'Unknown widget kind.');
-    const doc = { id: `demo-doc-${++widgetSequence}`, ...clone(seed), behavior: { ...seed.behavior, rankingId }, updatedAt: DEMO_AT };
-    widgetDocuments.set(doc.id, doc);
-    return clone(doc);
-  });
-  add('widgets.copyDocumentUrl', () => ({ ok: true, simulated: true }));
   add('bundles.assets.list', () => ({ items: [], nextCursor: null }));
-  add('bundles.overlays.list', () => ({ items: [...overlays.values()].map((o) => ({ id: o.id, kind: String(o.document.kind ?? 'chat'), name: String(o.document.title ?? 'Overlay'), revision: o.revision, status: o.status, createdAt: new Date(DEMO_AT).toISOString(), updatedAt: new Date(DEMO_AT).toISOString(), elementCount: 1 })), nextCursor: null }));
-  add('bundles.overlays.read', (p) => { const row = overlays.get(String(p.id)); if (!row) throw new DemoRpcError('not_found', 'Overlay not found.'); return row; });
-  for (const operation of ['create', 'revise']) add(`bundles.overlays.${operation}`, (p) => { const document = clone(objectParams(p.document)); if (typeof document.title !== 'string' || document.title.trim() === '') throw new DemoRpcError('invalid_params', 'Invalid overlay document.'); const id = operation === 'create' ? `00000000-0000-4000-8000-${String(++overlaySequence).padStart(12, '0')}` : bounded(p.id, 'id'); const before = overlays.get(id); if (operation === 'revise' && (!before || before.revision !== p.expectedRevision)) throw new DemoRpcError('revision_conflict', 'Overlay changed.'); if (overlays.size >= 20) fail('Demo overlay limit reached.'); const row = { id, document, revision: (before?.revision ?? 0) + 1, status: 'draft' }; overlays.set(id, row); return { id, revision: row.revision, status: row.status }; });
-  add('bundles.overlays.delete', (p) => { overlays.delete(String(p.id)); return { id: p.id, deleted: true }; });
   add('teams.accessible.list', () => ({ items: [] })); add('teams.hosts.list', () => ({ items: [] })); add('teams.devices.list', () => ({ items: [] }));
   add('teams.host.status', () => ({ state: 'stopped', hostId: null, lastError: null }));
   for (const method of ['teams.hosts.create', 'teams.invitations.redeem']) add(method, () => fail('Cloud teams and cross-device joins require a matching native host and backend.'));
@@ -466,7 +562,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     const viewer = state.leaderboard.find((user) => user.uniqueId === event.author);
     if (!viewer) return false;
     const config = state.pointsConfig;
-    const rate = type === 'tiktok.chat' ? 'pointsPerChat' : type === 'tiktok.gift' ? 'pointsPerCoin' : type === 'tiktok.like' ? 'pointsPerLike' : type === 'tiktok.follow' ? 'pointsPerFollow' : type === 'tiktok.share' ? 'pointsPerShare' : 'pointsPerJoin';
+    const rate = type === 'live.chat' ? 'pointsPerChat' : type === 'live.gift' ? 'pointsPerCoin' : type === 'live.like' ? 'pointsPerLike' : type === 'live.follow' ? 'pointsPerFollow' : type === 'live.share' ? 'pointsPerShare' : 'pointsPerJoin';
     const units = event.giftDetails?.diamonds ?? event.likeCount ?? 1;
     const base = config[`${rate}Enabled`] === true ? Math.max(0, safeNumber(config[rate])) * units : 0;
     const bonus = viewer.isSubscriber ? Math.max(0, safeNumber(config.subBonusMultiplier)) / 100 : 0;
@@ -483,9 +579,9 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       event.likeUserTotal = previous + units; event.likeViewerKey = String(viewer.userId); sessionLikes.set(event.author, event.likeUserTotal);
       data.total = totals.likes; data.aggregation = { user: { previous, total: event.likeUserTotal } };
     }
-    if (type === 'tiktok.join') totals.joins += 1;
-    if (type === 'tiktok.follow') totals.follows += 1;
-    if (type === 'tiktok.share') { totals.shares += 1; viewer.totalShares = Number(viewer.totalShares) + 1; }
+    if (type === 'live.join') totals.joins += 1;
+    if (type === 'live.follow') totals.follows += 1;
+    if (type === 'live.share') { totals.shares += 1; viewer.totalShares = Number(viewer.totalShares) + 1; }
     (state.feedJournal ??= []).push({ cursor: ticks, event: { ...event } }); if (state.feedJournal.length > 60) state.feedJournal.shift();
     wire.emitTopic('live.ui-event', { event, cursor: ticks, sequence: ticks });
     wire.emitTopic('points.changed', { uniqueId: event.author, delta, totalPoints: event.points, level: event.level });

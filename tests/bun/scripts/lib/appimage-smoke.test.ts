@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { checkAppImageSmokeInstallation, parseAppImageSmokeArgs } from '../../../../scripts/lib/appimage-smoke.ts';
+import { checkAppImageSmokeInstallation, parseAppImageSmokeArgs } from '@repo/scripts/lib/appimage-smoke.ts';
+import { repositoryPath } from '@tests/shared/repository-path.ts';
 
 describe('AppImage smoke launch modes', () => {
   test('defaults to strict mounted classification unless extraction is explicitly selected', () => {
@@ -81,7 +82,7 @@ esac
 `);
     await chmod(fixture, 0o755);
     const child = Bun.spawn(
-      [process.execPath, resolve(import.meta.dir, '../../../../scripts/smoke-appimage.ts'), fixture, '4.2.2', '--extracted-mode'],
+      [process.execPath, repositoryPath('scripts/release/smoke-appimage.ts'), fixture, '4.2.2', '--extracted-mode'],
       {
         env: { ...process.env, SMOKE_DESCENDANT_PID_FILE: pidFile, XDG_RUNTIME_DIR: '/tmp/existing-real-desktop-runtime' },
         stdout: 'pipe',
@@ -119,7 +120,7 @@ test.skipIf(process.platform !== 'linux')('extracted fixture still requires actu
     );
     await chmod(fixture, 0o755);
     const child = Bun.spawn(
-      [process.execPath, resolve(import.meta.dir, '../../../../scripts/smoke-appimage.ts'), fixture, '4.2.2', '--extracted-mode'],
+      [process.execPath, repositoryPath('scripts/release/smoke-appimage.ts'), fixture, '4.2.2', '--extracted-mode'],
       { stdout: 'pipe', stderr: 'pipe' },
     );
     const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
@@ -143,7 +144,7 @@ test.skipIf(process.platform !== 'linux')('mounted fixture clears inherited extr
     );
     await chmod(fixture, 0o755);
     const child = Bun.spawn(
-      [process.execPath, resolve(import.meta.dir, '../../../../scripts/smoke-appimage.ts'), fixture, '4.2.2'],
+      [process.execPath, repositoryPath('scripts/release/smoke-appimage.ts'), fixture, '4.2.2'],
       { env: { ...process.env, APPIMAGE_EXTRACT_AND_RUN: '1' }, stdout: 'pipe', stderr: 'pipe' },
     );
     const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);

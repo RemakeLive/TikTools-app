@@ -31,7 +31,7 @@ async function loadConfig(query: string, adapter: string | undefined) {
       build: { cssCodeSplit?: boolean };
       server: { proxy?: Record<string, unknown> };
     };
-  } = await import(`../../../../vite.config.ts?${query}`);
+  } = await import(`@repo/vite.config.ts?${query}`);
   return module.default;
 }
 

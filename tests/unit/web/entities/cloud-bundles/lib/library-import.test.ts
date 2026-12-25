@@ -10,7 +10,7 @@ import {
   readLibraryDocument,
   type LibraryImportEnvironment,
 } from '@/entities/cloud-bundles/lib/library-import.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC } from '@tests/shared/index.ts';
 
 const id = '00000000-0000-4000-8000-000000000001';

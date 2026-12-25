@@ -10,6 +10,7 @@
 
 import type { Localized } from '../shared/localized.ts';
 import type { JsonObject, JsonValue } from '../shared/json.ts';
+import { normalizeOptionsFrom } from './option-sources.ts';
 import { normalizeAction } from './actions.ts';
 import { parseBinding } from './bindings.ts';
 import {
@@ -58,9 +59,7 @@ function readNodeKey(value: JsonValue | undefined): string | undefined {
 
 function readOptionsFrom(value: JsonValue | undefined): string | undefined {
   if (typeof value !== 'string') return undefined;
-  const source = value.trim();
-  if (!source || source.length > 256) return undefined;
-  return source;
+  return normalizeOptionsFrom(value);
 }
 
 function normalizeChildren(value: JsonValue | undefined, depth: number): PluginUiNode[] | undefined {
@@ -271,10 +270,8 @@ export function normalizeNode(value: JsonValue, depth = 0): PluginUiNode | undef
 /** Normalizes one untrusted UI page descriptor. */
 export function normalizePage(value: JsonValue): PluginUiPage | undefined {
   if (!isRecord(value)) return undefined;
-  if (typeof value.id !== 'string' || !value.id || value.id.length > 128) return undefined;
-  if (typeof value.pluginId !== 'string' || !value.pluginId || value.pluginId.length > 128) {
-    return undefined;
-  }
+  if (!isValidPluginId(value.id)) return undefined;
+  if (!isValidPluginId(value.pluginId)) return undefined;
   const title = readLocalized(value.title);
   if (!title) return undefined;
   if (value.icon !== undefined) {
@@ -293,8 +290,8 @@ export function normalizePage(value: JsonValue): PluginUiPage | undefined {
 const PLUGIN_ID_PATTERN = /^[a-z][a-z0-9._-]{1,127}$/;
 
 /** Mirrors `is_valid_plugin_id` (Rust is canonical). */
-function isValidPageId(value: string): boolean {
-  return PLUGIN_ID_PATTERN.test(value);
+export function isValidPluginId(value: unknown): value is string {
+  return typeof value === 'string' && PLUGIN_ID_PATTERN.test(value);
 }
 
 /**
@@ -317,9 +314,7 @@ function isValidUiEntry(entry: string): boolean {
  */
 export function normalizeUiDescriptor(value: unknown): PluginUiDescriptor | undefined {
   if (!isRecord(value)) return undefined;
-  if (typeof value.pluginId !== 'string' || !value.pluginId || value.pluginId.length > 128) {
-    return undefined;
-  }
+  if (!isValidPluginId(value.pluginId)) return undefined;
   if (value.apiVersion !== PLUGIN_UI_VERSION) return undefined;
   const mode: PluginUiMode =
     value.mode === undefined ? 'declarative' : (value.mode as PluginUiMode);
@@ -338,7 +333,7 @@ export function normalizeUiDescriptor(value: unknown): PluginUiDescriptor | unde
   const pages: PluginUiDescriptorPage[] = [];
   for (const raw of value.pages) {
     if (!isRecord(raw)) return undefined;
-    if (typeof raw.id !== 'string' || !isValidPageId(raw.id)) return undefined;
+    if (!isValidPluginId(raw.id)) return undefined;
     const title = readLocalized(raw.title);
     if (!title) return undefined;
     if (raw.icon !== undefined) {

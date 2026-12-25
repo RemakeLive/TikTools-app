@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { WorkspaceLayout } from '@remakelive/ui';
 import { useDiagnostics } from '../model/use-diagnostics.ts';
 import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
 import { useDiagnosticNavigation } from '@/shared/diagnostics/navigation.ts';
@@ -15,6 +16,7 @@ const DesignDevtools = import.meta.env.DEV && import.meta.env.MODE !== 'producti
 import { useI18n } from 'vue-i18n';
 import type { Locale } from '@/shared/i18n/i18n.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
+import { provideGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import { loadResolutionPreference } from '@/features/review-shared/model/resolution-preference.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import type { LiveConnection } from '@/entities/connection/model/live-connection-summary.ts';
@@ -30,13 +32,14 @@ import AppNavigation from '@/widgets/app-navigation/ui/AppNavigation.vue';
 import AppStatusBar from '@/widgets/app-status-bar/ui/AppStatusBar.vue';
 import { mergePluginNavigationPages } from '../../../automation/plugins/declarative.ts';
 import { useAppRuntime } from '../model/use-app-runtime.ts';
-import { tabLocation } from '../router/tab-routes.ts';
+import { legacyTwitchPluginId, pluginPageRouteName, tabLocation } from '../router/tab-routes.ts';
 import { screenDirection, type ScreenDirection } from '../model/screen-motion.ts';
 
 import { useShellInteractions } from '../model/use-shell-interactions.ts';
 import { useShellNavigation } from '../model/use-shell-navigation.ts';
 import AppNotifications from './AppNotifications.vue';
 
+const guideTaskState = provideGuideTaskState();
 useAppRuntime();
 useDiagnostics();
 void loadResolutionPreference(useControlClient());
@@ -67,14 +70,25 @@ const providerConnections = computed(() => providers.rows.value.flatMap<LiveConn
     status: providerSessionStatus[session.state],
   }));
 }));
-const { pluginPages, pluginUis } = storeToRefs(useAutomationStore());
+const { pluginPages, pluginUis, snapshotReady } = storeToRefs(useAutomationStore());
 const localeStore = useLocaleStore();
 const { locale } = storeToRefs(localeStore);
 
-const pluginNavigationPages = computed(() => mergePluginNavigationPages(pluginPages.value, pluginUis.value));
+const twitchProviderId = 'org.remakelive.twitch';
+const nativeTwitchAvailable = computed(() => providers.canConnect(twitchProviderId));
+const pluginNavigationPages = computed(() => mergePluginNavigationPages(pluginPages.value, pluginUis.value)
+  .filter(page => !nativeTwitchAvailable.value || page.pluginId !== legacyTwitchPluginId));
 const { route, router, routeTab, sections, menuPages, navigate } = useShellNavigation(pluginNavigationPages, {
   activeTab, open: navigation.open,
-}, drawerOpen);
+}, drawerOpen, snapshotReady);
+
+// Keep installed legacy packages and settings untouched. Redirect their old
+// UI routes only when the replacement provider can actually connect.
+watch([nativeTwitchAvailable, () => route.params.pluginId], ([available, id]) => {
+  if (available && route.name === pluginPageRouteName && id === legacyTwitchPluginId) {
+    void router.replace({ name: 'connections', query: { provider: twitchProviderId } });
+  }
+}, { immediate: true });
 
 // Set synchronously, before the router view re-renders, so the entering screen already travels the right way.
 const direction = ref<ScreenDirection>('forward');
@@ -88,7 +102,6 @@ const cachedTabPages = [
   'ConnectionsPage',
   'AutomationsPage',
   'PluginsPage',
-  'OverlaysPage',
   'RankingsPage',
   'SettingsPage',
 ];
@@ -139,33 +152,34 @@ if (desktopShell) {
 </script>
 
 <template>
-  <div
+  <WorkspaceLayout
     class="app-layout"
     :class="{ 'app-layout--automation': route.path === '/automations', 'app-layout--native-chrome': desktopShell }"
+    :direction="direction"
+    :drawer-open="drawerOpen"
+    :close-label="t('navigation.toggleSidebar')"
+    @close="closeDrawer"
+    @content="interactions.contentRef.value = $event"
   >
-    <AppNotifications @open-settings="router.push(tabLocation('settings'))" />
-    <AppMenuBar
-      ref="menuBar"
-      v-show="!desktopShell"
-      :status="status"
-      :locale="locale"
-      :pages="menuPages"
-      :sidebar-expanded="sidebarExpanded"
-      @connect="connect"
-      @disconnect="connection.handleDisconnect()"
-      @reconnect="connection.handleReconnect()"
-      @navigate="navigate"
-      @change-locale="localeStore.setLocale"
-      @toggle-sidebar="toggleSidebar"
-    />
-    <div class="app-layout__body">
-      <button
-        v-if="drawerOpen"
-        class="app-layout__scrim"
-        type="button"
-        :aria-label="t('navigation.toggleSidebar')"
-        @click="closeDrawer"
+    <template #header>
+      <AppNotifications @open-settings="router.push(tabLocation('settings'))" />
+      <AppMenuBar
+        ref="menuBar"
+        v-show="!desktopShell"
+        :status="status"
+        :locale="locale"
+        :pages="menuPages"
+        :sidebar-expanded="sidebarExpanded"
+        :guide-task-state="guideTaskState"
+        @connect="connect"
+        @disconnect="connection.handleDisconnect()"
+        @reconnect="connection.handleReconnect()"
+        @navigate="navigate"
+        @change-locale="localeStore.setLocale"
+        @toggle-sidebar="toggleSidebar"
       />
+    </template>
+    <template #navigation>
       <AppNavigation
         id="app-sidebar"
         class="app-layout__navigation"
@@ -173,70 +187,66 @@ if (desktopShell) {
         :sections="sections"
         :collapsed="sidebarRail"
       />
-      <main
-        :ref="interactions.contentRef"
-        class="app-layout__content"
-        :data-direction="direction"
-      >
-        <div
-          v-if="pullDistance > 0"
-          class="app-layout__pull"
-          :class="{ 'app-layout__pull--armed': pullArmed }"
-          :style="{ transform: `translate(-50%, ${pullDistance - 40}px)` }"
-          role="status"
-        >
-          <IconRefresh
-            class="app-layout__pull-icon"
-            :style="{ transform: `rotate(${pullDistance * 3}deg)` }"
-          />
-          <span>{{ t(pullArmed ? 'navigation.pull.release' : 'navigation.pull.hint') }}</span>
-        </div>
-        <RouterView v-slot="{ Component }">
-          <!-- Builtin tab pages stay mounted once visited: pinia stores are
-               global, so remounting only rebuilt the DOM tree from scratch on
-               every tab switch. Plugin/debug pages are excluded — a single
-               component type serves many parameterised routes, and detached
-               live views should not keep consuming a plugin's render loop. -->
-          <Transition
-            name="screen"
-            mode="out-in"
-          >
-            <KeepAlive :include="cachedTabPages">
-              <component :is="Component" />
-            </KeepAlive>
-          </Transition>
-        </RouterView>
-      </main>
-    </div>
-
-    <!-- The one review of Owner library changes (Cloud imports and profile changes), whatever page started them. -->
-    <OwnerLibraryReview />
-    <DiagnosticsPanel v-if="diagnosticsOpen" />
-    <AppStatusBar
-      :status="status"
-      :hide-controls="routeTab === 'connect'"
-      :providers="providerConnections"
-      :creator="activeCreator"
-      :native-available="nativeAvailable"
-      :reconnect-attempt="reconnectAttempt"
-      :reconnect-delay-ms="reconnectDelayMs"
-      :max-reconnect-attempts="connection.maxReconnectAttempts"
-      @connect="connect"
-      @disconnect="connection.handleDisconnect()"
-      @reconnect="connection.handleReconnect()"
-      @open-feed="openFeed"
+    </template>
+    <div
+      v-if="pullDistance > 0"
+      class="app-layout__pull"
+      :class="{ 'app-layout__pull--armed': pullArmed }"
+      :style="{ transform: `translate(-50%, ${pullDistance - 40}px)` }"
+      role="status"
     >
-      <DesignDevtools v-if="DesignDevtools" />
-      <BaseButton
-        v-if="route.path !== '/debug'"
-        class="diagnostic-launcher"
-        @click="diagnosticNavigation.open()"
+      <IconRefresh
+        class="app-layout__pull-icon"
+        :style="{ transform: `rotate(${pullDistance * 3}deg)` }"
+      />
+      <span>{{ t(pullArmed ? 'navigation.pull.release' : 'navigation.pull.hint') }}</span>
+    </div>
+    <RouterView v-slot="{ Component }">
+      <!-- Builtin tab pages stay mounted once visited: pinia stores are
+           global, so remounting only rebuilt the DOM tree from scratch on
+           every tab switch. Plugin/debug pages are excluded — a single
+           component type serves many parameterised routes, and detached
+           live views should not keep consuming a plugin's render loop. -->
+      <Transition
+        name="screen"
+        mode="out-in"
       >
-        {{ t('diagnostics.title') }}<span
-          v-if="unread"
-          aria-live="polite"
-        > · {{ unread }}</span>
-      </BaseButton>
-    </AppStatusBar>
-  </div>
+        <KeepAlive :include="cachedTabPages">
+          <component :is="Component" />
+        </KeepAlive>
+      </Transition>
+    </RouterView>
+    <template #footer>
+      <!-- The one review of Owner library changes (Cloud imports and profile changes), whatever page started them. -->
+      <OwnerLibraryReview />
+      <DiagnosticsPanel v-if="diagnosticsOpen" />
+      <AppStatusBar
+        :inert="drawerOpen"
+        :status="status"
+        :hide-controls="routeTab === 'connect'"
+        :providers="providerConnections"
+        :creator="activeCreator"
+        :native-available="nativeAvailable"
+        :reconnect-attempt="reconnectAttempt"
+        :reconnect-delay-ms="reconnectDelayMs"
+        :max-reconnect-attempts="connection.maxReconnectAttempts"
+        @connect="connect"
+        @disconnect="connection.handleDisconnect()"
+        @reconnect="connection.handleReconnect()"
+        @open-feed="openFeed"
+      >
+        <DesignDevtools v-if="DesignDevtools" />
+        <BaseButton
+          v-if="route.path !== '/debug'"
+          class="diagnostic-launcher"
+          @click="diagnosticNavigation.open()"
+        >
+          {{ t('diagnostics.title') }}<span
+            v-if="unread"
+            aria-live="polite"
+          > · {{ unread }}</span>
+        </BaseButton>
+      </AppStatusBar>
+    </template>
+  </WorkspaceLayout>
 </template>

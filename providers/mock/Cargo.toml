@@ -1,17 +1,24 @@
 [package]
 name = "tiktools-provider-mock"
 version.workspace = true
+publish = false
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
 description = "Offline demonstration provider for TikTools LIVE"
 
 [dependencies]
+serde_json.workspace = true
 tiktools-provider-sdk.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
 tiktools-core = { path = "../../crates/tiktools-core", default-features = false, features = ["test-support"] }
 tiktools-provider-registry = { path = "../../crates/tiktools-provider-registry" }
-tempfile = "3"
+tempfile.workspace = true
 tiktools-provider-testkit.workspace = true
+
+[lints]
+workspace = true

@@ -9,7 +9,8 @@ import { parseRemoteSelection } from '@/entities/plugin-package/lib/package-form
 import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
 import { useProcessorsStore } from '@/entities/processor/model/processors-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
-import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
+import { loadViewState } from '@/shared/lib/view-state.ts';
+import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { usePluginSyncAdapter } from '@/features/manage-plugins/model/use-plugin-sync-adapter.ts';
@@ -48,6 +49,7 @@ const query = ref(saved?.query ?? '');
 const processorQuery = ref('');
 const selected = ref<string | null>(saved?.selected ?? null);
 const detailsTab = ref<PluginDetailsTab>(saved?.details ?? 'general');
+const pluginSettingsDirty = ref(false);
 /** Key of the open processor; like the open plugin, it replaces the list inside the same panel. */
 const processorSelected = ref<string | null>(null);
 /** Plugin-wide preferences replace the catalog like a detail does; `?view=preferences` opens them directly. */
@@ -124,6 +126,12 @@ const panelTab = computed<PluginsPanelTab>({
 const selectedPlugin = computed(
   () => behavior.value.plugins.find((plugin) => plugin.descriptor.id === selected.value) ?? null,
 );
+watch(selected, (next, previous) => {
+  pluginSettingsDirty.value = false;
+  if (next !== null && next !== previous) detailsTab.value = 'general';
+});
+watch(detailsTab, (next) => { if (next !== 'settings') pluginSettingsDirty.value = false; });
+
 const selectedRemote = computed(() => parseRemoteSelection(selected.value));
 /** The open plugin replaces the catalog in the panel; closing it is the back arrow. */
 const detailsOpen = computed(() => activeView.value === 'plugins' && Boolean(selectedPlugin.value || selectedRemote.value));
@@ -165,6 +173,15 @@ function loadRegistryExplore(): void {
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
 useGuideActions(guideScopeNames.plugins, {
+    [guideAction.plugins.showCatalog]: () => {
+      if (!preferencesOpen.value && activeView.value === 'plugins' && !detailsOpen.value) return false;
+      // The settings and connection editors may contain unsaved work.
+      if (selectedPlugin.value && detailsOpen.value && ['settings', 'connection'].includes(detailsTab.value)) return false;
+      closePreferences();
+      closeDetails();
+      view.value = 'plugins';
+      return true;
+    },
     [guideAction.plugins.openInstalled]: () => {
       if (selectedPlugin.value?.installed) return false;
       if (view.value !== 'plugins') { view.value = 'plugins'; return true; }
@@ -176,12 +193,13 @@ useGuideActions(guideScopeNames.plugins, {
     },
     [guideAction.plugins.showSettings]: () => {
       const plugin = selectedPlugin.value;
-      if (!plugin?.installed || plugin.descriptor.hasSettings !== true || detailsTab.value === 'settings') return false;
+      if (!plugin?.installed || plugin.descriptor.hasSettings !== true || detailsTab.value === 'settings' || detailsTab.value === 'connection') return false;
       detailsTab.value = 'settings';
       return true;
     },
     [guideAction.plugins.showConnection]: () => {
       const plugin = selectedPlugin.value;
+      if (pluginSettingsDirty.value) return false;
       if (!plugin?.installed || !plugin.enabled || plugin.descriptor.hasConnectionProbe !== true || detailsTab.value === 'connection') return false;
       detailsTab.value = 'connection';
       return true;
@@ -194,10 +212,6 @@ onMounted(() => {
 
 watch(catalog, openCatalogTab);
 watch(exploreCatalog, (on) => { if (!on) loadRegistryExplore(); });
-
-watch(selected, (next, previous) => {
-  if (next !== null && next !== previous) detailsTab.value = 'general';
-});
 
 watch(
   () => selectedPlugin.value?.installed,
@@ -236,6 +250,8 @@ watch(activeView, () => { processorSelected.value = null; });
       :title="packages.updatesError"
       compact
     />
+    <BaseAlert v-if="packages.receiptsError" :title="packages.receiptsError" compact />
+    <BaseAlert v-if="packages.jobsError" :title="packages.jobsError" compact />
     <PluginJobsPanel />
 
     <!-- One navigation area: the catalog or processors, or the open item with a way back. -->
@@ -251,6 +267,7 @@ watch(activeView, () => { processorSelected.value = null; });
       :plugin="selectedPlugin"
       :actions="behavior.actions"
       :action-types="behavior.actionTypes"
+      @settings-dirty="pluginSettingsDirty = $event"
       @back="closeDetails"
     />
     <RemotePluginDetails

@@ -23,16 +23,16 @@ curl() {
 sleep() { :; }
 export -f gh curl sleep
 
-out=$(bash scripts/verify-live-feed.sh)
+out=$(bash scripts/release/verify-live-feed.sh)
 [[ "$out" == $'requested\nLive stable feed serves 4.2.2' ]]
 
 export RELEASE_TAG=v4.2.2-rc.1
 export HAS_RELEASE_TOKEN=true
 export expected=beta
-out=$(bash scripts/verify-live-feed.sh)
+out=$(bash scripts/release/verify-live-feed.sh)
 [[ "$out" == 'Live beta feed serves 4.2.2-rc.1' ]]
 
-if out=$(served=4.2.1 bash scripts/verify-live-feed.sh); then
+if out=$(served=4.2.1 bash scripts/release/verify-live-feed.sh); then
   echo 'Accepted a stale beta feed' >&2
   exit 1
 fi

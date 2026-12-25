@@ -185,7 +185,7 @@ it('blocks profile and template changes until the initial coherent library is re
     const tabs = Array.from(dialog.querySelectorAll('[role="tab"]'));
     expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([t('importDialog.templatesTab'), t('importDialog.cloudTab'), t('importDialog.manualTab')]);
     expect(tabs.find((tab) => tab.getAttribute('aria-selected') === 'true')?.textContent?.trim()).toBe(t('importDialog.cloudTab'));
-    expect(dialog.textContent).toContain(t('overlayLibrary.library'));
+    expect(dialog.textContent).toContain(t('cloudLibrary.scope'));
     // The page is still the library: no Cloud tab in its own bar.
     expect(wrapper.findAll('.automation-library [role="tab"]').map((tab) => tab.text()))
       .toEqual(['Events (2)', 'Actions (1)', t('automations.library.variables')]);

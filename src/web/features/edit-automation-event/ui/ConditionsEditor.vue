@@ -28,6 +28,7 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
 const props = withDefaults(defineProps<{
   trigger: string;
+  samples?: readonly unknown[];
   gifts: readonly SearchOption[];
   viewers: readonly SearchOption[];
   filters: EventFilter[];
@@ -41,7 +42,7 @@ const emit = defineEmits<{
 
 const { t } = useAutomationText();
 const { choices, conditions, rows, rules, captureToken, conditionLabel } = useConditionRows(
-  () => props.trigger, toRef(props, 'filters'), toRef(props, 'anyOf'), toRef(props, 'matchMode'),
+  () => props.trigger, () => props.samples ?? [], toRef(props, 'filters'), toRef(props, 'anyOf'), toRef(props, 'matchMode'),
 );
 const id = useId();
 const recording = ref<number | null>(null);
@@ -224,6 +225,7 @@ onBeforeUnmount(stopRecording);
     <ConditionBuilder
       :model-value="rules"
       :fields="choices"
+      searchable-fields
       :get-row-key="rowKey"
       :show-add="false"
       :show-match-mode="false"

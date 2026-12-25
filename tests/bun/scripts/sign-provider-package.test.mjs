@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { exportProviderPublicKey, providerTarget, signProviderPackage } from '../../../scripts/sign-provider-package.mjs';
+import { exportProviderPublicKey, providerTarget, signProviderPackage } from '../../../scripts/release/sign-provider-package.mjs';
 
 test('signed mock and TikTok manifests bind the copied executable and match the raw trust key', async () => {
   const root = await mkdtemp(join(tmpdir(), 'tiktools-signed-provider-'));

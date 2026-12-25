@@ -47,8 +47,6 @@
 .base-disclosure__body {
   display: grid;
   grid-template-rows: 1fr;
-  transition: grid-template-rows var(--duration-normal, 200ms) var(--ease-out, ease-out),
-    visibility var(--duration-normal, 200ms);
 }
 
 .base-disclosure__body--closed {
@@ -120,4 +118,3 @@
     min-height: var(--control-height-touch, var(--control-height-md));
   }
 }
-

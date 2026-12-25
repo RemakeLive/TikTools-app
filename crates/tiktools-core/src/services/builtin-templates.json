@@ -25,7 +25,11 @@
         "allowPrivateNetwork": false
       }
     }],
-    "event": { "name": "Gift webhook", "trigger": "tiktok.gift" }
+    "event": {
+      "name": "Gift webhook",
+      "trigger": "live.gift",
+      "filters": [{ "path": "event.platform", "operator": "eq", "value": "org.remakelive.tiktok" }]
+    }
   },
   {
     "templateVersion": 1,
@@ -53,7 +57,11 @@
         "allowPrivateNetwork": false
       }
     }],
-    "event": { "name": "Chat webhook", "trigger": "tiktok.chat" }
+    "event": {
+      "name": "Chat webhook",
+      "trigger": "live.chat",
+      "filters": [{ "path": "event.platform", "operator": "eq", "value": "org.remakelive.tiktok" }]
+    }
   },
   {
     "templateVersion": 1,
@@ -76,8 +84,11 @@
     }],
     "event": {
       "name": "Gift sound",
-      "trigger": "tiktok.gift",
-      "filters": [{ "path": "event.data.giftName", "operator": "eq", "value": "{{ params.giftName }}" }]
+      "trigger": "live.gift",
+      "filters": [
+        { "path": "event.data.giftName", "operator": "eq", "value": "{{ params.giftName }}" },
+        { "path": "event.platform", "operator": "eq", "value": "org.remakelive.tiktok" }
+      ]
     }
   },
   {
@@ -98,31 +109,10 @@
       "typeId": "core.points",
       "config": { "uniqueId": "{{ event.user.uniqueId }}", "delta": "{{ params.delta }}" }
     }],
-    "event": { "name": "Chat points", "trigger": "tiktok.chat" }
-  },
-  {
-    "templateVersion": 1,
-    "id": "moderation-subtract",
-    "title": { "default": "Moderation: subtract points", "i18key": "automations.builtinTemplates.moderationSubtractTitle" },
-    "description": { "default": "Deduct points when a chat message trips the repetition filter.", "i18key": "automations.builtinTemplates.moderationSubtractDesc" },
-    "icon": "shield",
-    "params": {
-      "type": "object",
-      "properties": {
-        "threshold": { "type": "number", "title": { "default": "Repetition threshold", "i18key": "automations.builtinTemplates.paramThreshold" }, "default": 0.7 },
-        "amount": { "type": "number", "title": { "default": "Points to subtract", "i18key": "automations.builtinTemplates.paramAmount" }, "default": 10 }
-      },
-      "required": ["threshold", "amount"]
-    },
-    "actions": [{
-      "name": "Subtract moderation points",
-      "typeId": "core.points.subtract",
-      "config": { "uniqueId": "{{ event.user.uniqueId }}", "amount": "{{ params.amount }}" }
-    }],
     "event": {
-      "name": "Moderation penalty",
-      "trigger": "tiktok.chat",
-      "filters": [{ "path": "event.intel.comment.composition.repetitionScore", "operator": "gte", "value": "{{ params.threshold }}" }]
+      "name": "Chat points",
+      "trigger": "live.chat",
+      "filters": [{ "path": "event.platform", "operator": "eq", "value": "org.remakelive.tiktok" }]
     }
   }
 ]

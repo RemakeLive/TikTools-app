@@ -36,7 +36,7 @@ const duration = ref(initial?.window.type === 'rolling' ? initial.window.duratio
 const maxEvents = ref(initial?.window.type === 'rolling' ? initial.window.maxEvents : 10000);
 const utcOffset = ref(initial?.window.type === 'daily' ? initial.window.utcOffsetMinutes : -new Date().getTimezoneOffset());
 const sources = ref<RankingSource[]>(initial?.sources.map((source) => ({ ...source })) ?? []);
-const giftOverrides = ref<Record<string, GiftRule[]>>(Object.fromEntries((initial?.sources ?? []).filter((source) => source.source === 'tiktok.gift').map((source) => [sourceKey(source), Object.entries(source.giftMultipliers ?? {}).map(([giftId, multiplier]) => ({ giftId, multiplier }))])));
+const giftOverrides = ref<Record<string, GiftRule[]>>(Object.fromEntries((initial?.sources ?? []).filter((source) => source.source === 'live.gift').map((source) => [sourceKey(source), Object.entries(source.giftMultipliers ?? {}).map(([giftId, multiplier]) => ({ giftId, multiplier }))])));
 const limitUsers = ref(!!initial?.userLimits);
 const maxContributions = ref(initial?.userLimits?.maxContributions ?? 0);
 const cooldownMs = ref(initial?.userLimits?.cooldownMs ?? 0);
@@ -45,7 +45,7 @@ const advancedOpen = ref(limitUsers.value);
 const resetOnUpdate = ref(false);
 const selectedMetric = ref('');
 watch(() => props.metrics, (metrics) => {
-  const preferred = metrics.find((metric) => metric.source === 'tiktok.like' && metric.metric === 'like.count') ?? metrics[0];
+  const preferred = metrics.find((metric) => metric.source === 'live.like' && metric.metric === 'like.count') ?? metrics[0];
   if (!selectedMetric.value && preferred) selectedMetric.value = metricKey(preferred);
 }, { immediate: true });
 const customSource = ref('');
@@ -66,7 +66,7 @@ function hasSource(key: string): boolean { return sources.value.some((source) =>
 function pushSource(source: string, metric: string): void {
   if (sources.value.some((item) => item.source === source && item.metric === metric)) return;
   sources.value.push({ source, metric, weight: 1, enabled: true });
-  if (source === 'tiktok.gift') giftOverrides.value[JSON.stringify([source, metric])] = [];
+  if (source === 'live.gift') giftOverrides.value[JSON.stringify([source, metric])] = [];
 }
 function addSource(): void {
   const metric = props.metrics.find((item) => metricKey(item) === selectedMetric.value);

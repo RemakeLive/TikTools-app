@@ -675,7 +675,18 @@ fn cloud_lifecycle_requests_are_closed_and_typed() {
             "{method} {params}"
         );
     };
-    for method in ["bundles.assets.list", "bundles.overlays.list"] {
+    for method in [
+        "cloud.backup.get",
+        "cloud.backup.delete",
+        "cloud.backup.restoreStored",
+    ] {
+        ok(method, json!({"id": id}));
+        for invalid in ["", "not-a-uuid", "x/y", "x?name=test"] {
+            bad(method, json!({"id": invalid}));
+        }
+    }
+    {
+        let method = "bundles.assets.list";
         ok(method, json!({}));
         ok(method, json!({"cursor":"abc","limit":10}));
         bad(method, json!({"origin":"https://attacker.invalid"}));
@@ -686,21 +697,11 @@ fn cloud_lifecycle_requests_are_closed_and_typed() {
     );
     ok("bundles.assets.setLabel", json!({"id": id, "label": null}));
     bad("bundles.assets.setLabel", json!({"id": id}));
-    for method in [
-        "bundles.assets.delete",
-        "bundles.overlays.delete",
-        "bundles.packages.delete",
-    ] {
+    for method in ["bundles.assets.delete", "bundles.packages.delete"] {
         ok(method, json!({"id": id}));
         bad(method, json!({}));
         bad(method, json!({"id": id, "force": true}));
     }
-    ok("bundles.overlays.revisions", json!({"id": id, "limit": 5}));
-    ok(
-        "bundles.overlays.revision",
-        json!({"id": id, "revision": 2}),
-    );
-    bad("bundles.overlays.revision", json!({"id": id}));
     ok("catalog.fork", json!({"id": id}));
     ok("catalog.fork", json!({"id": id, "revision": 3}));
     bad("catalog.fork", json!({"id": id, "revision": "3"}));
@@ -800,4 +801,17 @@ fn validate_keeps_the_preferences_object_requirement() {
             "invalid_params"
         );
     }
+}
+
+#[test]
+fn ranking_metrics_and_competitions_are_independent_of_plugin_documents() {
+    let mut router = ControlRouter::new();
+    ControlApi::register_all(&mut router);
+    let metadata = router.metadata();
+    let methods: BTreeSet<_> = metadata.iter().map(|meta| meta.name.as_str()).collect();
+    assert!(methods.contains("rankings.metrics"));
+    assert!(methods.contains("competitions.summary"));
+    assert!(!methods
+        .iter()
+        .any(|method| method.starts_with("widgets.") || method.starts_with("bundles.overlays.")));
 }

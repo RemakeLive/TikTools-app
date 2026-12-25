@@ -1,3 +1,4 @@
+import { EVENT_CATALOG } from '@automation/contracts/events.ts';
 import { defaultActionConfig } from '@automation/behavior/action-config.ts';
 import { BEHAVIOR_TRIGGERS, createActionId, createEventId, readString } from '@automation/behavior/schema.ts';
 import type {
@@ -68,7 +69,7 @@ export function createEvent(name: string): LiveEvent {
     id: createEventId(),
     name,
     enabled: false,
-    trigger: 'tiktok.gift',
+    trigger: 'live.gift',
     filters: [],
     cooldownMs: 0,
     cooldownScope: 'user',
@@ -124,26 +125,17 @@ export function isBuiltinTrigger(trigger: string): boolean {
   return (BEHAVIOR_TRIGGERS as readonly string[]).includes(trigger);
 }
 
-/**
- * One-way legacy projection mirrored from `tiktools-live::canonical_trigger`:
- * a generic `live.*` rule already consumes native TikTok events, while a
- * TikTok-specific rule never consumes other platforms. When both exist the
- * picker shows only the generic entry; stored values still accept either, so
- * existing rules need no migration.
- */
-export const GENERIC_TRIGGER_ALIASES: Readonly<Record<string, string>> = {
-  'tiktok.chat': 'live.chat',
-  'tiktok.follow': 'live.follow',
-  'tiktok.gift': 'live.gift',
-  'tiktok.like': 'live.like',
-  'tiktok.share': 'live.share',
-  'tiktok.join': 'live.join',
-  'tiktok.room_stats': 'live.room_stats',
-  'tiktok.subscribe': 'live.subscribe',
-  'tiktok.question': 'live.question',
-  'tiktok.connected': 'live.connected',
-  'tiktok.disconnected': 'live.disconnected',
-};
+// Only active generic triggers can consume native inputs. Keep legacy
+// values for saved rules, and leave future types out of the V1 picker.
+export const GENERIC_TRIGGER_ALIASES: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(EVENT_CATALOG.flatMap((entry) =>
+    entry.v1 && entry.legacyId ? [[entry.legacyId, entry.id]] : [])),
+);
+
+export function automationTriggerMatches(ruleTrigger: string, eventType: string | undefined): boolean {
+  if (!eventType) return false;
+  return ruleTrigger === eventType || GENERIC_TRIGGER_ALIASES[eventType] === ruleTrigger;
+}
 
 const behaviorTriggerList: readonly string[] = BEHAVIOR_TRIGGERS;
 

@@ -38,10 +38,7 @@ fn assert_staged_decision(workspace: &WorkspaceCoordinator, decision: &V2Product
 async fn reviewed_local_change_transfers_only_under_matching_session_and_barrier() {
     use secrecy::SecretString;
     use tiktools_cloud_auth::{Persistence, TokenStore, TokenStoreError};
-    use tokio::{
-        io::{AsyncReadExt, AsyncWriteExt},
-        net::TcpListener,
-    };
+    use tokio::{io::AsyncWriteExt, net::TcpListener};
 
     struct Store;
     impl TokenStore for Store {
@@ -71,12 +68,12 @@ async fn reviewed_local_change_transfers_only_under_matching_session_and_barrier
         while let Ok((mut socket, _)) = listener.accept().await {
             let server_record = server_record.clone();
             tokio::spawn(async move {
-                let mut buf = [0u8; 8192];
-                let Ok(n) = socket.read(&mut buf).await else {
+                let Some(request) =
+                    crate::control::test_support::read_http_request(&mut socket).await
+                else {
                     return;
                 };
-                let request = String::from_utf8_lossy(&buf[..n]);
-                let line = request.lines().next().unwrap_or_default();
+                let line = format!("{} {} ", request.method, request.target);
                 let (status, value) = if line.starts_with("GET /api/v1/native/me ") {
                     ("200 OK", json!({"id":"alice"}))
                 } else if line.starts_with("GET /api/v2/sync/write-epoch ") {
@@ -108,9 +105,7 @@ async fn reviewed_local_change_transfers_only_under_matching_session_and_barrier
                     }
                 } else if line
                     .starts_with("PUT /api/v2/sync/collections/plugin-selections/acme.hotkeys ")
-                    && request
-                        .to_ascii_lowercase()
-                        .contains("x-workspace-write-epoch: 7")
+                    && request.headers.contains("x-workspace-write-epoch: 7")
                 {
                     (
                         "200 OK",

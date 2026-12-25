@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { PluginStatus } from '@automation/behavior/types.ts';
 import { catalogPlugins, matchesPluginQuery, pluginActionUsage, pluginTags } from '@/entities/plugin/lib/plugin-catalog.ts';
 import { ACTION_TYPE } from '@tests/shared/index.ts';
-import { actionType, liveAction } from '../../../../support/automation.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { actionType, liveAction } from '@tests/unit/support/automation.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 
 const text = (value: string) => ({ default: value, i18key: '' });
 const localize = (value: unknown) => {

@@ -20,6 +20,14 @@ on:
         type: choice
         options: [docs, frontend, native, full, forge-pilot]
         default: full
+      verify_tls:
+        description: 'Check Linux CLI and desktop TLS configurations and loopback HTTPS'
+        type: boolean
+        default: false
+      visual_evidence:
+        description: 'Save Chromium frames for the frontend connection flow (frontend or full suite)'
+        type: boolean
+        default: false
       forge_warm:
         description: 'Run a second pass with clean Cargo output and the same Forge store'
         type: boolean
@@ -76,19 +84,16 @@ jobs:
           fetch-depth: 2
       - name: Check conservative change selection
         run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-merge.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs tests/bun/scripts/forge-auto.test.mjs tests/bun/scripts/forge-compiler.test.mjs
+      - name: Select Cargo for workspace metadata
+        run: bash scripts/ci/select-metadata-cargo.sh
       - name: Verify Rust CI dependency map
-        shell: bash
-        run: |
-          if ! rustup run "$RUSTUP_TOOLCHAIN" cargo --version >/dev/null 2>&1; then
-            rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-          fi
-          node scripts/generate-ci-rust-map.mjs --check
+        run: node scripts/ci/generate-ci-rust-map.mjs --check
       - name: Select validation domains
         id: scope
         env:
           CI_FORCE_FULL: ${{ inputs.force_full || false }}
           CI_SUITE: ${{ inputs.suite || 'auto' }}
-        run: node scripts/ci-scope.mjs
+        run: node scripts/ci/ci-scope.mjs
 
       - name: Test the release update feed contract
         if: steps.scope.outputs.checkLiveFeed != 'false'
@@ -113,10 +118,12 @@ jobs:
         run: node --test tests/bun/scripts/release-site-run.test.mjs
 
       - name: Audit upstream owner URLs
-        run: bun scripts/audit-upstream-urls.ts
+        run: bun scripts/ci/audit-upstream-urls.ts
 
   docs:
-    name: Documentation content
+    # The `docs` scope output now gates the contracts/site-artifact checks;
+    # documentation content itself is checked in RemakeLive/TikTools-site.
+    name: Contracts and site artifacts
     needs: changes
     if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-24.04
@@ -126,14 +133,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/bun-ci
-      - name: Check links, translations, tour coverage and contracts
-        run: bun docs/scripts/check.ts
-      - name: Test documentation validators
-        run: bun test ./docs/scripts
-      - name: Check the release snapshot lists the newest published release
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bun scripts/refresh-docs-releases.ts --check
+      - name: Check RPC and CLI contract freshness
+        run: bun -e 'import { checkControlContract } from "./scripts/lib/control-contract.ts"; await checkControlContract()'
+      - name: Test site artifact generation
+        run: >-
+          bun test tests/bun/scripts/generate-site-artifacts.test.ts
+          tests/bun/scripts/control-contract.test.ts
+          tests/bun/scripts/lib/site-tasks.test.ts
+      - name: Generate the published api artifacts
+        run: |
+          bun scripts/build/generate-site-artifacts.ts --output "$RUNNER_TEMP/site-api"
+          test -f "$RUNNER_TEMP/site-api/v1/site-api.json"
+          test -f "$RUNNER_TEMP/site-api/v1/contracts/control-api.json"
 
   frontend-checks:
     name: Frontend lint and unit checks
@@ -148,17 +159,20 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/bun-ci
 
-      - name: Install pinned Rust for provider metadata
-        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
+      - name: Select Cargo for provider metadata
+        run: bash scripts/ci/select-metadata-cargo.sh
+
+      - name: Check embedded pairing page freshness
+        run: bun scripts/task.ts pairing:check
 
       - name: Check generated utility CSS freshness
         run: bun scripts/task.ts utility-css:check
 
       - name: Check the embedded tour engine matches the pinned package
-        run: bun scripts/build-plugin-ui-host-resources.ts --check-tour
+        run: bun scripts/build/build-plugin-ui-host-resources.ts --check-tour
 
       - name: Check frontend
-        run: bun scripts/frontend-ci.ts --checks-only
+        run: bun scripts/ci/frontend-ci.ts --checks-only
 
       # The Rust job also needs dist/web (browser-app embeds it at compile
       # time). Share it through the cache instead of an artifact so neither
@@ -184,7 +198,27 @@ jobs:
       - uses: ./.github/actions/bun-ci
 
       - name: Run browser specs on this shard
-        run: bun scripts/frontend-ci.ts --browser-only --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        env:
+          TIKTOOLS_VISUAL_EVIDENCE: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_evidence && '1' || '0' }}
+        run: bun scripts/ci/frontend-ci.ts --browser-only --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Upload connection flow evidence
+        id: frames
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.visual_evidence && hashFiles('test-results/connection-flow/*.png') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chromium-connections-${{ matrix.shard }}
+          path: test-results/connection-flow/*.png
+          retention-days: 3
+          overwrite: true
+
+      - name: Link connection flow evidence
+        if: ${{ !cancelled() && steps.frames.outputs.artifact-url }}
+        env:
+          FRAME_URL: ${{ steps.frames.outputs.artifact-url }}
+        run: |
+          echo "Linux Chromium · Connections → SonicBoom · $GITHUB_SHA · ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Download checkpoint PNGs]($FRAME_URL)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload shard blob report
         if: ${{ !cancelled() }}
@@ -243,6 +277,7 @@ jobs:
       # Hosted runners have more memory than the development desktop. Keep
       # concurrency bounded and omit debug tables for these CI-only builds.
       TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      TIKTOOLS_FORGE_STORE: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
@@ -263,29 +298,23 @@ jobs:
           fi
           test "$(command -v udevadm)" != ''
           echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
-      - name: Verify the widget compiler before Forge
+      - name: Verify the plugin compiler before Forge
         if: needs.changes.outputs.rust == 'true'
-        run: bun scripts/install-tools.ts --toolchain-path
+        run: bun scripts/build/install-tools.ts --toolchain-path
 
       - name: Restore compiled Forge units
-        if: needs.changes.outputs.rust == 'true'
         id: forge-store
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/forge-store
         with:
-          path: .tiktools-forge/v0.2.3/home/store
-          key: forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-
-            forge-store-v0.2.3-rust1.100.1-ubuntu24-${{ runner.arch }}-
+          phase: restore
 
       # Includes providers/mock process, ingestion and shutdown contract tests.
       - name: Test Rust workspace with strict Forge
         if: needs.changes.outputs.rust == 'true'
         shell: bash
         env:
-          TIKTOOLS_FORGE_STORE: '1'
           TIKTOOLS_CI_RUST_CRATES: ${{ needs.changes.outputs.rustCrates }}
-        run: bash scripts/forge-pilot.sh ci
+        run: bash scripts/ci/forge-pilot.sh ci
 
       # Reuse the workspace test profile and dependency graph.
       - name: Test Rust workspace doctests
@@ -297,13 +326,22 @@ jobs:
           packages=(--workspace)
           if [[ -n "$TIKTOOLS_CI_RUST_CRATES" ]]; then
             IFS=, read -ra names <<< "$TIKTOOLS_CI_RUST_CRATES"
+            # Cargo rejects explicit --doc selections for binary-only packages.
+            metadata=$(cargo metadata --locked --offline --no-deps --format-version 1)
             packages=()
             for name in "${names[@]}"; do
               [[ "$name" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
-              packages+=(-p "$name")
+              eligible=$(jq -er --arg name "$name" '
+                .packages[] | select(.name == $name) | any(.targets[]; .doctest) | tostring
+              ' <<< "$metadata")
+              if [[ "$eligible" == true ]]; then packages+=(-p "$name"); fi
             done
+            if (( ${#packages[@]} == 0 )); then
+              echo "No doctest targets in selected crates: $TIKTOOLS_CI_RUST_CRATES"
+              exit 0
+            fi
           fi
-          node scripts/cargo-with-linker.mjs --forge test "${packages[@]}" --locked --doc -- --test-threads=1
+          node scripts/build/cargo-with-linker.mjs --forge test "${packages[@]}" --locked --doc -- --test-threads=1
 
       - name: Check generated contracts and dependencies
         if: needs.changes.outputs.rust == 'true'
@@ -311,28 +349,58 @@ jobs:
           TIKTOOLS_CI_FORGE: '1'
         run: |
           bun scripts/task.ts contracts --check
-          bun scripts/check-tiktok-signer-revision.ts
+          bun scripts/ci/check-tiktok-signer-revision.ts
 
       - name: Check Rust formatting
         if: needs.changes.outputs.rust == 'true'
-        run: node scripts/cargo-with-linker.mjs fmt --all -- --check
+        run: node scripts/build/cargo-with-linker.mjs fmt --all -- --check
 
       - name: Run Rust Clippy with strict Forge
         if: needs.changes.outputs.rust == 'true'
-        run: node scripts/cargo-with-linker.mjs --forge clippy --workspace --all-targets --all-features --locked -- -D warnings
+        run: node scripts/build/cargo-with-linker.mjs --forge clippy --workspace --all-targets --all-features --locked -- -D warnings
 
       - name: Test optional local browser adapter
         if: needs.changes.outputs.rustVariants == 'true'
-        run: node scripts/cargo-with-linker.mjs --forge test -p tiktools-cli --features local-web --locked
+        run: node scripts/build/cargo-with-linker.mjs --forge test -p tiktools-cli --features local-web --locked
 
-      - name: Verify control surface end to end
+      - name: Build CLI and verify control surface end to end
         if: needs.changes.outputs.rustVariants == 'true'
         run: |
-          node scripts/cargo-with-linker.mjs --forge run -p tiktools-cli --locked --bin tiktools -- api verify --sandbox
+          set -euo pipefail
+          node scripts/build/cargo-with-linker.mjs --forge build -p tiktools-cli --locked --bin tiktools --profile test --features local-web,serde_json/preserve_order
+          .tiktools-forge/v0.2.3/target/debug/tiktools api verify --sandbox
+
+      - name: Prepare a patch for stale RPC and CLI references
+        id: reference-patch
+        if: github.event_name == 'pull_request' && needs.changes.outputs.rustVariants == 'true' && needs.changes.outputs.docs == 'true'
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          if bun -e 'import { checkControlContract } from "./scripts/lib/control-contract.ts"; await checkControlContract()'; then
+            exit 0
+          fi
+          # Generate with the already verified CLI, not a second Cargo invocation.
+          bun scripts/build/regenerate-control.ts --binary .tiktools-forge/v0.2.3/target/debug/tiktools
+          git diff --binary -- contracts/control-api.json contracts/cli-help.json contracts/provenance.json > "$RUNNER_TEMP/rpc-cli-reference.patch"
+          if [[ -s "$RUNNER_TEMP/rpc-cli-reference.patch" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo 'Apply the rpc-cli-reference-patch artifact with git apply rpc-cli-reference.patch and commit it.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            rm "$RUNNER_TEMP/rpc-cli-reference.patch"
+          fi
+      - name: Upload the RPC and CLI reference patch
+        if: steps.reference-patch.outputs.available == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rpc-cli-reference-patch
+          path: ${{ runner.temp }}/rpc-cli-reference.patch
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Build and link the Linux desktop with Forge
         if: needs.changes.outputs.desktop == 'true'
-        run: node scripts/cargo-with-linker.mjs --forge build -p tiktools-desktop --locked
+        run: node scripts/build/cargo-with-linker.mjs --forge build -p tiktools-desktop --locked
 
       - name: Check native inline broker on WebKitGTK
         if: needs.changes.outputs.desktop == 'true' && needs.changes.outputs.checkNativeDevBroker == 'true'
@@ -350,25 +418,17 @@ jobs:
           trap 'rm -rf "$tmp"' EXIT
           export TIKTOOLS_TEST_BUNDLED_PLUGIN_UI="$tmp/bundled.mjs"
           bun build node_modules/@tiktools/plugin-ui/src/broker.ts --target=browser --outfile="$TIKTOOLS_TEST_BUNDLED_PLUGIN_UI"
-          dbus-run-session -- xvfb-run -a node scripts/cargo-with-linker.mjs --forge test \
+          dbus-run-session -- xvfb-run -a node scripts/build/cargo-with-linker.mjs --forge test \
             -p tiktools-desktop --bin tiktools-desktop --locked \
             window::smoke::native_dev_origin::inline_broker_accepts_the_owned_native_dev_parent \
             -- --exact --ignored --test-threads=1 --nocapture 2>&1 | tee "$tmp/result"
           grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK' "$tmp/result"
 
-      - name: Trim compiled Forge units
-        if: needs.changes.outputs.rust == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/remake'
-        shell: bash
-        env:
-          FORGE_HOME: ${{ github.workspace }}/.tiktools-forge/v0.2.3/home
-        run: '"$TIKTOOLS_FORGE_DIST/bin/forge" store gc --max-size 2G'
-
-      - name: Save compiled Forge units
-        if: needs.changes.outputs.rust == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/remake'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Finalize the Forge store
+        uses: ./.github/actions/forge-store
         with:
-          path: .tiktools-forge/v0.2.3/home/store
-          key: ${{ steps.forge-store.outputs.cache-primary-key }}
+          phase: save
+          cache-key: ${{ steps.forge-store.outputs.cache-key }}
 
   forge-pilot:
     name: Forge test runner (Linux pilot)
@@ -396,17 +456,51 @@ jobs:
           fi
           test "$(command -v udevadm)" != ''
           echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
-      - name: Verify the widget compiler before testing
-        run: bun scripts/install-tools.ts --toolchain-path
+      - name: Verify the plugin compiler before testing
+        run: bun scripts/build/install-tools.ts --toolchain-path
       - name: Build and run with Forge, without Nextest
         shell: bash
         run: |
           set -euo pipefail
-          exec bash scripts/forge-pilot.sh cold
+          exec bash scripts/ci/forge-pilot.sh cold
       - name: Rerun the same Forge tests with clean Cargo output
         if: inputs.forge_warm
         shell: bash
-        run: bash scripts/forge-pilot.sh warm
+        run: bash scripts/ci/forge-pilot.sh warm
+
+  tls-providers:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_tls
+    name: Linux TLS providers (CLI and desktop)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build dependencies
+        timeout-minutes: 30
+        uses: ./.github/actions/linux-deps
+
+      - name: Install pinned Rust
+        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
+
+      - name: Restore Cargo dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-inputs-linux-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-inputs-linux-v1-${{ runner.arch }}-
+
+      - name: Verify provider graphs, binary targets and trusted HTTPS
+        run: node scripts/ci/verify-tls-providers.mjs --check-apps
 
   msrv:
     timeout-minutes: 60
@@ -451,37 +545,46 @@ jobs:
             echo 'No hosted image version; skipping the compiled target cache.'
             exit 0
           fi
-          if ! tree=$(git rev-parse --verify 'HEAD^{tree}') ||
+          # Workspace artifacts are removed before upload. Source-only changes
+          # can reuse external crates built with the same manifests and toolchain.
+          if ! inputs=$(git ls-files --stage -- Cargo.lock Cargo.toml '**/Cargo.toml' \
+               '.cargo/**' '**/.cargo/**' rust-toolchain rust-toolchain.toml \
+               .github/workflows/ci.yml .github/actions/linux-deps/action.yml \
+               scripts/ci/install-linux-deps.sh scripts/build/cargo-with-linker.mjs) ||
+             [[ -z "$inputs" ]] ||
              ! compiler=$(rustc "+$MSRV_TOOLCHAIN" -vV) ||
              ! packages=$(LC_ALL=C dpkg-query -W -f='${Package}=${Version}:${Architecture}\n' | LC_ALL=C sort) ||
-             ! digest=$(printf '%s\n' "$tree" "$compiler" "$ImageOS" "$ImageVersion" "$GITHUB_WORKSPACE" "$packages" | sha256sum); then
+             ! digest=$(printf '%s\n' "$inputs" "$compiler" "$ImageOS" "$ImageVersion" "$GITHUB_WORKSPACE" "$packages" | sha256sum); then
             echo '::warning::MSRV fingerprint failed; compiling without the target cache.'
             exit 0
           fi
-          echo "target-key=cargo-msrv-target-v1-${RUNNER_ARCH}-${digest%% *}" >> "$GITHUB_OUTPUT"
+          echo "target-key=cargo-msrv-deps-v2-${RUNNER_ARCH}-${digest%% *}" >> "$GITHUB_OUTPUT"
 
-      - name: Restore exact MSRV build output
+      - name: Restore compiled MSRV dependencies
         id: msrv-target
         if: steps.msrv-inputs.outcome == 'success' && steps.msrv-inputs.outputs.target-key != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: target
+          path: target/debug/build
           key: ${{ steps.msrv-inputs.outputs.target-key }}
 
       - name: Check workspace on MSRV
         # Forge's backend is pinned to a different rustc. Use the actual MSRV.
-        run: node scripts/cargo-with-linker.mjs +${{ env.MSRV_TOOLCHAIN }} check --workspace --locked
+        run: node scripts/build/cargo-with-linker.mjs +${{ env.MSRV_TOOLCHAIN }} check --workspace --locked
 
       - name: Test client and CLI on MSRV
-        run: node scripts/cargo-with-linker.mjs +${{ env.MSRV_TOOLCHAIN }} test -p tiktools-client -p tiktools-cli --locked
+        run: node scripts/build/cargo-with-linker.mjs +${{ env.MSRV_TOOLCHAIN }} test -p tiktools-client -p tiktools-cli --locked
 
-      # Do not upload a large target from every pull request. An exact hit is
-      # still useful for reruns and when a PR's tree matches the default branch.
-      - name: Save exact MSRV build output
+      - name: Remove workspace artifacts from the MSRV cache
+        id: msrv-clean
         if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.msrv-inputs.outcome == 'success' && steps.msrv-inputs.outputs.target-key != '' && steps.msrv-target.outputs.cache-hit != 'true'
+        run: node scripts/build/cargo-with-linker.mjs +${{ env.MSRV_TOOLCHAIN }} clean --workspace --locked --offline
+
+      - name: Save compiled MSRV dependencies
+        if: steps.msrv-clean.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: target
+          path: target/debug/build
           key: ${{ steps.msrv-inputs.outputs.target-key }}
 
   desktop:
@@ -490,6 +593,8 @@ jobs:
     if: needs.changes.outputs.desktop == 'true'
     name: desktop (windows-latest)
     runs-on: windows-latest
+    env:
+      TIKTOOLS_FORGE_STORE: '1'
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -536,9 +641,22 @@ jobs:
         timeout-minutes: 1
         run: node --test tests/bun/scripts/bounded-build.test.mjs
 
-      - name: Cache Cargo dependencies and build output (Windows)
-        if: runner.os == 'Windows'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Windows Cargo dependency inputs
+        id: windows-cargo-inputs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            D:/c/registry
+            D:/c/git
+          key: cargo-inputs-windows-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-inputs-windows-v1-${{ runner.arch }}-
+
+      # A new input-cache lineage can bootstrap from the old source/target
+      # archive. The old target directory is not a Forge build input.
+      - name: Bootstrap Windows Cargo inputs from the previous cache
+        if: steps.windows-cargo-inputs.outputs.cache-matched-key == ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             D:/c/registry
@@ -548,16 +666,31 @@ jobs:
           restore-keys: |
             cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
+      - name: Restore compiled Forge units
+        id: forge-store
+        uses: ./.github/actions/forge-store
+        with:
+          phase: restore
+
       - name: Build Windows CLI + desktop with strict Forge and verify GUI subsystem
         if: runner.os == 'Windows'
         shell: pwsh
         env:
           RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
-        run: ./scripts/forge-windows-pilot.ps1 -Mode Desktop
+        run: ./scripts/ci/forge-windows-pilot.ps1 -Mode Desktop
 
       - name: Set up the pinned SDK for native broker smoke
         if: needs.changes.outputs.checkNativeDevBroker == 'true'
         uses: ./.github/actions/bun-ci
+
+      - name: Verify staged desktop controls on WebView2
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'native'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          bun scripts/task.ts frontend-build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/shell/webview2-controls.mjs D:\fw-forge\release\tiktools-desktop.exe
 
       - name: Check native inline broker on WebView2
         if: runner.os == 'Windows' && needs.changes.outputs.checkNativeDevBroker == 'true'
@@ -567,7 +700,22 @@ jobs:
           RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
           CARGO_PROFILE_DEV_DEBUG: '0'
           CARGO_PROFILE_TEST_DEBUG: '0'
-        run: ./scripts/forge-windows-pilot.ps1 -Mode WebView
+        run: ./scripts/ci/forge-windows-pilot.ps1 -Mode WebView
+
+      - name: Save Windows Cargo dependency inputs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.windows-cargo-inputs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            D:/c/registry
+            D:/c/git
+          key: ${{ steps.windows-cargo-inputs.outputs.cache-primary-key }}
+
+      - name: Finalize the Forge store
+        uses: ./.github/actions/forge-store
+        with:
+          phase: save
+          cache-key: ${{ steps.forge-store.outputs.cache-key }}
 
   result:
     # GitHub treats skipped jobs as successful required checks. Use a different
@@ -597,7 +745,7 @@ jobs:
       - name: Require success from every selected domain
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: node scripts/ci-result.mjs
+        run: node scripts/ci/ci-result.mjs
       # Only a successful required check can attest to this exact tested tree and selection.
       - name: 'Verified PR #${{ github.event.number }} ${{ needs.changes.outputs.proof }}'
         if: github.event_name == 'pull_request' && needs.changes.outputs.proof != ''

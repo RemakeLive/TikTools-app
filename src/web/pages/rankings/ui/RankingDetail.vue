@@ -1,30 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RankingDefinition } from '@/entities/ranking/types.ts';
-import { errorMessage } from '@/shared/api/control-client.ts';
-import { useControlClient } from '@/shared/api/use-control-client.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
-import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
-import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
-import type { RankingSnapshot } from '@widgets/shared/ranking-controller.ts';
+import type { RankingSnapshot } from '@/entities/ranking/model/ranking-controller.ts';
 import { rankingSummary } from '../lib/metric-labels.ts';
 import StatusBadge from './StatusBadge.vue';
 
-type Visualization = 'ranking' | 'bar' | 'pie' | 'donut' | 'poll' | 'roulette';
-
 const props = defineProps<{ ranking: RankingDefinition; snapshot: RankingSnapshot | null; busy: boolean }>();
-const emit = defineEmits<{ edit: []; operation: [method: 'pause' | 'resume' | 'reset']; refresh: []; notify: [message: string, failed: boolean] }>();
+const emit = defineEmits<{ edit: []; operation: [method: 'pause' | 'resume' | 'reset']; refresh: [] }>();
 const { t } = useI18n();
-const client = useControlClient();
-const visualizations: Visualization[] = ['ranking', 'bar', 'pie', 'donut', 'poll', 'roulette'];
-const visualization = ref<Visualization>('ranking');
-const visualizationOptions = computed(() => visualizations.map((value) => ({ value, label: t(`rankingsPage.detail.visualizations.${value}`) })));
-const showLabels = ref(true);
-const showPercentages = ref(false);
-const showLegend = ref(true);
 const maximum = computed(() => Math.max(1, ...(props.snapshot?.entries.map((entry) => entry.score) ?? [])));
 const degraded = computed(() => props.snapshot?.integrityStatus === 'degraded');
 const status = computed(() => {
@@ -32,15 +18,6 @@ const status = computed(() => {
   if (props.snapshot.paused) return { label: t('rankingsPage.status.paused'), tone: 'muted' as const };
   return degraded.value ? { label: t('rankingsPage.status.degraded'), tone: 'warn' as const } : { label: t('rankingsPage.status.running'), tone: 'ok' as const };
 });
-
-async function copyUrl(): Promise<void> {
-  try {
-    const document = await client.call<{ id: string }>('widgets.documentsEnsure', { kind: 'ranking', rankingId: props.ranking.id });
-    const result = await client.call<{ ok: boolean }>('widgets.copyDocumentUrl', { id: document.id });
-    if (!result.ok) throw new Error(t('rankingsPage.detail.copyFailed'));
-    emit('notify', t('rankingsPage.detail.copied'), false);
-  } catch (failure) { emit('notify', errorMessage(failure), true); }
-}
 </script>
 
 <template>
@@ -117,42 +94,6 @@ async function copyUrl(): Promise<void> {
           {{ t('rankingsPage.detail.refresh') }}
         </BaseButton>
       </div>
-      <section class="ranking-detail__obs">
-        <h3>{{ t('rankingsPage.detail.obsTitle') }}</h3>
-        <div class="ranking-detail__obs-row">
-          <BaseFormRow
-            class="ranking-detail__visualization"
-            :label="t('rankingsPage.detail.visualization')"
-            stacked
-          >
-            <BaseComboBox
-              v-model="visualization"
-              :options="visualizationOptions"
-            />
-          </BaseFormRow>
-          <template v-if="visualization !== 'roulette'">
-            <BaseCheckbox v-model="showLabels">
-              {{ t('rankingsPage.detail.showLabels') }}
-            </BaseCheckbox>
-            <BaseCheckbox v-model="showPercentages">
-              {{ t('rankingsPage.detail.showPercentages') }}
-            </BaseCheckbox>
-            <BaseCheckbox
-              v-if="visualization === 'pie' || visualization === 'donut'"
-              v-model="showLegend"
-            >
-              {{ t('rankingsPage.detail.showLegend') }}
-            </BaseCheckbox>
-          </template>
-          <BaseButton
-            variant="primary"
-            :disabled="busy"
-            @click="copyUrl"
-          >
-            {{ t('rankingsPage.detail.copyUrl') }}
-          </BaseButton>
-        </div>
-      </section>
     </div>
   </BasePanel>
 </template>

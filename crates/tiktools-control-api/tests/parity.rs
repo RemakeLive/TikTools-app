@@ -266,6 +266,7 @@ async fn every_legacy_operation_has_a_control_api_equivalent() {
         assert_eq!(message.type_name(), *legacy);
     }
 
+    tiktools_tls::ensure_default_crypto_provider();
     let api = ControlApi::new(Arc::new(AppCore::new(Arc::new(NullEmitter))));
     let response = api
         .execute(RpcRequest::new(RpcId::Number(1), "rpc.discover", json!({})))

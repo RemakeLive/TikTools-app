@@ -9,7 +9,7 @@ import { createFakeControlClient } from '@/shared/lib/testing/fake-control-clien
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { ownerMutationGate } from '@/shared/api/owner-mutation-gate.ts';
 import { recoverOwnerJournalsOnReconnect } from '@/shared/api/owner-journal-reconnect.ts';
-import { FIXTURE_ID } from '../../../../shared/index.ts';
+import { FIXTURE_ID } from '@tests/shared/index.ts';
 
 function fixture() {
   const native = nativeDefinitionHost(() => { throw new Error('Metadata recovery must not read or write source.'); });

@@ -5,6 +5,7 @@ export default {
   enableNamed: "Activar {platform}",
   removeNamed: "Quitar {platform}",
   removeMessage: "Se eliminará el paquete instalado o su enlace local. Los paquetes incluidos en TikTools seguirán disponibles.",
+  directorySource: "Elige un canal de {source} y pulsa Conectar.",
   discoveryGuide: "Conectar manualmente",
   discoveryUnavailable: "TikTools todavía no puede explorar los directos de {platform}.",
   discoveryChoosePlatform: "Añade o selecciona una plataforma para empezar.",

@@ -14,7 +14,7 @@ import {
 } from '@/entities/rule-template/lib/rule-templates.ts';
 import { supportedLocales } from '@/shared/i18n/supported-locales.ts';
 import { ACTION_TYPE, EVENT_KIND } from '@tests/shared/index.ts';
-import { isRecord, propertyOf } from '../../../../support/json.ts';
+import { isRecord, propertyOf } from '@tests/unit/support/json.ts';
 
 const builtinDocuments: unknown[] = JSON.parse(
   readFileSync(join(process.cwd(), 'crates', 'tiktools-core', 'src', 'services', 'builtin-templates.json'), 'utf8'),
@@ -38,11 +38,16 @@ test('host templates parse, stay available on installed types, and round-trip', 
     const requirements = missingRuleTemplateRequirements(
       template,
       available,
-      [EVENT_KIND.tiktokGift, EVENT_KIND.tiktokChat],
+      [EVENT_KIND.liveGift, EVENT_KIND.liveChat],
     );
     expect(requirements).toEqual({ missingTypeIds: [], unknownTrigger: false });
     const reparsed = parseRuleTemplate(JSON.parse(exportRuleTemplate(template)));
     expect(reparsed.ok).toBe(true);
+    if (!reparsed.ok) throw new Error('Invalid builtin template');
+    expect(reparsed.template.event.filters.at(-1)).toMatchObject({
+      path: 'event.platform', operator: 'eq', value: 'org.remakelive.tiktok',
+    });
+    expect(reparsed.template.event.matchMode).not.toBe('or');
   }
 });
 

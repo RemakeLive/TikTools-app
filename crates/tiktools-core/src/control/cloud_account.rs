@@ -132,6 +132,29 @@ impl From<CloudLoginBegin> for CloudLoginUrl {
     }
 }
 
+/// Parse and canonicalize stored backup IDs at the control and account boundaries.
+pub fn backup_id(id: &str) -> Result<uuid::Uuid, OperationError> {
+    uuid::Uuid::parse_str(id).map_err(|_| OperationError::invalid("invalid backup ID"))
+}
+
+#[cfg(test)]
+#[test]
+fn backup_ids_are_parsed_before_session_access_and_rendered_as_one_segment() {
+    let id = "123e4567-e89b-12d3-a456-426614174000";
+    assert_eq!(backup_id(id).unwrap().to_string(), id);
+    for invalid in [
+        "",
+        "../export",
+        "a/b",
+        "x?x=1",
+        "a#b",
+        "%2f",
+        &format!("{id}/restore"),
+    ] {
+        assert!(backup_id(invalid).is_err());
+    }
+}
+
 fn auth_error(error: AuthError) -> OperationError {
     let reason = error.code();
     let message = error.to_string();
@@ -244,6 +267,7 @@ impl AppCore {
     }
 
     pub async fn cloud_backup_get(&self, id: String) -> Result<Value, OperationError> {
+        let id = backup_id(&id)?.to_string();
         self.cloud_session()
             .await?
             .backup_get(&id)
@@ -252,6 +276,7 @@ impl AppCore {
     }
 
     pub async fn cloud_backup_delete(&self, id: String) -> Result<Value, OperationError> {
+        let id = backup_id(&id)?.to_string();
         self.cloud_session()
             .await?
             .backup_delete(&id)
@@ -265,6 +290,7 @@ impl AppCore {
         mode: String,
         dry_run: bool,
     ) -> Result<Value, OperationError> {
+        let id = backup_id(&id)?.to_string();
         self.cloud_session()
             .await?
             .backup_restore_stored(&id, &mode, dry_run)
@@ -420,8 +446,6 @@ pub struct PlanLimitsView {
     pub max_bytes: i64,
     pub max_assets: i64,
     pub max_assets_bytes: i64,
-    pub max_overlays: i64,
-    pub max_overlay_bytes: i64,
     pub max_backups: i64,
     pub max_backup_bytes: i64,
 }
@@ -434,8 +458,6 @@ pub struct PlanUsageView {
     pub record_bytes: i64,
     pub assets: i64,
     pub asset_bytes: i64,
-    pub overlays: i64,
-    pub overlay_bytes: i64,
     pub backups: i64,
     pub backup_bytes: i64,
 }
@@ -458,8 +480,6 @@ impl From<cloud_client::AccountPlan> for AccountPlanView {
                 max_bytes: plan.limits.max_bytes,
                 max_assets: plan.limits.max_assets,
                 max_assets_bytes: plan.limits.max_assets_bytes,
-                max_overlays: plan.limits.max_overlays,
-                max_overlay_bytes: plan.limits.max_overlay_bytes,
                 max_backups: plan.limits.max_backups,
                 max_backup_bytes: plan.limits.max_backup_bytes,
             },
@@ -468,8 +488,6 @@ impl From<cloud_client::AccountPlan> for AccountPlanView {
                 record_bytes: plan.usage.record_bytes,
                 assets: plan.usage.assets,
                 asset_bytes: plan.usage.asset_bytes,
-                overlays: plan.usage.overlays,
-                overlay_bytes: plan.usage.overlay_bytes,
                 backups: plan.usage.backups,
                 backup_bytes: plan.usage.backup_bytes,
             },

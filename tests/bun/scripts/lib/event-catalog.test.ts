@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { readEventCatalog, v1EventProfiles } from '../../../../scripts/lib/contracts/catalog.ts';
+import { readEventCatalog, v1EventProfiles } from '@repo/scripts/lib/contracts/catalog.ts';
 
 const entry = { id: 'live.example', dataInterface: 'Payload', scope: 'user', legacyId: 'old.example', v1: false };
 

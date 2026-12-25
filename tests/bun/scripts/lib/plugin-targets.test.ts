@@ -4,7 +4,7 @@ import {
   detectHostTarget,
   pluginTargetFromRustTarget,
   resolveRustTarget,
-} from '../../../../scripts/lib/plugin-targets.ts';
+} from '@repo/scripts/lib/plugin-targets.ts';
 
 describe('plugin target mapping', () => {
   const cases: Array<[string, string]> = [

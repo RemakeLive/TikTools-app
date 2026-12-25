@@ -5,7 +5,11 @@
 //! implementation. The desktop crate supplies a `HostEmitter` and forwards
 //! UI work to this crate from its Tokio runtime.
 
-#![forbid(unsafe_code)]
+#![warn(clippy::unwrap_used)]
+// Unit-test fixtures deliberately panic when setup or an assertion fails.
+// The normal library build is checked separately by Clippy.
+#![cfg_attr(test, allow(clippy::unwrap_used))]
+
 #[cfg(feature = "live-benchmark")]
 pub mod benchmark;
 pub use tiktools_contracts as contracts;

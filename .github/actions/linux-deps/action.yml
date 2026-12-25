@@ -3,12 +3,20 @@ description: Restore apt packages and install native Linux build dependencies
 runs:
   using: composite
   steps:
+    - name: Determine apt cache refresh period
+      id: apt-cache-period
+      shell: bash
+      run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
     - name: Restore apt package cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/apt-archives
-        key: apt-noble-v2
+        key: apt-noble-v3-${{ runner.arch }}-${{ hashFiles('scripts/ci/install-linux-deps.sh') }}-${{ steps.apt-cache-period.outputs.week }}
+        restore-keys: |
+          apt-noble-v3-${{ runner.arch }}-${{ hashFiles('scripts/ci/install-linux-deps.sh') }}-
+          apt-noble-v3-${{ runner.arch }}-
 
     - name: Install Linux build dependencies
       shell: bash
-      run: bash scripts/with-ubuntu-apt.sh bash scripts/install-linux-deps.sh
+      run: bash scripts/ci/with-ubuntu-apt.sh bash scripts/ci/install-linux-deps.sh

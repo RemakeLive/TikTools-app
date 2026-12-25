@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LiveEvent } from '@automation/behavior/types.ts';
 import type { SectionSnapshot } from '@/entities/cloud-sync/lib/snapshot-store.ts';
-import { liveEvent } from '../../../../support/automation.ts';
-import { createAutomationHost } from '../../../../support/automation-host.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { liveEvent } from '@tests/unit/support/automation.ts';
+import { createAutomationHost } from '@tests/unit/support/automation-host.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';

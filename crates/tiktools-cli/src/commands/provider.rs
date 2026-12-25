@@ -8,6 +8,11 @@ pub(crate) const SPEC: DomainSpec = DomainSpec {
     domain: "provider",
     summary: "manage LIVE providers",
     verbs: &[
+        VerbSpec::new(
+            "channels",
+            "provider channels <id> [keyword]",
+            "browse public live channels as a guest",
+        ),
         VerbSpec::new("list", "provider list", "list providers"),
         VerbSpec::new(
             "sessions",
@@ -57,6 +62,7 @@ pub(crate) const SPEC: DomainSpec = DomainSpec {
 pub(crate) enum Command {
     List,
     Sessions,
+    Channels(String, String),
     Connect {
         id: String,
         stream: String,
@@ -79,6 +85,9 @@ pub(crate) enum Command {
 
 pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     match args {
+        [verb, id, rest @ ..] if verb == "channels" && !id.is_empty() && rest.len() <= 1 => {
+            Ok(Command::Channels(id.clone(), rest.first().cloned().unwrap_or_default()))
+        }
         [verb] if verb == "list" => Ok(Command::List),
         [verb] if verb == "sessions" => Ok(Command::Sessions),
         [verb, id, stream, channel] if verb == "connect" => Ok(Command::Connect {
@@ -125,6 +134,10 @@ impl Command {
     /// as raw control calls. Registry-only operations run without a host.
     pub(crate) fn as_rpc(&self) -> Option<Vec<String>> {
         let (method, params) = match self {
+            Self::Channels(id, keyword) => (
+                "live.provider.channels",
+                json!({"providerId":id,"keyword":keyword}),
+            ),
             Self::Sessions => ("live.provider.sessions", json!({})),
             Self::Connect {
                 id,
@@ -200,7 +213,10 @@ pub(crate) fn execute(command: Command) -> Result<Value, String> {
             )
             .map_err(|e| e.to_string())
         }
-        Command::Sessions | Command::Connect { .. } | Command::Disconnect { .. } => {
+        Command::Sessions
+        | Command::Channels(..)
+        | Command::Connect { .. }
+        | Command::Disconnect { .. } => {
             Err("provider session commands require a running host".into())
         }
     }
@@ -244,6 +260,13 @@ mod tests {
 
     #[test]
     fn routes_sessions_to_control_and_unlink_to_local_registry() {
+        let directory = parse(&["channels".into(), "example.live".into(), "art".into()]).unwrap();
+        let rpc = directory.as_rpc().unwrap();
+        assert_eq!(rpc[1], "live.provider.channels");
+        assert_eq!(
+            serde_json::from_str::<Value>(&rpc[2]).unwrap(),
+            json!({"providerId":"example.live","keyword":"art"})
+        );
         let sessions = parse(&["sessions".into()]).unwrap();
         assert_eq!(
             sessions.as_rpc().unwrap(),

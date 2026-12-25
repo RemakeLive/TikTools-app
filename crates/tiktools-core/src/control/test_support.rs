@@ -173,6 +173,9 @@ macro_rules! owner_fixture_core_methods {
 #[cfg(all(test, feature = "persistence"))]
 pub(crate) use owner_fixture_core_methods;
 
+#[path = "../../../shared/http_frame.rs"]
+mod http_frame;
+
 /// One parsed HTTP request: request line parts and the body as text.
 pub struct HttpRequest {
     pub method: String,
@@ -185,39 +188,14 @@ pub struct HttpRequest {
 /// Reads one complete HTTP request (head and `content-length` body) from
 /// `socket`; `None` when the peer closes or errors first.
 pub async fn read_http_request(socket: &mut tokio::net::TcpStream) -> Option<HttpRequest> {
-    use tokio::io::AsyncReadExt;
-    let mut bytes = Vec::new();
-    let (head_end, length) = loop {
-        let mut buf = [0u8; 8192];
-        let n = socket.read(&mut buf).await.ok()?;
-        if n == 0 {
-            return None;
-        }
-        bytes.extend_from_slice(&buf[..n]);
-        if let Some(at) = bytes.windows(4).position(|w| w == b"\r\n\r\n") {
-            let head = String::from_utf8_lossy(&bytes[..at]).to_ascii_lowercase();
-            let length = head
-                .lines()
-                .find_map(|l| l.strip_prefix("content-length: "))
-                .and_then(|v| v.trim().parse::<usize>().ok())
-                .unwrap_or(0);
-            break (at + 4, length);
-        }
-    };
-    while bytes.len() < head_end + length {
-        let mut buf = [0u8; 8192];
-        match socket.read(&mut buf).await {
-            Ok(n) if n > 0 => bytes.extend_from_slice(&buf[..n]),
-            _ => return None,
-        }
-    }
-    let text = String::from_utf8_lossy(&bytes).into_owned();
+    let text = http_frame::read_frame(socket).await.ok()?;
+    let head_end = text.find("\r\n\r\n")? + 4;
     let mut first = text.lines().next().unwrap_or_default().split_whitespace();
     Some(HttpRequest {
         method: first.next().unwrap_or_default().to_owned(),
         target: first.next().unwrap_or_default().to_owned(),
         headers: text[..head_end].to_ascii_lowercase(),
-        body: String::from_utf8_lossy(&bytes[head_end..]).into_owned(),
+        body: text[head_end..].to_owned(),
     })
 }
 

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useI18n } from 'vue-i18n';
-import type { JsonObject } from '@automation/types.ts';
-import type { PluginConnectionEditorProps } from '../model/connection-editor-types.ts';
+import type { ConnectionPanelEmits, PluginConnectionEditorProps } from '../model/connection-editor-types.ts';
 import type { ConnectionPresentation } from '../model/use-connection-presentation.ts';
 import type { ConnectionAutosave } from '../model/use-connection-autosave.ts';
 import ConnectionServiceNotes from './ConnectionServiceNotes.vue';
@@ -19,13 +18,7 @@ const props = defineProps<{
   needsAuthorization?: boolean;
   working: boolean;
 }>();
-const emit = defineEmits<{
-  edit: [values: JsonObject];
-  test: [];
-  connect: [];
-  editSettings: [];
-  toggleAdvanced: [];
-}>();
+const emit = defineEmits<ConnectionPanelEmits>();
 const { t } = useI18n();
 const { visibleSchema, fieldOptions, fieldErrors, summaryRows, localHint, tone, statusText } = props.view;
 const { testing, saveState, values, url, urlInvalid, dirty, summary, draftInvalid, setDraftErrors } = props.state;

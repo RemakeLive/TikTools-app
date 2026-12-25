@@ -4,11 +4,11 @@ import {
   applySnapshotContributions,
   resetAutocompleteRegistry,
   syncAutocompletePluginStates,
-} from '../../../../src/automation/autocomplete-registry.ts';
-import type { PluginAutocompleteContribution } from '../../../../src/automation/behavior/types.ts';
-import { fieldsForTrigger, findField, operatorsFor, operatorsForPath } from '../../../../src/automation/behavior/fields.ts';
-import { matchesFilter } from '../../../../src/automation/behavior/testing/filter-matcher.ts';
-import { sampleEventForType } from '../../../../src/automation/event-registry.ts';
+} from '@automation/autocomplete-registry.ts';
+import type { PluginAutocompleteContribution } from '@automation/behavior/types.ts';
+import { fieldsForTrigger, findField, operatorsFor, operatorsForPath } from '@automation/behavior/fields.ts';
+import { matchesFilter } from '@automation/behavior/testing/filter-matcher.ts';
+import { sampleEventForType } from '@automation/event-registry.ts';
 import { EVENT_KIND } from '../../../shared/index.ts';
 
 describe('condition fields', () => {
@@ -28,7 +28,7 @@ describe('condition fields', () => {
     expect(operatorsFor('number')).toContain('gte');
     expect(operatorsFor('number')).not.toContain('contains');
     expect(operatorsFor('boolean')).toEqual(['is-true', 'is-false']);
-    expect(operatorsFor('gift')).toEqual(['eq', 'neq', 'in']);
+    expect(operatorsFor('gift')).toEqual(['eq', 'eq-text', 'neq', 'in']);
     expect(operatorsFor('text')).toContain('starts-with');
   });
 
@@ -54,6 +54,7 @@ describe('operatorsForPath', () => {
     expect(findField(EVENT_KIND.tiktokChat, 'event.data.comment')?.kind).toBe('text');
     expect(operatorsForPath(EVENT_KIND.tiktokChat, 'event.data.comment')).toEqual([
       'eq',
+      'eq-text',
       'neq',
       'in',
       'contains',
@@ -75,6 +76,7 @@ describe('operatorsForPath', () => {
     expect(findField(EVENT_KIND.tiktokChat, path)).toBeUndefined();
     expect(operatorsForPath(EVENT_KIND.tiktokChat, path)).toEqual([
       'eq',
+      'eq-text',
       'neq',
       'in',
       'contains',

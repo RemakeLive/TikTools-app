@@ -6,13 +6,12 @@ import { localizedText } from '@/shared/i18n/i18n.ts';
 import { pluginIcon } from '@/shared/ui/icon/plugin-icon-registry.ts';
 import type { AppTab, BuiltinAppTab } from '@/types.ts';
 import type { NavigationItem, NavigationSection } from '@/widgets/app-navigation/model/navigation-types.ts';
-import { tabFromRoute, tabLocation } from '../router/tab-routes.ts';
+import { pluginPageRouteName, tabFromRoute, tabLocation } from '../router/tab-routes.ts';
 import IconChart from '@/shared/ui/icon/icons/IconChart.vue';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
-import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
@@ -21,11 +20,14 @@ export function useShellNavigation(
   pluginPages: Readonly<Ref<PluginNavigationPage[]>>,
   navigation: { activeTab: Readonly<Ref<AppTab>>; open: (tab: AppTab) => void },
   drawerOpen: Ref<boolean>,
+  snapshotReady: Readonly<Ref<boolean>>,
 ) {
   const { t } = useI18n();
   const route = useRoute();
   const router = useRouter();
   const { activeTab } = navigation;
+  // Match the public demo build for its extra reference pages.
+  const publicDemo = import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT === '1';
   const builtinPages: ReadonlyArray<{ tab: BuiltinAppTab; label: string; icon: Component }> = [
     { tab: 'feed', label: 'navigation.feed', icon: IconChat },
     { tab: 'points', label: 'navigation.points', icon: IconCoins },
@@ -33,7 +35,6 @@ export function useShellNavigation(
     { tab: 'connect', label: 'navigation.connections', icon: IconLink },
     { tab: 'behavior', label: 'navigation.automations', icon: IconFlow },
     { tab: 'plugins', label: 'navigation.plugins', icon: IconPuzzle },
-    { tab: 'widgets', label: 'navigation.overlays', icon: IconLayers },
     // Rankings & competitions is still in development: the route stays
     // reachable (#/rankings) and the ranking engine feeds the Live feed, but
     // the page is not listed in navigation yet.
@@ -61,8 +62,7 @@ export function useShellNavigation(
 
   // The public demo has real diagnostics and component-reference pages that
   // the desktop build does not ship; expose them as a second, navigable group.
-  const demoTools = import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT === '1';
-  const toolItems = computed<NavigationItem[]>(() => demoTools ? [
+  const toolItems = computed<NavigationItem[]>(() => publicDemo ? [
     { id: 'demo-diagnostics', label: t('navigation.diagnostics'), icon: markRaw(IconChart), to: '/debug' },
     { id: 'demo-components', label: t('navigation.components'), icon: markRaw(IconRows), to: '/components/buttons' },
   ] : []);
@@ -81,6 +81,15 @@ export function useShellNavigation(
     (tab) => {
       drawerOpen.value = false;
       if (tab) navigation.open(tab);
+    },
+    { immediate: true },
+  );
+
+  // Rejected bookmarks have no active tab for the missing-page watcher to recover.
+  watch(
+    () => snapshotReady.value && route.name === pluginPageRouteName && routeTab.value === null,
+    (rejected) => {
+      if (rejected) void router.replace(tabLocation('plugins'));
     },
     { immediate: true },
   );

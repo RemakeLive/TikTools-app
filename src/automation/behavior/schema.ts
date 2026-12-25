@@ -11,12 +11,13 @@ import type {
 /** Events an event record can listen to. Kept explicit so the picker cannot offer a type the host never publishes. */
 export const BEHAVIOR_TRIGGERS = BUILTIN_EVENT_TYPES;
 
-const OPERATORS: FilterOperator[] = [
+export const FILTER_OPERATORS: readonly FilterOperator[] = [
   'gte',
   'gt',
   'lte',
   'lt',
   'eq',
+  'eq-text',
   'neq',
   'contains',
   'starts-with',
@@ -33,8 +34,8 @@ export function normalizeUnresolvedAction(value: unknown): LiveAction {
   const raw = record(value, 'action');
   const id = identifier(raw.id, 'action.id');
   const typeId = text(raw.typeId, 'action.typeId');
-  const config = raw.config && typeof raw.config === 'object' && !Array.isArray(raw.config)
-    ? limitUnknownConfig(raw.config as Record<string, unknown>)
+  const config = isRecord(raw.config)
+    ? limitUnknownConfig(raw.config)
     : {};
   return {
     schemaVersion: raw.schemaVersion === 2 ? 2 : 1,
@@ -50,7 +51,7 @@ export function normalizeUnresolvedAction(value: unknown): LiveAction {
 export function normalizeEvent(value: unknown, extraTriggers: string[] = []): LiveEvent {
   const raw = record(value, 'event');
   const trigger = raw.trigger;
-  if (typeof trigger !== 'string' || (!(BEHAVIOR_TRIGGERS as readonly string[]).includes(trigger) && !extraTriggers.includes(trigger))) {
+  if (typeof trigger !== 'string' || (!BEHAVIOR_TRIGGERS.some((name) => name === trigger) && !extraTriggers.includes(trigger))) {
     throw new Error(`Unknown event trigger: ${String(trigger)}`);
   }
 
@@ -96,7 +97,7 @@ export function normalizeEvent(value: unknown, extraTriggers: string[] = []): Li
 }
 
 const VALUE_OPERATORS: ReadonlySet<FilterOperator> = new Set([
-  'gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in',
+  'gte', 'gt', 'lte', 'lt', 'eq', 'eq-text', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in',
 ]);
 const CAPTURE_ALIAS = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/;
 const RESERVED_CAPTURE_KEYS = new Set(['match', 'event', 'globals', 'data', 'user']);
@@ -109,11 +110,11 @@ function normalizeCaptureAlias(value: unknown): string | undefined {
 }
 
 function normalizeFilter(value: unknown): EventFilter | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const raw = value as Record<string, unknown>;
+  if (!isRecord(value)) return null;
+  const raw = value;
   const path = typeof raw.path === 'string' ? raw.path.trim().replace(/^\{\{\s*|\s*\}\}$/g, '') : '';
   if (!path) return null;
-  const operator = OPERATORS.find((entry) => entry === raw.operator) ?? 'eq';
+  const operator = FILTER_OPERATORS.find((entry) => entry === raw.operator) ?? 'eq';
   const takesValue = VALUE_OPERATORS.has(operator);
   const values = Array.isArray(raw.values)
     ? raw.values.filter((entry): entry is string => typeof entry === 'string').slice(0, 24)
@@ -199,7 +200,7 @@ export function readString(value: JsonValue | undefined): string {
 }
 
 export function readStringMap(value: JsonValue | undefined): Record<string, string> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  if (!isRecord(value)) return {};
   const entries: Record<string, string> = {};
   for (const [key, entry] of Object.entries(value)) {
     if (entry === undefined) continue;
@@ -214,7 +215,7 @@ function limitUnknownConfig(value: Record<string, unknown>): JsonObject {
     if (!key.trim()) continue;
     if (entry === null || typeof entry === 'string' || typeof entry === 'number' || typeof entry === 'boolean') config[key.slice(0, 120)] = typeof entry === 'string' ? entry.slice(0, MAX_CODE) : entry;
     else if (Array.isArray(entry)) config[key.slice(0, 120)] = entry.slice(0, 64).filter((item): item is JsonValue => item === null || typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean');
-    else if (typeof entry === 'object') config[key.slice(0, 120)] = limitUnknownConfig(entry as Record<string, unknown>);
+    else if (isRecord(entry)) config[key.slice(0, 120)] = limitUnknownConfig(entry);
   }
   return config;
 }
@@ -226,11 +227,15 @@ export function normalizeEmitType(value: string): string {
   return cleaned.slice(0, 64);
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
 function record(value: unknown, label: string): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+  if (!isRecord(value)) {
     throw new Error(`Invalid ${label}: an object was expected.`);
   }
-  return value as Record<string, unknown>;
+  return value;
 }
 
 function text(value: unknown, label: string): string {

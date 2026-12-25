@@ -17,7 +17,7 @@
     "automation.action.core.log.title": "Write to the log",
     "automation.action.core.log.description": "Leave a line in the automation log.",
     "automation.action.core.code.title": "Code",
-    "automation.action.core.code.description": "Run bounded JavaScript in napi-vm and return a JSON intent."
+    "automation.action.core.code.description": "Run bounded JavaScript in QuickJS and return a JSON intent."
   },
   "es": {
     "automation.action.core.decision.title": "Decisión",
@@ -37,7 +37,7 @@
     "automation.action.core.log.title": "Escribir en el registro",
     "automation.action.core.log.description": "Deja una línea en el registro de automatización.",
     "automation.action.core.code.title": "Código",
-    "automation.action.core.code.description": "Ejecuta JavaScript acotado en napi-vm y devuelve una intención JSON."
+    "automation.action.core.code.description": "Ejecuta JavaScript acotado en QuickJS y devuelve una intención JSON."
   },
   "pt": {
     "automation.action.core.decision.title": "Decisão",
@@ -57,7 +57,7 @@
     "automation.action.core.log.title": "Escrever no registro",
     "automation.action.core.log.description": "Deixa uma linha no registro de automação.",
     "automation.action.core.code.title": "Código",
-    "automation.action.core.code.description": "Executa JavaScript limitado no napi-vm e devolve uma intenção JSON."
+    "automation.action.core.code.description": "Executa JavaScript limitado no QuickJS e devolve uma intenção JSON."
   },
   "fr": {
     "automation.action.core.decision.title": "Décision",
@@ -77,7 +77,7 @@
     "automation.action.core.log.title": "Écrire dans le journal",
     "automation.action.core.log.description": "Laisse une ligne dans le journal d'automatisation.",
     "automation.action.core.code.title": "Code",
-    "automation.action.core.code.description": "Exécute du JavaScript borné dans napi-vm et renvoie une intention JSON."
+    "automation.action.core.code.description": "Exécute du JavaScript borné dans QuickJS et renvoie une intention JSON."
   },
   "zh": {
     "automation.action.core.decision.title": "决策",
@@ -97,7 +97,7 @@
     "automation.action.core.log.title": "写入日志",
     "automation.action.core.log.description": "在自动化日志中记录一行消息。",
     "automation.action.core.code.title": "代码",
-    "automation.action.core.code.description": "在 napi-vm 中运行受限的 JavaScript，并返回 JSON 格式的操作意图。"
+    "automation.action.core.code.description": "在 QuickJS 中运行受限的 JavaScript，并返回 JSON 格式的操作意图。"
   },
   "ja": {
     "automation.action.core.decision.title": "判定",
@@ -117,6 +117,6 @@
     "automation.action.core.log.title": "メッセージをログに記録",
     "automation.action.core.log.description": "自動化ログに1行記録します。",
     "automation.action.core.code.title": "コード",
-    "automation.action.core.code.description": "napi-vmで制限付きのJavaScriptを実行し、JSON形式の実行要求を返します。"
+    "automation.action.core.code.description": "QuickJSで制限付きのJavaScriptを実行し、JSON形式の実行要求を返します。"
   }
 }

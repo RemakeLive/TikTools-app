@@ -10,6 +10,7 @@ use crate::{
 use crate::control::approval_test_support::*;
 use crate::control::{AutomationKind, AutomationMutation};
 use serde_json::json;
+#[cfg(feature = "provider-runtime")]
 use std::sync::Arc;
 
 #[test]
@@ -1404,6 +1405,7 @@ fn emit_then_reward_chain() -> [(AutomationKind, Value); 4] {
 /// Accepts one connection on `listener` and reads one complete HTTP request
 /// (head and `content-length` body, at most 8 KiB). Returns the open socket,
 /// so the caller can answer it, and the raw request text.
+#[cfg(feature = "http")]
 async fn accept_request(listener: &tokio::net::TcpListener) -> (tokio::net::TcpStream, String) {
     use tokio::io::AsyncReadExt;
     let (mut socket, _) =

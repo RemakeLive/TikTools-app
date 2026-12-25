@@ -1,18 +1,30 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createControlClient } from '@/shared/api/control-client.ts';
-import { createDemoHost } from '../../../../src/web/demo/runtime/host.ts';
+import { createDemoHost } from '@demo/runtime/host.ts';
 import { createDemoFixture } from '../support/host.ts';
 import { toUiEvent } from '../support/ui-event.ts';
-import { isScenario, parseDemoOptions, scenarios } from '../../../../src/web/demo/scenarios.ts';
+import { isScenario, parseDemoOptions, scenarios } from '@demo/scenarios.ts';
 import { createLiveFeedState } from '@/entities/live-event/model/live-feed-state.ts';
 import { snapshotRuleTemplates } from '@/entities/rule-template/lib/rule-templates.ts';
-import type { BehaviorSnapshot } from '../../../../src/automation/behavior/types.ts';
+import type { BehaviorSnapshot } from '@automation/behavior/types.ts';
 import { flushPromises } from '@vue/test-utils';
-import type { AnalyticsTotals, GiftCatalogEntry } from '../../../../src/shared/messages.ts';
-import { DEMO_ACTIVITY_LENGTH } from '../../../../src/web/demo/fixtures/audience.ts';
+import type { AnalyticsTotals, GiftCatalogEntry } from '@shared/messages.ts';
+import { DEMO_ACTIVITY_LENGTH } from '@demo/fixtures/audience.ts';
 import { ERROR_CODE, EVENT_KIND, RPC, TOPIC, defined } from '../../../shared/index.ts';
 
 describe('public demo host', () => {
+  it('exposes backup quotas without an overlay editor', async () => {
+    const { client, dispose } = createDemoFixture('settings');
+    try {
+      await expect(client.call(RPC.cloudPlanGet, {})).resolves.toMatchObject({
+        limits: { maxBackups: 3, maxBackupBytes: 16_777_216 },
+        usage: { records: 0, assets: 0 },
+      });
+    } finally {
+      dispose();
+    }
+  });
+
   it('populates the feed, profiles, gift catalog and analytics from the same six fictional viewers', async () => {
     // Arrange: the public demo host runs the Spanish feed scenario with its fictional viewers
     const host = createDemoHost('feed', 'es');
@@ -183,6 +195,9 @@ describe('public demo host', () => {
     await expect(
       client.call('plugins.action.execute', { actionType: 'http', config: { url: 'https://example.com' } }),
     ).rejects.toMatchObject({ code: 'demo_unsupported' });
+    for (const method of ['widgets.status', 'widgets.documentsList', 'bundles.overlays.list']) {
+      await expect(client.call(method, {})).rejects.toMatchObject({ code: ERROR_CODE.methodNotFound });
+    }
     await expect(client.call('shell.execute', {})).rejects.toMatchObject({ code: ERROR_CODE.methodNotFound });
     dispose();
   });
@@ -207,7 +222,6 @@ describe('public demo host', () => {
         'creators.recent',
         RPC.globalsList,
         'processors.status',
-        RPC.widgetsStatus,
       ])
         expect(await client.call(method, {})).toBeDefined();
       expect(client.diagnostics?.().pending).toBe(0);
@@ -231,6 +245,9 @@ describe('public demo host', () => {
     expect(parseDemoOptions('?embed=feed').initialEvents).toBe(1);
     expect(parseDemoOptions('?embed=feed&events=9').initialEvents).toBe(9);
     for (const params of [
+      '?scenario=overlays',
+      '?embed=overlays',
+      '?route=/overlays',
       '?embed=feed&events=13',
       '?embed=feed&events=-1',
       '?embed=feed&events=1.5',

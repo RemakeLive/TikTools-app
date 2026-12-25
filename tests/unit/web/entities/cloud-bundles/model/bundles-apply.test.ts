@@ -6,7 +6,7 @@ import { libraryJournal } from '@/entities/rule-template/model/library-journal.t
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { createJournal, parseJournal, serializeJournal, setEntry } from '@/entities/cloud-bundles/model/apply-journal.ts';
 import { JOURNAL_KEY, useBundlesStore } from '@/entities/cloud-bundles/model/bundles-store.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
 import { ACCOUNT_STATE, ACTION_TYPE, EVENT_KIND, FIXTURE_ID, RPC, defined } from '@tests/shared/index.ts';
 
 const id = '3f2c9a1e-8b7d-4c6e-9a0b-1d2e3f4a5b6c';
@@ -46,20 +46,18 @@ describe('package apply', () => {
     expect(writes).toHaveLength(0);
   });
 
-  it('checks overlays and profiles against their pinned revisions and persists every step', async () => {
-    const { stores, writes } = host(report([
+  it('rejects legacy mixed packages before persisting or applying any entry', async () => {
+    const { stores, writes, calls } = host(report([
       { kind: 'overlay', id, version: null, revision: 2, required: true, status: 'ready', permissions: 'none' },
       { kind: 'profile', id, version: null, revision: 1, required: false, status: 'ready', permissions: 'none' },
     ], true));
     await stores.use(() => useCapabilityStore()).refresh(FIXTURE_ID.hostA);
     const bundles = stores.use(() => useBundlesStore());
-    await bundles.checkPackage(id);
-    expect(await bundles.applyPackage()).toBe(true);
-    const journal = bundles.journal;
-    expect(journal?.entries.map((entry) => entry.status)).toEqual(['failed', 'failed']);
-    expect(journal?.entries[1]?.message).toBe('sign in to Cloud to import this profile');
-    expect(writes.length).toBeGreaterThanOrEqual(4);
-    expect(writes.every((write) => write.key === JOURNAL_KEY)).toBe(true);
+    expect(await bundles.checkPackage(id)).toBe(true);
+    expect(bundles.preflight?.canApply).toBe(false);
+    expect(await bundles.applyPackage()).toBe(false);
+    expect(writes).toHaveLength(0);
+    expect(calls.some(call => /^(widgets|bundles\.overlays)\./.test(call.method))).toBe(false);
   });
 
   it('fails a template step without a signed-in account and keeps the failure visible', async () => {

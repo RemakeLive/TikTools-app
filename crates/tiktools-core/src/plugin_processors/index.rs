@@ -91,8 +91,9 @@ pub(crate) fn collect_eligible_processors(
     capabilities: &CapabilityBroker,
     ready: impl Fn(&str) -> bool,
     event_type: &str,
+    platform: Option<&str>,
 ) -> Vec<EligibleProcessor> {
-    ContributionIndex::build(plugins, capabilities, ready).eligible_for(event_type)
+    ContributionIndex::build(plugins, capabilities, ready).eligible_for(event_type, platform)
 }
 
 fn sort_selection_order(eligible: &mut [EligibleProcessor]) {
@@ -107,12 +108,28 @@ fn sort_selection_order(eligible: &mut [EligibleProcessor]) {
     });
 }
 
-fn matches_event(descriptor: &PluginProcessorDescriptor, event_type: &str) -> bool {
+fn matches_event(
+    descriptor: &PluginProcessorDescriptor,
+    event_type: &str,
+    platform: Option<&str>,
+) -> bool {
     descriptor.event_types.is_empty()
         || descriptor
             .event_types
             .iter()
-            .any(|subscribed| subscribed == event_type)
+            .any(|subscribed| subscription_matches(subscribed, event_type, platform))
+}
+
+/// Same compatibility semantics as automation rule matching
+/// ([`AutomationService::trigger_matches_input`]): a canonical `live.*`
+/// subscription sees native legacy input, and a legacy subscription sees
+/// canonical input only when the observation belongs to the native platform
+/// — never another provider's. Without the first direction, migrating a
+/// processor manifest to the canonical vocabulary would silently cut it off
+/// from the native provider; without the platform restriction, the legacy
+/// vocabulary would leak across providers.
+fn subscription_matches(subscribed: &str, event_type: &str, platform: Option<&str>) -> bool {
+    crate::services::AutomationService::trigger_matches_input(subscribed, event_type, platform)
 }
 
 /// Cached processor catalog in selection order. Rebuilt on lifecycle changes;
@@ -134,11 +151,16 @@ impl ContributionIndex {
     }
 
     /// Processors subscribed to `event_type`, in selection order. An empty
-    /// `eventTypes` subscription matches every event type.
-    pub(crate) fn eligible_for(&self, event_type: &str) -> Vec<EligibleProcessor> {
+    /// `eventTypes` subscription matches every event type. `platform` is the
+    /// host-stamped provider of the observation, when the envelope carries it.
+    pub(crate) fn eligible_for(
+        &self,
+        event_type: &str,
+        platform: Option<&str>,
+    ) -> Vec<EligibleProcessor> {
         self.processors
             .iter()
-            .filter(|processor| matches_event(&processor.descriptor, event_type))
+            .filter(|processor| matches_event(&processor.descriptor, event_type, platform))
             .cloned()
             .collect()
     }

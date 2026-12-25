@@ -4,6 +4,9 @@ import pt from './locales/pt.ts';
 import fr from './locales/fr.ts';
 import zh from './locales/zh.ts';
 import ja from './locales/ja.ts';
+import hostEs from './host-messages/es.ts';
+import hostPt from './host-messages/pt.ts';
+import hostFr from './host-messages/fr.ts';
 import hostJa from './host-messages/ja.ts';
 import hostZh from './host-messages/zh.ts';
 import type { Locale } from './supported-locales.ts';
@@ -18,8 +21,8 @@ import type { Locale } from './supported-locales.ts';
  * Playwright specs (no Vue instance, no `document`).
  */
 const catalogs: Record<Locale, unknown> = { en, es, pt, fr, zh, ja };
-/** CJK host descriptors are merged into the catalog at runtime by i18n.ts. */
-const hostMessages: Partial<Record<Locale, Record<string, string>>> = { ja: hostJa, zh: hostZh };
+/** Host descriptors are merged into the catalog at runtime by i18n.ts. */
+const hostMessages: Partial<Record<Locale, Record<string, string>>> = { ja: hostJa, fr: hostFr, pt: hostPt, es: hostEs, zh: hostZh };
 type Tree = { [key: string]: string | Tree };
 
 function leaf(value: unknown, key: string): string | undefined {

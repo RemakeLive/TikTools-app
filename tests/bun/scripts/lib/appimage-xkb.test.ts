@@ -2,8 +2,9 @@ import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } fro
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test } from 'bun:test';
-import { verifyAppImageWebKit, verifyAppImageXkb } from '../../../../scripts/lib/verify-installers.ts';
+import { verifyAppImageWebKit, verifyAppImageXkb } from '@repo/scripts/lib/verify-installers.ts';
 import { defined } from '../../../shared/index.ts';
+import { repositoryPath } from '@tests/shared/repository-path.ts';
 
 const runtimes = ['libxkbcommon-x11.so.0', 'libxkbcommon.so.0', 'libxcb-xkb.so.1'];
 
@@ -66,8 +67,8 @@ test.skipIf(process.platform !== 'linux' || !linuxdeploy)('linuxdeploy plugin bu
       await copyFile('/bin/true', join(helperDir, helper));
     }
     const plugin = join(tools, 'linuxdeploy-plugin-tiktoolswebkit.sh');
-    await copyFile(resolve(import.meta.dir, '../../../../scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh'), plugin);
-    await copyFile(resolve(import.meta.dir, '../../../../scripts/appimage/gstreamer-plugins.txt'), join(tools, 'gstreamer-plugins.txt'));
+    await copyFile(repositoryPath('scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh'), plugin);
+    await copyFile(repositoryPath('scripts/appimage/gstreamer-plugins.txt'), join(tools, 'gstreamer-plugins.txt'));
     await symlink(resolve(defined(linuxdeploy)), join(tools, 'linuxdeploy-x86_64.AppImage'));
     const plugins = (await readFile(join(tools, 'gstreamer-plugins.txt'), 'utf8')).trim().split(/\s+/);
     for (const name of plugins) await copyFile('/bin/true', join(hostLib, `libgst${name}.so`));
@@ -93,3 +94,34 @@ esac
     await rm(hostLib, { recursive: true, force: true });
   }
 }, 45_000);
+
+test.skipIf(process.platform !== 'linux')('AppImage restores signed provider bytes after ELF rewriting', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'provider bytes-'));
+  const appDir = join(root, '.packager-test/.cargo-packager/appimage/tiktools-desktop.AppDir');
+  const staged = join(root, 'staging/TikTools/providers/example');
+  const packaged = join(appDir, 'usr/lib/tiktools-desktop/providers/example');
+  const plugin = repositoryPath('scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh');
+  const restore = () => Bun.spawnSync([
+    'bash', '-c', 'source "$1"; restore_provider_executables "$2"', 'fixture', plugin, appDir,
+  ]);
+  try {
+    await mkdir(staged, { recursive: true });
+    await mkdir(packaged, { recursive: true });
+    const binary = join(packaged, 'adapter');
+    const original = join(staged, 'adapter');
+    await copyFile('/bin/true', original);
+    await writeFile(binary, 'patched ELF');
+    await writeFile(join(packaged, 'provider.sig'), 'signature');
+    expect(restore().exitCode).toBe(0);
+    expect(await readFile(binary)).toEqual(await readFile(original));
+    expect(await readFile(join(packaged, 'provider.sig'), 'utf8')).toBe('signature');
+    expect(Bun.spawnSync([binary]).exitCode).toBe(0);
+
+    await rm(binary);
+    expect(restore().exitCode).not.toBe(0);
+    await symlink(original, binary);
+    expect(restore().exitCode).not.toBe(0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
-import { runSiteTask, type SiteTaskRunner } from '../../../../scripts/lib/site-tasks.ts';
+import { runDemoTask, type DemoTaskRunner } from '@repo/scripts/lib/site-tasks.ts';
 
 function recorder() {
   const calls: string[][] = [];
-  const runner: SiteTaskRunner = {
+  const runner: DemoTaskRunner = {
     bun: '/usr/bin/bun',
     async run(...args) { calls.push(['run', ...args]); },
     async script(file, ...args) { calls.push(['script', file, ...args]); },
@@ -12,36 +12,24 @@ function recorder() {
   return { calls, runner };
 }
 
-test('docs dev starts the demo server so embedded frames have a proxy target', async () => {
+test('demo dev starts the demo vite server', async () => {
   const { calls, runner } = recorder();
-  await runSiteTask('docs', ['dev'], runner);
+  await runDemoTask(['dev'], runner);
   expect(calls).toEqual([
-    ['run', '/usr/bin/bun', 'run', '--cwd', 'docs', 'dev'],
     ['tool', 'vite', '--config', 'src/web/demo/vite.config.ts'],
   ]);
 });
 
-test('site dev reuses docs dev without starting a second demo server', async () => {
+test('demo build builds the demo bundle', async () => {
   const { calls, runner } = recorder();
-  await runSiteTask('site', ['dev'], runner);
-  expect(calls.filter((call) => call[1] === 'vite' && call[2] === '--config')).toHaveLength(1);
+  await runDemoTask(['build'], runner);
   expect(calls).toEqual([
-    ['run', '/usr/bin/bun', 'run', '--cwd', 'docs', 'dev'],
-    ['tool', 'vite', '--config', 'src/web/demo/vite.config.ts'],
+    ['tool', 'vite', 'build', '--config', 'src/web/demo/vite.config.ts'],
   ]);
 });
 
-test('docs check typechecks the documentation with the native Vue mapper', async () => {
-  const { calls, runner } = recorder();
-  await runSiteTask('docs', ['check'], runner);
-  expect(calls).toEqual([
-    ['run', '/usr/bin/bun', 'docs/scripts/check.ts'],
-    ['run', '/usr/bin/bun', 'node_modules/typescript/bin/tsc', '--runExternalCode', '--noEmit', '-p', 'docs/tsconfig.json'],
-  ]);
-});
-
-test('site record-intro launches the relocated capture tool', async () => {
-  const { calls, runner } = recorder();
-  await runSiteTask('site', ['record-intro'], runner);
-  expect(calls).toEqual([['script', 'tools/record-intro.ts']]);
+test('unknown demo actions and extra arguments are rejected', async () => {
+  const { runner } = recorder();
+  await expect(runDemoTask(['preview'], runner)).rejects.toThrow('Expected demo dev|build.');
+  await expect(runDemoTask(['dev', 'extra'], runner)).rejects.toThrow('takes no extra arguments');
 });

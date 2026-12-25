@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { liveGoalTemplates } from '../../../../src/automation/behavior/live-goal-templates.ts';
-import { applyConditionTemplate } from '../../../../src/automation/behavior/condition-templates.ts';
-import { matchesFilter } from '../../../../src/automation/behavior/testing/filter-matcher.ts';
+import { liveGoalTemplates } from '@automation/behavior/live-goal-templates.ts';
+import { applyConditionTemplate } from '@automation/behavior/condition-templates.ts';
+import { matchesFilter } from '@automation/behavior/testing/filter-matcher.ts';
 import { EVENT_KIND } from '../../../shared/index.ts';
 import { automationEvent } from '../../support/automation-event.ts';
 test('like goal crosses 15 once even when a packet skips the exact target', () => {

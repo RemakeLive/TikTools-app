@@ -1,7 +1,8 @@
+import { isBehaviorSnapshot, isLiveAction, isLiveEvent } from '@/shared/api/host-message.ts';
 import type { BehaviorSnapshot } from '@automation/behavior/types.ts';
 import { ControlCallError, type CommandReceipt, type ResourceVersion } from '@/shared/api/control-client.ts';
 import { exact, object } from '@/entities/automation/model/definition-contracts.ts';
-import { assertRecord, validRevision, type AutomationKind, type AutomationRecord } from '@/entities/automation/model/record-versions.ts';
+import { validRevision, type AutomationKind, type AutomationRecord } from '@/entities/automation/model/record-versions.ts';
 import { sourceNumbersSafe } from '@/shared/lib/json-source.ts';
 import { parseRuleTemplate, type AppliedRuleTemplate, type RuleTemplate } from '../lib/rule-templates.ts';
 import type { ProfilePack } from '../lib/rule-profiles.ts';
@@ -21,7 +22,10 @@ export type LibraryMutation =
   | { operation: 'import-templates'; templates: RuleTemplate[] }
   | { operation: 'delete-template'; id: string };
 export type LibraryOperation = LibraryMutation['operation'];
-export interface LibraryCatalog { packs: ProfilePack[]; activeId: string; templates: RuleTemplate[] }
+// Raw catalog documents can omit defaults or use shorthand localized strings.
+// Only parseRuleTemplate's normalized result is a RuleTemplate.
+type CatalogTemplate = { templateVersion: 1; id: string; source?: unknown };
+export interface LibraryCatalog { packs: ProfilePack[]; activeId: string; templates: CatalogTemplate[] }
 export interface LibrarySnapshot {
   hostId: string; hostInstanceId: string; revision: string; definitionDigest: string;
   profileGenerations: Record<string, number>; catalog: LibraryCatalog; definitions: BehaviorSnapshot; resourceVersions: ResourceVersion[];
@@ -72,6 +76,13 @@ export function libraryDefinitionDigest(definitions: { actions: readonly { id: s
     resourceVersions: [...resourceVersions].sort((a, b) => scalarCompare(a.scope, b.scope) || scalarCompare(a.id, b.id)) });
 }
 export const sameLibraryHost = (a: { hostId: string; hostInstanceId: string }, b: { hostId: string; hostInstanceId: string }): boolean => a.hostId === b.hostId && a.hostInstanceId === b.hostInstanceId;
+const MAX_U32 = 4_294_967_295;
+const MAX_MUTATION_BYTES = 8 * 1024 * 1024;
+const MAX_RECORD_BYTES = 256 * 1024;
+const MAX_SOURCE_NODES = 65_536;
+const MAX_SOURCE_DEPTH = 64;
+const MAX_ENTRIES = 32;
+const MAX_TEMPLATES = 128;
 const digest = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
 const rustTrim = (value: string) => value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
 const text = (v: unknown, max = 256): v is string => typeof v === 'string' && v.length > 0 && new TextEncoder().encode(v).length <= max && rustTrim(v) === v && !/\p{Cc}/u.test(v);
@@ -82,7 +93,7 @@ const targetId = (v: unknown, operation: LibraryOperation): v is string =>
     operation === 'assign-record' || operation === 'save-record' || operation === 'delete-record' ? id(v) : profileId(v));
 const time = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 const invalid = (): never => { throw new ControlCallError('protocol', 'Invalid native Owner library response.'); };
-const templateValue = (value: unknown): boolean => object(value) && value.templateVersion === 1 && profileId(value.id) &&
+const templateValue = (value: unknown): value is CatalogTemplate => object(value) && value.templateVersion === 1 && profileId(value.id) &&
   (typeof value.title === 'string' || object(value.title) && typeof value.title.default === 'string') &&
   Array.isArray(value.actions) && value.actions.length > 0 && value.actions.length <= 8 && value.actions.every((action) => object(action) && typeof action.name === 'string' && typeof action.typeId === 'string') &&
   object(value.event) && typeof value.event.name === 'string' && typeof value.event.trigger === 'string' && parseRuleTemplate(value).ok;
@@ -114,7 +125,7 @@ function parseIntent(v: unknown): LibraryIntent {
 function parseReceipt(v: unknown, intent: LibraryIntent): LibraryReceipt {
   if (!exact(v, ['revision', 'catalogDigest', 'definitionDigest', 'versionsDigest', 'affectedResources']) || !validRevision(v.revision) ||
     BigInt(v.revision) !== BigInt(intent.expectedRevision) + 1n || !digest(v.catalogDigest) || !digest(v.definitionDigest) || !digest(v.versionsDigest) ||
-    typeof v.affectedResources !== 'number' || !Number.isSafeInteger(v.affectedResources) || v.affectedResources < 1 || v.affectedResources > 4_294_967_295) return invalid();
+    typeof v.affectedResources !== 'number' || !Number.isSafeInteger(v.affectedResources) || v.affectedResources < 1 || v.affectedResources > MAX_U32) return invalid();
   return { revision: v.revision, catalogDigest: v.catalogDigest, definitionDigest: v.definitionDigest,
     versionsDigest: v.versionsDigest, affectedResources: v.affectedResources };
 }
@@ -122,14 +133,16 @@ export function parseLibraryState(v: unknown): LibraryState {
   if (!exact(v, ['hostId', 'hostInstanceId', 'pending', 'recent']) || !text(v.hostId) || !text(v.hostInstanceId) || !Array.isArray(v.recent) || v.recent.length > 16) return invalid();
   const pending = v.pending === null ? null : parseIntent(v.pending);
   const recent: LibraryRecord[] = v.recent.map((entry) => {
-    if (!exact(entry, ['intent', 'outcome', 'receipt', 'errorCode', 'recordedAt']) || !['succeeded', 'rejected', 'reviewed-unknown'].includes(entry.outcome as string) || !time(entry.recordedAt)) return invalid();
+    if (!exact(entry, ['intent', 'outcome', 'receipt', 'errorCode', 'recordedAt']) || (entry.outcome !== 'succeeded' && entry.outcome !== 'rejected' && entry.outcome !== 'reviewed-unknown') || !time(entry.recordedAt)) return invalid();
     const intent = parseIntent(entry.intent);
     if (entry.outcome === 'succeeded') {
       if (entry.errorCode !== null) return invalid();
       return { intent, outcome: 'succeeded', receipt: parseReceipt(entry.receipt, intent), errorCode: null, recordedAt: entry.recordedAt };
     }
-    if (entry.receipt !== null || (entry.outcome === 'rejected' ? !errors.includes(entry.errorCode as string) : entry.errorCode !== null)) return invalid();
-    return { intent, outcome: entry.outcome as 'rejected' | 'reviewed-unknown', receipt: null, errorCode: entry.errorCode as string | null, recordedAt: entry.recordedAt };
+    const errorCode = entry.errorCode;
+    if (entry.receipt !== null || (errorCode !== null && typeof errorCode !== 'string') ||
+        (entry.outcome === 'rejected' ? !errorCode || !errors.includes(errorCode) : errorCode !== null)) return invalid();
+    return { intent, outcome: entry.outcome, receipt: null, errorCode, recordedAt: entry.recordedAt };
   });
   const ids = recent.map((record) => record.intent.commandId);
   if (new Set(ids).size !== ids.length || pending && ids.includes(pending.commandId)) return invalid();
@@ -161,8 +174,8 @@ function parseVersions(v: unknown, library: boolean): ResourceVersion[] {
 const exactWithOptional = (v: unknown, required: readonly string[], optional: readonly string[] = []): v is Record<string, unknown> =>
   object(v) && required.every((key) => Object.hasOwn(v, key)) && Object.keys(v).every((key) => required.includes(key) || optional.includes(key));
 const historyCursor = (v: unknown): v is string => typeof v === 'string' && /^[1-9][0-9]{0,15}$/.test(v) && Number.isSafeInteger(Number(v)) && Number(v) <= 9_007_199_254_740_991;
-const generation = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= 4_294_967_295;
-const operationName = (v: unknown): v is LibraryOperation => typeof v === 'string' && libraryOperations.includes(v as LibraryOperation);
+const generation = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= MAX_U32;
+const operationName = (v: unknown): v is LibraryOperation => typeof v === 'string' && libraryOperations.some((operation) => operation === v);
 const payloadState = (v: unknown): v is LibraryHistoryPayloadState => v === 'none' || v === 'full' || v === 'digest' || v === 'redacted';
 const recordOperation = (v: unknown): v is LibraryRecordOperation => v === 'record-create' || v === 'record-update' || v === 'record-delete' || v === 'record-transfer';
 const commandText = (v: unknown): v is string => typeof v === 'string' && /^owner-library-[0-9a-f]{32}$/.test(v);
@@ -186,9 +199,10 @@ function historyPayload(entry: Record<string, unknown>, prefix: 'before' | 'afte
   if (!digest(digestValue)) return invalid();
   if (state === 'full') {
     if (!hasPayload) invalid();
-    try { assertRecord(entry[prefix], kind, recordId); } catch { invalid(); }
-    if (new TextEncoder().encode(JSON.stringify(entry[prefix])).length > 256 * 1024) invalid();
-    return { payload: entry[prefix] as AutomationRecord, digest: digestValue };
+    const payload = entry[prefix];
+    if (!validateRecordRow(payload, kind) || payload.id !== recordId) return invalid();
+    if (new TextEncoder().encode(JSON.stringify(entry[prefix])).length > MAX_RECORD_BYTES) invalid();
+    return { payload, digest: digestValue };
   }
   if (hasPayload) invalid();
   return { digest: digestValue };
@@ -264,11 +278,21 @@ export function parseLibraryProfileReviewState(v: unknown, input: LibraryProfile
     reviewedHistoryId: v.reviewedHistoryId, updatedAt: v.updatedAt };
 }
 
+function validateRecordRow(record: unknown, kind: AutomationKind): record is AutomationRecord {
+  return object(record) && id(record.id) && (kind === 'action' ? isLiveAction(record) : isLiveEvent(record));
+}
+
+function validateDescriptor(descriptor: { id: string; name: string; description?: string }): boolean {
+  return profileId(descriptor.id) && descriptor.id !== 'default' &&
+    typeof descriptor.name === 'string' && !!rustTrim(descriptor.name) && Array.from(descriptor.name).length <= 80 &&
+    (!('description' in descriptor) || typeof descriptor.description === 'string' && Array.from(descriptor.description).length <= 500);
+}
+
 export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
   if (!exact(v, ['hostId', 'hostInstanceId', 'revision', 'definitionDigest', 'profileGenerations', 'catalog', 'definitions', 'resourceVersions']) ||
     !text(v.hostId) || !text(v.hostInstanceId) || !validRevision(v.revision) || !digest(v.definitionDigest) ||
     !exact(v.catalog, ['packs', 'activeId', 'templates']) || !Array.isArray(v.catalog.packs) || !Array.isArray(v.catalog.templates) || !profileId(v.catalog.activeId) ||
-    !object(v.profileGenerations) || !object(v.definitions) || !Array.isArray(v.definitions.actions) || !Array.isArray(v.definitions.events) || !Array.isArray(v.definitions.plugins) || !Array.isArray(v.definitions.actionTypes)) return invalid();
+    !object(v.profileGenerations) || !isBehaviorSnapshot(v.definitions)) return invalid();
   const packs: ProfilePack[] = [];
   const profiles = new Set<string>();
   const members = new Set<string>();
@@ -293,14 +317,16 @@ export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
   const generations = Object.entries(v.profileGenerations);
   if (generations.length !== profiles.size + 1 || v.profileGenerations.default !== 1) return invalid();
   for (const [profile, generation] of generations) {
-    if (!profileId(profile) || typeof generation !== 'number' || !Number.isSafeInteger(generation) || generation < 1 || generation > 4_294_967_295) return invalid();
+    if (!profileId(profile) || typeof generation !== 'number' || !Number.isSafeInteger(generation) || generation < 1 || generation > MAX_U32) return invalid();
     if (profile !== 'default' && !profiles.has(profile)) return invalid();
     profileGenerations[profile] = generation;
   }
+  const templates: CatalogTemplate[] = [];
   const templateIds = new Set<string>();
   for (const template of v.catalog.templates) {
     if (!templateValue(template) || !profileId(template.id) || templateIds.has(template.id)) return invalid();
     templateIds.add(template.id);
+    templates.push(template);
   }
   const versions = parseVersions(v.resourceVersions, false);
   const available = new Map(versions.map((version) => [`${version.scope}:${version.id}`, version.revision]));
@@ -308,8 +334,7 @@ export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
   for (const [kind, records] of [['action', v.definitions.actions], ['event', v.definitions.events]] as const) {
     const ids = new Set<string>();
     for (const record of records) {
-      if (!object(record) || !id(record.id) || ids.has(record.id)) return invalid();
-      assertRecord(record, kind, record.id);
+      if (!validateRecordRow(record, kind) || ids.has(record.id)) return invalid();
       if (!available.get(`${kind}:${record.id}`) || available.get(`${kind}:${record.id}`) === '0') return invalid();
       ids.add(record.id); ++count;
     }
@@ -320,22 +345,19 @@ export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
   return {
     hostId: v.hostId, hostInstanceId: v.hostInstanceId, revision: v.revision, definitionDigest: v.definitionDigest,
     profileGenerations,
-    catalog: {
-      packs, activeId: v.catalog.activeId,
-      // Templates stay raw: the catalog round-trips user source, and consumers
-      // normalize through parseRuleTemplate at the point of use.
-      templates: v.catalog.templates as unknown as RuleTemplate[],
-    },
-    // The host owns the BehaviorSnapshot contract; the envelope pins record
-    // identity and the definition digest but does not re-validate plugin pages.
-    definitions: v.definitions as unknown as BehaviorSnapshot,
+    catalog: { packs, activeId: v.catalog.activeId, templates },
+    definitions: v.definitions,
     resourceVersions: versions,
   };
 }
 export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation {
   if (!sourceNumbersSafe(mutation)) throw new ControlCallError('unsafe_source', 'This browser cannot write source containing integers outside its exact range.');
-  const cloned = JSON.parse(JSON.stringify(mutation)) as LibraryMutation;
-  if (!libraryOperations.includes(cloned.operation) || new TextEncoder().encode(JSON.stringify(cloned)).length > 8 * 1024 * 1024) throw new ControlCallError('too_large', 'The library change exceeds its bounded request size.');
+  // Import and review drafts may contain Vue proxies. Capture the JSON wire
+  // representation so absent fields and array entries match the native hash.
+  const serialized = JSON.stringify(mutation);
+  if (new TextEncoder().encode(serialized).length > MAX_MUTATION_BYTES) throw new ControlCallError('too_large', 'The library change exceeds its bounded request size.');
+  const cloned: LibraryMutation = JSON.parse(serialized);
+  if (!libraryOperations.includes(cloned.operation)) throw new ControlCallError('too_large', 'The library change exceeds its bounded request size.');
   const fail = (): never => { throw new ControlCallError('invalid_params', 'Invalid reviewed library change.'); };
   const required = {
     'create-profile': ['operation', 'id', 'name', 'description'], 'switch-profile': ['operation', 'id'], 'delete-profile': ['operation', 'id'],
@@ -351,31 +373,26 @@ export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation
   if ('profileId' in cloned && !profileId(cloned.profileId)) fail();
   if ((cloned.operation === 'assign-record' || cloned.operation === 'save-record' || cloned.operation === 'delete-record') && !['action', 'event'].includes(cloned.kind)) fail();
   if (cloned.operation === 'reset-profile') {
-    if (!Number.isSafeInteger(cloned.profileGeneration) || cloned.profileGeneration < 1 || cloned.profileGeneration > 4_294_967_295) fail();
+    if (!Number.isSafeInteger(cloned.profileGeneration) || cloned.profileGeneration < 1 || cloned.profileGeneration > MAX_U32) fail();
     if (cloned.recordId !== undefined && cloned.kind === undefined) fail();
     if (cloned.kind !== undefined && (!['action', 'event'].includes(cloned.kind) || (cloned.recordId !== undefined && !id(cloned.recordId)))) fail();
   }
-  if (cloned.operation === 'rename-profile' &&
-    (cloned.id === 'default' || typeof cloned.name !== 'string' || !rustTrim(cloned.name) || Array.from(cloned.name).length > 80)) fail();
-  const descriptor = cloned.operation === 'create-profile' ? cloned : cloned.operation === 'import-profile' ? cloned.profile : null;
-  if (descriptor && (!profileId(descriptor.id) || descriptor.id === 'default' || typeof descriptor.name !== 'string' || !rustTrim(descriptor.name) || Array.from(descriptor.name).length > 80 || typeof descriptor.description !== 'string' || Array.from(descriptor.description).length > 500)) fail();
-  if (cloned.operation === 'import-profile' && (!exact(cloned.profile, ['id', 'name', 'description']) || !Array.isArray(cloned.entries))) fail();
-  if (cloned.operation === 'apply-template' && cloned.additionalEntries !== undefined && (!Array.isArray(cloned.additionalEntries) || cloned.additionalEntries.length > 31)) fail();
+  if ((cloned.operation === 'rename-profile' || cloned.operation === 'create-profile') && !validateDescriptor(cloned)) fail();
+  if (cloned.operation === 'import-profile' && (!exact(cloned.profile, ['id', 'name', 'description']) || !validateDescriptor(cloned.profile) || !Array.isArray(cloned.entries))) fail();
+  if (cloned.operation === 'apply-template' && cloned.additionalEntries !== undefined && (!Array.isArray(cloned.additionalEntries) || cloned.additionalEntries.length >= MAX_ENTRIES)) fail();
   const source = (record: unknown): void => {
     const pending = [{ value: record, depth: 0 }]; let nodes = 0;
     while (pending.length) {
       const next = pending.pop();
       if (next === undefined) break;
-      if (next.depth > 64 || ++nodes > 65_536) fail();
+      if (next.depth > MAX_SOURCE_DEPTH || ++nodes > MAX_SOURCE_NODES) fail();
       if (next.value && typeof next.value === 'object') for (const value of Object.values(next.value)) pending.push({ value, depth: next.depth + 1 });
     }
-    if (new TextEncoder().encode(JSON.stringify(record)).length > 256 * 1024) throw new ControlCallError('too_large', 'A source record exceeds its bounded size.');
+    if (new TextEncoder().encode(JSON.stringify(record)).length > MAX_RECORD_BYTES) throw new ControlCallError('too_large', 'A source record exceeds its bounded size.');
   };
   if (cloned.operation === 'save-record') {
     source(cloned.record);
-    if (!object(cloned.record) || !id(cloned.record.id) || typeof cloned.record.name !== 'string' || !rustTrim(cloned.record.name) ||
-        typeof cloned.record.enabled !== 'boolean') fail();
-    try { assertRecord(cloned.record, cloned.kind, cloned.record.id); } catch { fail(); }
+    if (!validateRecordRow(cloned.record, cloned.kind) || !rustTrim(cloned.record.name)) fail();
   }
   const entries = cloned.operation === 'apply-template' ? [cloned.entry, ...(cloned.additionalEntries ?? [])] : cloned.operation === 'import-profile' ? cloned.entries : [];
   let records = 0; const seen = new Set<string>();
@@ -383,15 +400,15 @@ export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation
     if (!exact(entry, ['actions', 'event']) || !Array.isArray(entry.actions) || entry.actions.length < 1 || entry.actions.length > 8) fail();
     for (const [kind, rows] of [['action', entry.actions], ['event', [entry.event]]] as const) for (const record of rows) {
       source(record);
-      if (!object(record) || !id(record.id) || typeof record.name !== 'string' || !rustTrim(record.name) || typeof record.enabled !== 'boolean' || seen.has(`${kind}:${record.id}`) || ++records > 512) fail();
-      assertRecord(record, kind, record.id); seen.add(`${kind}:${record.id}`);
+      if (!validateRecordRow(record, kind) || !rustTrim(record.name) || seen.has(`${kind}:${record.id}`) || ++records > 512) fail();
+      seen.add(`${kind}:${record.id}`);
     }
     if (stableLibraryJson(entry.event.actionIds) !== stableLibraryJson(entry.actions.map((action) => action.id))) fail();
   }
-  if (entries.length > 32 || cloned.operation === 'import-profile' && entries.length === 0) fail();
+  if (entries.length > MAX_ENTRIES || cloned.operation === 'import-profile' && entries.length === 0) fail();
   const templates = cloned.operation === 'import-templates' || cloned.operation === 'import-profile' || cloned.operation === 'apply-template' ? cloned.templates : undefined;
   if (templates !== undefined) {
-    if (!Array.isArray(templates) || templates.length > 128 || cloned.operation === 'import-templates' && templates.length === 0) fail();
+    if (!Array.isArray(templates) || templates.length > MAX_TEMPLATES || cloned.operation === 'import-templates' && templates.length === 0) fail();
     templates.forEach((template) => { if (!templateValue(template)) fail(); source(template); });
   }
   return cloned;

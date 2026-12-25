@@ -59,23 +59,37 @@ test('sonicboom connected: connections, connection success, plugins', async ({ p
   const consoleCapture = await installFakeHost(page, sonicboomConnectedState(), { fonts: true });
   await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
-  await test.step('connections page', async () => {
-    await page.getByRole('link', { name: t('navigation.connections') }).click();
-    await expect(page.getByText(t('connections.servers.title'))).toBeVisible();
-    await expect(page).toHaveScreenshot('connections.png', { fullPage: true });
-  });
-  await test.step('plugin connection success', async () => {
-    await page.getByRole('button', { name: /SonicBoom Server/ }).click();
-    await expect(page.getByText('Connected in 12 ms')).toBeVisible();
-    const urlField = page.locator(SEL.pluginServerInput).first();
-    await expect(urlField).toHaveValue('http://127.0.0.1:17842');
-    await expect(page).toHaveScreenshot('plugin-connection-success.png', { fullPage: true });
-  });
-  await test.step('plugins page', async () => {
-    await page.getByRole('link', { name: 'Plugins' }).click();
-    await expect(page.getByRole('heading', { name: 'Plugins' }).first()).toBeVisible();
-    await expect(page).toHaveScreenshot('plugins.png', { fullPage: true });
-  });
+  const evidence = process.env.TIKTOOLS_VISUAL_EVIDENCE === '1';
+  async function capture(name: string) {
+    if (evidence) {
+      await page.screenshot({ path: 'test-results/connection-flow/' + name + '.png', animations: 'disabled' });
+    }
+  }
+  try {
+    await test.step('connections page', async () => {
+      await page.getByRole('link', { name: t('navigation.connections') }).click();
+      await expect(page.getByText(t('connections.servers.title'))).toBeVisible();
+      await capture('connections');
+      await expect(page).toHaveScreenshot('connections.png', { fullPage: true });
+    });
+    await test.step('plugin connection success', async () => {
+      await page.getByRole('button', { name: /SonicBoom Server/ }).click();
+      await expect(page.getByText('Connected in 12 ms')).toBeVisible();
+      const urlField = page.locator(SEL.pluginServerInput).first();
+      await expect(urlField).toHaveValue('http://127.0.0.1:17842');
+      await capture('plugin-connection-success');
+      await expect(page).toHaveScreenshot('plugin-connection-success.png', { fullPage: true });
+    });
+    await test.step('plugins page', async () => {
+      await page.getByRole('link', { name: 'Plugins' }).click();
+      await expect(page.getByRole('heading', { name: 'Plugins' }).first()).toBeVisible();
+      await capture('plugins');
+      await expect(page).toHaveScreenshot('plugins.png', { fullPage: true });
+    });
+  } catch (error) {
+    if (!page.isClosed()) await capture('failure').catch(() => undefined);
+    throw error;
+  }
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();
 });

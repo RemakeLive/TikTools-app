@@ -89,6 +89,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.live.connect" => Some("ライブルームに接続"),
         "verb.live.disconnect" => Some("現在のルームから切断"),
         "verb.live.history" => Some("メモリ+ディスクのライブイベント履歴を読む（抑制されたイベントを含む）"),
+        "verb.provider.channels" => Some("ゲストとして公開ライブチャンネルを閲覧"),
         "verb.provider.list" => Some("プロバイダーを一覧表示"),
         "verb.provider.sessions" => Some("プロバイダーの稼働中のストリームを一覧表示"),
         "verb.provider.connect" => Some("プロバイダーのストリームに接続"),

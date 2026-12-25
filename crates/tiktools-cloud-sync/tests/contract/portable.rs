@@ -210,3 +210,75 @@ fn jsonb_numeric_equivalence_preserves_exact_decimal_wire_values() {
         );
     }
 }
+
+#[test]
+fn backend_workspace_preserves_portable_versions_and_local_extensions() {
+    use cloud_contracts::WorkspaceSnapshot;
+    use tiktools_cloud_sync::{preference_apply, preference_from_native};
+
+    // Same preferences and plugin data as the backend's portable contract tests.
+    let wire = json!({
+        "schemaVersion": 2,
+        "cursor": 2,
+        "records": [
+            {"collection": "preferences", "key": "desktop", "revision": 1, "deleted": false,
+             "value": {"schemaVersion": 1, "locale": "es-PE", "theme": "dark"}},
+            {"collection": "plugin-settings", "key": "acme.plugin", "revision": 2, "deleted": false,
+             "value": {"schemaVersion": 1, "pluginId": "acme.plugin", "settings": {"volume": 50}}}
+        ]
+    });
+    let mut snapshot: WorkspaceSnapshot = serde_json::from_value(wire.clone()).unwrap();
+    assert!(snapshot.valid());
+    assert_eq!(serde_json::to_value(&snapshot).unwrap(), wire);
+    let mut local = json!({"theme": "light", "windowPlacement": "left"});
+    let preferences = snapshot.records[0].value.as_ref().unwrap();
+    assert!(preference_apply(&mut local, preferences));
+    assert_eq!(local["windowPlacement"], "left");
+    assert_eq!(preference_from_native(&local).as_ref(), Some(preferences));
+    snapshot.records[1].value.as_mut().unwrap()["settings"]["additional"] = json!(true);
+    assert!(snapshot.valid());
+    snapshot.schema_version = 3;
+    assert!(!snapshot.valid());
+    snapshot.schema_version = 2;
+    snapshot.records[0].value.as_mut().unwrap()["schemaVersion"] = json!(2);
+    assert!(!snapshot.valid());
+}
+
+#[test]
+fn exponent_overflow_cannot_leave_an_unmatchable_workspace_edit() {
+    use cloud_client::{WorkspaceEdit, WorkspaceRecord};
+
+    // #348: this wire format uses float_roundtrip, not arbitrary_precision.
+    // A positive overflow fails before staging. Underflow is decoded as zero.
+    // Revisit the backend comparator before enabling arbitrary_precision.
+    let parse = |token: &str| {
+        let raw = format!(
+            r#"{{"schemaVersion":1,"pluginId":"acme.plugin","settings":{{"amount":{token}}}}}"#
+        );
+        serde_json::from_str::<Value>(&raw)
+    };
+    assert!(parse("1e9999999999999999999999").is_err());
+    for token in [
+        "1e-9999999999999999999999",
+        "1.7976931348623157e308",
+        "5e-324",
+        "18446744073709551615",
+        r#""1e9999999999999999999999""#,
+    ] {
+        let value = parse(token).unwrap();
+        if token.starts_with("1e-") {
+            assert_eq!(value["settings"]["amount"], json!(0.0));
+        }
+        let record = WorkspaceRecord {
+            collection: "plugin-settings".into(),
+            key: "acme.plugin".into(),
+            revision: 1,
+            deleted: false,
+            value: Some(value.clone()),
+        };
+        let echo = serde_json::from_slice(&serde_json::to_vec(&record).unwrap()).unwrap();
+        assert!(record.valid(1));
+        assert!(record.equivalent(&echo), "{token}");
+        assert!(WorkspaceEdit::Put(value).matches(&echo), "{token}");
+    }
+}

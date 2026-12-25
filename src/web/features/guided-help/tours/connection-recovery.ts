@@ -2,18 +2,27 @@ import { defineTour } from '../model/define-tour.ts';
 
 export default defineTour({
   id: 'connectionRecovery',
-  version: 1,
+  version: 2,
   route: '/connections',
   scope: 'connections',
   tags: ['connection'],
   icon: 'refresh',
   shape: 'custom',
   layout: [
+    { id: 'platforms', target: 'connection-platforms', policy: 'skip', version: 2 },
     { id: 'form', target: 'connection-form', policy: 'cancel' },
     { id: 'explorer', target: 'connection-explorer', policy: 'skip' },
     { id: 'plugins', target: 'connection-plugins', policy: 'skip' },
   ],
   steps: {
+    platforms: {
+      es: ['Verifica la plataforma', 'Selecciona la plataforma donde ocurrió el fallo. Confirma que el proveedor esté instalado y habilitado antes de intentar conectarte otra vez.'],
+      en: ['Verify the platform', 'Select the platform where the failure occurred. Check that the provider is installed and enabled before retrying the connection.'],
+      pt: ['Verifique a plataforma', 'Selecione a plataforma onde ocorreu a falha. Confirme que o provedor está instalado e ativado antes de tentar conectar novamente.'],
+      fr: ['Vérifier la plateforme', 'Sélectionnez la plateforme où l’échec s’est produit. Vérifiez que le fournisseur est installé et activé avant de retenter la connexion.'],
+      ja: ['プラットフォームを確認', 'エラーが発生したプラットフォームを選びます。再接続する前に、プロバイダーがインストール済みで有効か確認してください。'],
+      zh: ['确认平台', '选择发生故障的平台。重新连接前，请确认提供程序已经安装且启用。'],
+    },
     form: {
       es: ['Revisa creador y estado', 'Empieza con el handle exacto y el estado actual. Offline, autenticación y sala no disponible requieren recuperaciones distintas.'],
       en: ['Recheck the creator and state', 'Start with the exact creator handle and the current connection state. Offline, authentication and unavailable-room states need different recovery.'],
@@ -31,12 +40,12 @@ export default defineTour({
       zh: ['验证 LIVE 房间', '刷新房间列表并确认房间可访问。找不到的房间可能离线、受限，或只是不向访客开放。'],
     },
     plugins: {
-      es: ['Revisa integraciones tras reconectar', 'Las integraciones pueden ir detrás de una reconexión. Revisa su salud antes de asumir que fallaron automatizaciones u overlays.'],
-      en: ['Check integrations after reconnecting', 'Connection integrations can lag behind a reconnect. Review their health before assuming automations or overlays failed.'],
-      pt: ['Verifique integrações após reconectar', 'As integrações de conexão podem demorar após uma reconexão. Revise a saúde delas antes de assumir que automações ou overlays falharam.'],
-      fr: ['Vérifiez les intégrations après reconnexion', 'Les intégrations de connexion peuvent avoir du retard après une reconnexion. Vérifiez leur santé avant de supposer que les automatisations ou overlays ont échoué.'],
-      ja: ['再接続後に連携を確認', '接続連携は再接続に遅れることがあります。自動化やオーバーレイの失敗と判断する前に状態を確認します。'],
-      zh: ['重连后检查集成', '连接集成可能滞后于重连。在判断自动化或悬浮层失败前，先检查其健康状态。'],
+      es: ['Revisa integraciones tras reconectar', 'Las integraciones pueden ir detrás de una reconexión. Revisa su salud antes de asumir que fallaron automatizaciones.'],
+      en: ['Check integrations after reconnecting', 'Connection integrations can lag behind a reconnect. Review their health before assuming automations failed.'],
+      pt: ['Verifique integrações após reconectar', 'As integrações de conexão podem demorar após uma reconexão. Revise a saúde delas antes de assumir que automações falharam.'],
+      fr: ['Vérifiez les intégrations après reconnexion', 'Les intégrations de connexion peuvent avoir du retard après une reconnexion. Vérifiez leur santé avant de supposer que les automatisations ont échoué.'],
+      ja: ['再接続後に連携を確認', '接続連携は再接続に遅れることがあります。自動化の失敗と判断する前に状態を確認します。'],
+      zh: ['重连后检查集成', '连接集成可能滞后于重连。在判断自动化失败前，先检查其健康状态。'],
     },
   },
   card: {

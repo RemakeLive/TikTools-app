@@ -20,26 +20,6 @@ fn is_update_releases_url(url: &str) -> bool {
     url == UPDATE_RELEASES_URL
 }
 
-/// Navigation policy for the editor's scripted-widget preview frame:
-/// the loopback Event Gateway's widget host only. The gateway binds
-/// loopback exclusively, so a loopback origin under this path is the
-/// gateway page we served ourselves; anything else on loopback stays
-/// blocked. The framed document runs under the gateway's own strict
-/// CSP and carries no credential.
-fn allows_widget_preview_navigation(raw_url: &str) -> bool {
-    let Ok(url) = url::Url::parse(raw_url) else {
-        return false;
-    };
-    if url.scheme() != "http" || !url.username().is_empty() || url.password().is_some() {
-        return false;
-    }
-    let loopback = matches!(
-        url.host_str(),
-        Some("127.0.0.1" | "localhost" | "::1" | "[::1]")
-    );
-    loopback && url.path().starts_with("/widgets/cloud-overlay/")
-}
-
 impl DesktopApp {
     /// Builds the main frontend WebView as a child of `window` on the UI
     /// thread. The frontend URL, navigation policy, IPC bridge and asset
@@ -81,8 +61,7 @@ impl DesktopApp {
                 // Plugin asset URLs load inline frames in the plugin tabs;
                 // installation is enforced per request by the asset server.
                 let allowed = navigation_frontend.allows_navigation(&url)
-                    || crate::plugin_webview::assets::allows_plugin_navigation(&url)
-                    || allows_widget_preview_navigation(&url);
+                    || crate::plugin_webview::assets::allows_plugin_navigation(&url);
                 if !allowed {
                     tracing::warn!(url = %url, "blocked WebView navigation outside the application frontend");
                 }
@@ -116,7 +95,22 @@ impl DesktopApp {
                     }
                 }
             });
-        builder = remakelive_webview::bridge(builder, move |raw| bridge.handle(raw));
+        // WebView2 provides the document source on WebMessageReceived.
+        // Only the selected frontend may enter the owner bridge, including
+        // the boot and acknowledgement paths that precede RPC decoding.
+        #[cfg(windows)]
+        {
+            let ipc_frontend = self.frontend.clone();
+            builder = remakelive_webview::request_bridge(builder, move |request| {
+                if ipc_frontend.allows_owner_ipc(&request.uri().to_string()) {
+                    bridge.handle(request.body());
+                }
+            });
+        }
+        #[cfg(not(windows))]
+        {
+            builder = remakelive_webview::bridge(builder, move |raw| bridge.handle(raw));
+        }
 
         if let Some(assets) = self.frontend.asset_server() {
             builder = builder.with_custom_protocol("tiktools".to_owned(), move |_id, request| {
@@ -185,38 +179,6 @@ impl DesktopApp {
         };
         if let Err(error) = webview.set_bounds(bounds) {
             tracing::debug!(%error, "could not resize WebView");
-        }
-    }
-}
-
-#[cfg(test)]
-mod widget_preview_navigation_tests {
-    use super::*;
-
-    #[test]
-    fn loopback_gateway_widget_paths_are_allowed() {
-        for url in [
-            "http://127.0.0.1:17452/widgets/cloud-overlay/#doc=abc&demo=1",
-            "http://localhost:17452/widgets/cloud-overlay/documents/x.js",
-            "http://[::1]:9999/widgets/cloud-overlay/",
-        ] {
-            assert!(allows_widget_preview_navigation(url), "{url}");
-        }
-    }
-
-    #[test]
-    fn everything_else_on_loopback_stays_blocked() {
-        for url in [
-            "http://127.0.0.1:17452/health",
-            "http://127.0.0.1:17452/widgets/follow/",
-            "http://127.0.0.1:17452/widgets/cloud-overlay-evil/",
-            "https://127.0.0.1:17452/widgets/cloud-overlay/",
-            "http://user@127.0.0.1:17452/widgets/cloud-overlay/",
-            "http://127.0.0.1.evil.example:17452/widgets/cloud-overlay/",
-            "http://example.com/widgets/cloud-overlay/",
-            "not a url",
-        ] {
-            assert!(!allows_widget_preview_navigation(url), "{url}");
         }
     }
 }

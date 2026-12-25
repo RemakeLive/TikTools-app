@@ -137,12 +137,12 @@ function unwrapOptionalVariant(schema: Schema, root: JsonRecord): Schema | undef
 }
 
 /**
- * Flattens the stable `EventIntel` schema into dotted `event.intel.*`
+ * Flattens stable optional object schemas into dotted
  * filter/template paths. Object nodes recurse; arrays and scalars become
  * leaves. The free-form provider namespace is skipped: only stable
  * host-defined fields belong in the picker.
  */
-function flattenIntelPaths(
+function flattenOptionalPaths(
   schema: Schema,
   root: JsonRecord,
   prefix: string,
@@ -158,7 +158,7 @@ function flattenIntelPaths(
   if (resolved.type === 'object' && resolved.properties) {
     for (const [key, value] of Object.entries(resolved.properties)) {
       if (prefix === 'event.intel' && key === 'providers') continue;
-      flattenIntelPaths(value, root, `${prefix}.${key}`, `${hintPrefix}.${key}`, out, depth + 1);
+      flattenOptionalPaths(value, root, `${prefix}.${key}`, `${hintPrefix}.${key}`, out, depth + 1);
     }
     return;
   }
@@ -177,13 +177,13 @@ function intelFieldsFor(schema: JsonRecord, scope: EventScope): RegistryFieldJso
   const defs = isRecord(schema.$defs) ? schema.$defs : {};
   const out: RegistryFieldJson[] = [];
   if (scope === 'chat') {
-    flattenIntelPaths(schemaObject(defs.EventIntel), schema, 'event.intel', 'EventIntel', out);
+    flattenOptionalPaths(schemaObject(defs.EventIntel), schema, 'event.intel', 'EventIntel', out);
     return out;
   }
   if (scope === 'user') {
-    flattenIntelPaths(schemaObject(defs.IntelNickname), schema, 'event.intel.user.nickname', 'EventIntel.user.nickname', out);
+    flattenOptionalPaths(schemaObject(defs.IntelNickname), schema, 'event.intel.user.nickname', 'EventIntel.user.nickname', out);
   }
-  flattenIntelPaths(schemaObject(defs.IntelProcessing), schema, 'event.intel.processing', 'EventIntel.processing', out);
+  flattenOptionalPaths(schemaObject(defs.IntelProcessing), schema, 'event.intel.processing', 'EventIntel.processing', out);
   return out;
 }
 
@@ -272,7 +272,7 @@ export function registrySource(schema: JsonRecord, profiles: readonly V1EventPro
     const dataTable = constantName(!legacy && hasNativeFields ? 'NEUTRAL_DATA_FIELDS' : 'DATA_FIELDS', contractName);
     const required = new Set(definition.required ?? []);
     if (!dataFields.has(dataTable)) {
-      dataFields.set(dataTable, Object.entries(properties).map(([key, value]) => {
+      const fields: RegistryFieldJson[] = Object.entries(properties).map(([key, value]) => {
         const native = legacy ? nativeSourceFor(contractName, key, schema) : undefined;
         return {
           path: `event.data.${key}`,
@@ -293,7 +293,33 @@ export function registrySource(schema: JsonRecord, profiles: readonly V1EventPro
             }
             : {}),
         };
-      }));
+      });
+      // The observed like counters have a stable nested contract. Keep the
+      // object for existing autocomplete callers and publish its scalar leaves
+      // from the same schema so the condition editor cannot drift.
+      if (contractName === 'LikeAutomationData' && properties.aggregation) {
+        const counters: RegistryFieldJson[] = [];
+        flattenOptionalPaths(properties.aggregation, schema, 'event.data.aggregation', 'LikeAutomationData.aggregation', counters);
+        const labels: Record<string, string> = {
+          'event.data.aggregation.global.previous': 'Previous observed room likes',
+          'event.data.aggregation.global.total': 'Observed room likes',
+          'event.data.aggregation.user.previous': 'Previous observed viewer likes',
+          'event.data.aggregation.user.total': 'Observed viewer likes',
+        };
+        for (const counter of counters) {
+          const label = labels[counter.path];
+          if (!label || counter.kind !== 'number') continue;
+          fields.push({
+            ...counter,
+            label: registryText(counter.path, 'label', label),
+            hint: {
+              default: 'Optional observed counter; events without this counter do not match numeric comparisons.',
+              i18key: 'automations.conditionPresets.observedCounterHint',
+            },
+          });
+        }
+      }
+      dataFields.set(dataTable, fields);
     }
     const hasUser = intelScope !== 'processing';
     const sampleData: JsonRecord = {};

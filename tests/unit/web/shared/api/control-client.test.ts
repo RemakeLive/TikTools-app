@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { callWithMeta, createControlClient } from '@/shared/api/control-client.ts';
-import { ACCOUNT_STATE, ERROR_CODE, MESSAGE_TYPE, RPC, TOPIC, defined } from '../../../../shared/index.ts';
+import { ACCOUNT_STATE, ERROR_CODE, MESSAGE_TYPE, RPC, TOPIC, defined } from '@tests/shared/index.ts';
 
 type MockIpc = {
   sent: string[];
@@ -345,6 +345,38 @@ describe('createControlClient', () => {
       unsubscribe();
       receive(JSON.stringify({ method: TOPIC.eventGap, params: { lost: 3, resync: true } }));
       expect(seen).toEqual([12, 0]);
+      control.detach();
+    });
+
+    it('ignores malformed pushes and keeps later compatible payloads intact', () => {
+      installMockIpc();
+      const control = createControlClient();
+      control.attach();
+      const seen: unknown[] = [];
+      control.onPush('leaderboard', (message) => seen.push(message));
+      const receive = hostMessage();
+      receive(JSON.stringify({ type: 'leaderboard', viewers: {} }));
+      receive(JSON.stringify({ type: 'leaderboard', viewers: [{ uniqueId: 'alice' }] }));
+      const valid = { type: 'leaderboard', viewers: [], extra: true };
+      receive(JSON.stringify(valid));
+      expect(seen).toEqual([valid]);
+      expect(control.diagnostics?.()).toMatchObject({ handledMessages: 1, ignoredMessages: 2 });
+      control.detach();
+    });
+
+    it('accepts the native null origin and error on a successful run', () => {
+      installMockIpc();
+      const control = createControlClient();
+      control.attach();
+      const seen: unknown[] = [];
+      control.onPush('behavior-runs', (message) => seen.push(message));
+      const run = {
+        id: 'run', at: 1, status: 'ok', eventId: null, eventName: null, actionId: null,
+        actionName: 'Log', summary: 'done', durationMs: 0, test: true, logs: [], error: null,
+      };
+      const message = { type: 'behavior-runs', runs: [run] };
+      hostMessage()(JSON.stringify(message));
+      expect(seen).toEqual([message]);
       control.detach();
     });
 

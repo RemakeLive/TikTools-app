@@ -42,7 +42,7 @@ const props = defineProps<{
   actionTypes: readonly ActionTypeDefinition[];
 }>();
 
-const emit = defineEmits<{ back: [] }>();
+const emit = defineEmits<{ back: []; settingsDirty: [dirty: boolean] }>();
 const tab = defineModel<PluginDetailsTab>('tab', { required: true });
 /** One-shot command from the plugin list's context menu; cleared once handled. */
 const request = defineModel<PluginDetailsRequest | null>('request', { default: null });
@@ -111,7 +111,14 @@ const saving = ref(false);
 const savedRevision = ref(0);
 let saveRequest = 0;
 
+// Purge consent belongs to one confirmation for one installed plugin.
+watch(uninstallOpen, (open) => {
+  if (!open) purgeData.value = false;
+});
+
 watch(id, () => {
+  uninstallOpen.value = false;
+  purgeData.value = false;
   saveRequest += 1;
   saving.value = false;
   savedRevision.value = 0;
@@ -309,6 +316,7 @@ function uninstall(): void {
               @load-settings="plugins.loadSettings"
               @load-options="plugins.loadOptions"
               @save="saveSettings"
+              @dirty-change="emit('settingsDirty', $event)"
               @test="runTestConnection"
             />
           </div>

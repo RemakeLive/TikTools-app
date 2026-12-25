@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import DiagnosticStatusAction from "@/shared/diagnostics/DiagnosticStatusAction.vue";
 import { computed, markRaw, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
 import LiveConnectionFrame from '@/entities/connection/ui/LiveConnectionFrame.vue';
-import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
@@ -15,9 +15,11 @@ import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BasePasswordField from '@/shared/ui/text-field/BasePasswordField.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import type { ProviderManager } from '@/entities/connection/model/provider-manager.ts';
 import type { ConnectionStatus } from '@/types.ts';
 
 const props = defineProps<{
+  options?: ReturnType<ProviderManager['connectionOptions']>;
   packageError?: string;
   status: ConnectionStatus;
   recents: readonly string[];
@@ -66,6 +68,7 @@ function submit(): void {
 function onRecent(action: MenuAction): void {
   emit('select-recent', action.id);
 }
+useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' }));
 </script>
 
 <template>
@@ -75,12 +78,6 @@ function onRecent(action: MenuAction): void {
     :reconnect-delay-ms="reconnectDelayMs"
     :max-reconnect-attempts="maxReconnectAttempts"
   >
-    <template #tools>
-      <GuideButton
-        tour="connection"
-        :task-state="() => ({ 'connection.connected': status === 'connected' })"
-      />
-    </template>
     <template v-if="error" #status>
       <DiagnosticStatusAction :label="t('diagnostics.connectionFailed')" source="live" />
     </template>
@@ -123,13 +120,14 @@ function onRecent(action: MenuAction): void {
         </span>
       </span>
       <BaseSwitch
+        v-if="!options || options.authentication"
         v-model="useCookie"
         :disabled="locked"
       >
         {{ t('connections.live.useCookie') }}
       </BaseSwitch>
       <BasePasswordField
-        v-if="useCookie"
+        v-if="useCookie && (!options || options.authentication)"
         id="live-cookie"
         v-model="cookie"
         :placeholder="t('connections.live.cookiePlaceholder')"
@@ -138,7 +136,7 @@ function onRecent(action: MenuAction): void {
         :disabled="locked"
         autocomplete="off"
       />
-      <span :title="t('connections.monitor.startHint')">
+      <span v-if="!options || options.autoConnect || monitorEnabled" data-guide="connection-options" :title="t('connections.monitor.startHint')">
         <BaseSwitch
           v-model="autoConnect"
           :disabled="monitorBusy || (!monitorEnabled && (live || busy))"
@@ -147,6 +145,7 @@ function onRecent(action: MenuAction): void {
         </BaseSwitch>
       </span>
       <BaseSwitch
+        v-if="!options || options.openFeed"
         v-model="openFeedAfterConnect"
         data-testid="connection-open-feed"
       >

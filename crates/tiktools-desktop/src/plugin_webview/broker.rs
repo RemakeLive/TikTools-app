@@ -57,6 +57,20 @@ impl PluginUiBroker {
         }
     }
 
+    pub(super) async fn handle_until_deadline(
+        &self,
+        raw: &str,
+    ) -> (String, Option<SubscriptionEffect>) {
+        tokio::time::timeout(std::time::Duration::from_secs(30), self.handle(raw))
+            .await
+            .unwrap_or_else(|_| {
+                (
+                    error_response(&extract_id(raw), "plugin broker request timed out"),
+                    None,
+                )
+            })
+    }
+
     /// Handles one raw broker request, returning the serialized response
     /// plus an optional subscription effect for the window manager.
     pub async fn handle(&self, raw: &str) -> (String, Option<SubscriptionEffect>) {
@@ -327,6 +341,10 @@ fn ok_response(id: &str, result: Value) -> String {
     .to_string()
 }
 
+pub(super) fn busy_response(raw: &str) -> String {
+    error_response(&extract_id(raw), "plugin broker busy")
+}
+
 fn error_response(id: &str, message: &str) -> String {
     serde_json::json!({
         "apiVersion": BROKER_API_VERSION,
@@ -414,6 +432,7 @@ mod tests {
     }
 
     fn broker_for(plugin_id: &str) -> PluginUiBroker {
+        tiktools_tls::ensure_default_crypto_provider();
         let core = Arc::new(AppCore::new(Arc::new(NullEmitter)));
         PluginUiBroker::new(
             plugin_id.to_owned(),
@@ -430,6 +449,32 @@ mod tests {
             "params": params,
         })
         .to_string()
+    }
+
+    #[tokio::test]
+    async fn retired_document_methods_are_unavailable_even_to_the_former_gateway() {
+        for plugin in ["tiktools.event-gateway", "example"] {
+            let broker = broker_for(plugin);
+            for method in [
+                "overlaysV1.status",
+                "overlaysV1.documentsList",
+                "overlaysV1.documentsGet",
+                "overlaysV1.documentsCreate",
+                "overlaysV1.documentsSave",
+                "overlaysV1.documentsDelete",
+                "overlaysV1.copyDocumentUrl",
+                "overlaysV1.previewDocument",
+                "overlaysV1.backupDocument",
+            ] {
+                let (result, effect) = broker
+                    .handle(&request("doc", method, serde_json::json!({})))
+                    .await;
+                let response: Value = serde_json::from_str(&result).unwrap();
+                assert_eq!(response["ok"], false);
+                assert!(response.get("result").is_none());
+                assert!(effect.is_none());
+            }
+        }
     }
 
     #[tokio::test]
@@ -528,6 +573,7 @@ mod tests {
 
     #[tokio::test]
     async fn native_broker_reads_the_current_theme_from_the_window_manager() {
+        tiktools_tls::ensure_default_crypto_provider();
         let mut windows = crate::plugin_webview::PluginUiWindows::default();
         let core = Arc::new(AppCore::new(Arc::new(NullEmitter)));
         let broker = PluginUiBroker::new(

@@ -1,14 +1,51 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { FORGE_OUTPUT_ROOT, FORGE_TOOLCHAIN, FORGE_VERSION } from '../../../scripts/lib/forge-compiler.mjs';
 
 const workflow = name => readFileSync(`.github/workflows/${name}.yml`, 'utf8');
 const job = (source, name) => source.split(`\n  ${name}:\n`)[1]?.split(/\n  [\w-]+:\n/u)[0];
 const ci = workflow('ci');
+
+test('metadata jobs reuse compatible Cargo and fall back to the pinned toolchain', { skip: process.platform !== 'linux' }, (t) => {
+  const script = 'scripts/ci/select-metadata-cargo.sh';
+  for (const lane of ['changes', 'frontend-checks']) assert.ok(job(ci, lane).includes(script));
+  for (const lane of ['rust', 'desktop', 'msrv']) assert.ok(!job(ci, lane).includes(script));
+  const directory = mkdtempSync(join(tmpdir(), 'metadata-cargo-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const output = join(directory, 'env');
+  const select = (stable, pinned = '') => {
+    writeFileSync(output, '');
+    const result = spawnSync('bash', ['-c', `
+      rustup() {
+        case "$1 $2" in
+          "run stable") echo "cargo $STABLE (fixture)" ;;
+          "run $RUSTUP_TOOLCHAIN") test -n "$PINNED" ;;
+          "toolchain install") echo "$*" >> "$GITHUB_ENV" ;;
+          *) exit 2 ;;
+        esac
+      }
+      source ${script}
+    `], {
+      env: {
+        ...process.env, GITHUB_ENV: output, RUSTUP_TOOLCHAIN: FORGE_TOOLCHAIN,
+        MSRV_TOOLCHAIN: '1.100.0', STABLE: stable, PINNED: pinned,
+      },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return readFileSync(output, 'utf8').trim();
+  };
+  assert.equal(select('1.101.0', 'installed'), '');
+  assert.equal(select('1.100.0'), 'RUSTUP_TOOLCHAIN=stable');
+  assert.equal(select('1.101.0'), 'RUSTUP_TOOLCHAIN=stable');
+  for (const stale of ['', '1.99.1', 'broken']) {
+    assert.equal(select(stale), `toolchain install ${FORGE_TOOLCHAIN} --profile minimal`);
+  }
+});
 
 test('required Linux checks keep strict Forge and existing coverage', () => {
   const rust = job(ci, 'rust');
@@ -20,30 +57,140 @@ test('required Linux checks keep strict Forge and existing coverage', () => {
   assert.equal(rust.match(/uses: \.\/\.github\/actions\/rust-forge-ci/gu).length, 1);
   assert.match(rust, /validation-tool: lint/u);
   assert.equal(rust.match(/TIKTOOLS_FORGE_STORE: '1'/gu).length, 1);
-  assert.match(rust, /Test Rust workspace with strict Forge[\s\S]*?env:\s+TIKTOOLS_FORGE_STORE: '1'\s+TIKTOOLS_CI_RUST_CRATES/u);
+  assert.match(rust.split('\n    steps:')[0], /TIKTOOLS_FORGE_STORE: '1'/u);
   assert.doesNotMatch(rust, /continue-on-error/u);
   const setup = readFileSync('.github/actions/rust-forge-ci/action.yml', 'utf8');
+  assert.match(setup, /if: inputs.validation-tool == 'lint'\s+shell: bash[\s\S]*?run: bash scripts\/ci\/check-rust-dependencies\.sh/u);
   assert.match(setup, /actions\/cache\/restore@/u);
   assert.match(setup, /if: inputs.validation-tool == 'lint' && steps.cargo-inputs.outputs.cache-hit != 'true'/u);
   assert.doesNotMatch(setup, /^[ ]+target\s*$/mu);
   assert.match(rust, /--forge clippy --workspace --all-targets --all-features/u);
   assert.doesNotMatch(rust, /--exclude/u);
-  assert.match(rust, /scripts\/forge-pilot\.sh ci/u);
+  assert.match(rust, /scripts\/ci\/forge-pilot\.sh ci/u);
   assert.doesNotMatch(rust + setup, /cargo-nextest|--forge nextest/u);
-  assert.match(rust, /Save compiled Forge units[\s\S]*?github\.event_name == 'push' && github\.ref == 'refs\/heads\/remake'/u);
   assert.match(rust, /--forge test "\$\{packages\[@\]\}" --locked --doc/u);
-  assert.match(readFileSync('scripts/verify-forge-pilot.py', 'utf8'), /::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
+  assert.match(readFileSync('scripts/ci/verify-forge-pilot.py', 'utf8'), /::e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates/u);
   assert.match(rust, /Test optional local browser adapter\s+if: needs.changes.outputs.rustVariants == 'true'\s+run: .*--forge test -p tiktools-cli --features local-web --locked/u);
-  assert.match(rust, /--forge run .*--bin tiktools -- api verify --sandbox/u);
+  assert.match(rust, /--forge build -p tiktools-cli --locked --bin tiktools --profile test --features local-web,serde_json\/preserve_order/u);
+  const referenceBinary = `${FORGE_OUTPUT_ROOT}/target/debug/tiktools`;
+  assert.ok(rust.includes(`${referenceBinary} api verify --sandbox`));
+  assert.ok(rust.includes(`bun scripts/build/regenerate-control.ts --binary ${referenceBinary}`));
+  assert.match(rust, /if: steps.reference-patch.outputs.available == 'true'/u);
+  assert.doesNotMatch(rust, /git (?:push|commit)\b/u);
   assert.doesNotMatch(rust, /continue-on-error|rust-test-sharded|\.\/target\/debug\/tiktools/u);
   assert.match(job(ci, 'result'), /needs: \[changes, docs, frontend-checks, frontend, frontend-report, rust, msrv, desktop\]/u);
+});
+
+test('focused Forge doctests keep library targets and skip binary-only selections', { skip: process.platform !== 'linux' }, () => {
+  const step = job(ci, 'rust').split('      - name: Test Rust workspace doctests\n')[1]
+    .split('\n      - name:')[0].split('        run: |\n')[1];
+  const metadata = { packages: [
+    { name: 'tiktools-desktop', targets: [{ doctest: false }] },
+    { name: 'tiktools-core', targets: [{ doctest: false }, { doctest: true }] },
+    { name: 'tiktools-client', targets: [{ doctest: true }] },
+  ] };
+  const run = crates => spawnSync('bash', ['-eo', 'pipefail', '-c', [
+    'cargo() { echo "$METADATA"; }',
+    'node() { echo "$*"; }',
+    step,
+  ].join('\n')], {
+    env: { ...process.env, METADATA: JSON.stringify(metadata), TIKTOOLS_CI_RUST_CRATES: crates },
+    encoding: 'utf8',
+  });
+  const desktop = run('tiktools-desktop');
+  assert.equal(desktop.status, 0, desktop.stderr);
+  assert.doesNotMatch(desktop.stdout, /--forge/u);
+  for (const [selection, args] of [
+    ['', '--workspace'],
+    ['tiktools-desktop,tiktools-core,tiktools-client', '-p tiktools-core -p tiktools-client'],
+  ]) {
+    const result = run(selection);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), `scripts/build/cargo-with-linker.mjs --forge test ${args} --locked --doc -- --test-threads=1`);
+  }
+  assert.notEqual(run('unknown').status, 0);
+});
+
+const storeAction = readFileSync('.github/actions/forge-store/action.yml', 'utf8');
+const storeScript = id => storeAction.split(`    - id: ${id}\n`)[1].split('      run: |\n')[1].split(/\n    \S/u)[0];
+
+test('both platforms restore before building and save the same primary key only on remake', () => {
+  for (const [lane, build] of [['rust', 'forge-pilot.sh ci'], ['desktop', 'forge-windows-pilot.ps1 -Mode Desktop']]) {
+    const source = job(ci, lane);
+    const phases = source.split('uses: ./.github/actions/forge-store');
+    assert.equal(phases.length, 3);
+    assert.match(phases[0], /id: forge-store\s+$/u);
+    assert.match(phases[1], /with:\s+phase: restore/u);
+    assert.ok(phases[1].includes(build));
+    assert.match(phases[2], /phase: save\s+cache-key: \$\{\{ steps\.forge-store\.outputs\.cache-key \}\}/u);
+  }
+  assert.ok(storeAction.includes('value: ${{ steps.restore.outputs.cache-primary-key }}'));
+  assert.match(storeAction, /inputs.phase == 'restore' && steps.store.outputs.prefix != ''\s+uses: actions\/cache\/restore@/u);
+  assert.match(storeAction, /key: .*outputs.prefix.*hashFiles\('Cargo.lock'\).*github\.run_id.*github\.run_attempt/u);
+  assert.ok(storeAction.includes('restore-keys: ${{ steps.store.outputs.prefix }}'));
+  assert.match(storeAction, /inputs.phase == 'save' && github.event_name == 'push' && github.ref == 'refs\/heads\/remake'/u);
+  assert.ok(storeAction.includes('startsWith(inputs.cache-key, steps.store.outputs.prefix)'));
+  assert.match(storeAction, /store gc --max-size 10G\s+- if: steps.trim.outcome == 'success'\s+uses: actions\/cache\/save@/u);
+  assert.equal(storeAction.split('path: ${{ steps.store.outputs.home }}/store').length, 3);
+  assert.ok(storeAction.includes('key: ${{ inputs.cache-key }}'));
+  assert.match(storeAction, /forge" store status/u);
+});
+
+test('Forge cache keys preserve Linux paths and require a valid Windows image', { skip: process.platform !== 'linux' }, (t) => {
+  const script = storeScript('store');
+  const prefix = `forge-store-${FORGE_VERSION}-rust${FORGE_TOOLCHAIN}-`;
+  const directory = mkdtempSync(join(tmpdir(), 'forge-store-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const output = join(directory, 'output');
+  const settings = (os, image = '', version = '') => {
+    writeFileSync(output, '');
+    const result = spawnSync('bash', ['-c', script], {
+      env: {
+        ...process.env, GITHUB_OUTPUT: output, PHASE: 'restore', RUNNER_OS: os,
+        RUNNER_ARCH: 'X64', ImageOS: image, ImageVersion: version, RUSTUP_TOOLCHAIN: FORGE_TOOLCHAIN,
+      },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return readFileSync(output, 'utf8').trim();
+  };
+  assert.equal(settings('Linux'), `home=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
+  assert.equal(settings('Windows', 'win25', '1.0'), `home=D:/fw-forge-home\nprefix=${prefix}msvc-X64-win25-1.0-`);
+  assert.equal(settings('Windows'), '');
+  assert.equal(settings('Windows', 'win25', 'bad\nversion'), '');
+});
+
+test('Forge trims the restored store and propagates cleanup failures before upload', { skip: process.platform !== 'linux' }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'forge gc-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'bin'));
+  const executable = join(root, 'bin', 'forge');
+  writeFileSync(executable, `#!/usr/bin/env bash
+    echo "$FORGE_HOME|$FORGE_NATIVE_CACHE|$FORGE_OFFLINE|$*"
+    exit "$STATUS"
+  `, { mode: 0o755 });
+  const script = `cygpath() { test "$1" = -u && echo "$2"; }\n${storeScript('trim')}`;
+  const trim = (os, status) => spawnSync('bash', ['-e', '-c', script], {
+    env: {
+      PATH: process.env.PATH, GITHUB_WORKSPACE: root, RUNNER_OS: os, STATUS: String(status),
+      STORE_HOME: os === 'Linux' ? `${FORGE_OUTPUT_ROOT}/home` : 'D:/fw-forge-home',
+      TIKTOOLS_FORGE_DIST: root, TIKTOOLS_WINDOWS_FORGE_EXE: executable,
+    },
+    encoding: 'utf8',
+  });
+  for (const [os, settings] of [['Linux', `${root}/${FORGE_OUTPUT_ROOT}/home||`], ['Windows', 'D:/fw-forge-home|0|1']]) {
+    const result = trim(os, 0);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), `${settings}|store gc --max-size 10G`);
+    assert.equal(trim(os, 9).status, 9);
+  }
 });
 
 test('the host exercises the mock in its workspace without compiling standalone providers', () => {
   assert.equal(job(ci, 'live-provider'), undefined);
   assert.doesNotMatch(ci, /export-tiktok-provider|--manifest-path providers\/(?:tiktok|twitch)/u);
   assert.match(readFileSync('Cargo.toml', 'utf8'), /"providers\/mock"/u);
-  assert.match(readFileSync('scripts/forge-pilot.sh', 'utf8'), /--forge test --fast "\$\{packages\[@\]\}" --locked/u);
+  assert.match(readFileSync('scripts/ci/forge-pilot.sh', 'utf8'), /--forge test --fast "\$\{packages\[@\]\}" --locked/u);
 });
 
 test('the Linux test runner pilot is opt-in and independent of required CI', () => {
@@ -51,9 +198,9 @@ test('the Linux test runner pilot is opt-in and independent of required CI', () 
   assert.match(pilot, /if: github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot'/u);
   assert.match(pilot, /runs-on: ubuntu-24\.04\s+timeout-minutes: 10/u);
   assert.match(pilot, /validation-tool: cargo/u);
-  assert.match(pilot, /scripts\/forge-pilot\.sh cold/u);
-  assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/forge-pilot\.sh warm/u);
-  const runner = readFileSync('scripts/forge-pilot.sh', 'utf8');
+  assert.match(pilot, /scripts\/ci\/forge-pilot\.sh cold/u);
+  assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/ci\/forge-pilot\.sh warm/u);
+  const runner = readFileSync('scripts/ci/forge-pilot.sh', 'utf8');
   assert.match(runner, /--forge test --fast "\$\{packages\[@\]\}" --locked/u);
   assert.match(runner, /verify-forge-pilot\.py/u);
   assert.doesNotMatch(pilot, /\s+needs:|continue-on-error|cargo-nextest|--forge nextest/u);
@@ -82,7 +229,7 @@ test('desktop jobs use strict Forge while the MSRV stays native', () => {
   assert.doesNotMatch(desktop, /WebKitGTK|--forge/u);
   assert.match(desktop, /runs-on: windows-latest/u);
   assert.match(desktop, /forge-windows-pilot\.ps1 -Mode Desktop/u);
-  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /Run-Native \$forge \(@\('build'\) \+ \$strict/u);
   assert.match(windows, /check-windows-pe\.ts.*CARGO_TARGET_DIR\/release\/tiktools-desktop\.exe/u);
   assert.doesNotMatch(job(ci, 'msrv'), /--forge|uses: \.\/\.github\/actions\/forge/u);
@@ -94,9 +241,27 @@ test('Windows pilots can run exact parity and matched workspace controls', () =>
   assert.match(pilot, /inputs\.suite == 'workspace' && '\["Workspace"\]'/u);
   assert.match(pilot, /inputs\.suite == 'workspace-llvm' && '\["WorkspaceLlvm"\]'/u);
   assert.doesNotMatch(pilot, /CargoLock|CargoPlugin|continue-on-error/u);
-  const windows = readFileSync('scripts/forge-windows-pilot.ps1', 'utf8');
+  const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /@\('test', '--fast'\) \+ \$options \+ @\('--workspace'/u);
   assert.match(windows, /Compare-Object \$stock \$native -CaseSensitive/u);
+});
+
+test('required Windows Forge builds share a host-image-specific store', () => {
+  const desktop = job(ci, 'desktop');
+  const steps = Object.fromEntries(desktop.split(/\n      - name: /).slice(1).map((entry) => {
+    const [name, ...body] = entry.split('\n');
+    return [name, body.join('\n')];
+  }));
+  assert.match(desktop.split('\n    steps:')[0], /TIKTOOLS_FORGE_STORE: '1'/u);
+  assert.match(steps['Restore Windows Cargo dependency inputs'], /D:\/c\/registry\s+D:\/c\/git/u);
+  assert.doesNotMatch(steps['Restore Windows Cargo dependency inputs'], /^\s+target\s*$/mu);
+  const trusted = "github.event_name == 'push' && github.ref == 'refs/heads/remake'";
+  assert.ok(steps['Save Windows Cargo dependency inputs'].includes(trusted));
+  const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
+  assert.match(windows, /\$useStore = \$env:TIKTOOLS_FORGE_STORE -eq '1' -and \$Mode -in @\('Desktop', 'WebView'\)/u);
+  assert.match(windows, /\$env:FORGE_HOME = if \(\$useStore\) \{ 'D:\\fw-forge-home' \}/u);
+  assert.match(windows, /if \(\$useStore\) \{\s*\$strict = @\('--no-llvm-fallback', '--unwind'\)/u);
+  assert.doesNotMatch(job(workflow('forge-windows-pilot'), 'compare'), /TIKTOOLS_FORGE_STORE/u);
 });
 
 test('CI and manual diagnostics share the same pinned, verified Forge provisioning', () => {
@@ -106,7 +271,7 @@ test('CI and manual diagnostics share the same pinned, verified Forge provisioni
   assert.match(action, /[a-f0-9]{64} {2}\$artifact" \| sha256sum --check[\s\S]+tar -xzf/u);
   assert.doesNotMatch(action, /CARGO_NET_OFFLINE:\s*['"]?false/u);
   assert.match(action, /CARGO_NET_GIT_FETCH_WITH_CLI: 'true'\s+run: cargo \+[\d.]+ fetch --locked/u);
-  assert.match(job(workflow('site'), 'forge-compiler'), /uses: \.\/\.github\/actions\/forge/u);
+  assert.match(job(workflow('forge'), 'forge-compiler'), /uses: \.\/\.github\/actions\/forge/u);
   assert.doesNotMatch(job(ci, "frontend"), /utilitycss-bin-forge/u);
   assert.ok(FORGE_OUTPUT_ROOT.endsWith(FORGE_VERSION));
 });
@@ -118,13 +283,39 @@ test('Ubuntu 22.04 is confined to release packaging with an isolated AppImage sm
     assert.match(source, /xvfb-run -a bun .*smoke-appimage\.ts/u);
     assert.doesNotMatch(source, /--forge|rust-test-sharded|\bnextest\b/u);
   }
-  for (const name of ['ci', 'site', 'codeql', 'feed']) {
+  for (const name of ['ci', 'demo-publish', 'codeql', 'feed']) {
     assert.doesNotMatch(workflow(name), /ubuntu:22\.04/u);
   }
   assert.match(workflow('codeql'), /build-mode: none/u);
 });
 
-test('MSRV separates dependency fallback from exact native artifacts', () => {
+test('Windows release packaging uses verified Forge output instead of restored stock artifacts', () => {
+  const release = job(workflow('release'), 'build');
+  assert.match(release, /Build Windows release desktop binary with verified Forge/u);
+  assert.match(release, /RUSTUP_TOOLCHAIN: 1\.100\.1-x86_64-pc-windows-msvc\s+run: \.\/scripts\/ci\/forge-windows-pilot\.ps1 -Mode Release/u);
+  assert.match(release, /Build Linux release desktop binary\s+if: runner\.os != 'Windows'\s+run: node scripts\/build\/cargo-with-linker\.mjs build -p tiktools-desktop --release --locked/u);
+  const windowsCache = release.split('      - name: Cache Cargo dependency inputs (Windows)\n')[1]
+    ?.split('\n      - name:')[0];
+  assert.ok(windowsCache, 'Windows dependency-input cache must exist');
+  assert.match(windowsCache, /D:\/c\/registry/u);
+  assert.match(windowsCache, /D:\/c\/git/u);
+  assert.doesNotMatch(windowsCache, /^\s+target\s*$/mu);
+
+  const script = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
+  assert.match(script, /ValidateSet\([^\n]*'Release'/u);
+  const mode = script.match(/^if \(\$Mode -eq 'Release'\) \{\r?\n([\s\S]*?)^\}\r?$/mu)?.[1];
+  assert.ok(mode, 'isolated Windows release mode must exist');
+  assert.match(mode, /\$forgeTarget = 'D:\\fw-release-target'/u);
+  assert.match(mode, /\$env:CARGO_BUILD_BUILD_DIR = 'D:\\fw-release-build'/u);
+  assert.match(mode, /Run-Native \$forge \(@\('build'\) \+ \$strict \+ @\('--release', '--locked', '-p', 'tiktools-desktop'\)\)/u);
+  assert.match(mode, /Run-Native node @\('scripts\/release\/check-windows-pe\.ts', \$built\)/u);
+  assert.match(mode, /Copy-Item \$built \(Join-Path \$packageTarget 'tiktools-desktop\.exe'\) -Force/u);
+  assert.match(mode, /Get-FileHash.*SHA256/u);
+  assert.match(mode, /in \$buildSeconds s; SHA256/u);
+  assert.doesNotMatch(mode, /CARGO_PROFILE_RELEASE_OPT_LEVEL/u);
+});
+
+test('MSRV restores only matching compiled dependencies and cleans local crates before saving', () => {
   const msrv = job(ci, 'msrv');
   const steps = Object.fromEntries(msrv.split(/\n      - name: /).slice(1).map((entry) => {
     const [name, ...body] = entry.split('\n');
@@ -140,21 +331,25 @@ test('MSRV separates dependency fallback from exact native artifacts', () => {
   const fingerprint = steps['Fingerprint MSRV build inputs'];
   assert.match(fingerprint, /timeout-minutes: 1/u);
   assert.match(fingerprint, /continue-on-error: true/u);
-  const target = steps['Restore exact MSRV build output'];
+  const target = steps['Restore compiled MSRV dependencies'];
   assert.match(target, /id: msrv-target/u);
   assert.match(target, /uses: actions\/cache\/restore@/u);
   assert.match(target, /if: steps\.msrv-inputs\.outcome == 'success' && steps\.msrv-inputs\.outputs\.target-key != ''/u);
-  assert.match(target, /path: target\n +key: \$\{\{ steps\.msrv-inputs\.outputs\.target-key \}\}/u);
+  assert.match(target, /path: target\/debug\/build\n +key: \$\{\{ steps\.msrv-inputs\.outputs\.target-key \}\}/u);
   assert.doesNotMatch(target, /restore-keys:/u);
   assert.match(steps['Check workspace on MSRV'], /MSRV_TOOLCHAIN \}\} check --workspace --locked/u);
   assert.match(steps['Test client and CLI on MSRV'], /MSRV_TOOLCHAIN \}\} test -p tiktools-client -p tiktools-cli --locked/u);
-  const save = steps['Save exact MSRV build output'];
-  assert.match(save, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/remake'/u);
-  assert.match(save, /steps\.msrv-inputs\.outcome == 'success' && steps\.msrv-inputs\.outputs\.target-key != ''/u);
-  assert.match(save, /steps\.msrv-target\.outputs\.cache-hit != 'true'/u);
+  const clean = steps['Remove workspace artifacts from the MSRV cache'];
+  assert.match(clean, /id: msrv-clean/u);
+  assert.match(clean, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/remake'/u);
+  assert.match(clean, /steps\.msrv-inputs\.outcome == 'success' && steps\.msrv-inputs\.outputs\.target-key != ''/u);
+  assert.match(clean, /steps\.msrv-target\.outputs\.cache-hit != 'true'/u);
+  assert.match(clean, /MSRV_TOOLCHAIN \}\} clean --workspace --locked --offline/u);
+  assert.ok(msrv.indexOf('Test client and CLI on MSRV') < msrv.indexOf('id: msrv-clean'));
+  const save = steps['Save compiled MSRV dependencies'];
+  assert.match(save, /if: steps\.msrv-clean\.outcome == 'success'/u);
   assert.match(save, /uses: actions\/cache\/save@/u);
-  assert.match(save, /path: target\n +key: \$\{\{ steps\.msrv-inputs\.outputs\.target-key \}\}/u);
-  assert.ok(msrv.indexOf('Test client and CLI on MSRV') < msrv.indexOf('Save exact MSRV build output'));
+  assert.match(save, /path: target\/debug\/build\n +key: \$\{\{ steps\.msrv-inputs\.outputs\.target-key \}\}/u);
 });
 
 test('MSRV fingerprint is stable and rejects a different build input', { skip: process.platform !== 'linux' }, (t) => {
@@ -163,15 +358,17 @@ test('MSRV fingerprint is stable and rejects a different build input', { skip: p
     .split('\n').map((line) => line.slice(10)).join('\n');
   const tmp = mkdtempSync(join(tmpdir(), 'msrv-fingerprint-'));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  // Git hooks may pass the parent repository's index and worktree to tests.
+  const gitEnv = { PATH: process.env.PATH, HOME: tmp, GIT_CONFIG_NOSYSTEM: '1' };
   const environment = {
-    ...process.env, FAIL_PROBE: '',
+    ...gitEnv, FAIL_PROBE: '',
     GITHUB_OUTPUT: join(tmp, 'output'), GITHUB_WORKSPACE: '/runner/tiktools',
     ImageOS: 'ubuntu24', ImageVersion: '20261213.1', RUNNER_ARCH: 'X64',
-    MSRV_TOOLCHAIN: '1.100.0', TREE: 'base', COMPILER: '1.100.0',
+    MSRV_TOOLCHAIN: '1.100.0', COMPILER: '1.100.0',
     INSTALLED: 'lib-a=1:amd64;lib-b=2:all',
   };
   const preamble = [
-    'git() { test "$FAIL_PROBE" != git || return 9; test "$*" = "rev-parse --verify HEAD^{tree}" && printf "%s\\n" "$TREE"; }',
+    'git() { test "$FAIL_PROBE" != git || return 9; command git "$@"; }',
     'rustc() { test "$FAIL_PROBE" != rustc || return 9; test "$*" = "+$MSRV_TOOLCHAIN -vV" && printf "%s\\n" "$COMPILER"; }',
     'dpkg-query() { test "$FAIL_PROBE" != dpkg || return 9; printf "%s\\n" "$INSTALLED" | tr ";" "\\n"; }',
     'sha256sum() { test "$FAIL_PROBE" != digest || return 9; command sha256sum; }',
@@ -179,7 +376,7 @@ test('MSRV fingerprint is stable and rejects a different build input', { skip: p
   const key = (overrides = {}) => {
     const env = { ...environment, ...overrides };
     rmSync(env.GITHUB_OUTPUT, { force: true });
-    const result = spawnSync('bash', ['-c', `${preamble}\n${source}`], { env, encoding: 'utf8', timeout: 5000 });
+    const result = spawnSync('bash', ['-c', `${preamble}\n${source}`], { cwd: tmp, env, encoding: 'utf8', timeout: 5000 });
     assert.equal(result.status, 0, result.stderr);
     if (!env.ImageOS || !env.ImageVersion || env.FAIL_PROBE) {
       assert.throws(() => readFileSync(env.GITHUB_OUTPUT, 'utf8'), { code: 'ENOENT' });
@@ -188,14 +385,35 @@ test('MSRV fingerprint is stable and rejects a different build input', { skip: p
     }
     return readFileSync(env.GITHUB_OUTPUT, 'utf8').trim();
   };
+  const git = (...args) => {
+    const result = spawnSync('git', args, { cwd: tmp, env: gitEnv, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  git('init', '--quiet');
+  const stage = (file, content) => {
+    mkdirSync(dirname(join(tmp, file)), { recursive: true });
+    writeFileSync(join(tmp, file), content);
+    git('add', '--', file);
+  };
+  stage('Cargo.lock', 'original');
   const baseline = key();
-  assert.match(baseline, /^target-key=cargo-msrv-target-v1-X64-[0-9a-f]{64}$/u);
+  assert.match(baseline, /^target-key=cargo-msrv-deps-v2-X64-[0-9a-f]{64}$/u);
+  stage('member/lib.rs', 'pub fn changed() {}');
+  assert.equal(key(), baseline);
   assert.equal(key({ INSTALLED: 'lib-b=2:all;lib-a=1:amd64' }), baseline);
   for (const changed of [
-    { TREE: 'changed-tree' }, { COMPILER: '1.100.1' },
+    { COMPILER: '1.100.1' },
     { INSTALLED: 'lib-a=2:amd64;lib-b=2:all' },
     { ImageVersion: '20261213.2' }, { GITHUB_WORKSPACE: '/runner/another-checkout' },
   ]) assert.notEqual(key(changed), baseline);
   assert.equal(key({ ImageVersion: '' }), '');
   for (const FAIL_PROBE of ['git', 'rustc', 'dpkg', 'digest']) assert.equal(key({ FAIL_PROBE }), '', FAIL_PROBE);
+  for (const path of [
+    'Cargo.lock', 'Cargo.toml', 'member/Cargo.toml', '.cargo/config.toml',
+    '.github/workflows/ci.yml', 'scripts/build/cargo-with-linker.mjs', 'rust-toolchain.toml',
+  ]) {
+    const previous = key();
+    stage(path, 'updated');
+    assert.notEqual(key(), previous, path);
+  }
 });

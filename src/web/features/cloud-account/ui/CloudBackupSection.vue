@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
+import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
+import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
-import { computed, onMounted, ref } from 'vue';
+import { useTemplateRef, computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { BackupManifest, BackupSummary, StoredBackup } from '@/entities/cloud-account/api/account-types.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
@@ -18,7 +21,6 @@ import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconShield from '@/shared/ui/icon/icons/IconShield.vue';
 import IconUpload from '@/shared/ui/icon/icons/IconUpload.vue';
 import { suggestBackupName } from '@/entities/cloud-account/lib/backup-name.ts';
-import GuideCatalogButton from '@/features/guided-help/ui/GuideCatalogButton.vue';
 import CloudBackupAction from './CloudBackupAction.vue';
 import CloudBackupFileDialog from './CloudBackupFileDialog.vue';
 import CloudBackupList from './CloudBackupList.vue';
@@ -154,21 +156,34 @@ async function remove(): Promise<void> {
   if (!pendingDelete.value) return;
   if (await account.deleteStoredBackup(pendingDelete.value.id)) pendingDelete.value = null;
 }
+const panel = useTemplateRef<InstanceType<typeof BasePanel>>('panel');
+const guideOwner = computed(() => {
+  const element = panel.value?.$el;
+  return element instanceof HTMLElement ? element : null;
+});
+useGuideActions('account', {
+  [guideAction.account.selectCloud]: () => {
+    if (mode.value === 'cloud') return false;
+    mode.value = 'cloud';
+    return true;
+  },
+  [guideAction.account.selectLocal]: () => {
+    if (mode.value === 'local') return false;
+    mode.value = 'local';
+    return true;
+  },
+}, guideOwner);
+useGuideTaskState(() => ({ 'backup.saved': account.backups.length > 0 }));
 </script>
 
 <template>
   <BasePanel
+    ref="panel"
     class="backup-section"
     :title="t('account.backup.sectionTitle')"
     header-layout="inline"
     flush
   >
-    <template #actions>
-      <GuideCatalogButton
-        category="account"
-        :task-state="() => ({ 'backup.saved': account.backups.length > 0 })"
-      />
-    </template>
 
     <BaseTabs
       v-model="mode"
@@ -226,6 +241,7 @@ async function remove(): Promise<void> {
           {{ t('account.backup.localHint') }}
         </p>
         <CloudBackupAction
+          data-guide="backup-export"
           :icon="IconDownload"
           :title="t('account.backup.exportTitle')"
           :description="t('account.backup.exportDesc')"
@@ -241,6 +257,7 @@ async function remove(): Promise<void> {
           </BaseButton>
         </CloudBackupAction>
         <CloudBackupAction
+          data-guide="backup-import"
           :icon="IconUpload"
           :title="t('account.backup.importTitle')"
           :description="t('account.backup.importDesc')"
@@ -302,7 +319,7 @@ async function remove(): Promise<void> {
     </div>
 
     <template #footer>
-      <p class="backup-section__note">
+      <p class="backup-section__note" data-guide="backup-excludes">
         <IconShield :size="14" />
         {{ t('account.backup.excludes') }}
       </p>

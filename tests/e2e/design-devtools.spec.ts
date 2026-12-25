@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
-import { ROUTE, defined } from '../shared/index.ts';
+import { ROUTE, RPC, defined } from '../shared/index.ts';
 import { assertNoUnhandledCalls, emitPush, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 
@@ -332,3 +332,89 @@ test('uses size transitions for inspector controls and follows the reduced motio
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });
+
+test('the inspector follows the active modal and restores its position after Escape', async ({ page }) => {
+  const state = emptyState();
+  state.announcedMethods = [RPC.liveProviderList, RPC.liveProviderConnect];
+  state.livePlatforms = [{
+    id: 'org.example.demo',
+    enabled: true,
+    source: 'installed',
+    manifest: { name: 'Demo LIVE', capabilities: ['live.ingest'] },
+  }];
+  const capture = await installFakeHost(page, state, { locale: 'en' });
+  await openApp(page, ROUTE.connections);
+  await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
+  const inspector = page.locator('.design-pane');
+  const manage = page.locator('.connections-platforms__manage');
+  await manage.click();
+  const dialog = page.getByRole('dialog', { name: t('providers.add') });
+  const remove = dialog.locator('.provider-manager__installed').getByRole('button', { name: /Demo LIVE/ });
+
+  await test.step('pick the remove button without activating it, preview and undo', async () => {
+    await expect(dialog.locator('.design-pane')).toBeVisible();
+    await inspector.getByRole('button', { name: t('designDevtools.pick') }).click();
+    await remove.click();
+    await expect(page.locator('dialog:modal')).toHaveCount(1);
+    await expect(dialog.locator('[data-design-resize="width"]')).toBeVisible();
+    await inspector.getByRole('tab', { name: t('designDevtools.groups.size') }).click();
+    const width = inspector.getByRole('spinbutton', { name: t('designDevtools.properties.width') });
+    await width.fill('48');
+    await width.press('Tab');
+    await expect(dialog.locator('[data-design-preview]')).toHaveCount(1);
+    await inspector.getByRole('button', { name: t('designDevtools.undo') }).click();
+    await expect(dialog.locator('[data-design-preview]')).toHaveCount(0);
+  });
+
+  await test.step('close only the top confirmation, then return to Connections', async () => {
+    await remove.click();
+    const confirmation = page.getByRole('dialog', { name: /Demo LIVE/ });
+    await expect(confirmation.locator('.design-pane')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog.locator('.design-pane')).toBeVisible();
+    await expect(remove).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(manage).toBeFocused();
+    await expect(page.locator('body > .design-pane')).toBeVisible();
+  });
+
+  await test.step('reopen the editor after closing it inside a modal', async () => {
+    await manage.click();
+    await inspector.getByRole('button', { name: t('common.close'), exact: true }).click();
+    await expect(inspector).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(manage).toBeFocused();
+    await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
+    await expect(page.locator('body > .design-pane')).toBeVisible();
+  });
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`closing the inspector restores an existing button in the ${theme} theme`, async ({ page }) => {
+    const capture = await installFakeHost(page, emptyState(), { locale: 'en' });
+    await page.addInitScript(value => localStorage.setItem('tiktok-live-theme', value), theme);
+    await openApp(page, ROUTE.connections);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    const button = page.locator('.connections-page__explorer .base-button').first();
+    await expect(button).toBeVisible();
+    const original = await button.evaluate(element => element.className);
+
+    await page.getByRole('button', { name: t('designDevtools.title'), exact: true }).click();
+    const inspector = page.locator('.design-pane');
+    const search = inspector.getByRole('searchbox');
+    await search.fill('BaseButton ' + t('connections.explore.open'));
+    await search.press('Enter');
+    await expect(inspector.locator('.design-path')).toContainText('BaseButton.vue');
+    const variant = inspector.getByRole('combobox', { name: t('designDevtools.fields.variant'), exact: true });
+    await variant.selectOption('danger');
+    await expect(button).toHaveClass(/base-button--danger/);
+
+    await inspector.getByRole('button', { name: t('common.close'), exact: true }).click();
+    await expect(inspector).toBeHidden();
+    await expect(button).toHaveClass(original);
+    await assertNoUnhandledCalls(page);
+    capture.assertClean();
+  });
+}

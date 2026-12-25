@@ -16,7 +16,7 @@ use tiktools_provider_host::events::CanonicalLiveEvent;
 const CAPACITY: usize = 4096;
 const RETENTION: Duration = Duration::from_secs(300);
 const LIKE_LEADERBOARD_LIMIT: usize = 10;
-const LIKE_WIDGET_LIMIT: usize = 500;
+const LIKE_PROJECTION_LIMIT: usize = 500;
 
 #[derive(Clone)]
 struct LikeIdentity {
@@ -27,9 +27,16 @@ struct LikeIdentity {
 type ComboKey = (String, String, u64, u64, u64);
 #[derive(Default)]
 pub(crate) struct LiveTotals(Mutex<State>);
+struct ComboProgress {
+    observed: u64,
+    historical: u64,
+    diamonds: u64,
+    touched: Instant,
+}
+
 #[derive(Default)]
 struct State {
-    combos: HashMap<ComboKey, (u64, u64, Instant)>,
+    combos: HashMap<ComboKey, ComboProgress>,
     unknown_methods: std::collections::BTreeMap<String, u64>,
     // Global counters serve existing automation; per-user scores and order
     // are owned by the shared aggregation primitive.
@@ -68,7 +75,7 @@ impl LiveTotals {
                 if gift.group_id != 0 && gift.user.id != 0 && gift.gift_id != 0 {
                     state
                         .combos
-                        .retain(|_, (_, _, at)| at.elapsed() < RETENTION);
+                        .retain(|_, progress| progress.touched.elapsed() < RETENTION);
                     let key = (creator, room, gift.user.id, gift.gift_id, gift.group_id);
                     if !state.combos.contains_key(&key) && state.combos.len() >= CAPACITY {
                         state.untracked_combos += 1;
@@ -76,14 +83,25 @@ impl LiveTotals {
                         // after forgetting a still-retained combo's high water.
                         return Value::Null;
                     }
-                    let entry = state.combos.entry(key).or_insert((0, 0, Instant::now()));
-                    delta = count.saturating_sub(entry.0);
-                    entry.0 = entry.0.max(count);
-                    cumulative = entry.0;
-                    let target = entry.0.saturating_mul(price);
-                    diamonds = target.saturating_sub(entry.1);
-                    entry.1 = entry.1.max(target);
-                    entry.2 = Instant::now();
+                    let entry = state.combos.entry(key).or_insert_with(|| ComboProgress {
+                        observed: 0,
+                        historical: 0,
+                        diamonds: 0,
+                        touched: Instant::now(),
+                    });
+                    delta = count.saturating_sub(entry.observed);
+                    entry.observed = entry.observed.max(count);
+                    entry.touched = Instant::now();
+                    if event.is_history() {
+                        // Exclude only newly observed historical units, even
+                        // when their price first becomes known on a live row.
+                        entry.historical += delta;
+                        return Value::Null;
+                    }
+                    cumulative = entry.observed;
+                    let target = (cumulative - entry.historical).saturating_mul(price);
+                    diamonds = target.saturating_sub(entry.diamonds);
+                    entry.diamonds = entry.diamonds.max(target);
                 }
                 json!({"increment": delta, "cumulative": cumulative, "diamonds": diamonds})
             }
@@ -285,7 +303,7 @@ impl LiveTotals {
             .is_some_and(|ranking| ranking.is_in_top(user_key, LIKE_LEADERBOARD_LIMIT))
     }
 
-    /// Bounded wider projection for widgets. Revision is a process-local
+    /// Bounded wider projection for subscribers. Revision is a process-local
     /// presentation token, not durable accounting identity.
     pub(crate) fn like_leaderboard_with_limit(
         &self,
@@ -295,7 +313,7 @@ impl LiveTotals {
         let state = recover_mutex(&self.0, "LIVE like leaderboard");
         let key = (context.unique_id.clone(), context.room_id.clone());
         let leaders = state.like_rankings.get(&key).into_iter()
-            .flat_map(|ranking| ranking.snapshot(limit.min(LIKE_WIDGET_LIMIT)).entries)
+            .flat_map(|ranking| ranking.snapshot(limit.min(LIKE_PROJECTION_LIMIT)).entries)
             .filter_map(|entry| {
                 let identity = state.like_identities.get(&(key.0.clone(), key.1.clone(), entry.key.clone()))?;
                 let mut item = json!({"rank": entry.rank, "score": entry.score, "uniqueId": identity.unique_id, "nickname": identity.nickname, "userId": entry.key});

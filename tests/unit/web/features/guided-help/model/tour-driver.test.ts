@@ -2,8 +2,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 import { createTourDriver } from '@/features/guided-help/model/tour-driver.ts';
 import { defined } from '@tests/shared/index.ts';
-import { expectElement } from '../../../../support/dom.ts';
-import { rectList } from '../../../../support/dom.ts';
+import { expectElement } from '@tests/unit/support/dom.ts';
+import { rectList } from '@tests/unit/support/dom.ts';
 
 function popover(): HTMLElement {
   return expectElement(document.body, '.ui-tour-popover', HTMLElement);
@@ -134,4 +134,28 @@ test('the close control delegates dismissal and destroy removes the overlay', as
   driver.destroy();
   expect(document.querySelector('.ui-tour-overlay')).toBeNull();
   expect(defined(document.body.querySelector('#target')).classList.contains('ui-tour-active-element')).toBe(false);
+});
+
+test('stopping a tour keeps keyboard focus in the interrupting modal', async () => {
+  mockLayout();
+  document.body.innerHTML = '<button id="target">Target</button>';
+  const target = expectElement(document.body, '#target', HTMLButtonElement);
+  target.focus();
+  const driver = createTourDriver({ showButtons: ['close'] });
+  driver.setSteps([{ element: target, popover: { title: 'Guide', description: 'Step' } }]);
+  driver.drive(0);
+  await vi.waitFor(() => expect(popover().textContent).toContain('Guide'));
+
+  const modal = document.createElement('section');
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  const control = document.createElement('button');
+  modal.append(control);
+  document.body.append(modal);
+  control.focus();
+  expect(document.activeElement).toBe(control);
+  driver.destroy();
+
+  await vi.waitFor(() => expect(document.querySelector('.ui-tour-popover')).toBeNull());
+  expect(document.activeElement).toBe(control);
 });

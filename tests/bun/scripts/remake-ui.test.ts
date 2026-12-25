@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { APP_RECIPE_MODULES } from '../../../scripts/lib/utility-css-bundles.ts';
+import { controlInventory } from '../../../scripts/ci/control-inventory.ts';
 import { supportedLocales } from '../../../src/web/shared/i18n/supported-locales.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -23,19 +24,34 @@ describe('Remake UI compatibility with the WindRust host', () => {
     expect(css('src/web/app/styles/tokens.css')).toBe(tokens.replaceAll('.rm-theme', ':root'));
   });
 
-  for (const [group, count] of [['primitives', 14], ['advanced', 47]] as const) {
+  // These upstream controls have no host adapter after #195. Require a
+  // recipe review if either returns to the app, including direct imports.
+  const upstreamOnly = new Set([
+    'advanced/ui/editor/EditorDocumentBar.css',
+    'advanced/ui/settings-disclosure/SettingsDisclosure.css',
+  ]);
+  for (const [group, count] of [['primitives', 22], ['advanced', 47]] as const) {
     const imports = [...css(`${ui}/src/${group}.css`).matchAll(/@import ['"]\.\/(.+?\.css)['"];/g)];
     test(`${group} recipe manifest covers the reviewed controls`, () => expect(imports).toHaveLength(count));
     for (const [, file] of imports) {
       if (!file) throw new Error('Missing Remake UI recipe path');
       test(file, () => {
         const name = file === 'advanced/icon.css' ? 'BaseIcon.css' : basename(file);
+        if (upstreamOnly.has(file)) {
+          const component = basename(file, '.css');
+          expect(APP_RECIPE_MODULES.some(path => basename(path) === name)).toBe(false);
+          expect(css(`${ui}/src/${file}`)).toMatch(/\S/);
+          for (const path of new Bun.Glob('src/web/**/*.{vue,ts}').scanSync({ cwd: root })) {
+            expect(read(path), path).not.toMatch(new RegExp(`\\b${component}\\b`));
+          }
+          return;
+        }
         expect(host(name)).toBe(css(`${ui}/src/${file}`));
       });
     }
   }
 
-  for (const file of ['json-editor.css', 'charts/charts.css']) {
+  for (const file of ['json-editor.css', 'charts/charts.css', 'primitives/avatar.css']) {
     test(file, () => {
       expect(host(basename(file))).toBe(css(`${ui}/src/${file}`));
       expect(host(basename(file))).toMatch(/\S/);
@@ -100,4 +116,18 @@ describe('Remake UI component translations', () => {
       checkTranslations(englishMessages, messages);
     });
   }
+});
+
+test('eligible application controls use shared adapters and keep reviewed native exceptions', () => {
+  const sites = controlInventory();
+  const eligible = sites.filter(site => site.kind !== 'exception');
+  const shared = eligible.filter(site => site.kind === 'shared');
+  expect(eligible.filter(site => site.kind === 'unreviewed')).toEqual([]);
+  const keys = shared.map(site => site.key);
+  expect(keys).toContain('features/manage-rule-profiles/ui/ProfileToolbar.vue#BaseButton:1');
+  expect(keys).toContain('features/select-analytics-range/ui/AnalyticsRangeBar.vue#DateRangePresets:1');
+  expect(keys).toContain('features/cloud-account/ui/CloudBackupFileDialog.vue#BaseTextField:1');
+  expect(keys).toContain('features/guided-help/ui/tutorial-catalog/TutorialDetailScreen.vue#TutorialSteps:1');
+  expect(new Set(sites.map(site => site.key)).size).toBe(sites.length);
+  expect(sites.filter(site => site.kind === 'exception')).toHaveLength(6);
 });

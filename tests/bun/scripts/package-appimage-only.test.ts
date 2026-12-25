@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { readWorkspaceVersion } from '../../../scripts/bump-version.ts';
+import { readWorkspaceVersion } from '../../../scripts/release/bump-version.ts';
 
 const root = resolve(import.meta.dir, '..', '..', '..');
 
@@ -11,7 +11,7 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
   try {
     const fixtures = [
       'Cargo.toml', 'package.json', 'Packager.toml', 'LICENSE', 'README.md',
-      'scripts/package-release.ts', 'scripts/bump-version.ts', 'scripts/check-version.ts',
+      'scripts/release/package-release.ts', 'scripts/release/bump-version.ts', 'scripts/release/check-version.ts',
       'scripts/lib/provider-packaging.ts',
       'scripts/lib/provider-release.ts',
       'scripts/lib/standalone-tools.ts', 'scripts/tools.lock.json',
@@ -30,7 +30,7 @@ test.skipIf(process.platform !== 'linux' || process.arch !== 'x64')('stages only
     const archive = join(work, 'release', `TikTools-${version}-linux-x86_64.tar.gz`);
     await writeFile(archive, 'keep original package');
 
-    const result = Bun.spawnSync([process.execPath, 'scripts/package-release.ts', '--stage-only'], {
+    const result = Bun.spawnSync([process.execPath, 'scripts/release/package-release.ts', '--stage-only'], {
       cwd: work,
       env: {
         ...process.env, RELEASE_PLATFORM: 'linux-x86_64', RELEASE_TAG: `v${version}`,

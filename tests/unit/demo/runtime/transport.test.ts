@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { callWithMeta, createControlClient } from '@/shared/api/control-client.ts';
-import { createDemoTransport, demoMethod, objectParams } from '../../../../src/web/demo/runtime/transport.ts';
+import { createDemoTransport, demoMethod, objectParams } from '@demo/runtime/transport.ts';
 import { ERROR_CODE, RPC } from '../../../shared/index.ts';
 
 interface DemoReplyError {

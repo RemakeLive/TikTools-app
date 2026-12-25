@@ -4,6 +4,8 @@ use tiktools_plugin_api::sync::{recover_rwlock_read, recover_rwlock_write};
 
 #[derive(Default)]
 pub struct AppStateService {
+    #[cfg(feature = "persistence")]
+    pub(crate) write_gate: std::sync::Mutex<()>,
     values: RwLock<BTreeMap<String, String>>,
 }
 

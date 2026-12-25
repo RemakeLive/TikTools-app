@@ -18,6 +18,7 @@ async fn workflow_envelopes_preserve_shapes_enforce_preconditions_and_reject_uns
     std::env::set_var("TIKTOOLS_BUILTIN_PLUGINS_DIR", home.join("builtins"));
     std::env::set_var("TIKTOOLS_DEV_PLUGINS_DIR", home.join("development"));
     std::env::set_var("TIKTOOLS_PLUGIN_DATA_DIR", home.join("plugin-data"));
+    tiktools_tls::ensure_default_crypto_provider();
     let core = Arc::new(AppCore::new(Arc::new(Emitter)));
     let api = ControlApi::new(Arc::clone(&core));
     let graph = json!({"id":"welcome","name":"Welcome","enabled":false,"nodes":[],"edges":[]});

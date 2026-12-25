@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DataFilterBar } from '@remakelive/ui';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { storeToRefs } from 'pinia';
 import { computed, markRaw, ref, shallowRef } from 'vue';
@@ -83,25 +84,31 @@ function resetAll(): void {
     flush
   >
     <template #actions>
-      <BaseTextField
-        v-model="query"
-        class="points-leaderboard__search"
-        type="search"
-        size="sm"
-        :placeholder="t('points.leaderboard.search')"
-        :aria-label="t('points.leaderboard.search')"
-      >
-        <template #prefix>
-          <IconSearch />
+      <DataFilterBar :label="t('points.leaderboard.title')">
+        <template #search>
+          <BaseTextField
+            v-model="query"
+            class="points-leaderboard__search"
+            type="search"
+            size="sm"
+            :placeholder="t('points.leaderboard.search')"
+            :aria-label="t('points.leaderboard.search')"
+          >
+            <template #prefix>
+              <IconSearch />
+            </template>
+          </BaseTextField>
         </template>
-      </BaseTextField>
-      <BaseIconButton
-        :label="t('points.leaderboard.refresh')"
-        size="sm"
-        @click="store.refresh()"
-      >
-        <IconRefresh />
-      </BaseIconButton>
+        <template #actions>
+          <BaseIconButton
+            :label="t('points.leaderboard.refresh')"
+            size="sm"
+            @click="store.refresh()"
+          >
+            <IconRefresh />
+          </BaseIconButton>
+        </template>
+      </DataFilterBar>
     </template>
     <BaseAlert
       v-if="error"

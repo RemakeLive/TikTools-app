@@ -22,8 +22,8 @@
 //!   double-counted diamonds). Totals never merge across streaks.
 //! - Identical chat text from the same viewer passes when the msg_ids
 //!   differ: only exact identity replays are suppressed.
-//! - `is_history` replays with an unseen msg_id still process (genuinely
-//!   missed events must not be lost); replays of seen IDs are suppressed.
+//! - Unseen history repairs the presentation feed only. Its identity
+//!   suppresses subsequent retries, including replays marked as live.
 //!
 //! The store is bounded (default 4,096 entries, 5-minute TTL) and keyed by
 //! message identity alone — deliberately *not* by connection generation —
@@ -334,6 +334,24 @@ mod tests {
     struct NoopEmitter;
     impl HostEmitter for NoopEmitter {
         fn emit(&self, _: HostMessage) {}
+    }
+
+    #[tokio::test]
+    async fn unseen_history_repairs_the_feed_without_dispatching_live_effects() {
+        let core = Arc::new(AppCore::new(Arc::new(NoopEmitter)));
+        let mut event = chat(602, "missed chat");
+        event.metadata.is_history = true;
+        assert!(core.prepare_live_event(event.clone()).is_none());
+        event.metadata.is_history = false;
+        assert!(core.prepare_live_event(event.clone()).is_none());
+        let rows = core.events.feed_backfill(0, 10);
+        assert_eq!(rows.events.len(), 1);
+        assert_eq!(rows.events[0].event["isHistory"], true);
+        assert_eq!(rows.events[0].event["text"], "missed chat");
+        assert!(core.last_event_for("tiktok.chat").is_none());
+        event.metadata.msg_id += 1;
+        assert!(core.prepare_live_event(event).is_some());
+        core.shutdown().await;
     }
 
     /// Replays through the real handler award points exactly once: the

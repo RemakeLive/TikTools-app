@@ -1,3 +1,4 @@
+mod live_v1;
 use rusqlite::Connection;
 
 use crate::ipc::messages::PointsConfig;
@@ -694,7 +695,7 @@ COMMIT;
 /// Bumped whenever the schema constants or migrations below change shape.
 /// Stored in `PRAGMA application_id` so an app upgrade forces one full
 /// idempotent init even when the database file itself is untouched.
-pub(in crate::db) const SCHEMA_EPOCH: i64 = 4;
+pub(in crate::db) const SCHEMA_EPOCH: i64 = 6;
 
 /// An already-initialized database is recognized by matching stamps: the
 /// code epoch in `application_id` and the file's own `schema_version` in
@@ -784,6 +785,7 @@ impl DatabaseManager {
             migrate_plugin_sync_outbox(&mut automation)?;
             migrate_package_journal(&mut automation)?;
             migrate_effect_kinds(&mut automation)?;
+            live_v1::migrate(&mut automation)?;
             stamp_schema_version(&automation)?;
         }
 

@@ -9,7 +9,7 @@
  */
 import { shallowRef } from 'vue';
 import type { ControlClient } from '@/shared/api/control-client.ts';
-import { RankingController, type RankingSnapshot } from '@widgets/shared/ranking-controller.ts';
+import { RankingController, type RankingSnapshot } from '@/entities/ranking/model/ranking-controller.ts';
 import type { RankingDefinition } from '../types.ts';
 
 export const FEED_RANKING_IDS = {
@@ -20,8 +20,8 @@ export const FEED_RANKING_IDS = {
 export type FeedRankingKind = keyof typeof FEED_RANKING_IDS;
 
 const SOURCES: Record<FeedRankingKind, { source: string; metric: string }> = {
-  top: { source: 'tiktok.gift', metric: 'gift.diamonds' },
-  likes: { source: 'tiktok.like', metric: 'like.count' },
+  top: { source: 'live.gift', metric: 'gift.diamonds' },
+  likes: { source: 'live.like', metric: 'like.count' },
 };
 
 /** Entries shown in the inspector; the engine tracks up to `capacity` users. */

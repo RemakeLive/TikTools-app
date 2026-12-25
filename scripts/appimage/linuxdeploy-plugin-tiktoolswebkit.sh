@@ -19,6 +19,31 @@
 # Wayland client stack must always come from the host.
 set -euo pipefail
 
+# linuxdeploy rewrites RPATH on every ELF in the AppDir, even the signed
+# provider executables. Restore them after both passes, before SquashFS.
+restore_provider_executables() {
+  local appdir="$1" packaged staged binary relative target
+  packaged="$appdir/usr/lib/tiktools-desktop/providers"
+  [[ -d "$packaged" ]] || return 0
+  # The output is release/.packager-*/.cargo-packager/appimage/*.AppDir.
+  # Resolve against the AppDir, independent of the plugin cache and cwd.
+  staged="$(realpath -e "$appdir/../../../../staging/TikTools/providers")" || return 1
+  for binary in "$staged"/*/*; do
+    [[ -f "$binary" && -x "$binary" ]] || continue
+    relative="${binary#"$staged"/}"
+    target="$packaged/$relative"
+    if [[ -L "$binary" || ! -f "$target" || "$(realpath -e "$target")" != "$target" ]]; then
+      echo "Invalid AppImage provider path: $relative" >&2
+      return 1
+    fi
+    install -m 0755 "$binary" "$target"
+    cmp "$binary" "$target"
+  done
+}
+
+# Allow the packaging regression test to run without system WebKit helpers.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
+
 APPDIR=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -148,33 +173,6 @@ if [ -z "$xkb_libdir" ] || [ ! -f "$xkb_libdir/libxkbcommon-x11.so.0" ]; then
 fi
 install -m 0755 "$xkb_libdir/libxkbcommon-x11.so.0" "$xkb_library"
 
-# tray-icon's libappindicator-sys dlopens libayatana-appindicator3.so.1 first
-# and libappindicator3.so.1 second, panicking when neither loads. Neither SONAME
-# is in the binary's DT_NEEDED, so linuxdeploy never seeds them — and a host
-# copy is worse than a missing one: the bundle carries jammy's glib while a
-# modern host's libdbusmenu references newer glib symbols, so the dlopen fails
-# and the process dies the same way. The ayatana runtime package ships the real
-# library plus both compat SONAMEs, all built against the same glib generation
-# the bundle already carries; seeding it makes the tray deterministic instead
-# of host-dependent.
-shopt -s nullglob
-appindicator_candidates=(/usr/lib/libayatana-appindicator3.so.1.0.0 /usr/lib/*/libayatana-appindicator3.so.1.0.0)
-shopt -u nullglob
-appindicator_source=""
-for candidate in "${appindicator_candidates[@]}"; do
-  if [ -f "$candidate" ]; then
-    appindicator_source="$candidate"
-    break
-  fi
-done
-if [ -z "$appindicator_source" ]; then
-  echo "linuxdeploy-plugin-tiktoolswebkit: missing libayatana-appindicator3.so.1.0.0; install libayatana-appindicator3-1" >&2
-  exit 1
-fi
-appindicator_library="$APPDIR/usr/lib/libayatana-appindicator3.so.1"
-install -m 0755 "$appindicator_source" "$appindicator_library"
-ln -sf "libayatana-appindicator3.so.1" "$APPDIR/usr/lib/libappindicator3.so.1"
-
 # Deploy XKB and codec dependencies without flattening the plugin directory. This child
 # has no --plugin option, so it cannot invoke this input plugin recursively.
 tiktools_linuxdeploy="$(dirname "${BASH_SOURCE[0]}")/linuxdeploy-x86_64.AppImage"
@@ -182,7 +180,9 @@ if [ ! -x "$tiktools_linuxdeploy" ]; then
   echo "linuxdeploy-plugin-tiktoolswebkit: missing dependency deployer $tiktools_linuxdeploy" >&2
   exit 1
 fi
-"$tiktools_linuxdeploy" --appdir "$APPDIR" --deploy-deps-only "$gst_target" --deploy-deps-only "$scanner_target" --deploy-deps-only "$xkb_library" --deploy-deps-only "$appindicator_library"
+"$tiktools_linuxdeploy" --appdir "$APPDIR" --deploy-deps-only "$gst_target" --deploy-deps-only "$scanner_target" --deploy-deps-only "$xkb_library"
+
+restore_provider_executables "$APPDIR"
 
 # Keep the host's Wayland client stack (see the header). Mixed versions make
 # Mesa's EGL initialization fail in the WebKit web process on newer distros.

@@ -41,7 +41,7 @@ pub fn builtin_action_types() -> Vec<Value> {
                 })),
                 field("timeoutMs", "Timeout (ms)", "number", "5000", "automation.action.core.fetch.field.timeoutMs.label", json!({"advanced": true})),
                 field("emitResponseAs", "Emit the response as", "text", "", "automation.action.core.fetch.field.emitResponseAs.label", json!({
-                    "placeholder": "overlay.webhook.done",
+                    "placeholder": "custom.webhook.done",
                     "advanced": true,
                     "hint": text("Publish the response as an internal event.", "automation.action.core.fetch.field.emitResponseAs.hint")
                 })),
@@ -60,7 +60,7 @@ pub fn builtin_action_types() -> Vec<Value> {
             "source": {"kind": "builtin"},
             "requiredCapabilities": [],
             "fields": [
-                field("type", "Internal event", "text", "overlay.alert", "automation.action.core.emit.field.type.label", json!({})),
+                field("type", "Internal event", "text", crate::helpers::DEFAULT_EMIT_TOPIC, "automation.action.core.emit.field.type.label", json!({})),
                 field("data", "Data", "keyvalue", "texto={{ event.user.nickname }}", "automation.action.core.emit.field.data.label", json!({"template": true}))
             ]
         }),
@@ -188,8 +188,8 @@ pub fn builtin_action_types() -> Vec<Value> {
             "id": "core.code",
             "version": 1,
             "title": text("Code", "automation.action.core.code.title"),
-            "description": text("Run bounded JavaScript in napi-vm and return a JSON intent.", "automation.action.core.code.description"),
-            "tag": "napi-vm",
+            "description": text("Run bounded JavaScript in QuickJS and return a JSON intent.", "automation.action.core.code.description"),
+            "tag": "quickjs",
             "source": {"kind": "builtin"},
             "requiredCapabilities": [],
             "fields": [field("source", "Script", "code", "return { log: [`${event.user.uniqueId} · ${event.type}`] };", "automation.action.core.code.field.source.label", json!({}))]
@@ -365,6 +365,24 @@ fn flow_output() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn code_action_identifies_the_embedded_engine_in_every_locale() {
+        let actions = builtin_action_types();
+        let code = actions
+            .iter()
+            .find(|item| item["id"] == "core.code")
+            .unwrap();
+        assert_eq!(code["tag"], "quickjs");
+        let translations = builtin_translations();
+        for locale in ["en", "es", "fr", "ja", "pt", "zh"] {
+            let description = &translations[locale]["automation.action.core.code.description"];
+            assert!(
+                description.as_str().unwrap().contains("QuickJS"),
+                "{locale}"
+            );
+        }
+    }
 
     #[test]
     fn builtins_are_runtime_neutral_json() {

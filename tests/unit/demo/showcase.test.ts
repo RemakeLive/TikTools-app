@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { showcaseSteps, type ShowcaseStep } from '../../../src/web/demo/showcase/script.ts';
-import { parseDemoOptions } from '../../../src/web/demo/scenarios.ts';
-import { isDemoFrameState, parseFrameCommand } from '../../../src/web/demo/frame-messages.ts';
+import { showcaseSteps, type ShowcaseStep } from '@demo/showcase/script.ts';
+import { parseDemoOptions } from '@demo/scenarios.ts';
+import { isDemoFrameState, parseFrameCommand } from '@demo/frame-messages.ts';
 import { createShowcaseHarness } from './support/showcase-harness.ts';
 import { commandMessage, stateMessage } from './support/messages.ts';
 import { FIXTURE_ID, defined } from '../../shared/index.ts';
@@ -13,9 +13,9 @@ const focusLog = (id: ShowcaseStep['id']) => {
 };
 
 describe('showcase script', () => {
-  it('visits the five real views through registered routes and guide targets', () => {
-    expect(showcaseSteps.map((step) => step.id)).toEqual(['feed', 'inspector', 'automation', 'overlays', 'points']);
-    expect(showcaseSteps.map((step) => step.route)).toEqual(['/feed', '/feed', '/automations', '/overlays', '/points']);
+  it('visits the four real views through registered routes and guide targets', () => {
+    expect(showcaseSteps.map((step) => step.id)).toEqual(['feed', 'inspector', 'automation', 'points']);
+    expect(showcaseSteps.map((step) => step.route)).toEqual(['/feed', '/feed', '/automations', '/points']);
     for (const step of showcaseSteps) expect(step.target).toMatch(/^[a-z-]+$/);
   });
 });
@@ -29,6 +29,27 @@ describe('showcase director', () => {
     for (let n = 0; n < 6; n += 1) await h.tick();
     expect(h.log.filter((entry) => entry === 'event')).toHaveLength(6);
     expect(h.sleeps.at(-1)?.ms).toBe(defined(showcaseSteps[0]).dwell);
+    h.director.dispose();
+  });
+
+  it('prepares a responsive view before looking for its spotlight target', async () => {
+    let prepared = false;
+    let release: () => void = () => {};
+    const h = createShowcaseHarness({
+      prepare: () => new Promise<void>((resolve) => {
+        release = () => {
+          prepared = true;
+          resolve();
+        };
+      }),
+    });
+    h.director.start();
+    await h.flush();
+    expect(h.log).toEqual(['nav:/feed']);
+    release();
+    await h.flush();
+    expect(prepared).toBe(true);
+    expect(h.log).toContain(focusLog('feed'));
     h.director.dispose();
   });
 
@@ -58,13 +79,13 @@ describe('showcase director', () => {
     const h = createShowcaseHarness();
     h.director.start();
     const visited = new Set<number>();
-    for (let n = 0; n < 40 && visited.size < 5; n += 1) {
+    for (let n = 0; n < 40 && visited.size < showcaseSteps.length; n += 1) {
       visited.add(h.director.state.step);
       await h.tick();
     }
-    expect([...visited].sort()).toEqual([0, 1, 2, 3, 4]);
+    expect([...visited].sort()).toEqual([0, 1, 2, 3]);
     for (let n = 0; n < 12; n += 1) await h.tick();
-    expect(h.states.some((state, i) => i > 0 && state.step === 0 && defined(h.states[i - 1]).step === 4)).toBe(true);
+    expect(h.states.some((state, i) => i > 0 && state.step === 0 && defined(h.states[i - 1]).step === 3)).toBe(true);
     h.director.dispose();
   });
 
@@ -72,7 +93,7 @@ describe('showcase director', () => {
     const h = createShowcaseHarness({ loop: false });
     h.director.start();
     for (let n = 0; n < 60 && !h.director.state.done; n += 1) await h.tick();
-    expect(h.director.state).toMatchObject({ done: true, paused: true, step: 4 });
+    expect(h.director.state).toMatchObject({ done: true, paused: true, step: 3 });
     expect(h.log.at(-1)).toBe('clear');
     h.director.dispose();
   });
@@ -95,6 +116,41 @@ describe('showcase director', () => {
     h.director.dispose();
   });
 
+  it('gives the workspace back to the visitor and resumes only on request', async () => {
+    const h = createShowcaseHarness();
+    h.director.start();
+    await h.flush();
+    h.director.interrupt();
+    const count = h.log.length;
+    expect(h.director.state).toMatchObject({ step: 0, paused: true });
+    expect(h.log.at(-1)).toBe('clear');
+    h.director.interrupt();
+    await h.tick();
+    expect(h.log).toHaveLength(count);
+    h.director.play();
+    await h.flush();
+    expect(h.director.state).toMatchObject({ step: 0, paused: false });
+    expect(h.log.slice(count)).toContain('nav:/feed');
+    h.director.dispose();
+  });
+
+  it('interrupts a reduced-motion preview while preparing and prevents late operations', async () => {
+    let complete: () => void = () => {};
+    const h = createShowcaseHarness({
+      autoplay: false,
+      prepare: () => new Promise<void>((resolve) => { complete = resolve; }),
+    });
+    h.director.start();
+    await h.flush();
+    h.director.interrupt();
+    expect(h.log).toEqual(['nav:/feed', 'clear']);
+    complete();
+    await h.flush();
+    expect(h.log).toEqual(['nav:/feed', 'clear']);
+    expect(h.director.state).toMatchObject({ step: 0, paused: true });
+    h.director.dispose();
+  });
+
   it('jumps to a step and keeps playing, or shows it once when paused', async () => {
     const h = createShowcaseHarness();
     h.director.start();
@@ -102,7 +158,7 @@ describe('showcase director', () => {
     h.director.goto(3);
     await h.flush();
     expect(h.director.state.step).toBe(3);
-    expect(h.log).toContain('nav:/overlays');
+    expect(h.log).toContain('nav:/points');
     h.director.pause();
     h.director.goto(2);
     await h.flush();
@@ -116,7 +172,7 @@ describe('showcase director', () => {
     const h = createShowcaseHarness();
     h.director.start();
     await h.flush();
-    for (const bad of [-1, 5, 1.5, Number.NaN]) h.director.goto(bad);
+    for (const bad of [-1, 4, 1.5, Number.NaN]) h.director.goto(bad);
     expect(h.director.state.step).toBe(0);
     h.director.dispose();
   });

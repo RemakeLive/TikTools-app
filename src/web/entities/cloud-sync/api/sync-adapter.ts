@@ -125,7 +125,7 @@ export interface SyncStatusInfo {
 
 /**
  * How one section of the app takes part in sync. The panel only talks to this interface, so a
- * later Variables or Overlays adapter plugs in without touching it. Every operation is optional
+ * later collection adapter plugs in without touching it. Every operation is optional
  * and only called when the matching capability is true.
  */
 export interface SyncAdapter {

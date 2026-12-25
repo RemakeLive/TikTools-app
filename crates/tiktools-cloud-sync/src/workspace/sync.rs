@@ -131,10 +131,10 @@ impl WorkspaceCoordinator {
                 .collect(),
             more_queued: state.entries.iter().any(|entry| {
                 scope.includes_target(&entry.target.collection, &entry.target.key)
-                    && entry
-                        .pending
-                        .as_ref()
-                        .is_some_and(|pending| pending.status == WorkspacePendingStatus::Queued)
+                    && entry.pending.as_ref().is_some_and(|pending| {
+                        pending.status == WorkspacePendingStatus::Queued
+                            && super::portable_secrets::check(&pending.edit).is_ok()
+                    })
             }),
         })
     }

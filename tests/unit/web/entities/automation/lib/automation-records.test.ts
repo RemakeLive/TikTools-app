@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { LiveAction } from '@automation/behavior/types.ts';
 import {
   actionNames,
+  automationTriggerMatches,
   availableActionTypeIds,
   createActionFromType,
   createEvent,
@@ -19,8 +20,8 @@ import {
   triggerOptions,
 } from '@/entities/automation/lib/automation-records.ts';
 import { ACTION_TYPE, EVENT_KIND, defined } from '@tests/shared/index.ts';
-import { propertyOf } from '../../../../support/json.ts';
-import { actionType, behaviorRun, liveAction, liveEvent, pluginEventType, pluginStatus, text } from '../../../../support/automation.ts';
+import { propertyOf } from '@tests/unit/support/json.ts';
+import { actionType, behaviorRun, liveAction, liveEvent, pluginEventType, pluginStatus, text } from '@tests/unit/support/automation.ts';
 
 const t = translator();
 
@@ -75,7 +76,7 @@ describe('automation records', () => {
     const created = createActionFromType(defined(types[0]), localize);
     expect(created).toMatchObject({ schemaVersion: 2, name: 'Log', typeId: ACTION_TYPE.coreLog, enabled: true });
     expect(created.id).toBeTruthy();
-    expect(createEvent('New event')).toMatchObject({ name: 'New event', enabled: false, trigger: EVENT_KIND.tiktokGift, actionIds: [] });
+    expect(createEvent('New event')).toMatchObject({ name: 'New event', enabled: false, trigger: EVENT_KIND.liveGift, actionIds: [] });
   });
 
   it('summarizes action configuration', () => {
@@ -119,6 +120,8 @@ describe('automation records', () => {
     expect(values).toContain(EVENT_KIND.tiktokEmoteChat);
     expect(values).toContain(EVENT_KIND.tiktokSocial);
     expect(values).toContain(EVENT_KIND.liveSubscription);
+    expect(values).not.toContain(EVENT_KIND.tiktokSubscribe);
+    expect(values).toContain(EVENT_KIND.tiktokQuestion);
     const labels = triggerOptions([], (trigger) => `builtin:${trigger}`, localize);
     const chat = labels.find((option) => option.value === EVENT_KIND.liveChat);
     expect(chat?.label).toBe(`builtin:${EVENT_KIND.liveChat}`);
@@ -139,4 +142,14 @@ describe('automation records', () => {
     expect(moveId(['a', 'b', 'c'], 'c', -1)).toEqual(['a', 'c', 'b']);
     expect(moveId(['a', 'b'], 'a', -1)).toEqual(['a', 'b']);
   });
+});
+
+it('uses native samples only in the matching direction for a LIVE rule', () => {
+  expect(automationTriggerMatches(EVENT_KIND.liveSubscription, EVENT_KIND.tiktokSubscribe)).toBe(true);
+  expect(automationTriggerMatches(EVENT_KIND.tiktokSubscribe, EVENT_KIND.liveSubscription)).toBe(false);
+  expect(automationTriggerMatches(EVENT_KIND.liveGift, undefined)).toBe(false);
+  expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.tiktokGift)).toBe(true);
+  expect(automationTriggerMatches(EVENT_KIND.tiktokGift, EVENT_KIND.liveGift)).toBe(false);
+  expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.tiktokChat)).toBe(false);
+  expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.liveGift)).toBe(true);
 });

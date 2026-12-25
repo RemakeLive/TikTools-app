@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, markRaw, ref, type Component } from 'vue';
+import { useTemplateRef, computed, markRaw, ref, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
+import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
 import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
 import CloudAccountEditor from '@/features/cloud-account/ui/CloudAccountEditor.vue';
 import AppUpdater from '@/features/app-updater/ui/AppUpdater.vue';
@@ -17,7 +19,7 @@ import ReviewModeSetting from '@/features/review-shared/ui/ReviewModeSetting.vue
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 
 /**
- * Settings keeps what belongs to the application itself. Plugin preferences, overlays, webhooks,
+ * Settings keeps what belongs to the application itself. Plugin preferences, webhooks,
  * variables and cloud documents live in the area they configure.
  */
 type SettingsSection = 'general' | 'account';
@@ -40,6 +42,15 @@ const section = computed<SettingsSection>({
   set: (value) => void router.replace({ query: { ...route.query, section: value } }),
 });
 
+const guideOwner = useTemplateRef<HTMLElement>('guideOwner');
+useGuideActions('settings', {
+  [guideAction.settings.selectGeneral]: async () => {
+    if (section.value === 'general') return false;
+    await router.replace({ query: { ...route.query, section: 'general' } });
+    return true;
+  },
+}, guideOwner);
+
 const locale = computed<Locale>({
   get: () => localeStore.locale,
   set: (value) => void localeStore.setLocale(value),
@@ -61,7 +72,7 @@ function changeTheme(value: AppTheme | undefined): void {
 </script>
 
 <template>
-  <div class="settings-page" data-guide-scope="settings">
+  <div class="settings-page" ref="guideOwner" data-guide-scope="settings">
     <BaseTabs
       v-model="section"
       data-guide="settings-sections"
@@ -86,7 +97,7 @@ function changeTheme(value: AppTheme | undefined): void {
               />
             </SettingsRow>
           </BaseGroupBox>
-          <BaseGroupBox v-if="canChangeTheme" :title="t('settingsLayout.appearance.group')">
+          <BaseGroupBox v-if="canChangeTheme" data-guide="settings-appearance" :title="t('settingsLayout.appearance.group')">
             <SettingsRow
               for="settings-theme"
               :label="t('settingsLayout.appearance.label')"

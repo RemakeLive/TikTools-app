@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, markRaw, ref, shallowRef, watch } from 'vue';
+import { AdaptiveHeader } from '@remakelive/ui';
 import { recordSorts, type RecordSort } from '@/entities/automation/lib/automation-records.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -95,6 +96,7 @@ const tabs = computed(() => [
 // An extra area is built the first time it opens and then kept, so an unsaved draft survives switching tabs.
 const visited = ref<ReadonlySet<LibraryArea>>(new Set([tab.value]));
 watch(tab, (next) => { if (!visited.value.has(next)) visited.value = new Set([...visited.value, next]); });
+const createLabel = computed(() => tab.value === 'events' ? t('automations.library.newEvent') : t('automations.library.newAction'));
 const records = computed(() => tab.value === 'events' || tab.value === 'actions');
 /** Sorting lives behind one icon to keep the toolbar minimal. */
 const sortMenuOpen = ref(false);
@@ -150,7 +152,7 @@ const sort = computed({
         @select="onRowAction"
       >
         <div class="automation-library__pane">
-          <div class="automation-library__toolbar">
+          <AdaptiveHeader class="automation-library__toolbar">
             <BaseTextField
               v-model="query"
               class="automation-library__search"
@@ -162,39 +164,43 @@ const sort = computed({
                 <IconSearch />
               </template>
             </BaseTextField>
-            <slot
-              name="sync"
-              :kind="tab"
-            />
-            <BaseIconButton
-              class="automation-library__sort"
-              :class="{ 'automation-library__sort--active': sort !== 'name' }"
-              :label="`${t('automations.library.sort')}: ${t(`automations.library.sorts.${sort}`)}`"
-              variant="default"
-              aria-haspopup="menu"
-              :aria-expanded="sortMenuOpen"
-              @click="openSortMenu"
-            >
-              <IconFilter />
-            </BaseIconButton>
-            <BaseMenu
-              v-model:open="sortMenuOpen"
-              :items="sortMenu"
-              :anchor="sortMenuAnchor"
-              placement="bottom-end"
-              @select="onSortMenu"
-            />
-            <BaseButton
-              variant="primary"
-              data-guide="automation-new-record"
-              @click="tab === 'events' ? emit('newEvent') : emit('newAction')"
-            >
-              <template #icon>
-                <IconPlus />
-              </template>
-              {{ tab === 'events' ? t('automations.library.newEvent') : t('automations.library.newAction') }}
-            </BaseButton>
-          </div>
+            <template #actions>
+              <slot
+                name="sync"
+                :kind="tab"
+              />
+              <BaseIconButton
+                class="automation-library__sort"
+                :class="{ 'automation-library__sort--active': sort !== 'name' }"
+                :label="`${t('automations.library.sort')}: ${t(`automations.library.sorts.${sort}`)}`"
+                variant="default"
+                aria-haspopup="menu"
+                :aria-expanded="sortMenuOpen"
+                @click="openSortMenu"
+              >
+                <IconFilter />
+              </BaseIconButton>
+              <BaseMenu
+                v-model:open="sortMenuOpen"
+                :items="sortMenu"
+                :anchor="sortMenuAnchor"
+                placement="bottom-end"
+                @select="onSortMenu"
+              />
+              <BaseButton
+                variant="primary"
+                data-guide="automation-new-record"
+                :aria-label="createLabel"
+                :title="createLabel"
+                @click="tab === 'events' ? emit('newEvent') : emit('newAction')"
+              >
+                <template #icon>
+                  <IconPlus />
+                </template>
+                <span data-header-caption>{{ createLabel }}</span>
+              </BaseButton>
+            </template>
+          </AdaptiveHeader>
           <AutomationEventTable
             v-if="tab === 'events'"
             v-model:selected="selected"

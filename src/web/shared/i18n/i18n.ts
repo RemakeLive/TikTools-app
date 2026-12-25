@@ -20,6 +20,9 @@ const loaders: Record<Exclude<Locale, typeof fallbackLocale>, () => Promise<{ de
 // Only display strings for host-owned keys. Native descriptors, capabilities,
 // field paths and executable behavior continue to come from the host.
 const hostLoaders: Partial<Record<Locale, () => Promise<{ default: Record<string, string> }>>> = {
+  es: () => import('./host-messages/es.ts'),
+  pt: () => import('./host-messages/pt.ts'),
+  fr: () => import('./host-messages/fr.ts'),
   zh: () => import('./host-messages/zh.ts'),
   ja: () => import('./host-messages/ja.ts'),
 };

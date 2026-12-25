@@ -9,7 +9,7 @@ const t = translator();
 
 enableAutoUnmount(afterEach);
 
-const value = { name: t('overlays.kinds.gift.name'), enabled: true, count: 3, none: null, list: [1, { deep: 'x' }], empty: {} };
+const value = { name: 'Gift alert', enabled: true, count: 3, none: null, list: [1, { deep: 'x' }], empty: {} };
 const pretty = JSON.stringify(value, null, 2);
 
 describe('BaseJsonView code mode', () => {

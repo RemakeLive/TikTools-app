@@ -5,7 +5,7 @@ import type { AccountPlan, StoredBackup } from '@/entities/cloud-account/api/acc
 import { activateLocale } from '@/shared/i18n/i18n.ts';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import { toElement } from '../../../../support/dom.ts';
+import { toElement } from '@tests/unit/support/dom.ts';
 import CloudBackupSection from '@/features/cloud-account/ui/CloudBackupSection.vue';
 import { RPC, defined } from '@tests/shared/index.ts';
 
@@ -31,12 +31,10 @@ const plan = (backups: number): AccountPlan => ({
     maxBytes: 8_388_608,
     maxAssets: 200,
     maxAssetsBytes: 33_554_432,
-    maxOverlays: 50,
-    maxOverlayBytes: 16_777_216,
     maxBackups: 3,
     maxBackupBytes: 16_777_216,
   },
-  usage: { records: 0, recordBytes: 0, assets: 0, assetBytes: 0, overlays: 0, overlayBytes: 0, backups, backupBytes: 2048 * backups },
+  usage: { records: 0, recordBytes: 0, assets: 0, assetBytes: 0, backups, backupBytes: 2048 * backups },
 });
 
 function mountSection(handler: (method: string) => unknown) {

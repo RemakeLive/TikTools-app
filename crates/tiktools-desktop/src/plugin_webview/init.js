@@ -97,7 +97,8 @@
       }, 30000);
       pending.set(id, { resolve: resolve, reject: reject, timer: timer });
       try {
-        ipc.postMessage(JSON.stringify({ apiVersion: 1, id: id, method: method, params: params || {} }));
+        var payload = JSON.stringify({ apiVersion: 1, id: id, method: method, params: params || {} });
+        ipc.postMessage(payload);
       } catch (error) {
         pending.delete(id);
         clearTimeout(timer);

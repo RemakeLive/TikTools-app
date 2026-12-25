@@ -1,4 +1,4 @@
-import { defineTour } from '../model/define-tour.ts';
+import { automationGuideCopy, defineTour } from '../model/define-tour.ts';
 import { guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
@@ -26,13 +26,15 @@ export default defineTour({
       ja: ['ルームのルールを確認', 'ルームイベントは少ないですが重要です: 歓迎メッセージ1件は10の演出に勝ります。'],
       zh: ['找到房间规则', '房间事件少而重要: 一条欢迎消息胜过十个效果。'],
     },
+    newRecord: automationGuideCopy.newEvent,
+    linkedActions: automationGuideCopy.linkedActions,
     trigger: {
-      es: ['Elige join, stats o conexión', 'tiktok.join reacciona a cada entrada, room_stats a cambios de espectadores, y connected/disconnected al estado de la conexión LIVE.'],
-      en: ['Pick join, stats or connection', 'tiktok.join reacts to each join, room_stats to viewer count changes, and connected/disconnected to the LIVE connection state.'],
-      pt: ['Escolha join, stats ou conexão', 'tiktok.join reage a cada entrada, room_stats a mudanças de espectadores e connected/disconnected ao estado da conexão.'],
-      fr: ['Choisissez join, stats ou connexion', 'tiktok.join réagit à chaque entrée, room_stats aux changements de spectateurs, connected/disconnected à l’état LIVE.'],
-      ja: ['join・stats・接続を選択', 'tiktok.join は入室ごと、room_stats は視聴者数変化、connected/disconnected は接続状態に反応します。'],
-      zh: ['选择 join、stats 或连接', 'tiktok.join 响应每次进入,room_stats 响应人数变化,connected/disconnected 响应连接状态。'],
+      es: ['Elige join, stats o conexión', 'live.join reacciona a cada entrada, room_stats a cambios de espectadores, y connected/disconnected al estado de la conexión LIVE.'],
+      en: ['Pick join, stats or connection', 'live.join reacts to each join, room_stats to viewer count changes, and connected/disconnected to the LIVE connection state.'],
+      pt: ['Escolha join, stats ou conexão', 'live.join reage a cada entrada, room_stats a mudanças de espectadores e connected/disconnected ao estado da conexão.'],
+      fr: ['Choisissez join, stats ou connexion', 'live.join réagit à chaque entrée, room_stats aux changements de spectateurs, connected/disconnected à l’état LIVE.'],
+      ja: ['join・stats・接続を選択', 'live.join は入室ごと、room_stats は視聴者数変化、connected/disconnected は接続状態に反応します。'],
+      zh: ['选择 join、stats 或连接', 'live.join 响应每次进入,room_stats 响应人数变化,connected/disconnected 响应连接状态。'],
     },
     conditions: {
       es: ['Filtra entradas relevantes', 'join llega muy seguido en salas grandes: filtra por rol o seguidor para que la bienvenida no se vuelva spam.'],

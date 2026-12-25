@@ -24,6 +24,7 @@ import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { recoverOwnerJournalsOnReconnect } from '@/shared/api/owner-journal-reconnect.ts';
 import { useNavigationStore } from '@/shared/model/navigation-store.ts';
 import type { AppTab } from '@/types.ts';
+import { legacyTwitchPluginId } from '../router/tab-routes.ts';
 
 const FRAME_SAMPLES = 240;
 // One desktop host per app session; per-host contexts arrive with remote control.
@@ -132,9 +133,14 @@ export function useAppRuntime() {
   });
 
   watch(
-    () => [automation.pluginPages, automation.pluginUis, activeTab.value] as const,
-    ([pages, uis, tab]) => {
+    () => [automation.pluginPages, automation.pluginUis, activeTab.value, automation.snapshotReady] as const,
+    ([pages, uis, tab, ready]) => {
+      // An empty startup projection cannot invalidate a saved plugin deep link.
+      if (!ready) return;
       const parsed = parsePluginNavId(tab);
+      // AppShell resolves the legacy Twitch URL after the provider inventory loads.
+      // Unlike other plugin pages, this bookmark does not require a legacy package.
+      if (parsed?.pluginId === legacyTwitchPluginId) return;
       if (
         parsed &&
         !mergePluginNavigationPages(pages, uis).some(
@@ -280,7 +286,9 @@ export function useAppRuntime() {
     offGap();
     offHostVisibility();
     document.removeEventListener('visibilitychange', onVisibilityChange);
-    void control.setPresentation?.({ visible: false, feed: false, points: false, behavior: false }).catch(() => {});
+    void control.setPresentation?.({ visible: false, feed: false, points: false, behavior: false }).catch(() => {
+      // intentionally ignored: teardown can race transport detachment and there is no remaining view to update.
+    });
     if (diagnosticFrame !== 0) cancelAnimationFrame(diagnosticFrame);
     frameIntervals.length = 0;
     if (window.__tiktools_frontend_diagnostics__ === diagnostics) Reflect.deleteProperty(window, '__tiktools_frontend_diagnostics__');

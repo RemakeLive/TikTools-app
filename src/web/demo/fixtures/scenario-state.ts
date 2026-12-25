@@ -1,7 +1,7 @@
 import type { BehaviorSnapshot } from '../../../automation/behavior/types.ts';
 // The demo host serves the same host-owned catalog the real host stamps
 // into every behavior snapshot, so the template gallery is not empty.
-import hostTemplates from '../../../../crates/tiktools-core/src/services/builtin-templates.json';
+import hostTemplates from '@repo/crates/tiktools-core/src/services/builtin-templates.json';
 import { baseHostState } from './base-host.ts';
 import type { ScenarioId } from '../scenarios.ts';
 import { demoViewers, demoGifts } from './audience.ts';
@@ -129,7 +129,7 @@ const demoActionTranslations = {
 export function scenarioState(id: ScenarioId) {
   // Only the feed screen actually ingests live events. Seeding every scenario
   // as connected made the global status bar claim a LIVE session on screens
-  // that never established one (analytics, points, overlays, ...). Other
+  // that never established one (analytics, points, ...). Other
   // scenarios start offline and connect through the normal live.connect path
   // on first playback; the creator record stays seeded for their selectors.
   const live = id === 'feed';
@@ -140,7 +140,7 @@ export function scenarioState(id: ScenarioId) {
       { schemaVersion: 2, id: 'sound-action', name: 'Play applause', typeId: 'audio.play', enabled: true, config: { file: '/demo/applause.ogg', volume: '1', overlap: 'allow' } },
       { schemaVersion: 2, id: 'speak-action', name: 'Speak chat', typeId: 'demo.audio.speak', enabled: true, config: { text: '{{ event.data.comment }}', voice: 'narrator', language: 'en' } },
     ],
-    events: [{ schemaVersion: 1, id: 'welcome-event', name: 'Welcome chat', enabled: true, trigger: 'tiktok.chat', filters: [], cooldownMs: 0, cooldownScope: 'global', actionIds: ['welcome-action'], runMode: 'all' }],
+    events: [{ schemaVersion: 1, id: 'welcome-event', name: 'Welcome chat', enabled: true, trigger: 'live.chat', filters: [], cooldownMs: 0, cooldownScope: 'global', actionIds: ['welcome-action'], runMode: 'all' }],
     actionTypes: [logType, fetchType, audioType, demoSpeakType], plugins: [{ installed: true, enabled: true, available: true, running: true,
       descriptor: { id: 'demo.audio', name: text('Demo Audio'), version: '1.0.0', description: text('Simulated audio integration; no service or audio device is contacted.'), dependency: text('Demo runtime'), permissions: ['audio.play'], actionTypeIds: ['demo.audio.speak'], eventTypeIds: [], hasSettings: true, hasConnectionProbe: true } }],
     eventTypes: [], pluginTemplates: [demoSpeakTemplate], pluginPages: [], translations: demoActionTranslations, hostTemplates,

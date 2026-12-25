@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import { reactive } from 'vue';
 import type { LiveAction, LiveEvent } from '@automation/behavior/types.ts';
 import { ControlCallError, type ResourceVersion } from '@/shared/api/control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
@@ -7,6 +8,7 @@ import { definitionJournal } from '@/entities/automation/model/definition-journa
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import {
   libraryCommandHash,
+  libraryDefinitionDigest,
   parseLibrarySnapshot,
   parseLibraryState,
   parseLibrarySubmission,
@@ -17,9 +19,9 @@ import { useRuleProfiles } from '@/entities/rule-template/model/rule-profiles-st
 import { useRuleTemplates } from '@/entities/rule-template/model/rule-templates-state.ts';
 import { applyRuleTemplate, parseRuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, TOPIC, defined } from '@tests/shared/index.ts';
-import { createAutomationHost } from '../../../../support/automation-host.ts';
-import { liveAction, liveEvent } from '../../../../support/automation.ts';
-import { isRecord } from '../../../../support/json.ts';
+import { createAutomationHost } from '@tests/unit/support/automation-host.ts';
+import { liveAction, liveEvent } from '@tests/unit/support/automation.ts';
+import { isRecord } from '@tests/unit/support/json.ts';
 
 interface RawSubmission {
   state: unknown;
@@ -81,6 +83,30 @@ test('manual template application reviews and preserves enabled values through c
   const saved = await f.journal.refreshSnapshot();
   expect(saved.definitions.actions.find((row) => row.id === defined(entry.actions[0]).id)?.enabled).toBe(true);
   expect(saved.definitions.events.find((row) => row.id === entry.event.id)?.enabled).toBe(true);
+});
+
+test('reactive profile import drafts are captured as detached JSON before review and confirmation', async () => {
+  const f = fixture();
+  const context = await f.journal.refreshSnapshot();
+  // The hole is serialized as null on the JSON wire.
+  const steps = [1];
+  steps.length = 2;
+  const entries = reactive([{
+    actions: [liveAction({ id: 'reactive-action', config: { steps, absent: undefined } })],
+    event: event('reactive-event', ['reactive-action']),
+  }]);
+  const profile = { id: 'reactive-profile', name: 'Reactive profile', description: '' };
+  const pending = f.journal.request({ operation: LIBRARY_OPERATION.importProfile, profile, entries }, context);
+
+  const staged = defined(f.journal.draft.value).mutation;
+  if (staged.operation !== LIBRARY_OPERATION.importProfile) throw new Error('Expected profile import review.');
+  const stagedAction = defined(defined(staged.entries[0]).actions[0]);
+  expect(stagedAction.config).toStrictEqual({ steps: [1, null] });
+  defined(defined(entries[0]).actions[0]).config.steps = [2];
+
+  await f.journal.confirm();
+  await pending;
+  expect(f.source.actions.find((row) => row.id === stagedAction.id)?.config).toEqual({ steps: [1, null] });
 });
 
 type JournalFixture = ReturnType<typeof fixture>;
@@ -495,6 +521,36 @@ describe('native exact scoped history fixture', () => {
 });
 
 
+test('legacy records keep their original digest without inventing schema versions', async () => {
+  const context = await fixture().journal.refreshSnapshot();
+  const { schemaVersion: actionVersion, ...legacyAction } = action();
+  const { schemaVersion: eventVersion, ...legacyEvent } = event();
+  expect(actionVersion).toBeDefined();
+  expect(eventVersion).toBeDefined();
+  const definitions = { ...context.definitions, actions: [legacyAction], events: [legacyEvent] };
+  const definitionDigest = libraryDefinitionDigest(definitions, context.resourceVersions);
+  expect(parseLibrarySnapshot({ ...context, definitions, definitionDigest }).definitions).toEqual(definitions);
+  const future = { ...definitions, events: [{ ...legacyEvent, schemaVersion: 99 }] };
+  const futureDigest = libraryDefinitionDigest(future, context.resourceVersions);
+  expect(() => parseLibrarySnapshot({ ...context, definitions: future, definitionDigest: futureDigest })).toThrow();
+});
+
+test('library snapshots retain raw template shorthand and reject malformed nested rows', async () => {
+  const context = await fixture().journal.refreshSnapshot();
+  const template = {
+    templateVersion: 1,
+    id: 'raw-template',
+    title: 'Raw title',
+    actions: [{ name: 'Log', typeId: ACTION_TYPE.coreLog, config: {} }],
+    event: { name: 'Chat', trigger: EVENT_KIND.tiktokChat },
+  };
+  const snapshot = { ...context, catalog: { ...context.catalog, templates: [template] } };
+  expect(parseLibrarySnapshot(snapshot).catalog.templates).toEqual([template]);
+  const malformed = { ...template, actions: [{ name: 'Log', typeId: ACTION_TYPE.coreLog, config: [] }] };
+  expect(() => parseLibrarySnapshot({ ...context, catalog: { ...context.catalog, templates: [malformed] } })).toThrow();
+  expect(() => parseLibrarySnapshot({ ...context, definitions: { ...context.definitions, plugins: [null] } })).toThrow();
+});
+
 test('library metadata is closed, precise and bound to the fresh original receipt', async () => {
   const f = fixture();
   const context = await f.journal.refreshSnapshot();
@@ -597,4 +653,24 @@ test('legacy Unicode record IDs use scalar ordering in snapshot definitions and 
     entry: { actions: [action('act-new')], event: event('evt-new', ['act-new']) },
   };
   expect(libraryCommandHash(mutation, snapshot)).not.toBe(libraryCommandHash({ ...mutation, additionalEntries: [], templates: [] }, snapshot));
+});
+
+test('a minimal plugin action loads without weakening native snapshot validation', async () => {
+  const context = await fixture().journal.refreshSnapshot();
+  const pluginId = 'acme.compiler';
+  const minimal = {
+    id: 'acme.compiler.compile',
+    source: { kind: 'plugin', pluginId },
+    title: { default: 'Compile' },
+    requiredCapabilities: [],
+  };
+  const parse = (item: unknown) => parseLibrarySnapshot({
+    ...context,
+    definitions: { ...context.definitions, actionTypes: [item] },
+  });
+  expect(parse(minimal).definitions.actionTypes).toEqual([minimal]);
+  expect(() => parse({ ...minimal, tag: 42 })).toThrow();
+  expect(() => parse({ ...minimal, description: {} })).toThrow();
+  expect(() => parse({ ...minimal, source: { kind: 'builtin' } })).toThrow();
+  expect(() => parse({ ...minimal, requiredCapabilities: null })).toThrow();
 });

@@ -77,15 +77,6 @@ function recoverAction(resolution: 'uncertain' | 'completed' | 'failed'): Promis
     ? client.call('competitions.markActionUncertain', { id: id.value, generation })
     : client.call('competitions.resolveAction', { id: id.value, generation, resolution }));
 }
-async function copyRevealUrl(): Promise<void> {
-  try {
-    const document = await client.call<{ id: string }>('widgets.documentsEnsure', { kind: 'reveal', rankingId: props.competition.rankingId, competitionId: id.value });
-    const result = await client.call<{ ok: boolean }>('widgets.copyDocumentUrl', { id: document.id });
-    if (!result.ok) throw new Error(t('competitionsPanel.operate.copyFailed'));
-    emit('notify', t('competitionsPanel.operate.copied'), false);
-  } catch (failure) { emit('notify', errorMessage(failure), true); }
-}
-
 // Opens Automations with a new rule triggered by this event type.
 const router = inject(routerKey, null);
 function automateWinner(): void {
@@ -209,9 +200,6 @@ onBeforeUnmount(() => { disposed = true; subscriptions.forEach((off) => off()); 
         </div>
       </section>
       <section class="competition-detail__block competition-detail__block--row">
-        <BaseButton @click="copyRevealUrl">
-          {{ t('competitionsPanel.operate.copyReveal') }}
-        </BaseButton>
         <BaseButton
           v-if="router"
           @click="automateWinner"
