@@ -29,6 +29,7 @@ export function dismissAppNotification(id: number): void {
 export function notifyApp(input: {
   message: string;
   tone?: AppNotification['tone'];
+  timeoutMs?: number;
   actions?: AppNotificationAction[];
 }): number {
   serial += 1;
@@ -40,7 +41,7 @@ export function notifyApp(input: {
     ...appNotificationItems.value,
   ].slice(0, MAX_VISIBLE);
   if (tone === 'ok' || tone === 'info') {
-    setTimeout(() => dismissAppNotification(id), SUCCESS_TIMEOUT_MS);
+    setTimeout(() => dismissAppNotification(id), input.timeoutMs ?? SUCCESS_TIMEOUT_MS);
   }
   return id;
 }

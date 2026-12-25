@@ -1,3 +1,4 @@
+import { readStoredBehavior } from '@/entities/rule-template/model/library-contracts.ts';
 import { createAutomationProjection } from './automation-projection.ts';
 import { createAutomationRunBuffer, type AutomationRunsResult } from './automation-run-buffer.ts';
 import { createAutomationRecordGateway } from './automation-record-gateway.ts';
@@ -122,7 +123,21 @@ export function useAutomation(control: ControlClient) {
         control.call<{ features?: { persistence?: boolean } }>('system.info', {}).catch(() => null),
       ]);
       const memory = info?.features?.persistence === false;
-      const coherent = memory ? null : await library.readSnapshot();
+      let coherent = null;
+      if (!memory) {
+        try {
+          coherent = await library.readSnapshot();
+        } catch (failure) {
+          if (disposed || revision !== refreshRevision || library.snapshot.value || snapshotReady.value) throw failure;
+          // A standalone body can populate the list, but cannot authorize
+          // persistent edits or supersede a previously verified snapshot.
+          const preview = readStoredBehavior(await control.call('automation.snapshot', {}));
+          if (disposed || revision !== refreshRevision || library.snapshot.value) return;
+          applySnapshot(preview, new Map(), true, null);
+          if (runsAtStart === runBuffer.revision()) applyRuns(runs.runs);
+          throw failure;
+        }
+      }
       const snapshot = coherent ? { result: coherent.definitions, meta: { resourceVersions: coherent.resourceVersions } } : await callWithMeta<BehaviorSnapshot>(control, 'automation.snapshot', {});
       if (disposed || revision !== refreshRevision) return;
       const versions = automationVersions(snapshot.meta);

@@ -251,7 +251,17 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
         if (memoryHost) await automation.refresh();
       }
       if (memoryHost) await profiles.loadProfiles();
-      else { profiles.setError(null); try { await library.refreshSnapshot(); await library.refresh(); } catch (failure) { profiles.setError(errorMessage(failure)); } }
+      else {
+        profiles.setError(null);
+        try {
+          const recovering = !library.snapshot.value;
+          await library.refreshSnapshot();
+          await library.refresh();
+          if (recovering) await automation.refresh();
+        } catch (failure) {
+          profiles.setError(errorMessage(failure));
+        }
+      }
     },
     applyProfile,
     switchProfile,

@@ -199,7 +199,7 @@ function historyPayload(entry: Record<string, unknown>, prefix: 'before' | 'afte
   if (!digest(digestValue)) return invalid();
   if (state === 'full') {
     if (!hasPayload) invalid();
-    const payload = entry[prefix];
+    const payload = kind === 'event' ? eventDefaults(entry[prefix]) : entry[prefix];
     if (!validateRecordRow(payload, kind) || payload.id !== recordId) return invalid();
     if (new TextEncoder().encode(JSON.stringify(entry[prefix])).length > MAX_RECORD_BYTES) invalid();
     return { payload, digest: digestValue };
@@ -288,11 +288,25 @@ function validateDescriptor(descriptor: { id: string; name: string; description?
     (!('description' in descriptor) || typeof descriptor.description === 'string' && Array.from(descriptor.description).length <= 500);
 }
 
+// Older hosts stored sparse events. Match the runtime defaults, while keeping
+// the original wire representation for the host's definition digest.
+function eventDefaults(row: unknown): unknown {
+  return object(row) ? { cooldownMs: 0, cooldownScope: 'user', runMode: 'all', ...row } : row;
+}
+
+export function readStoredBehavior(value: unknown): BehaviorSnapshot {
+  if (!object(value) || !Array.isArray(value.events)) return invalid();
+  const definitions = { ...value, events: value.events.map(eventDefaults) };
+  if (!isBehaviorSnapshot(definitions)) return invalid();
+  return definitions;
+}
+
 export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
   if (!exact(v, ['hostId', 'hostInstanceId', 'revision', 'definitionDigest', 'profileGenerations', 'catalog', 'definitions', 'resourceVersions']) ||
     !text(v.hostId) || !text(v.hostInstanceId) || !validRevision(v.revision) || !digest(v.definitionDigest) ||
     !exact(v.catalog, ['packs', 'activeId', 'templates']) || !Array.isArray(v.catalog.packs) || !Array.isArray(v.catalog.templates) || !profileId(v.catalog.activeId) ||
-    !object(v.profileGenerations) || !isBehaviorSnapshot(v.definitions)) return invalid();
+    !object(v.profileGenerations) || !object(v.definitions) || !Array.isArray(v.definitions.events)) return invalid();
+  const definitions = readStoredBehavior(v.definitions);
   const packs: ProfilePack[] = [];
   const profiles = new Set<string>();
   const members = new Set<string>();
@@ -331,7 +345,7 @@ export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
   const versions = parseVersions(v.resourceVersions, false);
   const available = new Map(versions.map((version) => [`${version.scope}:${version.id}`, version.revision]));
   let count = 0;
-  for (const [kind, records] of [['action', v.definitions.actions], ['event', v.definitions.events]] as const) {
+  for (const [kind, records] of [['action', definitions.actions], ['event', definitions.events]] as const) {
     const ids = new Set<string>();
     for (const record of records) {
       if (!validateRecordRow(record, kind) || ids.has(record.id)) return invalid();
@@ -340,13 +354,13 @@ export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
     }
   }
   if (count !== versions.length) return invalid();
-  if (!sourceNumbersSafe(v.definitions)) throw new ControlCallError('source_precision', 'The saved library contains integers this browser cannot display exactly.');
-  if (libraryDefinitionDigest({ actions: v.definitions.actions, events: v.definitions.events }, versions) !== v.definitionDigest) return invalid();
+  if (!sourceNumbersSafe(definitions)) throw new ControlCallError('source_precision', 'The saved library contains integers this browser cannot display exactly.');
+  if (libraryDefinitionDigest({ actions: definitions.actions, events: v.definitions.events }, versions) !== v.definitionDigest) return invalid();
   return {
     hostId: v.hostId, hostInstanceId: v.hostInstanceId, revision: v.revision, definitionDigest: v.definitionDigest,
     profileGenerations,
     catalog: { packs, activeId: v.catalog.activeId, templates },
-    definitions: v.definitions,
+    definitions,
     resourceVersions: versions,
   };
 }

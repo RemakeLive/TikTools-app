@@ -35,7 +35,7 @@ it('blocks profile and template changes until the initial coherent library is re
     // Assert: until the library is read, the profile and template controls stay disabled
     expect(trigger.attributes('disabled')).toBeDefined();
     expect(buttonByLabel(f.wrapper, t('automations.templates.open')).attributes('disabled')).toBeDefined();
-    expect(f.wrapper.get('[data-test="library-loading"]').text()).toContain('Loading saved profiles');
+    expect(f.wrapper.find('[data-test="library-loading"]').exists()).toBe(false);
     expect(f.calls.some((call) => call.method === RPC.automationLibraryEnqueue)).toBe(false);
     // Act: retry while the read is pending, then let that read fail; the controls must stay locked
     await f.wrapper.get('[data-test="library-retry-loading"]').trigger('click');
@@ -44,7 +44,7 @@ it('blocks profile and template changes until the initial coherent library is re
     reject(new Error('initial snapshot unavailable'));
     await f.initializing;
     await flushPromises();
-    expect(f.wrapper.text()).toContain('initial snapshot unavailable');
+    expect(f.wrapper.text()).not.toContain('initial snapshot unavailable');
     expect(trigger.attributes('disabled')).toBeDefined();
     // Act: a read-only retry succeeds, so the controls unlock without sending any write
     await f.wrapper.get('[data-test="library-retry-loading"]').trigger('click');

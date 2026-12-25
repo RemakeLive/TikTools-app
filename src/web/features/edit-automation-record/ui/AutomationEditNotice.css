@@ -1,6 +1,10 @@
 /* src/web/features/edit-automation-record/ui/AutomationEditNotice.vue. */
 .automation-edit-notice__toast {
-  flex: none;
+  position: fixed;
+  inset-inline-end: var(--space-4);
+  bottom: calc(var(--control-height-lg) + var(--space-4));
+  z-index: var(--z-floating);
+  max-width: min(32rem, calc(100vw - 2 * var(--space-4)));
   max-height: 25vh;
   overflow-y: auto;
   box-shadow: none;

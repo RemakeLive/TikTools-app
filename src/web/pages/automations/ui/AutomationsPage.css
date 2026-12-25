@@ -30,21 +30,6 @@
   background: var(--color-border);
 }
 
-.automations-page__banner {
-  position: fixed;
-  inset-inline-end: var(--space-4);
-  bottom: calc(var(--control-height-lg) + var(--space-4));
-  z-index: var(--z-floating);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  max-width: min(32rem, calc(100vw - 2 * var(--space-4)));
-  overflow-wrap: anywhere;
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-bg-panel);
-  border: var(--border-width) solid var(--color-border-strong);
-  box-shadow: var(--shadow-popup);
-}
 
 .automations-page__proposal-button { height: auto; max-width: 45%; min-height: var(--control-height-sm); white-space: normal; }
 

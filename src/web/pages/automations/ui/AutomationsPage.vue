@@ -255,6 +255,16 @@ onBeforeUnmount(() => {
         <IconPlus />
       </BaseIconButton>
       <span class="automations-page__spacer" />
+      <BaseButton
+        v-if="automation.profileLoading.value"
+        size="sm"
+        :disabled="retryingLibrary"
+        data-test="library-retry-loading"
+        :title="t('libraryRecovery.loading')"
+        @click="retryLibrary"
+      >
+        {{ t('libraryRecovery.retryLoading') }}
+      </BaseButton>
       <HotkeyIndicator
         :plugins="snapshot.plugins"
         :status="automation.hotkeyStatus.value"
@@ -263,22 +273,6 @@ onBeforeUnmount(() => {
         @request-access="automation.requestHotkeyAccess()"
       />
     </header>
-    <div
-      v-if="automation.profileLoading.value"
-      class="automations-page__banner"
-      data-test="library-loading"
-      role="status"
-    >
-      {{ automation.profileError.value || t('libraryRecovery.loading') }}
-      <BaseButton
-        size="sm"
-        :disabled="retryingLibrary"
-        data-test="library-retry-loading"
-        @click="retryLibrary"
-      >
-        {{ t('libraryRecovery.retryLoading') }}
-      </BaseButton>
-    </div>
     <!-- One navigation area: the library, or the open record with a way back. Runs stay below. -->
     <div class="automations-page__work">
       <div class="automations-page__nav">

@@ -147,6 +147,22 @@ test('a successful body without revision acknowledgement is unconfirmed and cann
   f.automation.dispose();
 });
 
+test('a failed initial Owner read permits a read-only preview and a later verified refresh', async () => {
+  const f = fixture();
+  f.setMetadata(false);
+  await f.automation.refresh();
+  expect(f.automation.behavior.value.actions).toEqual([original]);
+  expect(f.automation.sourceHost.value).toBeNull();
+  expect(f.automation.revisionFor('action', original.id)).toBeUndefined();
+  expect(f.automation.behaviorError.value).toContain('Invalid native Owner library');
+
+  f.setMetadata(true);
+  await f.automation.refresh();
+  expect(f.automation.revisionFor('action', original.id)).toBe('1');
+  expect(f.automation.behaviorError.value).toBe('');
+  f.automation.dispose();
+});
+
 test('only explicitly non-persistent owner hosts allow an unversioned memory edit', async () => {
   for (const persistence of [false, true, undefined]) {
     const f = fixture();
