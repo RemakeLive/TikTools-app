@@ -137,6 +137,7 @@ fn native_main_rpc_reload() {
         .0;
     std::fs::write(assets.join("index.html"), r#"<!doctype html><html><head><meta charset="utf-8"></head><body><script src="./probe.js"></script></body></html>"#).unwrap();
     std::fs::write(assets.join("probe.js"), script).unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     crate::platform::initialize().unwrap();
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()

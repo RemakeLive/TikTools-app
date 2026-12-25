@@ -858,7 +858,7 @@
     "crates/tiktools-desktop/src/window/provider_releases.rs": "c97705f37e8549618feb5545c131b7e707bb4c89399af78bd8f42fff9ba448d1",
     "crates/tiktools-desktop/src/window/reload.rs": "0ba7c10cd583389a4401914ba03d7c91a47a33fc091388a7fb92e46432cfa160",
     "crates/tiktools-desktop/src/window/reload_tests.rs": "9b738b2922cb5c642218ad546bdf8704f0bf3778e74bd99e93c702c49493ef14",
-    "crates/tiktools-desktop/src/window/smoke.rs": "31f7454f045b0993d875860d6a9aadeee42d0fc9d830f0fa927f47c6ec5b4f57",
+    "crates/tiktools-desktop/src/window/smoke.rs": "41dee17835c04a5bc1fcd8fc5f09bc5cd83aaa67e6bb12ef54a721c6f2297f52",
     "crates/tiktools-desktop/src/window/smoke/native_dev_origin.rs": "1855651c146c5f872285de2629aa905692802d496800b14437c6ab2894a7b4c7",
     "crates/tiktools-desktop/src/window/tests.rs": "1884802cd7eedc0e8602b8911258bbc03c6666c942513c0cdf5b57283e7e04ba",
     "crates/tiktools-provider-host/Cargo.toml": "52bd56b8b0c20f9508610e8ad894626a6a207ffde5167f7ed8c04e551c8a2726",
