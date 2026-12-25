@@ -4743,8 +4743,10 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "tiktools-cloud-auth",
  "tiktools-tls",
  "tokio",
+ "url",
 ]
 
 [[package]]

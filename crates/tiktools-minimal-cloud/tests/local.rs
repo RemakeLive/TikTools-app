@@ -12,7 +12,7 @@ use std::{
     path::Path,
     process::{Child, Command, Stdio},
 };
-use tiktools_minimal_cloud::{Backup, Client, Document, Error, Write};
+use tiktools_minimal_cloud::{Backend, Backup, Client, Credentials, Document, Error, Write};
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -37,7 +37,11 @@ impl Drop for Server {
 }
 
 fn command(op: &str, root: &Path) -> Command {
-    let mut cmd = Command::new(std::env::var_os("MINIMAL_CLOUD_BIN").unwrap());
+    process("MINIMAL_CLOUD_BIN", op, root)
+}
+
+fn process(binary: &str, op: &str, root: &Path) -> Command {
+    let mut cmd = Command::new(std::env::var_os(binary).unwrap());
     cmd.arg(op)
         .arg(root)
         .env_clear()
@@ -50,7 +54,11 @@ fn start(root: &Path, config: &Value) -> (Server, NonZeroU16) {
     if !root.exists() {
         assert!(command("init", root).status().unwrap().success());
     }
-    let mut server = Server(command("serve", root).spawn().unwrap());
+    serve("MINIMAL_CLOUD_BIN", root, config)
+}
+
+fn serve(binary: &str, root: &Path, config: &Value) -> (Server, NonZeroU16) {
+    let mut server = Server(process(binary, "serve", root).spawn().unwrap());
     serde_json::to_writer(server.0.stdin.take().unwrap(), config).unwrap();
     let line = BufReader::new(server.0.stdout.take().unwrap())
         .lines()
@@ -223,4 +231,227 @@ async fn local_roundtrip() {
     drop(server);
     let (_restart, port) = start(&destination, &config);
     assert!(Client::local(port, &alice).unwrap().list().await.unwrap() == records);
+}
+
+fn cli(target: &Value, operation: Value, expected: i32) -> Value {
+    let mut child = Command::new(std::env::var_os("CLOUD_CLI_BIN").unwrap())
+        .env_clear()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    serde_json::to_writer(
+        child.stdin.take().unwrap(),
+        &json!({"backend":target,"operation":operation}),
+    )
+    .unwrap();
+    let out = child.wait_with_output().unwrap();
+    if let Some(token) = target
+        .get("token")
+        .or_else(|| target.pointer("/credentials/password"))
+        .and_then(Value::as_str)
+    {
+        for stream in [&out.stdout, &out.stderr] {
+            assert!(!String::from_utf8_lossy(stream).contains(token));
+        }
+    }
+    assert_eq!(out.status.code(), Some(expected));
+    if expected == 0 {
+        assert!(out.stderr.is_empty());
+        serde_json::from_slice(&out.stdout).unwrap()
+    } else {
+        assert!(out.stdout.is_empty());
+        Value::String(String::from_utf8(out.stderr).unwrap())
+    }
+}
+
+fn exercise_cli(target: &Value) {
+    assert_eq!(cli(target, json!({"op":"list"}), 0), json!([]));
+    assert_eq!(cli(target, json!({"op":"catalog"}), 0), json!([]));
+    let mut put = json!({"op":"put","id":"ideas","write":{"expected_revision":0,"document":{"schema":"note/v1","text":"fixture"}}});
+    let created = cli(target, put.clone(), 0);
+    assert_eq!(cli(target, json!({"op":"get","id":"ideas"}), 0), created);
+    assert!(cli(target, put.clone(), 3)
+        .as_str()
+        .unwrap()
+        .contains("409"));
+    put["write"]["expected_revision"] = created["revision"].clone();
+    put["write"]["document"]["text"] = json!("updated");
+    let updated = cli(target, put, 0);
+    let backup = cli(target, json!({"op":"export"}), 0);
+    assert_eq!(backup["schema"], "backup/v2");
+    assert_eq!(backup["snapshot"]["records"][0], updated);
+    assert!(cli(target, json!({"op":"import","backup":backup}), 3)
+        .as_str()
+        .unwrap()
+        .contains("409"));
+    cli(
+        target,
+        json!({"op":"delete","id":"ideas","expected_revision":updated["revision"]}),
+        0,
+    );
+    assert_eq!(cli(target, json!({"op":"list"}), 0), json!([]));
+}
+
+#[test]
+#[ignore = "requires a disposable pinned minimal-cloud binary"]
+fn cli_roundtrip() {
+    let tmp = tempfile::tempdir().unwrap();
+    let token = secret();
+    let config = json!({"accounts":[account("alice",&token,&secret())]});
+    let (_server, port) = start(&tmp.path().join("authenticated"), &config);
+    let origin = format!("http://127.0.0.1:{port}");
+    let target = json!({"mode":"automation","port":port,"token":token});
+    exercise_cli(&target);
+    let credentials =
+        json!({"origin":"https://example.test","email":"test@example.invalid","password":secret()});
+    cli(
+        &json!({"mode":"custom","origin":origin,"credentials":credentials}),
+        json!({"op":"list"}),
+        2,
+    );
+    cli(
+        &json!({"mode":"local","origin":origin,"credentials":credentials}),
+        json!({"op":"list"}),
+        2,
+    );
+    let no_login = json!({"mode":"local","origin":origin});
+    assert!(cli(&no_login, json!({"op":"list"}), 3)
+        .as_str()
+        .unwrap()
+        .contains("401"));
+}
+
+fn provision(cmd: &mut Command, input: &Value) {
+    let mut child = cmd.spawn().unwrap();
+    serde_json::to_writer(child.stdin.take().unwrap(), input).unwrap();
+    assert!(child.wait_with_output().unwrap().status.success());
+}
+
+#[test]
+#[ignore = "requires the local profile of the pinned server"]
+fn single_owner_cli() {
+    let tmp = tempfile::tempdir().unwrap();
+    let config = json!({"mode":"local","recovery_key":secret()});
+    let mut snapshot = Value::Null;
+    for directory in ["source", "restore"] {
+        let root = tmp.path().join(directory);
+        provision(command("init", &root).arg("local"), &config);
+        let (_server, port) = start(&root, &config);
+        let target = json!({"mode":"local","origin":format!("http://127.0.0.1:{port}")});
+        if directory == "source" {
+            let login = json!({"origin":target["origin"],"email":"test@example.invalid","password":secret()});
+            cli(
+                &json!({"mode":"custom","origin":target["origin"],"credentials":login}),
+                json!({"op":"list"}),
+                3,
+            );
+            cli(
+                &json!({"mode":"automation","port":port,"token":secret()}),
+                json!({"op":"list"}),
+                3,
+            );
+            exercise_cli(&target);
+            cli(
+                &target,
+                json!({"op":"put","id":"task","write":{"expected_revision":0,"document":{"schema":"task/v1","title":"Check","done":false}}}),
+                0,
+            );
+            snapshot = cli(&target, json!({"op":"export"}), 0);
+            assert_eq!(snapshot["snapshot"]["owner"], "local");
+        } else {
+            cli(&target, json!({"op":"import","backup":snapshot}), 0);
+            assert_eq!(
+                cli(&target, json!({"op":"list"}), 0),
+                snapshot["snapshot"]["records"]
+            );
+        }
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires the hosted Better Auth profile of the pinned server"]
+async fn hosted_sessions() {
+    const HOSTED: &str = "HOSTED_CLOUD_BIN";
+    tiktools_tls::ensure_default_crypto_provider();
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("hosted");
+    let config = json!({"mode":"hosted","secret":secret(),"recovery_key":secret()});
+    provision(process(HOSTED, "init", &root).arg("hosted"), &config);
+    let alice = json!({"email":"alice@example.invalid","password":secret()});
+    let bob = json!({"email":"bob@example.invalid","password":secret()});
+    for credentials in [&alice, &bob] {
+        provision(
+            &mut process(HOSTED, "user-add", &root),
+            &json!({"config":config,"credentials":credentials}),
+        );
+    }
+    let (server, port) = serve(HOSTED, &root, &config);
+    let origin = format!("http://127.0.0.1:{port}");
+    let anonymous = json!({"mode":"local","origin":origin});
+    assert!(cli(&anonymous, json!({"op":"list"}), 3)
+        .as_str()
+        .unwrap()
+        .contains("401"));
+    let backend = Backend::authenticated(&origin).unwrap();
+    let login = |user: &Value| Credentials {
+        origin: origin.clone(),
+        email: user["email"].as_str().unwrap().into(),
+        password: user["password"].as_str().unwrap().into(),
+    };
+    let a = Client::connect(backend.clone(), Some(login(&alice)))
+        .await
+        .unwrap();
+    let b = Client::connect(backend.clone(), Some(login(&bob)))
+        .await
+        .unwrap();
+    let owner = a.session().await.unwrap().owner;
+    assert_ne!(owner, b.session().await.unwrap().owner);
+    assert!(a.catalog().await.unwrap().is_empty());
+    let mut write = Write {
+        expected_revision: 0,
+        document: Document::Note {
+            text: "first".into(),
+        },
+    };
+    let created = a.put("note", &write).await.unwrap();
+    rejected(a.put("note", &write).await, StatusCode::CONFLICT);
+    write.expected_revision = created.revision;
+    write.document = Document::Note {
+        text: "edited".into(),
+    };
+    let edited = a.put("note", &write).await.unwrap();
+    rejected(b.get("note").await, StatusCode::NOT_FOUND);
+    assert!(b.list().await.unwrap().is_empty());
+    let backup = a.export().await.unwrap();
+    assert_eq!(backup.snapshot.owner, owner);
+    rejected(b.import(&backup).await, StatusCode::UNPROCESSABLE_ENTITY);
+    rejected(a.import(&backup).await, StatusCode::CONFLICT);
+    a.logout().await.unwrap();
+    b.logout().await.unwrap();
+    let mut invalid = login(&alice);
+    invalid.password = secret();
+    rejected(
+        Client::connect(backend, Some(invalid)).await,
+        StatusCode::UNAUTHORIZED,
+    );
+    drop(server);
+    let (_restart, port) = serve(HOSTED, &root, &config);
+    let origin = format!("http://127.0.0.1:{port}");
+    let mut credentials = alice;
+    credentials["origin"] = json!(origin);
+    let target = json!({"mode":"custom","origin":origin,"credentials":credentials});
+    let session = cli(&target, json!({"op":"session"}), 0);
+    assert_eq!(session["owner"], owner);
+    assert_eq!(session.as_object().unwrap().len(), 2);
+    let a = Client::connect(
+        Backend::authenticated(&origin).unwrap(),
+        Some(serde_json::from_value(credentials).unwrap()),
+    )
+    .await
+    .unwrap();
+    assert!(a.get("note").await.unwrap() == edited);
+    a.delete("note", edited.revision).await.unwrap();
+    a.logout().await.unwrap();
 }

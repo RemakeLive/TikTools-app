@@ -32,6 +32,7 @@
     "tiktools-control-api",
     "tiktools-core",
     "tiktools-desktop",
+    "tiktools-minimal-cloud",
     "tiktools-provider-mock"
   ],
   "crates/tiktools-cloud-sync": [

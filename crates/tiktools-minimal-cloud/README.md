@@ -1,6 +1,6 @@
-# Local minimal cloud SDK
+# Experimental minimal cloud SDK and CLI
 
-This native Rust experiment talks to [RemakeBackend at 53169f4](https://github.com/RemakeLive/RemakeBackend/tree/53169f4df50bd739cdf0df23cff31e330c1cf7f0/minimal) ([backend PR #25](https://github.com/RemakeLive/RemakeBackend/pull/25)). The desktop app still uses its production cloud client and consent, outbox and recovery flows. No browser bridge, background sync, provider discovery or account migration is enabled.
+This native Rust experiment talks to [RemakeBackend at 19f2e94](https://github.com/RemakeLive/RemakeBackend/tree/19f2e94f8f5e1d770495be792e47d93025d71e21/minimal) (a follow-up to [backend PR #25](https://github.com/RemakeLive/RemakeBackend/pull/25)). The desktop app still uses its production cloud client and consent, outbox and recovery flows. No browser bridge, background sync, provider discovery or account migration is enabled.
 
 ## Run the real client and server
 
@@ -8,26 +8,55 @@ Use a Linux development machine with Rust 1.101 and Python 3.11+. From the app r
 
 ```sh
 git clone --branch experiment/minimal-rust-backend --single-branch https://github.com/RemakeLive/RemakeBackend.git ../minimal-server
-git -C ../minimal-server switch --detach 53169f4df50bd739cdf0df23cff31e330c1cf7f0
+git -C ../minimal-server switch --detach 19f2e94f8f5e1d770495be792e47d93025d71e21
 crates/tiktools-minimal-cloud/tests/local.sh ../minimal-server
 ```
 
-The runner builds both binaries, checks the generated schemas and OpenAPI document, and runs the SDK tests including the opt-in process test. It creates fresh SQLite stores, synthetic accounts, recovery keys and a signed catalog fixture. Only loopback is used at runtime. Building can require access to the workspace's Git and Cargo dependencies.
+The runner builds the private and hosted servers, preferences example and CLI, checks the generated schemas and OpenAPI document, and runs the SDK tests including the opt-in process tests. It creates fresh SQLite stores, synthetic accounts, recovery keys and a signed catalog fixture. Only loopback is used at runtime. Building can require access to the workspace's Git and Cargo dependencies.
 
-For ordinary offline development with cached dependencies, run `cargo test --locked --offline -p tiktools-minimal-cloud`. This compares the Rust types to [the generated server schemas](schemas.json) and exercises input boundaries. It skips the process test. To change the pin, review the upstream route and schema diff, update the types and copy the generated `minimal/schemas.json` unchanged. Update the checkout and runner revisions together and rerun the process test.
+For ordinary offline development with cached dependencies, run `cargo test --locked --offline -p tiktools-minimal-cloud`. This compares the Rust types to [the generated server schemas](schemas.json) and exercises input boundaries. It skips the process tests. To change the pin, review the upstream route and schema diff, update the types and copy the generated `minimal/schemas.json` unchanged. Update the checkout and runner revisions together and rerun the process tests.
 
-## Native use
+## Choose a backend
 
-Initialize the application's TLS provider once at startup as in [the preferences example](examples/preferences.rs). Pass the nonzero port printed by the trusted local server and the disposable account token to `Client::local`. The client fixes the host to IPv4 loopback, disables proxies, redirects and retries, and sets a five-second request timeout. It uses plain HTTP on a trusted machine. Never use production credentials.
+The SDK reuses [TikTools’ official origin and normalizer](../tiktools-cloud-auth/src/origin.rs). The app keeps its existing build and debug overrides. The experimental client reads no environment overrides, keychain, cookies or saved session. Do not point experiments at production.
 
-The example accepts one JSON object on private stdin through EOF. Supply `port`, `token`, `expected_revision` and a `preferences` object with `theme` and `reducedMotion`. The example writes only those two settings to the desktop document and prints the resulting revision. The [process test](tests/local.rs) demonstrates this without storing a token or putting it on a command line. Keep credentials and private documents out of logs and webviews.
+Initialize the process TLS provider once as in [the native example](examples/preferences.rs). Choose one target explicitly.
+
+| Target | Native constructor | Access |
+| --- | --- | --- |
+| Organization | `Backend::default()` | Official `DEFAULT_CLOUD_ORIGIN` with Better Auth. Reserved for a future service rollout. |
+| Custom hosted | `Backend::authenticated(origin)?` | Better Auth on an explicitly trusted server. |
+| Private single owner | `Backend::single_owner(origin)?` | No login. Only literal 127.0.0.1 or [::1] on a trusted single-user machine. |
+| Private automation | `Client::local(port, token)?` | A disposable 64-hex bearer for the separate IPv4 loopback test profile. |
+
+Use `Client::connect(backend, Some(credentials)).await?` for login and `None` only for single owner. The credentials carry the origin they were issued for. Select a new client and new credentials when switching servers. Each client has an immutable origin and session. The SDK has no shared cache or outbox. Keep pending work and local copies scoped to the canonical origin and owner, and never replay them on a newly selected backend. Remote connections require HTTPS. No redirects, proxies, automatic retries or fallback to anonymous access. The request timeout is five seconds.
+
+Hosted login uses the server’s Better Auth implementation through POST /v1/session. The existing desktop browser handoff requires different native routes. The SDK keeps its opaque bearer in memory, returns only owner and expiry from `session()`, and consumes the handle on `logout()`. A 401 requires a fresh login. Back off on 429.
+
+## Automate a disposable fixture
+
+Build from the app root. Replace the example port with the one printed by the local single-owner server.
+
+```sh
+cargo build --locked -p tiktools-minimal-cloud --example minimal-cloud-cli
+printf '%s\n' '{"backend":{"mode":"local","origin":"http://127.0.0.1:32001"},"operation":{"op":"list"}}' | target/debug/examples/minimal-cloud-cli
+```
+
+Pipe one JSON object through private stdin, up to 1 MiB. No arguments or interactive input are accepted. For authenticated testing, have a trusted process construct the input in memory as in [the process tests](tests/local.rs). Never put passwords or tokens in shell commands, logs or webviews.
+
+- `custom` takes an explicit `origin` and a `credentials` object with its own matching `origin`, `email` and `password`. The `hosted` selector takes only `credentials` and selects the official origin.
+- `automation` takes `port` and `token`. The [desktop preferences example](examples/preferences.rs) uses this profile to send only theme and reduced motion.
+- Operations are `list`, `get` with `id`, `put` with `id` and `write` containing `expected_revision` and `document`, `delete` with `id` and `expected_revision`, `export`, `import` with `backup`, `catalog` and hosted `session`.
+- The CLI signs out after one hosted operation, including failed operations. Protect JSON stdout as private data. Success exits 0 and empty results serialize as null. Exit 2 indicates bad input or configuration, 3 an HTTP rejection, and 4 a transport, response or output failure. Check state before retrying an uncertain write.
+
+## Data operations
 
 | Method | Caller responsibility |
 | --- | --- |
-| `list`, `get` | Read records for the authenticated owner. IDs begin with a lowercase ASCII letter and allow lowercase letters, digits and hyphens up to 64 bytes. |
-| `put` | Supply zero for creation or the observed revision for replacement. Keep the document type. Save the returned revision even for a new ID, since deletion can raise the starting revision. |
+| `list`, `get` | Read records for the current owner. IDs begin with a lowercase ASCII letter and allow lowercase letters, digits and hyphens up to 64 bytes. |
+| `put` | Supply zero for creation or the observed revision for replacement. Keep the document type. Save the returned revision even for a new ID, since deletion can raise the starting revision. If the reply is lost, call `get` and compare the current document and revision before deciding what to do. A matching payload alone cannot prove which writer committed it. |
 | `delete` | Supply the observed positive revision. On a 409, reread before deciding how to proceed. After a transport failure, check the result before repeating a mutation. |
 | `export`, `import` | Serialize the entire backup/v2 envelope with serde_json. Keep the readable data private. The destination server verifies the MAC and requires a fresh store for the same owner and recovery key. Keep the key separate on the server. |
 | `catalog` | Treat references as display metadata. Keep package verification, signature checks, installation and activation in their existing trusted paths. |
 
-The [v1 API](https://github.com/RemakeLive/RemakeBackend/blob/53169f4df50bd739cdf0df23cff31e330c1cf7f0/minimal/openapi.json) accepts preferences, plugin selection, variables, notes and tasks. Plugin selection represents desired state only. Supply only portable, nonsecret variables. Numeric values must be safe integers. The SDK never reads the host variable store. Server rejections expose the HTTP status only. The SDK caps decoded response bodies at 4 MiB and rejects unknown document and backup versions.
+The [v1 API](https://github.com/RemakeLive/RemakeBackend/blob/19f2e94f8f5e1d770495be792e47d93025d71e21/minimal/openapi.json) accepts preferences, plugin selection, variables, notes and tasks. Plugin selection represents desired state only. Supply only portable, nonsecret variables. Numeric values must be safe integers. The SDK never reads the host variable store. Server rejections expose the HTTP status only. The SDK caps decoded response bodies at 4 MiB and rejects unknown document and backup versions.

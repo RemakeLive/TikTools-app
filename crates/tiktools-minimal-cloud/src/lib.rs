@@ -1,45 +1,136 @@
-//! Experimental native client for a trusted local minimal-cloud process.
+//! Experimental native client for the minimal cloud API.
+mod backend;
+pub use backend::Backend;
 mod contract;
 pub use contract::*;
 
 use reqwest::{header::HeaderValue, RequestBuilder, StatusCode};
-use serde::de::DeserializeOwned;
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::{num::NonZeroU16, time::Duration};
 
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum Error {
-    #[error("invalid local cloud configuration")]
+    #[error("invalid cloud configuration")]
     Configuration,
     #[error("invalid document ID or revision")]
     InvalidInput,
-    #[error("local cloud transport failed")]
+    #[error("cloud transport failed")]
     Transport,
-    #[error("unexpected local cloud response")]
+    #[error("unexpected cloud response")]
     Protocol,
-    #[error("local cloud returned {0}")]
+    #[error("cloud returned {0}")]
     Http(StatusCode),
+}
+
+/// Origin belongs to the credentials and must match the selected server.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Credentials {
+    pub origin: String,
+    pub email: String,
+    pub password: String,
+}
+
+#[derive(Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Session {
+    pub owner: String,
+    pub expires_at: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SignedIn {
+    owner: String,
+    expires_at: u64,
+    token: String,
 }
 
 pub struct Client {
     http: reqwest::Client,
     origin: String,
-    authorization: HeaderValue,
+    authorization: Option<HeaderValue>,
+    owner: Option<String>,
+}
+
+fn bearer(token: &str) -> Result<HeaderValue, Error> {
+    if token.is_empty() || token.len() > 4096 || !token.bytes().all(|b| b.is_ascii_graphic()) {
+        return Err(Error::Protocol);
+    }
+    let mut value =
+        HeaderValue::from_str(&format!("Bearer {token}")).map_err(|_| Error::Protocol)?;
+    value.set_sensitive(true);
+    Ok(value)
 }
 
 impl Client {
-    /// Call the application's TLS provider setup before constructing a client.
+    /// Private automation profile only. No login or fallback.
     pub fn local(port: NonZeroU16, token: &str) -> Result<Self, Error> {
         if token.len() != 64
             || !token
                 .bytes()
                 .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
-            || rustls::crypto::CryptoProvider::get_default().is_none()
         {
             return Err(Error::Configuration);
         }
-        let mut authorization =
-            HeaderValue::from_str(&format!("Bearer {token}")).map_err(|_| Error::Configuration)?;
-        authorization.set_sensitive(true);
+        let mut client = Self::transport(&format!("http://127.0.0.1:{port}"))?;
+        client.authorization = Some(bearer(token)?);
+        Ok(client)
+    }
+
+    /// The only credential-free mode requires explicit loopback selection.
+    pub async fn connect(
+        backend: Backend,
+        credentials: Option<Credentials>,
+    ) -> Result<Self, Error> {
+        let mut client = Self::transport(backend.origin())?;
+        match (backend.requires_login(), credentials) {
+            (false, None) => Ok(client),
+            (true, Some(login)) if Backend::authenticated(&login.origin)? == backend => {
+                let request = client
+                    .http
+                    .post(format!("{}/session", client.origin))
+                    .json(&serde_json::json!({"email":login.email,"password":login.password}));
+                let signed: SignedIn = client.json(request).await?;
+                if !signed.owner.starts_with("u-") || signed.expires_at == 0 {
+                    return Err(Error::Protocol);
+                }
+                client.authorization = Some(bearer(&signed.token)?);
+                client.owner = Some(signed.owner);
+                Ok(client)
+            }
+            _ => Err(Error::Configuration),
+        }
+    }
+
+    pub async fn session(&self) -> Result<Session, Error> {
+        let owner = self.owner.as_ref().ok_or(Error::Configuration)?;
+        let session: Session = self
+            .json(self.http.get(format!("{}/session", self.origin)))
+            .await?;
+        if &session.owner != owner {
+            return Err(Error::Protocol);
+        }
+        Ok(session)
+    }
+
+    /// Consume the handle even if the server cannot confirm revocation.
+    pub async fn logout(self) -> Result<(), Error> {
+        if self.owner.is_none() {
+            return Err(Error::Configuration);
+        }
+        self.send(
+            self.http.delete(format!("{}/session", self.origin)),
+            StatusCode::NO_CONTENT,
+        )
+        .await?;
+        Ok(())
+    }
+
+    fn transport(origin: &str) -> Result<Self, Error> {
+        if rustls::crypto::CryptoProvider::get_default().is_none() {
+            return Err(Error::Configuration);
+        }
         let http = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -49,8 +140,9 @@ impl Client {
             .map_err(|_| Error::Configuration)?;
         Ok(Self {
             http,
-            origin: format!("http://127.0.0.1:{port}/v1"),
-            authorization,
+            origin: format!("{origin}/v1"),
+            authorization: None,
+            owner: None,
         })
     }
 
@@ -71,11 +163,11 @@ impl Client {
         request: RequestBuilder,
         expected: StatusCode,
     ) -> Result<reqwest::Response, Error> {
-        let response = request
-            .header(reqwest::header::AUTHORIZATION, self.authorization.clone())
-            .send()
-            .await
-            .map_err(|_| Error::Transport)?;
+        let request = match &self.authorization {
+            Some(header) => request.header(reqwest::header::AUTHORIZATION, header.clone()),
+            None => request,
+        };
+        let response = request.send().await.map_err(|_| Error::Transport)?;
         match response.status() {
             status if status == expected => Ok(response),
             status if status.is_success() => Err(Error::Protocol),
@@ -91,6 +183,13 @@ impl Client {
                 return Err(Error::Protocol);
             }
             bytes.extend_from_slice(&chunk);
+        }
+        // Refuse a reflected bearer before data can reach CLI stdout.
+        if let Some(header) = &self.authorization {
+            let token = &header.as_bytes()[b"Bearer ".len()..];
+            if bytes.windows(token.len()).any(|part| part == token) {
+                return Err(Error::Protocol);
+            }
         }
         serde_json::from_slice(&bytes).map_err(|_| Error::Protocol)
     }
@@ -140,8 +239,17 @@ impl Client {
     }
 
     pub async fn export(&self) -> Result<Backup, Error> {
-        self.json(self.http.get(format!("{}/backup", self.origin)))
-            .await
+        let backup: Backup = self
+            .json(self.http.get(format!("{}/backup", self.origin)))
+            .await?;
+        if self
+            .owner
+            .as_ref()
+            .is_some_and(|owner| owner != &backup.snapshot.owner)
+        {
+            return Err(Error::Protocol);
+        }
+        Ok(backup)
     }
 
     /// Only the destination server can authenticate the envelope.
@@ -178,7 +286,27 @@ mod tests {
             ));
         }
         let client = Client::local(port, &"a".repeat(64)).unwrap();
-        assert!(client.authorization.is_sensitive());
+        assert!(client.authorization.as_ref().unwrap().is_sensitive());
+        let origin = "http://127.0.0.1:3000";
+        for target in [
+            Backend::default(),
+            Backend::authenticated("http://127.0.0.1:3001").unwrap(),
+            Backend::single_owner(origin).unwrap(),
+        ] {
+            let credentials = Credentials {
+                origin: origin.into(),
+                email: String::new(),
+                password: String::new(),
+            };
+            assert!(matches!(
+                Client::connect(target, Some(credentials)).await,
+                Err(Error::Configuration)
+            ));
+        }
+        assert!(matches!(
+            Client::connect(Backend::default(), None).await,
+            Err(Error::Configuration)
+        ));
         assert_eq!(
             client.document_url("desktop-1").unwrap(),
             "http://127.0.0.1:1/v1/documents/desktop-1"
@@ -192,6 +320,35 @@ mod tests {
                 Err(Error::InvalidInput)
             );
         }
+    }
+
+    #[tokio::test]
+    async fn login_does_not_follow_redirects() {
+        use tokio::{
+            io::{AsyncReadExt, AsyncWriteExt},
+            net::TcpListener,
+        };
+        tiktools_tls::ensure_default_crypto_provider();
+        let server = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", server.local_addr().unwrap());
+        let redirect = tokio::spawn(async move {
+            let (mut socket, _) = server.accept().await.unwrap();
+            let mut buf = [0; 2048];
+            let n = socket.read_exact(&mut buf[..18]).await.unwrap();
+            assert!(buf[..n].starts_with(b"POST /v1/session "));
+            socket.write_all(b"HTTP/1.1 307 Temporary Redirect\r\nLocation: http://127.0.0.1:1/other\r\nContent-Length: 0\r\n\r\n").await.unwrap();
+        });
+        let target = Backend::authenticated(&origin).unwrap();
+        let credentials = Credentials {
+            origin,
+            email: "example@example.invalid".into(),
+            password: "fixture".into(),
+        };
+        assert_eq!(
+            Client::connect(target, Some(credentials)).await.err(),
+            Some(Error::Http(StatusCode::TEMPORARY_REDIRECT))
+        );
+        redirect.await.unwrap();
     }
 
     #[test]
