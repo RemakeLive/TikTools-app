@@ -47,7 +47,7 @@ Pipe one JSON object through private stdin, up to 1 MiB. No arguments or interac
 - `custom` takes an explicit `origin` and a `credentials` object with its own matching `origin`, `email` and `password`. The `hosted` selector takes only `credentials` and selects the official origin.
 - `automation` takes `port` and `token`. The [desktop preferences example](examples/preferences.rs) uses this profile to send only theme and reduced motion.
 - Operations are `list`, `get` with `id`, `put` with `id` and `write` containing `expected_revision` and `document`, `delete` with `id` and `expected_revision`, `export`, `import` with `backup`, `catalog` and hosted `session`.
-- The CLI signs out after one hosted operation, including failed operations. Protect JSON stdout as private data. Success exits 0 and empty results serialize as null. Exit 2 indicates bad input or configuration, 3 an HTTP rejection, and 4 a transport, response or output failure. Check state before retrying an uncertain write.
+- The CLI signs out after one hosted operation, including failed operations. Protect JSON stdout as private data. Success exits 0 and empty results serialize as null. Exit 2 indicates bad input or configuration, 3 an HTTP rejection, and 4 a transport, response or output failure. HTTP 408 and 5xx on a mutation also return 4 because a gateway can lose the response after a commit. Check state before retrying an uncertain write.
 
 ## Data operations
 

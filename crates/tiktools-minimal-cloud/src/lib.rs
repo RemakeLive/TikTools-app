@@ -22,6 +22,31 @@ pub enum Error {
     Http(StatusCode),
 }
 
+impl Error {
+    /// For a submitted mutation, read back state before deciding whether to retry.
+    pub fn uncertain_write(&self) -> bool {
+        match self {
+            Self::Transport | Self::Protocol => true,
+            Self::Http(status) => {
+                status.is_server_error() || *status == StatusCode::REQUEST_TIMEOUT
+            }
+            Self::Configuration | Self::InvalidInput => false,
+        }
+    }
+}
+
+fn contains_secret(value: &serde_json::Value, token: &str) -> bool {
+    use serde_json::Value;
+    match value {
+        Value::String(text) => text.contains(token),
+        Value::Array(items) => items.iter().any(|item| contains_secret(item, token)),
+        Value::Object(fields) => fields
+            .iter()
+            .any(|(key, item)| key.contains(token) || contains_secret(item, token)),
+        _ => false,
+    }
+}
+
 /// Origin belongs to the credentials and must match the selected server.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -184,10 +209,16 @@ impl Client {
             }
             bytes.extend_from_slice(&chunk);
         }
-        // Refuse a reflected bearer before data can reach CLI stdout.
+        // Check decoded strings, including Unicode escapes. Deserialize the original
+        // bytes separately so duplicate fields still fail strict typed decoding.
         if let Some(header) = &self.authorization {
-            let token = &header.as_bytes()[b"Bearer ".len()..];
-            if bytes.windows(token.len()).any(|part| part == token) {
+            let token = header
+                .to_str()
+                .map_err(|_| Error::Protocol)?
+                .strip_prefix("Bearer ")
+                .ok_or(Error::Protocol)?;
+            let value = serde_json::from_slice(&bytes).map_err(|_| Error::Protocol)?;
+            if contains_secret(&value, token) {
                 return Err(Error::Protocol);
             }
         }

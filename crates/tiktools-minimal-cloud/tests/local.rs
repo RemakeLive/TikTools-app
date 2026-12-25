@@ -455,3 +455,53 @@ async fn hosted_sessions() {
     a.delete("note", edited.revision).await.unwrap();
     a.logout().await.unwrap();
 }
+
+#[test]
+#[ignore = "requires the built CLI"]
+fn cli_protects_reflected_secrets_and_uncertain_writes() {
+    use std::io::{Read, Write as _};
+    let token = secret();
+    let escaped: String = token.bytes().map(|b| format!("\\u{b:04x}")).collect();
+    let reflected = format!(
+        r#"[{{"id":"note","revision":1,"document":{{"schema":"note/v1","text":"{escaped}"}}}}]"#
+    );
+    for (status, body) in [(200, reflected.as_str()), (408, ""), (502, ""), (504, "")] {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let response = format!(
+            "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = BufReader::new(&stream);
+            let mut len = 0;
+            for line in request.by_ref().lines() {
+                let line = line.unwrap();
+                if line.is_empty() {
+                    break;
+                }
+                if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length: ") {
+                    len = value.parse().unwrap()
+                }
+            }
+            request.read_exact(&mut vec![0; len]).unwrap();
+            stream.write_all(response.as_bytes()).unwrap();
+        });
+        let operation = if status == 200 {
+            json!({"op":"list"})
+        } else {
+            json!({"op":"delete","id":"note","expected_revision":1})
+        };
+        let error = cli(
+            &json!({"mode":"automation","port":port,"token":token}),
+            operation,
+            4,
+        );
+        server.join().unwrap();
+        if status != 200 {
+            assert!(error.as_str().unwrap().contains("write outcome unknown"));
+            assert!(error.as_str().unwrap().contains(&status.to_string()));
+        }
+    }
+}

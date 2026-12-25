@@ -49,7 +49,7 @@ fn encode(value: impl Serialize) -> Result<Vec<u8>, Error> {
     serde_json::to_vec(&value).map_err(|_| Error::Protocol)
 }
 
-async fn run(input: Input) -> Result<Vec<u8>, Error> {
+async fn run(input: Input, mutation: bool) -> Result<Vec<u8>, Error> {
     let (client, hosted) = match input.backend {
         Target::Hosted { credentials } => (
             Client::connect(Backend::default(), Some(credentials)).await?,
@@ -68,14 +68,7 @@ async fn run(input: Input) -> Result<Vec<u8>, Error> {
         ),
         Target::Automation { port, token } => (Client::local(port, &token)?, false),
     };
-    let mutation = matches!(
-        input.operation,
-        Operation::Put { .. } | Operation::Delete { .. } | Operation::Import { .. }
-    );
     let result = execute(&client, input.operation).await;
-    if mutation && matches!(result, Err(Error::Transport | Error::Protocol)) {
-        eprintln!("write outcome unknown, read current state before retrying");
-    }
     if hosted {
         if let Err(error) = client.logout().await {
             eprintln!("session revocation unconfirmed ({error})");
@@ -86,6 +79,9 @@ async fn run(input: Input) -> Result<Vec<u8>, Error> {
                 return Err(Error::Transport);
             }
         }
+    }
+    if mutation && result.as_ref().is_err_and(|error| error.uncertain_write()) {
+        eprintln!("write outcome unknown, read current state before retrying");
     }
     result
 }
@@ -126,7 +122,11 @@ async fn main() -> ExitCode {
         return ExitCode::from(2);
     };
     tiktools_tls::ensure_default_crypto_provider();
-    match run(input).await {
+    let mutation = matches!(
+        input.operation,
+        Operation::Put { .. } | Operation::Delete { .. } | Operation::Import { .. }
+    );
+    match run(input, mutation).await {
         Ok(mut output) => {
             output.push(b'\n');
             if io::stdout().lock().write_all(&output).is_ok() {
@@ -139,6 +139,7 @@ async fn main() -> ExitCode {
             eprintln!("{error}");
             ExitCode::from(match error {
                 Error::Configuration | Error::InvalidInput => 2,
+                Error::Http(_) if mutation && error.uncertain_write() => 4,
                 Error::Http(_) => 3,
                 Error::Protocol | Error::Transport => 4,
             })
