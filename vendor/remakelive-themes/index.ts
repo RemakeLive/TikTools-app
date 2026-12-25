@@ -157,13 +157,16 @@ function compatibleSurfaces(surfaces: Appearance['surfaces']): boolean {
   const backgrounds = Object.values(surfaces).map(rgb);
   return !backgrounds.length || commonForeground(backgrounds).score >= 4.5;
 }
-function readableAccent(color: RGB, panel: RGB): string {
-  const target = contrast([255, 255, 255], panel) >= contrast([0, 0, 0], panel) ? 255 : 0;
+function readableAccent(color: RGB, backgrounds: readonly RGB[]): string {
+  const foreground = backgrounds.length === 1
+    ? (contrast([255, 255, 255], backgrounds[0]) >= contrast([0, 0, 0], backgrounds[0]) ? [255, 255, 255] : [0, 0, 0]) as RGB
+    : commonForeground(backgrounds).color;
+  const target = foreground[0];
   for (let amount = 0; amount <= 100; amount++) {
     const candidate = mix(color, target, amount / 100);
-    if (contrast(candidate, panel) >= 4.5) return hex(candidate);
+    if (backgrounds.every(background => contrast(candidate, background) >= 4.5)) return hex(candidate);
   }
-  return hex([target, target, target]);
+  return hex(foreground);
 }
 
 export function appearanceTokens(settings: Appearance, theme: 'dark' | 'light' = 'dark'): Record<string, string> {
@@ -207,7 +210,7 @@ export function appearanceTokens(settings: Appearance, theme: 'dark' | 'light' =
   const panelForegroundRgb = foreground?.color ?? null;
   const panelHeader = panelRgb && panelForegroundRgb ? hex(blend(panelRgb, panelForegroundRgb, .07)) : '';
   const panelHover = panelRgb && panelForegroundRgb ? hex(blend(panelRgb, panelForegroundRgb, .08)) : '';
-  const readable = readableAccent(color, panelRgb ?? rgb(theme === 'dark' ? '#24272e' : '#ffffff'));
+  const readable = readableAccent(color, textSurfaces.length ? textSurfaces : [rgb(theme === 'dark' ? '#24272e' : '#ffffff')]);
   const overlaySurface = cardSurface ?? panelSurface;
   const controlForegroundRgb = controlRgb ? rgb(luminance(controlRgb) < .18 ? '#ffffff' : '#000000') : null;
   const controlHover = controlRgb && controlForegroundRgb ? hex(blend(controlRgb, controlForegroundRgb, .1)) : '';
@@ -326,6 +329,9 @@ export function importAppearanceCss(css: string): Appearance {
   const settings = parseAppearance(data.settings);
   const current = appearanceTokens(settings, theme);
   const legacy = legacyAppearanceTokens(settings, theme);
+  // Preserve exact imports emitted before accent contrast was checked on every surface.
+  const previousAccent = readableAccent(rgb(settings.accent), [rgb(current['--color-bg-panel'] ?? (theme === 'dark' ? '#24272e' : '#ffffff'))]);
+  const previous = (tokens: Record<string, string>) => ({ ...tokens, '--color-text-accent': previousAccent, '--color-border-focus': previousAccent });
   const withoutSelection = (tokens: Record<string, string>) => {
     const { '--color-text-on-selection': _selection, ...rest } = tokens;
     return rest;
@@ -335,6 +341,10 @@ export function importAppearanceCss(css: string): Appearance {
     serializeAppearance(withoutSelection(current), settings, theme),
     serializeAppearance(legacy, settings, theme),
     serializeAppearance(withoutSelection(legacy), settings, theme),
+    serializeAppearance(previous(current), settings, theme),
+    serializeAppearance(withoutSelection(previous(current)), settings, theme),
+    serializeAppearance(previous(legacy), settings, theme),
+    serializeAppearance(withoutSelection(previous(legacy)), settings, theme),
   ]);
   if (!accepted.has(css.trim())) throw new Error('CSS de apariencia modificado');
   return settings;

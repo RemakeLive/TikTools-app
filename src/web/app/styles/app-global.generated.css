@@ -311,9 +311,10 @@ textarea {
   .app-navigation__link--active, .base-combo-box__option--active,
   .base-list__item[aria-selected='true'], .base-menu-bar__item[aria-expanded='true'],
   .menu-list__item--active, .base-search-select__option--active,
-  .sync-panel__choice:has(.base-radio__input:checked), .event-card--selected,
+  .sync-panel__choice:has(.base-radio__input:checked), .event-card--selected, .event-row--selected,
   .base-segmented__option[aria-checked='true'], .base-table__row[aria-selected='true']
 ):where(:not(:disabled, [aria-disabled='true'])) { color: var(--color-text-on-selection, var(--color-text-on-accent)); }
+:root[data-appearance] .event-row--selected :is(.event-row__text, .event-row__time) { color: var(--color-text-on-selection); opacity: 1; }
 :root[data-appearance] .base-button--danger { color: #fff; }
 :root[data-appearance] .profile-panel__option--active { color: var(--color-profile-active-text, var(--color-text)); }
 :root[data-appearance-dots='true'] .rm-workspace { background-image: radial-gradient(var(--color-border-subtle) 1px, transparent 1px); background-size: 16px 16px; }

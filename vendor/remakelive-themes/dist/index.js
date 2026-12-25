@@ -536,24 +536,28 @@ function g(e) {
 	return !t.length || h(t).score >= 4.5;
 }
 function _(e, t) {
-	let n = l([
+	let n = t.length === 1 ? l([
 		255,
 		255,
 		255
-	], t) >= l([
+	], t[0]) >= l([
 		0,
 		0,
 		0
-	], t) ? 255 : 0;
-	for (let r = 0; r <= 100; r++) {
-		let i = u(e, n, r / 100);
-		if (l(i, t) >= 4.5) return s(i);
+	], t[0]) ? [
+		255,
+		255,
+		255
+	] : [
+		0,
+		0,
+		0
+	] : h(t).color, r = n[0];
+	for (let n = 0; n <= 100; n++) {
+		let i = u(e, r, n / 100);
+		if (t.every((e) => l(i, e) >= 4.5)) return s(i);
 	}
-	return s([
-		n,
-		n,
-		n
-	]);
+	return s(n);
 }
 function v(e, t = "dark") {
 	let n = {
@@ -682,7 +686,7 @@ function v(e, t = "dark") {
 		F
 	].filter((e) => !!e), L = I.length ? h(I) : null;
 	if (L && L.score < 4.5) throw Error("Superficies incompatibles");
-	let R = L ? s(L.color) : "", z = L ? m(L.color, I, 7) : "", B = L ? m(L.color, I, 4.5) : "", V = L ? m(L.color, I, 3) : "", H = L?.color ?? null, U = N && H ? s(d(N, H, .07)) : "", W = N && H ? s(d(N, H, .08)) : "", G = _(r, N ?? o(t === "dark" ? "#24272e" : "#ffffff")), K = A ?? k, q = F ? o(c(F) < .18 ? "#ffffff" : "#000000") : null, J = F && q ? s(d(F, q, .1)) : "", Y = F ? s(d(F, [
+	let R = L ? s(L.color) : "", z = L ? m(L.color, I, 7) : "", B = L ? m(L.color, I, 4.5) : "", V = L ? m(L.color, I, 3) : "", H = L?.color ?? null, U = N && H ? s(d(N, H, .07)) : "", W = N && H ? s(d(N, H, .08)) : "", G = _(r, I.length ? I : [o(t === "dark" ? "#24272e" : "#ffffff")]), K = A ?? k, q = F ? o(c(F) < .18 ? "#ffffff" : "#000000") : null, J = F && q ? s(d(F, q, .1)) : "", Y = F ? s(d(F, [
 		0,
 		0,
 		0
@@ -816,15 +820,23 @@ function C(e) {
 	if (!t) throw Error("CSS de apariencia no reconocido");
 	let n = JSON.parse(t[1]);
 	if (n.theme !== "dark" && n.theme !== "light") throw Error("Tema inválido");
-	let r = n.theme, i = a(n.settings), o = v(i, r), s = x(i, r), c = (e) => {
+	let r = n.theme, i = a(n.settings), s = v(i, r), c = x(i, r), l = _(o(i.accent), [o(s["--color-bg-panel"] ?? (r === "dark" ? "#24272e" : "#ffffff"))]), u = (e) => ({
+		...e,
+		"--color-text-accent": l,
+		"--color-border-focus": l
+	}), d = (e) => {
 		let { "--color-text-on-selection": t, ...n } = e;
 		return n;
 	};
 	if (!(/* @__PURE__ */ new Set([
-		b(o, i, r),
-		b(c(o), i, r),
 		b(s, i, r),
-		b(c(s), i, r)
+		b(d(s), i, r),
+		b(c, i, r),
+		b(d(c), i, r),
+		b(u(s), i, r),
+		b(d(u(s)), i, r),
+		b(u(c), i, r),
+		b(d(u(c)), i, r)
 	])).has(e.trim())) throw Error("CSS de apariencia modificado");
 	return i;
 }
