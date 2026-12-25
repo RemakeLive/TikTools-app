@@ -41,7 +41,6 @@ function clearAppearance(): void {
   appliedTokens.clear();
   delete root.dataset.appearance;
   delete root.dataset.appearanceDots;
-  delete root.dataset.appearanceFinish;
 }
 export function applyAppTheme(theme: AppTheme): void {
   systemListener?.(); systemListener = undefined;
@@ -62,7 +61,6 @@ export function applyAppAppearance(preference: AppAppearancePreference): void {
   const tokens = appAppearanceTokens(selected.preset, selected.accent, resolved);
   if (Object.keys(tokens).length) root.dataset.appearance = selected.preset;
   if (settings?.dots) root.dataset.appearanceDots = 'true';
-  if (settings?.finish === 'tactile') root.dataset.appearanceFinish = 'tactile';
   for (const [key, value] of Object.entries(tokens)) { root.style.setProperty(key, value); appliedTokens.add(key); }
   if (mode === 'system' && typeof window.matchMedia === 'function') {
     const media = window.matchMedia('(prefers-color-scheme: light)');

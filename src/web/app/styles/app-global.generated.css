@@ -6,6 +6,7 @@
   --color-bg-panel: #25272f;
   --color-bg-panel-header: #2d3039;
   --color-bg-raised: #31343e;
+  --color-bg-card: var(--color-bg-raised);
   --color-bg-control: #3a3d48;
   --color-bg-control-hover: #454956;
   --color-bg-control-active: #2c2f38;
@@ -35,6 +36,14 @@
   --color-text-subtle: #7d8190;
   --color-text-disabled: #646876;
   --color-text-on-accent: #ffffff;
+  --color-text-on-selection: var(--color-text-on-accent);
+  --color-text-on-danger: #ffffff;
+
+  --color-scrim: rgb(0 0 0 / 45%);
+  --color-scrim-strong: rgb(0 0 0 / 55%);
+  --color-shadow: rgb(16 20 38 / 24%);
+  --color-rank-2: #c3c7d1;
+  --color-rank-3: #c98a55;
 
   /* Foreground-safe status/accent colours for text, icons and small badges on
      panel backgrounds. All measure >= 4.5:1 on --color-bg-panel-header (WCAG AA);
@@ -111,6 +120,7 @@
 
   --radius-sm: 2px;
   --radius-md: 3px;
+  --radius-lg: 3px;
 
   --border-width: 1px;
   --focus-ring: 0 0 0 1px var(--color-border-focus);
@@ -137,8 +147,7 @@
   --z-dialog: 1600;
 }
 
-/* Light palette used by the browser demo when the documentation is in light
-   mode. Desktop and standalone web keep the dark default from :root. */
+/* Light palette; dark remains the default within the theme wrapper. */
 :root[data-theme='light'] {
   color-scheme: light;
 
@@ -146,6 +155,7 @@
   --color-bg-panel: #ffffff;
   --color-bg-panel-header: #eef0f4;
   --color-bg-raised: #ffffff;
+  --color-bg-card: var(--color-bg-raised);
   --color-bg-control: #ffffff;
   --color-bg-control-hover: #f0f2f6;
   --color-bg-control-active: #e6eaf2;
@@ -173,6 +183,14 @@
   --color-text-subtle: #737c8e;
   --color-text-disabled: #a2a9b6;
   --color-text-on-accent: #ffffff;
+  --color-text-on-selection: var(--color-text);
+  --color-text-on-danger: #ffffff;
+
+  --color-scrim: rgb(24 32 56 / 38%);
+  --color-scrim-strong: rgb(24 32 56 / 48%);
+  --color-shadow: rgb(24 32 56 / 16%);
+  --color-rank-2: #596174;
+  --color-rank-3: #87491d;
 
   --color-text-success: #1e6b38;
   --color-text-warning: #8a5a00;
@@ -227,7 +245,13 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --duration-fast: 0ms; --duration-normal: 0ms; --duration-slow: 0ms; --motion-shift: 0px; }
+  :root {
+    /* OS preferences take precedence over inline appearance tokens. */
+    --duration-fast: 0ms !important;
+    --duration-normal: 0ms !important;
+    --duration-slow: 0ms !important;
+    --motion-shift: 0px;
+  }
 }
 
 *,
@@ -291,38 +315,32 @@ textarea {
   caret-color: var(--color-text);
 }
 
-/* The host uses a pale selection surface in light mode, not an accent fill. */
-:root[data-theme='light'] :is(
-  .app-navigation__link--active,
-  .base-combo-box__option--active,
-  .base-list__item[aria-selected='true'],
-  .base-menu-bar__item[aria-expanded='true'],
-  .menu-list__item--active,
-  .base-search-select__option--active,
-  .base-segmented__option[aria-checked='true'],
-  .base-table__row[aria-selected='true']
-):where(:not(:disabled, [aria-disabled='true'])) {
-  color: var(--color-text);
+:root[data-appearance] :is(
+  .sync-panel__choice:has(.base-radio__input:checked),
+  .event-card--selected,
+  .event-row--selected
+) {
+  color: var(--color-text-on-selection);
 }
 
-/* Remake appearance overrides use the generated accent foreground rather than
-   assuming a light-mode selection is a pale blue surface. */
-:root[data-appearance] :is(
-  .app-navigation__link--active, .base-combo-box__option--active,
-  .base-list__item[aria-selected='true'], .base-menu-bar__item[aria-expanded='true'],
-  .menu-list__item--active, .base-search-select__option--active,
-  .sync-panel__choice:has(.base-radio__input:checked), .event-card--selected, .event-row--selected,
-  .base-segmented__option[aria-checked='true'], .base-table__row[aria-selected='true']
-):where(:not(:disabled, [aria-disabled='true'])) { color: var(--color-text-on-selection, var(--color-text-on-accent)); }
-:root[data-appearance] .event-row--selected :is(.event-row__text, .event-row__time) { color: var(--color-text-on-selection); opacity: 1; }
-:root[data-appearance] :is(.event-row--selected, .event-card--selected) .event-role-badge { color: var(--color-text-on-selection); background: transparent; border-color: currentColor; }
-:root[data-appearance] .base-button--danger { color: #fff; }
-:root[data-appearance] .profile-panel__option--active { color: var(--color-profile-active-text, var(--color-text)); }
-:root[data-appearance-dots='true'] .rm-workspace { background-image: radial-gradient(var(--color-border-subtle) 1px, transparent 1px); background-size: 16px 16px; }
-:root[data-appearance-finish='tactile'] .base-button:not(.base-button--ghost):not(:disabled) { box-shadow: inset 0 1px 0 var(--button-highlight), 0 var(--button-depth) 0 var(--button-side); }
-:root[data-appearance-finish='tactile'] .base-button:not(.base-button--ghost):active { box-shadow: inset 0 1px 0 var(--button-highlight), 0 var(--button-depth-active) 0 var(--button-side); }
-@media (prefers-reduced-motion: reduce) {
-  :root[data-appearance] { --duration-fast: 0ms !important; --duration-normal: 0ms !important; --duration-slow: 0ms !important; }
+:root[data-appearance] .event-row--selected :is(.event-row__text, .event-row__time) {
+  color: var(--color-text-on-selection);
+  opacity: 1;
+}
+
+:root[data-appearance] :is(.event-row--selected, .event-card--selected) .event-role-badge {
+  color: var(--color-text-on-selection);
+  background: transparent;
+  border-color: currentColor;
+}
+
+:root[data-appearance] .profile-panel__option--active {
+  color: var(--color-profile-active-muted);
+}
+
+:root[data-appearance-dots='true'] .rm-workspace {
+  background-image: radial-gradient(var(--color-border-subtle) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 /* Phone layout applies only to the opt-in local browser transport. */
 html[data-tiktools-transport='local-web'] .app-layout {

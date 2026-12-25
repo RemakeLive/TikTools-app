@@ -1,4 +1,4 @@
-import { appearanceTokens, appearancePreset, appearancePresetIds, appearanceAccentColors, defaultAppearance, type Appearance } from '@remakelive/themes';
+import { appearanceTokens, appearancePreset, appearancePresetIds, appearanceAccentColors, defaultAppearance, type Appearance } from '@remakelive/ui/themes';
 
 export const appThemePresets = ['dark', 'light', 'system', ...appearancePresetIds] as const;
 export type AppThemePreset = typeof appThemePresets[number];
@@ -27,9 +27,5 @@ export function appAppearanceTokens(preset: AppThemePreset, accent: AppAccent, m
     // Do not change legacy spacing, typography or surfaces when changing only accent.
     for (const key of Object.keys(tokens)) if (!accentToken.test(key)) delete tokens[key];
   }
-  // Native menu/profile/list recipes predate customizable themes. Keep the
-  // selection readable independently of the active text and danger colors.
-  const foreground = tokens['--color-profile-active-muted'];
-  if (foreground) tokens['--color-profile-active-text'] = foreground;
   return tokens;
 }

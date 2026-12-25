@@ -58,20 +58,24 @@ describe('Remake UI compatibility with the WindRust host', () => {
     });
   }
 
-  const bundle = css(`${ui}/src/recipes.css`) + '\n' + css(`${ui}/src/fields.css`);
-  for (const name of ['Button', 'Alert', 'Checkbox', 'ComboBox', 'EmptyState', 'Radio', 'Slider', 'Switch', 'TextArea', 'TextField']) {
-    test(name, () => {
-      let recipe = host(`Base${name}.css`);
-      // TikTools uses its accent foreground and shares the popup surface across
-      // controls. Keep the dropdown stacking rule in the component itself.
-      if (name === 'Button') recipe = recipe.replace('background: var(--color-danger);\n  color: var(--color-text-on-accent);',
-        'background: var(--color-danger);\n  color: var(--color-text-on-danger, #fff);');
-      if (name === 'ComboBox') {
-        const surface = host('popup.css').replace('.popup-list {', '').trimEnd();
-        recipe = recipe.replace('max-height: 320px;\n}', 'max-height: 320px;' + surface);
-      }
-      expect(bundle).toContain(recipe);
+  const controls = {
+    'base-controls.css': ['button', 'alert', 'empty-state'],
+    'fields.css': ['checkbox', 'combo-box', 'radio', 'slider', 'switch', 'text-area', 'text-field'],
+  };
+  const generated = css('src/web/app/styles/app.generated.css');
+  for (const [file, names] of Object.entries(controls)) {
+    test(`includes the complete shared ${file} in the generated bundle`, () => {
+      expect(generated).toContain(host(file));
     });
+    for (const name of names) {
+      test(`bundles the shared ${name} recipe`, () => {
+        const recipe = host(file);
+        expect(recipe).toBe(css(`${ui}/src/${file}`));
+        expect(recipe).toContain(`.base-${name} {`);
+        const definitions = generated.split('\n').filter(line => line.startsWith(`.base-${name} {`));
+        expect(definitions).toHaveLength(1);
+      });
+    }
   }
 });
 
