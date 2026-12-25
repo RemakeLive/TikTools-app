@@ -83,6 +83,7 @@ textarea {
   .base-segmented__option[aria-checked='true'], .base-table__row[aria-selected='true']
 ):where(:not(:disabled, [aria-disabled='true'])) { color: var(--color-text-on-selection, var(--color-text-on-accent)); }
 :root[data-appearance] .event-row--selected :is(.event-row__text, .event-row__time) { color: var(--color-text-on-selection); opacity: 1; }
+:root[data-appearance] :is(.event-row--selected, .event-card--selected) .event-role-badge { color: var(--color-text-on-selection); background: transparent; border-color: currentColor; }
 :root[data-appearance] .base-button--danger { color: #fff; }
 :root[data-appearance] .profile-panel__option--active { color: var(--color-profile-active-text, var(--color-text)); }
 :root[data-appearance-dots='true'] .rm-workspace { background-image: radial-gradient(var(--color-border-subtle) 1px, transparent 1px); background-size: 16px 16px; }

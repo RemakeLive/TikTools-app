@@ -70,7 +70,7 @@ test('an accented light theme keeps selected compact feed events readable', asyn
   await openApp(page);
   await page.getByRole('button', { name: t('feed.stage.switchToList') }).click();
   await emitTopic(page, TOPIC.liveUiEvent, {
-    event: { kind: 'social', author: 'alice', nickname: 'Alice', text: 'Followed', msgId: 'aside-accent-1' },
+    event: { kind: 'social', author: 'alice', nickname: 'Alice', text: 'Followed', msgId: 'aside-accent-1', isModerator: true, isSubscriber: true },
   });
   const row = page.locator(SEL.eventRow).first();
   await row.locator('.event-row__content').click();
@@ -78,5 +78,10 @@ test('an accented light theme keeps selected compact feed events readable', asyn
   await expect(row).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(row.locator('.event-row__text')).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(row.locator('.event-row__time')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(row.locator('.event-role-badge')).toHaveCount(2);
+  for (const badge of await row.locator('.event-role-badge').all()) {
+    await expect(badge).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(badge).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
   capture.assertClean();
 });
