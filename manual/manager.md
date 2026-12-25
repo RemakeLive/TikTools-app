@@ -1,10 +1,10 @@
 # Shared Manager preview
 
-TikTools reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The checked-in archive was built with Node 24.22.1 and npm 11.9.0 from [07ff8fd471466a9fd4a11978cfb31b666e1ad71f](https://github.com/RemakeLive/RemakeBackend/tree/07ff8fd471466a9fd4a11978cfb31b666e1ad71f/manager). The package and app both use `@remakelive/ui` 0.5.0-dev.5.
+TikTools reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The checked-in archive was built with Node 24.22.1 and npm 11.9.0 from [635164cd7ee21d54f877dc1c45e5f23ad6ad7003](https://github.com/RemakeLive/RemakeBackend/tree/635164cd7ee21d54f877dc1c45e5f23ad6ad7003/manager). The package and app both use `@remakelive/ui` 0.5.0-dev.5.
 
 ```text
-vendor/remakelive-manager/remakelive-manager-0.2.1.tgz
-SHA-256 1a4b507a27a0bbcae6e4cb49f67e8f263781dccb270bf3c56f3e946e63d22596
+vendor/remakelive-manager/remakelive-manager-0.2.2.tgz
+SHA-256 ad2477d119d3c88873ade273da7762f0214eacdb2c3b14582d978478049cce34
 ```
 
 The TikTools host exposes read-only summary lists. It validates automation rule templates from the host snapshot, reads the existing condition presets, checks published profile documents against the portable profile schema, and projects published plugin releases through the catalog schema. The preview shows the first public page of profiles and plugin releases. Each response contains display metadata and uses the shared Manager schema. Catalog entries open a detail view. The native host keeps ownership of the session and the review for applying templates or profiles. The Backend Manager’s document editor is available in the package’s standalone mode.
@@ -40,15 +40,10 @@ Set `TIKTOOLS_TEST_CHROMIUM` to an installed Chromium executable if needed.
 
 The local preview closes through the modal controls or the shared frame’s scoped Escape dismissal and restores focus to the launcher. Escape in a Manager detail dialog closes that detail first.
 
-### Packaged Linux gate
+### Packaged Linux
 
-A Linux desktop build ran its packaged asset resolver and CSP under WebKitGTK 2.54.0 and Xvfb with a disposable profile.
+The Linux desktop serves the pinned bundle from `tiktools-manager://app/index.html` and its own JavaScript and CSS assets. The packaged parent CSP permits only that Manager entry document. The Manager response permits only `tiktools://app` to frame it and disables network connections. The ordinary packaged asset responder and local browser adapter keep the Manager files behind the dedicated route.
 
-| Probe | Result |
-| --- | --- |
-| Packaged parent | Serialized as `tiktools://app`. It was a secure context with `crypto.randomUUID`. |
-| Pinned Manager HTTP document | The packaged `frame-src` blocked navigation before the Manager document loaded. |
-| Existing sandboxed plugin frame, used as a control | Serialized messages as `null` even though its document URL uses `tiktools-plugin://app`. It was a secure context. |
-| Control frame authority | The frame had no readable cookies and could access neither storage nor the synthetic parent marker. The owner sender and Wry's IPC proxy were absent. WebKitGTK's raw message handler was present, so the owner capability check remains required. |
+The packaged Linux build ran in WebKitGTK 2.54.0 under Xvfb with a disposable profile. The parent serialized as `tiktools://app` and the frame as `tiktools-manager://app`. Both were secure contexts with `crypto.randomUUID`. The Manager rendered an action template through the versioned catalog bridge. The frame could read neither the synthetic parent state nor cookies. It received neither the guarded owner sender nor Wry's IPC proxy. WebKitGTK still exposed its raw message handler, which did not authorize an unframed health request.
 
-The shared Manager contract accepts exact HTTP(S) origins. The packaged parent’s custom origin fails that check independently of CSP. Packaged desktop and single-origin static demo builds keep Manager disabled. The native Manager modal could not open in this probe. Windows Manager acceptance remains deferred.
+A trusted Escape inside the Manager dismissed the native shell dialog and restored focus to its launcher. Reopening created a fresh frame, and dismissal removed it. The static demo still needs a dedicated Manager origin. Windows Manager acceptance remains deferred.

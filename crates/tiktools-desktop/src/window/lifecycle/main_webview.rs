@@ -34,6 +34,10 @@ impl DesktopApp {
         let owner_gate = crate::webview::OwnerIpcGate::new()?;
         let page_emitter = self.emitter.clone();
         let navigation_frontend = self.frontend.clone();
+        #[cfg(target_os = "linux")]
+        let manager_assets = self.frontend.manager_asset_server();
+        #[cfg(target_os = "linux")]
+        let manager_available = manager_assets.is_some();
         #[cfg(all(test, feature = "live-benchmark"))]
         let base_builder = match self.benchmark_context.as_mut() {
             // Isolate benchmark cookies/localStorage/cache from the user's app.
@@ -54,6 +58,10 @@ impl DesktopApp {
             .with_initialization_script(crate::webview::MAIN_INIT_SCRIPT)
             .with_initialization_script("window.__tiktools_remote_client_available__ = false;")
             .with_navigation_handler(move |url| {
+                #[cfg(target_os = "linux")]
+                if manager_available && url == crate::webview::MANAGER_FRAME_URL {
+                    return true;
+                }
                 if is_update_releases_url(&url) {
                     if let Err(error) = open::that_detached(UPDATE_RELEASES_URL) {
                         tracing::warn!(%error, "could not open the application release page");
@@ -108,6 +116,18 @@ impl DesktopApp {
                 bridge.handle(message);
             }
         });
+
+        #[cfg(target_os = "linux")]
+        if let Some(manager) = manager_assets {
+            builder = builder
+                .with_initialization_script(
+                    "if (window.top === window && window.origin === 'tiktools://app') window.__tiktoolsManagerAvailable = true;",
+                )
+                .with_custom_protocol(
+                    crate::webview::MANAGER_ASSET_SCHEME.to_owned(),
+                    move |_id, request| manager.respond(request),
+                );
+        }
 
         if let Some(assets) = self.frontend.asset_server() {
             builder = builder.with_custom_protocol("tiktools".to_owned(), move |_id, request| {

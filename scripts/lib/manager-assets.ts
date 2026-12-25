@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
@@ -21,16 +21,33 @@ export function managerLoopbackOrigin(): string | undefined {
 }
 
 /** The real package preview and the boundary fixture are both local development entry points. */
-export function managerAssets(repository: string): Plugin {
+export function managerAssets(repository: string, packageForDesktop = false): Plugin {
   let fixture = false;
   const root = resolve(repository, 'tests/fixtures/manager-frame');
+  const distribution = resolve(repository, 'node_modules/@remakelive/manager/dist');
   return {
     name: 'tiktools-manager-assets',
+    generateBundle() {
+      if (!packageForDesktop) return;
+      const assets = readdirSync(resolve(distribution, 'assets'), { withFileTypes: true });
+      const names = ['index.html', ...assets.map(asset => {
+        if (!asset.isFile() || !/^[A-Za-z0-9_-]+\.(?:js|css)$/.test(asset.name)) {
+          throw new Error(`Unexpected Manager package asset: ${asset.name}`);
+        }
+        return `assets/${asset.name}`;
+      })];
+      for (const name of names) {
+        this.emitFile({ type: 'asset', fileName: `manager/${name}`, source: readFileSync(resolve(distribution, name)) });
+      }
+    },
     config(_config, env) {
       fixture = env.command === 'serve' && env.mode === 'manager-test';
       const origin = env.command === 'serve' ? managerLoopbackOrigin() : undefined;
       const source = fixture ? 'manager/index.html' : origin ? `${origin}/index.html` : '';
-      return { define: { 'import.meta.env.VITE_TIKTOOLS_MANAGER_FRAME': JSON.stringify(source) } };
+      return { define: {
+        'import.meta.env.VITE_TIKTOOLS_MANAGER_FRAME': JSON.stringify(source),
+        'import.meta.env.VITE_TIKTOOLS_MANAGER_NATIVE': JSON.stringify(packageForDesktop && env.command === 'build' ? '1' : ''),
+      } };
     },
     configureServer(server) {
       if (!fixture) return;

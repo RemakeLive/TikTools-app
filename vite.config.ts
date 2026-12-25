@@ -56,7 +56,7 @@ const devOrigin = `http://127.0.0.1:${process.env.TIKTOOLS_WEB_PORT}`;
 
 export default defineConfig({
   root,
-  plugins: [vize(), managerAssets(process.cwd()), localBrowserDevelopment(), excludeDesignInspector()],
+  plugins: [vize(), managerAssets(process.cwd(), true), localBrowserDevelopment(), excludeDesignInspector()],
   resolve: { tsconfigPaths: true },
   define: {
     __VUE_I18N_FULL_INSTALL__: true,

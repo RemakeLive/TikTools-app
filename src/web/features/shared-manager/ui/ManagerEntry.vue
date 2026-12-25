@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { NATIVE_MANAGER_ORIGINS, validateManagerOrigins } from '@remakelive/manager/contract/v1';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { createManagerFrameHost } from '../model/frame-host.ts';
 import { useManagerAdapter } from '../model/manager-entries.ts';
@@ -22,11 +23,15 @@ const nonce = ref('');
 const configuredUrl = new URL(props.url, window.location.href);
 const isolatedHttp = configuredUrl.protocol === 'http:' && configuredUrl.hostname === '127.0.0.1' &&
   window.location.hostname === 'localhost';
-const replyOrigin = isolatedHttp ? configuredUrl.origin : 'null';
-const sandbox = isolatedHttp ? 'allow-scripts allow-same-origin' : 'allow-scripts';
+const isolatedNative = configuredUrl.href === `${NATIVE_MANAGER_ORIGINS.frame}/index.html` &&
+  window.origin === NATIVE_MANAGER_ORIGINS.parent;
+const isolated = isolatedHttp || isolatedNative;
+const replyOrigin = isolatedNative ? NATIVE_MANAGER_ORIGINS.frame : isolatedHttp ? configuredUrl.origin : 'null';
+if (isolated) validateManagerOrigins(window.origin, replyOrigin);
+const sandbox = isolated ? 'allow-scripts allow-same-origin' : 'allow-scripts';
 const src = computed(() => {
   const url = new URL(configuredUrl);
-  if (!isolatedHttp) url.hash = new URLSearchParams({ nonce: nonce.value }).toString();
+  if (!isolated) url.hash = new URLSearchParams({ nonce: nonce.value }).toString();
   return url.href;
 });
 
@@ -48,11 +53,11 @@ function onMessage(event: MessageEvent): void {
   const active = () => open.value && nonce.value === current;
   void receive(message, {
     id: current,
-    opaque: !isolatedHttp,
+    opaque: !isolated,
     reply(response) {
       // A sandboxed frame has an opaque origin, so postMessage requires '*'.
       // Address only the captured window, and discard replies after dismissal.
-      if (active()) source.postMessage(response, isolatedHttp ? replyOrigin : '*');
+      if (active()) source.postMessage(response, isolated ? replyOrigin : '*');
     },
     close() {
       if (active()) open.value = false;

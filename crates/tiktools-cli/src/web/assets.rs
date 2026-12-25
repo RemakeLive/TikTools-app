@@ -14,6 +14,15 @@ pub(super) async fn asset(
     if request.uri().path().starts_with("/__plugins/") {
         return plugin_asset(app, headers, request).await;
     }
+    if request
+        .uri()
+        .path()
+        .split('/')
+        .nth(1)
+        .is_some_and(|segment| segment.eq_ignore_ascii_case("manager"))
+    {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     if is_host_resource_path(request.uri().path()) {
         // Opaque frames must use the same asset-only prefix as package files.
         return StatusCode::FORBIDDEN.into_response();
