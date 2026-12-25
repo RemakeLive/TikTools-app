@@ -21,7 +21,7 @@ const open = ref(false);
 const nonce = ref('');
 const configuredUrl = new URL(props.url, window.location.href);
 const isolatedHttp = configuredUrl.protocol === 'http:' && configuredUrl.hostname === '127.0.0.1' &&
-  configuredUrl.origin !== window.location.origin;
+  window.location.hostname === 'localhost';
 const replyOrigin = isolatedHttp ? configuredUrl.origin : 'null';
 const sandbox = isolatedHttp ? 'allow-scripts allow-same-origin' : 'allow-scripts';
 const src = computed(() => {

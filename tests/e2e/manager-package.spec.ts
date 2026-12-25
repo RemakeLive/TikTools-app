@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Request } from '@playwright/test';
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
+import { ACTION_TYPE } from '../shared/index.ts';
 
 const t = translator();
 const title = t('manager.title');
@@ -7,10 +8,16 @@ const title = t('manager.title');
 test('the pinned Manager bundle browses the demo using only loopback services', async ({ page }, testInfo) => {
   test.skip(!testInfo.config.configFile?.endsWith('playwright.manager-package.config.ts'), 'Uses the pinned loopback package server.');
   const externalRequests: string[] = [];
+  const packageRequests: Request[] = [];
   const browserErrors: string[] = [];
+  const cookieName = 'manager-preview-test-cookie';
+  await page.context().addCookies([{ name: cookieName, value: 'test', url: 'http://localhost:4174' }]);
   page.on('request', request => {
     const url = new URL(request.url());
-    if (url.protocol.startsWith('http') && url.hostname !== '127.0.0.1') externalRequests.push(url.hostname);
+    if (url.hostname === '127.0.0.1') packageRequests.push(request);
+    if (url.protocol.startsWith('http') && !['localhost', '127.0.0.1'].includes(url.hostname)) {
+      externalRequests.push(url.hostname);
+    }
   });
   page.on('pageerror', error => browserErrors.push(error.message));
 
@@ -26,7 +33,7 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
   await actions.getByRole('button', { name: /Gift to webhook/ }).click();
   const details = frame.getByRole('dialog', { name: 'Gift to webhook' });
   await expect(details).toBeVisible();
-  await expect(details).toContainText('core.fetch');
+  await expect(details).toContainText(ACTION_TYPE.coreFetch);
   await details.getByRole('button', { name: 'Close details' }).click();
   await expect(details).toBeHidden();
   await frame.getByRole('tab', { name: 'Conditions', exact: true }).click();
@@ -53,4 +60,7 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
   await page.screenshot({ path: testInfo.outputPath('manager-mobile.png') });
   expect(externalRequests).toEqual([]);
   expect(browserErrors).toEqual([]);
+  expect(packageRequests.length).toBeGreaterThan(0);
+  const packageHeaders = await Promise.all(packageRequests.map(request => request.allHeaders()));
+  expect(packageHeaders.some(headers => headers['cookie']?.includes(cookieName))).toBe(false);
 });

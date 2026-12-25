@@ -14,7 +14,7 @@ The TikTools host exposes read-only summary lists. It validates automation rule 
 Run `bun ci`, then start the pinned asset server in embedded mode:
 
 ```sh
-bun node_modules/@remakelive/manager/server/serve.ts --embed http://127.0.0.1:4174
+bun node_modules/@remakelive/manager/server/serve.ts --embed http://localhost:4174
 ```
 
 Set `TIKTOOLS_MANAGER_LOOPBACK_PORT` to the port the command printed and start the demo in a second terminal:
@@ -23,7 +23,7 @@ Set `TIKTOOLS_MANAGER_LOOPBACK_PORT` to the port the command printed and start t
 TIKTOOLS_MANAGER_LOOPBACK_PORT=45439 bun x --no-install vite --config src/web/demo/vite.config.ts
 ```
 
-Use the printed port in your command. Visit `http://127.0.0.1:4174/TikTools-app/demo/?scenario=automation&locale=en` and open **Manager**. Both servers bind to IPv4 loopback. The demo supplies fictional profile and catalog data through its own in-memory host. The package server uses embedded mode and serves the same unmodified Vue bundle used by the Backend Manager.
+Use the printed port in your command. Visit `http://localhost:4174/TikTools-app/demo/?scenario=automation&locale=en` and open **Manager**. Both servers bind to IPv4 loopback. Open the workspace through `localhost` and the package through `127.0.0.1` so browser cookies are scoped to different hosts. The demo supplies fictional profile and catalog data through its own in-memory host. The package server uses embedded mode and serves the same unmodified Vue bundle used by the Backend Manager.
 
 The preview checks the configured HTTP origin, the exact iframe window and a single-use UUIDv4 on each read, scoped to the current modal opening. The separate sandbox fixture uses an opaque origin and a host-generated nonce, including the dismiss message for Escape pressed inside the iframe.
 

@@ -19,7 +19,7 @@ function developmentHmrCsp(): Plugin {
       if (!html.includes('connect-src ')) throw new Error('Demo CSP is missing connect-src.');
       const origin = managerLoopbackOrigin();
       const development = html.replace('connect-src ', 'connect-src ws://127.0.0.1:4174 ws://localhost:4174 ');
-      return origin ? development.replace("frame-src 'self';", `frame-src 'self' ${origin};`) : development;
+      return origin ? development.replace("frame-src 'self';", `frame-src 'self' ${origin}/index.html;`) : development;
     },
   };
 }

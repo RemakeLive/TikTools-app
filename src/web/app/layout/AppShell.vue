@@ -9,7 +9,10 @@ import { computed, defineAsyncComponent, ref, useTemplateRef, watch } from 'vue'
 // The panel and its code load only when Diagnostics is opened; closing unmounts it but never clears the log.
 const DiagnosticsPanel = defineAsyncComponent(() => import('@/shared/diagnostics/DiagnosticsPanel.vue'));
 const managerUrl = import.meta.env.VITE_TIKTOOLS_MANAGER_FRAME;
-const ManagerEntry = managerUrl ? defineAsyncComponent(() => import('@/features/shared-manager/ui/ManagerEntry.vue')) : null;
+// Loopback cookies are keyed by host, independent of port. Keep the preview
+// on localhost and its pinned Manager package on 127.0.0.1.
+const managerAvailable = managerUrl && (!managerUrl.startsWith('http://') || window.location.hostname === 'localhost');
+const ManagerEntry = managerAvailable ? defineAsyncComponent(() => import('@/features/shared-manager/ui/ManagerEntry.vue')) : null;
 const diagnosticsOpen = computed(() => diagnosticView.open.value);
 // Keep the guard inline so Vite drops the dynamic import before it emits chunks.
 const DesignDevtools = import.meta.env.DEV && import.meta.env.MODE !== 'production'
