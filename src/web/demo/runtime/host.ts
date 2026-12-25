@@ -137,22 +137,23 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   }
   function runAction(action: LiveAction, eventId?: string, test = true, event = sample()): BehaviorRun {
     if (runSequence >= 10000) fail('Demo execution limit reached; reset the scenario.');
-    const overlayInstalled = snapshot.plugins.some(plugin => plugin.descriptor.id === 'tiktools.event-gateway' && plugin.installed && plugin.enabled && plugin.available);
-    const overlay = !options.liveRelay && overlayInstalled && action.typeId === 'event-gateway.overlay-alert';
-    const text = overlay ? renderTemplate(typeof action.config.text === 'string' ? action.config.text.slice(0, 1000) : '', event).slice(0, 1000) : '';
-    const document = overlay && typeof action.config.document === 'string' ? action.config.document.trim().slice(0, 128) : '';
-    const rawDuration = action.config.durationMs;
-    const duration = typeof rawDuration === 'number' || typeof rawDuration === 'string' ? Number(rawDuration) : NaN;
-    const durationMs = Number.isFinite(duration) ? Math.max(500, Math.min(10000, duration)) : 5000;
-    const overlayOk = overlay && Boolean(text.trim() && document && options.onOverlayAlert) && !logError;
-    if (overlayOk) options.onOverlayAlert?.({ document, text, durationMs, eventId: event.id });
-    const ok = (action.typeId === 'core.log' && !logError) || overlayOk;
-    const summary = overlayOk ? text : ok ? bounded(action.config.message ?? 'Demo log', 'message', 2000).replace(/\{\{\s*([^}]+?)\s*\}\}/g, (placeholder, rawPath: string) => {
+    const renderDemoText = (template: string) => template.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (placeholder, rawPath: string) => {
       const path = rawPath.trim();
       if (!path.startsWith('globals.')) return renderTemplate(placeholder, event);
       const name = path.slice(8); const value = Object.hasOwn(state.typedGlobals, name) ? state.typedGlobals[name] : undefined;
       return value ? value.type === 'secret' ? '••••••••' : variableText(value) : '';
-    }) : logError && action.typeId === 'core.log' ? 'Demo: simulated action failure. Disable the failure simulation to retry.' : 'Demo: external effects and scripts are unavailable.';
+    });
+    const overlayInstalled = snapshot.plugins.some(plugin => plugin.descriptor.id === 'tiktools.event-gateway' && plugin.installed && plugin.enabled && plugin.available);
+    const overlay = !options.liveRelay && overlayInstalled && action.typeId === 'event-gateway.overlay-alert';
+    const text = overlay ? renderDemoText(typeof action.config.text === 'string' ? action.config.text.slice(0, 1000) : '').slice(0, 1000) : '';
+    const document = overlay && typeof action.config.document === 'string' ? action.config.document.trim().slice(0, 128) : '';
+    const rawDuration = action.config.durationMs;
+    const duration = typeof rawDuration === 'number' || typeof rawDuration === 'string' ? Number(rawDuration) : NaN;
+    const durationMs = Number.isFinite(duration) ? Math.max(500, Math.min(10000, duration)) : 5000;
+    const overlayOk = overlay && Boolean(text.trim() && options.onOverlayAlert) && !logError;
+    if (overlayOk) options.onOverlayAlert?.({ document, text, durationMs, eventId: event.id });
+    const ok = (action.typeId === 'core.log' && !logError) || overlayOk;
+    const summary = overlayOk ? text : ok ? renderDemoText(bounded(action.config.message ?? 'Demo log', 'message', 2000)) : logError && action.typeId === 'core.log' ? 'Demo: simulated action failure. Disable the failure simulation to retry.' : 'Demo: external effects and scripts are unavailable.';
     const run: BehaviorRun = { id: `demo-run-${++runSequence}`, at: DEMO_AT + ticks * demoTiming.tickMs, status: ok ? 'ok' : 'error', actionId: action.id, actionName: action.name, eventId, summary, durationMs: 1, test, logs: [summary], ...(ok ? {} : { error: summary }), eventSource: test ? 'sample' : 'live' };
     state.automationRuns.push({ ...run }); if (state.automationRuns.length > 60) state.automationRuns.shift(); return run;
   }

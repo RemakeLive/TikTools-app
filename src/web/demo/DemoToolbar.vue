@@ -286,7 +286,7 @@ function demoPreviewUrl(id: string): string {
         <div v-if="overlayOpen" class="demo-overlay-preview__canvas" role="region" :aria-label="t.overlayPreview">
           <small>{{ t.overlayPreview }}</small>
           <div v-if="overlayPreview.alert" role="status" class="demo-overlay-preview__alert" data-testid="demo-overlay-alert">
-            <small>{{ overlayPreview.alert.document }}</small><strong>{{ overlayPreview.alert.text }}</strong>
+            <small v-if="overlayPreview.alert.document">{{ overlayPreview.alert.document }}</small><strong>{{ overlayPreview.alert.text }}</strong>
           </div>
           <p v-else>{{ t.overlayWaiting }}</p>
         </div>

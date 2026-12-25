@@ -207,10 +207,18 @@ describe('public demo host', () => {
       expect(onOverlayAlert).toHaveBeenCalledWith({
         document: 'demo-overlay', text: 'luna followed!', durationMs: 5000, eventId: expect.any(String),
       });
+      const globalRecord = { ...record, config: { ...record.config, document: '',
+        text: '{{ globals.greeting }} {{ event.user.uniqueId }}' } };
+      await expect(client.call('automation.test', { kind: 'action', record: globalRecord })).resolves.toMatchObject({
+        status: 'ok', summary: 'Hello luna',
+      });
+      expect(onOverlayAlert).toHaveBeenLastCalledWith({
+        document: '', text: 'Hello luna', durationMs: 5000, eventId: expect.any(String),
+      });
       await client.call('plugins.toggle', { pluginId: 'tiktools.event-gateway', enabled: false });
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });
-      expect(onOverlayAlert).toHaveBeenCalledTimes(1);
+      expect(onOverlayAlert).toHaveBeenCalledTimes(2);
     } finally {
       client.detach();
       host.dispose();
