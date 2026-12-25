@@ -459,7 +459,6 @@ async fn hosted_sessions() {
 #[test]
 #[ignore = "requires the built CLI"]
 fn cli_protects_reflected_secrets_and_uncertain_writes() {
-    use std::io::{Read, Write as _};
     let token = secret();
     let escaped: String = token.bytes().map(|b| format!("\\u{b:04x}")).collect();
     let reflected = format!(
@@ -468,26 +467,8 @@ fn cli_protects_reflected_secrets_and_uncertain_writes() {
     for (status, body) in [(200, reflected.as_str()), (408, ""), (502, ""), (504, "")] {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
-        let response = format!(
-            "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-            body.len()
-        );
-        let server = std::thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut request = BufReader::new(&stream);
-            let mut len = 0;
-            for line in request.by_ref().lines() {
-                let line = line.unwrap();
-                if line.is_empty() {
-                    break;
-                }
-                if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length: ") {
-                    len = value.parse().unwrap()
-                }
-            }
-            request.read_exact(&mut vec![0; len]).unwrap();
-            stream.write_all(response.as_bytes()).unwrap();
-        });
+        let body = body.to_owned();
+        let server = std::thread::spawn(move || reply(&listener, status, &body));
         let operation = if status == 200 {
             json!({"op":"list"})
         } else {
@@ -504,4 +485,55 @@ fn cli_protects_reflected_secrets_and_uncertain_writes() {
             assert!(error.as_str().unwrap().contains(&status.to_string()));
         }
     }
+}
+
+fn reply(listener: &std::net::TcpListener, status: u16, body: &str) {
+    use std::io::{Read, Write as _};
+    let response = format!(
+        "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+
+    let (mut stream, _) = listener.accept().unwrap();
+    let mut request = BufReader::new(&stream);
+    let mut len = 0;
+    for line in request.by_ref().lines() {
+        let line = line.unwrap();
+        if line.is_empty() {
+            break;
+        }
+        if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length: ") {
+            len = value.parse().unwrap()
+        }
+    }
+    request.read_exact(&mut vec![0; len]).unwrap();
+    stream.write_all(response.as_bytes()).unwrap();
+}
+
+#[test]
+#[ignore = "requires the built CLI"]
+fn committed_write_survives_logout_failure() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let login = json!({"owner":"u-test","expires_at":2000000000,"token":secret()});
+    let server = std::thread::spawn(move || {
+        reply(&listener, 200, &login.to_string());
+        reply(&listener, 204, "");
+        reply(&listener, 503, "");
+    });
+    let mut child = Command::new(std::env::var_os("CLOUD_CLI_BIN").unwrap())
+        .env_clear()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let input = json!({"backend":{"mode":"custom","origin":origin,"credentials":{"origin":origin,"email":"a@example.invalid","password":secret()}},"operation":{"op":"delete","id":"note","expected_revision":1}});
+    serde_json::to_writer(child.stdin.take().unwrap(), &input).unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(out.status.code(), Some(5));
+    assert_eq!(out.stdout, b"null\n");
+    let error = String::from_utf8(out.stderr).unwrap();
+    assert!(error.contains("503") && error.contains("write succeeded"));
+    server.join().unwrap();
 }

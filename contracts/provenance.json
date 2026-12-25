@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "f14dc1a5de8937cc95c0e41895f290333292473a",
+  "sourceCommit": "de311aa0f66e685e1d5b1aa4f19cb0c4b932ca15",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "394c353933a456e83a9af1a4d889cdefe3784bc4786cef3c40bfc48a1b9affc3",
   "cliHelpSha256": "0c05be6ca0f8c4dbb94530b70c77cea649eb3c6b5f6d3943dee101f35045ea5b",
@@ -862,7 +862,7 @@
     "crates/tiktools-desktop/src/window/smoke/native_dev_origin.rs": "1855651c146c5f872285de2629aa905692802d496800b14437c6ab2894a7b4c7",
     "crates/tiktools-desktop/src/window/tests.rs": "1884802cd7eedc0e8602b8911258bbc03c6666c942513c0cdf5b57283e7e04ba",
     "crates/tiktools-minimal-cloud/Cargo.toml": "037f33471260248d3aa5f7e31517057ede3188127959d6f00295ffab74cfe7ab",
-    "crates/tiktools-minimal-cloud/examples/minimal-cloud-cli.rs": "4fa8aff527085dadd48d6597f16ce3df6f364113210c9fd16a2e976da9c2e463",
+    "crates/tiktools-minimal-cloud/examples/minimal-cloud-cli.rs": "f234c165be7dc373abbdadf8d750a20cf5ba936fa3685f0281c22e970f0a927f",
     "crates/tiktools-minimal-cloud/examples/preferences.rs": "7dda53f4d5f37a5eda6e846590506b607d1133daf2d2827174a85200db3fcb19",
     "crates/tiktools-minimal-cloud/src/backend.rs": "abd2f10d349d0e1aa03ccb374101800d25ceae7d9453b0fb909ec958c8133fab",
     "crates/tiktools-minimal-cloud/src/contract.rs": "d466608552477839423b3c15e5d984c69de039efcc6593e88591dd58dbce49be",

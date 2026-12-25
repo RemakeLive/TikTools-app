@@ -35,11 +35,21 @@ Hosted login uses the server’s Better Auth implementation through POST /v1/ses
 
 ## Automate a disposable fixture
 
-Build from the app root. Replace the example port with the one printed by the local single-owner server.
+After running the integration suite above, start a fresh single-owner server from the app root in a separate terminal. Keep the temporary directory private. Stop the server with Ctrl+C when finished and discard the fixture.
 
 ```sh
-cargo build --locked -p tiktools-minimal-cloud --example minimal-cloud-cli
-printf '%s\n' '{"backend":{"mode":"local","origin":"http://127.0.0.1:32001"},"operation":{"op":"list"}}' | target/debug/examples/minimal-cloud-cli
+umask 077
+fixture=$(mktemp -d)
+bin=../minimal-server/minimal/target/debug/minimal-cloud
+"$bin" config local > "$fixture/config.json"
+"$bin" init "$fixture/store" local < "$fixture/config.json"
+"$bin" serve "$fixture/store" < "$fixture/config.json"
+```
+
+In the app root in another terminal, replace 32001 with the printed port. A new store returns `[]`.
+
+```sh
+printf '%s\n' '{"backend":{"mode":"local","origin":"http://127.0.0.1:32001"},"operation":{"op":"list"}}' | cargo run --quiet --locked -p tiktools-minimal-cloud --example minimal-cloud-cli
 ```
 
 Pipe one JSON object through private stdin, up to 1 MiB. No arguments or interactive input are accepted. For authenticated testing, have a trusted process construct the input in memory as in [the process tests](tests/local.rs). Never put passwords or tokens in shell commands, logs or webviews.
@@ -47,7 +57,7 @@ Pipe one JSON object through private stdin, up to 1 MiB. No arguments or interac
 - `custom` takes an explicit `origin` and a `credentials` object with its own matching `origin`, `email` and `password`. The `hosted` selector takes only `credentials` and selects the official origin.
 - `automation` takes `port` and `token`. The [desktop preferences example](examples/preferences.rs) uses this profile to send only theme and reduced motion.
 - Operations are `list`, `get` with `id`, `put` with `id` and `write` containing `expected_revision` and `document`, `delete` with `id` and `expected_revision`, `export`, `import` with `backup`, `catalog` and hosted `session`.
-- The CLI signs out after one hosted operation, including failed operations. Protect JSON stdout as private data. Success exits 0 and empty results serialize as null. Exit 2 indicates bad input or configuration, 3 an HTTP rejection, and 4 a transport, response or output failure. HTTP 408 and 5xx on a mutation also return 4 because a gateway can lose the response after a commit. Check state before retrying an uncertain write.
+- The CLI signs out after one hosted operation, including failed operations. Protect JSON stdout as private data. Success exits 0. Empty lists and catalogs return `[]`. Delete and import return `null`. Exit 2 indicates bad input or configuration, 3 an HTTP rejection, and 4 a transport, response or output failure. HTTP 408 and 5xx on a mutation also return 4 because a gateway can lose the response after a commit. Check state before retrying an uncertain write. A confirmed write with lost output is reported on stderr with exit 4. Exit 5 preserves successful JSON output when logout is unconfirmed. Do not repeat a committed write. If the operation itself failed, its exit code takes precedence over logout failure.
 
 ## Data operations
 

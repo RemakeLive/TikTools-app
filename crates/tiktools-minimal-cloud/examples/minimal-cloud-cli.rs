@@ -49,7 +49,7 @@ fn encode(value: impl Serialize) -> Result<Vec<u8>, Error> {
     serde_json::to_vec(&value).map_err(|_| Error::Protocol)
 }
 
-async fn run(input: Input, mutation: bool) -> Result<Vec<u8>, Error> {
+async fn run(input: Input, mutation: bool) -> Result<(Vec<u8>, ExitCode), Error> {
     let (client, hosted) = match input.backend {
         Target::Hosted { credentials } => (
             Client::connect(Backend::default(), Some(credentials)).await?,
@@ -69,21 +69,20 @@ async fn run(input: Input, mutation: bool) -> Result<Vec<u8>, Error> {
         Target::Automation { port, token } => (Client::local(port, &token)?, false),
     };
     let result = execute(&client, input.operation).await;
+    let mut exit = ExitCode::SUCCESS;
     if hosted {
         if let Err(error) = client.logout().await {
             eprintln!("session revocation unconfirmed ({error})");
             if mutation && result.is_ok() {
                 eprintln!("write succeeded, do not repeat it");
             }
-            if result.is_ok() {
-                return Err(Error::Transport);
-            }
+            exit = ExitCode::from(5);
         }
     }
     if mutation && result.as_ref().is_err_and(|error| error.uncertain_write()) {
         eprintln!("write outcome unknown, read current state before retrying");
     }
-    result
+    result.map(|output| (output, exit))
 }
 
 async fn execute(client: &Client, operation: Operation) -> Result<Vec<u8>, Error> {
@@ -127,13 +126,22 @@ async fn main() -> ExitCode {
         Operation::Put { .. } | Operation::Delete { .. } | Operation::Import { .. }
     );
     match run(input, mutation).await {
-        Ok(mut output) => {
+        Ok((mut output, exit)) => {
             output.push(b'\n');
-            if io::stdout().lock().write_all(&output).is_ok() {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::from(4)
+            let mut stdout = io::stdout().lock();
+            if stdout
+                .write_all(&output)
+                .and_then(|()| stdout.flush())
+                .is_err()
+            {
+                if mutation {
+                    eprintln!("write committed but output lost, do not repeat it");
+                } else {
+                    eprintln!("cannot write result to stdout");
+                }
+                return ExitCode::from(4);
             }
+            exit
         }
         Err(error) => {
             eprintln!("{error}");
