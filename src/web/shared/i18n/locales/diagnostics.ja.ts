@@ -1,4 +1,10 @@
 export default {
+  display: '表示設定',
+  showTime: '時刻を表示',
+  showSource: 'ソースを表示',
+  wrapMessages: 'メッセージを折り返す',
+  repeatedOnly: '繰り返しのみ',
+  withDetails: '技術情報あり',
   emptyHistory: "記録はまだありません。",
   filters: "フィルター", actions: "ログの操作", searchShort: "ログを検索", sourceLabel: "ソース", levelLabel: "レベル", activeFilters: "適用中のフィルター", removeFilter: "フィルターを削除：{value}", results: "全{total}件中{count}件", sessionShort: "このセッションのみ・機密データはマスク済み", selectionFiltered: "選択した記録はフィルターにより非表示です。", loadMore: "さらに100件読み込む",
   title: "診断", viewLogs: "ログを表示", session: "このUIセッションのみの履歴です。機密フィールドはマスクされ、再読み込みすると履歴はリセットされます。",

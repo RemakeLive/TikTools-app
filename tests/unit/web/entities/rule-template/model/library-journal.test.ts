@@ -521,6 +521,22 @@ describe('native exact scoped history fixture', () => {
 });
 
 
+test('sparse saved events use runtime defaults only after checking the original digest', async () => {
+  const context = await fixture().journal.refreshSnapshot();
+  const { cooldownMs, cooldownScope, runMode, ...sparse } = event();
+  expect([cooldownMs, cooldownScope, runMode]).toBeDefined();
+  const definitions = { ...context.definitions, actions: [action()], events: [sparse] };
+  const definitionDigest = libraryDefinitionDigest(definitions, context.resourceVersions);
+  const snapshot = { ...context, definitions, definitionDigest };
+  const parsed = parseLibrarySnapshot(snapshot);
+  expect(parsed.definitions.events).toEqual([{ ...sparse, cooldownMs: 0, cooldownScope: 'user', runMode: 'all' }]);
+  expect(parsed.definitionDigest).toBe(definitionDigest);
+  expect(() => parseLibrarySnapshot({ ...snapshot, definitionDigest: '0'.repeat(64) })).toThrow();
+  const malformed = { ...definitions, events: [{ ...sparse, cooldownMs: null }] };
+  const digest = libraryDefinitionDigest(malformed, context.resourceVersions);
+  expect(() => parseLibrarySnapshot({ ...snapshot, definitions: malformed, definitionDigest: digest })).toThrow();
+});
+
 test('legacy records keep their original digest without inventing schema versions', async () => {
   const context = await fixture().journal.refreshSnapshot();
   const { schemaVersion: actionVersion, ...legacyAction } = action();

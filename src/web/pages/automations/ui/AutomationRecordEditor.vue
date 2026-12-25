@@ -20,7 +20,7 @@ const props = defineProps<{
   eventTypes: NonNullable<BehaviorSnapshot['eventTypes']>;
   gifts: readonly SearchOption[];
   viewers: readonly SearchOption[];
-  automation: Pick<AutomationControls, 'testRuns' | 'hotkeyStatus' | 'error' | 'testEvent' | 'fireEvent' | 'globals' | 'globalTypes' | 'actionOptions' | 'actionOptionErrors' | 'openMediaPicker' | 'testAction' | 'loadOptions'>;
+  automation: Pick<AutomationControls, 'testRuns' | 'hotkeyStatus' | 'testEvent' | 'fireEvent' | 'globals' | 'globalTypes' | 'actionOptions' | 'actionOptionErrors' | 'openMediaPicker' | 'testAction' | 'loadOptions'>;
 }>();
 const emit = defineEmits<{
   saveEvent: [event: LiveEvent];
@@ -70,7 +70,6 @@ const actionCaptures = computed(() => {
     :viewers="viewers"
     :test-runs="automation.testRuns.value"
     :hotkey-status="automation.hotkeyStatus.value"
-    :error="automation.error.value"
     @save="emit('saveEvent', $event)"
     @compare="emit('compare')"
     @change="emit('change', $event)"
@@ -104,7 +103,6 @@ const actionCaptures = computed(() => {
     :triggers="actionTriggers"
     :live-data="liveData"
     :global-types="automation.globalTypes.value"
-    :error="automation.error.value"
     @save="emit('saveAction', $event)"
     @draft-invalid="emit('draftInvalid', $event)"
     @compare="emit('compare')"

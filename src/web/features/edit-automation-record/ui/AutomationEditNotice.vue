@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { notifyApp } from '@/app/model/app-notifications.ts';
 import { useI18n } from 'vue-i18n';
 import type { AutomationEdit } from '../model/automation-editor.ts';
 import BaseNotification from '@/shared/ui/notification/BaseNotification.vue';
@@ -8,7 +9,9 @@ const props = defineProps<{ edit: AutomationEdit | null; hostChanged: boolean; m
 const { t } = useI18n();
 
 type Tone = 'error' | 'warning' | 'info' | 'ok';
-/** Reserve space for the notice so the editor actions stay reachable. */
+watch(() => props.edit?.autoResolved, (resolved) => {
+  if (resolved) notifyApp({ message: t('automations.conflict.autoResolved'), tone: 'ok', timeoutMs: 5000 });
+}, { immediate: true });
 const notice = computed<{ key: string; message: string; tone: Tone } | null>(() => {
   const edit = props.edit;
   if (!edit) return null;
@@ -20,7 +23,6 @@ const notice = computed<{ key: string; message: string; tone: Tone } | null>(() 
   if (edit.revision === undefined) return { key: 'revision', message: t('automations.conflict.missingRevision'), tone: 'error' };
   if (props.hostChanged) return { key: 'host', message: t('automations.conflict.hostChanged'), tone: 'warning' };
   if (props.memory) return { key: 'memory', message: t('automations.conflict.memoryLead'), tone: 'info' };
-  if (edit.autoResolved) return { key: 'auto', message: t('automations.conflict.autoResolved'), tone: 'ok' };
   return null;
 });
 const dismissed = ref(false);

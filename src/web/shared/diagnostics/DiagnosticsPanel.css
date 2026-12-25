@@ -1,3 +1,17 @@
 /* src/web/shared/diagnostics/DiagnosticsPanel.vue. */
 .diagnostic-panel { box-shadow: none; border-radius: 0; }
 
+
+.diagnostic-panel:has(.base-floating-panel__body:not([style*="display: none"])) {
+  resize: both;
+  min-width: min(320px, 100vw);
+  min-height: min(180px, 40dvh);
+  max-width: 100vw;
+}
+.diagnostic-panel .base-floating-panel__body,
+.diagnostic-panel .logs { flex: 1; }
+
+/* Native resizing leaves an inline height when the panel is minimized. */
+.diagnostic-panel:has(.base-floating-panel__body[style*="display: none"]) {
+  height: auto !important;
+}

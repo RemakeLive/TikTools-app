@@ -11,7 +11,6 @@ import { useProcessorsStore } from '@/entities/processor/model/processors-store.
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { loadViewState } from '@/shared/lib/view-state.ts';
 import { usePersistentViewState } from '@/shared/composables/use-persistent-view-state.ts';
-import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { usePluginSyncAdapter } from '@/features/manage-plugins/model/use-plugin-sync-adapter.ts';
 import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
@@ -239,19 +238,6 @@ watch(activeView, () => { processorSelected.value = null; });
     :class="PLUGINS_PAGE_CLASSES.shell"
     data-guide-scope="plugins"
   >
-    <BaseAlert
-      v-if="plugins.behaviorError.value"
-      class="ui-plugin-banner ui-plugin-banner-error"
-      inline
-      :title="plugins.behaviorError.value"
-    />
-    <BaseAlert
-      v-if="packages.updatesError"
-      :title="packages.updatesError"
-      compact
-    />
-    <BaseAlert v-if="packages.receiptsError" :title="packages.receiptsError" compact />
-    <BaseAlert v-if="packages.jobsError" :title="packages.jobsError" compact />
     <PluginJobsPanel />
 
     <!-- One navigation area: the catalog or processors, or the open item with a way back. -->

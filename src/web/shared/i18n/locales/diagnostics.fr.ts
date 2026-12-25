@@ -1,4 +1,10 @@
 export default {
+  display: 'Affichage',
+  showTime: 'Afficher l’heure',
+  showSource: 'Afficher la source',
+  wrapMessages: 'Renvoyer à la ligne',
+  repeatedOnly: 'Répétitions uniquement',
+  withDetails: 'Avec détails techniques',
   emptyHistory: 'Aucune entrée pour l’instant.',
   filters: 'Filtres', actions: 'Actions du journal', searchShort: 'Rechercher dans les journaux', sourceLabel: 'Source', levelLabel: 'Niveau', activeFilters: 'Filtres actifs', removeFilter: 'Supprimer le filtre : {value}', results: '{count} entrées sur {total}', sessionShort: 'Session uniquement · données sensibles masquées', selectionFiltered: 'L’entrée sélectionnée est masquée par les filtres.', loadMore: 'Charger 100 de plus',
   title: 'Diagnostic', viewLogs: 'Voir les journaux', session: 'Cette session de l’interface uniquement. Les champs sensibles sont masqués ; l’historique est réinitialisé au rechargement.',

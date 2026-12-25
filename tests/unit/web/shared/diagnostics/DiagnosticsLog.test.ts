@@ -178,3 +178,25 @@ test('exposes severity toggles as pressed buttons and can remove the selected se
   expect(error.attributes('aria-pressed')).toBe('false');
   expect(wrapper.findAll('.log-viewer__message')).toHaveLength(2);
 });
+
+test('combines repeat and detail filters and remembers only display preferences', async () => {
+  const entry = { source: 'plugins', level: 'error', code: 'test.error', message: 'failure' } as const;
+  diagnosticLog.record(entry);
+  diagnosticLog.record(entry);
+  diagnosticLog.record({ ...entry, message: 'single', details: 'context' });
+  const wrapper = mountWithPlugins(DiagnosticsLog);
+  await wrapper.get('.logs__filter-button').trigger('click');
+  await wrapper.get('[data-test="logs-showTime"]').setValue(false);
+  await wrapper.get('[data-test="logs-repeated"]').setValue(true);
+  expect(wrapper.findAll('.log-viewer__message')).toHaveLength(1);
+  expect(wrapper.get('.log-viewer__message').text()).toBe(entry.message);
+  await wrapper.get('[data-test="logs-details"]').setValue(true);
+  expect(wrapper.find('.log-viewer__message').exists()).toBe(false);
+  wrapper.unmount();
+
+  const reopened = mountWithPlugins(DiagnosticsLog);
+  expect(reopened.get('.logs').classes()).toContain('logs--hide-time');
+  expect(reopened.findAll('.log-viewer__message')).toHaveLength(2);
+  await reopened.get('.logs__filter-button').trigger('click');
+  await reopened.get('[data-test="logs-showTime"]').setValue(true);
+});

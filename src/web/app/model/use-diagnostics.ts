@@ -1,6 +1,8 @@
 import { onUnmounted, watch } from 'vue';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useDiscoveryStore } from '@/entities/live-room/model/discovery-store.ts';
+import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
+import { useRuleProfilesStore } from '@/entities/rule-template/model/rule-profiles-store.ts';
 import { usePluginsStore } from '@/entities/plugin/model/plugins-store.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import { useSyncStore } from '@/entities/cloud-sync/model/sync-store.ts';
@@ -28,6 +30,8 @@ export function useDiagnostics(): void {
   const integrations = useIntegrationsStore();
   const bundles = useBundlesStore();
   const packages = usePackagesStore();
+  const automation = useAutomationStore();
+  const profiles = useRuleProfilesStore();
   // The store owns automatic sync; the shell mounts this hook once, so the timer is installed once.
   sync.startAutoSync();
   const secrets = (): string[] => [connection.cookie, ...connection.cookie.split(';').map((part) => part.slice(part.indexOf('=') + 1).trim())].filter(Boolean);
@@ -75,6 +79,14 @@ export function useDiagnostics(): void {
   watch(() => [catalog.error, catalog.errorDetail] as const, ([message, detail]) => error('catalog', 'catalog.error', message, detail), { immediate: true, flush: 'sync' });
   watch(() => [integrations.error, integrations.errorDetail] as const, ([message, detail]) => error('integrations', 'integrations.error', message, detail), { immediate: true, flush: 'sync' });
   watch(() => [bundles.error, bundles.errorDetail] as const, ([message, detail]) => error('install', 'bundles.error', message, detail), { immediate: true, flush: 'sync' });
+  const immediate = { immediate: true, flush: 'sync' } as const;
+  watch(() => automation.behaviorError, (message) => error('plugins', 'plugins.behavior', message), immediate);
+  watch(() => profiles.error, (message) => error('integrations', 'automation.library', message), immediate);
+  watch(() => profiles.notice, (message) => {
+    if (message) diagnosticLog.record({ source: 'integrations', code: 'automation.notice', message, level: 'info' }, secrets());
+  }, immediate);
+  watch(() => packages.receiptsError, (message) => error('install', 'plugins.receipts', message), immediate);
+  watch(() => packages.jobsError, (message) => error('install', 'plugins.jobs', message), immediate);
   watch(() => packages.searchError, (message) => error('install', 'registry.search', message), { immediate: true, flush: 'sync' });
   watch(() => packages.updatesError, (message) => error('install', 'plugins.updates', message), { immediate: true, flush: 'sync' });
   watch(() => packages.registryError, (message) => error('install', 'registry.list', message), { immediate: true, flush: 'sync' });

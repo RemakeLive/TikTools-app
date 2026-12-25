@@ -30,19 +30,6 @@
   background: var(--color-border);
 }
 
-.automations-page__banner {
-  flex: none;
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-success);
-  border-radius: var(--radius-sm);
-  color: var(--color-success);
-}
-
-.automations-page__banner--error {
-  border-color: var(--color-danger);
-  color: var(--color-danger-hover);
-}
 
 .automations-page__proposal-button { height: auto; max-width: 45%; min-height: var(--control-height-sm); white-space: normal; }
 

@@ -1,3 +1,4 @@
+import { notifyApp } from '@/app/model/app-notifications.ts';
 import { quietCall } from './quiet-call.ts';
 import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
 import type { ActionTypeDefinition, LiveAction, LiveEvent } from '@automation/behavior/types.ts';
@@ -30,8 +31,15 @@ export function useAutomationRecordSession(
   const reviewOpen = ref(false);
   const editor = useAutomationEditor({
     read: automation.readRecord,
-    save: (kind, record, base) => kind === 'event'
-      ? automation.saveEvent(record as LiveEvent, base) : automation.saveAction(record as LiveAction, base),
+    async save(kind, record, base) {
+      const result = kind === 'event'
+        ? await automation.saveEvent(record as LiveEvent, base)
+        : await automation.saveAction(record as LiveAction, base);
+      if (result.record?.id === record.id) {
+        notifyApp({ message: t('automations.conflict.saved'), tone: 'ok', timeoutMs: 5000 });
+      }
+      return result;
+    },
     remove: automation.deleteRecord,
   });
   // Selection with unsaved changes and the enable/disable review are coordinated by two composables.

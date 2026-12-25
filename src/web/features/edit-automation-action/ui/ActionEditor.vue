@@ -44,9 +44,8 @@ const props = withDefaults(
     triggers?: readonly string[];
     globalTypes?: Readonly<Record<string, string>>;
     liveData?: unknown;
-    error?: string;
   }>(),
-  { baseline: undefined, isNew: false, busy: false, saveBlocked: false, openMediaPicker: undefined, captures: () => [], error: '' },
+  { baseline: undefined, isNew: false, busy: false, saveBlocked: false, openMediaPicker: undefined, captures: () => [] },
 );
 
 const emit = defineEmits<{
@@ -184,10 +183,6 @@ function confirmDelete(): void {
       </RecordEditorActions>
     </template>
     <div class="action-editor__body">
-      <BaseAlert
-        v-if="error"
-        :title="error"
-      />
       <div
         class="action-editor__columns"
         :class="{ 'action-editor__columns--inactive': !draft.enabled }"

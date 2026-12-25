@@ -6959,9 +6959,39 @@ body:has(.ui-tour-popover) .rm-spotlight {
 
 .logs__chip > .base-button__label,
 .logs__level > .base-button__label { display: contents; }
+
+.logs__display {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.logs__display legend { color: var(--color-text-muted); margin-bottom: var(--space-2); }
+.logs--hide-time .log-viewer__meta time,
+.logs--hide-source .log-viewer__origin { display: none; }
+.logs--wrap .log-viewer__message { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.logs .logs__filters { max-height: 40dvh; overflow: auto; }
 /* src/web/shared/diagnostics/DiagnosticsPanel.vue. */
 .diagnostic-panel { box-shadow: none; border-radius: 0; }
 
+
+.diagnostic-panel:has(.base-floating-panel__body:not([style*="display: none"])) {
+  resize: both;
+  min-width: min(320px, 100vw);
+  min-height: min(180px, 40dvh);
+  max-width: 100vw;
+}
+.diagnostic-panel .base-floating-panel__body,
+.diagnostic-panel .logs { flex: 1; }
+
+/* Native resizing leaves an inline height when the panel is minimized. */
+.diagnostic-panel:has(.base-floating-panel__body[style*="display: none"]) {
+  height: auto !important;
+}
 /* src/web/features/app-updater/ui/AppUpdater.vue. */
 .app-updater { display: flex; flex-direction: column; gap: var(--space-5); }
 .app-updater p { margin: 0; }
@@ -7829,7 +7859,11 @@ body:has(.ui-tour-popover) .rm-spotlight {
 
 /* src/web/features/edit-automation-record/ui/AutomationEditNotice.vue. */
 .automation-edit-notice__toast {
-  flex: none;
+  position: fixed;
+  inset-inline-end: var(--space-4);
+  bottom: calc(var(--control-height-lg) + var(--space-4));
+  z-index: var(--z-floating);
+  max-width: min(32rem, calc(100vw - 2 * var(--space-4)));
   max-height: 25vh;
   overflow-y: auto;
   box-shadow: none;
@@ -9302,19 +9336,6 @@ body:has(.ui-tour-popover) .rm-spotlight {
   background: var(--color-border);
 }
 
-.automations-page__banner {
-  flex: none;
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-success);
-  border-radius: var(--radius-sm);
-  color: var(--color-success);
-}
-
-.automations-page__banner--error {
-  border-color: var(--color-danger);
-  color: var(--color-danger-hover);
-}
 
 .automations-page__proposal-button { height: auto; max-width: 45%; min-height: var(--control-height-sm); white-space: normal; }
 
