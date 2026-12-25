@@ -196,7 +196,7 @@ test('the host exercises the mock in its workspace without compiling standalone 
 test('the Linux test runner pilot is opt-in and independent of required CI', () => {
   const pilot = job(ci, 'forge-pilot');
   assert.match(pilot, /if: github.event_name == 'workflow_dispatch' && inputs.suite == 'forge-pilot'/u);
-  assert.match(pilot, /runs-on: ubuntu-24\.04\s+timeout-minutes: 10/u);
+  assert.match(pilot, /runs-on: blacksmith-4vcpu-ubuntu-2404\s+timeout-minutes: 10/u);
   assert.match(pilot, /validation-tool: cargo/u);
   assert.match(pilot, /scripts\/ci\/forge-pilot\.sh cold/u);
   assert.match(pilot, /if: inputs.forge_warm\s+shell: bash\s+run: bash scripts\/ci\/forge-pilot\.sh warm/u);
@@ -227,7 +227,7 @@ test('desktop jobs use strict Forge while the MSRV stays native', () => {
   assert.match(rust, /Check native inline broker on WebKitGTK\s+if: needs.changes.outputs.desktop == 'true' && needs.changes.outputs.checkNativeDevBroker == 'true'/u);
   assert.match(rust, /grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK'/u);
   assert.doesNotMatch(desktop, /WebKitGTK|--forge/u);
-  assert.match(desktop, /runs-on: windows-latest/u);
+  assert.match(desktop, /runs-on: blacksmith-4vcpu-windows-2025/u);
   assert.match(desktop, /forge-windows-pilot\.ps1 -Mode Desktop/u);
   const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /Run-Native \$forge \(@\('build'\) \+ \$strict/u);
