@@ -7,7 +7,7 @@ import DemoToolbar from './DemoToolbar.vue';
 import { createControlClient } from '@/shared/api/control-client.ts';
 import { mountWorkspace } from '@/app/mount-workspace.ts';
 import { createDemoHost, type DemoOverlayAlert } from './runtime/host.ts';
-import { demoRoute, validDemoRoute, type parseDemoOptions, type DemoLocale } from './scenarios.ts';
+import { demoLiveModeUrl, demoRoute, validDemoRoute, type parseDemoOptions, type DemoLocale } from './scenarios.ts';
 import { demoParam, demoTiming, frameMessageType } from './contract.ts';
 import { startTour, stopTour, type GuideSession } from '@/features/guided-help/index.ts';
 import { guideCatalogContextKey } from '@/features/guided-help/model/catalog-context.ts';
@@ -72,15 +72,13 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const tourActions: { start?: (id: string, trigger?: HTMLElement) => void; stop?: () => void } = {};
   const onLocale = (locale: DemoLocale) => { const url = new URL(location.href); url.searchParams.set(demoParam.locale, locale); location.assign(url.href); };
   // The real-live toggle belongs only to the standalone demo: embedded,
-  // framed and showcase presentations must stay purely fictional so their
+  // framed, preview and showcase presentations must stay purely fictional so their
   // guided scripts never diverge. Switching modes is a navigation because the
   // host is constructed with the mode at boot.
-  const liveToggleMode = options.embed || options.framed || options.showcase ? undefined : options.live;
+  const liveToggleMode = options.embed || options.framed || options.preview || options.showcase ? undefined : options.live;
   const toggleLiveMode = () => {
-    const url = new URL(location.href);
-    if (options.live) url.searchParams.delete(demoParam.live);
-    else url.searchParams.set(demoParam.live, '1');
-    location.assign(url.href);
+    if (liveToggleMode === undefined) return;
+    location.assign(demoLiveModeUrl(location.href, !options.live));
   };
   const toolbarApp = createApp({ setup: () => () => h(DemoToolbar, {
     ...toolbarState, locale: options.locale, embed: options.embed, liveMode: liveToggleMode, overlayPreview,
@@ -149,7 +147,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const launchTour = (id: string, trigger?: HTMLElement) => {
     if (!isDemoTour(id)) return;
     playback.pause();
-    if (demoTourScenarios[id] !== options.scenario) {
+    if (options.live || demoTourScenarios[id] !== options.scenario) {
       location.assign(demoTourUrl(location.href, id));
       return;
     }

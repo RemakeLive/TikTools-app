@@ -79,6 +79,17 @@ export function parseDemoOptions(search: string) {
   const tour = params.get(demoParam.tour);
   if (!isScenario(scenario) || !locale || !validDemoRoute(route) || !/^[a-zA-Z0-9_-]{1,64}$/.test(instance) || (tour !== null && !isDemoTourParameter(tour))) throw new Error('Invalid demo parameters.');
   if (panel && (route !== embeddedPanels[panel] || tour)) throw new Error('Embedded panels require their focused route without a tour.');
+  if (live && (framed || panel || showcase || preview || tour)) throw new Error('Real LIVE requires the standalone demo.');
   if (showcase && (panel || tour || preview || scenario !== 'feed')) throw new Error('The showcase runs on the feed scenario without a tour, panel or preview.');
   return { scenario, locale, route, instance, tour, embed: panel, initialEvents, framed, preview, showcase, record, pace, live };
+}
+
+/** Switching to the real relay leaves any fictional tutorial behind. */
+export function demoLiveModeUrl(current: string, live: boolean): string {
+  const url = new URL(current);
+  if (live) {
+    url.searchParams.delete(demoParam.tour);
+    url.searchParams.set(demoParam.live, FLAG_ON);
+  } else url.searchParams.delete(demoParam.live);
+  return url.href;
 }

@@ -68,8 +68,12 @@ test.describe('simulated catalog installation', () => {
       await expect(toggle).toBeChecked();
     };
     await confirmEnablement('Enable Follow alert on overlays');
+    // The floating demo dock can cover the final action row at shorter desktop
+    // viewports. Use its actual close/reopen controls, as a visitor would.
+    await page.getByRole('button', { name: 'Close demo controls' }).click();
     await page.getByText(/Actions \(5\)/).first().click();
     await confirmEnablement('Enable Show alert');
+    await page.getByRole('button', { name: 'Open demo controls' }).click();
 
     // A scripted follow triggers the configured action and updates the local preview.
     await page.getByRole('button', { name: 'Play', exact: true }).click();

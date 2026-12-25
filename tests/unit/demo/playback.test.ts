@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { createDemoHost } from '@demo/runtime/host.ts';
+import { createControlClient } from '@/shared/api/control-client.ts';
 import { createDemoPlayback, type PlaybackState } from '@demo/playback.ts';
 import { demoTourScenarios, demoTourUrl, isDemoTour } from '@demo/tours.ts';
 import { demoParam } from '@demo/contract.ts';
+import { demoLiveModeUrl, parseDemoOptions } from '@demo/scenarios.ts';
 import { createDemoFixture } from './support/host.ts';
 import { RPC } from '../../shared/index.ts';
 
@@ -60,6 +63,34 @@ describe('demo playback controls', () => {
       expect(f.states.at(-1)).toMatchObject({ events: 300, paused: true, status: 'limit' });
     } finally { f.dispose(); }
   });
+  it('resumes a visitor-selected channel rather than replacing it with the default', async () => {
+    const f = fixture();
+    try {
+      await f.client.call(RPC.liveConnect, { uniqueId: 'visitor_channel' });
+      await f.client.call(RPC.liveDisconnect, {});
+      await f.playback.play();
+      expect(f.host.state.liveStatus).toMatchObject({ connected: true, uniqueId: 'visitor_channel' });
+      expect(f.host.state.feedJournal?.[0]?.event.creatorId).toBe('visitor_channel');
+    } finally { f.dispose(); }
+  });
+  it('never asks the live relay to connect during scripted playback', async () => {
+    const host = createDemoHost('connection', 'en', { liveRelay: true });
+    const client = createControlClient({ transport: host.transport });
+    client.attach();
+    const call = vi.spyOn(client, 'call');
+    const playback = createDemoPlayback(host, client, () => {});
+    try {
+      await playback.play();
+      await playback.step();
+      playback.tick();
+      expect(call).not.toHaveBeenCalled();
+      expect(host.diagnostics().ticks).toBe(0);
+    } finally {
+      playback.dispose();
+      client.detach();
+      host.dispose();
+    }
+  });
   it('disposal during the connect handshake prevents events and late UI callbacks', async () => {
     const f = fixture();
     const pending = f.playback.play();
@@ -106,5 +137,19 @@ it('each selectable walkthrough prepares the matching fixtures and preserves loc
     expect(url.searchParams.get(demoParam.locale)).toBe('fr');
     expect(url.searchParams.get(demoParam.instance)).toBe('own');
     expect(url.searchParams.has(demoParam.route)).toBe(false);
+  }
+});
+
+
+it('switches between the real relay and fictional guides without invalid URLs', () => {
+  const current = 'https://example.test/sub/demo/?locale=fr&instance=own&tour=connection#/connections';
+  const live = new URL(demoLiveModeUrl(current, true));
+  expect(parseDemoOptions(live.search)).toMatchObject({ live: true, tour: null, locale: 'fr', instance: 'own' });
+  expect(live.hash).toBe('#/connections');
+  const sample = new URL(demoLiveModeUrl(live.href, false));
+  expect(parseDemoOptions(sample.search).live).toBe(false);
+  for (const id of Object.keys(demoTourScenarios).filter(isDemoTour)) {
+    const tour = new URL(demoTourUrl(live.href, id));
+    expect(parseDemoOptions(tour.search)).toMatchObject({ live: false, tour: id, scenario: demoTourScenarios[id] });
   }
 });

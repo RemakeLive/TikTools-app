@@ -16,12 +16,12 @@ export function createDemoPlayback(host: ReturnType<typeof createDemoHost>, clie
   }
   function pause() { host.setPaused(true); publish(host.diagnostics().ticks >= demoLimits.maxTicks ? 'limit' : 'paused'); }
   async function advance(autoplay: boolean, signal?: AbortSignal) {
-    if (disposed || busy || signal?.aborted) return;
+    if (disposed || busy || signal?.aborted || !host.scriptedPlaybackAllowed) return;
     busy = true;
     try {
       if (!host.state.liveStatus.connected) {
         publish('connecting');
-        await client.call('live.connect', { uniqueId: 'demo_creator' });
+        await client.call('live.connect', { uniqueId: host.state.liveStatus.uniqueId ?? 'demo_creator' });
       }
       if (disposed || signal?.aborted) { if (!disposed) pause(); return; }
       host.setPaused(!autoplay);
@@ -41,7 +41,7 @@ export function createDemoPlayback(host: ReturnType<typeof createDemoHost>, clie
     step: (signal?: AbortSignal) => { if (signal?.aborted) return Promise.resolve(); pause(); return advance(false, signal); },
     pause,
     tick() {
-      if (disposed || busy || host.paused) return;
+      if (disposed || busy || host.paused || !host.scriptedPlaybackAllowed) return;
       const advanced = host.tick();
       if (!advanced || host.diagnostics().ticks >= demoLimits.maxTicks) host.setPaused(true);
       publish(host.diagnostics().ticks >= demoLimits.maxTicks ? 'limit' : advanced ? 'playing' : 'disconnected');

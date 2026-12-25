@@ -61,6 +61,11 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   let logError = false;
   let connectionExample: { kind: ConnectionCase; message: string } = { kind: 'normal', message: '' };
   let runSequence = 0;
+  let syntheticConnection = state.liveStatus.connected;
+  let connectionSequence = 0;
+  let syntheticCreator = state.liveStatus.uniqueId ?? 'demo_creator';
+  let syntheticRoom = state.liveStatus.roomId ?? 'demo-room';
+  const creatorIdentity = () => ({ uniqueId: syntheticCreator, roomId: syntheticRoom });
   const sum = (key: string) => state.leaderboard.reduce((total, viewer) => total + safeNumber(viewer[key]), 0);
   const totals: AnalyticsTotals = { chats: sum('totalChats'), giftEvents: state.leaderboard.length, gifts: sum('totalCoins'), diamonds: sum('totalCoins'), likeEvents: state.leaderboard.length, likes: sum('totalLikes'), joins: state.leaderboard.length, follows: 2, shares: sum('totalShares'), peakViewers: state.leaderboard.length };
   const sessionLikes = new Map<string, number>();
@@ -134,7 +139,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   }, true);
   add('automation.runs', () => ({ runs: state.automationRuns }));
   function sample(type: AutomationEvent['type'] = 'live.chat'): AutomationEvent {
-    return { id: `demo-message-${ticks}`, type, timestamp: DEMO_AT + ticks * demoTiming.tickMs, user: { uniqueId: 'luna', nickname: 'Luna', secUid: 'demo', userId: '1', avatarUrl: null, isSubscriber: true, isModerator: false }, data: { comment: ticks % 2 ? '!hello' : 'Hello TikTools!', giftName: 'Rose', repeatCount: 1, diamondCount: 1 }, creator: { uniqueId: 'demo_creator', roomId: 'demo-room' } };
+    return { id: `demo-message-${ticks}`, type, timestamp: DEMO_AT + ticks * demoTiming.tickMs, user: { uniqueId: 'luna', nickname: 'Luna', secUid: 'demo', userId: '1', avatarUrl: null, isSubscriber: true, isModerator: false }, data: { comment: ticks % 2 ? '!hello' : 'Hello TikTools!', giftName: 'Rose', repeatCount: 1, diamondCount: 1 }, creator: creatorIdentity(), connectionId: syntheticConnection ? state.liveStatus.connectionId : null };
   }
   function runAction(action: LiveAction, eventId?: string, test = true, event = sample()): BehaviorRun {
     if (runSequence >= 10000) fail('Demo execution limit reached; reset the scenario.');
@@ -281,12 +286,29 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   addAsync('live.connect', async (p) => {
     const uniqueId = bounded(p.uniqueId ?? 'demo_creator', 'uniqueId', 64);
     if (connectionExample.kind !== 'normal') {
+      closeRelaySession();
+      syntheticConnection = false;
       state.liveStatus.connected = false;
       wire.emitTopic('live.error', { phase: connectionExample.kind, message: connectionExample.message });
       throw new DemoRpcError(connectionExample.kind === 'offline' ? 'creator_offline' : 'authentication_required', connectionExample.message);
     }
     if (!options.liveRelay || uniqueId === 'demo_creator') {
-      state.liveStatus = { connected: true, uniqueId, roomId: 'demo-room', connectionId: 'demo-connection', native: false };
+      closeRelaySession();
+      if (uniqueId !== syntheticCreator) {
+        syntheticCreator = uniqueId;
+        syntheticRoom = uniqueId === 'demo_creator' ? 'demo-room' : `demo-room-${uniqueId}`;
+        sessionLikes.clear();
+        // Retained journal entries belong to the old room. Cursor and event
+        // sequences remain monotonic, so reconnects cannot replay effects.
+        state.feedJournal = [];
+      }
+      syntheticConnection = true;
+      state.liveStatus = { connected: true, uniqueId, roomId: syntheticRoom, connectionId: `demo-connection-${++connectionSequence}`, native: false };
+      const previous = state.recentCreators.find(creator => creator.uniqueId === uniqueId);
+      const creator = { ...creatorIdentity(), nickname: uniqueId === 'demo_creator' ? 'Demo Creator' : uniqueId, avatarUrl: null, title: 'Fictional LIVE', lastConnected: DEMO_AT + ticks * demoTiming.tickMs, connectCount: Number(previous?.connectCount ?? 0) + 1 };
+      state.creator = creator;
+      state.recentCreators = [creator, ...state.recentCreators.filter(item => item.uniqueId !== uniqueId)].slice(0, 10);
+      wire.emitTopic('creator.changed', { uniqueId });
       wire.emitTopic('live.connected', state.liveStatus);
       return state.liveStatus;
     }
@@ -294,6 +316,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       throw new DemoRpcError('authentication_required', 'The public browser demo only supports guest LIVE access; do not enter a session cookie.');
     }
     closeRelaySession();
+    syntheticConnection = false;
     state.liveStatus.connected = false;
     relayLikes.clear();
     const generation = relayGeneration;
@@ -306,6 +329,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       session.close();
       throw new DemoRpcError('superseded', 'The LIVE connection was replaced before it finished opening.');
     }
+    // The real relay uses a different journal and room identity, even when
+    // a visitor typed a handle previously used in the fictional scenario.
+    state.feedJournal = [];
+    sessionLikes.clear();
     relaySession = session;
     session.setCloseHandler((code, reason) => {
       if (relaySession !== session) return;
@@ -326,7 +353,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     }
     return state.liveStatus;
   });
-  add('live.disconnect', () => { closeRelaySession(); state.liveStatus.connected = false; wire.emitTopic('live.disconnected', {}); return state.liveStatus; });
+  add('live.disconnect', () => { closeRelaySession(); syntheticConnection = false; state.liveStatus.connected = false; wire.emitTopic('live.disconnected', {}); return state.liveStatus; });
   // Explore panel pagination threads the worker's opaque server cursor through
   // the numeric offset contract: the offset's value is only a key the client
   // echoes back, never an arithmetic position.
@@ -581,10 +608,12 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   add('ui.feed.backfill', (p) => { const events = (state.feedJournal ?? []).filter((row) => row.cursor > safeNumber(p.after)).slice(0, 60); return { oldestCursor: state.feedJournal?.[0]?.cursor ?? 0, latestCursor: ticks, depth: state.feedJournal?.length ?? 0, gap: false, truncated: false, events }; });
   const wire = createDemoTransport(methods);
   function step(): boolean {
-    if (disposed || !state.liveStatus.connected || ticks >= demoLimits.maxTicks || wire.diagnostics().queuedResponses > 20) return false;
+    if (disposed || !syntheticConnection || !state.liveStatus.connected || ticks >= demoLimits.maxTicks || wire.diagnostics().queuedResponses > 20) return false;
     if (ticks === 0) wire.emitTopic('live.connected', state.liveStatus);
     ticks += 1;
     const { event, data, type } = demoActivity(ticks, locale);
+    event.creatorId = syntheticCreator;
+    event.roomId = syntheticRoom;
     const viewer = state.leaderboard.find((user) => user.uniqueId === event.author);
     if (!viewer) return false;
     const config = state.pointsConfig;
@@ -612,12 +641,12 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     wire.emitTopic('live.ui-event', { event, cursor: ticks, sequence: ticks });
     wire.emitTopic('points.changed', { uniqueId: event.author, delta, totalPoints: event.points, level: event.level });
     wire.emitTopic('ui.points.snapshot', { viewers: board() });
-    wire.emitTopic('room.stats', { creatorId: state.liveStatus.uniqueId ?? 'demo_creator', roomId: state.liveStatus.roomId ?? 'demo-room', viewers: state.leaderboard.length, totalUsers: state.leaderboard.length, topViewers: [...state.leaderboard].sort((left, right) => Number(right.totalCoins) - Number(left.totalCoins)).map((user, index) => ({ rank: index + 1, score: user.totalCoins, delta: 0, uniqueId: user.uniqueId, nickname: user.nickname, userId: user.userId })) });
-    wire.emitTopic('live.likes-ranking', { creatorId: 'demo_creator', roomId: 'demo-room', leaders: [...sessionLikes].sort((left, right) => right[1] - left[1]).flatMap(([uniqueId, score], index) => {
+    wire.emitTopic('room.stats', { creatorId: syntheticCreator, roomId: syntheticRoom, viewers: state.leaderboard.length, totalUsers: state.leaderboard.length, topViewers: [...state.leaderboard].sort((left, right) => Number(right.totalCoins) - Number(left.totalCoins)).map((user, index) => ({ rank: index + 1, score: user.totalCoins, delta: 0, uniqueId: user.uniqueId, nickname: user.nickname, userId: user.userId })) });
+    wire.emitTopic('live.likes-ranking', { creatorId: syntheticCreator, roomId: syntheticRoom, leaders: [...sessionLikes].sort((left, right) => right[1] - left[1]).flatMap(([uniqueId, score], index) => {
       const user = state.leaderboard.find((user) => user.uniqueId === uniqueId);
       return user ? [{ rank: index + 1, score, uniqueId, nickname: user.nickname, userId: user.userId }] : [];
     }) });
-    const envelope: AutomationEvent = { id: event.msgId ?? '', type, timestamp: Number(viewer.lastSeen), data, user: { uniqueId: event.author, nickname: event.nickname ?? '', secUid: `demo-${event.author}`, userId: String(viewer.userId), avatarUrl: null, isSubscriber: event.isSubscriber ?? null, isModerator: event.isModerator ?? null }, points: { delta, total: event.points, level: event.level }, creator: { uniqueId: 'demo_creator', roomId: 'demo-room' } };
+    const envelope: AutomationEvent = { id: event.msgId ?? '', type, timestamp: Number(viewer.lastSeen), data, user: { uniqueId: event.author, nickname: event.nickname ?? '', secUid: `demo-${event.author}`, userId: String(viewer.userId), avatarUrl: null, isSubscriber: event.isSubscriber ?? null, isModerator: event.isModerator ?? null }, points: { delta, total: event.points, level: event.level }, creator: creatorIdentity(), connectionId: state.liveStatus.connectionId };
     for (const trigger of snapshot.events) {
       const now = DEMO_AT + ticks * demoTiming.tickMs;
       if (!trigger.enabled || !automationTriggerMatches(trigger.trigger, envelope.type) || !matchesAllFilters(trigger.filters, envelope) || now - (cooldowns.get(trigger.id) ?? 0) < trigger.cooldownMs) continue;
@@ -627,7 +656,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     }
     return true;
   }
-  return { ...wire, state, step, get paused() { return paused; }, setPaused(value: boolean) { paused = value; }, tick() { return !paused && step(); }, simulateError(value: boolean) { logError = value; },
+  return { ...wire, state, step, scriptedPlaybackAllowed: !options.liveRelay, get paused() { return paused; }, setPaused(value: boolean) { paused = value; }, tick() { return !paused && step(); }, simulateError(value: boolean) { logError = value; },
     setConnectionExample(kind: ConnectionCase, message = '') { connectionExample = { kind, message }; },
     diagnostics: () => ({ ...wire.diagnostics(), ticks, paused, disposed, calls: state.calls.length, events: state.feedJournal?.length ?? 0, runs: state.automationRuns.length, relay: relaySession?.stats() ?? null }),
     wasSuccessful(method: string) { return committed.has(method); },
