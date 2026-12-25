@@ -34,7 +34,7 @@ jobs:
   version:
     timeout-minutes: 20
     name: validate release version
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     outputs:
       prerelease: ${{ steps.tag.outputs.prerelease }}
       source_sha: ${{ steps.source.outputs.sha }}
@@ -490,7 +490,7 @@ jobs:
     name: publish GitHub release
     needs: [version, build, backend]
     if: ${{ !cancelled() && inputs.publish && inputs.platform == 'all' && needs.version.result == 'success' && needs.build.result == 'success' && (needs.backend.result == 'success' || (needs.version.outputs.backend == 'false' && needs.backend.result == 'skipped')) }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     permissions:
       contents: write
       pages: write
