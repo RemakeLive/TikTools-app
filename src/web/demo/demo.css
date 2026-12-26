@@ -153,7 +153,7 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
 .demo-alert-frame { display:block; width:100%; height:min(510px, 76dvh); border:0; }
 .demo-alert-document, .demo-alert-document body { height:auto; margin:0; overflow:auto; background:var(--color-bg-panel); color:var(--color-text); }
 .demo-alert-editor { display:grid; grid-template-columns:minmax(0, 1fr) minmax(315px, .9fr); gap:24px; padding:4px; }
-.demo-alert-stage { display:grid; grid-template-rows:1fr auto; gap:12px; min-width:0; }
+.demo-alert-stage { display:grid; grid-template-rows:1fr auto auto; gap:12px; min-width:0; }
 .demo-alert-canvas {
   display:grid; place-items:center; min-height:166px; padding:16px; border-radius:12px;
   background:repeating-conic-gradient(#181e29 0 25%, #1e2531 0 50%) 0 0 / 28px 28px;

@@ -89,12 +89,17 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (liveToggleMode === undefined) return;
     location.assign(demoLiveModeUrl(location.href, !options.live));
   };
+  const alertsAvailable = liveToggleMode === false || (options.showcase && !options.record);
   const backend = controlBackend(overlayPreviewId, client, () => options.locale, () => 'dark');
   function openEditor() {
-    if (liveToggleMode === false && host.overlayInstalled()) editorOpen.value = true;
+    if (!alertsAvailable || !host.overlayInstalled()) return;
+    showcase?.interrupt();
+    overlayPreview.installed = true;
+    editorOpen.value = true;
   }
   const stopInstallListener = client.onTopic<{ pluginId: string }>('plugin.updated', ({ pluginId }) => {
-    if (pluginId === overlayPreviewId) openEditor();
+    if (pluginId !== overlayPreviewId) return;
+    if (!options.showcase || workspaceRouter?.currentRoute.value.path === demoRoute.plugins) openEditor();
   });
   const toolbarApp = createApp({ setup: () => () => [h(DemoToolbar, {
     onConfigureAlerts: openEditor,
@@ -116,6 +121,11 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onConnectionCase: changeConnectionCase,
   }), editorOpen.value ? h(AlertEditor, {
     locale: options.locale, backend, onClose: () => { editorOpen.value = false; },
+    onTrigger: (alert: StyledAlert) => {
+      if (!host.overlayInstalled()) return;
+      editorOpen.value = false;
+      onPlaybackAlert(alert);
+    },
   }) : null] });
   toolbarApp.use(i18n);
   toolbarApp.use(installRemakeLocale);
@@ -124,7 +134,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   let workspaceRouter: Router | undefined;
   const app = await mountWorkspace({ client, locale: options.locale, configure(app) {
     app.provide(pluginPreviewKey, DemoPluginPreview);
-    if (liveToggleMode === false) {
+    if (alertsAvailable) {
       app.provide(alertEditorKey, { open: openEditor, installed: () => overlayPreview.installed });
     }
     app.provide(guideCatalogContextKey, {
@@ -222,6 +232,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     }
     const command = parseFrameCommand(event.data, options.instance);
     if (!command) return;
+    if (editorOpen.value && command.action !== 'theme' && command.action !== 'reset') return;
     if (command.action === 'showcase-play') showcase?.play();
     else if (command.action === 'showcase-pause') showcase?.pause();
     else if (command.action === 'showcase-goto') showcase?.goto(command.value);

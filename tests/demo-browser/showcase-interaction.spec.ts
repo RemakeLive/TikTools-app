@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { frameMessageType } from '../../src/web/demo/contract.ts';
 import type { DemoFrameState, FrameAction } from '../../src/web/demo/frame-messages.ts';
 
@@ -7,6 +7,25 @@ declare global {
     demoState?: DemoFrameState;
     sendShowcaseCommand(action: FrameAction): void;
   }
+}
+
+async function openShowcase(page: Page) {
+  await page.route('**/showcase-test-parent.html', route => route.fulfill({
+    contentType: 'text/html',
+    body: '<!doctype html><iframe title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
+      ' src="/TikTools-app/demo/?locale=en&showcase=1&framed=1&theme=dark"></iframe>',
+  }));
+  await page.addInitScript(({ stateType, commandType }) => {
+    if (window.parent !== window) return;
+    window.addEventListener('message', event => {
+      if (event.source === document.querySelector('iframe')?.contentWindow &&
+        event.origin === location.origin && event.data.type === stateType) window.demoState = event.data;
+    });
+    window.sendShowcaseCommand = action => {
+      document.querySelector('iframe')?.contentWindow?.postMessage({ type: commandType, instance: window.demoState?.instance, ...action }, location.origin);
+    };
+  }, { stateType: frameMessageType.state, commandType: frameMessageType.command });
+  await page.goto('/showcase-test-parent.html');
 }
 
 for (const mobile of [false, true]) {
@@ -32,25 +51,36 @@ for (const mobile of [false, true]) {
       await expect(page.locator('[data-guide="feed-inspector-profile"]')).toContainText(handle);
     });
 
+    test('finds the overlay plugin and triggers a configured alert inside the landing demo', async ({ page }) => {
+      await openShowcase(page);
+      const frame = page.frameLocator('iframe[title="Demo"]');
+      await expect.poll(() => page.evaluate(() => window.demoState?.ready)).toBe(true);
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 4 }));
+      const search = frame.getByRole('searchbox').first();
+      await expect(search).toHaveValue('Overlay');
+      await expect(frame.getByText('Chat Games')).toHaveCount(0);
+      await search.fill('chat');
+      await expect(frame.getByText('Chat Games').first()).toBeVisible();
+      await search.fill('overlay');
+      await frame.getByText('Overlay Preview', { exact: true }).click();
+      await frame.getByRole('button', { name: /review and install/i }).click();
+      await frame.getByRole('button', { name: 'Install', exact: true }).click();
+
+      const editor = frame.frameLocator('iframe[title="Configure alerts"]');
+      await expect(editor.locator('html')).toHaveAttribute('data-appearance', 'tiktoolsDark', { timeout: 15000 });
+      await editor.getByRole('textbox', { name: 'Message' }).fill('Cheers {name}!');
+      await editor.getByRole('button', { name: 'Mint' }).click();
+      await editor.getByRole('button', { name: 'Save and trigger' }).click();
+      const toast = frame.getByTestId('demo-playback-alert');
+      await expect(toast).toHaveAttribute('data-accent', 'mint');
+      await expect(toast).toContainText('Cheers Sofía!');
+      await expect.poll(() => page.evaluate(() => window.demoState?.showcase?.paused)).toBe(true);
+    });
+
     test('manual navigation pauses the showcase until explicit resume', async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.route('**/showcase-test-parent.html', route => route.fulfill({
-        contentType: 'text/html',
-        body: '<!doctype html><iframe title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
-          ' src="/TikTools-app/demo/?locale=en&showcase=1&framed=1"></iframe>',
-      }));
-      await page.addInitScript(({ stateType, commandType }) => {
-        if (window.parent !== window) return;
-        window.addEventListener('message', event => {
-          if (event.source === document.querySelector('iframe')?.contentWindow &&
-            event.origin === location.origin && event.data.type === stateType) window.demoState = event.data;
-        });
-        window.sendShowcaseCommand = action => {
-          document.querySelector('iframe')?.contentWindow?.postMessage({ type: commandType, instance: window.demoState?.instance, ...action }, location.origin);
-        };
-      }, { stateType: frameMessageType.state, commandType: frameMessageType.command });
-      await page.goto('/showcase-test-parent.html');
+      await openShowcase(page);
       const frame = page.frameLocator('iframe');
       const state = () => page.evaluate(() => window.demoState);
       await expect.poll(async () => (await state())?.events).toBeGreaterThan(0);

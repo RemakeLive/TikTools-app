@@ -25,7 +25,7 @@ const BUILTIN_TABS: readonly BuiltinAppTab[] = [
 ];
 
 export const feedDisplayDefaults = {
-  inline: false, compact: false, dividers: true, icons: true, timestamps: false, left: false, width: 340,
+  inline: false, compact: false, dividers: true, icons: false, timestamps: false, left: false, width: 340,
 };
 export type FeedDisplay = typeof feedDisplayDefaults;
 

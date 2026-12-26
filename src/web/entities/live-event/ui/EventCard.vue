@@ -43,7 +43,7 @@ const tone = computed(() => {
     @open-author="openViewer"
     @select="emit('select', event, $event)"
   >
-    <template v-if="display?.icons !== false" #event-icon>
+    <template v-if="display?.icons" #event-icon>
       <span class="feed-event-icon" aria-hidden="true">
         <component :is="eventTypeIcon(event)" :size="14" />
       </span>

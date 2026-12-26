@@ -50,7 +50,7 @@
     "@remakelive/host": "https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz",
     "@remakelive/manager": "https://github.com/RemakeLive/RemakeBackend/releases/download/manager-v0.2.3/remakelive-manager-0.2.3.tgz",
     "@remakelive/ttl-live-events": "https://github.com/RemakeLive/tiktok-signer/releases/download/ttl-live-events-v0.1.0/remakelive-ttl-live-events-0.1.0.tgz",
-    "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.7/remakelive-ui-0.5.0-dev.7.tgz",
+    "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.8/remakelive-ui-0.5.0-dev.8.tgz",
     "@vueuse/motion": "^3.0.3",
     "animejs": "^5.1.0",
     "pinia": "^4.1.1",

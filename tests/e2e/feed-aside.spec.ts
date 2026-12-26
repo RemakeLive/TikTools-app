@@ -106,7 +106,14 @@ test('an accented light theme keeps selected compact feed events readable', asyn
   await expect(row.locator('.event-row__text')).toHaveCSS('color', ink);
   await expect(row.locator('.event-row__time')).toHaveCSS('color', ink);
   await expect(row.locator('.event-role-badge')).toHaveCount(2);
+  await expect(row.locator('.feed-event-icon')).toBeHidden();
+  await expect(row.locator('.event-role-badge--moderator')).toHaveAttribute('title', t('feed.roles.moderator'));
+  await expect(row.locator('.event-role-badge--subscriber')).toHaveAttribute('title', t('feed.roles.subscriber'));
   for (const badge of await row.locator('.event-role-badge').all()) {
+    await expect(badge.locator('svg')).toBeVisible();
+    await expect(badge).toHaveText('');
+    await badge.hover();
+    await expect(badge).toHaveAccessibleName(await badge.getAttribute('title') ?? '');
     await expect(badge).not.toHaveCSS('color', 'rgb(255, 255, 255)');
     await expect(badge).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   }
@@ -121,13 +128,15 @@ test('feed display survives reload and its Escape keeps the inspector open', asy
   const inline = page.locator('#display-inline');
   await expect(inline).toBeFocused();
   await page.keyboard.press('Space');
+  await expect(page.locator('#display-icons')).not.toBeChecked();
+  await page.locator('#display-icons').click();
   await page.locator('#display-left').click();
   await page.locator('#display-width').press('ArrowRight');
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await expect(page.locator('.feed-inspector')).toBeVisible();
   await page.reload();
-  await expect(page.locator('.feed-page--left .feed-inline')).toBeVisible();
+  await expect(page.locator('.feed-page--left .feed-inline.feed-icons')).toBeVisible();
   await expect(page.locator('.feed-page__inspector')).toHaveCSS('width', '350px');
   await page.setViewportSize({ width: 360, height: 640 });
   await page.getByRole('button', { name: t('feed.moreActions') }).click();

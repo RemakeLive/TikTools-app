@@ -45,7 +45,7 @@ describe('generate-site-artifacts', () => {
         expect(siteApi.tours.scenarios[id]).toBeDefined();
         expect(siteApi.tours.routes[id]?.startsWith('/')).toBe(true);
       }
-      expect(siteApi.showcaseSteps.map((step) => step.id)).toEqual(['feed', 'inspector', 'automation', 'points']);
+      expect(siteApi.showcaseSteps.map((step) => step.id)).toEqual(['feed', 'inspector', 'automation', 'points', 'alerts']);
       expect(Object.keys(siteApi.components.families).length).toBeGreaterThan(10);
       const buttons = defined(siteApi.components.families.buttons, 'buttons family');
       expect(buttons.components[0]?.props.length).toBeGreaterThan(0);

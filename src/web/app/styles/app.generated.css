@@ -6414,16 +6414,17 @@ body:has(.ui-tour-popover) .rm-spotlight {
 
 /* Feed role badges also appear in the compact event rows. */
 .event-role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
-  padding: 1px 4px;
-  border-radius: var(--radius-sm);
-  font-size: 9px;
-  font-weight: var(--font-weight-bold);
-  line-height: 1.2;
-  letter-spacing: 0.04em;
+  width: 16px;
+  height: 16px;
+  pointer-events: auto;
 }
-.event-role-badge--moderator { color: var(--color-success-text, #35c759); background: color-mix(in srgb, currentColor 14%, transparent); }
-.event-role-badge--subscriber { color: var(--color-accent); background: var(--color-accent-soft); }
+.event-role-badge svg { pointer-events: none; }
+.event-role-badge--moderator { color: var(--color-text-success); }
+.event-role-badge--subscriber { color: var(--color-text-accent); }
 
 .event-card__gift { flex: none; width: 22px; height: 22px; object-fit: contain; }
 .event-details { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
@@ -7240,12 +7241,6 @@ body:has(.ui-tour-popover) .rm-spotlight {
 .live-stage { --rm-event-card-message-inset: calc(22px + var(--space-2)); }
 .feed-icons .live-stage { --rm-event-card-message-inset: calc(36px + 2 * var(--space-2)); }
 .live-feed__stream .rm-activity-feed__items { padding: 0; gap: 0; }
-.live-feed__stream .event-role-badge {
-  color: var(--color-text-accent);
-  border: var(--border-width) solid currentColor;
-  background: transparent;
-}
-.live-feed__stream .event-role-badge--moderator { color: var(--color-text-success); }
 .feed-event-icon { display: inline-flex; flex: none; color: var(--color-text-muted); }
 :is(.event-card--gift, .event-row--gift) .feed-event-icon { color: var(--color-text-warning); }
 :is(.event-card--social, .event-row--social, .event-row--member) .feed-event-icon { color: var(--color-text-accent); }

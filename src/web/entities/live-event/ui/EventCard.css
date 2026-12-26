@@ -1,14 +1,15 @@
 /* Feed role badges also appear in the compact event rows. */
 .event-role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
-  padding: 1px 4px;
-  border-radius: var(--radius-sm);
-  font-size: 9px;
-  font-weight: var(--font-weight-bold);
-  line-height: 1.2;
-  letter-spacing: 0.04em;
+  width: 16px;
+  height: 16px;
+  pointer-events: auto;
 }
-.event-role-badge--moderator { color: var(--color-success-text, #35c759); background: color-mix(in srgb, currentColor 14%, transparent); }
-.event-role-badge--subscriber { color: var(--color-accent); background: var(--color-accent-soft); }
+.event-role-badge svg { pointer-events: none; }
+.event-role-badge--moderator { color: var(--color-text-success); }
+.event-role-badge--subscriber { color: var(--color-text-accent); }
 
 .event-card__gift { flex: none; width: 22px; height: 22px; object-fit: contain; }

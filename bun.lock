@@ -9,7 +9,7 @@
         "@remakelive/host": "https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz",
         "@remakelive/manager": "https://github.com/RemakeLive/RemakeBackend/releases/download/manager-v0.2.3/remakelive-manager-0.2.3.tgz",
         "@remakelive/ttl-live-events": "https://github.com/RemakeLive/tiktok-signer/releases/download/ttl-live-events-v0.1.0/remakelive-ttl-live-events-0.1.0.tgz",
-        "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.7/remakelive-ui-0.5.0-dev.7.tgz",
+        "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.8/remakelive-ui-0.5.0-dev.8.tgz",
         "@vueuse/motion": "^3.0.3",
         "animejs": "^5.1.0",
         "pinia": "^4.1.1",
@@ -128,7 +128,7 @@
 
     "@remakelive/ttl-live-events": ["@remakelive/ttl-live-events@https://github.com/RemakeLive/tiktok-signer/releases/download/ttl-live-events-v0.1.0/remakelive-ttl-live-events-0.1.0.tgz", { "dependencies": { "@bufbuild/protobuf": "^2.17.0" } }, "sha512-Psqhj0+nEl4xZxQvkalARgvmUX0JN3RnVN1Q40cJWCkjRX8wrZbTIdnUyvFH+ODDmGWAnIXWUG1RYnZ3R1Nm/A=="],
 
-    "@remakelive/ui": ["@remakelive/ui@https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.7/remakelive-ui-0.5.0-dev.7.tgz", { "peerDependencies": { "vue": "^3.5.0" } }, "sha512-S3Zca6FbkecNr53yLstAi7CmDoz6PIBwvpL6LByE6HSw1X/kT1GpF8FlR2gicMsuQOENaG7aSUZ612pwpqIA5g=="],
+    "@remakelive/ui": ["@remakelive/ui@https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.8/remakelive-ui-0.5.0-dev.8.tgz", { "peerDependencies": { "vue": "^3.5.0" } }, "sha512-HTua1ynEUNpx+LHXqKz7JIeo2gW00egEC/by3OOvzdz0uZE6o9oeJL4ycFABKJp+9Q3FgKBesGzIufuOZvrbLw=="],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.5.1", "", { "os": "android", "cpu": "arm" }, "sha512-ZGJ1GJMeVhFHiNbnHbct7YzanG2lBXfP1hiKVck278QOe2jQhPttXQ+euA1UbwrR9QgL057bMzJZVICpFnbXAQ=="],
 

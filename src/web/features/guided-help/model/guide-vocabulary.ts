@@ -34,6 +34,7 @@ export const guideAction = {
   },
   plugins: {
     showCatalog: 'plugins.showCatalog',
+    search: 'plugins.search',
     openInstalled: 'plugins.openInstalled',
     showSettings: 'plugins.showSettings',
     showConnection: 'plugins.showConnection',
