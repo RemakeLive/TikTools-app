@@ -87,7 +87,8 @@ const playbackLabel = computed(() => {
 const guideLabel = computed(() => ({ preparing: t.value.preparingGuide, active: t.value.activeGuide, completed: t.value.guideComplete, dismissed: t.value.guideDismissed, unavailable: t.value.guideUnavailable })[props.guideState]);
 const playbackDisabled = computed(() => !props.ready || props.busy || props.status === 'limit' || ['preparing', 'active'].includes(props.guideState));
 const compact = useMediaQuery('(max-width: 600px)');
-const compactStandalone = computed(() => compact.value && document.documentElement.dataset.demoStandalone === 'true');
+const standalone = document.documentElement.dataset.demoStandalone === 'true';
+const compactStandalone = computed(() => compact.value && standalone);
 const controlsOpen = ref(!compact.value);
 watch(compact, (small) => {
   const focused = document.activeElement;
@@ -221,7 +222,9 @@ function demoPreviewUrl(id: string): string {
       </template><span v-if="!compactStandalone">{{ t.controls }}</span>
     </BaseButton>
 
+    <!-- Standalone teleports need a stable destination across viewport changes. -->
     <BasePanel
+      v-if="controlsOpen || standalone"
       v-show="controlsOpen"
       class="demo-dock"
       :data-testid="demoTestId.controlsPanel"
@@ -318,7 +321,7 @@ function demoPreviewUrl(id: string): string {
           </BaseButton>
         </div>
       </div>
-      <div v-show="compactStandalone" id="demo-phone-options" class="demo-toolbar__phone-options" />
+      <div v-if="standalone" v-show="compactStandalone" id="demo-phone-options" class="demo-toolbar__phone-options" />
       <div v-if="overlayPreview?.installed && !liveMode && !embed" class="demo-overlay-preview">
         <BaseButton v-if="liveMode === false" @click="emit('configureAlerts', $event.currentTarget)">{{ alertCopy[locale].title }}</BaseButton>
         <BaseButton :pressed="overlayOpen" @click="overlayOpen = !overlayOpen">{{ overlayOpen ? t.hideOverlayPreview : t.openOverlayPreview }}</BaseButton>
