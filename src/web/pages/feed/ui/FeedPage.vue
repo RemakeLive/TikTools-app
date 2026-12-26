@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
@@ -8,7 +8,7 @@ import { usePointsStore } from '@/entities/points/model/points-store.ts';
 import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
 import { guideAction, guideScope as guideScopeNames } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { enrichViewer, sameHandle, type ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
-import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
+import { feedDisplayDefaults, loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
 import type { DisplayEvent } from '@/types.ts';
 import type { InspectorTab } from '@/widgets/feed-inspector/model/inspector-tab.ts';
 import FeedInspector from '@/widgets/feed-inspector/ui/FeedInspector.vue';
@@ -30,6 +30,24 @@ const feedEvents = computed(() => {
   return events.value.filter(event => event.platform === `provider:${props.providerId}` && (!props.roomId || event.roomId === props.roomId));
 });
 
+const display = ref(loadViewState().feedDisplay ?? { ...feedDisplayDefaults });
+watch(display, value => {
+  void liveStore.preserveLayoutAnchor();
+  saveViewState('feedDisplay', value);
+}, { deep: true });
+let origin: HTMLElement | null = null;
+function rememberOrigin() {
+  const control = document.activeElement;
+  if (control instanceof HTMLElement && control.closest('.feed-page__stream')) origin = control;
+}
+function closeInspector() {
+  inspectorOpen.value = false;
+  void nextTick(() => {
+    if (origin?.isConnected) origin.focus({ preventScroll: true });
+    else guideScope.value?.querySelector<HTMLElement>('[data-guide="feed-view"]')?.focus({ preventScroll: true });
+    origin = null;
+  });
+}
 const inspectorOpen = ref(loadViewState().aside?.open ?? !document.documentElement.hasAttribute('data-demo-mobile-inspector-closed'));
 const tab = ref<InspectorTab>('viewers');
 const selectedEventId = ref<number | null>(null);
@@ -53,6 +71,7 @@ const viewerMessages = computed<DisplayEvent[]>(() => {
 });
 
 function selectEvent(event: DisplayEvent): void {
+  rememberOrigin();
   selectedEventId.value = event.id;
   selectedEventSnapshot.value = { ...event };
   tab.value = 'event';
@@ -60,6 +79,7 @@ function selectEvent(event: DisplayEvent): void {
 }
 
 function openViewer(identity: ViewerIdentity): void {
+  rememberOrigin();
   selectedViewer.value = identity;
   tab.value = 'user';
   inspectorOpen.value = true;
@@ -92,7 +112,9 @@ watch(
 );
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && inspectorOpen.value && !event.defaultPrevented) inspectorOpen.value = false;
+  if (event.key !== 'Escape' || !inspectorOpen.value || event.defaultPrevented) return;
+  if (!guideScope.value?.isConnected || document.querySelector('dialog[open]')) return;
+  closeInspector();
 }
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
@@ -150,9 +172,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
   <div
     ref="guideScope"
     class="feed-page"
+    :class="{ 'feed-page--left': display.left }"
+    :style="{ '--inspector-width': display.width + 'px' }"
     data-guide-scope="feed"
   >
     <LiveFeedPanel
+      v-model:display="display"
       class="feed-page__stream"
       :events="feedEvents"
       :provider-name="providerId ? providerName || providerId : undefined"
@@ -175,7 +200,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       :likes-ranking="external ? null : likesRanking"
       :leaderboard="feedLeaderboard"
       :images="imagesEnabled"
-      @close="inspectorOpen = false"
+      @close="closeInspector"
       @open-viewer="openViewer"
       @select-event="selectEvent"
     />

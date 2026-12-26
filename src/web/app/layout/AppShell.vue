@@ -39,6 +39,7 @@ import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import OwnerLibraryReview from '@/features/recover-owner-library/ui/OwnerLibraryReview.vue';
 import AppMenuBar from '@/widgets/app-menu-bar/ui/AppMenuBar.vue';
 import AppNavigation from '@/widgets/app-navigation/ui/AppNavigation.vue';
+import CommandPalette from './CommandPalette.vue';
 import AppStatusBar from '@/widgets/app-status-bar/ui/AppStatusBar.vue';
 import { mergePluginNavigationPages } from '../../../automation/plugins/declarative.ts';
 import { useAppRuntime } from '../model/use-app-runtime.ts';
@@ -54,6 +55,7 @@ useAppRuntime();
 useDiagnostics();
 void loadResolutionPreference(useControlClient());
 const diagnosticNavigation = useDiagnosticNavigation();
+const commands = useTemplateRef<InstanceType<typeof CommandPalette>>('commands');
 const menuBar = useTemplateRef<InstanceType<typeof AppMenuBar>>('menuBar');
 const { unread } = diagnosticLog;
 
@@ -155,6 +157,7 @@ if (desktopShell) {
     else if (kind === 'navigate' && value) navigate(value);
     else if (kind === 'locale' && value) localeStore.setLocale(value as Locale);
     else if (kind === 'toggle-sidebar') toggleSidebar();
+    else if (kind === 'commands') commands.value?.show();
     else if (kind === 'help' && value === 'guides') menuBar.value?.openGuides();
   });
 }
@@ -187,6 +190,7 @@ if (desktopShell) {
         @navigate="navigate"
         @change-locale="localeStore.setLocale"
         @toggle-sidebar="toggleSidebar"
+        @commands="commands?.show()"
       />
     </template>
     <template #navigation>
@@ -229,6 +233,10 @@ if (desktopShell) {
     <template #footer>
       <!-- The one review of Owner library changes (Cloud imports and profile changes), whatever page started them. -->
       <OwnerLibraryReview />
+      <CommandPalette
+        ref="commands" :pages="menuPages" @sidebar="toggleSidebar"
+        @guides="menuBar?.openGuides()" @diagnostics="diagnosticNavigation.open()"
+      />
       <DiagnosticsPanel v-if="diagnosticsOpen" />
       <AppStatusBar
         :inert="drawerOpen"

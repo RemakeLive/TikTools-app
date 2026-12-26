@@ -1,4 +1,4 @@
-import { ref, watch, type Ref } from 'vue';
+import { nextTick, ref, watch, type Ref } from 'vue';
 import type { DisplayEvent, EventFilter } from '@/types.ts';
 import { debounce, loadViewState, saveViewState, type DebouncedCallback } from '@/shared/lib/view-state.ts';
 import { scheduleFrame, cancelFrame } from './feed-frame.ts';
@@ -113,13 +113,13 @@ export function createFeedViewport(events: Ref<DisplayEvent[]>, isActive: () => 
     return firstSurviving;
   };
 
-  const restorePausedAnchor = (container: HTMLElement): boolean => {
-    if (pausedAnchor === null) return false;
-    const target = container.querySelector<HTMLElement>(`[data-event-id="${pausedAnchor.id}"]`);
+  const restorePausedAnchor = (container: HTMLElement, anchor = pausedAnchor): boolean => {
+    if (anchor === null) return false;
+    const target = container.querySelector<HTMLElement>(`[data-event-id="${anchor.id}"]`);
     if (!target) return false;
     const containerTop = container.getBoundingClientRect().top;
     const offset = target.getBoundingClientRect().top - containerTop;
-    const delta = offset - pausedAnchor.offset;
+    const delta = offset - anchor.offset;
     if (delta !== 0) container.scrollTop = Math.max(0, container.scrollTop + delta);
     return true;
   };
@@ -149,6 +149,17 @@ export function createFeedViewport(events: Ref<DisplayEvent[]>, isActive: () => 
     }
     pausedAnchor = null;
   }, { flush: 'post' }));
+
+  async function preserveLayoutAnchor() {
+    const container = streamContainerRef.value;
+    if (!container) return;
+    const atBottom = autoScroll.value && container.scrollHeight - container.clientHeight - container.scrollTop <= 1;
+    const anchor = atBottom ? null : capturePausedAnchor(container, events.value);
+    await nextTick();
+    if (disposed || !isActive() || container !== streamContainerRef.value) return;
+    if (atBottom && autoScroll.value) container.scrollTop = container.scrollHeight;
+    else restorePausedAnchor(container, anchor);
+  }
 
   const setStreamContainerRef = (element: Element | null): void => {
     const next = element instanceof HTMLDivElement ? element : null;
@@ -229,7 +240,7 @@ export function createFeedViewport(events: Ref<DisplayEvent[]>, isActive: () => 
   return {
     filter, imagesEnabled, renderLimit, searchQuery, autoScroll, unreadCount, streamContainerRef,
     scrollToBottom, handleToggleAutoScroll, setFilter, setSearchQuery, setStreamContainerRef,
-    pause, dispose, restoreScrollPosition,
+    pause, dispose, restoreScrollPosition, preserveLayoutAnchor,
     diagnostics: () => ({ timers: Number(scrollTimer !== null) + Number(restoreTimer !== null), frames: Number(scrollFrame !== 0) + Number(restoreFrame !== 0) }),
   };
 }

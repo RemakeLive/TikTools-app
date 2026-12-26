@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { EventCard } from '@remakelive/ui';
+import { eventTypeIcon } from '../lib/event-type-icon.ts';
 import EventRoleBadges from './EventRoleBadges.vue';
 import { eventViewDefaults, useEventDisplay, type EventViewEmits, type EventViewProps } from '../model/use-event-display.ts';
 import ViewerAvatar from '@/entities/viewer/ui/ViewerAvatar.vue';
@@ -35,6 +36,9 @@ const tone = computed(() => {
     @select="emit('select', event)"
   >
     <template #avatar>
+      <span class="feed-event-icon" role="img" :aria-label="t(`feed.kinds.${event.kind}`)">
+        <component :is="eventTypeIcon(event)" :size="14" />
+      </span>
       <ViewerAvatar
         :handle="handle"
         :src="images ? event.avatarUrl : undefined"

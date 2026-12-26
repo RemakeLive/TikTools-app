@@ -57,7 +57,7 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
   const viewport = createFeedViewport(events, () => !disposed && presentationActive);
   const {
     filter, imagesEnabled, renderLimit, searchQuery, autoScroll, unreadCount, streamContainerRef,
-    scrollToBottom, handleToggleAutoScroll, setFilter, setSearchQuery, setStreamContainerRef, restoreScrollPosition,
+    scrollToBottom, handleToggleAutoScroll, setFilter, setSearchQuery, setStreamContainerRef, restoreScrollPosition, preserveLayoutAnchor,
   } = viewport;
   const topViewers = shallowRef<TopViewerPayload[]>([]);
   const likeLeaders = shallowRef<LikeLeaderPayload[]>([]);
@@ -377,6 +377,7 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
     setSearchQuery,
     setStreamContainerRef,
     restoreScrollPosition,
+    preserveLayoutAnchor,
     refresh,
     setSession,
     dispose,

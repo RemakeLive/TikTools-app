@@ -37,6 +37,7 @@ const emit = defineEmits<{
   navigate: [itemId: string];
   'change-locale': [locale: Locale];
   'toggle-sidebar': [];
+  commands: [];
 }>();
 
 const { t } = useI18n();
@@ -62,6 +63,7 @@ const menus = computed<MenuBarMenu[]>(() => [
     items: [
       ...props.pages.map((page) => ({ id: `navigate:${page.id}`, label: page.label, icon: markRaw(page.icon) })),
       { type: 'separator', id: 'view-separator' },
+      { id: 'commands', label: t('settingsLayout.workspace.commands') + '  (Ctrl / ⌘ K)' },
       {
         id: 'language',
         label: t('menu.language'),
@@ -125,7 +127,8 @@ function onSelect(action: MenuAction): void {
   const kind = separator < 0 ? action.id : action.id.slice(0, separator);
   const value = separator < 0 ? undefined : action.id.slice(separator + 1);
   if (kind === 'help' && value === 'guides') { openGuides(); return; }
-  if (kind === 'connect') emit('connect');
+  if (kind === 'commands') emit('commands');
+  else if (kind === 'connect') emit('connect');
   else if (kind === 'reconnect') emit('reconnect');
   else if (kind === 'disconnect') emit('disconnect');
   else if (kind === 'navigate' && value) emit('navigate', value);

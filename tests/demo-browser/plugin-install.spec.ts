@@ -51,14 +51,13 @@ test.describe('simulated catalog installation', () => {
     // the install, gated behind it — they do not exist without the plugin.
     // Navigate in-app: a second full page load would boot a fresh memory-host
     // instance and lose the simulated install.
-    await page.getByText('Automations', { exact: true }).first().click();
-    await page.getByRole('button', { name: 'From template…', exact: true }).click();
+    await preview.getByRole('button', { name: 'From template…', exact: true }).click();
     await expect(page.getByText('Rule templates', { exact: true }).first()).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Gift alert on overlays', { exact: true })).toBeVisible({ timeout: 10000 });
     const follow = page.getByText('Follow alert on overlays', { exact: true });
     await expect(follow).toBeVisible({ timeout: 10000 });
     await follow.click();
-    await page.locator('input[type=text]').last().fill('demo-overlay');
+    await page.getByRole('dialog').locator('input[type=text]').last().fill('demo-overlay');
     await page.getByRole('button', { name: 'Create event and actions' }).click();
     const confirmEnablement = async (name: string) => {
       const toggle = page.getByRole('switch', { name });
@@ -68,9 +67,6 @@ test.describe('simulated catalog installation', () => {
       await expect(toggle).toBeChecked();
     };
     await confirmEnablement('Enable Follow alert on overlays');
-    // The floating demo dock can cover the final action row at shorter desktop
-    // viewports. Use its actual close/reopen controls, as a visitor would.
-    await page.getByRole('button', { name: 'Close demo controls' }).click();
     await page.getByText(/Actions \(5\)/).first().click();
     await confirmEnablement('Enable Show alert');
     await page.getByRole('button', { name: 'Open demo controls' }).click();
@@ -79,6 +75,11 @@ test.describe('simulated catalog installation', () => {
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     const alert = preview.getByTestId('demo-overlay-alert');
     await expect(alert).toContainText('demo-overlay', { timeout: 40_000 });
+    await expect(alert).toContainText('leo followed!');
+    const target = preview.getByRole('textbox', { name: /Document ID/ });
+    await target.fill('another-document');
+    await expect(alert).toHaveCount(0);
+    await target.fill('demo-overlay');
     await expect(alert).toContainText('leo followed!');
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(alert).toHaveCount(0, { timeout: 10_000 });

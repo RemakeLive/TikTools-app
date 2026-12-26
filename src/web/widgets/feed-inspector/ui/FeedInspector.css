@@ -1,13 +1,35 @@
+.feed-inspector {
+  min-width: 0;
+  background: var(--color-bg-panel);
+  border: var(--border-width) solid var(--color-border-subtle);
+}
+.feed-inspector .base-tabs__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: var(--space-2);
+}
+.feed-inspector .base-tabs__actions { align-items: center; padding-right: var(--space-2); }
+.feed-inspector .base-tabs__tab { justify-content: center; min-width: 0; padding: 0 var(--space-2); }
+.feed-inspector .base-tabs__tab[aria-selected='true'] {
+  background: var(--color-bg-control);
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.feed-inspector .base-tabs__indicator,
+.feed-inspector .base-tabs__tab::after { display: none; }
+.feed-inspector .base-tabs__panel { min-width: 0; overflow: auto; padding: var(--space-4); }
+.feed-inspector__back { margin-bottom: var(--space-3); }
 /* src/web/widgets/feed-inspector/ui/FeedInspector.vue. */
 /* Bottom-sheet grab handle on phones. */
 @media (width < 700px) {
-  .feed-inspector .base-panel__header {
+  .feed-inspector .base-tabs__list {
     position: relative;
     padding-top: var(--space-4);
     touch-action: none;
   }
 
-  .feed-inspector .base-panel__header::before {
+  .feed-inspector .base-tabs__list::before {
     position: absolute;
     top: 4px;
     left: 50%;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { eventTypeIcon } from '../lib/event-type-icon.ts';
 import EventRoleBadges from './EventRoleBadges.vue';
 import { eventViewDefaults, useEventDisplay, type EventViewEmits, type EventViewProps } from '../model/use-event-display.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -31,6 +32,9 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
       :aria-label="t('feed.openProfile', { viewer: `@${handle}` })"
       @click="openViewer"
     >
+      <span class="feed-event-icon" role="img" :aria-label="t(`feed.kinds.${event.kind}`)">
+        <component :is="eventTypeIcon(event)" :size="14" />
+      </span>
       <ViewerAvatar
         :handle="handle"
         :src="images ? event.avatarUrl : undefined"

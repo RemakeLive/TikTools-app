@@ -14,7 +14,7 @@
 
 .feed-page__inspector {
   flex: none;
-  width: 340px;
+  width: min(var(--inspector-width), 44%);
 }
 
 @media (width < 1024px) {
@@ -24,7 +24,7 @@
   }
 
   .feed-page__inspector {
-    width: 300px;
+    width: min(var(--inspector-width), 39%);
   }
 }
 
@@ -45,3 +45,7 @@
   }
 }
 
+
+@media (width >= 700px) {
+  .feed-page--left .feed-page__inspector { order: -1; }
+}

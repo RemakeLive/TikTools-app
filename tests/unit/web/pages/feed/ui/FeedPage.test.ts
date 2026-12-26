@@ -121,7 +121,7 @@ describe('FeedPage', () => {
     const stage = wrapper.get('.live-stage').element;
     expect(stage.lastElementChild?.classList.contains('live-stage__reactions')).toBe(true);
     await wrapper.get('.event-card__content').trigger('click');
-    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe(t('feed.inspector.details'));
+    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe(t('settingsLayout.workspace.selection'));
   });
 
   it('switches spectator rankings to core like totals and opens the viewer', async () => {
@@ -144,7 +144,7 @@ describe('FeedPage', () => {
     expect(wrapper.findAll('.top-likes__row')).toHaveLength(2);
     expect(wrapper.find('.top-likes__row').text()).toContain('164');
     await wrapper.find('.top-likes__row').trigger('click');
-    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe(t('feed.inspector.profile'));
+    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe(t('settingsLayout.workspace.selection'));
     expect(wrapper.text()).toContain('Alice');
   });
 
@@ -193,11 +193,11 @@ describe('FeedPage', () => {
     await push({ kind: 'chat', author: 'luna', nickname: 'Luna', text: 'first', msgId: 'a' });
     await push({ kind: 'chat', author: 'luna', nickname: 'Luna', text: 'second', msgId: 'b' });
     await defined(wrapper.findAll('.event-row__content')[0]).trigger('click');
-    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe(t('feed.inspector.details'));
+    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe(t('settingsLayout.workspace.selection'));
     expect(wrapper.text()).toContain(t('feed.details.messageId'));
     expect(defined(wrapper.findAll('.event-row')[0]).classes()).toContain('event-row--selected');
     await defined(wrapper.findAll('.event-row__author')[1]).trigger('click');
-    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe(t('feed.inspector.profile'));
+    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe(t('settingsLayout.workspace.selection'));
     expect(wrapper.findAll('.feed-inspector__message').map((item) => item.text())).toEqual([
       expect.stringContaining('second'),
       expect.stringContaining('first'),

@@ -5,6 +5,7 @@ import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { tutorialCard } from '@/features/guided-help/model/tutorial-catalog.ts';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
@@ -65,6 +66,7 @@ const emit = defineEmits<{
   catalog: [];
   connectionCase: [value: 'normal' | 'offline' | 'auth'];
   toggleLive: [];
+  overlayTemplates: [];
 }>();
 
 const { t: translate } = useI18n();
@@ -97,7 +99,18 @@ async function setControls(open: boolean) {
   document.querySelector<HTMLElement>(`#demo-controls [data-testid="${id}"]`)?.focus();
 }
 const overlayOpen = ref(false);
-watch(() => props.overlayPreview?.installed, installed => { if (!installed) overlayOpen.value = false; });
+const overlayTarget = ref('');
+const visibleAlert = computed(() => {
+  const alert = props.overlayPreview?.alert;
+  const target = overlayTarget.value.trim();
+  return !target || !alert?.document || alert.document === target ? alert : null;
+});
+watch(() => props.overlayPreview?.installed, installed => {
+  if (!installed) {
+    overlayOpen.value = false;
+    overlayTarget.value = '';
+  }
+});
 const catalogOpen = ref(false);
 const moreOpen = ref(false);
 const menuAnchor = shallowRef<HTMLElement | null>(null);
@@ -285,8 +298,10 @@ function demoPreviewUrl(id: string): string {
         <BaseButton :pressed="overlayOpen" @click="overlayOpen = !overlayOpen">{{ overlayOpen ? t.hideOverlayPreview : t.openOverlayPreview }}</BaseButton>
         <div v-if="overlayOpen" class="demo-overlay-preview__canvas" role="region" :aria-label="t.overlayPreview">
           <small>{{ t.overlayPreview }}</small>
-          <div v-if="overlayPreview.alert" role="status" class="demo-overlay-preview__alert" data-testid="demo-overlay-alert">
-            <small v-if="overlayPreview.alert.document">{{ overlayPreview.alert.document }}</small><strong>{{ overlayPreview.alert.text }}</strong>
+          <BaseButton @click="emit('overlayTemplates'); setControls(false)">{{ translate('automations.templates.open') }}</BaseButton>
+          <BaseTextField v-model="overlayTarget" :aria-label="t.overlayTarget" :placeholder="t.overlayTarget" />
+          <div v-if="visibleAlert" role="status" class="demo-overlay-preview__alert" data-testid="demo-overlay-alert">
+            <small v-if="visibleAlert.document">{{ visibleAlert.document }}</small><strong>{{ visibleAlert.text }}</strong>
           </div>
           <p v-else>{{ t.overlayWaiting }}</p>
         </div>
