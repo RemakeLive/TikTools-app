@@ -22,7 +22,8 @@ function developmentHmrCsp(): Plugin {
       const origin = managerLoopbackOrigin();
       const policy = html.replace("connect-src 'none';", 'connect-src ;');
       const development = policy.replace('connect-src ', 'connect-src ws://127.0.0.1:4174 ws://localhost:4174 ');
-      return origin ? development.replace("frame-src 'self';", `frame-src 'self' ${origin}/index.html;`) : development;
+      // Firefox checks the Studio's local JSON and HTML downloads against frame-src.
+      return origin ? development.replace("frame-src 'self' blob:;", `frame-src 'self' blob: ${origin}/index.html;`) : development;
     },
   };
 }
