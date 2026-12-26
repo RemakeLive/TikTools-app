@@ -65,6 +65,14 @@ function submit(): void {
   if (!locked.value && handle.value.trim()) emit('connect');
 }
 
+// Embedded demos disallow native form submission. Preserve IME confirmation
+// and use the same guarded connection path as the footer button.
+function confirmCreator(event: KeyboardEvent): void {
+  if (event.isComposing || event.repeat) return;
+  event.preventDefault();
+  submit();
+}
+
 function onRecent(action: MenuAction): void {
   emit('select-recent', action.id);
 }
@@ -95,6 +103,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
       <span class="live-connect__handle">
         <BaseTextField
           id="live-handle"
+          @keydown.enter="confirmCreator"
           v-model="handle"
           class="live-connect__field"
           :placeholder="t('connections.live.handlePlaceholder')"

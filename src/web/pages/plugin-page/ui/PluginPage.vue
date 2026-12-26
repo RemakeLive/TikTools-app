@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, inject, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { pluginWorkspaceKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import type { PluginStatus } from '@automation/behavior/types.ts';
@@ -90,6 +91,9 @@ const pluginName = computed(() => (plugin.value ? localizedText(plugin.value.des
 /// show a working-looking UI whose every action fails — the confusion users
 /// reported between the list state and the details state.
 const pluginDisabled = computed(() => plugin.value?.enabled === false);
+const resolveWorkspace = inject(pluginWorkspaceKey, null);
+const workspace = computed(() => typedPage.value && !pluginDisabled.value
+  ? resolveWorkspace?.(pluginId.value, typedPage.value.id) : undefined);
 const declarative = computed<PluginUiPage | null>(() => {
   if (ui.value?.mode === 'declarative' && typedPage.value?.body) {
     return {
@@ -284,8 +288,9 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
 
 <template>
   <div :class="PLUGIN_PAGE_CLASSES.shell">
+    <component :is="workspace" v-if="workspace" :key="pluginId + '/' + routePageId" />
     <BasePanel
-      v-if="page"
+      v-else-if="page"
       :class="PLUGIN_PAGE_CLASSES.panelFill"
       :title="title"
       :subtitle="pluginName"

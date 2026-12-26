@@ -22,7 +22,8 @@ function developmentHmrCsp(): Plugin {
       const origin = managerLoopbackOrigin();
       const policy = html.replace("connect-src 'none';", 'connect-src ;');
       const development = policy.replace('connect-src ', 'connect-src ws://127.0.0.1:4174 ws://localhost:4174 ');
-      return origin ? development.replace("frame-src 'self';", `frame-src 'self' ${origin}/index.html;`) : development;
+      // Firefox checks the Studio's local JSON and HTML downloads against frame-src.
+      return origin ? development.replace("frame-src 'self' blob:;", `frame-src 'self' blob: ${origin}/index.html;`) : development;
     },
   };
 }
@@ -32,7 +33,6 @@ export default defineConfig({
     name: 'demo-relay-csp',
     transformIndexHtml: { order: 'pre', handler: html => html.includes('render-template.ts') ? html : relayCsp(html, relay) },
   }, developmentHmrCsp(), { name: 'demo-provenance', generateBundle() { this.emitFile({ type: 'asset', fileName: '.build-info.json', source: JSON.stringify(buildProvenance('demo')) + '\n' }); } }],
-  publicDir: resolve(repository, 'src/web/demo/public'),
   resolve: { tsconfigPaths: true },
   define: { 'import.meta.env.VITE_TIKTOOLS_DEMO_RELAY': JSON.stringify(relay), 'import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT': JSON.stringify('1'), __VUE_I18N_FULL_INSTALL__: true, __VUE_I18N_LEGACY_API__: false, __INTLIFY_PROD_DEVTOOLS__: false },
   optimizeDeps: { exclude: ['@vizejs/wasm', '@windrust/wasm'] },

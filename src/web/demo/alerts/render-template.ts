@@ -38,3 +38,42 @@ function receive(event: MessageEvent) {
   void render(port, event.data.scene);
 }
 window.addEventListener('message', receive);
+
+// Standalone output URLs are ephemeral. The fragment identifies a same-origin
+// browser channel. Neither the project source nor live data enters the URL.
+if (window === parent && /^#stage-[0-9a-f-]{36}$/.test(location.hash)) {
+  const channel = new BroadcastChannel(location.hash.slice(1));
+  let revision = 0;
+  let first = '';
+  let ready = Promise.resolve();
+  channel.onmessage = ({ data }) => {
+    if (data?.type === 'project' || data?.type === 'stop') {
+      const mine = ++revision;
+      player?.dispose();
+      player = undefined;
+      if (data.type === 'stop') { channel.close(); return; }
+      ready = ready.then(async () => {
+        if (mine !== revision) return;
+        compiler ??= createCompiler();
+        const bundle = await (await compiler).compile(data.document);
+        if (mine !== revision) return;
+        first = bundle.document.scenes[0]?.id ?? '';
+        const next = await createPlayer(document.body, bundle);
+        if (mine === revision) player = next;
+        else next.dispose();
+      }).catch(error => console.warn('Stage output failed', error));
+    } else {
+      const mine = revision;
+      void ready.then(() => {
+        if (mine !== revision || !player) return;
+        if (data?.type === 'signal') player.signal(data.name, data.data);
+        if (data?.type === 'test') player.show(first);
+      });
+    }
+  };
+  window.addEventListener('pagehide', () => {
+    revision++;
+    channel.close();
+  });
+  channel.postMessage('ready');
+}

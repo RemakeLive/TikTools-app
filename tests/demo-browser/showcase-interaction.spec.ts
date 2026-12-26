@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { frameMessageType } from '../../src/web/demo/contract.ts';
 import type { DemoFrameState, FrameAction } from '../../src/web/demo/frame-messages.ts';
@@ -10,12 +9,12 @@ declare global {
   }
 }
 
-async function openShowcase(page: Page, pace = 1) {
+async function openShowcase(page: Page, pace = 1, query = '') {
   await page.route('**/showcase-test-parent.html', route => route.fulfill({
     contentType: 'text/html',
     body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">' +
       '<iframe sandbox="allow-scripts allow-downloads" title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
-      ` src="/TikTools-app/demo/?locale=en&showcase=1&framed=1&instance=showcase&theme=dark&pace=${pace}"></iframe>`,
+      ` src="/TikTools-app/demo/?locale=en&showcase=1&framed=1&instance=showcase&theme=dark&pace=${pace}${query}"></iframe>`,
   }));
   await page.addInitScript(({ stateType, commandType }) => {
     if (window.parent !== window) return;
@@ -96,6 +95,18 @@ for (const mobile of [false, true]) {
       await expect(frame.locator('.feed-page__stream')).not.toHaveAttribute('inert');
     });
 
+    test('starts at a ready-to-connect demo account without autoplay or alerts', async ({ page }) => {
+      await openShowcase(page, 1, '&route=/connections');
+      const frame = page.frameLocator('iframe[title="Demo"]');
+      const creator = frame.locator('#live-handle');
+      await expect(creator).toHaveValue('demo_creator');
+      if (mobile) await frame.getByRole('button', { name: 'Connect', exact: true }).click();
+      else await creator.press('Enter');
+      await expect(frame.locator('[data-guide="feed-workspace"]')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => window.demoState?.events)).toBeGreaterThan(0);
+      await expect(frame.locator('.stage-workspace')).toHaveCount(0);
+    });
+
     test('finds the overlay plugin and triggers a configured alert inside the landing demo', async ({ page }) => {
       const requests: string[] = [];
       page.on('request', request => {
@@ -105,75 +116,19 @@ for (const mobile of [false, true]) {
       const frame = page.frameLocator('iframe[title="Demo"]');
       await expect.poll(() => page.evaluate(() => window.demoState?.ready)).toBe(true);
       await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 4 }));
-      const code = frame.getByRole('textbox', { name: 'Alert.vue' });
-      await expect(code).toBeVisible();
-      const preview = frame.frameLocator('iframe[title="Preview"]').frameLocator('iframe');
-      await expect(preview.locator('strong')).toHaveText('Luna sent Rose!', { timeout: 15000 });
-      await code.press('Escape');
-      await frame.getByRole('tab', { name: /browse|explore|discover/i }).first().click();
       const search = frame.getByRole('searchbox').first();
-      await search.fill('Overlay');
+      await expect(search).toHaveValue('Overlay', { timeout: 15000 });
       await expect(frame.getByText('Chat Games')).toHaveCount(0);
-      await search.fill('chat');
-      await expect(frame.getByText('Chat Games').first()).toBeVisible();
-      await search.fill('Stage Alerts');
-      await expect(frame.getByText('Chat Games')).toHaveCount(0);
+      expect(requests).toHaveLength(0);
       await frame.getByText('Stage Alerts', { exact: true }).last().click();
-      await frame.getByRole('button', { name: 'Configure alerts' }).click();
-
-      const editor = frame.frameLocator('iframe[title="Configure alerts"]');
-      const sample = editor.locator('article');
-      const message = editor.locator('#message');
-      await message.fill('Cheers {name}!');
+      await frame.getByRole('button', { name: /review and install/i }).click();
+      await frame.getByRole('button', { name: 'Install', exact: true }).click();
+      await frame.locator('[data-kind="gift"]').click();
       expect(requests).toHaveLength(1);
-      expect(await editor.locator('html').evaluate(() => window.origin)).toBe('null');
-      await editor.locator('#accent').selectOption('mint');
-      await editor.locator('#seconds').selectOption('10');
-      await editor.locator('#save').click();
-      await expect(editor.locator('output')).toContainText('Saved');
-      await editor.locator('#preview').click();
-      await expect(sample).toHaveAttribute('data-accent', 'mint');
-      await expect(sample).toContainText('Cheers Luna!');
-      await editor.locator('summary').click();
-      const received: string[] = [];
-      page.on('download', download => received.push(download.suggestedFilename()));
-      const exportButton = editor.getByRole('button', { name: 'Export JSON' });
-      await exportButton.evaluate(button => {
-        // Neither a synthetic click nor a second port with the right source and
-        // origin can use the current instance's download capability.
-        (button as HTMLButtonElement).click();
-        const { port1, port2 } = new MessageChannel();
-        window.parent.postMessage('tiktools:plugin-port:v1', '*', [port2]);
-        port1.postMessage({ id: 1, name: 'close', value: null });
-        port1.close();
-      });
-      await message.fill('Unsaved for {name}');
-      expect(received).toEqual([]);
-      const downloading = page.waitForEvent('download', { timeout: 5000 });
-      await exportButton.click();
-      const download = await downloading;
-      expect(download.suggestedFilename()).toBe('main.json');
-      const scene = JSON.parse(await readFile(await download.path(), 'utf8'));
-      expect(scene.gift.message).toBe('Unsaved for {name}');
-      expect(received).toEqual(['main.json']);
-      await message.press('Escape');
-      const back = frame.getByRole('region', { name: 'Stage Alerts' }).getByRole('button', { name: 'Back' });
-      await expect(frame.getByRole('button', { name: 'Configure alerts' })).toBeFocused();
-      await expect.poll(() => page.evaluate(() => window.demoState?.showcase?.paused)).toBe(true);
-
-      await back.press('Enter');
-      if (mobile) await frame.getByRole('button', { name: 'Toggle sidebar' }).tap();
-      await frame.getByRole('link', { name: 'Stage Alerts', exact: true }).click();
-      await expect(message).toHaveValue('Cheers {name}!');
-      await message.press('Escape');
-      await frame.getByText('Stage Alerts', { exact: true }).last().click();
-      const link = frame.getByRole('link', { name: /Download Stage Alerts for desktop/ });
-      await expect(link).toHaveAttribute('href', /plugins-example-tiktools\/releases\/tag\/stage-alerts-v0\.4\.0$/);
-      const configure = frame.getByRole('button', { name: 'Configure alerts' });
-      await configure.press('Enter');
-      await expect(message).toHaveValue('Cheers {name}!');
-      await message.press('Escape');
-      await expect(configure).toBeFocused();
+      const studio = frame.frameLocator('iframe[title="Stage Engine"]');
+      await expect(studio.locator('.project-title input')).toHaveValue('Gift', { timeout: 20000 });
+      await frame.getByRole('button', { name: 'Test', exact: true }).click();
+      await expect(studio.frameLocator('iframe').getByText('Luna sent Rose!')).toBeVisible();
     });
 
     test('manual navigation pauses the showcase until explicit resume', async ({ page }) => {

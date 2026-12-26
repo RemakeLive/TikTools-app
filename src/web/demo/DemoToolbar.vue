@@ -2,7 +2,6 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import StageOutput from './alerts/StageOutput.vue';
 import { guideCopy } from './alerts/guide.ts';
-import AlertCard from './alerts/AlertCard.vue';
 import { alertCopy } from './alerts/copy.ts';
 import type { StyledAlert } from './alerts/settings.ts';
 import type { DemoOverlayAlert } from './runtime/host.ts';
@@ -36,8 +35,6 @@ import { connectionCopy } from './connection-copy.ts';
 const relayAvailable = Boolean(import.meta.env.VITE_TIKTOOLS_DEMO_RELAY);
 const props = defineProps<{
   locale: DemoLocale;
-  templateLauncher?: boolean;
-  landing?: boolean;
   overlayPreview?: { installed: boolean; blocked?: boolean; received?: StyledAlert | null; reveal?: number; alert: DemoOverlayAlert | null; playback?: StyledAlert | null };
   paused: boolean;
   busy: boolean;
@@ -74,7 +71,6 @@ const emit = defineEmits<{
   connectionCase: [value: 'normal' | 'offline' | 'auth'];
   toggleLive: [];
   overlayTemplates: [];
-  template: [];
   replay: [];
   enableSound: [];
   configureAlerts: [launcher: EventTarget | null];
@@ -194,7 +190,6 @@ function demoPreviewUrl(id: string): string {
             class="demo-toolbar__docs"
             :href="docsUrl"
           >{{ t.docs }}<span aria-hidden="true">↗</span></a>
-          <BaseButton v-if="liveMode === false && overlayPreview?.installed && !templateLauncher" @click="emit('template')">{{ guideCopy[locale].title }}</BaseButton>
           <LanguageSwitcher
             class="demo-toolbar__language"
             variant="select"
@@ -385,17 +380,6 @@ function demoPreviewUrl(id: string): string {
       placement="bottom-end"
       @select="selectAction"
     />
-    <Teleport v-if="templateLauncher" to="body">
-      <div class="demo-alert-launch">
-        <BaseButton variant="primary" @click="emit('template')">{{ guideCopy[locale].title }}</BaseButton>
-      </div>
-    </Teleport>
-    <Teleport v-if="!landing && overlayPreview?.installed && overlayPreview.playback" to="body">
-      <AlertCard
-        :key="overlayPreview.playback.eventId" :alert="overlayPreview.playback" :locale="locale"
-        class="demo-alert-toast" data-testid="demo-playback-alert"
-      />
-    </Teleport>
     <TutorialCatalogDialog
       v-if="!embed"
       v-model:open="catalogOpen"
