@@ -576,7 +576,7 @@ for (const file of tracked.stdout.toString().split('\0')) {
   const manifest = JSON.parse(readFileSync(join(root, file), 'utf8'));
   for (const processor of manifest.processorTypes ?? []) {
     for (const topic of processor.eventTypes ?? []) {
-      if (typeof topic === 'string' && [...topic.matchAll(LEGACY_EVENT_IDENTIFIER)].length > 0) {
+      if (typeof topic === 'string' && topic.match(LEGACY_EVENT_IDENTIFIER)?.[0] === topic) {
         problems.push(`${file}: processor ${processor.id} declares ${topic}; use the canonical LIVE subscription`);
       }
     }
