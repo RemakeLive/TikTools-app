@@ -74,6 +74,25 @@ fn goal_pin_automation(
     }
 }
 
+pub(crate) fn control_feed_text(
+    kind: &str,
+    tips: &str,
+    float_text: &str,
+    perception_audience_text: &str,
+) -> String {
+    [tips, float_text, perception_audience_text]
+        .into_iter()
+        .find(|text| !text.is_empty())
+        .unwrap_or(match kind {
+            "stream_paused" => "stream paused",
+            "stream_unpaused" => "stream resumed",
+            "stream_ended" => "stream ended",
+            "stream_suspended" => "stream suspended",
+            _ => "stream control",
+        })
+        .to_owned()
+}
+
 /// Stable wire name of a classified control kind, matching the canonical
 /// `ControlKind` serde names.
 #[cfg(feature = "provider-runtime")]
@@ -305,28 +324,17 @@ impl AppCore {
                 Some((ui_event, PointAction::Manual, base_options(), "envelope"))
             }
             tiktools_provider_host::events::CanonicalLiveEvent::Control(control) => {
-                use tiktools_provider_host::events::ControlKind;
                 let author = context
                     .and_then(|context| clean_unique_id(&context.unique_id))
                     .unwrap_or_else(|| "viewer".to_owned());
                 let kind = tiktools_provider_host::events::classify_control_action(control.action);
                 let kind_name = control_kind_name(kind);
-                let text = if !control.tips.is_empty() {
-                    control.tips.clone()
-                } else if !control.float_text.is_empty() {
-                    control.float_text.clone()
-                } else if !control.perception_audience_text.is_empty() {
-                    control.perception_audience_text.clone()
-                } else {
-                    match kind {
-                        ControlKind::StreamPaused => "stream paused",
-                        ControlKind::StreamUnpaused => "stream resumed",
-                        ControlKind::StreamEnded => "stream ended",
-                        ControlKind::StreamSuspended => "stream suspended",
-                        ControlKind::Other | ControlKind::Unknown => "stream control",
-                    }
-                    .to_owned()
-                };
+                let text = control_feed_text(
+                    kind_name,
+                    &control.tips,
+                    &control.float_text,
+                    &control.perception_audience_text,
+                );
                 Some((
                     json!({
                         "kind": "control",

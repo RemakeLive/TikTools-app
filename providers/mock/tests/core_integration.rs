@@ -15,7 +15,9 @@ use tiktools_core::{
     AppCore, NoopMediaHost,
 };
 use tiktools_provider_registry::ProviderRegistry;
-use tiktools_provider_sdk::api::live::{identity_key, EXTENDED_SCHEMA_VERSION, SCHEMA_VERSION};
+use tiktools_provider_sdk::api::live::{
+    identity_key, LivePayload, EXTENDED_SCHEMA_VERSION, SCHEMA_VERSION,
+};
 use tiktools_provider_testkit::extended_live_payloads;
 
 const ID: &str = "org.remakelive.mock";
@@ -151,8 +153,20 @@ async fn extended_mock_provider_projects_once_per_kind_and_scopes_automation() {
         "goalUpdates",
         "linkMic",
     ];
-    let payloads = extended_live_payloads();
+    let mut payloads = extended_live_payloads();
     assert_eq!(payloads.len(), flags.len());
+    let artwork = "https://example.invalid/emote.png";
+    for payload in &mut payloads {
+        match payload {
+            LivePayload::EmoteChat { data } => data.emotes[0].image_url = Some(artwork.into()),
+            LivePayload::Control { data } => {
+                data.tips.clear();
+                data.float_text.clear();
+                data.perception_audience_text.clear();
+            }
+            _ => {}
+        }
+    }
     let capabilities: serde_json::Map<String, Value> = flags
         .iter()
         .map(|flag| ((*flag).into(), json!(true)))
@@ -210,6 +224,7 @@ async fn extended_mock_provider_projects_once_per_kind_and_scopes_automation() {
             .unwrap();
         let mut typed = BTreeSet::new();
         let mut canonical = BTreeSet::new();
+        let mut visible = BTreeSet::new();
         tokio::time::timeout(Duration::from_secs(10), async {
             loop {
                 match events.recv().await.unwrap() {
@@ -260,6 +275,21 @@ async fn extended_mock_provider_projects_once_per_kind_and_scopes_automation() {
                             assert_eq!(event["data"], data);
                         }
                     }
+                    DomainEvent::LiveUiEvent { event } if event["platform"] == OWNER => {
+                        match event["sourceType"].as_str() {
+                            Some("live.control") => {
+                                assert!(visible.insert("live.control"));
+                                assert_eq!(event["text"], "stream paused");
+                            }
+                            Some("live.emote_chat") => {
+                                assert!(visible.insert("live.emote_chat"));
+                                assert_eq!(event["text"], "");
+                                assert_eq!(event["emotes"][0]["imageUrl"], artwork);
+                                assert!(event["emotes"][0].get("source").is_none());
+                            }
+                            _ => {}
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -273,6 +303,14 @@ async fn extended_mock_provider_projects_once_per_kind_and_scopes_automation() {
         };
         assert_eq!(typed, topics);
         assert_eq!(canonical, topics);
+        assert_eq!(
+            visible,
+            if initial {
+                BTreeSet::from(["live.control", "live.emote_chat"])
+            } else {
+                BTreeSet::new()
+            }
+        );
     }
     tokio::time::timeout(Duration::from_secs(5), async {
         while core.automation_runs().len() < expected.len() {

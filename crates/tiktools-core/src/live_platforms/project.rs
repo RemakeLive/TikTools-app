@@ -198,7 +198,12 @@ pub(super) fn ui_event(event: &LiveEnvelope, correlation: &str) -> Option<Value>
         ),
         LivePayload::Control { data } => (
             "control",
-            data.tips.clone(),
+            crate::live_events::control_feed_text(
+                &data.kind,
+                &data.tips,
+                &data.float_text,
+                &data.perception_audience_text,
+            ),
             "control",
             json!({"kind":data.kind,"action":data.action}),
         ),
@@ -292,16 +297,7 @@ pub(super) fn ui_event(event: &LiveEnvelope, correlation: &str) -> Option<Value>
         });
     }
     if let LivePayload::EmoteChat { data } = &event.payload {
-        let emotes: Vec<_> = data
-            .emotes
-            .iter()
-            .map(|emote| {
-                let mut emote = observed_data(emote);
-                emote["source"] = json!("provider");
-                emote
-            })
-            .collect();
-        ui["emotes"] = json!(emotes);
+        ui["emotes"] = observed_data(&data.emotes);
     }
     if let (LivePayload::Like { count, .. }, Some(user)) = (&event.payload, user) {
         ui["likeCount"] = json!(count);
