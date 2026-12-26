@@ -100,7 +100,8 @@ for (const mobile of [false, true]) {
       const frame = page.frameLocator('iframe[title="Demo"]');
       const creator = frame.locator('#live-handle');
       await expect(creator).toHaveValue('demo_creator');
-      await frame.getByRole('button', { name: 'Connect', exact: true }).click();
+      if (mobile) await frame.getByRole('button', { name: 'Connect', exact: true }).click();
+      else await creator.press('Enter');
       await expect(frame.locator('[data-guide="feed-workspace"]')).toBeVisible();
       await expect.poll(() => page.evaluate(() => window.demoState?.events)).toBeGreaterThan(0);
       await expect(frame.locator('.stage-workspace')).toHaveCount(0);

@@ -57,7 +57,7 @@ if (window === parent && /^#stage-[0-9a-f-]{36}$/.test(location.hash)) {
         compiler ??= createCompiler();
         const bundle = await (await compiler).compile(data.document);
         if (mine !== revision) return;
-        first = bundle.document.scenes[0]?.id ?? "";
+        first = bundle.document.scenes[0]?.id ?? '';
         const next = await createPlayer(document.body, bundle);
         if (mine === revision) player = next;
         else next.dispose();
@@ -71,6 +71,9 @@ if (window === parent && /^#stage-[0-9a-f-]{36}$/.test(location.hash)) {
       });
     }
   };
-  window.addEventListener('pagehide', () => channel.close());
+  window.addEventListener('pagehide', () => {
+    revision++;
+    channel.close();
+  });
   channel.postMessage('ready');
 }

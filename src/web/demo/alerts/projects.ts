@@ -65,7 +65,11 @@ function createProject(id: string, settings: AlertSettings, label: string, kind?
     },
     detach,
     test() {
-      if (!alert) { send({ type: 'test' }); return; }
+      // After replacing the template in Studio, preview the selected scene
+      // instead of sending an event the new project does not handle.
+      const handlesSample = item.document?.scenes.some(({ start }) =>
+        start && typeof start === 'object' && start.signal === alert?.kind);
+      if (!alert || !handlesSample) { send({ type: 'test' }); return; }
       send({ type: 'signal', name: alert.kind, data: { name: 'Luna', gift: 'Rose', count: 1, message: 'Hello!', text: alert.text } });
       return { ...alert, sound: window !== parent, document: id };
     },
@@ -88,11 +92,11 @@ function createProject(id: string, settings: AlertSettings, label: string, kind?
       queueMicrotask(() => pending.delete(signal.id));
     },
     action(value: StyledAlert) { output.action(value, id); },
-    dispose() {
+    stop() {
       item.listening = false;
-      detach();
       channel?.postMessage({ type: 'stop' });
       channel?.close();
+      channel = undefined;
     },
   };
 }
@@ -110,10 +114,10 @@ export function createProjects() {
     signal(signal: OverlaySignal) { for (const entry of list) entry.signal(signal); },
     action(alert: StyledAlert) { for (const entry of list) entry.action(alert); },
     stop() {
-      for (const entry of list) entry.item.listening = false;
+      for (const entry of list) entry.stop();
     },
     reset() {
-      for (const entry of list) entry.dispose();
+      for (const entry of list) { entry.stop(); entry.detach(); }
       list.splice(0);
       state.selected = -1;
     },
