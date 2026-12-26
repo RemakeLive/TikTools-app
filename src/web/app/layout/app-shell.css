@@ -116,3 +116,22 @@
   }
 }
 
+
+.command-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 52dvh;
+  overflow-y: auto;
+  margin-top: var(--space-3);
+}
+.command-list [role="option"] {
+  justify-content: flex-start;
+  height: auto;
+  min-height: var(--control-height-lg);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.command-list [aria-selected="true"] {
+  background: var(--color-bg-selected);
+  color: var(--color-text-on-selection);
+}

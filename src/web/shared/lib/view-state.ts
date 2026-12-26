@@ -24,6 +24,22 @@ const BUILTIN_TABS: readonly BuiltinAppTab[] = [
   'settings',
 ];
 
+export const feedDisplayDefaults = {
+  inline: false, compact: false, dividers: true, icons: true, timestamps: false, left: false, width: 340,
+};
+export type FeedDisplay = typeof feedDisplayDefaults;
+
+function cleanDisplay(value: unknown): FeedDisplay | undefined {
+  if (!isRecord(value)) return undefined;
+  const display = { ...feedDisplayDefaults };
+  for (const field of ['inline', 'compact', 'dividers', 'icons', 'timestamps', 'left'] as const) {
+    display[field] = cleanBoolean(value[field]) ?? display[field];
+  }
+  const width = value['width'];
+  if (typeof width === 'number' && Number.isFinite(width)) display.width = Math.min(500, Math.max(260, Math.round(width)));
+  return display;
+}
+
 export interface FeedViewState {
   filter?: EventFilter;
   searchQuery?: string;
@@ -83,6 +99,7 @@ export interface SidebarViewState {
 export interface ViewState {
   tab?: string;
   feed?: FeedViewState;
+  feedDisplay?: FeedDisplay;
   behavior?: BehaviorViewState;
   points?: PointsViewState;
   analytics?: AnalyticsViewState;
@@ -259,6 +276,7 @@ export function loadViewState(): ViewState {
   const state = pickDefined({
     tab: cleanTab(parsed['tab']),
     feed: cleanFeed(parsed['feed']),
+    feedDisplay: cleanDisplay(parsed['feedDisplay']),
     behavior: cleanBehavior(parsed['behavior']),
     points: cleanPoints(parsed['points']),
     analytics: cleanAnalytics(parsed['analytics']),

@@ -10,6 +10,8 @@ import { filterIcon } from '@/entities/live-event/lib/event-type-icon.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import EventRow from '@/entities/live-event/ui/EventRow.vue';
+import FeedDisplaySettings from './FeedDisplay.vue';
+import { feedDisplayDefaults, type FeedDisplay } from '@/shared/lib/view-state.ts';
 import LiveFeedStage from './LiveFeedStage.vue';
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -41,6 +43,7 @@ const props = defineProps<{
   inspectorOpen: boolean;
 }>();
 
+const display = defineModel<FeedDisplay>('display', { default: () => ({ ...feedDisplayDefaults }) });
 const emit = defineEmits<{
   select: [event: DisplayEvent];
   'open-viewer': [viewer: ViewerIdentity];
@@ -109,6 +112,7 @@ function onMenu(action: MenuAction): void {
     >
       <template #actions>
         <div class="live-feed__views">
+          <FeedDisplaySettings v-model="display" />
           <RouterLink v-if="providerName" v-slot="{ navigate }" :to="{ name: 'feed' }" custom>
             <BaseButton size="sm" :aria-label="t('providers.allFeeds')" :title="t('providers.allFeeds')" @click="navigate">
               <template #icon><IconChevronLeft /></template>
@@ -204,6 +208,10 @@ function onMenu(action: MenuAction): void {
       <div
         :ref="(element) => store.setStreamContainerRef(element as Element | null)"
         class="live-feed__stream"
+        :class="{
+          'feed-inline': display.inline, 'feed-compact': display.compact,
+          'feed-dividers': display.dividers, 'feed-icons': display.icons, 'feed-times': display.timestamps,
+        }"
         data-guide="feed-stage"
         role="log"
         :aria-label="panelTitle"

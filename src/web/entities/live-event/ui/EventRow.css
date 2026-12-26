@@ -1,14 +1,11 @@
 /* src/web/entities/live-event/ui/EventRow.vue. */
 .event-row {
-  --event-accent: transparent;
-
   display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) 40px;
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr) 40px;
   gap: var(--space-4);
   align-items: center;
   min-height: 28px;
   padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3);
-  border-left: 2px solid var(--event-accent);
   color: var(--color-text);
   font-family: var(--font-family);
   font-size: var(--font-size-md);
@@ -20,33 +17,12 @@
   background: var(--color-bg-hover);
 }
 
-.event-row--gift {
-  --event-accent: var(--color-chart-2);
-}
-
-.event-row--like {
-  --event-accent: var(--color-chart-3);
-}
-
-.event-row--social {
-  --event-accent: var(--color-chart-4);
-}
-
-.event-row--member {
-  --event-accent: var(--color-border-strong);
-}
-
-.event-row--selected,
-.event-row--selected:hover {
-  background: var(--color-bg-selected);
-}
-
 .event-row__time {
   justify-self: end;
   color: var(--color-text-subtle);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
-  opacity: 0.45;
+  opacity: 0;
   transition: opacity var(--duration-fast);
 }
 

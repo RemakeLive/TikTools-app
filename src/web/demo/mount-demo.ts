@@ -83,6 +83,11 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const toolbarApp = createApp({ setup: () => () => h(DemoToolbar, {
     ...toolbarState, locale: options.locale, embed: options.embed, liveMode: liveToggleMode, overlayPreview,
     onToggleLive: toggleLiveMode,
+    onOverlayTemplates: () => {
+      if (!options.live && host.overlayInstalled()) {
+        void workspaceRouter?.push({ path: demoRoute.automations, query: { view: 'templates' } });
+      }
+    },
     docsUrl: new URL(`../${options.locale}/`, location.href).href,
     onLocale,
     onPlay: () => { void playback.play(); },

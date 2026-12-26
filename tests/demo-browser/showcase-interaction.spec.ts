@@ -12,6 +12,26 @@ declare global {
 for (const mobile of [false, true]) {
   test.describe(mobile ? 'phone' : 'desktop', () => {
     test.use({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: mobile, hasTouch: mobile });
+    test('fresh playback opens the selected event before its matching profile', async ({ page }) => {
+      await page.addInitScript(() => {
+        const observer = new MutationObserver(() => {
+          const details = document.querySelector('[data-guide="feed-inspector-details"]');
+          const handle = details?.querySelector('.event-details__handle')?.textContent;
+          if (handle && details?.querySelector('[data-guide="feed-inspector-open-profile"]')) {
+            document.documentElement.dataset.showcaseViewer = handle;
+            observer.disconnect();
+          }
+        });
+        observer.observe(document, { childList: true, subtree: true });
+      });
+      await page.goto('/TikTools-app/demo/?locale=en&showcase=1&pace=2');
+      const root = page.locator('html');
+      await expect(root).toHaveAttribute('data-showcase-viewer', /^@.+/, { timeout: 12000 });
+      const handle = await root.getAttribute('data-showcase-viewer');
+      if (!handle) throw Error('No event selected');
+      await expect(page.locator('[data-guide="feed-inspector-profile"]')).toContainText(handle);
+    });
+
     test('manual navigation pauses the showcase until explicit resume', async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));

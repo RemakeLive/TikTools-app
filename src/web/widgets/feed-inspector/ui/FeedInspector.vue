@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
-import { Badge, InspectorPanel } from '@remakelive/ui';
+import { Badge } from '@remakelive/ui';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { eventText, formatEventTime } from '@/entities/live-event/lib/event-text.ts';
 import EventDetails from '@/entities/live-event/ui/EventDetails.vue';
@@ -15,7 +15,10 @@ import ViewerProfile from '@/entities/viewer/ui/ViewerProfile.vue';
 import { onSwipe } from '@/shared/lib/touch-gestures.ts';
 import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
 import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
-import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
+import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
+import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
+import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
+import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import type { DisplayEvent, LikeLeaderPayload, TopViewerPayload, UserCardUser, ViewerRecord } from '@/types.ts';
 import type { InspectorTab } from '../model/inspector-tab.ts';
@@ -59,7 +62,7 @@ const likes = computed(() => (props.likesRanking ? rankingLeaders(props.likesRan
 const panel = ref<{ $el: HTMLElement } | null>(null);
 let disposeSwipe: (() => void) | null = null;
 onMounted(() => {
-  const header = panel.value?.$el.querySelector('.base-panel__header');
+  const header = panel.value?.$el.querySelector('.base-tabs__list');
   if (!header) return;
   disposeSwipe = onSwipe(header, {
     threshold: 40,
@@ -69,24 +72,44 @@ onMounted(() => {
 });
 onBeforeUnmount(() => disposeSwipe?.());
 
+const lastSelection = ref<'event' | 'user'>('event');
+watch(tab, value => {
+  if (value !== 'viewers') lastSelection.value = value;
+}, { immediate: true });
+const destination = computed<'viewers' | 'selection'>({
+  get: () => tab.value === 'viewers' ? 'viewers' : 'selection',
+  set: value => {
+    if (value === 'viewers') tab.value = value;
+    else tab.value = props.viewer && (lastSelection.value === 'user' || !props.event) ? 'user' : 'event';
+  },
+});
 const tabs = computed(() => [
-  { value: 'viewers' as const, icon: IconUsers, label: t('feed.inspector.viewers'), guide: 'feed-inspector-tab-viewers' },
-  { value: 'event' as const, icon: IconInfo, label: t('feed.inspector.details'), disabled: !props.event, guide: 'feed-inspector-tab-event' },
-  { value: 'user' as const, icon: IconUser, label: t('feed.inspector.profile'), disabled: !props.viewer, guide: 'feed-inspector-tab-user' },
+  { value: 'viewers' as const, icon: IconUsers, label: t('settingsLayout.workspace.audience'), guide: 'feed-inspector-tab-viewers' },
+  { value: 'selection' as const, icon: IconInfo, label: t('settingsLayout.workspace.selection'),
+    disabled: !props.event && !props.viewer, guide: 'feed-inspector-tab-event' },
 ]);
+
+async function backToEvent() {
+  tab.value = 'event';
+  await nextTick();
+  panel.value?.$el.querySelector<HTMLElement>('[data-guide="feed-inspector-open-profile"]')?.focus();
+}
 </script>
 
 <template>
-  <InspectorPanel
+  <BaseTabs
     ref="panel"
-    v-model="tab"
+    v-model="destination"
     class="feed-inspector"
     data-guide="feed-inspector"
-    :title="t('feed.inspector.title')"
-    :close-label="t('feed.inspector.hide')"
+    :label="t('feed.inspector.title')"
     :tabs="tabs"
-    @close="emit('close')"
   >
+    <template #bar>
+      <BaseIconButton :label="t('feed.inspector.hide')" size="sm" @click="emit('close')">
+        <IconClose />
+      </BaseIconButton>
+    </template>
     <template #default="{ value }">
       <template v-if="value === 'viewers'">
         <div class="feed-inspector__viewer-bar" data-guide="feed-inspector-viewers">
@@ -111,7 +134,7 @@ const tabs = computed(() => [
           @select="emit('open-viewer', $event)"
         />
       </template>
-      <template v-else-if="value === 'event'">
+      <template v-else-if="tab === 'event'">
         <EventDetails
           v-if="event"
           data-guide="feed-inspector-details"
@@ -128,6 +151,10 @@ const tabs = computed(() => [
         />
       </template>
       <template v-else>
+        <BaseButton v-if="event" size="sm" variant="ghost" class="feed-inspector__back" @click="backToEvent">
+          <template #icon><IconChevronLeft /></template>
+          {{ t('settingsLayout.workspace.back') }}
+        </BaseButton>
         <ViewerProfile
           v-if="viewer"
           data-guide="feed-inspector-profile"
@@ -175,5 +202,5 @@ const tabs = computed(() => [
         />
       </template>
     </template>
-  </InspectorPanel>
+  </BaseTabs>
 </template>
