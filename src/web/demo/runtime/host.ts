@@ -151,13 +151,14 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   }
   function runAction(action: LiveAction, eventId?: string, test = true, event = sample()): BehaviorRun {
     if (runSequence >= 10000) fail('Demo execution limit reached; reset the scenario.');
+    const overlay = overlayInstalled() && action.typeId === overlayAction;
     const renderDemoText = (template: string) => template.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (placeholder, rawPath: string) => {
       const path = rawPath.trim();
+      if (overlay && path === 'event.user.nickname') return event.user?.nickname?.trim() || event.user?.uniqueId || '';
       if (!path.startsWith('globals.')) return renderTemplate(placeholder, event);
       const name = path.slice(8); const value = Object.hasOwn(state.typedGlobals, name) ? state.typedGlobals[name] : undefined;
       return value ? value.type === 'secret' ? '••••••••' : variableText(value) : '';
     });
-    const overlay = overlayInstalled() && action.typeId === overlayAction;
     const text = overlay && typeof action.config.text === 'string' ? renderDemoText(action.config.text).trim() : '';
     const document = overlay && typeof action.config.document === 'string' ? action.config.document.trim() : '';
     const rawDuration = action.config.durationMs;

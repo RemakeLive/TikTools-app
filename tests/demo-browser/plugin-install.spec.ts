@@ -133,7 +133,7 @@ test.describe('simulated catalog installation', () => {
     await expect(playback).toContainText('Thanks Sofía for Rose!', { timeout: 20000 });
     await expect(playback).toHaveAttribute('data-accent', 'pink');
     const alert = preview.getByTestId('demo-overlay-alert');
-    await expect(alert.locator('[data-stage="follow"]')).toContainText('leo followed!', { timeout: 40_000 });
+    await expect(alert.locator('[data-stage="follow"]')).toContainText('Leo followed!', { timeout: 40_000 });
     await expect(alert).toContainText('demo-overlay');
 
     const target = preview.getByRole('textbox', { name: /Document ID/ });

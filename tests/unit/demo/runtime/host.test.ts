@@ -396,6 +396,10 @@ describe('public demo host', () => {
         kind: 'chat', accent: 'pink', effect: 'rise', badge: true, sound: false,
         document: 'demo-overlay', text: 'luna followed!', durationMs: 5000, eventId: expect.any(String),
       }));
+      const named = { ...record, config: { ...record.config, text: '{{ event.user.nickname }} followed!' } };
+      await expect(client.call('automation.test', { kind: 'action', record: named })).resolves.toMatchObject({
+        status: 'ok', summary: 'Luna followed!',
+      });
       const globalRecord = { ...record, config: { ...record.config, document: '',
         text: '{{ globals.greeting }} {{ event.user.uniqueId }}' } };
       await expect(client.call('automation.test', { kind: 'action', record: globalRecord })).resolves.toMatchObject({
@@ -411,7 +415,7 @@ describe('public demo host', () => {
       await client.call(RPC.pluginsToggle, { pluginId: overlayPreviewId, enabled: false });
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });
-      expect(onOverlayAlert).toHaveBeenCalledTimes(2);
+      expect(onOverlayAlert).toHaveBeenCalledTimes(3);
       expect(await templateIds()).toEqual([]);
       await client.call(RPC.pluginsToggle, { pluginId: overlayPreviewId, enabled: true });
       expect(await templateIds()).toHaveLength(3);
