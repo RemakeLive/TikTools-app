@@ -696,7 +696,7 @@ COMMIT;
 /// Bumped whenever the schema constants or migrations below change shape.
 /// Stored in `PRAGMA application_id` so an app upgrade forces one full
 /// idempotent init even when the database file itself is untouched.
-pub(in crate::db) const SCHEMA_EPOCH: i64 = 8;
+pub(in crate::db) const SCHEMA_EPOCH: i64 = 9;
 
 /// An already-initialized database is recognized by matching stamps: the
 /// code epoch in `application_id` and the file's own `schema_version` in
@@ -791,7 +791,9 @@ impl DatabaseManager {
             if previous_epoch < 7 {
                 live_v1::migrate(&mut automation)?;
             }
-            if previous_epoch < 8 {
+            // Epoch 9 also admits plain user/data reads in owner log actions.
+            // The pass skips canonical records, including those migrated at epoch 8.
+            if previous_epoch < 9 {
                 live_v2::migrate(&mut automation)?;
             }
             stamp_schema_version(&automation)?;

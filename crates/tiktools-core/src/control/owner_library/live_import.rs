@@ -1,4 +1,4 @@
-//! Pure LIVE import preview policy shared by schema epoch eight and import clients.
+//! Pure LIVE import preview policy shared by storage upgrades and import clients.
 use super::{OwnerLibraryEntry, OWNER_LIBRARY_MAX_BYTES};
 use crate::control::OperationError;
 use schemars::JsonSchema;
@@ -175,16 +175,10 @@ fn log_message(action: &Value) -> Option<&str> {
     config.get("message")?.as_str()
 }
 
-// Keep the original storage upgrade policy stable for older profiles.
-#[cfg(feature = "persistence")]
-pub(crate) fn literal_log(action: &Value) -> bool {
-    log_message(action).is_some_and(|message| !message.contains("{{"))
-}
-
-// Fresh imports can retain simple payload reads verbatim. A canonical trigger
+// Owner rules can retain simple payload reads verbatim. A canonical trigger
 // changes the type projection and adds a guard, so captures, fallbacks and
 // expressions outside the unchanged payload still require owner review.
-fn importable_log(action: &Value) -> bool {
+pub(crate) fn importable_log(action: &Value) -> bool {
     let Some(mut rest) = log_message(action) else {
         return false;
     };
