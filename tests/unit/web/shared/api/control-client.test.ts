@@ -165,11 +165,11 @@ describe('createControlClient', () => {
       control.detach();
     });
 
-    it('allows bounded complete local library writes while other methods retain their ceiling', async () => {
+    it('allows bounded library writes and previews while other methods retain their ceiling', async () => {
       const ipc = installMockIpc();
       const control = createControlClient();
       control.attach();
-      for (const method of [RPC.automationLibrarySubmit, RPC.automationLibraryEnqueue]) {
+      for (const method of [RPC.automationLibrarySubmit, RPC.automationLibraryEnqueue, RPC.automationLibraryPreviewLiveImport]) {
         const pending = control.call(method, { blob: 'x'.repeat(2 * 1024 * 1024) });
         expect(ipc.sent).toHaveLength(1);
         respond(sentId(), { result: { accepted: true } });

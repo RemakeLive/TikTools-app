@@ -35,3 +35,19 @@ export function isResponseMetadata(value: unknown): value is ResponseMetadata {
     typeof version['scope'] === 'string' && typeof version['revision'] === 'string' &&
     /^(0|[1-9][0-9]*)$/.test(version['revision']));
 }
+
+
+// Mirrors the exact local-document method allowance in native transport/framing.
+export const MAX_CONTROL_REQUEST_BYTES = 1024 * 1024;
+export const MAX_LIBRARY_REQUEST_BYTES = 8 * 1024 * 1024 + 64 * 1024;
+
+export function controlRequestLimit(method: unknown): number {
+  switch (method) {
+    case 'automation.library.submit':
+    case 'automation.library.enqueue':
+    case 'automation.library.preview_live_import':
+      return MAX_LIBRARY_REQUEST_BYTES;
+    default:
+      return MAX_CONTROL_REQUEST_BYTES;
+  }
+}

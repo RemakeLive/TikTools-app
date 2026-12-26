@@ -416,8 +416,8 @@ async fn host_import_preview(
     }
     let local =
         preview_owner_live_import(request.clone()).map_err(|error| invalid(error.message))?;
-    let preview: OwnerLiveImportPreview = client
-        .call("automation.library.preview_live_import", request)
+    let preview = client
+        .automation_library_preview_live_import(request)
         .await?;
     if preview != local {
         return Err(ClientError::new(

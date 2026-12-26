@@ -14,7 +14,8 @@ pub use tiktools_control_api::modules::automation_library::{
     OwnerLibraryPack, OwnerLibraryProfile, OwnerLibraryProfileReview,
     OwnerLibraryProfileReviewState, OwnerLibraryReceipt, OwnerLibraryRecord,
     OwnerLibraryRecordOperation, OwnerLibraryReviewUnknown, OwnerLibrarySnapshot,
-    OwnerLibraryState, OwnerLibrarySubmission, OwnerLibrarySubmit,
+    OwnerLibraryState, OwnerLibrarySubmission, OwnerLibrarySubmit, OwnerLiveImportPreview,
+    OwnerLiveImportPreviewRequest,
 };
 
 pub(crate) const METHODS: &[&str] = &[
@@ -28,6 +29,7 @@ pub(crate) const METHODS: &[&str] = &[
     "automation.library.history",
     "automation.library.review_scope",
     "automation.library.enqueue",
+    "automation.library.preview_live_import",
 ];
 const BYTES: usize = 8 * 1024 * 1024;
 const STATE_BYTES: usize = 256 * 1024;
@@ -808,6 +810,21 @@ fn validate_review_scope(
 }
 
 impl TikToolsClient {
+    pub async fn automation_library_preview_live_import(
+        &self,
+        input: OwnerLiveImportPreviewRequest,
+    ) -> Result<OwnerLiveImportPreview, ClientError> {
+        let result: OwnerLiveImportPreview = self
+            .call("automation.library.preview_live_import", &input)
+            .await?;
+        if result.version != input.version
+            || result.entries.len() != input.entries.len()
+            || result.statuses.len() != input.entries.len()
+        {
+            return Err(protocol());
+        }
+        Ok(result)
+    }
     pub async fn automation_library_snapshot(&self) -> Result<OwnerLibrarySnapshot, ClientError> {
         validate_snapshot(
             &self

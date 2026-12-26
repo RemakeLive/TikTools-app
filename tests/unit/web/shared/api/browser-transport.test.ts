@@ -50,8 +50,8 @@ test('sends only while connected, delivers messages, and bounds buffered output'
   transport.detach();
 });
 
-test('large atomic library writes are scoped by method and still respect the bounded send queue', async () => {
-  for (const method of [RPC.automationLibrarySubmit, RPC.automationLibraryEnqueue]) {
+test('large library writes and previews share the bounded send queue', async () => {
+  for (const method of [RPC.automationLibrarySubmit, RPC.automationLibraryEnqueue, RPC.automationLibraryPreviewLiveImport]) {
     const socket = new Socket();
     const transport = createBrowserTransport({ url: 'ws://127.0.0.1/__local/ws', socket: () => socket });
     const connected = transport.connect();

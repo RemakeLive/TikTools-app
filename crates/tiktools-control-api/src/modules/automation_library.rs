@@ -17,8 +17,9 @@ pub use tiktools_core::control::{
     OwnerLibraryOutcome, OwnerLibraryPack, OwnerLibraryProfile, OwnerLibraryProfileReview,
     OwnerLibraryProfileReviewState, OwnerLibraryReceipt, OwnerLibraryRecord,
     OwnerLibraryRecordOperation, OwnerLibraryReviewUnknown, OwnerLibrarySnapshot,
-    OwnerLibraryState, OwnerLibrarySubmission, OwnerLibrarySubmit, OWNER_LIBRARY_MAX_BYTES,
-    OWNER_LIBRARY_MAX_CATALOG_BYTES, OWNER_LIBRARY_MAX_RECORDS,
+    OwnerLibraryState, OwnerLibrarySubmission, OwnerLibrarySubmit, OwnerLiveImportPreview,
+    OwnerLiveImportPreviewRequest, OWNER_LIBRARY_MAX_BYTES, OWNER_LIBRARY_MAX_CATALOG_BYTES,
+    OWNER_LIBRARY_MAX_RECORDS,
 };
 
 #[derive(Default, Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -42,11 +43,7 @@ fn owner(context: RequestContext, meta: Option<RequestMetadata>) -> Result<(), A
 }
 
 pub fn register(router: &mut ControlRouter) {
-    router.register_versioned::<
-        tiktools_core::control::OwnerLiveImportPreviewRequest,
-        tiktools_core::control::OwnerLiveImportPreview,
-        _, _,
-    >(
+    router.register_versioned::<OwnerLiveImportPreviewRequest, OwnerLiveImportPreview, _, _>(
         "automation.library.preview_live_import",
         "Preview versioned LIVE normalization for a fresh Owner import graph",
         false,
