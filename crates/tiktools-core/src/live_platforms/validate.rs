@@ -1,6 +1,6 @@
 //! Shape and bounds validation for provider-supplied live ingest messages.
 
-use tiktools_live::{Capabilities, LiveEventInput, LivePayload, PlatformError, MAX_STREAM_CHARS};
+use tiktools_live::{LiveEventInput, LivePayload, PlatformError, MAX_STREAM_CHARS};
 
 const MAX_TEXT_CHARS: usize = 4096;
 const MAX_ID_CHARS: usize = 256;
@@ -23,20 +23,6 @@ pub(super) fn valid_stream(stream: &str) -> bool {
         && stream
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
-}
-
-pub(super) fn valid_capabilities(payload: &LivePayload, capabilities: &Capabilities) -> bool {
-    match payload {
-        LivePayload::Chat { .. } => capabilities.chat,
-        LivePayload::Follow => capabilities.follows,
-        LivePayload::Subscription { .. } => capabilities.subscriptions,
-        LivePayload::Gift { .. } => capabilities.gifts,
-        LivePayload::Like { .. } => capabilities.likes,
-        LivePayload::Share { .. } => capabilities.shares,
-        LivePayload::Join => capabilities.joins,
-        LivePayload::RoomStats { .. } => capabilities.room_stats,
-        LivePayload::Connected | LivePayload::Disconnected => true,
-    }
 }
 
 fn validate_payload(payload: &LivePayload) -> Result<(), String> {
@@ -103,13 +89,16 @@ fn validate_user(user: &tiktools_live::ViewerInput) -> Result<(), String> {
     {
         return Err("invalid platform user display identity".into());
     }
-    if let Some(url) = &user.avatar_url {
-        if url.len() > MAX_URL_CHARS
+    validate_artwork_url(user.avatar_url.as_deref())
+}
+
+fn validate_artwork_url(url: Option<&str>) -> Result<(), String> {
+    if url.is_some_and(|url| {
+        url.len() > MAX_URL_CHARS
             || url.chars().any(char::is_control)
             || !(url.starts_with("https://") || url.starts_with("http://"))
-        {
-            return Err("invalid avatar URL".into());
-        }
+    }) {
+        return Err("invalid platform artwork URL".into());
     }
     Ok(())
 }
@@ -142,6 +131,40 @@ pub(super) fn validate_event_input(input: &LiveEventInput) -> Result<(), String>
     }
     if let Some(user) = &input.user {
         validate_user(user)?;
+    }
+    if input.payload.schema_version() == tiktools_live::EXTENDED_SCHEMA_VERSION {
+        if !input
+            .source_event_id
+            .as_deref()
+            .is_some_and(|id| bounded(id, MAX_ID_CHARS))
+        {
+            return Err("extended LIVE observations require a stable source event ID".into());
+        }
+        let encoded =
+            serde_json::to_vec(&input.payload).map_err(|_| "invalid extended LIVE payload")?;
+        if encoded.len() > 32 * 1024 {
+            return Err("extended LIVE payload is too large".into());
+        }
+        match &input.payload {
+            LivePayload::LinkMic { data } => {
+                for user in &data.linked_users {
+                    validate_user(user)?;
+                }
+            }
+            LivePayload::EmoteChat { data } => {
+                for emote in &data.emotes {
+                    validate_artwork_url(emote.image_url.as_deref())?;
+                }
+            }
+            LivePayload::Envelope { data } => {
+                validate_artwork_url(data.send_user_avatar_url.as_deref())?
+            }
+            LivePayload::RoomNotice { data } => validate_artwork_url(data.icon_url.as_deref())?,
+            LivePayload::GoalUpdate { data } => {
+                validate_artwork_url(data.contributor_avatar_url.as_deref())?
+            }
+            _ => {}
+        }
     }
     validate_payload(&input.payload)?;
     if input.extensions.len() > 16

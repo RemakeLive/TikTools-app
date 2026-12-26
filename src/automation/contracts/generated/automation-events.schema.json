@@ -455,7 +455,7 @@
           "type": "boolean"
         },
         "kind": {
-          "description": "Classified lifecycle kind (`stream_paused`, `stream_unpaused`,\n`stream_ended`, `stream_suspended`, `other`, `unknown`), derived\nfrom `action` alone by the canonical control classifier.",
+          "description": "The observed lifecycle classification in the producer's vocabulary.",
           "type": "string"
         },
         "method": {

@@ -159,7 +159,7 @@ impl ProviderProcess {
         provider: ResolvedProvider,
     ) -> Result<Child, ProviderError> {
         let capability = match request {
-            Request::Subscribe { .. } => "live.ingest",
+            Request::Subscribe { .. } | Request::SubscribeV2 { .. } => "live.ingest",
             Request::Connect { .. } | Request::Pick { .. } => "live.connect",
             Request::Lookup { .. } | Request::Browse { .. } => "live.discovery",
         };
@@ -168,7 +168,9 @@ impl ProviderProcess {
             Request::Pick { session_cookie } | Request::Browse { session_cookie, .. } => {
                 Some(session_cookie.as_str())
             }
-            Request::Lookup { .. } | Request::Subscribe { .. } => None,
+            Request::Lookup { .. } | Request::Subscribe { .. } | Request::SubscribeV2 { .. } => {
+                None
+            }
         };
         if provider.manifest.id != config.provider_id
             || auth.is_some_and(|cookie| {

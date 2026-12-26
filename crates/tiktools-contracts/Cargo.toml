@@ -15,6 +15,7 @@ categories = ["encoding", "data-structures"]
 [dependencies]
 tiktools-competitions = { path = "../tiktools-competitions" }
 tiktools-plugin-api.workspace = true
+tiktools-live.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true

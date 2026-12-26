@@ -74,6 +74,25 @@ fn goal_pin_automation(
     }
 }
 
+pub(crate) fn control_feed_text(
+    kind: &str,
+    tips: &str,
+    float_text: &str,
+    perception_audience_text: &str,
+) -> String {
+    [tips, float_text, perception_audience_text]
+        .into_iter()
+        .find(|text| !text.is_empty())
+        .unwrap_or(match kind {
+            "stream_paused" => "stream paused",
+            "stream_unpaused" => "stream resumed",
+            "stream_ended" => "stream ended",
+            "stream_suspended" => "stream suspended",
+            _ => "stream control",
+        })
+        .to_owned()
+}
+
 /// Stable wire name of a classified control kind, matching the canonical
 /// `ControlKind` serde names.
 #[cfg(feature = "provider-runtime")]
@@ -305,28 +324,17 @@ impl AppCore {
                 Some((ui_event, PointAction::Manual, base_options(), "envelope"))
             }
             tiktools_provider_host::events::CanonicalLiveEvent::Control(control) => {
-                use tiktools_provider_host::events::ControlKind;
                 let author = context
                     .and_then(|context| clean_unique_id(&context.unique_id))
                     .unwrap_or_else(|| "viewer".to_owned());
                 let kind = tiktools_provider_host::events::classify_control_action(control.action);
                 let kind_name = control_kind_name(kind);
-                let text = if !control.tips.is_empty() {
-                    control.tips.clone()
-                } else if !control.float_text.is_empty() {
-                    control.float_text.clone()
-                } else if !control.perception_audience_text.is_empty() {
-                    control.perception_audience_text.clone()
-                } else {
-                    match kind {
-                        ControlKind::StreamPaused => "stream paused",
-                        ControlKind::StreamUnpaused => "stream resumed",
-                        ControlKind::StreamEnded => "stream ended",
-                        ControlKind::StreamSuspended => "stream suspended",
-                        ControlKind::Other | ControlKind::Unknown => "stream control",
-                    }
-                    .to_owned()
-                };
+                let text = control_feed_text(
+                    kind_name,
+                    &control.tips,
+                    &control.float_text,
+                    &control.perception_audience_text,
+                );
                 Some((
                     json!({
                         "kind": "control",
@@ -548,7 +556,9 @@ impl AppCore {
             tiktools_provider_host::events::CanonicalLiveEvent::EmoteChat(chat) => (
                 "live.emote_chat",
                 serde_json::to_value(crate::contracts::EmoteChatAutomationData {
-                    emotes: automation_emotes(&chat.emotes),
+                    payload: tiktools_live::payload::EmoteChatData {
+                        emotes: automation_emotes(&chat.emotes),
+                    },
                     method: event.method().to_owned(),
                     msg_id: event.msg_id().to_string(),
                     is_history: event.is_history(),
@@ -610,9 +620,11 @@ impl AppCore {
                     | tiktools_provider_host::events::SocialKind::Unknown => "live.social",
                 },
                 serde_json::to_value(crate::contracts::SocialAutomationData {
-                    action: social.action,
-                    follow_count: social.follow_count,
-                    share_count: social.share_count,
+                    payload: tiktools_live::payload::SocialData {
+                        action: social.action,
+                        follow_count: social.follow_count,
+                        share_count: social.share_count,
+                    },
                     method: event.method().to_owned(),
                     msg_id: event.msg_id().to_string(),
                     is_history: event.is_history(),
@@ -657,22 +669,24 @@ impl AppCore {
             tiktools_provider_host::events::CanonicalLiveEvent::Envelope(envelope) => (
                 "live.envelope",
                 serde_json::to_value(crate::contracts::EnvelopeAutomationData {
-                    envelope_id: envelope.envelope_id.clone(),
-                    envelope_idc: envelope.envelope_idc.clone(),
-                    business_type: envelope.business_type,
-                    display: envelope.display,
-                    diamond_count: envelope.diamond_count,
-                    people_count: envelope.people_count,
-                    unpack_at: envelope.unpack_at,
-                    send_user_name: envelope.send_user_name.clone(),
-                    send_user_id: envelope.send_user_id.clone(),
-                    send_user_avatar_url: envelope.send_user_avatar_url.clone(),
-                    create_at: envelope.create_at.clone(),
-                    room_id: envelope.room_id.clone(),
-                    follow_show_status: envelope.follow_show_status,
-                    skin_id: envelope.skin_id,
-                    vote_count: envelope.vote_count,
-                    super_fan_count: envelope.super_fan_count,
+                    payload: tiktools_live::payload::EnvelopeData {
+                        envelope_id: envelope.envelope_id.clone(),
+                        envelope_idc: envelope.envelope_idc.clone(),
+                        business_type: envelope.business_type,
+                        display: envelope.display,
+                        diamond_count: envelope.diamond_count,
+                        people_count: envelope.people_count,
+                        unpack_at: envelope.unpack_at,
+                        send_user_name: envelope.send_user_name.clone(),
+                        send_user_id: envelope.send_user_id.clone(),
+                        send_user_avatar_url: envelope.send_user_avatar_url.clone(),
+                        create_at: envelope.create_at.clone(),
+                        room_id: envelope.room_id.clone(),
+                        follow_show_status: envelope.follow_show_status,
+                        skin_id: envelope.skin_id,
+                        vote_count: envelope.vote_count,
+                        super_fan_count: envelope.super_fan_count,
+                    },
                     method: event.method().to_owned(),
                     msg_id: event.msg_id().to_string(),
                     is_history: event.is_history(),
@@ -683,15 +697,17 @@ impl AppCore {
             tiktools_provider_host::events::CanonicalLiveEvent::Control(control) => (
                 "live.control",
                 serde_json::to_value(crate::contracts::ControlAutomationData {
-                    action: control.action,
-                    kind: control_kind_name(
-                        tiktools_provider_host::events::classify_control_action(control.action),
-                    )
-                    .to_owned(),
-                    tips: control.tips.clone(),
-                    float_text: control.float_text.clone(),
-                    float_style: control.float_style,
-                    perception_audience_text: control.perception_audience_text.clone(),
+                    payload: tiktools_live::payload::ControlData {
+                        action: control.action,
+                        kind: control_kind_name(
+                            tiktools_provider_host::events::classify_control_action(control.action),
+                        )
+                        .to_owned(),
+                        tips: control.tips.clone(),
+                        float_text: control.float_text.clone(),
+                        float_style: control.float_style,
+                        perception_audience_text: control.perception_audience_text.clone(),
+                    },
                     method: event.method().to_owned(),
                     msg_id: event.msg_id().to_string(),
                     is_history: event.is_history(),
@@ -702,12 +718,14 @@ impl AppCore {
             tiktools_provider_host::events::CanonicalLiveEvent::Question(question) => (
                 "live.question",
                 serde_json::to_value(crate::contracts::QuestionAutomationData {
-                    question_id: question.question_id,
-                    content: question.content.clone(),
-                    answer_status: question.answer_status,
-                    create_time: question.create_time,
-                    create_from: question.create_from,
-                    answer_from: question.answer_from,
+                    payload: tiktools_live::payload::QuestionData {
+                        question_id: question.question_id,
+                        content: question.content.clone(),
+                        answer_status: question.answer_status,
+                        create_time: question.create_time,
+                        create_from: question.create_from,
+                        answer_from: question.answer_from,
+                    },
                     method: event.method().to_owned(),
                     msg_id: event.msg_id().to_string(),
                     is_history: event.is_history(),
@@ -720,12 +738,14 @@ impl AppCore {
                 // The pinned payload is not recursed into: the pin scalars
                 // identify it, and the operator rides the envelope `user`.
                 serde_json::to_value(crate::contracts::RoomPinAutomationData {
-                    action: pin.action,
-                    pinned_method: pin.pinned_method.clone(),
-                    pin_time: pin.pin_time,
-                    display_duration: pin.display_duration,
-                    pin_msg_id: pin.pin_msg_id,
-                    ec_streamer_key: pin.ec_streamer_key.clone(),
+                    payload: tiktools_live::payload::RoomPinData {
+                        action: pin.action,
+                        pinned_method: pin.pinned_method.clone(),
+                        pin_time: pin.pin_time,
+                        display_duration: pin.display_duration,
+                        pin_msg_id: pin.pin_msg_id,
+                        ec_streamer_key: pin.ec_streamer_key.clone(),
+                    },
                     method: event.method().to_owned(),
                     msg_id: event.msg_id().to_string(),
                     is_history: event.is_history(),
@@ -736,17 +756,19 @@ impl AppCore {
             tiktools_provider_host::events::CanonicalLiveEvent::Room(room) => (
                 "live.room_notice",
                 serde_json::to_value(crate::contracts::RoomAutomationData {
-                    content: room.content.clone(),
-                    source: room.source,
-                    scene: room.scene.clone(),
-                    sub_scene: room.sub_scene.clone(),
-                    is_welcome: room.is_welcome,
-                    support_landscape: room.support_landscape,
-                    show_duration_ms: room.show_duration_ms,
-                    schema: room.schema.clone(),
-                    signature: room.signature.clone(),
-                    signature_version: room.signature_version.clone(),
-                    icon_url: room.icon_url.clone(),
+                    payload: tiktools_live::payload::RoomNoticeData {
+                        content: room.content.clone(),
+                        source: room.source,
+                        scene: room.scene.clone(),
+                        sub_scene: room.sub_scene.clone(),
+                        is_welcome: room.is_welcome,
+                        support_landscape: room.support_landscape,
+                        show_duration_ms: room.show_duration_ms,
+                        schema: room.schema.clone(),
+                        signature: room.signature.clone(),
+                        signature_version: room.signature_version.clone(),
+                        icon_url: room.icon_url.clone(),
+                    },
                     method: event.method().to_owned(),
                     msg_id: event.msg_id().to_string(),
                     is_history: event.is_history(),
@@ -757,8 +779,10 @@ impl AppCore {
             tiktools_provider_host::events::CanonicalLiveEvent::Banner(banner) => (
                 "live.banner",
                 serde_json::to_value(crate::contracts::BannerAutomationData {
-                    display_text: banner.display_text.clone(),
-                    describe: banner.describe.clone(),
+                    payload: tiktools_live::payload::BannerData {
+                        display_text: banner.display_text.clone(),
+                        describe: banner.describe.clone(),
+                    },
                     method: event.method().to_owned(),
                     msg_id: event.msg_id().to_string(),
                     is_history: event.is_history(),
@@ -769,30 +793,32 @@ impl AppCore {
             tiktools_provider_host::events::CanonicalLiveEvent::GoalUpdate(goal) => (
                 "live.goal_update",
                 serde_json::to_value(crate::contracts::GoalUpdateAutomationData {
-                    contributor_id: goal.contributor_id,
-                    contributor_id_str: goal.contributor_id_str.clone(),
-                    contributor_display_id: goal.contributor_display_id.clone(),
-                    contributor_avatar_url: goal.contributor_avatar_url.clone(),
-                    contribute_count: goal.contribute_count,
-                    contribute_score: goal.contribute_score,
-                    gift_repeat_count: goal.gift_repeat_count,
-                    update_source: goal.update_source,
-                    goal_extra: goal.goal_extra.clone(),
-                    goal_id: goal.goal_id,
-                    goal_id_str: goal.goal_id_str.clone(),
-                    goal_type: goal.goal_type,
-                    goal_status: goal.goal_status,
-                    goal_description: goal.goal_description.clone(),
-                    indicator_key: goal.indicator_key.clone(),
-                    indicator_op: goal.indicator_op,
-                    contribute_subgoal: goal
-                        .contribute_subgoal
-                        .as_ref()
-                        .map(goal_subgoal_automation),
-                    sub_goals: goal.sub_goals.iter().map(goal_subgoal_automation).collect(),
-                    pin_info: goal.pin_info.as_ref().map(goal_pin_automation),
-                    stats_total_coins: goal.stats_total_coins,
-                    stats_total_contributor: goal.stats_total_contributor,
+                    payload: tiktools_live::payload::GoalUpdateData {
+                        contributor_id: goal.contributor_id,
+                        contributor_id_str: goal.contributor_id_str.clone(),
+                        contributor_display_id: goal.contributor_display_id.clone(),
+                        contributor_avatar_url: goal.contributor_avatar_url.clone(),
+                        contribute_count: goal.contribute_count,
+                        contribute_score: goal.contribute_score,
+                        gift_repeat_count: goal.gift_repeat_count,
+                        update_source: goal.update_source,
+                        goal_extra: goal.goal_extra.clone(),
+                        goal_id: goal.goal_id,
+                        goal_id_str: goal.goal_id_str.clone(),
+                        goal_type: goal.goal_type,
+                        goal_status: goal.goal_status,
+                        goal_description: goal.goal_description.clone(),
+                        indicator_key: goal.indicator_key.clone(),
+                        indicator_op: goal.indicator_op,
+                        contribute_subgoal: goal
+                            .contribute_subgoal
+                            .as_ref()
+                            .map(goal_subgoal_automation),
+                        sub_goals: goal.sub_goals.iter().map(goal_subgoal_automation).collect(),
+                        pin_info: goal.pin_info.as_ref().map(goal_pin_automation),
+                        stats_total_coins: goal.stats_total_coins,
+                        stats_total_contributor: goal.stats_total_contributor,
+                    },
                     method: event.method().to_owned(),
                     msg_id: event.msg_id().to_string(),
                     is_history: event.is_history(),
@@ -803,46 +829,48 @@ impl AppCore {
             tiktools_provider_host::events::CanonicalLiveEvent::LinkMic(linkmic) => (
                 "live.link_mic",
                 serde_json::to_value(crate::contracts::LinkMicAutomationData {
-                    message_type: linkmic.message_type,
-                    anchor_linkmic_id: linkmic.anchor_linkmic_id,
-                    anchor_linkmic_id_str: linkmic.anchor_linkmic_id_str.clone(),
-                    user_id: linkmic.user_id,
-                    fan_ticket: linkmic.fan_ticket,
-                    total_linkmic_fan_ticket: linkmic.total_linkmic_fan_ticket,
-                    channel_id: linkmic.channel_id,
-                    layout: linkmic.layout,
-                    vendor: linkmic.vendor,
-                    dimension: linkmic.dimension,
-                    theme: linkmic.theme.clone(),
-                    invite_uid: linkmic.invite_uid,
-                    answer: linkmic.answer,
-                    start_time: linkmic.start_time,
-                    start_time_ms: linkmic.start_time_ms,
-                    duration: linkmic.duration,
-                    match_type: linkmic.match_type,
-                    win: linkmic.win,
-                    show_popup: linkmic.show_popup,
-                    prompts: linkmic.prompts.clone(),
-                    to_user_id: linkmic.to_user_id,
-                    linkmic_layout: linkmic.linkmic_layout,
-                    from_user_id: linkmic.from_user_id,
-                    tips: linkmic.tips.clone(),
-                    confluence_type: linkmic.confluence_type,
-                    from_room_id: linkmic.from_room_id,
-                    invite_type: linkmic.invite_type,
-                    sub_type: linkmic.sub_type,
-                    rival_anchor_id: linkmic.rival_anchor_id,
-                    rival_linkmic_id: linkmic.rival_linkmic_id,
-                    rival_linkmic_id_str: linkmic.rival_linkmic_id_str.clone(),
-                    sec_invite_uid: linkmic.sec_invite_uid,
-                    scene: linkmic.scene,
-                    sec_apply_uid: linkmic.sec_apply_uid,
-                    sec_from_user_id: linkmic.sec_from_user_id.clone(),
-                    sec_to_user_id: linkmic.sec_to_user_id.clone(),
-                    reply_type: linkmic.reply_type,
-                    reply_prompts: linkmic.reply_prompts.clone(),
-                    fan_ticket_icon_type: linkmic.fan_ticket_icon_type,
-                    linked_users: linkmic.linked_users.iter().map(automation_user).collect(),
+                    payload: tiktools_live::payload::LinkMicData {
+                        message_type: linkmic.message_type,
+                        anchor_linkmic_id: linkmic.anchor_linkmic_id,
+                        anchor_linkmic_id_str: linkmic.anchor_linkmic_id_str.clone(),
+                        user_id: linkmic.user_id,
+                        fan_ticket: linkmic.fan_ticket,
+                        total_linkmic_fan_ticket: linkmic.total_linkmic_fan_ticket,
+                        channel_id: linkmic.channel_id,
+                        layout: linkmic.layout,
+                        vendor: linkmic.vendor,
+                        dimension: linkmic.dimension,
+                        theme: linkmic.theme.clone(),
+                        invite_uid: linkmic.invite_uid,
+                        answer: linkmic.answer,
+                        start_time: linkmic.start_time,
+                        start_time_ms: linkmic.start_time_ms,
+                        duration: linkmic.duration,
+                        match_type: linkmic.match_type,
+                        win: linkmic.win,
+                        show_popup: linkmic.show_popup,
+                        prompts: linkmic.prompts.clone(),
+                        to_user_id: linkmic.to_user_id,
+                        linkmic_layout: linkmic.linkmic_layout,
+                        from_user_id: linkmic.from_user_id,
+                        tips: linkmic.tips.clone(),
+                        confluence_type: linkmic.confluence_type,
+                        from_room_id: linkmic.from_room_id,
+                        invite_type: linkmic.invite_type,
+                        sub_type: linkmic.sub_type,
+                        rival_anchor_id: linkmic.rival_anchor_id,
+                        rival_linkmic_id: linkmic.rival_linkmic_id,
+                        rival_linkmic_id_str: linkmic.rival_linkmic_id_str.clone(),
+                        sec_invite_uid: linkmic.sec_invite_uid,
+                        scene: linkmic.scene,
+                        sec_apply_uid: linkmic.sec_apply_uid,
+                        sec_from_user_id: linkmic.sec_from_user_id.clone(),
+                        sec_to_user_id: linkmic.sec_to_user_id.clone(),
+                        reply_type: linkmic.reply_type,
+                        reply_prompts: linkmic.reply_prompts.clone(),
+                        fan_ticket_icon_type: linkmic.fan_ticket_icon_type,
+                        linked_users: linkmic.linked_users.iter().map(automation_user).collect(),
+                    },
                     method: event.method().to_owned(),
                     msg_id: event.msg_id().to_string(),
                     is_history: event.is_history(),

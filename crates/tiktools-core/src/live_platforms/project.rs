@@ -1,9 +1,29 @@
 //! Projection of accepted live envelopes into automation and feed payloads.
 
+use serde::Serialize;
 use serde_json::{json, Map, Value};
 use tiktools_live::{
     identity_key, LiveEnvelope, LivePayload, PlatformSessionSnapshot, SCHEMA_VERSION,
 };
+
+fn observed_data(data: &impl Serialize) -> Value {
+    serde_json::to_value(data).expect("typed LIVE observation must serialize")
+}
+
+fn automation_user(
+    platform: &str,
+    id: &str,
+    display_name: &str,
+    avatar_url: Option<&str>,
+) -> Value {
+    json!({
+        "userId": id,
+        "uniqueId": identity_key(platform, id),
+        "nickname": display_name,
+        "avatarUrl": avatar_url,
+        "secUid": "",
+    })
+}
 
 fn automation_data(event: &LiveEnvelope) -> Value {
     let mut data = match &event.payload {
@@ -54,6 +74,42 @@ fn automation_data(event: &LiveEnvelope) -> Value {
             "popularity":0,
             "anonymous":0,
         }),
+        LivePayload::EmoteChat { data } => observed_data(data),
+        LivePayload::Repost { data } | LivePayload::Social { data } => observed_data(data),
+        LivePayload::Envelope { data } => {
+            let mut data = observed_data(data);
+            data["roomId"] = json!(event.channel.room_id);
+            data
+        }
+        LivePayload::Control { data } => observed_data(data),
+        LivePayload::Question { data } => observed_data(data),
+        LivePayload::RoomPin { data } => observed_data(data),
+        LivePayload::RoomNotice { data } => observed_data(data),
+        LivePayload::Banner { data } => observed_data(data),
+        LivePayload::GoalUpdate { data } => observed_data(data),
+        LivePayload::LinkMic { data } => {
+            let mut projected = observed_data(data);
+            if !data.linked_users.is_empty() {
+                projected["linkedUsers"] = Value::Array(
+                    data.linked_users
+                        .iter()
+                        .map(|user| {
+                            automation_user(
+                                &event.platform,
+                                &user.id,
+                                if user.display_name.is_empty() {
+                                    &user.handle
+                                } else {
+                                    &user.display_name
+                                },
+                                user.avatar_url.as_deref(),
+                            )
+                        })
+                        .collect(),
+                );
+            }
+            projected
+        }
         LivePayload::Connected | LivePayload::Disconnected => json!({
             "uniqueId": identity_key(&event.platform, &event.channel.id),
             "roomId": event.channel.room_id,
@@ -71,7 +127,10 @@ fn automation_data(event: &LiveEnvelope) -> Value {
 }
 
 pub(super) fn ui_event(event: &LiveEnvelope, correlation: &str) -> Option<Value> {
-    let user = event.user.as_ref()?;
+    let user = event.user.as_ref();
+    if user.is_none() && event.payload.schema_version() == SCHEMA_VERSION {
+        return None;
+    }
     let (kind, text, key, params) = match &event.payload {
         LivePayload::Chat { comment } => (
             "chat",
@@ -121,19 +180,90 @@ pub(super) fn ui_event(event: &LiveEnvelope, correlation: &str) -> Option<Value>
             "likeSent",
             json!({"count":count}),
         ),
+        LivePayload::EmoteChat { .. } => {
+            ("chat", String::new(), "chatMessage", json!({"comment":""}))
+        }
+        LivePayload::Repost { .. } => ("social", "reposted".into(), "reposted", json!({})),
+        LivePayload::Social { .. } => (
+            "social",
+            "performed a social action".into(),
+            "socialAction",
+            json!({}),
+        ),
+        LivePayload::Envelope { data } => (
+            "envelope",
+            "sent a red envelope".into(),
+            "envelopeSent",
+            json!({"diamondCount":data.diamond_count,"peopleCount":data.people_count}),
+        ),
+        LivePayload::Control { data } => (
+            "control",
+            crate::live_events::control_feed_text(
+                &data.kind,
+                &data.tips,
+                &data.float_text,
+                &data.perception_audience_text,
+            ),
+            "control",
+            json!({"kind":data.kind,"action":data.action}),
+        ),
+        LivePayload::Question { data } => (
+            "question",
+            data.content.clone(),
+            "questionMessage",
+            json!({"content":data.content}),
+        ),
+        LivePayload::RoomPin { data } => (
+            "room_pin",
+            "updated a pinned message".into(),
+            "roomPin",
+            json!({"action":data.action,"pinMsgId":data.pin_msg_id}),
+        ),
+        LivePayload::RoomNotice { data } => (
+            "room_notice",
+            data.content.clone(),
+            "roomNotice",
+            json!({"content":data.content}),
+        ),
+        LivePayload::Banner { data } => {
+            let content = if data.display_text.is_empty() {
+                &data.describe
+            } else {
+                &data.display_text
+            };
+            (
+                "banner",
+                content.clone(),
+                "banner",
+                json!({"content":content}),
+            )
+        }
+        LivePayload::GoalUpdate { data } => (
+            "goal_update",
+            data.goal_description.clone(),
+            "goalUpdate",
+            json!({"contributeCount":data.contribute_count,"contributeScore":data.contribute_score}),
+        ),
+        LivePayload::LinkMic { data } => (
+            "link_mic",
+            data.tips.clone(),
+            "linkMic",
+            json!({"messageType":data.message_type,"matchType":data.match_type}),
+        ),
         _ => return None,
     };
+    let creator = identity_key(&event.platform, &event.channel.id);
     let mut ui = json!({
         "kind":kind,
-        "author":user.key(),
-        "nickname":user.display_name,
-        "avatarUrl":user.avatar_url,
+        "author":user.map_or_else(|| creator.clone(), |user| user.key()),
+        "nickname":user.map_or(event.channel.handle.as_str(), |user| user.display_name.as_str()),
+        "avatarUrl":user.and_then(|user| user.avatar_url.as_deref()),
         "text":text,
         "platform":event.platform,
         "sourceType":event.payload.event_type(),
         "msgId":event.source_event_id,
         "roomId":event.channel.room_id,
-        "creatorId":identity_key(&event.platform,&event.channel.id),
+        "creatorId":creator,
         "correlationId":correlation,
         "isHistory":event.is_history,
         "i18nKey":key,
@@ -166,7 +296,10 @@ pub(super) fn ui_event(event: &LiveEnvelope, correlation: &str) -> Option<Value>
             "streakable":false,
         });
     }
-    if let LivePayload::Like { count, .. } = &event.payload {
+    if let LivePayload::EmoteChat { data } = &event.payload {
+        ui["emotes"] = observed_data(&data.emotes);
+    }
+    if let (LivePayload::Like { count, .. }, Some(user)) = (&event.payload, user) {
         ui["likeCount"] = json!(count);
         ui["likeViewerKey"] = json!(user.key());
     }
@@ -177,13 +310,12 @@ pub(super) fn automation_envelope(event: &LiveEnvelope, event_id: &str) -> Value
     let topic = event.payload.event_type();
     let data = automation_data(event);
     let user = event.user.as_ref().map(|user| {
-        json!({
-            "userId":user.id,
-            "uniqueId":user.key(),
-            "nickname":user.display_name,
-            "avatarUrl":user.avatar_url,
-            "secUid":"",
-        })
+        automation_user(
+            &event.platform,
+            &user.id,
+            &user.display_name,
+            user.avatar_url.as_deref(),
+        )
     });
     json!({
         "id":event_id,

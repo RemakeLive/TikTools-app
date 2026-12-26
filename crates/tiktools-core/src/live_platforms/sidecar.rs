@@ -2,7 +2,7 @@
 use super::validate::valid_stream;
 use crate::{control::OperationError, recover_mutex, AppCore};
 use std::sync::{Arc, Weak};
-use tiktools_live::{Capabilities, LiveIngestBatch, PlatformIngestMessage};
+use tiktools_live::{LiveIngestBatch, PlatformIngestMessage};
 use tiktools_provider_host::{
     frame::{Frame, Request},
     ProviderConfig, ProviderProcess,
@@ -20,20 +20,6 @@ fn config(core: &AppCore, id: &str) -> ProviderConfig {
         provider_id: id.to_owned(),
         ..Default::default()
     }
-}
-fn within_manifest(c: &Capabilities, allowed: &[String]) -> bool {
-    let has = |name: &str| allowed.iter().any(|value| value == name);
-    (!c.chat || has("live.chat"))
-        && (!c.follows || has("live.follows"))
-        && (!c.subscriptions || has("live.subscriptions"))
-        && (!c.gifts || has("live.gifts"))
-        && (!c.likes || has("live.likes"))
-        && (!c.shares || has("live.shares"))
-        && (!c.joins || has("live.joins"))
-        && (!c.room_stats || has("live.roomStats"))
-        && (!c.discovery || has("live.discovery"))
-        && (!c.send_chat || has("live.sendChat"))
-        && (!c.moderation || has("live.moderation"))
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Phase {
@@ -59,7 +45,7 @@ fn next_phase(
             },
         ) if stream == expected_stream
             && channel.id == expected_channel
-            && within_manifest(capabilities, caps) =>
+            && capabilities.within_manifest(caps) =>
         {
             Ok(Phase::Active)
         }
@@ -252,9 +238,22 @@ impl AppCore {
             }
             sessions.insert(key.clone(), (generation, token.clone()));
         }
-        let request = Request::Subscribe {
-            stream: stream.clone(),
-            channel: channel.clone(),
+        let (request, schema_ceiling) = if tiktools_live::extended_manifest(&caps) {
+            (
+                Request::SubscribeV2 {
+                    stream: stream.clone(),
+                    channel: channel.clone(),
+                },
+                tiktools_live::EXTENDED_SCHEMA_VERSION,
+            )
+        } else {
+            (
+                Request::Subscribe {
+                    stream: stream.clone(),
+                    channel: channel.clone(),
+                },
+                tiktools_live::SCHEMA_VERSION,
+            )
         };
         let owner = Arc::downgrade(self);
         let (ready_tx, ready_rx) = tokio::sync::oneshot::channel::<Result<(), OperationError>>();
@@ -297,7 +296,7 @@ impl AppCore {
                             break;
                         }
                     };
-                    if batch.schema_version != tiktools_live::SCHEMA_VERSION
+                    if !batch.schema_is_supported(schema_ceiling)
                         || batch.messages.is_empty()
                         || batch.messages.len() > tiktools_live::MAX_BATCH_MESSAGES
                     {
@@ -346,7 +345,7 @@ impl AppCore {
                                     && outcome.duplicates == 1
                                     && phase == Phase::Active =>
                             {
-                                // Already projected by this session.
+                                // A retry was already projected.
                             }
                             Ok(_) => {
                                 failure = OperationError::unavailable("provider event rejected");
@@ -482,6 +481,7 @@ impl AppCore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tiktools_live::Capabilities;
     #[test]
     fn session_transitions_enforce_ownership_and_order() {
         let start = |stream: &str, channel: &str| PlatformIngestMessage::SessionStart {
@@ -584,10 +584,38 @@ mod tests {
             gifts: true,
             ..Default::default()
         };
-        assert!(!within_manifest(&caps, &["live.chat".into()]));
-        assert!(within_manifest(
-            &caps,
-            &["live.chat".into(), "live.gifts".into()]
-        ));
+        assert!(!caps.within_manifest(&["live.chat".into()]));
+        assert!(caps.within_manifest(&["live.chat".into(), "live.gifts".into()]));
+
+        let start = PlatformIngestMessage::SessionStart {
+            stream: "one".into(),
+            channel: tiktools_live::ChannelInput {
+                id: "alice".into(),
+                handle: "alice".into(),
+                room_id: "room".into(),
+            },
+            capabilities: Capabilities {
+                questions: true,
+                ..Default::default()
+            },
+        };
+        assert!(next_phase(
+            &start,
+            Phase::Waiting,
+            "one",
+            "alice",
+            &["live.control".into()]
+        )
+        .is_err());
+        assert_eq!(
+            next_phase(
+                &start,
+                Phase::Waiting,
+                "one",
+                "alice",
+                &["live.questions".into()]
+            ),
+            Ok(Phase::Active)
+        );
     }
 }

@@ -28,7 +28,7 @@ const DEDUP_TTL: std::time::Duration = std::time::Duration::from_secs(600);
 struct DedupKey {
     platform: String,
     channel: String,
-    session: String,
+    scope: String,
     event_type: &'static str,
     source: String,
 }
@@ -92,7 +92,13 @@ impl LivePlatformService {
         let key = DedupKey {
             platform: event.platform.clone(),
             channel: event.channel.id.clone(),
-            session: event.session_id.clone(),
+            // Extended producers promise stable observation IDs in their room,
+            // so a reconnect must not execute an already delivered event.
+            scope: if event.payload.schema_version() == tiktools_live::EXTENDED_SCHEMA_VERSION {
+                event.channel.room_id.clone()
+            } else {
+                event.session_id.clone()
+            },
             event_type: event.payload.event_type(),
             source: source.to_owned(),
         };
