@@ -1,7 +1,16 @@
 /* Plugin jobs panel. */
 .plugin-jobs {
   display: flex;
-  flex: none;
+  position: fixed;
+  z-index: var(--z-floating);
+  inset-inline-end: var(--space-4);
+  inset-block-end: calc(3rem + env(safe-area-inset-bottom));
+  width: min(26rem, calc(100% - 2 * var(--space-4)));
+  max-height: 40dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--shadow-popup);
+  border-radius: var(--radius-lg);
   flex-direction: column;
   gap: var(--space-2);
   margin: 0;
@@ -10,7 +19,8 @@
 }
 
 .plugin-jobs > .plugin-jobs__item {
-  border-radius: 0;
+  background: var(--color-bg-panel);
+  border-radius: var(--radius-lg);
   padding-inline: var(--space-4) var(--space-2);
 }
 

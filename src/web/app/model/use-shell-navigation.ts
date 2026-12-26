@@ -1,4 +1,5 @@
-import { computed, markRaw, watch, type Component, type Ref } from 'vue';
+import { computed, inject, markRaw, watch, type Component, type Ref } from 'vue';
+import { previewShortcutKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { pluginNavId, type PluginNavigationPage } from '../../../automation/plugins/declarative.ts';
@@ -60,9 +61,15 @@ export function useShellNavigation(
   );
 
   // Component examples remain directly addressable by the developer docs.
-  const toolItems = computed<NavigationItem[]>(() => publicDemo ? [
-    { id: 'demo-diagnostics', label: t('navigation.diagnostics'), icon: markRaw(IconChart), to: '/debug' },
-  ] : []);
+  const previewShortcut = inject(previewShortcutKey, null);
+  const toolItems = computed<NavigationItem[]>(() => {
+    if (!publicDemo) return [];
+    const shortcut = previewShortcut?.();
+    return [
+      ...(shortcut ? [{ id: shortcut.id, label: shortcut.title, icon: markRaw(IconPuzzle), to: shortcut.to }] : []),
+      { id: 'demo-diagnostics', label: t('navigation.diagnostics'), icon: markRaw(IconChart), to: '/debug' },
+    ];
+  });
 
   const sections = computed<NavigationSection[]>(() => [
     { id: 'workspace', label: t('navigation.sections.workspace'), items: builtinItems.value },

@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import vize from '@vizejs/vite-plugin';
 import { resolve } from 'node:path';
+import { stagePackage } from '../../../scripts/lib/stage-package.ts';
 import { managerAssets, managerLoopbackOrigin } from '../../../scripts/lib/manager-assets.ts';
 import { siteConfig } from '../../../scripts/lib/site-config.ts';
 import { buildProvenance } from '../../../scripts/lib/build-provenance.ts';
@@ -26,7 +27,7 @@ function developmentHmrCsp(): Plugin {
 }
 
 export default defineConfig({
-  root, base: `${siteConfig().base}demo/`, plugins: [vize(), managerAssets(repository), {
+  root, base: `${siteConfig().base}demo/`, plugins: [vize(), stagePackage(root), managerAssets(repository), {
     name: 'demo-relay-csp',
     transformIndexHtml: { order: 'pre', handler: html => relayCsp(html, relay) },
   }, developmentHmrCsp(), { name: 'demo-provenance', generateBundle() { this.emitFile({ type: 'asset', fileName: '.build-info.json', source: JSON.stringify(buildProvenance('demo')) + '\n' }); } }],

@@ -56,7 +56,7 @@ test('a guest gets overlay events after installation without saving a rule', asy
   await page.getByRole('link', { name: 'Plugins', exact: true }).click();
   await page.getByRole('tab', { name: /browse|explore|discover/i }).first().click();
   await page.getByRole('searchbox').first().fill('Overlay');
-  await page.getByText('Overlay Preview', { exact: true }).click();
+  await page.getByText('Stage Alerts', { exact: true }).click();
   await page.getByRole('button', { name: /review and install/i }).click();
   await page.getByRole('button', { name: 'Install', exact: true }).click();
 

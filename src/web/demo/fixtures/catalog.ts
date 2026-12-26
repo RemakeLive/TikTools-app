@@ -1,14 +1,10 @@
 import { actionTypes, pluginId, templates, translations } from '@tiktools/stage-alerts';
+import { stageVersion, stageDigest, stageSize } from '../alerts/release.ts';
 import { overlayAction } from '@tiktools/overlay-sdk';
 import type { PluginDescriptor } from '../../../automation/behavior/types.ts';
 import type { ActionTypeDefinition } from '../../../automation/behavior/types.ts';
 
-/**
- * Simulated Cloud catalog entries. Everything here is fictional presentation
- * data: no package exists, no download happens and the install lifecycle is a
- * local simulation. Shapes follow the wire contract of `catalog.items` plus
- * the fields `plugins.packages.inspect` needs to build a review preview.
- */
+// Stage Alerts uses its published package. Other catalog entries are fixtures.
 export interface DemoCatalogPlugin {
   readonly id: string;
   readonly version: string;
@@ -44,20 +40,23 @@ const descriptor = (id: string, name: string, version: string, description: stri
   hasConnectionProbe: false,
 });
 
-export const overlayPreviewId = 'demo.overlay-preview';
-export const stageVersion = '0.2.0';
-export const stageRelease = 'https://github.com/RemakeLive/plugins-example-tiktools/releases/tag/stage-alerts-v' + stageVersion;
+export const overlayPreviewId = pluginId;
+export { stageVersion, stageRelease } from '../alerts/release.ts';
+
+export function archiveDigest(entry: DemoCatalogPlugin) {
+  return entry.id === pluginId ? stageDigest : `demo-${entry.id}-${entry.version}`;
+}
 
 export function matchesCatalogQuery(entry: DemoCatalogPlugin, query: string): boolean {
   const terms = [entry.id, entry.title, ...entry.categories];
   if (entry.id === overlayPreviewId) {
-    terms.push(pluginId, 'Stage Alerts', 'alertas', 'alertes', '提醒', '通知');
+    terms.push('RemakeLive/plugins-example-tiktools', 'Overlay Preview', 'alertas', 'alertes', '提醒', '通知');
   }
   const index = terms.join(' ').toLowerCase();
   return query.trim().toLowerCase().split(/\s+/).every(word => index.includes(word));
 }
 
-// Stamp the simulated plugin identity just as the host stamps the installed
+// Stamp the plugin identity just as the host stamps the installed
 // manifest. Import data and the display adapter only, never the guest entry.
 const source = { kind: 'plugin' as const, pluginId: overlayPreviewId };
 const overlayContributions = {
@@ -80,17 +79,18 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
   {
     id: overlayPreviewId,
     version: stageVersion,
-    title: 'Overlay Preview',
-    summary: 'Try Stage Alerts with simulated gifts, follows, chat and ranking winners.',
-    publisher: 'TikTools demo publisher',
+    title: 'Stage Alerts',
+    summary: 'Design and play local Stage Engine alerts for gifts, follows and chat.',
+    publisher: 'tiktools',
     categories: ['overlays', 'alerts'],
-    permissions: ['overlay.render', 'events.subscribe'],
-    capabilities: ['overlay-documents'],
-    size: 2_400_000,
-    description: 'Simulated overlay integration; no OBS instance or browser source is contacted.',
+    permissions: [],
+    capabilities: ['events.publish'],
+    size: stageSize,
+    description: 'Stage Alerts · Browser session only. Test with simulated events and export your document for desktop.',
     descriptor: {
-      ...descriptor(overlayPreviewId, 'Overlay Preview', stageVersion, 'Simulated overlay integration; no OBS instance or browser source is contacted.', ['overlay.render', 'events.subscribe']),
+      ...descriptor(overlayPreviewId, 'Stage Alerts', stageVersion, 'Design and play local Stage Engine alerts for gifts, follows and chat.', []),
       actionTypeIds: [overlayAction],
+      eventTypeIds: ['overlay.alert'],
     },
     contributions: overlayContributions,
   },
@@ -133,7 +133,7 @@ export function catalogWireItem(plugin: DemoCatalogPlugin): Record<string, unkno
       categories: [...plugin.categories],
     },
     compatibility: { targets: ['linux-x86_64', 'windows-x86_64', 'macos-aarch64'] },
-    releaseRef: { type: 'pluginRelease', version: plugin.version, sha256: `demo-${plugin.id}-${plugin.version}` },
+    releaseRef: { type: 'pluginRelease', version: plugin.version, sha256: archiveDigest(plugin) },
     publication: { yanked: false },
   };
 }

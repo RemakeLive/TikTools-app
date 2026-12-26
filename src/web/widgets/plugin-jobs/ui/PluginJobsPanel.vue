@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TaskProgress } from '@remakelive/ui';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { JobSnapshot } from '@/entities/plugin-package/api/package-types.ts';
 import { installErrorKey } from '@/entities/plugin-package/lib/install-error.ts';
@@ -11,12 +11,13 @@ import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconStop from '@/shared/ui/icon/icons/IconStop.vue';
 
+const SUCCESS_MS = 6000;
 const RECENT_MS = 2 * 60 * 1000;
 
 const { t, te } = useI18n();
 const packages = usePackagesStore();
 const dismissed = ref(new Set<string>());
-const mountedAt = Date.now();
+const mountedAt = Math.floor(Date.now() / 1000) * 1000;
 
 const visible = computed(() =>
   packages.jobs.filter((job) => {
@@ -26,6 +27,14 @@ const visible = computed(() =>
     return finishedRecently && job.error?.code !== 'consent-required';
   }),
 );
+
+// Expire completed jobs even when no further store updates arrive.
+// Keep failures and active work available for review and cancellation.
+watch(visible, (jobs, _, cleanup) => {
+  const timers = jobs.filter(job => job.status === 'succeeded').map(job =>
+    setTimeout(() => dismiss(job.id), Math.max(0, job.updatedAt * 1000 + SUCCESS_MS - Date.now())));
+  cleanup(() => timers.forEach(timer => clearTimeout(timer)));
+}, { immediate: true });
 
 function label(job: JobSnapshot): string {
   return t(`packages.jobs.kind.${job.kind}`, {
