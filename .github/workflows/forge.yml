@@ -110,6 +110,7 @@ jobs:
         with:
           pattern: cli-profile-*
           path: ${{ runner.temp }}/cli-profiles
+      - run: python3 -B -m unittest discover -s tests/ci
       - name: Require matching test inventories and compare timings
         run: python3 scripts/ci/forge-profiles.py compare | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash

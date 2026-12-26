@@ -90,7 +90,8 @@ def compare(reports, sha):
     if len(reports) != len(SAMPLES) or samples.keys() != SAMPLES:
         raise ValueError("Expected three complete cold and warm pairs")
     tests = reports[0]["tests"]
-    if not tests["workspace"] or not tests["local_web"]:
+    if (not any(not ignored for _, _, ignored in tests["workspace"])
+            or not all(any(status == "ok" for _, status in tests[key]) for key in ("local_web", "doctests"))):
         raise ValueError("Missing test inventory")
     if any(r["sha"] != sha or r["tests"] != tests for r in reports):
         raise ValueError("Different commit or test inventory")
