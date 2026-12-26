@@ -1142,23 +1142,50 @@ fn normalized_live_event_publishes_domain_event_before_automation() {
     // The authoritative fan-out happens on the normalized event alone, with
     // no automation slot, enrichment, or pipeline involved.
     core.publish_live_domain_event(&AutomationEvent::owner(serde_json::json!({
-        "type": "tiktok.chat",
+        "type": "live.chat",
         "data": {"comment": "hello"},
     })));
     let event = events.try_recv().expect("live.event is published");
     match event {
         crate::events::DomainEvent::LiveEvent { event_type, .. } => {
-            assert_eq!(event_type, "tiktok.chat");
+            assert_eq!(event_type, "live.chat");
         }
         other => panic!("unexpected event: {other:?}"),
     }
-    // Non-TikTok automation types (points, hotkeys) have their own topics
-    // and must not synthesize a live.event.
+    // Historical input and unrelated automation must not appear in the LIVE
+    // observation stream.
+    core.publish_live_domain_event(&AutomationEvent::owner(serde_json::json!({
+        "type": "tiktok.chat",
+        "data": {"comment": "historical"},
+    })));
+    assert!(events.try_recv().is_err());
     core.publish_live_domain_event(&AutomationEvent::owner(serde_json::json!({
         "type": "points.awarded",
         "data": {},
     })));
     assert!(events.try_recv().is_err());
+}
+
+#[cfg(feature = "provider-runtime")]
+#[tokio::test]
+async fn canonical_subscription_survives_a_full_automation_noise_budget() {
+    let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
+    let noise = Arc::clone(&core.automation_state.noise_slots);
+    let _noise = noise
+        .clone()
+        .try_acquire_many_owned(noise.available_permits().try_into().unwrap())
+        .unwrap();
+
+    for topic in ["live.chat", "live.subscription"] {
+        core.queue_automation_event(AutomationEvent::owner(serde_json::json!({
+            "type": topic,
+            "platform": crate::live_platforms::TIKTOK_PROVIDER_ID,
+            "data": {}
+        })));
+    }
+
+    assert_eq!(core.automation_state.rejected.load(Ordering::Relaxed), 1);
+    assert_eq!(core.automation_state.admitted.load(Ordering::Relaxed), 1);
 }
 
 #[cfg(feature = "provider-runtime")]
@@ -1179,7 +1206,7 @@ async fn saturated_automation_slots_do_not_drop_domain_events() {
     }
     let mut events = core.events.subscribe_domain();
     core.queue_automation_event(AutomationEvent::owner(serde_json::json!({
-        "type": "tiktok.chat",
+        "type": "live.chat",
         "data": {"comment": "shed me"},
     })));
     let event = tokio::time::timeout(std::time::Duration::from_secs(5), events.recv())

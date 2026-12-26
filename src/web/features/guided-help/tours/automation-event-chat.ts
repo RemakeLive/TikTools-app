@@ -29,12 +29,12 @@ export default defineTour({
     newRecord: automationGuideCopy.newEvent,
     linkedActions: automationGuideCopy.linkedActions,
     trigger: {
-      es: ['Elige el tipo de chat', 'Elige live.chat para mensajes de texto de cualquier plataforma, incluido TikTok. Usa tiktok.emote_chat para los emotes de TikTok.'],
-      en: ['Pick the chat type', 'Choose live.chat for text messages across platforms, including TikTok. Use tiktok.emote_chat for TikTok emotes.'],
-      pt: ['Escolha o tipo de chat', 'Escolha live.chat para mensagens de texto de qualquer plataforma, inclusive o TikTok. Use tiktok.emote_chat para emotes do TikTok.'],
-      fr: ['Choisissez le type de chat', 'Choisissez live.chat pour les messages texte de toutes les plateformes, TikTok compris. Utilisez tiktok.emote_chat pour les émoticônes TikTok.'],
-      ja: ['チャットの種類を選択', 'テキストメッセージには TikTok を含む全プラットフォーム共通の live.chat を選択します。TikTok のエモートには tiktok.emote_chat を使います。'],
-      zh: ['选择聊天类型', '选择 live.chat 来接收包括 TikTok 在内的各平台文字消息。TikTok 表情使用 tiktok.emote_chat。'],
+      es: ['Elige el tipo de chat', 'Elige live.chat para mensajes de texto de cualquier plataforma, incluido TikTok. Usa live.emote_chat para los emotes de TikTok.'],
+      en: ['Pick the chat type', 'Choose live.chat for text messages across platforms, including TikTok. Use live.emote_chat for TikTok emotes.'],
+      pt: ['Escolha o tipo de chat', 'Escolha live.chat para mensagens de texto de qualquer plataforma, inclusive o TikTok. Use live.emote_chat para emotes do TikTok.'],
+      fr: ['Choisissez le type de chat', 'Choisissez live.chat pour les messages texte de toutes les plateformes, TikTok compris. Utilisez live.emote_chat pour les émoticônes TikTok.'],
+      ja: ['チャットの種類を選択', 'テキストメッセージには TikTok を含む全プラットフォーム共通の live.chat を選択します。TikTok のエモートには live.emote_chat を使います。'],
+      zh: ['选择聊天类型', '选择 live.chat 来接收包括 TikTok 在内的各平台文字消息。TikTok 表情使用 live.emote_chat。'],
     },
     conditions: {
       es: ['Filtra por contenido del mensaje', 'Aquí defines el comando: compara el mensaje con un texto exacto o su prefijo, y exige roles como moderador o suscriptor si el comando es poderoso.'],

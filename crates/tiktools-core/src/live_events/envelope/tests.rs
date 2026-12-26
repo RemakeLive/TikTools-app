@@ -215,7 +215,10 @@ async fn denied_events_stop_before_plugins_domain_observers_context_memory_or_sl
     assert!(core.automation_runs().is_empty());
     // The same host-created Owner input does reach the observer-visible bus;
     // the negative result above is authority admission, not an inert fixture.
-    assert!(core.publish_live_domain_event(&AutomationEvent::owner(payload())));
+    let mut canonical = payload();
+    canonical["type"] = json!("live.chat");
+    canonical["platform"] = json!(crate::live_platforms::TIKTOK_PROVIDER_ID);
+    assert!(core.publish_live_domain_event(&AutomationEvent::owner(canonical)));
     assert!(domain.try_recv().is_ok());
     assert!(!core.plugin_last_events.lock().unwrap().is_empty());
 }

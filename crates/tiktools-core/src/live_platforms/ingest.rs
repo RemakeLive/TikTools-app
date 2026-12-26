@@ -446,7 +446,7 @@ impl AppCore {
         // are evaluated again after asynchronous enrichment.
         if matches!(
             automation.get("type").and_then(Value::as_str),
-            Some("live.chat" | "tiktok.chat")
+            Some("live.chat")
         ) {
             let decisions = self.evaluate_fast_lane_decision_rules(&automation);
             crate::decision_engine::write_event_decisions(&mut automation, &decisions);

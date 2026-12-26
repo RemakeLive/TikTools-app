@@ -1,6 +1,8 @@
 import type { ConditionTemplate, ConditionTemplateParam, ConditionTemplateRow } from './condition-templates.ts';
 import type { Localized } from './types.ts';
 import { liveGoalTemplates } from './live-goal-templates.ts';
+import { EVENT_CATALOG } from '../contracts/generated/event-catalog.generated.ts';
+import { fieldsForTrigger } from './fields.ts';
 
 const copy = (key: string, fallback: string): Localized => ({ default: fallback, i18key: `automations.conditionPresets.${key}` });
 const param = (key: string, label: string, kind: ConditionTemplateParam['kind'], value: string): ConditionTemplateParam => ({
@@ -13,10 +15,10 @@ function preset(id: string, title: string, description: string, triggers: string
   return { id, title: copy(id, title), description: copy(`${id}Description`, description), triggers: [...triggers], rows, params };
 }
 
-const chat = ['tiktok.chat', 'live.chat'];
-const gift = ['tiktok.gift', 'live.gift'];
-const like = ['tiktok.like', 'live.like'];
-const viewerEvents = [...chat, ...gift, ...like, 'tiktok.follow', 'live.follow', 'tiktok.share', 'live.share', 'tiktok.join', 'live.join', 'tiktok.subscribe', 'live.subscription'];
+const chat = ['live.chat'];
+const gift = ['live.gift'];
+const like = ['live.like'];
+const viewerEvents = [...chat, ...gift, ...like, 'live.follow', 'live.share', 'live.join', 'live.subscription'];
 
 /** Only real event fields and literal matcher operators. No processor dependency. */
 export function builtinConditionTemplates(): ConditionTemplate[] {
@@ -42,7 +44,7 @@ export function builtinConditionTemplates(): ConditionTemplate[] {
       [{ path: 'event.user.isSubscriber', operator: 'is-true', value: '' }]),
     preset('moderators', 'Channel moderators only', 'Match events explicitly marked as coming from a moderator.', viewerEvents,
       [{ path: 'event.user.isModerator', operator: 'is-true', value: '' }]),
-    preset('viewerCount', 'Minimum audience', 'Match room statistics at or above this viewer count.', ['tiktok.room_stats', 'live.room_stats'],
+    preset('viewerCount', 'Minimum audience', 'Match room statistics at or above this viewer count.', ['live.room_stats'],
       [reference('event.data.viewers', 'gte', 'viewers')], [param('viewers', 'Viewers', 'number', '100')]),
     preset('pointsBalance', 'Minimum points balance', 'Match awarded points events with at least this resulting balance.', ['points.awarded'],
       [reference('event.data.totalPoints', 'gte', 'points')], [param('points', 'Points', 'number', '100')]),
@@ -50,5 +52,12 @@ export function builtinConditionTemplates(): ConditionTemplate[] {
 }
 
 export function builtinConditionTemplatesFor(trigger: string): ConditionTemplate[] {
-  return builtinConditionTemplates().filter(template => template.triggers.includes(trigger));
+  const replacement = EVENT_CATALOG.find(entry => entry.v1 && entry.legacyId === trigger);
+  const templates = builtinConditionTemplates().filter(template => template.triggers.includes(replacement?.id ?? trigger));
+  if (!replacement) return templates;
+
+  // An existing rule may still use an older payload shape. Offer only presets
+  // whose fields exist in that rule's trigger contract.
+  const paths = new Set(fieldsForTrigger(trigger).map(field => field.path));
+  return templates.filter(template => template.rows.every(row => paths.has(row.path)));
 }
