@@ -76,6 +76,25 @@ for (const mobile of [false, true]) {
       await expect(page.locator('[data-guide="feed-inspector-profile"]')).toContainText(handle);
     });
 
+    test('returning from a cached viewer profile restores the event stream', async ({ page }) => {
+      await openShowcase(page);
+      const frame = page.frameLocator('iframe[title="Demo"]');
+      const stage = frame.locator('[data-guide="feed-stage"]');
+      await expect.poll(() => page.evaluate(() => window.demoState?.events)).toBeGreaterThan(0);
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-pause' }));
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 1 }));
+      await expect(frame.locator('[data-guide="feed-inspector-profile"]')).toBeVisible();
+      if (mobile) {
+        await expect(frame.locator('.feed-page__stream')).toHaveAttribute('inert', '');
+        await expect(stage).toBeHidden();
+      }
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 3 }));
+      await expect(frame.locator('[data-guide="points-leaderboard"]')).toBeVisible();
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 0 }));
+      await expect(stage).toBeVisible();
+      await expect(frame.locator('.feed-page__stream')).not.toHaveAttribute('inert');
+    });
+
     test('finds the overlay plugin and triggers a configured alert inside the landing demo', async ({ page }) => {
       await openShowcase(page);
       const frame = page.frameLocator('iframe[title="Demo"]');
@@ -129,6 +148,8 @@ for (const mobile of [false, true]) {
       const before = (await state())?.showcase?.step;
       await frame.locator('body').evaluate(el => { if (el instanceof HTMLElement) el.click(); });
       expect((await state())?.showcase?.paused).toBe(false);
+      const sidebar = frame.getByRole('button', { name: 'Toggle sidebar' });
+      if (mobile) await sidebar.tap();
       const points = frame.getByText('Points', { exact: true }).first();
       if (mobile) await points.tap();
       else await points.click();
@@ -163,6 +184,7 @@ for (const mobile of [false, true]) {
         await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 2 }));
         await requested;
         const automations = frame.getByText('Automations', { exact: true }).first();
+        if (mobile && !await automations.isVisible()) await sidebar.tap();
         if (mobile) await automations.tap();
         else await automations.click();
       } finally { releaseRoute(); }
