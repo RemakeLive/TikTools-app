@@ -30,17 +30,17 @@ test('an existing desktop profile has no welcome prompt or built-in gateway entr
 test('only the installed webview descriptor supplies the Overlays navigation entry', async ({ page }) => {
   await installFakeHost(page, emptyState(), { locale: 'en' });
   await installPluginUiOverride(page);
-  await page.route('**/__plugin-fixture/tiktools.event-gateway/index.html*', route =>
+  await page.route('**/__plugin-fixture/demo.preview-tools/index.html*', route =>
     route.fulfill({ contentType: 'text/html', body: '<p>Plugin fixture</p>' }));
   await openApp(page);
   const link = page.getByRole('link', { name: 'Overlays', exact: true });
   await expect(link).toHaveCount(0);
   const state = await readHostState(page);
-  const pluginId = 'tiktools.event-gateway';
+  const pluginId = 'demo.preview-tools';
   state.automationSnapshot.plugins = [{
     installed: true, enabled: true, available: true, running: true,
     descriptor: {
-      id: pluginId, name: { default: 'Event Gateway' }, version: '1.0.0', source: 'user',
+      id: pluginId, name: { default: 'Preview Tools' }, version: '1.0.0', source: 'user',
       description: { default: 'Test package' }, dependency: { default: '' },
       permissions: [], actionTypeIds: [], eventTypeIds: [],
     },
@@ -52,7 +52,7 @@ test('only the installed webview descriptor supplies the Overlays navigation ent
   await writeHostState(page, state);
   await emitTopic(page, TOPIC.workflowChanged, {});
   await link.click();
-  await expect(page).toHaveURL(/#\/plugins\/tiktools\.event-gateway\/overlays$/);
+  await expect(page).toHaveURL(/#\/plugins\/demo\.preview-tools\/overlays$/);
   await expect(page.frameLocator('iframe.plugin-frame').getByText('Plugin fixture')).toBeVisible();
   const removed = await readHostState(page);
   removed.automationSnapshot.plugins = [];
@@ -65,7 +65,7 @@ test('only the installed webview descriptor supplies the Overlays navigation ent
 
 test('an existing profile does not open the plugin page from a stale bookmark when the package is absent', async ({ page }) => {
   await installFakeHost(page, emptyState(), { locale: 'en' });
-  await openApp(page, '/#/plugins/tiktools.event-gateway/overlays');
+  await openApp(page, '/#/plugins/demo.preview-tools/overlays');
   await expect(page.locator('#app-sidebar').getByRole('link', { name: /gateway|overlays/i })).toHaveCount(0);
   await expect(page.locator('iframe.plugin-frame')).toHaveCount(0);
   expect((await readHostState(page)).calls.filter(call => /install|enable|^widgets\./.test(call.method))).toEqual([]);

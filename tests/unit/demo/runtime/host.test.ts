@@ -303,14 +303,14 @@ describe('public demo host', () => {
     const client = createControlClient({ transport: host.transport });
     client.attach();
     const record = { schemaVersion: 1, id: 'overlay-test', name: 'Show alert', enabled: true,
-      typeId: 'event-gateway.overlay-alert', config: { text: '{{ event.user.uniqueId }} followed!',
+      typeId: 'overlay.show-alert', config: { text: '{{ event.user.uniqueId }} followed!',
         document: 'demo-overlay', durationMs: '5000' } };
     const testAction = () => client.call('automation.test', { kind: 'action', record });
     try {
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });
       expect(onOverlayAlert).not.toHaveBeenCalled();
-      const spec = { kind: 'registry', id: 'tiktools.event-gateway' };
+      const spec = { kind: 'registry', id: 'demo.overlay-preview' };
       const result = await client.call<{ consentToken: string }>(RPC.pluginsPackagesInspect, { spec });
       await client.call(RPC.pluginsPackagesInstall, { spec, consentToken: result.consentToken });
       await vi.waitFor(() => expect(host.overlayInstalled()).toBe(true), { timeout: 5000 });
@@ -330,7 +330,7 @@ describe('public demo host', () => {
         const bad = { ...record, config: { ...record.config, ...invalid } };
         await expect(client.call('automation.test', { kind: 'action', record: bad })).resolves.toMatchObject({ status: 'error' });
       }
-      await client.call('plugins.toggle', { pluginId: 'tiktools.event-gateway', enabled: false });
+      await client.call('plugins.toggle', { pluginId: 'demo.overlay-preview', enabled: false });
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });
       expect(onOverlayAlert).toHaveBeenCalledTimes(2);

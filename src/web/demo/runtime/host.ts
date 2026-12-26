@@ -1,3 +1,4 @@
+import { overlayAction, parseAlert, type OverlayAlert } from '@tiktools/overlay-sdk';
 import { version } from '@repo/package.json';
 import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/behavior/types.ts';
 import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts';
@@ -11,7 +12,7 @@ import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-vari
 import { isRuntimeVariable, variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
-import { demoCatalogPlugins, catalogWireItem } from '../fixtures/catalog.ts';
+import { demoCatalogPlugins, catalogWireItem, overlayPreviewId } from '../fixtures/catalog.ts';
 import { demoManagerProfile } from '../fixtures/manager-profile.ts';
 import { demoActivity } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
@@ -46,7 +47,7 @@ const asLiveRecord = (record: unknown, kind: 'action' | 'event'): LiveAction | L
 };
 
 /** Deliberately explicit host: supported methods mutate bounded memory, never execute external effects. */
-export interface DemoOverlayAlert { document: string; text: string; durationMs: number; eventId: string }
+export type DemoOverlayAlert = OverlayAlert;
 export interface DemoHostOptions { liveRelay?: boolean; onOverlayAlert?: (alert: DemoOverlayAlert) => void }
 
 export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', options: DemoHostOptions = {}) {
@@ -150,18 +151,18 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       const name = path.slice(8); const value = Object.hasOwn(state.typedGlobals, name) ? state.typedGlobals[name] : undefined;
       return value ? value.type === 'secret' ? '••••••••' : variableText(value) : '';
     });
-    const overlayInstalled = snapshot.plugins.some(plugin => plugin.descriptor.id === 'tiktools.event-gateway' && plugin.installed && plugin.enabled && plugin.available);
-    const overlay = !options.liveRelay && overlayInstalled && action.typeId === 'event-gateway.overlay-alert';
+    const overlayInstalled = snapshot.plugins.some(plugin => plugin.descriptor.id === overlayPreviewId && plugin.installed && plugin.enabled && plugin.available);
+    const overlay = !options.liveRelay && overlayInstalled && action.typeId === overlayAction;
     const text = overlay && typeof action.config.text === 'string' ? renderDemoText(action.config.text).trim() : '';
     const document = overlay && typeof action.config.document === 'string' ? action.config.document.trim() : '';
     const rawDuration = action.config.durationMs;
     const durationMs = rawDuration === undefined ? 5000
       : typeof rawDuration === 'string' && /^\d+$/.test(rawDuration.trim()) ? Number(rawDuration) : rawDuration;
-    const overlayOk = overlay && Boolean(text && options.onOverlayAlert) && !logError
-      && new TextEncoder().encode(text).length <= 512 && /^[a-zA-Z0-9_-]{0,64}$/.test(document)
+    const alert = overlay && !logError && options.onOverlayAlert
       && (action.config.document === undefined || typeof action.config.document === 'string')
-      && typeof durationMs === 'number' && Number.isInteger(durationMs) && durationMs >= 1 && durationMs <= 60000;
-    if (overlayOk) options.onOverlayAlert?.({ document, text, durationMs, eventId: event.id });
+      ? parseAlert({ document, text, durationMs, eventId: event.id }) : undefined;
+    const overlayOk = alert !== undefined;
+    if (alert) options.onOverlayAlert?.(alert);
     const ok = (action.typeId === 'core.log' && !logError) || overlayOk;
     const summary = overlayOk ? text : ok ? renderDemoText(bounded(action.config.message ?? 'Demo log', 'message', 2000)) : logError && action.typeId === 'core.log' ? 'Demo: simulated action failure. Disable the failure simulation to retry.' : 'Demo: external effects and scripts are unavailable.';
     const run: BehaviorRun = { id: `demo-run-${++runSequence}`, at: DEMO_AT + ticks * demoTiming.tickMs, status: ok ? 'ok' : 'error', actionId: action.id, actionName: action.name, eventId, summary, durationMs: 1, test, logs: [summary], ...(ok ? {} : { error: summary }), eventSource: test ? 'sample' : 'live' };
@@ -665,7 +666,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     diagnostics: () => ({ ...wire.diagnostics(), ticks, paused, disposed, calls: state.calls.length, events: state.feedJournal?.length ?? 0, runs: state.automationRuns.length, relay: relaySession?.stats() ?? null }),
     wasSuccessful(method: string) { return committed.has(method); },
     pluginInstalled() { return snapshot.plugins.some((plugin) => plugin.installed); },
-    overlayInstalled() { return !options.liveRelay && snapshot.plugins.some(plugin => plugin.descriptor.id === 'tiktools.event-gateway' && plugin.installed && plugin.enabled && plugin.available); },
+    overlayInstalled() { return !options.liveRelay && snapshot.plugins.some(plugin => plugin.descriptor.id === overlayPreviewId && plugin.installed && plugin.enabled && plugin.available); },
     dispose() { disposed = true; closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
   };
 }
