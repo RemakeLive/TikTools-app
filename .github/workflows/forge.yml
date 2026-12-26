@@ -6,7 +6,7 @@ on:
       forge_case:
         description: 'Forge case'
         type: choice
-        options: [aggregation, cli]
+        options: [aggregation, cli, profiles]
         default: aggregation
 
 permissions:
@@ -17,6 +17,7 @@ env:
 
 jobs:
   forge-compiler:
+    if: inputs.forge_case != 'profiles'
     name: Forge target codegen (manual only)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -52,3 +53,64 @@ jobs:
           forge_version=$("$TIKTOOLS_FORGE_DIST/bin/forge" --forge-version | awk 'NR == 1 {print $2}')
           printf 'Forge %s, Rust 1.100.1, Linux x86-64: %s passed. Standalone diagnostic; required checks run in CI.\n' \
             "$forge_version" "$FORGE_CASE" >> "$GITHUB_STEP_SUMMARY"
+
+  profiles:
+    if: inputs.forge_case == 'profiles'
+    name: CLI profile ${{ matrix.pair }} (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [1, 2, 3]
+        profile: [dev, test]
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      TIKTOOLS_FORGE_BUILD_JOBS: '3'
+      TIKTOOLS_FORGE_STORE: '1'
+      CLI_PROFILE: ${{ matrix.profile }}
+      PAIR: ${{ matrix.pair }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-forge-ci
+        with:
+          validation-tool: lint
+      - name: Prepare Linux test prerequisites
+        run: |
+          if ! command -v udevadm >/dev/null; then
+            sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y --no-install-recommends udev
+          fi
+          echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
+          bun scripts/build/install-tools.ts --toolchain-path
+      - name: Cold compiler store
+        run: python3 scripts/ci/forge-profiles.py cold
+      - name: Same store and clean Cargo outputs
+        run: python3 scripts/ci/forge-profiles.py warm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-profile-${{ matrix.pair }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/cli-profiles/*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  compare:
+    needs: profiles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cli-profile-*
+          path: ${{ runner.temp }}/cli-profiles
+      - run: python3 -B -m unittest discover -s tests/ci
+      - name: Require matching test inventories and compare timings
+        run: python3 scripts/ci/forge-profiles.py compare | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
