@@ -76,7 +76,8 @@ The [v1 API](https://github.com/RemakeLive/RemakeBackend/blob/4078d9a2ae1a032389
 ## Restore an overlay checkpoint
 
 Keep the mapping between the Cloud record ID, the overlay's `local_id` and its
-publication URL in the owner profile. Use `export` to write a complete signed
+publication URL in the owner profile. Assign each local ID to a single Cloud
+record per publication directory. Use `export` to write a complete signed
 checkpoint under a private directory. Use a new filename for each checkpoint.
 List, inspect and delete retained files from that private directory. The server
 holds live documents and exports checkpoints on demand.
@@ -115,7 +116,9 @@ absolute path, an existing publication directory, the Cloud ID and the
 existing local ID. It rebuilds `LOCAL_ID.html` at the same path. This example
 supports one scene with reviewed `headline` layers. It rejects asset
 references, since this example has no trusted local asset resolver. Private
-checkpoint files belong outside the published directory. Pipe the result of
+checkpoint files belong outside the published directory. Serialize publications
+for each local ID. After an interrupted build or an uncertain write, read the
+current Cloud record and publish from that fresh read. Pipe the result of
 `get` into the publisher to rebuild the original file after restore.
 
 ```bash

@@ -263,6 +263,13 @@ impl Client {
         {
             return Err(Error::InvalidInput);
         }
+        if self
+            .owner
+            .as_ref()
+            .is_some_and(|owner| owner != &restore.backup.snapshot.owner)
+        {
+            return Err(Error::InvalidInput);
+        }
         let source = restore
             .backup
             .snapshot
