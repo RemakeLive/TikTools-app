@@ -186,6 +186,9 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   function openEditor(launcher?: EventTarget | null) {
     if (!alertsAvailable || !host.overlayInstalled() || editorOpen.value) return;
     setupOpen.value = false;
+    // Firefox may resume the context asynchronously. Prime the silent output
+    // while opening the editor so its first audible preview is ready.
+    if (!landing && navigator.userActivation?.isActive) audio.unlock();
     editorLauncher = launcher instanceof HTMLElement ? launcher : undefined;
     showcase?.interrupt();
     overlayPreview.installed = true;

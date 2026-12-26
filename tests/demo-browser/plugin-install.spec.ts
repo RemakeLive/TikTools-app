@@ -230,3 +230,23 @@ test('alert setup connects, reviews the package and plays one local cue per audi
   await expect(monitor.contentFrame().locator('[data-stage="gift"]')).toContainText('Hello Luna');
   await expect(root).toHaveAttribute('data-cues', '1');
 });
+
+test('a sandboxed standalone demo displays an alert without access to nested frame documents', async ({ page }) => {
+  await page.route('**/opaque-demo.html', route => route.fulfill({
+    contentType: 'text/html',
+    body: '<iframe sandbox="allow-scripts" width="1120" height="780" src="/TikTools-app/demo/?locale=en#/plugins"></iframe>',
+  }));
+  await page.goto('/opaque-demo.html');
+  const demo = page.frameLocator('iframe');
+  await demo.getByRole('button', { name: 'Alert setup' }).click();
+  await demo.getByRole('button', { name: 'Connect demo' }).click();
+  await demo.getByRole('button', { name: 'Review package' }).click();
+  await demo.getByRole('button', { name: 'Install', exact: true }).click();
+
+  const editor = demo.frameLocator('iframe[title="Configure alerts"]');
+  await editor.locator('#preview').click();
+  await editor.locator('#message').press('Escape');
+  await demo.getByRole('button', { name: 'Open overlay preview' }).click();
+  const output = demo.getByTestId('demo-overlay-alert');
+  await expect(output.locator('[data-stage="gift"]')).toContainText('Luna sent Rose!');
+});
