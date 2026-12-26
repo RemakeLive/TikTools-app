@@ -35,7 +35,7 @@
     "@tiktools/plugin-sdk": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-sdk-4.0.6.tgz",
     "@tiktools/plugin-ui": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-ui-4.4.8.tgz",
     "@tiktools/plugin-ui-host": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-host-v4.4.8/tiktools-plugin-ui-host-4.4.8.tgz",
-    "@tiktools/stage-alerts": "https://github.com/RemakeLive/plugins-example-tiktools/releases/download/stage-alerts-v0.1.0/tiktools-stage-alerts-0.1.0.tgz",
+    "@tiktools/stage-alerts": "https://github.com/RemakeLive/plugins-example-tiktools/releases/download/stage-alerts-v0.1.1/tiktools-stage-alerts-0.1.1.tgz",
     "@types/bun": "1.5.0",
     "@types/node": "^26.6.12",
     "@types/qrcode": "1.5.6",

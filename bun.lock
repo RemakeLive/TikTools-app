@@ -27,7 +27,7 @@
         "@tiktools/plugin-sdk": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-sdk-4.0.6.tgz",
         "@tiktools/plugin-ui": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-ui-4.4.8.tgz",
         "@tiktools/plugin-ui-host": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-host-v4.4.8/tiktools-plugin-ui-host-4.4.8.tgz",
-        "@tiktools/stage-alerts": "https://github.com/RemakeLive/plugins-example-tiktools/releases/download/stage-alerts-v0.1.0/tiktools-stage-alerts-0.1.0.tgz",
+        "@tiktools/stage-alerts": "https://github.com/RemakeLive/plugins-example-tiktools/releases/download/stage-alerts-v0.1.1/tiktools-stage-alerts-0.1.1.tgz",
         "@types/bun": "1.5.0",
         "@types/node": "^26.6.12",
         "@types/qrcode": "1.5.6",
@@ -175,7 +175,7 @@
 
     "@tiktools/plugin-ui-host": ["@tiktools/plugin-ui-host@https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-host-v4.4.8/tiktools-plugin-ui-host-4.4.8.tgz", {}, "sha512-87gL2cfDlNcr0C/mzbAz8+Wa+nFSId7BN8BUJT4zP9EP5Bf4nz7H+F1rU+TOmAIdKQoTYkFdXUEKVvnAP3ZifQ=="],
 
-    "@tiktools/stage-alerts": ["@tiktools/stage-alerts@https://github.com/RemakeLive/plugins-example-tiktools/releases/download/stage-alerts-v0.1.0/tiktools-stage-alerts-0.1.0.tgz", { "dependencies": { "@remakelive/stage-engine": "https://github.com/RemakeLive/stage-engine/releases/download/stage-engine-v0.1.0/remakelive-stage-engine-0.1.0.tgz", "@tiktools/overlay-sdk": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/overlay-sdk-v0.1.2/tiktools-overlay-sdk-0.1.2.tgz" } }, "sha512-7Qt2omwy7UeK4TMifoH4W7BGyX1iMx8joaaaANQVsY0wNJGU28pJQ9nsnVkr5pqLDnysG+34tJ/2CfIS9jwu5Q=="],
+    "@tiktools/stage-alerts": ["@tiktools/stage-alerts@https://github.com/RemakeLive/plugins-example-tiktools/releases/download/stage-alerts-v0.1.1/tiktools-stage-alerts-0.1.1.tgz", { "dependencies": { "@remakelive/stage-engine": "https://github.com/RemakeLive/stage-engine/releases/download/stage-engine-v0.1.0/remakelive-stage-engine-0.1.0.tgz", "@tiktools/overlay-sdk": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/overlay-sdk-v0.1.2/tiktools-overlay-sdk-0.1.2.tgz" } }, "sha512-i4Huopa1fiIOm5SNYBPnD4okM+Pi0c0vapbM24XDc1dzwN0/L0nfgM77SbLEXV8AGSSYWmAeJIg4Aw1DvZwOww=="],
 
     "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 
