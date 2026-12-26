@@ -197,6 +197,29 @@ async fn ingest_requires_capability_validates_payloads_and_never_accepts_raw_liv
 }
 
 #[tokio::test]
+async fn generic_ingress_rejects_the_reserved_native_platform() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    let messages = batch(json!([session_start(), chat("source")]));
+    let error = core
+        .ingest_validated_platform_batch(
+            TIKTOK_PROVIDER_ID,
+            serde_json::from_value(messages.clone()).unwrap(),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(error, "the native LIVE platform uses dedicated ingress");
+    assert!(core.live_platform_sessions().is_empty());
+
+    let outcome = core
+        .ingest_live_platform_batch("acme.twitch", messages)
+        .await
+        .unwrap();
+    assert_eq!(outcome.accepted, 2);
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
 async fn fast_decision_lane_suppresses_platform_feed_rows() {
     let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
     core.automation

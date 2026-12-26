@@ -11,6 +11,7 @@ export const EVENT_KIND = {
   tiktokEmoteChat: 'tiktok.emote_chat',
   tiktokSocial: 'tiktok.social',
   liveChat: 'live.chat',
+  liveQuestion: 'live.question',
   liveGift: 'live.gift',
   liveLike: 'live.like',
   liveShare: 'live.share',

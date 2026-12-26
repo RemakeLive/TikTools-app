@@ -80,7 +80,7 @@ impl AppCore {
         }
         let event = envelope.payload();
         if let Some(event_type) = event.get("type").and_then(Value::as_str) {
-            if event_type.starts_with("tiktok.") || event_type.starts_with("live.") {
+            if tiktools_contracts::event_catalog::is_published_live_trigger(event_type) {
                 // `live.event` is the raw admission stream. Fast-lane decisions
                 // travel on the automation envelope for enforcement, but host
                 // control metadata is not part of the raw event itself.
@@ -123,7 +123,7 @@ impl AppCore {
         let Some(event_type) = event.get("type").and_then(Value::as_str) else {
             return;
         };
-        if event_type.starts_with("tiktok.") || event_type.starts_with("live.") {
+        if tiktools_contracts::event_catalog::is_published_live_trigger(event_type) {
             self.events
                 .publish_domain(crate::events::DomainEvent::LiveEnrichedEvent {
                     event_type: event_type.to_owned(),

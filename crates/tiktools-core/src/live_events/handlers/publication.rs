@@ -46,6 +46,13 @@ impl AppCore {
             .as_ref()
             .map(crate::decision_engine::read_event_decisions)
             .unwrap_or_default();
+        let mut feed = self.ui_event_and_points(event, context);
+        if let (Some((ui, ..)), Some(event_type)) = (
+            feed.as_mut(),
+            automation.as_ref().and_then(|event| event.get("type")),
+        ) {
+            ui["sourceType"] = event_type.clone();
+        }
         // Originals are delivered before any persistence work. Backfill only
         // reads their journal; it never calls this admission path again.
         if let Some(automation) = automation.filter(|_| !event.is_history()) {
@@ -66,9 +73,7 @@ impl AppCore {
             };
             self.queue_automation_event(envelope);
         }
-        let points = if let Some((mut ui, action, mut options, reason)) =
-            self.ui_event_and_points(event, context)
-        {
+        let points = if let Some((mut ui, action, mut options, reason)) = feed {
             ui["correlationId"] = json!(correlation);
             // Gift streak accounting (`increment`/`cumulative`/`diamonds`) is
             // the evidence combo investigations need; without it a repeatEnd

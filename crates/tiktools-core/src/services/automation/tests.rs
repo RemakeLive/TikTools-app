@@ -165,67 +165,32 @@ fn trigger_dispatch_index_tracks_upserts_and_removals() {
 }
 
 #[test]
-fn live_matching_uses_only_active_v1_destinations_and_retains_native_scope() {
-    for entry in tiktools_contracts::event_catalog::EVENTS {
-        if let Some(legacy) = entry.legacy_id {
-            assert_eq!(
-                tiktools_live::canonical_trigger(legacy),
-                entry.v1.then_some(entry.id)
-            );
-            assert_eq!(
-                AutomationService::generic_live_trigger(legacy),
-                entry.v1.then_some(entry.id)
-            );
-            assert_eq!(AutomationService::generic_live_trigger(entry.id), None);
-        }
-    }
+fn live_matching_uses_catalog_destinations_and_retains_native_scope() {
     let service = AutomationService::default();
-    for trigger in [
-        "live.subscription",
-        "tiktok.subscribe",
-        "live.subscribe",
-        "live.question",
-    ] {
-        service.upsert_event(json!({
-            "id":trigger, "enabled":true, "trigger":trigger, "filters":[], "actionIds":[]
-        }));
+    for entry in tiktools_contracts::event_catalog::EVENTS {
+        let Some(legacy) = entry.legacy_id else {
+            continue;
+        };
+        for trigger in [entry.id, legacy] {
+            service.upsert_event(json!({
+                "id":trigger, "enabled":true, "trigger":trigger, "filters":[], "actionIds":[]
+            }));
+        }
+        let matches = |topic: &str, platform: Option<&str>| {
+            service
+                .matching_events(&json!({"type":topic,"platform":platform,"data":{}}))
+                .into_iter()
+                .map(|r| r["id"].clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(matches(legacy, None), [legacy, entry.id]);
+        assert_eq!(matches(entry.id, None), [entry.id]);
+        assert_eq!(matches(entry.id, Some("acme.twitch")), [entry.id]);
+        assert_eq!(
+            matches(entry.id, Some(crate::live_platforms::TIKTOK_PROVIDER_ID)),
+            [entry.id, legacy]
+        );
     }
-    let matches = |topic: &str| {
-        service
-            .matching_events(&json!({"type":topic,"data":{}}))
-            .into_iter()
-            .map(|r| r["id"].clone())
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(
-        matches("tiktok.subscribe"),
-        ["tiktok.subscribe", "live.subscription"]
-    );
-    // Unstamped canonical input carries no evidence of being native, so it
-    // does not cross onto legacy rules; only the positive native stamp does.
-    assert_eq!(matches("live.subscription"), ["live.subscription"]);
-    assert!(matches("tiktok.question").is_empty());
-
-    let stamped = |topic: &str, platform: &str| {
-        service
-            .matching_events(&json!({"type":topic,"platform":platform,"data":{}}))
-            .into_iter()
-            .map(|r| r["id"].clone())
-            .collect::<Vec<_>>()
-    };
-    // The native platform's own canonical observations still visit legacy
-    // rules; another provider's never do.
-    assert_eq!(
-        stamped(
-            "live.subscription",
-            crate::live_platforms::TIKTOK_PROVIDER_ID
-        ),
-        ["live.subscription", "tiktok.subscribe"]
-    );
-    assert_eq!(
-        stamped("live.subscription", "acme.twitch"),
-        ["live.subscription"]
-    );
 }
 
 #[test]

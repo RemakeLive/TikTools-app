@@ -55,6 +55,8 @@ fn merge_captures(into: &mut BTreeMap<String, String>, from: BTreeMap<String, St
 /// filters all pass contributes its captures; `anyOf` absent or empty is
 /// `true`. Malformed groups simply never win.
 pub(crate) fn event_record_outcome(record: &Value, event: &Value) -> FilterOutcome {
+    let event = super::AutomationService::event_for_saved_rule(record, event);
+    let event = event.as_ref();
     let mut outcome = FilterOutcome {
         matched: true,
         captures: BTreeMap::new(),

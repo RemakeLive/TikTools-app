@@ -4086,6 +4086,69 @@ const NEUTRAL_DATA_FIELDS_CHAT_AUTOMATION_DATA = [
   }
 ] as const;
 
+const NEUTRAL_DATA_FIELDS_EMOTE_CHAT_AUTOMATION_DATA = [
+  {
+    "path": "event.data.emotes",
+    "tsType": "{ \"emoteType\": number | null; \"id\": string; \"imageUrl\": string | null; \"index\": number | null; \"packageId\": string | null; \"shortcode\": string | null }[]",
+    "kind": "array",
+    "optional": true,
+    "label": {
+      "default": "Emotes",
+      "i18key": "automation.event.field.event.data.emotes.label"
+    },
+    "hint": {
+      "default": "EmoteChatAutomationData.emotes",
+      "i18key": "automation.event.field.event.data.emotes.hint"
+    },
+    "sourceField": "emotes"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "EmoteChatAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "EmoteChatAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "EmoteChatAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  }
+] as const;
+
 const DATA_FIELDS_LIVE_GIFT_AUTOMATION_DATA = [
   {
     "path": "event.data.aggregation",
@@ -4862,6 +4925,2010 @@ const DATA_FIELDS_SUBSCRIPTION_AUTOMATION_DATA = [
       "i18key": "automation.event.field.event.data.tier.hint"
     },
     "sourceField": "tier"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_ENVELOPE_AUTOMATION_DATA = [
+  {
+    "path": "event.data.businessType",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Business Type",
+      "i18key": "automation.event.field.event.data.businessType.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.businessType",
+      "i18key": "automation.event.field.event.data.businessType.hint"
+    },
+    "sourceField": "businessType"
+  },
+  {
+    "path": "event.data.createAt",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Create At",
+      "i18key": "automation.event.field.event.data.createAt.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.createAt",
+      "i18key": "automation.event.field.event.data.createAt.hint"
+    },
+    "sourceField": "createAt"
+  },
+  {
+    "path": "event.data.diamondCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Diamond Count",
+      "i18key": "automation.event.field.event.data.diamondCount.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.diamondCount",
+      "i18key": "automation.event.field.event.data.diamondCount.hint"
+    },
+    "sourceField": "diamondCount"
+  },
+  {
+    "path": "event.data.display",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Display",
+      "i18key": "automation.event.field.event.data.display.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.display",
+      "i18key": "automation.event.field.event.data.display.hint"
+    },
+    "sourceField": "display"
+  },
+  {
+    "path": "event.data.envelopeId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Envelope Id",
+      "i18key": "automation.event.field.event.data.envelopeId.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.envelopeId",
+      "i18key": "automation.event.field.event.data.envelopeId.hint"
+    },
+    "sourceField": "envelopeId"
+  },
+  {
+    "path": "event.data.envelopeIdc",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Envelope Idc",
+      "i18key": "automation.event.field.event.data.envelopeIdc.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.envelopeIdc",
+      "i18key": "automation.event.field.event.data.envelopeIdc.hint"
+    },
+    "sourceField": "envelopeIdc"
+  },
+  {
+    "path": "event.data.followShowStatus",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Follow Show Status",
+      "i18key": "automation.event.field.event.data.followShowStatus.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.followShowStatus",
+      "i18key": "automation.event.field.event.data.followShowStatus.hint"
+    },
+    "sourceField": "followShowStatus"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.peopleCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "People Count",
+      "i18key": "automation.event.field.event.data.peopleCount.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.peopleCount",
+      "i18key": "automation.event.field.event.data.peopleCount.hint"
+    },
+    "sourceField": "peopleCount"
+  },
+  {
+    "path": "event.data.roomId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Room Id",
+      "i18key": "automation.event.field.event.data.roomId.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.roomId",
+      "i18key": "automation.event.field.event.data.roomId.hint"
+    },
+    "sourceField": "roomId"
+  },
+  {
+    "path": "event.data.sendUserAvatarUrl",
+    "tsType": "string | null",
+    "kind": "string",
+    "optional": true,
+    "label": {
+      "default": "Send User Avatar Url",
+      "i18key": "automation.event.field.event.data.sendUserAvatarUrl.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.sendUserAvatarUrl",
+      "i18key": "automation.event.field.event.data.sendUserAvatarUrl.hint"
+    },
+    "sourceField": "sendUserAvatarUrl"
+  },
+  {
+    "path": "event.data.sendUserId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Send User Id",
+      "i18key": "automation.event.field.event.data.sendUserId.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.sendUserId",
+      "i18key": "automation.event.field.event.data.sendUserId.hint"
+    },
+    "sourceField": "sendUserId"
+  },
+  {
+    "path": "event.data.sendUserName",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Send User Name",
+      "i18key": "automation.event.field.event.data.sendUserName.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.sendUserName",
+      "i18key": "automation.event.field.event.data.sendUserName.hint"
+    },
+    "sourceField": "sendUserName"
+  },
+  {
+    "path": "event.data.skinId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Skin Id",
+      "i18key": "automation.event.field.event.data.skinId.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.skinId",
+      "i18key": "automation.event.field.event.data.skinId.hint"
+    },
+    "sourceField": "skinId"
+  },
+  {
+    "path": "event.data.superFanCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Super Fan Count",
+      "i18key": "automation.event.field.event.data.superFanCount.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.superFanCount",
+      "i18key": "automation.event.field.event.data.superFanCount.hint"
+    },
+    "sourceField": "superFanCount"
+  },
+  {
+    "path": "event.data.unpackAt",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Unpack At",
+      "i18key": "automation.event.field.event.data.unpackAt.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.unpackAt",
+      "i18key": "automation.event.field.event.data.unpackAt.hint"
+    },
+    "sourceField": "unpackAt"
+  },
+  {
+    "path": "event.data.voteCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Vote Count",
+      "i18key": "automation.event.field.event.data.voteCount.label"
+    },
+    "hint": {
+      "default": "EnvelopeAutomationData.voteCount",
+      "i18key": "automation.event.field.event.data.voteCount.hint"
+    },
+    "sourceField": "voteCount"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_CONTROL_AUTOMATION_DATA = [
+  {
+    "path": "event.data.action",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Action",
+      "i18key": "automation.event.field.event.data.action.label"
+    },
+    "hint": {
+      "default": "ControlAutomationData.action",
+      "i18key": "automation.event.field.event.data.action.hint"
+    },
+    "sourceField": "action"
+  },
+  {
+    "path": "event.data.floatStyle",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Float Style",
+      "i18key": "automation.event.field.event.data.floatStyle.label"
+    },
+    "hint": {
+      "default": "ControlAutomationData.floatStyle",
+      "i18key": "automation.event.field.event.data.floatStyle.hint"
+    },
+    "sourceField": "floatStyle"
+  },
+  {
+    "path": "event.data.floatText",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Float Text",
+      "i18key": "automation.event.field.event.data.floatText.label"
+    },
+    "hint": {
+      "default": "ControlAutomationData.floatText",
+      "i18key": "automation.event.field.event.data.floatText.hint"
+    },
+    "sourceField": "floatText"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "ControlAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.kind",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Kind",
+      "i18key": "automation.event.field.event.data.kind.label"
+    },
+    "hint": {
+      "default": "ControlAutomationData.kind",
+      "i18key": "automation.event.field.event.data.kind.hint"
+    },
+    "sourceField": "kind"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "ControlAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "ControlAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.perceptionAudienceText",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Perception Audience Text",
+      "i18key": "automation.event.field.event.data.perceptionAudienceText.label"
+    },
+    "hint": {
+      "default": "ControlAutomationData.perceptionAudienceText",
+      "i18key": "automation.event.field.event.data.perceptionAudienceText.hint"
+    },
+    "sourceField": "perceptionAudienceText"
+  },
+  {
+    "path": "event.data.tips",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Tips",
+      "i18key": "automation.event.field.event.data.tips.label"
+    },
+    "hint": {
+      "default": "ControlAutomationData.tips",
+      "i18key": "automation.event.field.event.data.tips.hint"
+    },
+    "sourceField": "tips"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_QUESTION_AUTOMATION_DATA = [
+  {
+    "path": "event.data.answerFrom",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Answer From",
+      "i18key": "automation.event.field.event.data.answerFrom.label"
+    },
+    "hint": {
+      "default": "QuestionAutomationData.answerFrom",
+      "i18key": "automation.event.field.event.data.answerFrom.hint"
+    },
+    "sourceField": "answerFrom"
+  },
+  {
+    "path": "event.data.answerStatus",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Answer Status",
+      "i18key": "automation.event.field.event.data.answerStatus.label"
+    },
+    "hint": {
+      "default": "QuestionAutomationData.answerStatus",
+      "i18key": "automation.event.field.event.data.answerStatus.hint"
+    },
+    "sourceField": "answerStatus"
+  },
+  {
+    "path": "event.data.content",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Content",
+      "i18key": "automation.event.field.event.data.content.label"
+    },
+    "hint": {
+      "default": "QuestionAutomationData.content",
+      "i18key": "automation.event.field.event.data.content.hint"
+    },
+    "sourceField": "content"
+  },
+  {
+    "path": "event.data.createFrom",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Create From",
+      "i18key": "automation.event.field.event.data.createFrom.label"
+    },
+    "hint": {
+      "default": "QuestionAutomationData.createFrom",
+      "i18key": "automation.event.field.event.data.createFrom.hint"
+    },
+    "sourceField": "createFrom"
+  },
+  {
+    "path": "event.data.createTime",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Create Time",
+      "i18key": "automation.event.field.event.data.createTime.label"
+    },
+    "hint": {
+      "default": "QuestionAutomationData.createTime",
+      "i18key": "automation.event.field.event.data.createTime.hint"
+    },
+    "sourceField": "createTime"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "QuestionAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "QuestionAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "QuestionAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.questionId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Question Id",
+      "i18key": "automation.event.field.event.data.questionId.label"
+    },
+    "hint": {
+      "default": "QuestionAutomationData.questionId",
+      "i18key": "automation.event.field.event.data.questionId.hint"
+    },
+    "sourceField": "questionId"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_ROOM_PIN_AUTOMATION_DATA = [
+  {
+    "path": "event.data.action",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Action",
+      "i18key": "automation.event.field.event.data.action.label"
+    },
+    "hint": {
+      "default": "RoomPinAutomationData.action",
+      "i18key": "automation.event.field.event.data.action.hint"
+    },
+    "sourceField": "action"
+  },
+  {
+    "path": "event.data.displayDuration",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Display Duration",
+      "i18key": "automation.event.field.event.data.displayDuration.label"
+    },
+    "hint": {
+      "default": "RoomPinAutomationData.displayDuration",
+      "i18key": "automation.event.field.event.data.displayDuration.hint"
+    },
+    "sourceField": "displayDuration"
+  },
+  {
+    "path": "event.data.ecStreamerKey",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Ec Streamer Key",
+      "i18key": "automation.event.field.event.data.ecStreamerKey.label"
+    },
+    "hint": {
+      "default": "RoomPinAutomationData.ecStreamerKey",
+      "i18key": "automation.event.field.event.data.ecStreamerKey.hint"
+    },
+    "sourceField": "ecStreamerKey"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "RoomPinAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "RoomPinAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "RoomPinAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.pinMsgId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Pin Msg Id",
+      "i18key": "automation.event.field.event.data.pinMsgId.label"
+    },
+    "hint": {
+      "default": "RoomPinAutomationData.pinMsgId",
+      "i18key": "automation.event.field.event.data.pinMsgId.hint"
+    },
+    "sourceField": "pinMsgId"
+  },
+  {
+    "path": "event.data.pinTime",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Pin Time",
+      "i18key": "automation.event.field.event.data.pinTime.label"
+    },
+    "hint": {
+      "default": "RoomPinAutomationData.pinTime",
+      "i18key": "automation.event.field.event.data.pinTime.hint"
+    },
+    "sourceField": "pinTime"
+  },
+  {
+    "path": "event.data.pinnedMethod",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Pinned Method",
+      "i18key": "automation.event.field.event.data.pinnedMethod.label"
+    },
+    "hint": {
+      "default": "RoomPinAutomationData.pinnedMethod",
+      "i18key": "automation.event.field.event.data.pinnedMethod.hint"
+    },
+    "sourceField": "pinnedMethod"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_ROOM_AUTOMATION_DATA = [
+  {
+    "path": "event.data.content",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Content",
+      "i18key": "automation.event.field.event.data.content.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.content",
+      "i18key": "automation.event.field.event.data.content.hint"
+    },
+    "sourceField": "content"
+  },
+  {
+    "path": "event.data.iconUrl",
+    "tsType": "string | null",
+    "kind": "string",
+    "optional": true,
+    "label": {
+      "default": "Icon Url",
+      "i18key": "automation.event.field.event.data.iconUrl.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.iconUrl",
+      "i18key": "automation.event.field.event.data.iconUrl.hint"
+    },
+    "sourceField": "iconUrl"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.isWelcome",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is Welcome",
+      "i18key": "automation.event.field.event.data.isWelcome.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.isWelcome",
+      "i18key": "automation.event.field.event.data.isWelcome.hint"
+    },
+    "sourceField": "isWelcome"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.scene",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Scene",
+      "i18key": "automation.event.field.event.data.scene.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.scene",
+      "i18key": "automation.event.field.event.data.scene.hint"
+    },
+    "sourceField": "scene"
+  },
+  {
+    "path": "event.data.schema",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Schema",
+      "i18key": "automation.event.field.event.data.schema.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.schema",
+      "i18key": "automation.event.field.event.data.schema.hint"
+    },
+    "sourceField": "schema"
+  },
+  {
+    "path": "event.data.showDurationMs",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Show Duration Ms",
+      "i18key": "automation.event.field.event.data.showDurationMs.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.showDurationMs",
+      "i18key": "automation.event.field.event.data.showDurationMs.hint"
+    },
+    "sourceField": "showDurationMs"
+  },
+  {
+    "path": "event.data.signature",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Signature",
+      "i18key": "automation.event.field.event.data.signature.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.signature",
+      "i18key": "automation.event.field.event.data.signature.hint"
+    },
+    "sourceField": "signature"
+  },
+  {
+    "path": "event.data.signatureVersion",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Signature Version",
+      "i18key": "automation.event.field.event.data.signatureVersion.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.signatureVersion",
+      "i18key": "automation.event.field.event.data.signatureVersion.hint"
+    },
+    "sourceField": "signatureVersion"
+  },
+  {
+    "path": "event.data.source",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Source",
+      "i18key": "automation.event.field.event.data.source.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.source",
+      "i18key": "automation.event.field.event.data.source.hint"
+    },
+    "sourceField": "source"
+  },
+  {
+    "path": "event.data.subScene",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Sub Scene",
+      "i18key": "automation.event.field.event.data.subScene.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.subScene",
+      "i18key": "automation.event.field.event.data.subScene.hint"
+    },
+    "sourceField": "subScene"
+  },
+  {
+    "path": "event.data.supportLandscape",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Support Landscape",
+      "i18key": "automation.event.field.event.data.supportLandscape.label"
+    },
+    "hint": {
+      "default": "RoomAutomationData.supportLandscape",
+      "i18key": "automation.event.field.event.data.supportLandscape.hint"
+    },
+    "sourceField": "supportLandscape"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_BANNER_AUTOMATION_DATA = [
+  {
+    "path": "event.data.describe",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Describe",
+      "i18key": "automation.event.field.event.data.describe.label"
+    },
+    "hint": {
+      "default": "BannerAutomationData.describe",
+      "i18key": "automation.event.field.event.data.describe.hint"
+    },
+    "sourceField": "describe"
+  },
+  {
+    "path": "event.data.displayText",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Display Text",
+      "i18key": "automation.event.field.event.data.displayText.label"
+    },
+    "hint": {
+      "default": "BannerAutomationData.displayText",
+      "i18key": "automation.event.field.event.data.displayText.hint"
+    },
+    "sourceField": "displayText"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "BannerAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "BannerAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "BannerAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_GOAL_UPDATE_AUTOMATION_DATA = [
+  {
+    "path": "event.data.contributeCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Contribute Count",
+      "i18key": "automation.event.field.event.data.contributeCount.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.contributeCount",
+      "i18key": "automation.event.field.event.data.contributeCount.hint"
+    },
+    "sourceField": "contributeCount"
+  },
+  {
+    "path": "event.data.contributeScore",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Contribute Score",
+      "i18key": "automation.event.field.event.data.contributeScore.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.contributeScore",
+      "i18key": "automation.event.field.event.data.contributeScore.hint"
+    },
+    "sourceField": "contributeScore"
+  },
+  {
+    "path": "event.data.contributeSubgoal",
+    "tsType": "{ \"giftDiamondCount\": number; \"giftName\": string; \"id\": number; \"idStr\": string; \"progress\": number; \"recommendedHeader\": string; \"recommendedText\": string; \"subgoalType\": number; \"target\": number } | null",
+    "kind": "object",
+    "optional": true,
+    "label": {
+      "default": "Contribute Subgoal",
+      "i18key": "automation.event.field.event.data.contributeSubgoal.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.contributeSubgoal",
+      "i18key": "automation.event.field.event.data.contributeSubgoal.hint"
+    },
+    "sourceField": "contributeSubgoal"
+  },
+  {
+    "path": "event.data.contributorAvatarUrl",
+    "tsType": "string | null",
+    "kind": "string",
+    "optional": true,
+    "label": {
+      "default": "Contributor Avatar Url",
+      "i18key": "automation.event.field.event.data.contributorAvatarUrl.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.contributorAvatarUrl",
+      "i18key": "automation.event.field.event.data.contributorAvatarUrl.hint"
+    },
+    "sourceField": "contributorAvatarUrl"
+  },
+  {
+    "path": "event.data.contributorDisplayId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Contributor Display Id",
+      "i18key": "automation.event.field.event.data.contributorDisplayId.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.contributorDisplayId",
+      "i18key": "automation.event.field.event.data.contributorDisplayId.hint"
+    },
+    "sourceField": "contributorDisplayId"
+  },
+  {
+    "path": "event.data.contributorId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Contributor Id",
+      "i18key": "automation.event.field.event.data.contributorId.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.contributorId",
+      "i18key": "automation.event.field.event.data.contributorId.hint"
+    },
+    "sourceField": "contributorId"
+  },
+  {
+    "path": "event.data.contributorIdStr",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Contributor Id Str",
+      "i18key": "automation.event.field.event.data.contributorIdStr.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.contributorIdStr",
+      "i18key": "automation.event.field.event.data.contributorIdStr.hint"
+    },
+    "sourceField": "contributorIdStr"
+  },
+  {
+    "path": "event.data.giftRepeatCount",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Gift Repeat Count",
+      "i18key": "automation.event.field.event.data.giftRepeatCount.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.giftRepeatCount",
+      "i18key": "automation.event.field.event.data.giftRepeatCount.hint"
+    },
+    "sourceField": "giftRepeatCount"
+  },
+  {
+    "path": "event.data.goalDescription",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Goal Description",
+      "i18key": "automation.event.field.event.data.goalDescription.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.goalDescription",
+      "i18key": "automation.event.field.event.data.goalDescription.hint"
+    },
+    "sourceField": "goalDescription"
+  },
+  {
+    "path": "event.data.goalExtra",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Goal Extra",
+      "i18key": "automation.event.field.event.data.goalExtra.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.goalExtra",
+      "i18key": "automation.event.field.event.data.goalExtra.hint"
+    },
+    "sourceField": "goalExtra"
+  },
+  {
+    "path": "event.data.goalId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Goal Id",
+      "i18key": "automation.event.field.event.data.goalId.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.goalId",
+      "i18key": "automation.event.field.event.data.goalId.hint"
+    },
+    "sourceField": "goalId"
+  },
+  {
+    "path": "event.data.goalIdStr",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Goal Id Str",
+      "i18key": "automation.event.field.event.data.goalIdStr.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.goalIdStr",
+      "i18key": "automation.event.field.event.data.goalIdStr.hint"
+    },
+    "sourceField": "goalIdStr"
+  },
+  {
+    "path": "event.data.goalStatus",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Goal Status",
+      "i18key": "automation.event.field.event.data.goalStatus.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.goalStatus",
+      "i18key": "automation.event.field.event.data.goalStatus.hint"
+    },
+    "sourceField": "goalStatus"
+  },
+  {
+    "path": "event.data.goalType",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Goal Type",
+      "i18key": "automation.event.field.event.data.goalType.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.goalType",
+      "i18key": "automation.event.field.event.data.goalType.hint"
+    },
+    "sourceField": "goalType"
+  },
+  {
+    "path": "event.data.indicatorKey",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Indicator Key",
+      "i18key": "automation.event.field.event.data.indicatorKey.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.indicatorKey",
+      "i18key": "automation.event.field.event.data.indicatorKey.hint"
+    },
+    "sourceField": "indicatorKey"
+  },
+  {
+    "path": "event.data.indicatorOp",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Indicator Op",
+      "i18key": "automation.event.field.event.data.indicatorOp.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.indicatorOp",
+      "i18key": "automation.event.field.event.data.indicatorOp.hint"
+    },
+    "sourceField": "indicatorOp"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.pinInfo",
+    "tsType": "{ \"pin\": boolean; \"pinEndTime\": number; \"subGoalId\": number; \"subGoalIdStr\": string; \"unpin\": boolean } | null",
+    "kind": "object",
+    "optional": true,
+    "label": {
+      "default": "Pin Info",
+      "i18key": "automation.event.field.event.data.pinInfo.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.pinInfo",
+      "i18key": "automation.event.field.event.data.pinInfo.hint"
+    },
+    "sourceField": "pinInfo"
+  },
+  {
+    "path": "event.data.statsTotalCoins",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Stats Total Coins",
+      "i18key": "automation.event.field.event.data.statsTotalCoins.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.statsTotalCoins",
+      "i18key": "automation.event.field.event.data.statsTotalCoins.hint"
+    },
+    "sourceField": "statsTotalCoins"
+  },
+  {
+    "path": "event.data.statsTotalContributor",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Stats Total Contributor",
+      "i18key": "automation.event.field.event.data.statsTotalContributor.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.statsTotalContributor",
+      "i18key": "automation.event.field.event.data.statsTotalContributor.hint"
+    },
+    "sourceField": "statsTotalContributor"
+  },
+  {
+    "path": "event.data.subGoals",
+    "tsType": "{ \"giftDiamondCount\": number; \"giftName\": string; \"id\": number; \"idStr\": string; \"progress\": number; \"recommendedHeader\": string; \"recommendedText\": string; \"subgoalType\": number; \"target\": number }[]",
+    "kind": "array",
+    "optional": true,
+    "label": {
+      "default": "Sub Goals",
+      "i18key": "automation.event.field.event.data.subGoals.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.subGoals",
+      "i18key": "automation.event.field.event.data.subGoals.hint"
+    },
+    "sourceField": "subGoals"
+  },
+  {
+    "path": "event.data.updateSource",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Update Source",
+      "i18key": "automation.event.field.event.data.updateSource.label"
+    },
+    "hint": {
+      "default": "GoalUpdateAutomationData.updateSource",
+      "i18key": "automation.event.field.event.data.updateSource.hint"
+    },
+    "sourceField": "updateSource"
+  }
+] as const;
+
+const NEUTRAL_DATA_FIELDS_LINK_MIC_AUTOMATION_DATA = [
+  {
+    "path": "event.data.anchorLinkmicId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Anchor Linkmic Id",
+      "i18key": "automation.event.field.event.data.anchorLinkmicId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.anchorLinkmicId",
+      "i18key": "automation.event.field.event.data.anchorLinkmicId.hint"
+    },
+    "sourceField": "anchorLinkmicId"
+  },
+  {
+    "path": "event.data.anchorLinkmicIdStr",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Anchor Linkmic Id Str",
+      "i18key": "automation.event.field.event.data.anchorLinkmicIdStr.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.anchorLinkmicIdStr",
+      "i18key": "automation.event.field.event.data.anchorLinkmicIdStr.hint"
+    },
+    "sourceField": "anchorLinkmicIdStr"
+  },
+  {
+    "path": "event.data.answer",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Answer",
+      "i18key": "automation.event.field.event.data.answer.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.answer",
+      "i18key": "automation.event.field.event.data.answer.hint"
+    },
+    "sourceField": "answer"
+  },
+  {
+    "path": "event.data.channelId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Channel Id",
+      "i18key": "automation.event.field.event.data.channelId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.channelId",
+      "i18key": "automation.event.field.event.data.channelId.hint"
+    },
+    "sourceField": "channelId"
+  },
+  {
+    "path": "event.data.confluenceType",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Confluence Type",
+      "i18key": "automation.event.field.event.data.confluenceType.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.confluenceType",
+      "i18key": "automation.event.field.event.data.confluenceType.hint"
+    },
+    "sourceField": "confluenceType"
+  },
+  {
+    "path": "event.data.dimension",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Dimension",
+      "i18key": "automation.event.field.event.data.dimension.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.dimension",
+      "i18key": "automation.event.field.event.data.dimension.hint"
+    },
+    "sourceField": "dimension"
+  },
+  {
+    "path": "event.data.duration",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Duration",
+      "i18key": "automation.event.field.event.data.duration.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.duration",
+      "i18key": "automation.event.field.event.data.duration.hint"
+    },
+    "sourceField": "duration"
+  },
+  {
+    "path": "event.data.fanTicket",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Fan Ticket",
+      "i18key": "automation.event.field.event.data.fanTicket.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.fanTicket",
+      "i18key": "automation.event.field.event.data.fanTicket.hint"
+    },
+    "sourceField": "fanTicket"
+  },
+  {
+    "path": "event.data.fanTicketIconType",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Fan Ticket Icon Type",
+      "i18key": "automation.event.field.event.data.fanTicketIconType.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.fanTicketIconType",
+      "i18key": "automation.event.field.event.data.fanTicketIconType.hint"
+    },
+    "sourceField": "fanTicketIconType"
+  },
+  {
+    "path": "event.data.fromRoomId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "From Room Id",
+      "i18key": "automation.event.field.event.data.fromRoomId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.fromRoomId",
+      "i18key": "automation.event.field.event.data.fromRoomId.hint"
+    },
+    "sourceField": "fromRoomId"
+  },
+  {
+    "path": "event.data.fromUserId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "From User Id",
+      "i18key": "automation.event.field.event.data.fromUserId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.fromUserId",
+      "i18key": "automation.event.field.event.data.fromUserId.hint"
+    },
+    "sourceField": "fromUserId"
+  },
+  {
+    "path": "event.data.inviteType",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Invite Type",
+      "i18key": "automation.event.field.event.data.inviteType.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.inviteType",
+      "i18key": "automation.event.field.event.data.inviteType.hint"
+    },
+    "sourceField": "inviteType"
+  },
+  {
+    "path": "event.data.inviteUid",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Invite Uid",
+      "i18key": "automation.event.field.event.data.inviteUid.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.inviteUid",
+      "i18key": "automation.event.field.event.data.inviteUid.hint"
+    },
+    "sourceField": "inviteUid"
+  },
+  {
+    "path": "event.data.isHistory",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Is History",
+      "i18key": "automation.event.field.event.data.isHistory.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.isHistory",
+      "i18key": "automation.event.field.event.data.isHistory.hint"
+    },
+    "sourceField": "isHistory"
+  },
+  {
+    "path": "event.data.layout",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Layout",
+      "i18key": "automation.event.field.event.data.layout.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.layout",
+      "i18key": "automation.event.field.event.data.layout.hint"
+    },
+    "sourceField": "layout"
+  },
+  {
+    "path": "event.data.linkedUsers",
+    "tsType": "{ \"avatarUrl\": string | null; \"isModerator\": boolean | null; \"isSubscriber\": boolean | null; \"nickname\": string; \"secUid\": string; \"uniqueId\": string; \"userId\": string | null }[]",
+    "kind": "array",
+    "optional": true,
+    "label": {
+      "default": "Linked Users",
+      "i18key": "automation.event.field.event.data.linkedUsers.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.linkedUsers",
+      "i18key": "automation.event.field.event.data.linkedUsers.hint"
+    },
+    "sourceField": "linkedUsers"
+  },
+  {
+    "path": "event.data.linkmicLayout",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Linkmic Layout",
+      "i18key": "automation.event.field.event.data.linkmicLayout.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.linkmicLayout",
+      "i18key": "automation.event.field.event.data.linkmicLayout.hint"
+    },
+    "sourceField": "linkmicLayout"
+  },
+  {
+    "path": "event.data.matchType",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Match Type",
+      "i18key": "automation.event.field.event.data.matchType.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.matchType",
+      "i18key": "automation.event.field.event.data.matchType.hint"
+    },
+    "sourceField": "matchType"
+  },
+  {
+    "path": "event.data.messageType",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Message Type",
+      "i18key": "automation.event.field.event.data.messageType.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.messageType",
+      "i18key": "automation.event.field.event.data.messageType.hint"
+    },
+    "sourceField": "messageType"
+  },
+  {
+    "path": "event.data.method",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Method",
+      "i18key": "automation.event.field.event.data.method.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.method",
+      "i18key": "automation.event.field.event.data.method.hint"
+    },
+    "sourceField": "method"
+  },
+  {
+    "path": "event.data.msgId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Msg Id",
+      "i18key": "automation.event.field.event.data.msgId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.msgId",
+      "i18key": "automation.event.field.event.data.msgId.hint"
+    },
+    "sourceField": "msgId"
+  },
+  {
+    "path": "event.data.prompts",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Prompts",
+      "i18key": "automation.event.field.event.data.prompts.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.prompts",
+      "i18key": "automation.event.field.event.data.prompts.hint"
+    },
+    "sourceField": "prompts"
+  },
+  {
+    "path": "event.data.replyPrompts",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Reply Prompts",
+      "i18key": "automation.event.field.event.data.replyPrompts.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.replyPrompts",
+      "i18key": "automation.event.field.event.data.replyPrompts.hint"
+    },
+    "sourceField": "replyPrompts"
+  },
+  {
+    "path": "event.data.replyType",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Reply Type",
+      "i18key": "automation.event.field.event.data.replyType.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.replyType",
+      "i18key": "automation.event.field.event.data.replyType.hint"
+    },
+    "sourceField": "replyType"
+  },
+  {
+    "path": "event.data.rivalAnchorId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Rival Anchor Id",
+      "i18key": "automation.event.field.event.data.rivalAnchorId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.rivalAnchorId",
+      "i18key": "automation.event.field.event.data.rivalAnchorId.hint"
+    },
+    "sourceField": "rivalAnchorId"
+  },
+  {
+    "path": "event.data.rivalLinkmicId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Rival Linkmic Id",
+      "i18key": "automation.event.field.event.data.rivalLinkmicId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.rivalLinkmicId",
+      "i18key": "automation.event.field.event.data.rivalLinkmicId.hint"
+    },
+    "sourceField": "rivalLinkmicId"
+  },
+  {
+    "path": "event.data.rivalLinkmicIdStr",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Rival Linkmic Id Str",
+      "i18key": "automation.event.field.event.data.rivalLinkmicIdStr.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.rivalLinkmicIdStr",
+      "i18key": "automation.event.field.event.data.rivalLinkmicIdStr.hint"
+    },
+    "sourceField": "rivalLinkmicIdStr"
+  },
+  {
+    "path": "event.data.scene",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Scene",
+      "i18key": "automation.event.field.event.data.scene.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.scene",
+      "i18key": "automation.event.field.event.data.scene.hint"
+    },
+    "sourceField": "scene"
+  },
+  {
+    "path": "event.data.secApplyUid",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Sec Apply Uid",
+      "i18key": "automation.event.field.event.data.secApplyUid.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.secApplyUid",
+      "i18key": "automation.event.field.event.data.secApplyUid.hint"
+    },
+    "sourceField": "secApplyUid"
+  },
+  {
+    "path": "event.data.secFromUserId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Sec From User Id",
+      "i18key": "automation.event.field.event.data.secFromUserId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.secFromUserId",
+      "i18key": "automation.event.field.event.data.secFromUserId.hint"
+    },
+    "sourceField": "secFromUserId"
+  },
+  {
+    "path": "event.data.secInviteUid",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Sec Invite Uid",
+      "i18key": "automation.event.field.event.data.secInviteUid.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.secInviteUid",
+      "i18key": "automation.event.field.event.data.secInviteUid.hint"
+    },
+    "sourceField": "secInviteUid"
+  },
+  {
+    "path": "event.data.secToUserId",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Sec To User Id",
+      "i18key": "automation.event.field.event.data.secToUserId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.secToUserId",
+      "i18key": "automation.event.field.event.data.secToUserId.hint"
+    },
+    "sourceField": "secToUserId"
+  },
+  {
+    "path": "event.data.showPopup",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Show Popup",
+      "i18key": "automation.event.field.event.data.showPopup.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.showPopup",
+      "i18key": "automation.event.field.event.data.showPopup.hint"
+    },
+    "sourceField": "showPopup"
+  },
+  {
+    "path": "event.data.startTime",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Start Time",
+      "i18key": "automation.event.field.event.data.startTime.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.startTime",
+      "i18key": "automation.event.field.event.data.startTime.hint"
+    },
+    "sourceField": "startTime"
+  },
+  {
+    "path": "event.data.startTimeMs",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Start Time Ms",
+      "i18key": "automation.event.field.event.data.startTimeMs.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.startTimeMs",
+      "i18key": "automation.event.field.event.data.startTimeMs.hint"
+    },
+    "sourceField": "startTimeMs"
+  },
+  {
+    "path": "event.data.subType",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Sub Type",
+      "i18key": "automation.event.field.event.data.subType.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.subType",
+      "i18key": "automation.event.field.event.data.subType.hint"
+    },
+    "sourceField": "subType"
+  },
+  {
+    "path": "event.data.theme",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Theme",
+      "i18key": "automation.event.field.event.data.theme.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.theme",
+      "i18key": "automation.event.field.event.data.theme.hint"
+    },
+    "sourceField": "theme"
+  },
+  {
+    "path": "event.data.tips",
+    "tsType": "string",
+    "kind": "string",
+    "optional": false,
+    "label": {
+      "default": "Tips",
+      "i18key": "automation.event.field.event.data.tips.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.tips",
+      "i18key": "automation.event.field.event.data.tips.hint"
+    },
+    "sourceField": "tips"
+  },
+  {
+    "path": "event.data.toUserId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "To User Id",
+      "i18key": "automation.event.field.event.data.toUserId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.toUserId",
+      "i18key": "automation.event.field.event.data.toUserId.hint"
+    },
+    "sourceField": "toUserId"
+  },
+  {
+    "path": "event.data.totalLinkmicFanTicket",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Total Linkmic Fan Ticket",
+      "i18key": "automation.event.field.event.data.totalLinkmicFanTicket.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.totalLinkmicFanTicket",
+      "i18key": "automation.event.field.event.data.totalLinkmicFanTicket.hint"
+    },
+    "sourceField": "totalLinkmicFanTicket"
+  },
+  {
+    "path": "event.data.userId",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "User Id",
+      "i18key": "automation.event.field.event.data.userId.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.userId",
+      "i18key": "automation.event.field.event.data.userId.hint"
+    },
+    "sourceField": "userId"
+  },
+  {
+    "path": "event.data.vendor",
+    "tsType": "number",
+    "kind": "number",
+    "optional": false,
+    "label": {
+      "default": "Vendor",
+      "i18key": "automation.event.field.event.data.vendor.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.vendor",
+      "i18key": "automation.event.field.event.data.vendor.hint"
+    },
+    "sourceField": "vendor"
+  },
+  {
+    "path": "event.data.win",
+    "tsType": "boolean",
+    "kind": "boolean",
+    "optional": false,
+    "label": {
+      "default": "Win",
+      "i18key": "automation.event.field.event.data.win.label"
+    },
+    "hint": {
+      "default": "LinkMicAutomationData.win",
+      "i18key": "automation.event.field.event.data.win.hint"
+    },
+    "sourceField": "win"
   }
 ] as const;
 
@@ -7328,6 +9395,24 @@ export const GENERATED_EVENT_REGISTRY = {
       },
       "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_CHAT_AUTOMATION_DATA, ...INTEL_FIELDS_CHAT]
     },
+    "live.emote_chat": {
+      "dataInterface": "EmoteChatAutomationData",
+      "sourceInterface": "EmoteChatAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.emote_chat",
+        "timestamp": 0,
+        "user": USER_SAMPLE,
+        "data": {
+          "emotes": [],
+          "isHistory": false,
+          "method": "live.emote_chat",
+          "msgId": "1"
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_EMOTE_CHAT_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
+    },
     "live.gift": {
       "dataInterface": "LiveGiftAutomationData",
       "sourceInterface": "LiveGiftAutomationData",
@@ -7430,6 +9515,26 @@ export const GENERATED_EVENT_REGISTRY = {
       },
       "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_SOCIAL_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
     },
+    "live.repost": {
+      "dataInterface": "SocialAutomationData",
+      "sourceInterface": "SocialAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.repost",
+        "timestamp": 0,
+        "user": USER_SAMPLE,
+        "data": {
+          "action": 4,
+          "followCount": 1,
+          "isHistory": false,
+          "method": "live.repost",
+          "msgId": "1",
+          "shareCount": 1
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_SOCIAL_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
+    },
     "live.join": {
       "dataInterface": "MemberAutomationData",
       "sourceInterface": "MemberAutomationData",
@@ -7448,6 +9553,26 @@ export const GENERATED_EVENT_REGISTRY = {
         "intel": INTEL_SAMPLE_DEFAULT
       },
       "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_MEMBER_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
+    },
+    "live.social": {
+      "dataInterface": "SocialAutomationData",
+      "sourceInterface": "SocialAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.social",
+        "timestamp": 0,
+        "user": USER_SAMPLE,
+        "data": {
+          "action": 0,
+          "followCount": 1,
+          "isHistory": false,
+          "method": "live.social",
+          "msgId": "1",
+          "shareCount": 1
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_SOCIAL_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
     },
     "live.room_stats": {
       "dataInterface": "RoomStatsAutomationData",
@@ -7520,6 +9645,260 @@ export const GENERATED_EVENT_REGISTRY = {
         "intel": INTEL_SAMPLE_DEFAULT
       },
       "fields": [...OPTIONAL_USER_FIELDS, ...DATA_FIELDS_SUBSCRIPTION_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
+    },
+    "live.envelope": {
+      "dataInterface": "EnvelopeAutomationData",
+      "sourceInterface": "EnvelopeAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.envelope",
+        "timestamp": 0,
+        "data": {
+          "businessType": 1,
+          "createAt": "sample",
+          "diamondCount": 1,
+          "display": 1,
+          "envelopeId": "sample",
+          "envelopeIdc": "sample",
+          "followShowStatus": 1,
+          "isHistory": false,
+          "method": "live.envelope",
+          "msgId": "1",
+          "peopleCount": 1,
+          "roomId": "sample",
+          "sendUserAvatarUrl": "sample",
+          "sendUserId": "sample",
+          "sendUserName": "sample",
+          "skinId": 1,
+          "superFanCount": 1,
+          "unpackAt": 1,
+          "voteCount": 1
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...NEUTRAL_DATA_FIELDS_ENVELOPE_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+    },
+    "live.control": {
+      "dataInterface": "ControlAutomationData",
+      "sourceInterface": "ControlAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.control",
+        "timestamp": 0,
+        "data": {
+          "action": 1,
+          "floatStyle": 1,
+          "floatText": "sample",
+          "isHistory": false,
+          "kind": "sample",
+          "method": "live.control",
+          "msgId": "1",
+          "perceptionAudienceText": "sample",
+          "tips": "sample"
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...NEUTRAL_DATA_FIELDS_CONTROL_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+    },
+    "live.question": {
+      "dataInterface": "QuestionAutomationData",
+      "sourceInterface": "QuestionAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.question",
+        "timestamp": 0,
+        "user": USER_SAMPLE,
+        "data": {
+          "answerFrom": 1,
+          "answerStatus": 1,
+          "content": "sample",
+          "createFrom": 1,
+          "createTime": 1,
+          "isHistory": false,
+          "method": "live.question",
+          "msgId": "1",
+          "questionId": 1
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_QUESTION_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
+    },
+    "live.room_pin": {
+      "dataInterface": "RoomPinAutomationData",
+      "sourceInterface": "RoomPinAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.room_pin",
+        "timestamp": 0,
+        "user": USER_SAMPLE,
+        "data": {
+          "action": 1,
+          "displayDuration": 1,
+          "ecStreamerKey": "sample",
+          "isHistory": false,
+          "method": "live.room_pin",
+          "msgId": "1",
+          "pinMsgId": 1,
+          "pinTime": 1,
+          "pinnedMethod": "sample"
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...OPTIONAL_USER_FIELDS, ...NEUTRAL_DATA_FIELDS_ROOM_PIN_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
+    },
+    "live.room_notice": {
+      "dataInterface": "RoomAutomationData",
+      "sourceInterface": "RoomAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.room_notice",
+        "timestamp": 0,
+        "data": {
+          "content": "sample",
+          "iconUrl": "sample",
+          "isHistory": false,
+          "isWelcome": false,
+          "method": "live.room_notice",
+          "msgId": "1",
+          "scene": "sample",
+          "schema": "sample",
+          "showDurationMs": 1,
+          "signature": "sample",
+          "signatureVersion": "sample",
+          "source": 1,
+          "subScene": "sample",
+          "supportLandscape": false
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...NEUTRAL_DATA_FIELDS_ROOM_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+    },
+    "live.banner": {
+      "dataInterface": "BannerAutomationData",
+      "sourceInterface": "BannerAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.banner",
+        "timestamp": 0,
+        "data": {
+          "describe": "sample",
+          "displayText": "sample",
+          "isHistory": false,
+          "method": "live.banner",
+          "msgId": "1"
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...NEUTRAL_DATA_FIELDS_BANNER_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+    },
+    "live.goal_update": {
+      "dataInterface": "GoalUpdateAutomationData",
+      "sourceInterface": "GoalUpdateAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.goal_update",
+        "timestamp": 0,
+        "data": {
+          "contributeCount": 1,
+          "contributeScore": 1,
+          "contributeSubgoal": {
+            "giftDiamondCount": 1,
+            "giftName": "sample",
+            "id": 1,
+            "idStr": "sample",
+            "progress": 1,
+            "recommendedHeader": "sample",
+            "recommendedText": "sample",
+            "subgoalType": 1,
+            "target": 1
+          },
+          "contributorAvatarUrl": "sample",
+          "contributorDisplayId": "sample",
+          "contributorId": 1,
+          "contributorIdStr": "sample",
+          "giftRepeatCount": 1,
+          "goalDescription": "sample",
+          "goalExtra": "sample",
+          "goalId": 1,
+          "goalIdStr": "sample",
+          "goalStatus": 1,
+          "goalType": 1,
+          "indicatorKey": "sample",
+          "indicatorOp": 1,
+          "isHistory": false,
+          "method": "live.goal_update",
+          "msgId": "1",
+          "pinInfo": {
+            "pin": false,
+            "pinEndTime": 1,
+            "subGoalId": 1,
+            "subGoalIdStr": "sample",
+            "unpin": false
+          },
+          "statsTotalCoins": 1,
+          "statsTotalContributor": 1,
+          "subGoals": [],
+          "updateSource": 1
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...NEUTRAL_DATA_FIELDS_GOAL_UPDATE_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
+    },
+    "live.link_mic": {
+      "dataInterface": "LinkMicAutomationData",
+      "sourceInterface": "LinkMicAutomationData",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "live.link_mic",
+        "timestamp": 0,
+        "data": {
+          "anchorLinkmicId": 1,
+          "anchorLinkmicIdStr": "sample",
+          "answer": 1,
+          "channelId": 1,
+          "confluenceType": 1,
+          "dimension": 1,
+          "duration": 1,
+          "fanTicket": 1,
+          "fanTicketIconType": 1,
+          "fromRoomId": 1,
+          "fromUserId": 1,
+          "inviteType": 1,
+          "inviteUid": 1,
+          "isHistory": false,
+          "layout": 1,
+          "linkedUsers": [],
+          "linkmicLayout": 1,
+          "matchType": 1,
+          "messageType": 1,
+          "method": "live.link_mic",
+          "msgId": "1",
+          "prompts": "sample",
+          "replyPrompts": "sample",
+          "replyType": 1,
+          "rivalAnchorId": 1,
+          "rivalLinkmicId": 1,
+          "rivalLinkmicIdStr": "sample",
+          "scene": 1,
+          "secApplyUid": 1,
+          "secFromUserId": "sample",
+          "secInviteUid": 1,
+          "secToUserId": "sample",
+          "showPopup": false,
+          "startTime": 1,
+          "startTimeMs": 1,
+          "subType": 1,
+          "theme": "sample",
+          "tips": "sample",
+          "toUserId": 1,
+          "totalLinkmicFanTicket": 1,
+          "userId": 1,
+          "vendor": 1,
+          "win": false
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...NEUTRAL_DATA_FIELDS_LINK_MIC_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
     },
     "points.awarded": {
       "dataInterface": "PointsAwardedAutomationData",

@@ -373,7 +373,7 @@ fn events_by_trigger(events: &BTreeMap<String, IndexedRecord>) -> BTreeMap<Strin
         let Some(native) = entry.legacy_id else {
             continue;
         };
-        if AutomationService::generic_live_trigger(native) != Some(entry.id) {
+        if !entry.v1 {
             continue;
         }
         let canonical_ids = grouped.get(entry.id).cloned().unwrap_or_default();
