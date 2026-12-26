@@ -76,6 +76,7 @@ jobs:
       rustCrates: ${{ steps.scope.outputs.rustCrates }}
       msrv: ${{ steps.scope.outputs.msrv }}
       desktop: ${{ steps.scope.outputs.desktop }}
+      checkDemo: ${{ steps.scope.outputs.checkDemo }}
       checkNativeDevBroker: ${{ steps.scope.outputs.checkNativeDevBroker }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -201,6 +202,13 @@ jobs:
         env:
           TIKTOOLS_VISUAL_EVIDENCE: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_evidence && '1' || '0' }}
         run: bun scripts/ci/frontend-ci.ts --browser-only --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      # Chromium is already installed. Keep the app shard's blob and output intact.
+      - name: Test the built demo in Chromium
+        if: matrix.shard == 3 && needs.changes.outputs.checkDemo == 'true'
+        run: >-
+          bun x --no-install playwright test -c playwright.demo.config.ts
+          --workers=2 --update-snapshots=none --output="$RUNNER_TEMP/demo-results"
 
       - name: Upload connection flow evidence
         id: frames

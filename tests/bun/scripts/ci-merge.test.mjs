@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { proofFor, verifiedRun } from '../../../scripts/ci/ci-merge.mjs';
 import { fullScope, scopeForPaths } from '../../../scripts/ci/ci-scope.mjs';
 
-const selection = { ...fullScope(), checkLiveFeed: true, checkNativeDevBroker: false };
+const selection = { ...fullScope(), checkLiveFeed: true, checkDemo: true, checkNativeDevBroker: false };
 
 function fixture() {
   const repo = { full_name: 'RemakeLive/TikTools-app' };
@@ -60,6 +60,7 @@ for (const [reason, mutate] of Object.entries({
   'stale base': ({ pr }) => { pr.base.sha = 'e'.repeat(40); },
   'other tree': ({ input }) => { input.proof = proofFor({ ...input.merge, tree: '0'.repeat(40) }, selection); },
   'changed Rust crate filter': ({ input }) => { input.proof = proofFor(input.merge, { ...selection, rustCrates: 'tiktools-cli' }); },
+  'changed demo coverage': ({ input }) => { input.proof = proofFor(input.merge, { ...selection, checkDemo: false }); },
   'changed gates': ({ input }) => { input.proof = proofFor(input.merge, { ...selection, rust: false }); },
   'missing selection': ({ input }) => { input.proof = proofFor(input.merge, fullScope()); },
   'unrelated workflow': ({ run }) => { run.path = '.github/workflows/site.yml'; },
