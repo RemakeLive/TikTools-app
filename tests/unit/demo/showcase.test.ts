@@ -59,8 +59,10 @@ describe('showcase director', () => {
     await h.flush();
     h.director.goto(1);
     await h.flush();
-    const start = h.log.indexOf('point:feed-inspector-open-profile');
-    expect(h.log.slice(start, start + 4)).toEqual(['point:feed-inspector-open-profile', 'click', 'guide:feed.feed.showViewer', focusLog('inspector')]);
+    const start = h.log.indexOf('guide:feed.feed.showEvent');
+    expect(h.log.slice(start, start + 5)).toEqual([
+      'guide:feed.feed.showEvent', 'point:feed-inspector-open-profile', 'click', 'guide:feed.feed.showViewer', focusLog('inspector'),
+    ]);
     h.director.dispose();
   });
 

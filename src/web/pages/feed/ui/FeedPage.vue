@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
+import { cleanHandle } from '@/entities/live-event/lib/event-text.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import { usePointsStore } from '@/entities/points/model/points-store.ts';
 import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
@@ -136,19 +137,19 @@ useGuideActions(guideScopeNames.feed, {
       return true;
     },
     [guideAction.feed.showEvent]: () => {
-      if (!inspectorOpen.value) { inspectorOpen.value = true; return true; }
-      if (!selectedEvent.value) {
-        const first = feedEvents.value[0];
-        if (!first) return false;
-        selectEvent(first);
-        return true;
-      }
-      if (tab.value === 'event') return false;
-      tab.value = 'event';
+      if (inspectorOpen.value && tab.value === 'event' && selectedEvent.value) return false;
+      const event = selectedEvent.value ?? feedEvents.value[0];
+      if (!event) return false;
+      selectEvent(event);
       return true;
     },
     [guideAction.feed.showViewer]: () => {
       if (!inspectorOpen.value) { inspectorOpen.value = true; return true; }
+      const event = selectedEvent.value;
+      if (tab.value === 'event' && event) {
+        openViewer({ uniqueId: cleanHandle(event.author), nickname: event.nickname, avatarUrl: event.avatarUrl });
+        return true;
+      }
       if (!viewer.value) {
         const top = external.value ? undefined : topViewers.value[0] ?? likeLeaders.value[0];
         const first = feedEvents.value[0];
