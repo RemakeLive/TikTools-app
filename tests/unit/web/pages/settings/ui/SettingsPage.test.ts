@@ -158,7 +158,7 @@ it('offers theme presets and color accents with visible swatches and persists se
   localStorage.removeItem('tiktok-live-theme');
 });
 
-it('offers appearance controls in standalone demos and defers to the host in managed presentations', async () => {
+it('keeps appearance controls available in standalone and embedded demos', async () => {
   const root = document.documentElement;
   root.setAttribute('data-demo', '');
   try {
@@ -166,12 +166,12 @@ it('offers appearance controls in standalone demos and defers to the host in man
     expect(standalone.wrapper.find('#settings-theme').exists()).toBe(true);
     standalone.wrapper.unmount();
 
-    root.setAttribute('data-managed-appearance', '');
+    root.setAttribute('data-demo-frame', 'true');
     const framed = await mountPage();
-    expect(framed.wrapper.find('#settings-theme').exists()).toBe(false);
+    expect(framed.wrapper.find('#settings-theme').exists()).toBe(true);
     framed.wrapper.unmount();
   } finally {
-    root.removeAttribute('data-managed-appearance');
+    root.removeAttribute('data-demo-frame');
     root.removeAttribute('data-demo');
   }
 });

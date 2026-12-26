@@ -13,7 +13,7 @@ try {
   const url = new URL(location.href); url.searchParams.set(demoParam.instance, options.instance); url.searchParams.set(demoParam.locale, options.locale);
   history.replaceState(history.state, '', url);
   // A framed demo follows the docs theme passed in the URL; a standalone one
-  // starts from the OS preference. Later changes arrive over the frame bridge.
+  // restores its own preference or starts from the OS theme. Later changes arrive over the frame bridge.
   const requestedTheme = new URLSearchParams(location.search).get(demoParam.theme);
   let backing: { local: Storage; session: Storage };
   const probe = `${DEMO_STORAGE_PREFIX}${options.instance}.probe`;
@@ -21,7 +21,6 @@ try {
   catch { backing = { local: memoryStorage(), session: memoryStorage() }; }
   const storage = installDemoStorage(options.instance, backing);
   const managed = options.framed || options.embed !== null || options.preview || options.showcase;
-  document.documentElement.toggleAttribute('data-managed-appearance', managed);
   const initialTheme = isAppTheme(requestedTheme) ? requestedTheme : systemTheme();
   if (managed) applyAppTheme(initialTheme);
   else applyAppAppearance(loadAppAppearancePreference(initialTheme));

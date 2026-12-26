@@ -101,6 +101,9 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and
   recreate the retired `src/web/platform` layer. Demo behavior uses fictional
   fixtures and must not depend on real accounts, production requests or
   effectful plugin execution.
+- Keep browser-compatible features usable in the demo. Prefer a safe local
+  preview for plugins. Keep unsupported controls visible, explain the limitation
+  alongside them and link to the desktop app when appropriate.
 - Dependency changes are deliberate, pinned and reflected in the committed
   lockfiles. Do not change dependencies or lockfiles for unrelated work.
 

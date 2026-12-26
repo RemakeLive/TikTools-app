@@ -1,3 +1,4 @@
+import { shallowRef } from 'vue';
 import { appStorage } from './app-storage.ts';
 import { isAppearanceTuning, type AppearanceTuning, appAppearanceTokens, isAppAccent, isAppThemePreset, themeAppearance, type AppAccent, type AppThemePreset } from './app-appearance.ts';
 
@@ -26,7 +27,7 @@ export function parseThemeJson(text: string): AppAppearancePreference | undefine
 }
 
 const defaults: AppAppearancePreference = { preset: 'dark', accent: 'default' };
-let active: AppAppearancePreference = { ...defaults };
+const active = shallowRef<AppAppearancePreference>({ ...defaults });
 let appliedTokens = new Set<string>();
 let systemListener: (() => void) | undefined;
 
@@ -50,7 +51,7 @@ export function loadAppAppearancePreference(fallback: AppTheme = 'dark'): AppApp
   } catch { /* Ignore malformed storage. */ }
   return { preset: loadAppThemePreference(fallback), accent: 'default' };
 }
-export function currentAppAppearance(): AppAppearancePreference { return { ...active }; }
+export function currentAppAppearance(): AppAppearancePreference { return { ...active.value }; }
 export function systemTheme(): AppTheme {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'dark';
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
@@ -65,7 +66,7 @@ function clearAppearance(): void {
 export function applyAppTheme(theme: AppTheme): void {
   systemListener?.(); systemListener = undefined;
   clearAppearance();
-  active = { preset: theme, accent: 'default' };
+  active.value = { preset: theme, accent: 'default' };
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
@@ -76,7 +77,7 @@ export function applyAppAppearance(preference: AppAppearancePreference): void {
   const mode = settings?.mode ?? selected.preset;
   const resolved = mode === 'system' ? systemTheme() : mode === 'light' ? 'light' : 'dark';
   applyAppTheme(resolved);
-  active = { ...selected };
+  active.value = { ...selected };
   const root = document.documentElement;
   const tokens = appAppearanceTokens(selected.preset, selected.accent, resolved, selected.tuning);
   if (Object.keys(tokens).length) root.dataset.appearance = selected.preset;
@@ -92,7 +93,7 @@ export function applyAppAppearance(preference: AppAppearancePreference): void {
 export function setAppAppearancePreference(preference: AppAppearancePreference): void {
   applyAppAppearance(preference);
   try {
-    appStorage().setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(active));
+    appStorage().setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(active.value));
     appStorage().setItem(THEME_STORAGE_KEY, currentAppTheme());
   } catch { /* The appearance still applies for this session. */ }
 }
