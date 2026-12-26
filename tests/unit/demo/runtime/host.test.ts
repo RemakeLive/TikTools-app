@@ -315,32 +315,12 @@ describe('public demo host', () => {
     }
   });
 
-  it('prepares Stage once before the initial snapshot without opening an install job', async () => {
-    const loadStage = vi.fn(async () => 'verified release');
-    const host = createDemoHost('feed', 'es', { loadStage });
-    const client = createControlClient({ transport: host.transport });
-    try {
-      await host.prepareStage();
-      await host.prepareStage();
-      client.attach();
-      expect(loadStage).toHaveBeenCalledTimes(1);
-      expect(host.overlayInstalled()).toBe(true);
-      expect(host.stageDocument()).toBe('verified release');
-      await expect(client.call('plugins.jobs.list', {})).resolves.toMatchObject({ jobs: [] });
-    } finally {
-      client.detach();
-      host.dispose();
-    }
-  });
-
   it('rejects a corrupt package before activating Stage or issuing an install receipt', async () => {
-    const loadStage = () => unpackStage(new Uint8Array(stageSize), '');
+    const loadStage = () => unpackStage(new Uint8Array(stageSize));
     const host = createDemoHost('feed', 'en', { loadStage });
     const client = createControlClient({ transport: host.transport });
     client.attach();
     try {
-      await expect(host.prepareStage()).rejects.toThrow('Stage archive mismatch');
-      expect(host.overlayInstalled()).toBe(false);
       const spec = { kind: 'registry', id: overlayPreviewId };
       const review = await client.call<{ consentToken: string }>(RPC.pluginsPackagesInspect, { spec });
       expect(review).toMatchObject({ digest: stageDigest, signature: { status: 'unsigned' } });
@@ -350,7 +330,7 @@ describe('public demo host', () => {
         expect(result).toMatchObject({ jobs: [{ status: 'failed' }] });
       });
       expect(host.overlayInstalled()).toBe(false);
-      expect(host.stageDocument()).toBe('');
+      expect(host.stagePresent()).toBe(false);
       await expect(client.call('plugins.packages.receipts', {})).resolves.toEqual({ receipts: [] });
     } finally {
       client.detach();

@@ -125,3 +125,7 @@ html[data-demo-showcase] .automation-edit-notice__toast {
     }
   }
 }
+
+@media (max-width: 760px) {
+  .showcase { display: none; }
+}

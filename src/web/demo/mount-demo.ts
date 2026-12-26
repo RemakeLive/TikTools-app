@@ -1,9 +1,13 @@
 import { createAlertAudio, displayMessage, type WebAlert } from '@tiktools/overlay-sdk';
 import { showcaseSteps } from './showcase/script.ts';
-import { stageOutput } from './alerts/output.ts';
+import { stageManifest } from '@tiktools/stage-alerts';
+import { pluginPageRouteName } from '@/app/router/tab-routes.ts';
+import { guideCopy } from './alerts/guide.ts';
+import { createProjects } from './alerts/projects.ts';
+import StageWorkspace from './alerts/StageWorkspace.vue';
 import TemplateEditor from './alerts/TemplateEditor.vue';
-import { starter } from './alerts/template.ts';
-import { pluginPreviewKey, previewShortcutKey } from '@/entities/plugin/lib/plugin-preview.ts';
+import { pluginPreviewKey, pluginWorkspaceKey, automationPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
+import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import { startupLoginKey } from '@/features/cloud-account/model/startup-login.ts';
 import { providerGuideKey } from '@/entities/connection/lib/provider-guide.ts';
@@ -11,9 +15,7 @@ import DemoProviderGuide from './DemoProviderGuide.vue';
 import DemoLoginDialog from './DemoLoginDialog.vue';
 import { loginCopy } from './login-copy.ts';
 import DemoPluginPreview from './DemoPluginPreview.vue';
-import { createApp, h, nextTick, reactive, ref, shallowRef, watch } from 'vue';
-import { controlBackend } from '@/entities/plugin/api/plugin-webview-host.ts';
-import AlertEditor from './alerts/AlertEditor.vue';
+import { createApp, h, defineComponent, reactive, ref, shallowRef, watch } from 'vue';
 import { alertEditorKey, type StyledAlert } from './alerts/settings.ts';
 import { overlayPreviewId } from './fixtures/catalog.ts';
 import type { Router } from 'vue-router';
@@ -62,19 +64,11 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const overlayPreview = reactive<{ installed: boolean; blocked: boolean; received: StyledAlert | null; reveal: number; alert: DemoOverlayAlert | null; playback: StyledAlert | null }>({
     installed: false, blocked: false, received: null, reveal: 0, alert: null, playback: null,
   });
-  const editorOpen = ref(false);
-
-  const editorInput = shallowRef<StyledAlert | null>(null);
-  const templateOpen = ref(false);
-  const draft = ref(starter);
-  const onTemplateRoute = ref(false);
+  const projects = createProjects();
+  const welcome = options.showcase && !options.record && options.route === demoRoute.connections;
   const landing = options.showcase && options.framed && window.parent !== window;
   const audio = createAlertAudio();
   let sequence = 0;
-  const output = stageOutput(alert => {
-    editorInput.value = alert;
-    return display(alert);
-  });
   function display(alert: StyledAlert) {
     if (!alertsAvailable || !host.overlayInstalled()) return false;
     if (landing) {
@@ -105,20 +99,20 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   function onPlaybackAlert(alert: StyledAlert) {
     clearTimeout(playbackTimer);
     overlayPreview.playback = alert;
-    output.playback(alert);
+
     playbackTimer = setTimeout(() => { overlayPreview.playback = null; }, alert.durationMs);
   }
   let alertTimer: ReturnType<typeof setTimeout> | undefined;
   function showOverlayAlert(alert: DemoOverlayAlert, manual = false) {
     if (manual) display(alert);
-    else output.action(alert, host.overlayDocument());
+    else projects.action(alert);
     clearTimeout(alertTimer);
     overlayPreview.alert = alert;
     alertTimer = setTimeout(() => { overlayPreview.alert = null; }, alert.durationMs);
   }
-  const host = createDemoHost(options.scenario, options.locale, {
+  const host = createDemoHost(welcome ? 'connection' : options.scenario, options.locale, {
     startSignedOut: choice === 'guest' || (entry && promptEnabled.value),
-    liveRelay: options.live, onOverlayAlert: showOverlayAlert, onPlaybackAlert,
+    liveRelay: options.live, onOverlayAlert: showOverlayAlert, onPlaybackAlert, onSignal: projects.signal,
   });
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);
   const client = createControlClient({ transport: host.transport });
@@ -161,65 +155,22 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     location.assign(demoLiveModeUrl(location.href, !options.live));
   };
   const alertsAvailable = !options.live && !options.record && !options.embed && !options.preview;
-  const backend = controlBackend(overlayPreviewId, client, () => options.locale, () => 'dark');
-  // Keep a clean catalog for the installation lesson. In ordinary demo sessions
-  // verify the bundled release before taking the first workspace snapshot.
-  if (alertsAvailable && !options.tour && options.scenario !== 'plugins' && (!options.framed || options.showcase)) {
-    try {
-      await host.prepareStage();
-      overlayPreview.installed = host.overlayInstalled();
-    } catch (error) {
-      console.warn('Stage Alerts unavailable', error);
-    }
-  }
-  function openTemplate() {
-    if (!alertsAvailable || !host.overlayInstalled() || editorOpen.value || templateOpen.value) return;
-    showcase?.interrupt();
-    playback.pause();
-    if (!landing && navigator.userActivation?.isActive) audio.unlock();
-    templateOpen.value = true;
-  }
-  let editorLauncher: HTMLElement | undefined;
-  function openEditor(launcher?: EventTarget | null) {
-    if (!alertsAvailable || !host.overlayInstalled() || editorOpen.value) return;
-    // Firefox may resume the context asynchronously. Prime the silent output
-    // while opening the editor so its first audible preview is ready.
-    if (!landing && navigator.userActivation?.isActive) audio.unlock();
-    editorLauncher = launcher instanceof HTMLElement ? launcher : undefined;
+  const pageId = stageManifest.ui.pages[0]?.id;
+  if (!pageId) throw new Error('Missing Stage workspace page');
+  function openEditor() {
+    if (!alertsAvailable || !host.overlayInstalled()) return;
     showcase?.interrupt();
     overlayPreview.installed = true;
-    editorInput.value = null;
-    editorOpen.value = true;
+    void workspaceRouter?.push({ name: pluginPageRouteName, params: { pluginId: overlayPreviewId, pageId } });
   }
-  async function closeEditor() {
-    if (!editorOpen.value) return;
-    const launcher = editorLauncher;
-    editorLauncher = undefined;
-    editorOpen.value = false;
-    await nextTick();
-    if (editorOpen.value) return;
-    // Auto-install removes its confirmation control, and opening the editor can close the phone dock.
-    const fallbacks = document.querySelectorAll<HTMLElement>('[data-demo-alert-return]');
-    for (const target of [launcher, ...fallbacks]) {
-      if (!target?.isConnected) continue;
-      target.focus({ preventScroll: true });
-      if (document.activeElement === target) return;
-    }
-  }
-  const stopInstallListener = client.onTopic<{ pluginId: string }>('plugin.updated', ({ pluginId }) => {
-    if (pluginId !== overlayPreviewId) return;
-    if (!options.showcase || workspaceRouter?.currentRoute.value.path === demoRoute.plugins) openEditor();
-  });
   const toolbarApp = createApp({ setup: () => () => [h(DemoToolbar, {
     onConfigureAlerts: openEditor,
-    onTemplate: openTemplate, onReplay: replay,
+    onReplay: replay,
     onEnableSound: () => {
       audio.unlock();
       const current = overlayPreview.alert ?? overlayPreview.playback;
       overlayPreview.blocked = !!current?.sound && !audio.play(current.volume);
     },
-    templateLauncher: overlayPreview.installed && onTemplateRoute.value && !editorOpen.value && !templateOpen.value,
-    landing,
     ...toolbarState, locale: options.locale, embed: options.embed, liveMode: liveToggleMode, overlayPreview,
     onToggleLive: toggleLiveMode,
     onOverlayTemplates: () => {
@@ -235,16 +186,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onGuide: (id: string, trigger?: HTMLElement) => tourActions.start?.(id, trigger),
     onCancelGuide: () => tourActions.stop?.(),
     onConnectionCase: changeConnectionCase,
-  }), templateOpen.value ? h(TemplateEditor, {
-    locale: options.locale, standalone: window.parent === window, source: draft.value,
-    settings: host.stageSettings(), onEdit: (source: string) => { draft.value = source; },
-    onPreview: preview, onClose: () => { templateOpen.value = false; },
-  }) : null, editorOpen.value ? h(AlertEditor, {
-    onPreview: preview,
-    locale: options.locale, backend, onClose: closeEditor, html: host.stageDocument(),
-    allowExport: window.parent === window || options.showcase,
-    alert: editorInput.value,
-  }) : null, login.value ? h(DemoLoginDialog, {
+  }), login.value ? h(DemoLoginDialog, {
     account: login.value, locale: options.locale,
     onFinish(skip: boolean) {
       promptEnabled.value = !skip;
@@ -271,9 +213,17 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
       app.onUnmount(stop);
     }
     if (alertsAvailable) {
-      app.provide(previewShortcutKey, () => overlayPreview.installed
-        ? { id: overlayPreviewId, title: 'Stage Alerts', to: demoRoute.plugins + '?view=stage-alerts', open: () => openEditor(document.activeElement) }
-        : undefined);
+      const studio = defineComponent({ setup: () => () => h(StageWorkspace, {
+        locale: options.locale, projects, settings: host.stageSettings(), onPreview: preview,
+        onListen: () => { if (host.paused) void playback.play(); },
+      }) });
+      app.provide(pluginWorkspaceKey, (id, page) => id === overlayPreviewId && page === pageId ? studio : undefined);
+      app.provide(automationPreviewKey, {
+        title: guideCopy[options.locale].title,
+        component: defineComponent({ setup: () => () => h(TemplateEditor, {
+          locale: options.locale, settings: host.stageSettings(),
+        }) }),
+      });
       app.provide(alertEditorKey, { open: openEditor, installed: () => overlayPreview.installed });
     }
     app.provide(guideCatalogContextKey, {
@@ -283,7 +233,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     });
     const router = app.config.globalProperties.$router as Router;
     workspaceRouter = router;
-    router.beforeEach((to) => options.embed && to.path !== options.route && to.path !== demoRoute.debug ? false : validDemoRoute(to.fullPath) ? true : demoRoute.feed);
+    router.beforeEach((to) => options.embed && to.path !== options.route && to.path !== demoRoute.debug ? false : (to.name === pluginPageRouteName || validDemoRoute(to.fullPath)) ? true : demoRoute.feed);
     if (options.embed) {
       // Real connection actions normally open the feed. A focused lesson keeps
       // its panel visible so successes and failures can be inspected in place.
@@ -301,7 +251,6 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
       if (!router) return;
       toolbarState.recommendedTour = tourForRoute(router.currentRoute.value.fullPath, options.scenario);
       const path = router.currentRoute.value.path;
-      onTemplateRoute.value = path === demoRoute.plugins || path === demoRoute.automations;
       toolbarState.showStep = path === demoRoute.feed;
       toolbarState.showCases = path === demoRoute.connections;
     };
@@ -310,6 +259,23 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     app.onUnmount(stopRecommendation);
   }
   const automation = app.runWithContext(() => useAutomationStore());
+  // The shell validates plugin routes against the refreshed manifest snapshot.
+  // Wait for that snapshot before navigating away from the installation job.
+  const stopInstallListener = watch(() => automation.pluginUis.some(ui => ui.pluginId === overlayPreviewId), enabled => {
+    if (enabled && workspaceRouter?.currentRoute.value.path === demoRoute.plugins) openEditor();
+    if (!enabled) projects.stop();
+  });
+  if (welcome) {
+    const connection = app.runWithContext(() => useConnectionStore());
+    connection.setUniqueId('demo_creator');
+    connection.setOpenFeedAfterConnect(true);
+  }
+  let firstConnection = welcome;
+  app.onUnmount(client.onTopic('live.connected', () => {
+    if (!firstConnection) return;
+    firstConnection = false;
+    if (!toolbarState.busy && host.paused) void playback.play();
+  }));
   const discovery = await client.call<{ methods: Array<{ name: string }> }>('rpc.discover', {});
   let tour: GuideSession | undefined;
   const taskState = () => ({
@@ -370,7 +336,8 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
       locale: options.locale,
       changed(state) { showcaseState = state; publishFrameState(); },
     });
-    showcase.start();
+    if (welcome) showcaseState = showcase.state;
+    else showcase.start();
   }
   function onFrameCommand(event: MessageEvent) {
     if (!options.framed || !toolbarState.ready || event.source !== window.parent || window.parent === window) return;
@@ -385,13 +352,16 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (event.origin === 'null' || event.origin !== location.origin) return;
     const command = parseFrameCommand(event.data, options.instance);
     if (!command) return;
-    if (editorOpen.value && command.action !== 'theme' && command.action !== 'reset') return;
-    if (command.action === 'showcase-goto' || command.action === 'showcase-play') templateOpen.value = false;
+    if (command.action === 'showcase-play' || command.action === 'showcase-goto') {
+      firstConnection = false;
+      playback.pause();
+    }
     if (command.action === 'showcase-play') showcase?.play();
     else if (command.action === 'showcase-pause') showcase?.pause();
     else if (command.action === 'showcase-goto') {
       const quick = showcaseSteps[command.value]?.id === 'alerts' && overlayPreview.installed;
-      showcase?.goto(command.value, quick ? openTemplate : undefined);
+      if (welcome || quick) showcase?.pause();
+      showcase?.goto(command.value, quick ? openEditor : undefined);
     } else if (command.action === 'reset') resetDemo();
     else if (command.action === 'theme') appearance.setHostTheme(command.value);
     else if (command.action === 'connection-case') void changeConnectionCase(command.value);
@@ -406,6 +376,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const timer = setInterval(() => playback.tick(), demoTiming.autoplayMs);
   // Observable state has no mutators or test-only globals, and is useful for support diagnostics.
   const publishMetrics = () => {
+    if (projects.list.length && !host.stagePresent()) projects.reset();
     overlayPreview.installed = host.overlayInstalled();
     if (!overlayPreview.installed) {
       overlayPreview.alert = null;
@@ -413,9 +384,6 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
       overlayPreview.blocked = false;
       audio.stop();
       overlayPreview.playback = null;
-      templateOpen.value = false;
-      draft.value = starter;
-      void closeEditor();
     }
     // Sample layout only for opt-in fit frames, never on each playback mutation.
     if (options.fit && !options.showcase && !options.preview && window.parent !== window) height = measureFrameHeight();
@@ -427,7 +395,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   publishMetrics();
   const metricsTimer = setInterval(publishMetrics, demoTiming.metricsMs);
   let disposed = false;
-  function cleanup() { if (disposed) return; disposed = true; appearance.dispose(); audio.dispose(); stopInstallListener(); clearTimeout(playbackTimer); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
+  function cleanup() { if (disposed) return; disposed = true; appearance.dispose(); audio.dispose(); stopInstallListener(); projects.reset(); clearTimeout(playbackTimer); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
   function dispose() { if (disposed) return; cleanup(); app.unmount(); }
   function resetDemo() {
     // Stop pending preference writes before clearing this instance's storage.

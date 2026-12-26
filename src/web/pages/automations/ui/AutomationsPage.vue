@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { automationPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import { quietCall } from '../model/quiet-call.ts';
 import { useGuideTaskState } from '@/features/guided-help/model/guide-task-state.ts';
 import { useAutomationGuideActions } from '../model/use-automation-guide-actions.ts';
@@ -62,6 +63,8 @@ const saved = loadViewState().behavior;
 const tab = ref<LibraryTab>(isLibraryTab(saved?.tab) ? saved.tab : 'events');
 // Other pages (and the old Settings link) open the variables with `?view=variables`; no record opens behind them.
 const requestedView = inject(routeLocationKey, null)?.query.view;
+const preview = inject(automationPreviewKey, null);
+const previewOpen = ref(false);
 const area = ref<LibraryArea>(requestedView === 'variables' ? 'variables' : tab.value);
 const selected = ref<string | null>(requestedView === 'variables' ? null : saved?.selected ?? null);
 // The Cloud library lives in the rule templates dialog; only the variables sit next to Events and Actions.
@@ -258,6 +261,9 @@ onBeforeUnmount(() => {
       >
         <IconPlus />
       </BaseIconButton>
+      <BaseButton v-if="preview && area !== 'variables'" size="sm" :pressed="previewOpen" @click="previewOpen = !previewOpen">
+        {{ preview.title }}
+      </BaseButton>
       <span class="automations-page__spacer" />
       <BaseButton
         v-if="automation.profileLoading.value"
@@ -278,7 +284,8 @@ onBeforeUnmount(() => {
       />
     </header>
     <!-- One navigation area: the library, or the open record with a way back. Runs stay below. -->
-    <div class="automations-page__work">
+    <component :is="preview.component" v-if="preview && previewOpen && area !== 'variables'" />
+    <div v-else class="automations-page__work">
       <div class="automations-page__nav">
         <AutomationLibrary
           v-if="!editing || isNarrow"

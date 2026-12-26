@@ -1,6 +1,8 @@
+import { normalizeUiDescriptor } from '@plugin-ui/index.ts';
+import { stageManifest } from '@tiktools/stage-alerts';
 import { stageAsset } from '../alerts/release.ts';
 import { alertFromSignal, defaultAlerts, fromAction, parseSettings, styledAlert, winnerType, type AlertSettings, type StyledAlert } from '../alerts/settings.ts';
-import { connectOverlay, overlayAction, overlayEvent, parseAlert, webViewSource } from '@tiktools/overlay-sdk';
+import { type OverlaySignal, connectOverlay, overlayAction, overlayEvent, parseAlert, webViewSource } from '@tiktools/overlay-sdk';
 import { version } from '@repo/package.json';
 import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/behavior/types.ts';
 import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts';
@@ -55,6 +57,7 @@ export interface DemoHostOptions {
   startSignedOut?: boolean;
   loadStage?: () => Promise<string>;
   onOverlayAlert?: (alert: DemoOverlayAlert) => void;
+  onSignal?: (signal: OverlaySignal) => void;
   onPlaybackAlert?: (alert: StyledAlert) => void;
 }
 
@@ -570,6 +573,11 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
         typeof value === 'object' && value !== null && 'id' in value ? value.id : undefined;
       const active = snapshot.plugins.some(plugin => plugin.descriptor.id === pluginId
         && plugin.installed && plugin.enabled && plugin.available);
+      if (pluginId === overlayPreviewId) {
+        const ui = normalizeUiDescriptor({ ...stageManifest.ui, pluginId });
+        snapshot.pluginUis = (snapshot.pluginUis ?? []).filter(item => item.pluginId !== pluginId);
+        if (active && ui) snapshot.pluginUis.push(ui);
+      }
       if (!active) {
         const templateIds = new Set(entry.contributions.templates.map(idOf));
         snapshot.pluginTemplates = snapshot.pluginTemplates?.filter(template => !templateIds.has(idOf(template)));
@@ -590,8 +598,8 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     }
   }
   const loadStage = options.loadStage ?? (async () => (await import('../alerts/install.ts')).installStage());
-  const finishInstall = (job: Record<string, unknown> | null, entry: (typeof demoCatalogPlugins)[number]) => {
-    if (job) Object.assign(job, { stage: 'done', status: 'succeeded', updatedAt: Date.now() / 1000 });
+  const finishInstall = (job: Record<string, unknown>, entry: (typeof demoCatalogPlugins)[number]) => {
+    Object.assign(job, { stage: 'done', status: 'succeeded', updatedAt: Date.now() / 1000 });
     const existingPlugin = snapshot.plugins.find(plugin => plugin.descriptor.id === entry.id);
     if (existingPlugin && !existingPlugin.installed) {
       Object.assign(existingPlugin, { installed: true, enabled: true, available: true, running: true });
@@ -609,7 +617,6 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       installedAt: Date.now(), updatedAt: Date.now(), policy: { channel: 'stable', autoUpdate: 'notify', pinned: false }, retained: [],
     });
     if (entry.id === overlayPreviewId) syncOverlay();
-    if (!job) return;
     publishJob(job);
     wire.emitTopic('plugin.updated', { pluginId: entry.id });
   };
@@ -627,9 +634,9 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       job.stage = 'verify';
       job.status = 'running';
       const active = () => !disposed && job.status === 'running';
-      void loadStage().then(html => {
+      void loadStage().then(path => {
         if (!active()) return;
-        stageDocument = html;
+        stageEntry = path;
         finishInstall(job, entry);
       }, () => {
         if (!active()) return;
@@ -663,11 +670,11 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   add('plugins.packages.receipts', () => ({ receipts: clone(installReceipts) }));
   add('plugins.jobs.list', () => ({ jobs: [...installJobs.values()].map((job) => clone(job)) }));
   add('plugins.updates.list', () => ({ updates: [], checkedAt: DEMO_AT, errors: [] }));
-  let stageDocument = '';
+  let stageEntry = '';
   const initialAlerts = defaultAlerts(locale);
   let savedAlerts: AlertSettings | undefined;
   function overlayInstalled() {
-    return !!stageDocument && !options.liveRelay && snapshot.plugins.some(plugin =>
+    return !!stageEntry && !options.liveRelay && snapshot.plugins.some(plugin =>
       plugin.descriptor.id === overlayPreviewId && plugin.installed && plugin.enabled && plugin.available);
   }
   // Use the SDK's WebView contract on a private target. Only scripted events
@@ -681,6 +688,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       return;
     }
     stopOverlay ??= connectOverlay(webViewSource(overlayTarget), signal => {
+      options.onSignal?.(signal);
       const alert = alertFromSignal(savedAlerts ?? initialAlerts, signal);
       if (alert) options.onPlaybackAlert?.(alert);
     });
@@ -732,7 +740,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
         if (index >= 0) installReceipts.splice(index, 1);
       }
       if (plugin.descriptor.id === overlayPreviewId) {
-        if (!plugin.installed) { savedAlerts = undefined; stageDocument = ''; }
+        if (!plugin.installed) { savedAlerts = undefined; stageEntry = ''; }
         syncOverlay();
       }
       return { ok: true };
@@ -802,7 +810,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       const winner = winnerEvent(String(leader.nickname || leader.uniqueId), Number(leader.score));
       if (stopOverlay) {
         const alert = styledAlert(savedAlerts ?? initialAlerts, winner);
-        if (alert) options.onPlaybackAlert?.(alert);
+        if (alert) {
+          options.onSignal?.({ name: 'winner', id: alert.eventId, data: { name: String(leader.nickname || leader.uniqueId), count: Number(leader.score), message: alert.text, gift: '' } });
+          options.onPlaybackAlert?.(alert);
+        }
       }
       runRules(winner);
     }
@@ -822,18 +833,9 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     diagnostics: () => ({ ...wire.diagnostics(), ticks, paused, disposed, calls: state.calls.length, events: state.feedJournal?.length ?? 0, runs: state.automationRuns.length, relay: relaySession?.stats() ?? null }),
     wasSuccessful(method: string) { return committed.has(method); },
     pluginInstalled() { return snapshot.plugins.some((plugin) => plugin.installed); },
-    async prepareStage() {
-      const entry = catalogEntry(overlayPreviewId);
-      if (!entry || options.liveRelay || disposed || stageDocument) return;
-      const html = await loadStage();
-      if (disposed || stageDocument) return;
-      stageDocument = html;
-      finishInstall(null, entry);
-    },
     overlayInstalled,
-    overlayDocument: () => (savedAlerts ?? initialAlerts).document,
     stageSettings: () => savedAlerts ?? initialAlerts,
-    stageDocument: () => overlayInstalled() ? stageDocument : '',
+    stagePresent: () => Boolean(stageEntry),
     dispose() { disposed = true; stopOverlay?.(); closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
   };
 }

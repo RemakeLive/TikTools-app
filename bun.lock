@@ -24,6 +24,7 @@
         "@fontsource/noto-sans-mono": "5.3.1",
         "@playwright/test": "^1.66.1",
         "@remakelive/stage-engine": "https://github.com/RemakeLive/stage-engine/releases/download/stage-engine-v0.1.1/remakelive-stage-engine-0.1.1.tgz",
+        "@remakelive/stage-studio": "https://github.com/RemakeLive/stage-engine/releases/download/stage-studio-v0.1.0/remakelive-stage-studio-0.1.0.tgz",
         "@tiktools/overlay-sdk": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/overlay-sdk-v0.2.0/tiktools-overlay-sdk-0.2.0.tgz",
         "@tiktools/plugin-sdk": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/plugin-sdk-v4.1.0/tiktools-plugin-sdk-4.1.0.tgz",
         "@tiktools/plugin-ui": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-ui-4.4.8.tgz",
@@ -127,6 +128,8 @@
     "@remakelive/manager": ["@remakelive/manager@https://github.com/RemakeLive/RemakeBackend/releases/download/manager-v0.2.3/remakelive-manager-0.2.3.tgz", { "dependencies": { "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.5/remakelive-ui-0.5.0-dev.5.tgz", "valibot": "1.2.0", "vue": "3.5.48" } }, "sha512-K4BXEdp9HWNj4Q1CBU4xGqUFf6vfTJXwKuCsTHLsSR2FdsHEDN2hbkXdBIMEfJiRK1jueP1P0ZcTQ+1tKTd+oQ=="],
 
     "@remakelive/stage-engine": ["@remakelive/stage-engine@https://github.com/RemakeLive/stage-engine/releases/download/stage-engine-v0.1.1/remakelive-stage-engine-0.1.1.tgz", { "dependencies": { "@babel/parser": "7.29.21", "@tiktools/overlay-sdk": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/overlay-sdk-v0.2.0/tiktools-overlay-sdk-0.2.0.tgz", "@vizejs/wasm": "0.928.0", "@windrust/wasm": "https://github.com/RemakeLive/windrust/releases/download/v0.2.0/windrust-wasm-0.2.0.tgz" }, "peerDependencies": { "vue": "3.5.48" }, "bin": { "stage-engine": "./dist/cli.js" } }, "sha512-RvV3PEqBPwgl1mQdidP0vy+6yrcBZ0tgD04M2VQBEijoALE08wo1KR6bmGOAS6/uuN0m43IIxptifVhMa6P4hQ=="],
+
+    "@remakelive/stage-studio": ["@remakelive/stage-studio@https://github.com/RemakeLive/stage-engine/releases/download/stage-studio-v0.1.0/remakelive-stage-studio-0.1.0.tgz", {}, "sha512-n0SZJrbu96l+0E4G7eXm8uyqai1/nGq6WwvfaunlRPnAdqIT0FcsFQDFOcPUCrV8A/l1yVnrgVjG9lyPepz2XQ=="],
 
     "@remakelive/tour-engine": ["@remakelive/tour-engine@https://github.com/RemakeLive/tour-engine/releases/download/v0.2.1/remakelive-tour-engine-0.2.1.tgz", {}, "sha512-7fDKv4ZG8flR7aIQekBjbHukIceAvPFlChpQ1x7BbBgnzh7UkSgSH+5g6qe/tGyTGhUKciXULDK/7PRnK+1Hyg=="],
 
