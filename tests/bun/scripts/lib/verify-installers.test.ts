@@ -46,7 +46,7 @@ test.skipIf(process.platform !== 'linux')('DEB verifies the bundled provider and
       '[Desktop Entry]\nType=Application\nExec=tiktools-desktop\nIcon=tiktools-desktop\n',
     );
     await copyFile(repositoryPath('assets/tiktools-icon.png'), join(data, 'usr/share/icons/hicolor/256x256/apps/tiktools-desktop.png'));
-    await writeFile(join(control, 'control'), 'Depends: libgtk-3-0, libwebkit2gtk-4.1-0\n');
+    await writeFile(join(control, 'control'), 'Depends: libgtk-3-0, libwebkit2gtk-4.1-0, libxkbcommon-x11-0\n');
     await writeFile(join(root, 'debian-binary'), '2.0\n');
     const pack = () => {
       run('tar', '-czf', 'control.tar.gz', '-C', control, 'control');
@@ -109,10 +109,14 @@ describe('AppImage glibc baseline', () => {
 });
 
 describe('Linux installer metadata', () => {
-  test('requires GTK and WebKitGTK Debian dependencies', () => {
-    expect(() => verifyDebDependencies('libgtk-3-0 | libgtk-3-0t64, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.1-0t64')).not.toThrow();
-    expect(() => verifyDebDependencies('libgtk-3-0, libc6')).toThrow();
-    expect(() => verifyDebDependencies('not-libgtk-3-0, libwebkit2gtk-4.1-0')).toThrow();
+  test('requires GTK, WebKitGTK and the dynamically loaded X11 keyboard library', () => {
+    const web = 'libgtk-3-0 | libgtk-3-0t64, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.1-0t64';
+    const keyboard = 'libxkbcommon-x11-0';
+    expect(() => verifyDebDependencies(web + ', ' + keyboard)).not.toThrow();
+    expect(() => verifyDebDependencies(web)).toThrow(keyboard);
+    expect(() => verifyDebDependencies(web + ', libxkbcommon-x11-dev')).toThrow(keyboard);
+    expect(() => verifyDebDependencies('libgtk-3-0, ' + keyboard)).toThrow('libwebkit2gtk-4.1-0');
+    expect(() => verifyDebDependencies('not-libgtk-3-0, libwebkit2gtk-4.1-0, ' + keyboard)).toThrow('libgtk-3-0');
   });
   test('requires a matching desktop entry and application icon', async () => {
     const root = await mkdtemp(join(tmpdir(), 'tiktools-linux-package-'));
