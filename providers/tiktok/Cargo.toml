@@ -12,4 +12,4 @@ name = "tiktools-provider-tiktok"
 path = "src/main.rs"
 
 [dependencies]
-tiktools-tiktok = { git = "https://github.com/RemakeLive/tiktools-provider-tiktok", rev = "9830a909632ef6980fa814b44010d858277e20c3" }
+tiktools-tiktok = { git = "https://github.com/RemakeLive/tiktools-provider-tiktok", rev = "fedf7b329f1f51573b75e36e5dd1a0bdbbe10e43" }
