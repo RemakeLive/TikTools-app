@@ -30,7 +30,7 @@ jobs:
        github.event.pull_request.user.type == 'User' &&
        github.event.pull_request.base.ref == github.event.repository.default_branch &&
        github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -61,7 +61,7 @@ jobs:
     name: Create draft PR for claimed issue
     needs: claim
     if: needs.claim.outputs.scaffold-issue != ''
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write

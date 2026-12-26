@@ -20,7 +20,7 @@ jobs:
   gate:
     name: require CI and release to pass
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       should_run: ${{ steps.check.outputs.should_run }}
@@ -58,7 +58,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.should_run == 'true'
     name: analyze (${{ matrix.language }})
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: read

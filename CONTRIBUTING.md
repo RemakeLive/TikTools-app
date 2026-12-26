@@ -103,8 +103,8 @@ remote workflows for checks already established locally.
 
 ### Run CI locally with act
 
-The repository's `.actrc` maps the GitHub and Blacksmith Ubuntu 24.04 runner
-labels to the same Noble container. This keeps workflow YAML identical locally
+The repository's `.actrc` maps GitHub's `ubuntu-24.04` runner label
+to a Noble container. This keeps workflow YAML identical locally
 and on GitHub. With Docker running, use an explicit non-publishing CI suite:
 
 ```sh
@@ -112,7 +112,7 @@ act workflow_dispatch -W .github/workflows/ci.yml --input suite=docs -j changes
 act workflow_dispatch -W .github/workflows/ci.yml --input suite=frontend
 ```
 
-Override the image with `-P blacksmith-4vcpu-ubuntu-2404=<local-image>` if you
+Override the image with `-P ubuntu-24.04=<local-image>` if you
 already have a compatible prewarmed container. When adding a new Linux runner
 size, add its mapping in `.actrc`. Forge requires Ubuntu 24.04 or an equivalent
 compatible environment; a generic `ubuntu-latest` container is not a substitute.
