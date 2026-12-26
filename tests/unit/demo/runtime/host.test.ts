@@ -358,6 +358,7 @@ describe('public demo host', () => {
       // Installation activates the SDK rules even if the editor is closed without saving.
       onPlaybackAlert.mockClear();
       await advance(DEMO_ACTIVITY_LENGTH);
+      expect(onPlaybackAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: 'winner' }));
       expect(onPlaybackAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: 'follow' }));
       expect(onPlaybackAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: 'gift', accent: 'gold' }));
     } finally {
@@ -390,7 +391,7 @@ describe('public demo host', () => {
       await client.call(RPC.pluginsPackagesInstall, { spec, consentToken: result.consentToken });
       await vi.waitFor(() => expect(host.overlayInstalled()).toBe(true), { timeout: 5000 });
       await expect(testAction()).resolves.toMatchObject({ status: 'ok', summary: 'luna followed!' });
-      expect(await templateIds()).toEqual(['gift-alert', 'follow-alert', 'chat-alert']
+      expect(await templateIds()).toEqual(['gift-alert', 'follow-alert', 'chat-alert', 'winner-alert']
         .map(id => overlayPreviewId + '/' + id));
       expect(onOverlayAlert).toHaveBeenCalledWith(expect.objectContaining({
         kind: 'chat', accent: 'pink', effect: 'rise', badge: true, sound: false,
@@ -418,7 +419,30 @@ describe('public demo host', () => {
       expect(onOverlayAlert).toHaveBeenCalledTimes(3);
       expect(await templateIds()).toEqual([]);
       await client.call(RPC.pluginsToggle, { pluginId: overlayPreviewId, enabled: true });
-      expect(await templateIds()).toHaveLength(3);
+      expect(await templateIds()).toHaveLength(4);
+
+      // A ranking has its own score and identity without a LIVE user.
+      const winner = { ...record, config: { ...record.config,
+        text: '{{ event.data.winnerId }} · {{ event.data.winnerScore }}' } };
+      const event = {
+        schemaVersion: 1, id: 'demo-ranking', name: 'Ranking', enabled: true,
+        trigger: 'competition.winner.selected', filters: [], actionIds: [winner.id],
+        cooldownMs: 0, cooldownScope: 'global', runMode: 'all',
+      };
+      await client.call(RPC.automationCreate, { kind: 'action', record: winner });
+      await client.call(RPC.automationCreate, { kind: 'event', record: event });
+      await expect(client.call('automation.fire', { record: event })).resolves.toMatchObject({
+        status: 'ok', summary: 'Luna · 42',
+      });
+      onOverlayAlert.mockClear();
+      for (let index = 0; index < DEMO_ACTIVITY_LENGTH; index++) {
+        expect(host.step()).toBe(true);
+        await Promise.resolve();
+      }
+      expect(onOverlayAlert).toHaveBeenCalledTimes(1);
+      expect(onOverlayAlert).toHaveBeenCalledWith(expect.objectContaining({
+        kind: 'winner', text: 'Luna · 10', document: 'demo-overlay',
+      }));
       await client.call('plugins.uninstall', { pluginId: overlayPreviewId });
       expect(await templateIds()).toEqual([]);
     } finally {

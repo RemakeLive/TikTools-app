@@ -173,6 +173,13 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
   padding:16px 20px; border-inline-start:4px solid var(--alert-color); border-radius:12px;
   background:#0c1019; color:#fff; box-shadow:0 12px 30px #0005; overflow-wrap:anywhere;
 }
+.demo-alert-card [data-stage-art] { object-fit:contain; flex:none; }
+.demo-alert-card[data-position="right"] [data-stage-art] { order:1; }
+.demo-alert-card[data-position="top"]:has([data-stage-art]) { flex-direction:column; text-align:center; gap:6px; }
+.demo-alert-fields input[type="file"] { width:100%; min-width:0; font:inherit; }
+.demo-alert-fields summary { cursor:pointer; }
+.demo-alert-transfer { display:grid; grid-template-columns:minmax(0, 1fr); gap:8px; margin-top:8px; }
+.demo-alert-events { display:grid; gap:6px; grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .demo-alert-card > span { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:50%; background:var(--alert-color); color:#111827; }
 .demo-alert-card svg { width:24px; height:24px; }
 .demo-alert-card small { color:var(--alert-color); font-weight:600; }

@@ -2,6 +2,10 @@ import type { DemoLocale } from '../scenarios.ts';
 
 export const alertCopy = {
   en: {
+    transfer: 'Transfer to desktop', export: 'Export JSON with images',
+    import: 'Open JSON as a draft', invalidDocument: 'Check the document ID, version and images.',
+    winner: 'Winner', left: 'Left', top: 'Top', right: 'Right', artwork: 'Local image', removeImage: 'Remove image',
+    invalidImage: 'Choose a static PNG within the limits above.', position: 'Placement', imageSize: 'Image size', volume: 'Volume',
     chat: 'Chat', rise: 'Rise', fade: 'Fade', none: 'None', badge: 'Event badge', sound: 'Sound', document: 'Document ID', invalidId: 'Use 1–64 letters, digits, _ or -.',
     title: 'Configure alerts', gift: 'Gift', follow: 'Follow', message: 'Message', duration: 'Duration',
     color: 'Accent', mint: 'Mint', gold: 'Gold', pink: 'Pink', active: 'Show during demo playback',
@@ -11,6 +15,10 @@ export const alertCopy = {
     reset: 'Restore defaults', draft: 'Unsaved changes',
   },
   es: {
+    transfer: 'Transferir al escritorio', export: 'Exportar JSON con imágenes',
+    import: 'Abrir JSON como borrador', invalidDocument: 'Comprueba el ID del documento, la versión y las imágenes.',
+    winner: 'Ganador', left: 'Izquierda', top: 'Arriba', right: 'Derecha', artwork: 'Imagen local', removeImage: 'Quitar imagen',
+    invalidImage: 'Elige un PNG estático dentro de los límites indicados.', position: 'Posición', imageSize: 'Tamaño de imagen', volume: 'Volumen',
     chat: 'Chat', rise: 'Subir', fade: 'Fundido', none: 'Sin efecto', badge: 'Insignia', sound: 'Sonido', document: 'ID del documento', invalidId: 'Usa de 1 a 64 letras, números, _ o -.',
     title: 'Configurar alertas', gift: 'Regalo', follow: 'Seguidor', message: 'Mensaje', duration: 'Duración',
     color: 'Color', mint: 'Menta', gold: 'Dorado', pink: 'Rosa', active: 'Mostrar durante la demo',
@@ -20,6 +28,10 @@ export const alertCopy = {
     reset: 'Restablecer', draft: 'Cambios sin guardar',
   },
   pt: {
+    transfer: 'Transferir para o desktop', export: 'Exportar JSON com imagens',
+    import: 'Abrir JSON como rascunho', invalidDocument: 'Confira o ID do documento, a versão e as imagens.',
+    winner: 'Vencedor', left: 'Esquerda', top: 'Acima', right: 'Direita', artwork: 'Imagem local', removeImage: 'Remover imagem',
+    invalidImage: 'Escolha um PNG estático dentro dos limites indicados.', position: 'Posição', imageSize: 'Tamanho da imagem', volume: 'Volume',
     chat: 'Chat', rise: 'Subir', fade: 'Dissolver', none: 'Nenhum', badge: 'Emblema', sound: 'Som', document: 'ID do documento', invalidId: 'Use de 1 a 64 letras, dígitos, _ ou -.',
     title: 'Configurar alertas', gift: 'Presente', follow: 'Seguidor', message: 'Mensagem', duration: 'Duração',
     color: 'Cor', mint: 'Menta', gold: 'Dourado', pink: 'Rosa', active: 'Mostrar durante a demo',
@@ -29,6 +41,10 @@ export const alertCopy = {
     reset: 'Restaurar padrões', draft: 'Alterações não salvas',
   },
   fr: {
+    transfer: 'Transférer sur ordinateur', export: 'Exporter le JSON avec images',
+    import: 'Ouvrir le JSON en brouillon', invalidDocument: 'Vérifiez l’identifiant du document, la version et les images.',
+    winner: 'Gagnant', left: 'Gauche', top: 'Haut', right: 'Droite', artwork: 'Image locale', removeImage: 'Retirer l’image',
+    invalidImage: 'Choisissez un PNG fixe dans les limites indiquées.', position: 'Position', imageSize: 'Taille de l’image', volume: 'Volume',
     chat: 'Chat', rise: 'Monter', fade: 'Fondu', none: 'Aucun', badge: 'Badge', sound: 'Son', document: 'ID du document', invalidId: 'Utilisez 1 à 64 lettres, chiffres, _ ou -.',
     title: 'Configurer les alertes', gift: 'Cadeau', follow: 'Abonnement', message: 'Message', duration: 'Durée',
     color: 'Couleur', mint: 'Menthe', gold: 'Or', pink: 'Rose', active: 'Afficher pendant la démo',
@@ -38,6 +54,10 @@ export const alertCopy = {
     reset: 'Réinitialiser', draft: 'Modifications non enregistrées',
   },
   zh: {
+    transfer: '传输至桌面端', export: '导出含图片的 JSON',
+    import: '打开 JSON 草稿', invalidDocument: '请检查文档 ID、版本和图片。',
+    winner: '获胜者', left: '左侧', top: '上方', right: '右侧', artwork: '本地图片', removeImage: '移除图片',
+    invalidImage: '请选择符合上述限制的静态 PNG 图片。', position: '位置', imageSize: '图片大小', volume: '音量',
     chat: '聊天', rise: '上升', fade: '淡入淡出', none: '无', badge: '事件徽章', sound: '声音', document: '文档 ID', invalidId: '请使用 1 至 64 个英文字母、数字、下划线或连字符。',
     title: '配置提醒', gift: '礼物', follow: '关注', message: '消息', duration: '持续时间',
     color: '颜色', mint: '薄荷绿', gold: '金色', pink: '粉色', active: '演示播放时显示',
@@ -47,6 +67,10 @@ export const alertCopy = {
     reset: '恢复默认设置', draft: '更改尚未保存',
   },
   ja: {
+    transfer: 'デスクトップ版へ転送', export: '画像を含む JSON を書き出す',
+    import: 'JSON を下書きとして開く', invalidDocument: 'ドキュメント ID、バージョン、画像を確認してください。',
+    winner: '優勝者', left: '左', top: '上', right: '右', artwork: 'ローカル画像', removeImage: '画像を削除',
+    invalidImage: '上記の制限内の静止 PNG 画像を選択してください。', position: '位置', imageSize: '画像サイズ', volume: '音量',
     chat: 'チャット', rise: '上昇', fade: 'フェード', none: 'なし', badge: 'バッジ', sound: 'サウンド', document: 'ドキュメント ID', invalidId: '英数字、_、- を 1〜64 文字で入力してください。',
     title: 'アラート設定', gift: 'ギフト', follow: 'フォロー', message: 'メッセージ', duration: '表示時間',
     color: '色', mint: 'ミント', gold: 'ゴールド', pink: 'ピンク', active: 'デモ再生中に表示',
