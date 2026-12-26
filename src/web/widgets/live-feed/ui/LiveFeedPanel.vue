@@ -64,6 +64,7 @@ const panelTitle = computed(() => {
   if (props.providerName) return `${t('feed.title')} · ${props.providerName}`;
   return status.value === 'connected' ? t('feed.liveTitle', { count: liveViewers.value }) : t('feed.title');
 });
+const heading = computed(() => props.phone && props.providerName ? props.providerName : panelTitle.value);
 
 type ViewMode = 'stage' | 'list';
 const view = ref<ViewMode>('stage');
@@ -137,19 +138,25 @@ function onMenu(action: MenuAction): void {
 </script>
 
 <template>
-  <AdaptiveHeader ref="header" class="feed-header" :class="{ 'feed-header--phone': phone }" :data-phone-controls="phone ? phoneControls : undefined"
+  <AdaptiveHeader ref="header" class="feed-header" :class="{ 'feed-header--phone': phone, 'feed-header--phone-provider': phone && providerName }"
+    :data-phone-controls="phone ? phoneControls : undefined"
     groups=".base-panel__header" @keydown.esc="closePhoneControls">
     <BasePanel
       class="live-feed"
       header-layout="inline"
-      :title="panelTitle"
+      :title="heading"
       flush
     >
       <template #actions>
+        <RouterLink v-if="phone && providerName" v-slot="{ navigate }" :to="{ name: 'feed' }" custom>
+          <BaseIconButton class="live-feed__provider-back" :label="t('providers.allFeeds')" size="sm" @click="navigate">
+            <IconChevronLeft />
+          </BaseIconButton>
+        </RouterLink>
         <div class="live-feed__tools">
           <div class="live-feed__views">
             <FeedDisplaySettings v-model="display" />
-            <RouterLink v-if="providerName" v-slot="{ navigate }" :to="{ name: 'feed' }" custom>
+            <RouterLink v-if="!phone && providerName" v-slot="{ navigate }" :to="{ name: 'feed' }" custom>
               <BaseButton size="sm" :aria-label="t('providers.allFeeds')" :title="t('providers.allFeeds')" @click="navigate">
                 <template #icon><IconChevronLeft /></template>
                 <span class="live-feed__view-label">{{ t('providers.allFeeds') }}</span>

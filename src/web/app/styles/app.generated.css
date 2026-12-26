@@ -7185,6 +7185,12 @@ body:has(.ui-tour-popover) .rm-spotlight {
   font-weight: var(--font-weight-semibold);
 }
 .feed-header--phone .live-feed > .base-panel__header > .base-panel__actions { display: contents; }
+.feed-header.feed-header--phone-provider .live-feed > .base-panel__header {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "back title controls" "options options options" "filters filters filters";
+  padding-inline-start: var(--space-2);
+}
+.live-feed__provider-back { grid-area: back; min-width: var(--control-height-touch); min-height: var(--control-height-touch); padding: 0; }
 .feed-header--phone .live-feed__controls { grid-area: controls; gap: 0; }
 .feed-header--phone .live-feed__controls > button {
   display: inline-flex;
