@@ -125,13 +125,30 @@ fn stage_fixture(root: &Path, bundle: &Path) -> Arc<PluginManager> {
 
 struct ProbeDriver {
     app: DesktopApp,
-    deadline: Instant,
+    started: Instant,
+    broker_deadline: Option<Instant>,
     result: Option<String>,
 }
 
 impl ApplicationHandler<DesktopEvent> for ProbeDriver {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         self.app.resumed(event_loop);
+        // WebView2 creation can block the event loop on a cold profile.
+        // Measure that phase separately. A later resume must never reset
+        // the deadline for navigation, IPC and both frame handshakes.
+        if self.broker_deadline.is_none() {
+            if self.app.webview.is_none() {
+                self.result = Some("native broker: WebView creation failed".into());
+                event_loop.exit();
+                return;
+            }
+            let ready = Instant::now();
+            eprintln!(
+                "native broker: WebView created after {:?}",
+                ready - self.started
+            );
+            self.broker_deadline = Some(ready + Duration::from_secs(25));
+        }
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
@@ -159,7 +176,11 @@ impl ApplicationHandler<DesktopEvent> for ProbeDriver {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        if self.result.is_none() && Instant::now() >= self.deadline {
+        if self.result.is_none()
+            && self
+                .broker_deadline
+                .is_some_and(|deadline| Instant::now() >= deadline)
+        {
             let url = self.app.webview.as_ref().and_then(|view| view.url().ok());
             self.result = Some(format!(
                 "native iframe broker deadline exceeded (main url {url:?}, ready {})",
@@ -275,7 +296,8 @@ fn inline_broker_accepts_the_owned_native_dev_parent() {
     );
     let mut driver = ProbeDriver {
         app,
-        deadline: Instant::now() + Duration::from_secs(25),
+        started: Instant::now(),
+        broker_deadline: None,
         result: None,
     };
     event_loop.run_app(&mut driver).unwrap();

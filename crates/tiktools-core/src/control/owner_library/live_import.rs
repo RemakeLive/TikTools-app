@@ -70,7 +70,7 @@ pub fn preview_owner_live_import(
                 .is_some_and(|ids| {
                     ids.len() == entry.actions.len()
                         && ids.iter().zip(&entry.actions).all(|(id, action)| {
-                            id.is_string() && action.get("id") == Some(id) && literal_log(action)
+                            id.is_string() && action.get("id") == Some(id) && importable_log(action)
                         })
                 });
             if exact_actions {
@@ -164,27 +164,50 @@ pub(crate) fn scoped_behavior_event(
     Some(migrated)
 }
 
-pub(crate) fn literal_log(action: &Value) -> bool {
-    if action.get("typeId").and_then(Value::as_str) != Some("core.log")
-        || record_has_authority_key(action)
-    {
-        return false;
+fn log_message(action: &Value) -> Option<&str> {
+    if action.get("typeId")?.as_str()? != "core.log" || record_has_authority_key(action) {
+        return None;
     }
-    let Some(config) = action.get("config").and_then(Value::as_object) else {
+    let config = action.get("config")?.as_object()?;
+    if config.len() != 1 {
+        return None;
+    }
+    config.get("message")?.as_str()
+}
+
+// Keep the original storage upgrade policy stable for older profiles.
+#[cfg(feature = "persistence")]
+pub(crate) fn literal_log(action: &Value) -> bool {
+    log_message(action).is_some_and(|message| !message.contains("{{"))
+}
+
+// Fresh imports can retain simple payload reads verbatim. A canonical trigger
+// changes the type projection and adds a guard, so captures, fallbacks and
+// expressions outside the unchanged payload still require owner review.
+fn importable_log(action: &Value) -> bool {
+    let Some(mut rest) = log_message(action) else {
         return false;
     };
-    config.len() == 1
-        && config
-            .get("message")
-            .and_then(Value::as_str)
-            .is_some_and(|message| !message.contains("{{"))
+    while let Some((_, expression)) = rest.split_once("{{") {
+        let Some((path, tail)) = expression.split_once("}}") else {
+            return false;
+        };
+        if !payload_path(path.trim()) {
+            return false;
+        }
+        rest = tail;
+    }
+    true
 }
 
 fn payload_filter(filter: &Value) -> bool {
-    let path = filter
+    filter
         .get("path")
         .and_then(Value::as_str)
-        .unwrap_or_default();
+        .is_some_and(payload_path)
+}
+
+fn payload_path(path: &str) -> bool {
     let path = path.strip_prefix("event.").unwrap_or(path);
     ["data.", "user."].iter().any(|prefix| {
         path.strip_prefix(prefix).is_some_and(|tail| {
@@ -225,6 +248,56 @@ pub(crate) fn convert(document: &Value, canonical: &str) -> Option<Value> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn preview_scopes_payload_logs_once_and_retains_uncertain_expressions() {
+        let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+        let preview = |graph| {
+            preview_owner_live_import(OwnerLiveImportPreviewRequest {
+                version: LIVE_IMPORT_PREVIEW_VERSION,
+                entries: vec![graph],
+            })
+            .unwrap()
+        };
+        let mut graph = OwnerLibraryEntry {
+            actions: vec![json!({"id":"log","typeId":"core.log","config":{
+                "message":"{{ event.user.nickname }} · {{data.comment}}"
+            }})],
+            event: json!({"id":"rule","trigger":legacy,"actionIds":["log"]}),
+        };
+        let converted = preview(graph.clone());
+        assert_eq!(
+            converted.statuses,
+            [LiveImportStatus::CanonicalTikTokScoped]
+        );
+        assert_eq!(converted.entries[0].actions, graph.actions);
+        assert_eq!(converted.entries[0].event["trigger"], "live.chat");
+        assert_eq!(
+            converted.entries[0].event["filters"],
+            json!([native_platform_filter()])
+        );
+        let repeat = preview(converted.entries[0].clone());
+        assert_eq!(repeat.statuses, [LiveImportStatus::Unchanged]);
+        assert_eq!(repeat.entries, converted.entries);
+        for message in [
+            "{{ user.nickname }} {{ event.type }}",
+            "{{data.x || type}}",
+            "{{globals.x}}",
+            "{{match.0}}",
+            "{{ data.x",
+            "{{event.data..comment}}",
+            "{{user.name[0]}}",
+        ] {
+            graph.actions[0]["config"]["message"] = json!(message);
+            let result = preview(graph.clone());
+            assert_eq!(
+                result.statuses,
+                [LiveImportStatus::LegacyReviewRequired],
+                "{message}"
+            );
+            assert_eq!(result.entries[0], graph);
+        }
+    }
 
     #[test]
     fn preview_keeps_approval_bound_graphs_intact() {

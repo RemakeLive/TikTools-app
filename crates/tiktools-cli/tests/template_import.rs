@@ -733,6 +733,19 @@ fn live_import_preview_and_commit_share_nested_scope() {
         );
     }
 
+    let mut payload = document.clone();
+    payload["actions"][0]["config"]["message"] =
+        serde_json::json!("{{ user.nickname }} · {{ event.data.comment }}");
+    std::fs::write(&template, payload.to_string()).unwrap();
+    let plan = run_json(&home, &["template", "import", path, "--dry-run"]);
+    let saved = run_json(&home, &["template", "import", path]);
+    for row in [&plan["plans"][0], &saved["imported"][0]] {
+        assert_eq!(row["liveImport"]["status"], "canonical-tiktok-scoped");
+        assert_eq!(row["event"]["trigger"], "live.chat");
+        assert_eq!(row["event"]["anyOf"][0][1]["value"], native);
+        assert_eq!(row["actions"][0]["config"], payload["actions"][0]["config"]);
+    }
+
     let mut ambiguous = document;
     ambiguous["actions"][0]["config"]["message"] = serde_json::json!("{{ event.type }}");
     std::fs::write(&template, ambiguous.to_string()).unwrap();

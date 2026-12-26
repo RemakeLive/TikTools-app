@@ -70,7 +70,7 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
     id: overlayPreviewId,
     version: '1.2.0',
     title: 'Overlay Preview',
-    summary: 'Try Stage Alerts with simulated gifts, follows and chat.',
+    summary: 'Try Stage Alerts with simulated gifts, follows, chat and ranking winners.',
     publisher: 'TikTools demo publisher',
     categories: ['overlays', 'alerts'],
     permissions: ['overlay.render', 'events.subscribe'],
