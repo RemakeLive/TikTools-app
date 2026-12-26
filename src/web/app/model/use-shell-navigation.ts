@@ -1,5 +1,5 @@
-import { computed, inject, markRaw, onScopeDispose, watch, type Component, type Ref } from 'vue';
-import { previewShortcutKey } from '@/entities/plugin/lib/plugin-preview.ts';
+import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
+import { computed, markRaw, watch, type Component, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { pluginNavId, type PluginNavigationPage } from '../../../automation/plugins/declarative.ts';
@@ -14,7 +14,6 @@ import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
-import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 
 export function useShellNavigation(
   pluginPages: Readonly<Ref<PluginNavigationPage[]>>,
@@ -60,22 +59,9 @@ export function useShellNavigation(
       }),
   );
 
-  // Component examples remain directly addressable by the developer docs.
-  const previewShortcut = inject(previewShortcutKey, null);
-  if (previewShortcut) {
-    onScopeDispose(router.beforeEach(to => {
-      const shortcut = previewShortcut();
-      if (!shortcut || to.fullPath !== shortcut.to) return true;
-      drawerOpen.value = false;
-      shortcut.open();
-      return false;
-    }));
-  }
   const toolItems = computed<NavigationItem[]>(() => {
     if (!publicDemo) return [];
-    const shortcut = previewShortcut?.();
     return [
-      ...(shortcut ? [{ id: shortcut.id, label: shortcut.title, icon: markRaw(IconPuzzle), to: shortcut.to }] : []),
       { id: 'demo-diagnostics', label: t('navigation.diagnostics'), icon: markRaw(IconChart), to: '/debug' },
     ];
   });
@@ -113,9 +99,7 @@ export function useShellNavigation(
 
   function navigate(tab: string): void {
     drawerOpen.value = false;
-    const shortcut = previewShortcut?.();
-    if (shortcut && shortcut.id === tab) shortcut.open();
-    else void router.push(tabLocation(tab as AppTab));
+    void router.push(tabLocation(tab as AppTab));
   }
 
   return { route, router, routeTab, sections, menuPages, navigate };
