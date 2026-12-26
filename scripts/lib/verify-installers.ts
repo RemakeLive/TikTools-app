@@ -250,7 +250,7 @@ export async function verifyAppImageAppRun(appDir: string): Promise<void> {
 
 /** Check Debian-family runtime names without assuming other distributions use them. */
 export function verifyDebDependencies(dependencies: string): void {
-  for (const name of ['libgtk-3-0', 'libwebkit2gtk-4.1-0']) {
+  for (const name of ['libgtk-3-0', 'libwebkit2gtk-4.1-0', 'libxkbcommon-x11-0']) {
     const escaped = name.replaceAll('.', '\\.');
     if (!new RegExp(`(?:^|[ ,|])${escaped}(?:t64)?(?:[ ,|(]|$)`).test(dependencies)) {
       throw new Error(`DEB package is missing ${name} dependency`);

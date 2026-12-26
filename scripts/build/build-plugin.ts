@@ -2,7 +2,7 @@ import { standaloneTool, toolchainManifest } from '../lib/standalone-tools.ts';
 import { mkdir, readFile, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { PLUGINS_REPO_ENV, PLUGINS_REPO_NAME, externalPluginDirectories, resolvePluginsRepository } from '../lib/external-plugins.ts';
-import { compileNapiVmGuest, prepareNativeAddons } from '../lib/napi-vm.ts';
+import { compileNapiVmGuest, prepareNativeAddons, readNativeAddons } from '../lib/napi-vm.ts';
 import { assertPluginId } from '../lib/plugin-id.ts';
 import { type ExamplePluginManifest } from '../lib/plugin-manifest.ts';
 import { buildPluginUi, executableName, pluginCargoManifest, processBinaryName } from '../lib/plugin-build.ts';
@@ -297,10 +297,10 @@ for (const { directory, manifestPath, manifest } of targets) {
   }
   await buildPluginUi({ directory, manifestPath, manifest, exec: runInherit });
 
-  // Declarative and WASM packages are target-independent;
-  // compiled native/process entries are platform-specific, as are napi-vm
-  // archives (each carries its target's staged `.node` binaries).
-  const packageTarget = runtime === 'wasm' || runtime === 'declarative' ? null : selectedTarget.pluginTarget;
+  // The devkit rejects --target for pure JavaScript. Preserve any
+  // manifest-level OS restrictions without inventing a native ABI.
+  const portableGuest = runtime === 'napi-vm' && readNativeAddons(manifest, manifestPath).length === 0;
+  const packageTarget = runtime === 'wasm' || runtime === 'declarative' || portableGuest ? null : selectedTarget.pluginTarget;
 
   console.log(
     `Building plugin ${id} (${profile}, ${packageTarget ?? 'target-independent'})...`,
@@ -365,7 +365,8 @@ for (const { directory, manifestPath, manifest } of targets) {
   if (!(await exists(archivePath))) {
     fail(`packager did not produce ${archivePath}`);
   }
-  await verifyPackagedManifest(archivePath, id, version, manifest.publisher, packageTarget, runtime === 'declarative');
+  await verifyPackagedManifest(archivePath, id, version, manifest.publisher, packageTarget, runtime === 'declarative',
+    portableGuest ? manifest.targets : undefined);
   if (signingKey) {
     const signature = JSON.parse(await readArchiveFile(archivePath, `${id}/signature.json`)) as { publisher?: unknown };
     if (signature.publisher !== manifest.publisher) {
@@ -384,6 +385,7 @@ async function verifyPackagedManifest(
   publisher: unknown,
   packageTarget: string | null,
   declarative: boolean,
+  portableTargets: unknown,
 ): Promise<void> {
   const entries = await readArchiveEntries(archivePath);
   const manifestEntry = entries.find((entry) => entry.endsWith('/plugin.json'));
@@ -402,8 +404,8 @@ async function verifyPackagedManifest(
     if (typeof packaged.entry !== 'string' || packaged.entry.trim().length === 0) {
       fail(`archive ${archivePath} has no valid packaged entry`);
     }
-  } else if (Array.isArray(packaged.targets) && (packaged.targets as unknown[]).length > 0) {
-    fail(`archive ${archivePath} should be target-independent but declares targets`);
+  } else if (JSON.stringify(packaged.targets ?? []) !== JSON.stringify(portableTargets ?? [])) {
+    fail(`archive ${archivePath} changed the declared targets of a portable package`);
   }
   const entryFile = entries.find(
     (entry) => entry === `${id}/${String(packaged.entry).replaceAll('\\', '/')}`,

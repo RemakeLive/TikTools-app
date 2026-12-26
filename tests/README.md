@@ -81,6 +81,16 @@ never the real data root.
 
 The provider export integration test runs separately after the parallel Bun suite. It fetches the pinned provider and checks the exported lockfile with Cargo metadata. Its 30-second deadline accounts for network latency (#431).
 
+### Ubuntu Xorg installer smoke
+
+Run `bash tests/shell/xorg-deb.sh /path/to/tiktools.deb` with a trusted local
+amd64 build and Docker. The image build downloads Ubuntu packages. The test
+then runs offline in its own container with Xorg 21, a dummy video driver,
+Openbox, XSettings and Xft resources. It checks three independent starts as
+a regular user, including frontend readiness and window visibility. The
+host display and home are never mounted. This covers dynamic dependencies
+and shared X11 startup. A physical display with GPU drivers can still differ.
+
 ### Linux WebKitGTK controls
 
 After `bun scripts/task.ts frontend-build`, run `python3 tests/shell/webkit-controls.py`

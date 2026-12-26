@@ -40,6 +40,18 @@ test.describe('simulated catalog installation', () => {
     const sample = editor.getByTestId('demo-alert-sample');
     const save = editor.getByRole('button', { name: 'Save alerts' });
     await expect(sample).toContainText('Sofía sent Rose!');
+    await expect(sample).toHaveAttribute('data-stage', 'gift');
+    const documentId = editor.getByRole('textbox', { name: 'Document ID' });
+    await documentId.fill('../unsupported');
+    await expect(save).toBeDisabled();
+    await documentId.fill('demo-overlay');
+    await editor.getByText('Chat', { exact: true }).first().click();
+    await expect(sample).toHaveAttribute('data-stage', 'chat');
+    await expect(sample).toContainText('Luna: Hello TikTools!');
+    await editor.getByText('Fade', { exact: true }).click();
+    await editor.getByRole('switch', { name: 'Event badge' }).click();
+    await expect(sample.locator('svg')).toHaveCount(0);
+    await editor.getByText('Gift', { exact: true }).first().click();
     await message.fill('   ');
     await expect(save).toBeDisabled();
     const giftMessage = 'Thanks {name} for {gift}!';
@@ -71,6 +83,7 @@ test.describe('simulated catalog installation', () => {
     // Reopening retrieves both rules. Closing abandons the unsaved reset.
     await page.getByRole('button', { name: 'Configure alerts' }).first().click();
     await expect(message).toHaveValue(giftMessage);
+    await expect(documentId).toHaveValue('demo-overlay');
     const desktop = page.viewportSize();
     await page.setViewportSize({ width: 390, height: 740 });
     await expect(save).toBeVisible();
@@ -120,13 +133,15 @@ test.describe('simulated catalog installation', () => {
     await expect(playback).toContainText('Thanks Sofía for Rose!', { timeout: 20000 });
     await expect(playback).toHaveAttribute('data-accent', 'pink');
     const alert = preview.getByTestId('demo-overlay-alert');
-    await expect(alert).toContainText('demo-overlay', { timeout: 40_000 });
-    await expect(alert).toContainText('leo followed!');
+    await expect(alert.locator('[data-stage="follow"]')).toContainText('leo followed!', { timeout: 40_000 });
+    await expect(alert).toContainText('demo-overlay');
+
     const target = preview.getByRole('textbox', { name: /Document ID/ });
     await target.fill('another-document');
     await expect(alert).toHaveCount(0);
     await target.fill('demo-overlay');
-    await expect(alert).toContainText('leo followed!');
+    await expect(alert).toContainText('demo-overlay');
+
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(alert).toHaveCount(0, { timeout: 10_000 });
   });

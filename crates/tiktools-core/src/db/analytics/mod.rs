@@ -262,7 +262,7 @@ impl AnalyticsEventRecord {
                 // Classify through the shared table so analytics, points and the
                 // feed all agree. An unconfirmed action returns `None`: it is
                 // not counted as a follow or a share, but it still flows to
-                // points/automation/feed as `tiktok.social` — this suppresses
+                // points/automation/feed as `live.social` — this suppresses
                 // the analytics row only.
                 match tiktools_provider_host::events::classify_social_action(social.action) {
                     tiktools_provider_host::events::SocialKind::Follow => record.follows = 1,

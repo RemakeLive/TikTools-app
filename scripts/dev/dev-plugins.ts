@@ -222,9 +222,16 @@ async function stageNapiVm(
 
   await rm(stagedDirectory, { recursive: true, force: true });
   await mkdir(stagedDirectory, { recursive: true });
-  await copyContent(packageDirectory, stagedDirectory, ['assets', 'dist', 'locales', 'node_modules']);
-  await writeFile(join(stagedDirectory, 'plugin.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-  return true;
+  try {
+    await copyContent(packageDirectory, stagedDirectory, ['assets', 'dist', 'locales', 'node_modules']);
+    await stagePluginUi(packageDirectory, manifestPath, manifest, stagedDirectory);
+    await writeFile(join(stagedDirectory, 'plugin.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+    if (manifest.ui) await compilePluginArtifacts(repositoryRoot, packageDirectory, stagedDirectory);
+    return true;
+  } catch (error) {
+    await rm(stagedDirectory, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 /**

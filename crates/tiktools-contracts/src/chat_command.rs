@@ -81,14 +81,13 @@ pub fn apply_chat_command_fields(data: &mut Map<String, Value>) {
 }
 
 /// Canonicalizes the command fields of one automation event value when it is
-/// a chat envelope with an object payload. Both `tiktok.chat` and the generic
-/// `live.chat` qualify: a rule stored with either trigger evaluates the same
-/// parsed fields. Other event types pass through untouched.
+/// a canonical or imported chat envelope with an object payload.
 pub fn canonicalize_chat_event(event: &mut Value) {
-    let chat = matches!(
-        event.get("type").and_then(Value::as_str),
-        Some("tiktok.chat") | Some("live.chat")
-    );
+    let chat = event
+        .get("type")
+        .and_then(Value::as_str)
+        .map(crate::event_catalog::payload_topic)
+        == Some("live.chat");
     if !chat {
         return;
     }

@@ -79,6 +79,24 @@ describe('guest compilation', () => {
     ]);
   });
 
+  test('bundles a checked noEmit guest and rejects an unexpected destination', async () => {
+    const directory = await mkdtemp(join(workspace, 'bundled-'));
+    const manifestPath = join(directory, 'plugin.json');
+    const calls = recorder();
+    const guest = { repositoryRoot, packageDirectory: directory, manifestPath, exec: calls.exec };
+    await writeFile(join(directory, 'tsconfig.json'), '{"compilerOptions":{"noEmit":true}}');
+    await writeFile(manifestPath, '{"entry":"dist/index.js"}');
+    await compileNapiVmGuest(guest);
+    expect(calls.execs).toEqual([
+      { command: 'node', args: typescriptCompilerArgs(repositoryRoot, join(directory, 'tsconfig.json')) },
+      { command: process.execPath, args: [
+        'build', join(directory, 'src', 'index.ts'), '--target=browser', '--outfile', join(directory, 'dist', 'index.js'),
+      ] },
+    ]);
+    await writeFile(manifestPath, '{"entry":"../unrelated.js"}');
+    await expect(compileNapiVmGuest(guest)).rejects.toThrow('dist/index.js');
+  });
+
   test('a package without tsconfig.json fails and names its manifest', async () => {
     const calls = recorder();
     await expect(

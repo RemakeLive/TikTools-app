@@ -61,10 +61,12 @@ pub(crate) const MAX_PROCESSOR_EVENT_BYTES: usize = 256 * 1024;
 /// TextIntel can replace this fallback with a normalized spoken rendering; in
 /// its absence the candidate is explicitly raw, never silently absent.
 fn ensure_fallback_tts_candidate(event: &mut Value) {
-    if !matches!(
-        event.get("type").and_then(Value::as_str),
-        Some("tiktok.chat" | "live.chat")
-    ) || event.pointer("/intel/comment/tts").is_some()
+    if event
+        .get("type")
+        .and_then(Value::as_str)
+        .map(tiktools_contracts::event_catalog::payload_topic)
+        != Some("live.chat")
+        || event.pointer("/intel/comment/tts").is_some()
     {
         return;
     }

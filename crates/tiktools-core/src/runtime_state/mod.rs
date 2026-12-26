@@ -48,7 +48,7 @@ use crate::{
 pub(crate) struct AutomationRuntimeState {
     pub(crate) last_event: RwLock<Option<crate::live_events::AutomationEvent>>,
     pub(crate) last_event_at: RwLock<Option<u64>>,
-    /// Last observed envelope per event type (`tiktok.gift`, `hotkey.pressed`,
+    /// Last observed envelope per event type (`live.gift`, `hotkey.pressed`,
     /// ...). The test harness replays these so emulation runs against real
     /// data instead of generic samples; keyed by type, so one chat message
     /// never evicts the last gift.

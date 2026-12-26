@@ -98,6 +98,21 @@ export async function compileNapiVmGuest(options: {
     throw new Error(`${options.manifestPath} is napi-vm but has no tsconfig.json`);
   }
   await options.exec('node', typescriptCompilerArgs(options.repositoryRoot, tsconfigPath));
+  // A noEmit guest uses tsc for checking only. Bundle its imports into one
+  // browser ESM entry so the isolated VM needs no package loader. Never
+  // accept a leftover dist file as the output of a successful typecheck.
+  const config = Bun.JSONC.parse(await Bun.file(tsconfigPath).text());
+  if (!config || typeof config !== 'object' || !('compilerOptions' in config)) return;
+  const compiler = config.compilerOptions;
+  if (!compiler || typeof compiler !== 'object' || !('noEmit' in compiler) || compiler.noEmit !== true) return;
+  const manifest = await Bun.file(options.manifestPath).json();
+  if (manifest.entry !== 'dist/index.js') {
+    throw new Error(options.manifestPath + ' must declare dist/index.js for a bundled napi-vm guest');
+  }
+  await options.exec(process.execPath, [
+    'build', join(options.packageDirectory, 'src', 'index.ts'), '--target=browser',
+    '--outfile', join(options.packageDirectory, 'dist', 'index.js'),
+  ]);
 }
 
 /** Cargo arguments that build the native staging tool, which always runs on the host. */

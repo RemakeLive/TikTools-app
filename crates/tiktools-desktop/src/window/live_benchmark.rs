@@ -192,22 +192,25 @@ fn native_live_matrix() {
         include_bytes!("../../../../tests/fixtures/live-benchmark/avatar.png"),
     )
     .unwrap();
-    let configure_actions =
-        |core: &Arc<tiktools_core::AppCore>| {
-            if case == "G" {
-                return;
-            }
-            use tiktools_core::control::AutomationKind;
-            core.automation_save(AutomationKind::Action, &serde_json::json!({
+    let configure_actions = |core: &Arc<tiktools_core::AppCore>| {
+        if case == "G" {
+            return;
+        }
+        use tiktools_core::control::AutomationKind;
+        core.automation_save(AutomationKind::Action, &serde_json::json!({
             "id": "benchmark-log", "name": "Benchmark log", "typeId": "core.log", "enabled": true,
             "config": {"message": "synthetic completion"}
         })).unwrap();
-            core.automation_save(AutomationKind::Event, &serde_json::json!({
-            "id": "benchmark-chat", "name": "Benchmark chat", "enabled": true,
-            "trigger": "tiktok.chat", "filters": [], "cooldownMs": 0, "cooldownScope": "user",
-            "actionIds": ["benchmark-log"], "runMode": "all"
-        })).unwrap();
-        };
+        core.automation_save(
+            AutomationKind::Event,
+            &serde_json::json!({
+                "id": "benchmark-chat", "name": "Benchmark chat", "enabled": true,
+                "trigger": "live.chat", "filters": [], "cooldownMs": 0, "cooldownScope": "user",
+                "actionIds": ["benchmark-log"], "runMode": "all"
+            }),
+        )
+        .unwrap();
+    };
     let start_source = |core: Arc<tiktools_core::AppCore>| {
         let submitted = submitted.clone();
         let case = case.clone();
