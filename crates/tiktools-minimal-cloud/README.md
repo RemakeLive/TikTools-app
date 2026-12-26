@@ -1,6 +1,6 @@
 # Experimental minimal cloud SDK and CLI
 
-This native Rust experiment talks to [RemakeBackend candidate 4078d9a](https://github.com/RemakeLive/RemakeBackend/tree/4078d9a2ae1a032389d9c8794aefd834b1a0791d/minimal) from [backend PR #28](https://github.com/RemakeLive/RemakeBackend/pull/28). The desktop app still uses its production cloud client and consent, outbox and recovery flows. No browser bridge, background sync, provider discovery or account migration is enabled.
+This native Rust experiment talks to [RemakeBackend candidate a8f5246](https://github.com/RemakeLive/RemakeBackend/tree/a8f5246b2e1933a17dc98c4d266598c6e2a27114/minimal) from [backend PR #28](https://github.com/RemakeLive/RemakeBackend/pull/28). The desktop app still uses its production cloud client and consent, outbox and recovery flows. No browser bridge, background sync, provider discovery or account migration is enabled.
 
 ## Run the real client and server
 
@@ -9,7 +9,7 @@ Use a Linux development machine with Rust 1.101 and Python 3.11+. From the app r
 ```sh
 git clone https://github.com/RemakeLive/RemakeBackend.git ../minimal-server
 git -C ../minimal-server fetch origin pull/28/head
-git -C ../minimal-server switch --detach 4078d9a2ae1a032389d9c8794aefd834b1a0791d
+git -C ../minimal-server switch --detach a8f5246b2e1933a17dc98c4d266598c6e2a27114
 crates/tiktools-minimal-cloud/tests/local.sh ../minimal-server
 ```
 
@@ -71,7 +71,7 @@ Pipe one JSON object through private stdin, up to 1 MiB. No arguments or interac
 | `restore` | Send an intact private checkpoint, the original record revision as `source_revision`, and the observed live revision as `expected_revision`. Confirm after reviewing the target and both revisions. On success use the returned record at the same Cloud and local IDs. |
 | `catalog` | Treat references as display metadata. Keep package verification, signature checks, installation and activation in their existing trusted paths. |
 
-The [v1 API](https://github.com/RemakeLive/RemakeBackend/blob/4078d9a2ae1a032389d9c8794aefd834b1a0791d/minimal/openapi.json) accepts preferences, plugin selection, variables, notes, tasks and declarative overlay stages. Plugin selection represents desired state only. Supply only portable, nonsecret variables. Numeric values must be safe integers. The SDK never reads the host variable store. Server rejections expose the HTTP status only. The SDK caps decoded response bodies at 4 MiB and rejects unknown document and backup versions.
+The [v1 API](https://github.com/RemakeLive/RemakeBackend/blob/a8f5246b2e1933a17dc98c4d266598c6e2a27114/minimal/openapi.json) accepts preferences, plugin selection, variables, notes, tasks and declarative overlay stages. Plugin selection represents desired state only. Supply only portable, nonsecret variables. Numeric values must be safe integers. The SDK never reads the host variable store. Server rejections expose the HTTP status only. The SDK caps decoded response bodies at 4 MiB and rejects unknown document and backup versions.
 
 ## Restore an overlay checkpoint
 
@@ -79,6 +79,8 @@ Keep the mapping between the Cloud record ID, the overlay's `local_id` and its
 publication URL in the owner profile. Assign each local ID to a single Cloud
 record per publication directory. Use `export` to write a complete signed
 checkpoint under a private directory. Use a new filename for each checkpoint.
+The server caps each compact signed checkpoint at 256 KiB and accepts recovery
+request bodies up to 1 MiB. A capacity error (HTTP 413) leaves data intact.
 List, inspect and delete retained files from that private directory. The server
 holds live documents and exports checkpoints on demand.
 
@@ -89,7 +91,7 @@ export a checkpoint and inspect the selected record.
 umask 077
 checkpoints=$(mktemp -d)
 client=target/debug/examples/minimal-cloud-cli
-jq -n --arg origin "$origin" \
+jq -nc --arg origin "$origin" \
   '{backend:{mode:"local",$origin},operation:{op:"export"}}' |
   "$client" > "$checkpoints/before.json"
 jq --arg id "$id" '.snapshot.records[] | select(.id == $id)' "$checkpoints/before.json"
@@ -103,7 +105,7 @@ Cloud record requires fresh-destination account recovery. Missing or stale
 local output can be regenerated from a successful `get` without a Cloud write.
 
 ```bash
-jq -n --arg origin "$origin" --arg id "$id" \
+jq -nc --arg origin "$origin" --arg id "$id" \
   --argjson source_revision "$source_revision" --argjson expected_revision "$live_revision" \
   --slurpfile backup "$checkpoints/before.json" \
   '{backend:{mode:"local",$origin},operation:{op:"restore",$id,confirm:true,
@@ -122,7 +124,7 @@ current Cloud record and publish from that fresh read. Pipe the result of
 `get` into the publisher to rebuild the original file after restore.
 
 ```bash
-jq -n --arg origin "$origin" --arg id "$id" \
+jq -nc --arg origin "$origin" --arg id "$id" \
   '{backend:{mode:"local",$origin},operation:{op:"get",$id}}' |
   "$client" |
   node crates/tiktools-minimal-cloud/examples/publish-stage-overlay.mjs \
@@ -150,3 +152,37 @@ renders a self-contained Stage Engine export before and after a confirmed
 Cloud restore. The example operates independently of the desktop package
 lifecycle. The native editor, snapshot adapter and asset integration are
 tracked in [TikTools #541](https://github.com/RemakeLive/TikTools-app/issues/541).
+
+### Republish an existing widget URL
+
+The optional widget publisher uses the existing standalone widget server and
+atomic publication helper from
+[Plugins #34](https://github.com/RemakeLive/plugins-example-tiktools/pull/34).
+It preserves the local widget ID and its ranking or competition binding. The
+selected Cloud stage supplies reviewed headlines, and the publisher installs
+the example presentation in place of the old compiled presentation. Back up
+the existing widget first. The original compiled presentation and its editable
+source association can be recovered from that local widget revision. If the
+manifest is missing, recover it from the local revision before using this
+command. Keep the widget server's original
+loopback port.
+
+```bash
+jq -nc --arg origin "$origin" --arg id "$id" \
+  '{backend:{mode:"local",$origin},operation:{op:"get",$id}}' |
+  "$client" |
+  bun crates/tiktools-minimal-cloud/examples/publish-widget-overlay.mjs \
+    "$plugins_checkout" "$widget_owner_dir" "$id" "$local_id" --confirm
+```
+
+Use a trusted absolute checkout of `RemakeLive/plugins-example-tiktools` at
+`5b9ac870fae7eaaf462e8a209d10dd5c1175c23f` or a reviewed compatible revision.
+Build that checkout with `bun ci && bun run widgets`. To run the same browser
+acceptance test against the original widget route, pass the checkout path as
+the fourth argument to `stage-recovery.mjs`. The default widget is a reveal.
+Pass `ranking` as the fifth argument to verify a ranking widget.
+
+The widget test supplies scoped ranking or competition fixtures using the existing
+WebView event contract. A desktop host still needs to provide those snapshots
+to an installed editor or renderer. Native clipboard and editor packaging
+remain part of the desktop integration tracked in [TikTools #541](https://github.com/RemakeLive/TikTools-app/issues/541).

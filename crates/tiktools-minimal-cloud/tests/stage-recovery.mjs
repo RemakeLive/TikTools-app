@@ -11,9 +11,13 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 
 const args = process.argv.slice(2);
-assert.equal(args.length, 3, 'Supply minimal-cloud, minimal-cloud-cli, and Stage Engine cli.js');
-const [serverBin, clientBin, stageCli] = args.map(path => resolve(path));
-const publisher = fileURLToPath(new URL('../examples/publish-stage-overlay.mjs', import.meta.url));
+assert.ok(args.length >= 3 && args.length <= 5, 'Supply the three CLI paths and optionally the plugins checkout and widget kind');
+const [serverBin, clientBin, stageCli, plugins] = args.slice(0, 4).map(path => resolve(path));
+const kind = args[4] ?? 'reveal';
+assert.ok(['ranking', 'reveal'].includes(kind), 'Widget kind must be ranking or reveal');
+const publisher = fileURLToPath(new URL(plugins
+  ? '../examples/publish-widget-overlay.mjs'
+  : '../examples/publish-stage-overlay.mjs', import.meta.url));
 
 function run(binary, args, input, expected = 0) {
   const result = spawnSync(binary, args, { input, encoding: 'utf8', timeout: 40_000 });
@@ -23,7 +27,7 @@ function run(binary, args, input, expected = 0) {
 }
 
 const recordId = 'recovery-fixture';
-const localId = 'Existing_Overlay';
+let localId = 'Existing_Overlay';
 const initialText = 'Original <em>caption</em>';
 const patchedText = 'Changed caption';
 const profile = await mkdtemp(join(tmpdir(), 'cloud-overlay-'));
@@ -31,8 +35,11 @@ const store = join(profile, 'store');
 const published = join(profile, 'published');
 const output = join(published, localId + '.html');
 const path = '/' + localId + '.html';
+const rankingId = 'fixture-ranking';
+const competitionId = 'fixture-competition';
 let cloud;
 let http;
+let widgets;
 let browser;
 
 try {
@@ -55,6 +62,7 @@ try {
   }
 
   function publish(record, expected = 0) {
+    if (plugins) return run('bun', [publisher, plugins, profile, recordId, localId, '--confirm'], JSON.stringify(record), expected);
     return run(process.execPath, [publisher, stageCli, published, recordId, localId], JSON.stringify(record), expected);
   }
 
@@ -68,7 +76,57 @@ try {
     }
   }).listen(0, '127.0.0.1');
   await once(http, 'listening');
-  const url = 'http://127.0.0.1:' + http.address().port + path;
+  const port = http.address().port;
+  let url = 'http://127.0.0.1:' + port + path;
+  if (plugins) {
+    const closed = once(http, 'close');
+    http.close();
+    await closed;
+    http = undefined;
+    await mkdir(join(profile, 'documents'));
+    const revisions = join(plugins, 'scripts/widget-revisions.ts');
+    const subject = kind === 'reveal' ? [rankingId, competitionId] : [rankingId];
+    url = run('bun', [revisions, profile, 'setup', String(port), kind, ...subject, '--confirm']);
+    localId = new URLSearchParams(new URL(url).hash.slice(1)).get('doc');
+    assert.ok(localId);
+    widgets = spawn('bun', [join(plugins, 'scripts/serve-widgets.ts'), '--owner-dir', profile, '--port', String(port)],
+      { stdio: ['ignore', 'pipe', 'inherit'] });
+    const startup = createInterface({ input: widgets.stdout });
+    await Promise.race([
+      once(startup, 'line'),
+      once(startup, 'close').then(() => { throw new Error('Widget server exited before serving the owner directory'); }),
+    ]);
+  }
+
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN });
+  const page = await browser.newPage();
+  const item = kind === 'reveal' ? page.locator('.overlay-winner') : page.getByRole('listitem');
+  function resultLabel(label) {
+    return kind === 'reveal' ? label : label + ' · 1';
+  }
+  async function snapshot(matches, label) {
+    const detail = kind === 'reveal' ? {
+      topic: 'competition.result', data: { result: {
+        schemaVersion: 1, competitionId: matches ? competitionId : 'other-competition', rankingId, generation: 1,
+        selection: { mode: 'highest_score', winner: label, eligible: [{ key: label, weight: 1 }] },
+      } },
+    } : {
+      topic: 'ranking.updated', data: { snapshot: {
+        schemaVersion: 1, rankingId: matches ? rankingId : 'other-ranking', creatorId: 'fixture-creator',
+        roomId: 'fixture-room', revision: 1, totalScore: 1, totalParticipants: 1, paused: false,
+        integrityStatus: 'unknown', entries: [{ key: 'fixture', rank: 1, score: 1, label }],
+      } },
+    };
+    await page.evaluate(detail => window.dispatchEvent(new CustomEvent('tiktools:overlay', { detail })), detail);
+  }
+
+  if (plugins) {
+    await page.goto(url);
+    await expect(page.locator('.widget-host')).toHaveAttribute('data-widget-doc', localId);
+    await snapshot(true, 'Original result');
+    await expect(item).toHaveText(kind === 'ranking' ? '1. Original result · 1' : 'Original result');
+    run('bun', [join(plugins, 'scripts/widget-revisions.ts'), profile, 'backup', localId]);
+  }
 
   const doc = {
     schema: 'overlay/v1', local_id: localId,
@@ -80,14 +138,15 @@ try {
   const get = { op: 'get', id: recordId };
   const original = cli({ op: 'put', id: recordId, write: { expected_revision: 0, document: doc } });
   publish(cli(get));
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN });
-  const page = await browser.newPage();
-  const rendered = page.frameLocator('iframe').getByRole('heading');
+  const rendered = plugins
+    ? page.locator('.cloud-headline-widget').getByRole('heading')
+    : page.frameLocator('iframe').getByRole('heading');
   const check = async text => {
     await expect(rendered).toHaveText(text);
     await expect(page).toHaveURL(url);
   };
-  await page.goto(url);
+  await page.goto(plugins ? 'about:blank' : url);
+  if (plugins) await page.goto(url);
   await check(initialText);
 
   const envelope = cli({ op: 'export' });
@@ -105,9 +164,17 @@ try {
   publish(invalid, 1);
   await page.reload();
   await check(patchedText);
-  await rm(output);
-  assert.equal((await page.reload()).status(), 404);
-  await expect(page.getByText('Published overlay missing')).toBeVisible();
+  if (plugins) {
+    const documents = join(profile, 'documents');
+    const manifest = JSON.parse(await readFile(join(documents, localId + '.json'), 'utf8'));
+    await rm(join(documents, manifest.css));
+    await page.reload();
+    await expect(page.getByRole('alert')).toContainText('Widget stylesheet unavailable');
+  } else {
+    await rm(output);
+    assert.equal((await page.reload()).status(), 404);
+    await expect(page.getByText('Published overlay missing')).toBeVisible();
+  }
 
   const backup = JSON.parse(await readFile(checkpointPath, 'utf8'));
   const restore = {
@@ -122,14 +189,23 @@ try {
   publish(cli(get));
   await page.reload();
   await check(initialText);
-  console.log('Cloud checkpoint restored nonempty Stage Engine output at the same browser URL and native ID');
+  if (plugins) {
+    await snapshot(false, 'Wrong result');
+    await expect(item).toHaveCount(0);
+    await snapshot(true, 'Restored result');
+    await expect(item).toHaveText(resultLabel('Restored result'));
+  }
+  console.log('Cloud checkpoint restored nonempty ' + (plugins ? 'legacy ' + kind + ' widget' : 'Stage Engine')
+    + ' output at the same browser URL and native ID');
 } finally {
   await browser?.close();
   http?.close();
-  if (cloud && cloud.exitCode === null) {
-    const closed = once(cloud, 'exit');
-    cloud.kill();
-    await closed;
+  for (const child of [widgets, cloud]) {
+    if (child && child.exitCode === null && child.signalCode === null) {
+      const closed = once(child, 'exit');
+      child.kill();
+      await closed;
+    }
   }
   await rm(profile, { recursive: true, force: true });
 }
