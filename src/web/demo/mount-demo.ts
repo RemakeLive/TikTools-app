@@ -23,6 +23,7 @@ import { demoLiveModeUrl, demoRoute, validDemoRoute, type parseDemoOptions, type
 import { DEMO_STORAGE_PREFIX, demoParam, demoTiming, frameMessageType } from './contract.ts';
 import { startTour, stopTour, type GuideSession } from '@/features/guided-help/index.ts';
 import { guideCatalogContextKey } from '@/features/guided-help/model/catalog-context.ts';
+import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import { configureAppClock } from '@/shared/lib/app-clock.ts';
 import { DEMO_AT } from './fixtures/scenario-state.ts';
 import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
@@ -34,6 +35,7 @@ import { useNavigationStore } from '@/shared/model/navigation-store.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import type { BuiltinAppTab } from '@/types.ts';
 import { parseFrameCommand, type ConnectionCase, type DemoFrameState } from './frame-messages.ts';
+import { measureFrameHeight } from './frame-height.ts';
 import { demoPreviewUrl } from './preview-url.ts';
 import { mountShowcase, type ShowcaseHandle } from './showcase/mount-showcase.ts';
 import type { ShowcaseFrameState } from './frame-messages.ts';
@@ -83,11 +85,14 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const toolbarState = reactive({ paused: host.paused, busy: false, events: 0, status: 'ready' as PlaybackState['status'], guideState: 'idle', failure: false, ready: false, metrics: '', connectionCase: 'normal' as ConnectionCase, recommendedTour: scenarioTour(options.scenario), showStep: options.scenario === 'feed', showCases: options.scenario === 'connection' });
   let showcaseState: ShowcaseFrameState | undefined;
   let showcase: ShowcaseHandle | undefined;
+  let height: number | undefined;
   function publishFrameState() {
-    if (!options.framed || window.parent === window) return;
+    if (!options.framed || options.preview || window.parent === window) return;
     const state: DemoFrameState = { type: frameMessageType.state, instance: options.instance, ready: toolbarState.ready,
       paused: toolbarState.paused, busy: toolbarState.busy || isGuideBusy(toolbarState.guideState),
       events: toolbarState.events, status: toolbarState.status, connectionCase: toolbarState.connectionCase, ...(showcaseState ? { showcase: showcaseState } : {}) };
+    if (height !== undefined) state.height = height;
+    // The document URL retains the site's origin even when window.origin is opaque.
     window.parent.postMessage(state, location.origin);
   }
   const playback = createDemoPlayback(host, client, (state) => { Object.assign(toolbarState, state); publishFrameState(); });
@@ -236,6 +241,13 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   });
   const outcomeState = (outcome: GuideOutcome) => outcome === 'completed' || outcome === 'task-completed' ? 'completed' : outcome === 'unavailable' ? 'unavailable' : 'dismissed';
   const guideFrame = options.preview && options.framed && window.parent !== window;
+  const opaqueGuide = guideFrame && window.origin === 'null';
+  function reportGuide(message: { type: 'remake-tutorial:step'; step: string } | { type: 'remake-tutorial:end' }) {
+    // The nested sandbox cannot target its opaque parent by origin. Keep this
+    // protocol limited to public tutorial IDs, separate from demo commands.
+    if (opaqueGuide) window.parent.postMessage({ ...message, instance: options.instance }, '*');
+    else window.parent.postMessage(message, location.origin);
+  }
   const launchTour = (id: string, trigger?: HTMLElement) => {
     if (!isDemoTour(id)) return;
     playback.pause();
@@ -247,13 +259,13 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     toolbarState.guideState = 'preparing';
     const session = startTour(id, {
       demo: true,
-      onStep: guideFrame ? step => window.parent.postMessage({ type: 'remake-tutorial:step', step }, location.origin) : undefined,
+      onStep: guideFrame ? step => reportGuide({ type: 'remake-tutorial:step', step }) : undefined,
       router: app.config.globalProperties.$router, capabilities: discovery.methods.map((method) => method.name), locale: options.locale, trigger, taskState, automationSnapshot: () => automation.behavior });
     tour = session;
     void session.ready.then((active) => { if (tour === session && active) toolbarState.guideState = 'active'; });
     void session.done.then((outcome) => {
       if (tour !== session) return;
-      if (guideFrame) window.parent.postMessage({ type: 'remake-tutorial:end' }, location.origin);
+      if (guideFrame) reportGuide({ type: 'remake-tutorial:end' });
       toolbarState.guideState = outcomeState(outcome);
       tour = undefined;
     });
@@ -280,11 +292,16 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     showcase.start();
   }
   function onFrameCommand(event: MessageEvent) {
-    if (!options.framed || !toolbarState.ready || event.origin !== location.origin || event.source !== window.parent) return;
-    if (guideFrame && event.data?.type === 'remake-tutorial:select' && typeof event.data.step === 'string') {
-      if (tour?.id === options.tour) tour?.selectStep?.(event.data.step);
+    if (!options.framed || !toolbarState.ready || event.source !== window.parent || window.parent === window) return;
+    if (guideFrame) {
+      if (event.origin !== (opaqueGuide ? 'null' : location.origin)) return;
+      if (opaqueGuide && event.data?.instance !== options.instance) return;
+      if (event.data?.type !== 'remake-tutorial:select' || !tour || tour.id !== options.tour || !isDemoTour(tour.id)) return;
+      const step = event.data.step;
+      if (tourRegistry[tour.id].steps.some(item => item.demo !== false && item.id === step)) tour.selectStep?.(step);
       return;
     }
+    if (event.origin === 'null' || event.origin !== location.origin) return;
     const command = parseFrameCommand(event.data, options.instance);
     if (!command) return;
     if (editorOpen.value && command.action !== 'theme' && command.action !== 'reset') return;
@@ -311,6 +328,8 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
       overlayPreview.playback = null;
       void closeEditor();
     }
+    // Sample layout only for opt-in fit frames, never on each playback mutation.
+    if (options.fit && !options.showcase && !options.preview && window.parent !== window) height = measureFrameHeight();
     toolbarState.paused = host.paused;
     toolbarState.metrics = JSON.stringify({ host: host.diagnostics(), client: client.diagnostics?.() });
     publishFrameState();

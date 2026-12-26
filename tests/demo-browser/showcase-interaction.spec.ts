@@ -13,17 +13,17 @@ async function openShowcase(page: Page, pace = 1) {
   await page.route('**/showcase-test-parent.html', route => route.fulfill({
     contentType: 'text/html',
     body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">' +
-      '<iframe title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
-      ` src="/TikTools-app/demo/?locale=en&showcase=1&framed=1&theme=dark&pace=${pace}"></iframe>`,
+      '<iframe sandbox="allow-scripts allow-downloads" title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
+      ` src="/TikTools-app/demo/?locale=en&showcase=1&framed=1&instance=showcase&theme=dark&pace=${pace}"></iframe>`,
   }));
   await page.addInitScript(({ stateType, commandType }) => {
     if (window.parent !== window) return;
     window.addEventListener('message', event => {
       if (event.source === document.querySelector('iframe')?.contentWindow &&
-        event.origin === location.origin && event.data.type === stateType) window.demoState = event.data;
+        event.origin === 'null' && event.data.type === stateType) window.demoState = event.data;
     });
     window.sendShowcaseCommand = action => {
-      document.querySelector('iframe')?.contentWindow?.postMessage({ type: commandType, instance: window.demoState?.instance, ...action }, location.origin);
+      document.querySelector('iframe')?.contentWindow?.postMessage({ type: commandType, instance: window.demoState?.instance, ...action }, '*');
     };
   }, { stateType: frameMessageType.state, commandType: frameMessageType.command });
   await page.goto('/showcase-test-parent.html');
@@ -96,6 +96,10 @@ for (const mobile of [false, true]) {
     });
 
     test('finds the overlay plugin and triggers a configured alert inside the landing demo', async ({ page }) => {
+      const requests: string[] = [];
+      page.on('request', request => {
+        if (/\/install-[^/]+\.js$/.test(request.url())) requests.push(request.url());
+      });
       await openShowcase(page);
       const frame = page.frameLocator('iframe[title="Demo"]');
       await expect.poll(() => page.evaluate(() => window.demoState?.ready)).toBe(true);
@@ -109,12 +113,15 @@ for (const mobile of [false, true]) {
       await expect(frame.getByText('Chat Games')).toHaveCount(0);
       await frame.getByText('Stage Alerts', { exact: true }).click();
       await frame.getByRole('button', { name: /review and install/i }).click();
+      expect(requests).toHaveLength(0);
       await frame.getByRole('button', { name: 'Install', exact: true }).click();
 
       const editor = frame.frameLocator('iframe[title="Configure alerts"]');
       const sample = editor.locator('article');
       const message = editor.locator('#message');
       await message.fill('Cheers {name}!');
+      expect(requests).toHaveLength(1);
+      expect(await editor.locator('html').evaluate(() => window.origin)).toBe('null');
       await editor.locator('#accent').selectOption('mint');
       await editor.locator('#seconds').selectOption('10');
       await editor.locator('#save').click();
@@ -122,6 +129,10 @@ for (const mobile of [false, true]) {
       await editor.locator('#preview').click();
       await expect(sample).toHaveAttribute('data-accent', 'mint');
       await expect(sample).toContainText('Cheers Luna!');
+      await editor.locator('summary').click();
+      const downloading = page.waitForEvent('download', { timeout: 5000 });
+      await editor.getByRole('button', { name: 'Export JSON' }).click();
+      expect((await downloading).suggestedFilename()).toBe('main.json');
       await message.press('Escape');
       const back = frame.getByRole('region', { name: 'Stage Alerts' }).getByRole('button', { name: 'Back' });
       await expect(back).toBeFocused();

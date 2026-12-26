@@ -6,22 +6,36 @@ import { contextInstance, contextName } from './context-instance.ts';
 import { DEMO_STORAGE_PREFIX, demoParam, demoRootData, showcaseMode } from './contract.ts';
 import '@/app/styles/demo.generated.css';
 
+function demoBacking(instance: string, isolated: boolean) {
+  if (!isolated) {
+    try {
+      const probe = `${DEMO_STORAGE_PREFIX}${instance}.probe`;
+      sessionStorage.setItem(probe, '1');
+      sessionStorage.removeItem(probe);
+      return { local: localStorage, session: sessionStorage };
+    } catch { /* Standalone users can also block storage. */ }
+  }
+  return { local: memoryStorage(), session: memoryStorage() };
+}
+
 // Storage is configured BEFORE importing modules that cache preferences or journals.
 try {
   const options = parseDemoOptions(location.search);
-  options.instance = contextInstance(options.instance, window.name, () => crypto.randomUUID());
-  window.name = contextName(options.instance);
+  // The embedding page owns the opaque frame's wire ID. Only contexts with
+  // persistent storage need a second nonce to isolate copied URLs across tabs.
+  const isolated = options.framed && window.parent !== window && window.origin === 'null';
+  if (!isolated) {
+    options.instance = contextInstance(options.instance, window.name, () => crypto.randomUUID());
+    window.name = contextName(options.instance);
+  }
   const url = new URL(location.href); url.searchParams.set(demoParam.instance, options.instance); url.searchParams.set(demoParam.locale, options.locale);
-  history.replaceState(history.state, '', url);
+  if (location.href !== url.href) history.replaceState(history.state, '', url);
   if (options.live && !import.meta.env.VITE_TIKTOOLS_DEMO_RELAY) {
     options.live = false;
     url.searchParams.delete(demoParam.live);
     history.replaceState(history.state, '', url);
   }
-  let backing: { local: Storage; session: Storage };
-  const probe = `${DEMO_STORAGE_PREFIX}${options.instance}.probe`;
-  try { backing = { local: localStorage, session: sessionStorage }; backing.session.setItem(probe, '1'); backing.session.removeItem(probe); }
-  catch { backing = { local: memoryStorage(), session: memoryStorage() }; }
+  const backing = demoBacking(options.instance, isolated);
   const storage = installDemoStorage(options.instance, backing);
   const customizable = !options.embed && !options.framed && !options.showcase && !options.preview;
   if (customizable) document.documentElement.dataset.demoStandalone = 'true';

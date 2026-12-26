@@ -55,6 +55,8 @@ export function parseDemoOptions(search: string) {
   const params = new URLSearchParams(search);
   if (params.has(demoParam.framed) && params.get(demoParam.framed) !== FLAG_ON) throw new Error('Invalid frame presentation.');
   const framed = params.get(demoParam.framed) === FLAG_ON;
+  if (params.has(demoParam.fit) && (!framed || params.get(demoParam.fit) !== FLAG_ON)) throw new Error('Invalid frame sizing.');
+  const fit = params.has(demoParam.fit);
   if (params.has(demoParam.preview) && params.get(demoParam.preview) !== FLAG_ON) throw new Error('Invalid preview presentation.');
   const preview = params.get(demoParam.preview) === FLAG_ON;
   if (params.has(demoParam.showcase) && params.get(demoParam.showcase) !== FLAG_ON) throw new Error('Invalid showcase presentation.');
@@ -81,7 +83,7 @@ export function parseDemoOptions(search: string) {
   if (panel && (route !== embeddedPanels[panel] || tour)) throw new Error('Embedded panels require their focused route without a tour.');
   if (live && (framed || panel || showcase || preview || tour)) throw new Error('Real LIVE requires the standalone demo.');
   if (showcase && (panel || tour || preview || scenario !== 'feed')) throw new Error('The showcase runs on the feed scenario without a tour, panel or preview.');
-  return { scenario, locale, route, instance, tour, embed: panel, initialEvents, framed, preview, showcase, record, pace, live };
+  return { scenario, locale, route, instance, tour, embed: panel, initialEvents, framed, fit, preview, showcase, record, pace, live };
 }
 
 /** Switching to the real relay leaves any fictional tutorial behind. */
