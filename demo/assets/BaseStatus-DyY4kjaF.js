@@ -1,0 +1,1 @@
+import{Ot as e,at as t,on as n}from"./BaseTabs-Be4xmOR7-Bzj8XMva.js";import{h as r}from"./advanced--zEg01PG.js";var i={__name:`BaseStatus`,props:{label:{},tone:{default:`neutral`}},setup(i){let a=i,o=a;return(i,s)=>(e(),t(n(r),{label:a.label,tone:n(o).tone},null,8,[`label`,`tone`]))}};export{i as t};

@@ -1744,7 +1744,7 @@
           },
           "panel": {
             "title": "Entiende el panel",
-            "description": "El inspector tiene pestañas de espectadores, detalles del evento y perfil. Su contenido sigue lo que selecciones."
+            "description": "Audiencia muestra las clasificaciones. En Selección puedes ver un evento, abrir el perfil y volver al evento."
           },
           "viewers": {
             "title": "Compara espectadores activos",
@@ -1756,7 +1756,7 @@
           },
           "profile": {
             "title": "Abre el perfil",
-            "description": "La pestaña de perfil resume al espectador y sus mensajes recientes sin exponer datos privados de la cuenta."
+            "description": "El perfil resume al espectador y sus mensajes recientes sin exponer datos privados de la cuenta."
           }
         },
         "settings": {
@@ -2507,7 +2507,7 @@
           },
           "panel": {
             "title": "Understand the panel",
-            "description": "The inspector has viewers, event details and profile tabs. Its content follows the event or viewer you select."
+            "description": "Audience shows rankings. Selection lets you inspect an event, open the profile and return to the event."
           },
           "viewers": {
             "title": "Compare active viewers",
@@ -2519,7 +2519,7 @@
           },
           "profile": {
             "title": "Open a viewer profile",
-            "description": "The profile tab summarizes the viewer and their recent messages without exposing private account data."
+            "description": "The profile summarizes the viewer and their recent messages without exposing private account data."
           }
         },
         "settings": {
@@ -3270,7 +3270,7 @@
           },
           "panel": {
             "title": "Entenda o painel",
-            "description": "O inspetor tem abas de espectadores, detalhes do evento e perfil. Seu conteúdo acompanha o evento ou espectador selecionado."
+            "description": "Público mostra os rankings. Em Seleção, veja um evento, abra o perfil e volte ao evento."
           },
           "viewers": {
             "title": "Compare espectadores ativos",
@@ -3282,7 +3282,7 @@
           },
           "profile": {
             "title": "Abra um perfil de espectador",
-            "description": "A aba de perfil resume o espectador e suas mensagens recentes sem expor dados privados da conta."
+            "description": "O perfil resume o espectador e suas mensagens recentes sem expor dados privados da conta."
           }
         },
         "settings": {
@@ -4033,7 +4033,7 @@
           },
           "panel": {
             "title": "Comprenez le panneau",
-            "description": "L’inspecteur contient des onglets spectateurs, détails d’événement et profil. Son contenu suit l’événement ou le spectateur sélectionné."
+            "description": "Audience affiche les classements. Sélection permet de consulter un événement, d’ouvrir le profil et de revenir à l’événement."
           },
           "viewers": {
             "title": "Comparez les spectateurs actifs",
@@ -4045,7 +4045,7 @@
           },
           "profile": {
             "title": "Ouvrez un profil de spectateur",
-            "description": "L’onglet profil résume le spectateur et ses messages récents sans exposer de données privées du compte."
+            "description": "Le profil résume le spectateur et ses messages récents sans exposer de données privées du compte."
           }
         },
         "settings": {
@@ -4796,7 +4796,7 @@
           },
           "panel": {
             "title": "パネルを理解する",
-            "description": "インスペクターには視聴者、イベント詳細、プロフィールのタブがあります。内容は選択したイベントや視聴者に追従します。"
+            "description": "視聴者にはランキングが表示されます。選択内容ではイベントからプロフィールを開き、元のイベントに戻れます。"
           },
           "viewers": {
             "title": "アクティブな視聴者を比較",
@@ -4808,7 +4808,7 @@
           },
           "profile": {
             "title": "視聴者プロフィールを開く",
-            "description": "プロフィールタブは視聴者と最近のメッセージを、アカウントの非公開データを見せずに要約します。"
+            "description": "プロフィールは視聴者と最近のメッセージを、アカウントの非公開データを見せずに要約します。"
           }
         },
         "settings": {
@@ -5559,7 +5559,7 @@
           },
           "panel": {
             "title": "理解面板",
-            "description": "检查器包含观众、事件详情和资料标签页。内容会跟随你选择的事件或观众。"
+            "description": "观众显示排行榜。在所选内容中，可查看事件、打开资料并返回事件。"
           },
           "viewers": {
             "title": "比较活跃观众",
@@ -5571,7 +5571,7 @@
           },
           "profile": {
             "title": "打开观众资料",
-            "description": "资料标签页汇总观众及其最近消息，而不暴露账户私人数据。"
+            "description": "资料汇总观众及其最近消息，而不暴露账户私人数据。"
           }
         },
         "settings": {
@@ -5783,6 +5783,9 @@
   "messages": {
     "catalogs": {
       "en": {
+        "manager": {
+          "title": "Manager"
+        },
         "providers": {
           "chatConnected": "Chat connected",
           "allFeeds": "All platforms",
@@ -6229,6 +6232,42 @@
           "manualTab": "Import"
         },
         "settingsLayout": {
+          "workspace": {
+            "audience": "Audience",
+            "selection": "Selection",
+            "back": "Back to event",
+            "feed": "Feed display",
+            "inline": "Inline messages",
+            "compact": "Compact spacing",
+            "dividers": "Row dividers",
+            "icons": "Event icons",
+            "timestamps": "Always show time",
+            "gallery": "Theme gallery",
+            "customize": "Customize appearance",
+            "density": "Density",
+            "normal": "Normal",
+            "spacious": "Spacious",
+            "radius": "Corner radius",
+            "size": "Font size",
+            "shadow": "Shadow",
+            "none": "None",
+            "soft": "Soft",
+            "medium": "Medium",
+            "raised": "Raised",
+            "motion": "Motion",
+            "fast": "Fast",
+            "restore": "Reset appearance",
+            "importJson": "Import JSON",
+            "exportJson": "Export JSON",
+            "invalid": "Invalid theme. Check the JSON and its values.",
+            "palette": "Search pages and commands",
+            "empty": "No matches",
+            "left": "Inspector on the left",
+            "width": "Inspector width",
+            "side": "Workspace",
+            "commands": "Commands",
+            "json": "Theme JSON"
+          },
           "labels": {
             "general": "General",
             "plugins": "Plugins",
@@ -6243,7 +6282,47 @@
             "group": "Appearance",
             "label": "Theme",
             "light": "Light",
-            "dark": "Dark"
+            "dark": "Dark",
+            "accent": "Accent",
+            "themeDefault": "Theme default",
+            "themes": {
+              "dark": "Dark",
+              "light": "Light",
+              "system": "System",
+              "tiktoolsDark": "TikTools dark",
+              "tiktoolsLight": "TikTools light",
+              "default": "Remake dark",
+              "remakeLight": "Remake light",
+              "compact": "Compact",
+              "emerald": "Emerald",
+              "warmLight": "Warm light",
+              "highContrast": "High contrast",
+              "midnight": "Midnight",
+              "graphite": "Graphite",
+              "ocean": "Ocean",
+              "violetNight": "Violet night",
+              "rosewood": "Rosewood",
+              "forest": "Forest",
+              "ember": "Ember",
+              "terminal": "Terminal",
+              "paper": "Paper",
+              "porcelain": "Porcelain",
+              "mint": "Mint",
+              "lavender": "Lavender",
+              "roseQuartz": "Rose quartz",
+              "sandstone": "Sandstone",
+              "steel": "Steel",
+              "highContrastLight": "High contrast light"
+            },
+            "accents": {
+              "d81b3c": "Red",
+              "6d8cf0": "Blue",
+              "7c3aed": "Violet",
+              "eab308": "Gold",
+              "10b981": "Emerald",
+              "0ea5e9": "Sky blue",
+              "c2410c": "Orange"
+            }
           },
           "plugins": "Manage plugin updates, installation sources and trust.",
           "connectionSettings": "Connection settings",
@@ -6408,6 +6487,12 @@
           }
         },
         "diagnostics": {
+          "display": "Display",
+          "showTime": "Show time",
+          "showSource": "Show source",
+          "wrapMessages": "Wrap messages",
+          "repeatedOnly": "Repeated only",
+          "withDetails": "With technical details",
           "emptyHistory": "No entries yet.",
           "filters": "Filters",
           "actions": "Log actions",
@@ -7650,6 +7735,7 @@
             "waiting": "Waiting for the host. You can continue editing; newer changes will stay unsaved.",
             "changed": "The change was not accepted. Your draft is retained. Read and review the host version before another submission.",
             "unconfirmed": "The host outcome is unconfirmed. Your draft is retained. Read and review the current record before another submission.",
+            "saved": "Record saved.",
             "autoResolved": "The saved record changed. Your draft was rebased on it automatically; no action was replayed.",
             "hostChanged": "The host record changed since you opened it. Your starting version and draft are retained.",
             "reading": "Reading the current host version…",
@@ -8958,6 +9044,9 @@
         }
       },
       "es": {
+        "manager": {
+          "title": "Gestor"
+        },
         "providers": {
           "chatConnected": "Chat conectado",
           "allFeeds": "Todas las plataformas",
@@ -9404,6 +9493,42 @@
           "manualTab": "Importar"
         },
         "settingsLayout": {
+          "workspace": {
+            "audience": "Audiencia",
+            "selection": "Selección",
+            "back": "Volver al evento",
+            "feed": "Vista del feed",
+            "inline": "Mensajes en línea",
+            "compact": "Espaciado compacto",
+            "dividers": "Separadores de fila",
+            "icons": "Iconos de eventos",
+            "timestamps": "Mostrar siempre la hora",
+            "gallery": "Galería de temas",
+            "customize": "Personalizar apariencia",
+            "density": "Densidad",
+            "normal": "Normal",
+            "spacious": "Amplia",
+            "radius": "Radio de esquinas",
+            "size": "Tamaño de letra",
+            "shadow": "Sombra",
+            "none": "Sin efecto",
+            "soft": "Suave",
+            "medium": "Media",
+            "raised": "Elevada",
+            "motion": "Movimiento",
+            "fast": "Rápido",
+            "restore": "Restablecer apariencia",
+            "importJson": "Importar JSON",
+            "exportJson": "Exportar JSON",
+            "invalid": "Tema inválido. Revisa el JSON y sus valores.",
+            "palette": "Buscar páginas y comandos",
+            "empty": "Sin resultados",
+            "left": "Inspector a la izquierda",
+            "width": "Ancho del inspector",
+            "side": "Espacio de trabajo",
+            "commands": "Comandos",
+            "json": "JSON del tema"
+          },
           "labels": {
             "general": "General",
             "plugins": "Plugins",
@@ -9418,7 +9543,47 @@
             "group": "Apariencia",
             "label": "Tema",
             "light": "Claro",
-            "dark": "Oscuro"
+            "dark": "Oscuro",
+            "accent": "Acento",
+            "themeDefault": "Predeterminado del tema",
+            "themes": {
+              "dark": "Oscuro",
+              "light": "Claro",
+              "system": "Sistema",
+              "tiktoolsDark": "TikTools oscuro",
+              "tiktoolsLight": "TikTools claro",
+              "default": "Remake oscuro",
+              "remakeLight": "Remake claro",
+              "compact": "Compacto",
+              "emerald": "Esmeralda",
+              "warmLight": "Claro cálido",
+              "highContrast": "Alto contraste",
+              "midnight": "Medianoche",
+              "graphite": "Grafito",
+              "ocean": "Océano",
+              "violetNight": "Noche violeta",
+              "rosewood": "Palo de rosa",
+              "forest": "Bosque",
+              "ember": "Brasa",
+              "terminal": "Terminal",
+              "paper": "Papel",
+              "porcelain": "Porcelana",
+              "mint": "Menta",
+              "lavender": "Lavanda",
+              "roseQuartz": "Cuarzo rosa",
+              "sandstone": "Arenisca",
+              "steel": "Acero",
+              "highContrastLight": "Alto contraste claro"
+            },
+            "accents": {
+              "d81b3c": "Rojo",
+              "6d8cf0": "Azul",
+              "7c3aed": "Violeta",
+              "eab308": "Dorado",
+              "10b981": "Esmeralda",
+              "0ea5e9": "Celeste",
+              "c2410c": "Naranja"
+            }
           },
           "plugins": "Gestiona actualizaciones, fuentes de instalación y confianza de plugins.",
           "connectionSettings": "Ajustes de conexión",
@@ -9583,6 +9748,12 @@
           }
         },
         "diagnostics": {
+          "display": "Vista",
+          "showTime": "Mostrar hora",
+          "showSource": "Mostrar fuente",
+          "wrapMessages": "Ajustar texto",
+          "repeatedOnly": "Solo repetidos",
+          "withDetails": "Con detalles técnicos",
           "emptyHistory": "Aún no hay entradas.",
           "filters": "Filtros",
           "actions": "Acciones del historial",
@@ -10825,6 +10996,7 @@
             "waiting": "Esperando al anfitrión. Puedes seguir editando; los cambios posteriores quedarán sin guardar.",
             "changed": "El cambio no fue aceptado. Tu borrador se conserva. Lee y revisa la versión del anfitrión antes de volver a enviar.",
             "unconfirmed": "El resultado del anfitrión no está confirmado. Tu borrador se conserva. Lee y revisa el registro actual antes de volver a enviar.",
+            "saved": "Registro guardado.",
             "autoResolved": "El registro guardado cambió. Tu borrador se rebaseó automáticamente sobre él; no se repitió ninguna acción.",
             "hostChanged": "El registro del anfitrión cambió desde que lo abriste. Tu versión inicial y tu borrador se conservan.",
             "reading": "Leyendo la versión actual del anfitrión…",
@@ -12133,6 +12305,9 @@
         }
       },
       "pt": {
+        "manager": {
+          "title": "Gerenciador"
+        },
         "providers": {
           "chatConnected": "Chat conectado",
           "allFeeds": "Todas as plataformas",
@@ -12579,6 +12754,42 @@
           "manualTab": "Importar"
         },
         "settingsLayout": {
+          "workspace": {
+            "audience": "Público",
+            "selection": "Seleção",
+            "back": "Voltar ao evento",
+            "feed": "Exibição do feed",
+            "inline": "Mensagens em linha",
+            "compact": "Espaçamento compacto",
+            "dividers": "Divisórias de linha",
+            "icons": "Ícones de eventos",
+            "timestamps": "Sempre mostrar a hora",
+            "gallery": "Galeria de temas",
+            "customize": "Personalizar aparência",
+            "density": "Densidade",
+            "normal": "Normal",
+            "spacious": "Espaçosa",
+            "radius": "Raio dos cantos",
+            "size": "Tamanho da fonte",
+            "shadow": "Sombra",
+            "none": "Sem efeito",
+            "soft": "Suave",
+            "medium": "Média",
+            "raised": "Elevada",
+            "motion": "Movimento",
+            "fast": "Rápido",
+            "restore": "Restaurar aparência",
+            "importJson": "Importar JSON",
+            "exportJson": "Exportar JSON",
+            "invalid": "Tema inválido. Confira o JSON e seus valores.",
+            "palette": "Buscar páginas e comandos",
+            "empty": "Nenhum resultado",
+            "left": "Inspetor à esquerda",
+            "width": "Largura do inspetor",
+            "side": "Área de trabalho",
+            "commands": "Comandos",
+            "json": "JSON do tema"
+          },
           "labels": {
             "general": "Geral",
             "plugins": "Plugins",
@@ -12593,7 +12804,47 @@
             "group": "Aparência",
             "label": "Tema",
             "light": "Claro",
-            "dark": "Escuro"
+            "dark": "Escuro",
+            "accent": "Destaque",
+            "themeDefault": "Padrão do tema",
+            "themes": {
+              "dark": "Escuro",
+              "light": "Claro",
+              "system": "Sistema",
+              "tiktoolsDark": "TikTools escuro",
+              "tiktoolsLight": "TikTools claro",
+              "default": "Remake escuro",
+              "remakeLight": "Remake claro",
+              "compact": "Compacto",
+              "emerald": "Esmeralda",
+              "warmLight": "Claro quente",
+              "highContrast": "Alto contraste",
+              "midnight": "Meia-noite",
+              "graphite": "Grafite",
+              "ocean": "Oceano",
+              "violetNight": "Noite violeta",
+              "rosewood": "Pau-rosa",
+              "forest": "Floresta",
+              "ember": "Brasa",
+              "terminal": "Terminal",
+              "paper": "Papel",
+              "porcelain": "Porcelana",
+              "mint": "Menta",
+              "lavender": "Lavanda",
+              "roseQuartz": "Quartzo rosa",
+              "sandstone": "Arenito",
+              "steel": "Aço",
+              "highContrastLight": "Alto contraste claro"
+            },
+            "accents": {
+              "d81b3c": "Vermelho",
+              "6d8cf0": "Azul",
+              "7c3aed": "Violeta",
+              "eab308": "Dourado",
+              "10b981": "Esmeralda",
+              "0ea5e9": "Azul-celeste",
+              "c2410c": "Laranja"
+            }
           },
           "plugins": "Gerencie atualizações de plugins, fontes de instalação e confiança.",
           "connectionSettings": "Configurações de conexão",
@@ -12758,6 +13009,12 @@
           }
         },
         "diagnostics": {
+          "display": "Visualização",
+          "showTime": "Mostrar hora",
+          "showSource": "Mostrar fonte",
+          "wrapMessages": "Quebrar linhas",
+          "repeatedOnly": "Somente repetidos",
+          "withDetails": "Com detalhes técnicos",
           "emptyHistory": "Nenhum registro ainda.",
           "filters": "Filtros",
           "actions": "Ações do log",
@@ -13999,6 +14256,7 @@
             "missingRevision": "A revisão do registro não está disponível. Leia e compare a versão atual do host antes de salvar.",
             "waiting": "Aguardando o host. Você pode continuar editando; alterações mais recentes permanecerão não salvas.",
             "changed": "A alteração não foi aceita. Seu rascunho foi mantido. Leia e revise a versão do host antes de enviar outra vez.",
+            "saved": "Registo guardado.",
             "autoResolved": "O registo guardado mudou. O rascunho foi rebaseado automaticamente; nenhuma ação foi repetida.",
             "unconfirmed": "O resultado no host não foi confirmado. Seu rascunho foi mantido. Leia e revise o registro atual antes de enviar outra vez.",
             "hostChanged": "O registro do host mudou desde que você o abriu. Sua versão inicial e seu rascunho foram mantidos.",
@@ -15308,6 +15566,9 @@
         }
       },
       "fr": {
+        "manager": {
+          "title": "Gestionnaire"
+        },
         "providers": {
           "chatConnected": "Chat connecté",
           "allFeeds": "Toutes les plateformes",
@@ -15754,6 +16015,42 @@
           "manualTab": "Importer"
         },
         "settingsLayout": {
+          "workspace": {
+            "audience": "Audience",
+            "selection": "Sélection",
+            "back": "Retour à l’événement",
+            "feed": "Affichage du flux",
+            "inline": "Messages en ligne",
+            "compact": "Espacement compact",
+            "dividers": "Séparateurs",
+            "icons": "Icônes d’événements",
+            "timestamps": "Toujours afficher l’heure",
+            "gallery": "Galerie de thèmes",
+            "customize": "Personnaliser l’apparence",
+            "density": "Densité",
+            "normal": "Normale",
+            "spacious": "Aérée",
+            "radius": "Rayon des angles",
+            "size": "Taille de police",
+            "shadow": "Ombre",
+            "none": "Aucun effet",
+            "soft": "Douce",
+            "medium": "Moyenne",
+            "raised": "Élevée",
+            "motion": "Mouvement",
+            "fast": "Rapide",
+            "restore": "Réinitialiser l’apparence",
+            "importJson": "Importer JSON",
+            "exportJson": "Exporter JSON",
+            "invalid": "Thème invalide. Vérifiez le JSON et ses valeurs.",
+            "palette": "Rechercher pages et commandes",
+            "empty": "Aucun résultat",
+            "left": "Inspecteur à gauche",
+            "width": "Largeur de l’inspecteur",
+            "side": "Espace de travail",
+            "commands": "Commandes",
+            "json": "Thème JSON"
+          },
           "labels": {
             "general": "Général",
             "plugins": "Plugins",
@@ -15768,7 +16065,47 @@
             "group": "Apparence",
             "label": "Thème",
             "light": "Clair",
-            "dark": "Sombre"
+            "dark": "Sombre",
+            "accent": "Accent",
+            "themeDefault": "Par défaut du thème",
+            "themes": {
+              "dark": "Sombre",
+              "light": "Clair",
+              "system": "Système",
+              "tiktoolsDark": "TikTools sombre",
+              "tiktoolsLight": "TikTools clair",
+              "default": "Remake sombre",
+              "remakeLight": "Remake clair",
+              "compact": "Compact",
+              "emerald": "Émeraude",
+              "warmLight": "Clair chaud",
+              "highContrast": "Contraste élevé",
+              "midnight": "Minuit",
+              "graphite": "Graphite",
+              "ocean": "Océan",
+              "violetNight": "Nuit violette",
+              "rosewood": "Bois de rose",
+              "forest": "Forêt",
+              "ember": "Braise",
+              "terminal": "Terminal",
+              "paper": "Papier",
+              "porcelain": "Porcelaine",
+              "mint": "Menthe",
+              "lavender": "Lavande",
+              "roseQuartz": "Quartz rose",
+              "sandstone": "Grès",
+              "steel": "Acier",
+              "highContrastLight": "Contraste élevé clair"
+            },
+            "accents": {
+              "d81b3c": "Rouge",
+              "6d8cf0": "Bleu",
+              "7c3aed": "Violet",
+              "eab308": "Doré",
+              "10b981": "Émeraude",
+              "0ea5e9": "Bleu ciel",
+              "c2410c": "Orange"
+            }
           },
           "plugins": "Gérez les mises à jour des plugins, leurs sources d’installation et leur confiance.",
           "connectionSettings": "Paramètres de connexion",
@@ -15933,6 +16270,12 @@
           }
         },
         "diagnostics": {
+          "display": "Affichage",
+          "showTime": "Afficher l’heure",
+          "showSource": "Afficher la source",
+          "wrapMessages": "Renvoyer à la ligne",
+          "repeatedOnly": "Répétitions uniquement",
+          "withDetails": "Avec détails techniques",
           "emptyHistory": "Aucune entrée pour l’instant.",
           "filters": "Filtres",
           "actions": "Actions du journal",
@@ -17174,6 +17517,7 @@
             "missingRevision": "La révision de l’enregistrement est indisponible. Lisez et comparez la version actuelle de l’hôte avant d’enregistrer.",
             "waiting": "En attente de l’hôte. Vous pouvez continuer à modifier ; les modifications plus récentes resteront non enregistrées.",
             "changed": "La modification n’a pas été acceptée. Votre brouillon est conservé. Lisez et examinez la version de l’hôte avant un nouvel envoi.",
+            "saved": "Enregistrement sauvegardé.",
             "autoResolved": "L’enregistrement enregistré a changé. Votre brouillon y a été rebasé automatiquement ; aucune action n’a été rejouée.",
             "unconfirmed": "Le résultat sur l’hôte n’est pas confirmé. Votre brouillon est conservé. Lisez et examinez l’enregistrement actuel avant un nouvel envoi.",
             "hostChanged": "L’enregistrement de l’hôte a changé depuis son ouverture. Votre version de départ et votre brouillon sont conservés.",
@@ -18483,6 +18827,9 @@
         }
       },
       "zh": {
+        "manager": {
+          "title": "管理器"
+        },
         "providers": {
           "chatConnected": "聊天已连接",
           "allFeeds": "所有平台",
@@ -18929,6 +19276,42 @@
           "manualTab": "导入"
         },
         "settingsLayout": {
+          "workspace": {
+            "audience": "观众",
+            "selection": "所选内容",
+            "back": "返回事件",
+            "feed": "动态显示",
+            "inline": "单行消息",
+            "compact": "紧凑间距",
+            "dividers": "行分隔线",
+            "icons": "事件图标",
+            "timestamps": "始终显示时间",
+            "gallery": "主题库",
+            "customize": "自定义外观",
+            "density": "密度",
+            "normal": "正常",
+            "spacious": "宽松",
+            "radius": "圆角半径",
+            "size": "字体大小",
+            "shadow": "阴影",
+            "none": "无",
+            "soft": "柔和",
+            "medium": "中等",
+            "raised": "浮起",
+            "motion": "动画",
+            "fast": "快速",
+            "restore": "重置外观",
+            "importJson": "导入 JSON",
+            "exportJson": "导出 JSON",
+            "invalid": "主题无效，请检查 JSON 和数值。",
+            "palette": "搜索页面和命令",
+            "empty": "没有匹配项",
+            "left": "检查器居左",
+            "width": "检查器宽度",
+            "side": "工作区",
+            "commands": "命令",
+            "json": "主题 JSON"
+          },
           "labels": {
             "general": "常规",
             "plugins": "插件",
@@ -18943,7 +19326,47 @@
             "group": "外观",
             "label": "主题",
             "light": "浅色",
-            "dark": "深色"
+            "dark": "深色",
+            "accent": "强调色",
+            "themeDefault": "主题默认",
+            "themes": {
+              "dark": "深色",
+              "light": "浅色",
+              "system": "系统",
+              "tiktoolsDark": "TikTools 深色",
+              "tiktoolsLight": "TikTools 浅色",
+              "default": "Remake 深色",
+              "remakeLight": "Remake 浅色",
+              "compact": "紧凑",
+              "emerald": "翡翠绿",
+              "warmLight": "暖浅色",
+              "highContrast": "高对比度",
+              "midnight": "午夜",
+              "graphite": "石墨",
+              "ocean": "海洋",
+              "violetNight": "紫夜",
+              "rosewood": "玫瑰木",
+              "forest": "森林",
+              "ember": "余烬",
+              "terminal": "终端",
+              "paper": "纸张",
+              "porcelain": "瓷白",
+              "mint": "薄荷",
+              "lavender": "薰衣草",
+              "roseQuartz": "粉晶",
+              "sandstone": "砂岩",
+              "steel": "钢铁",
+              "highContrastLight": "高对比度浅色"
+            },
+            "accents": {
+              "d81b3c": "红色",
+              "6d8cf0": "蓝色",
+              "7c3aed": "紫色",
+              "eab308": "金色",
+              "10b981": "翡翠绿",
+              "0ea5e9": "天蓝色",
+              "c2410c": "橙色"
+            }
           },
           "plugins": "管理插件更新、安装来源和信任。",
           "connectionSettings": "连接设置",
@@ -19108,6 +19531,12 @@
           }
         },
         "diagnostics": {
+          "display": "显示设置",
+          "showTime": "显示时间",
+          "showSource": "显示来源",
+          "wrapMessages": "消息自动换行",
+          "repeatedOnly": "仅重复项",
+          "withDetails": "含技术详情",
           "emptyHistory": "暂无条目。",
           "filters": "筛选",
           "actions": "日志操作",
@@ -20349,6 +20778,7 @@
             "missingRevision": "无法获取记录修订版。保存前请读取并比较主机当前版本。",
             "waiting": "正在等待主机。你可以继续编辑；较新的更改将保持未保存状态。",
             "changed": "更改未被接受。草稿已保留。再次提交前请读取并审查主机版本。",
+            "saved": "记录已保存。",
             "autoResolved": "已保存的记录发生更改。草稿已自动重新基于该记录，未重放任何操作。",
             "unconfirmed": "主机结果尚未确认。草稿已保留。再次提交前请读取并审查当前记录。",
             "hostChanged": "主机记录自打开后已发生变化。起始版本和草稿均已保留。",
@@ -21658,6 +22088,9 @@
         }
       },
       "ja": {
+        "manager": {
+          "title": "マネージャー"
+        },
         "providers": {
           "chatConnected": "チャット接続済み",
           "allFeeds": "すべてのプラットフォーム",
@@ -22104,6 +22537,42 @@
           "manualTab": "インポート"
         },
         "settingsLayout": {
+          "workspace": {
+            "audience": "視聴者",
+            "selection": "選択内容",
+            "back": "イベントに戻る",
+            "feed": "フィード表示",
+            "inline": "メッセージを横に表示",
+            "compact": "間隔を狭くする",
+            "dividers": "行の区切り線",
+            "icons": "イベントアイコン",
+            "timestamps": "常に時刻を表示",
+            "gallery": "テーマ一覧",
+            "customize": "外観をカスタマイズ",
+            "density": "密度",
+            "normal": "標準",
+            "spacious": "ゆったり",
+            "radius": "角の丸み",
+            "size": "文字サイズ",
+            "shadow": "影",
+            "none": "なし",
+            "soft": "柔らかい",
+            "medium": "中",
+            "raised": "浮き出し",
+            "motion": "モーション",
+            "fast": "高速",
+            "restore": "外観をリセット",
+            "importJson": "JSON を読み込む",
+            "exportJson": "JSON を書き出す",
+            "invalid": "テーマが無効です。JSON と値を確認してください。",
+            "palette": "ページとコマンドを検索",
+            "empty": "一致なし",
+            "left": "左側にインスペクターを表示",
+            "width": "インスペクターの幅",
+            "side": "ワークスペース",
+            "commands": "コマンド",
+            "json": "テーマの JSON"
+          },
           "labels": {
             "general": "一般",
             "plugins": "プラグイン",
@@ -22118,7 +22587,47 @@
             "group": "外観",
             "label": "テーマ",
             "light": "ライト",
-            "dark": "ダーク"
+            "dark": "ダーク",
+            "accent": "アクセント",
+            "themeDefault": "テーマの既定色",
+            "themes": {
+              "dark": "ダーク",
+              "light": "ライト",
+              "system": "システム",
+              "tiktoolsDark": "TikTools ダーク",
+              "tiktoolsLight": "TikTools ライト",
+              "default": "Remake ダーク",
+              "remakeLight": "Remake ライト",
+              "compact": "コンパクト",
+              "emerald": "エメラルド",
+              "warmLight": "ウォームライト",
+              "highContrast": "ハイコントラスト",
+              "midnight": "ミッドナイト",
+              "graphite": "グラファイト",
+              "ocean": "オーシャン",
+              "violetNight": "バイオレットナイト",
+              "rosewood": "ローズウッド",
+              "forest": "フォレスト",
+              "ember": "エンバー",
+              "terminal": "ターミナル",
+              "paper": "ペーパー",
+              "porcelain": "ポーセリン",
+              "mint": "ミント",
+              "lavender": "ラベンダー",
+              "roseQuartz": "ローズクォーツ",
+              "sandstone": "サンドストーン",
+              "steel": "スチール",
+              "highContrastLight": "ハイコントラストライト"
+            },
+            "accents": {
+              "d81b3c": "赤",
+              "6d8cf0": "青",
+              "7c3aed": "紫",
+              "eab308": "金",
+              "10b981": "エメラルド",
+              "0ea5e9": "空色",
+              "c2410c": "オレンジ"
+            }
           },
           "plugins": "プラグインの更新、インストール元、信頼設定を管理します。",
           "connectionSettings": "接続設定",
@@ -22283,6 +22792,12 @@
           }
         },
         "diagnostics": {
+          "display": "表示設定",
+          "showTime": "時刻を表示",
+          "showSource": "ソースを表示",
+          "wrapMessages": "メッセージを折り返す",
+          "repeatedOnly": "繰り返しのみ",
+          "withDetails": "技術情報あり",
           "emptyHistory": "記録はまだありません。",
           "filters": "フィルター",
           "actions": "ログの操作",
@@ -23524,6 +24039,7 @@
             "missingRevision": "記録のリビジョンを取得できません。保存前に、現在のホストのバージョンを読み込んで比較してください。",
             "waiting": "ホストを待機中です。編集を続けられますが、新しい変更は未保存のまま残ります。",
             "changed": "変更は受け付けられませんでした。下書きは保持されています。再送信前にホストのバージョンを読み込んで確認してください。",
+            "saved": "保存しました。",
             "autoResolved": "保存済みレコードが変更されました。下書きは自動的に再基底化され、操作は再実行されませんでした。",
             "unconfirmed": "ホストでの結果は未確認です。下書きは保持されています。再送信前に現在の記録を読み込んで確認してください。",
             "hostChanged": "開いた後にホストの記録が変更されました。開始時のバージョンと下書きは保持されています。",
@@ -25627,8 +26143,12 @@
       "ops": [
         {
           "kind": "guide",
+          "action": "feed.showEvent"
+        },
+        {
+          "kind": "guide",
           "action": "feed.showViewer",
-          "cursor": "feed-inspector-tab-user"
+          "cursor": "feed-inspector-open-profile"
         }
       ],
       "dwell": 2600
