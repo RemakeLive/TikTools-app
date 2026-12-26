@@ -30,6 +30,7 @@ const defaults: AppAppearancePreference = { preset: 'dark', accent: 'default' };
 const active = shallowRef<AppAppearancePreference>({ ...defaults });
 let appliedTokens = new Set<string>();
 let systemListener: (() => void) | undefined;
+let appearanceRevision = 0;
 
 export function isAppTheme(value: unknown): value is AppTheme { return value === 'dark' || value === 'light'; }
 export function currentAppTheme(): AppTheme {
@@ -58,6 +59,7 @@ export function loadAppAppearancePreference(fallback: AppTheme = 'dark'): AppApp
   return loadStoredAppAppearance() ?? { preset: fallback, accent: 'default' };
 }
 export function currentAppAppearance(): AppAppearancePreference { return { ...active.value }; }
+export function currentAppAppearanceRevision(): number { return appearanceRevision; }
 export function systemTheme(): AppTheme {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'dark';
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
@@ -73,6 +75,7 @@ export function applyAppTheme(theme: AppTheme): void {
   systemListener?.(); systemListener = undefined;
   clearAppearance();
   active.value = { preset: theme, accent: 'default' };
+  appearanceRevision += 1;
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.style.colorScheme = theme;

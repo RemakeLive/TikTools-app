@@ -106,6 +106,14 @@ function closePhoneControls(event: KeyboardEvent) {
   event.preventDefault();
   void setControls(false);
 }
+function closePhoneControlsOnFocusLeave(event: FocusEvent) {
+  if (!compactStandalone.value || !controlsOpen.value || moreOpen.value) return;
+  const root = event.currentTarget;
+  if (root instanceof HTMLElement && !root.contains(event.relatedTarget instanceof Node ? event.relatedTarget : null)) {
+    // Let the next focused workspace control become visible without moving focus back to the gear.
+    controlsOpen.value = false;
+  }
+}
 const overlayOpen = ref(false);
 const overlayTarget = ref('');
 const visibleAlert = computed(() => {
@@ -136,6 +144,7 @@ function demoPreviewUrl(id: string): string {
     class="demo-toolbar"
     :class="{ 'demo-toolbar--embedded': embed, 'demo-toolbar--phone': compactStandalone }"
     @keydown.esc="closePhoneControls"
+    @focusout="closePhoneControlsOnFocusLeave"
   >
     <div
       v-if="!embed"
