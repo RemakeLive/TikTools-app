@@ -68,6 +68,7 @@
       "tour": "tour",
       "events": "events",
       "framed": "framed",
+      "fit": "fit",
       "preview": "preview",
       "showcase": "showcase",
       "record": "record",
@@ -81,6 +82,7 @@
       "instance",
       "events",
       "framed",
+      "fit",
       "theme"
     ],
     "limits": {
@@ -88,7 +90,9 @@
       "maxInitialEvents": 12,
       "maxShowcaseSteps": 12,
       "maxShowcasePace": 8,
-      "maxMessageEvents": 300
+      "maxMessageEvents": 300,
+      "minFrameHeight": 400,
+      "maxFrameHeight": 1200
     },
     "messageTypes": {
       "state": "tiktools.demo.state",
