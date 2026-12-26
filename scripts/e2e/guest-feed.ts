@@ -9,13 +9,25 @@ if (!directory || !target || extra || (target.startsWith('-') && target !== '--r
   throw Error('Usage: bun run e2e:guest <trusted-provider-directory> <channel|--random-public>');
 }
 
-const cli = process.env.TT_BIN ?? resolve(import.meta.dir, '../../target/debug',
+const cli = process.env.TT_BIN ? resolve(process.env.TT_BIN) : resolve(import.meta.dir, '../../target/debug',
   process.platform === 'win32' ? 'tiktools.exe' : 'tiktools');
 const home = await mkdtemp(join(tmpdir(), 'tiktools-guest-'));
-const env = {
-  ...process.env, TIKTOOLS_HOME: home, TIKTOOLS_IPC_NAME: 'tt-' + randomUUID(),
-  TIKTOOLS_DEV_PLUGINS_DIR: join(home, 'empty'),
+// Keep only OS/runtime settings. Never inherit another host's registry, plugins, databases or session.
+const env: Record<string, string> = {
+  TIKTOOLS_HOME: home,
+  TIKTOOLS_IPC_NAME: 'tt-' + randomUUID(),
+  TIKTOOLS_BUILTIN_PLUGINS_DIR: join(home, 'builtin'),
+  TIKTOOLS_DEV_PLUGINS_DIR: join(home, 'development'),
+  TIKTOOLS_BUNDLED_PROVIDERS_DIR: join(home, 'bundled'),
 };
+for (const [name, value] of Object.entries(process.env)) {
+  if (value && /^(path|systemroot|windir|comspec|pathext|lang|lc_all|ssl_cert_file|ssl_cert_dir)$/i.test(name)) {
+    env[name] = value;
+  }
+}
+for (const key of ['HOME', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'TMPDIR', 'TMP', 'TEMP']) {
+  env[key] = home;
+}
 const startupMs = 45_000;
 const chatMs = 30_000;
 const pollMs = 500;
@@ -23,7 +35,7 @@ const stream = 'guest-probe';
 
 async function call(operation: string, ...args: string[]) {
   const child = Bun.spawn([cli, '--json', ...args], {
-    env, stdout: 'pipe', stderr: 'ignore', timeout: startupMs,
+    cwd: home, env, stdout: 'pipe', stderr: 'ignore', timeout: startupMs,
   });
   const output = await new Response(child.stdout).text();
   if (await child.exited !== 0) throw Error(operation + ' failed');
@@ -40,7 +52,7 @@ async function run() {
   if (!manifest.authentication.includes('guest') || !manifest.capabilities.includes('live.chat')) {
     throw Error('Expected a guest chat provider');
   }
-  const host = Bun.spawn([cli, 'host', '--ipc'], { env, stdout: 'ignore', stderr: 'ignore' });
+  const host = Bun.spawn([cli, 'host', '--ipc'], { cwd: home, env, stdout: 'ignore', stderr: 'ignore' });
   try {
     const deadline = performance.now() + startupMs;
     while (true) {
