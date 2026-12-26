@@ -148,6 +148,15 @@ Helpers imported by the scripts above (never run directly).
 | `verify-installers.ts` | Verifies the produced installers and their patched binaries |
 | `verify-update-command.ts` | Resolves the command that verifies the update manifest |
 
+### Portable JavaScript guests
+
+A napi-vm package with `compilerOptions.noEmit` set directly to `true` in
+`tsconfig.json` uses TypeScript to check sources and Bun to bundle
+`src/index.ts` as `dist/index.js` for the VM. Install the plugin checkout's
+locked dependencies first. Without native addons the packager preserves the
+manifest's supported operating systems and omits the native target flag.
+Development staging builds and copies the WebView when the manifest has one.
+
 ## `e2e/`
 
 See [`e2e/README.md`](e2e/README.md).
