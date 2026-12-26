@@ -4,7 +4,7 @@ use std::{
     io::{self, IsTerminal, Read, Write as _},
     process::ExitCode,
 };
-use tiktools_minimal_cloud::{Backend, Backup, Client, Credentials, Error, Write};
+use tiktools_minimal_cloud::{Backend, Backup, Client, Credentials, Error, Restore, Write};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -37,11 +37,26 @@ enum Target {
 enum Operation {
     List {},
     Session {},
-    Get { id: String },
-    Put { id: String, write: Write },
-    Delete { id: String, expected_revision: u64 },
+    Get {
+        id: String,
+    },
+    Put {
+        id: String,
+        write: Write,
+    },
+    Restore {
+        id: String,
+        restore: Restore,
+        confirm: bool,
+    },
+    Delete {
+        id: String,
+        expected_revision: u64,
+    },
     Export {},
-    Import { backup: Backup },
+    Import {
+        backup: Backup,
+    },
     Catalog {},
 }
 
@@ -50,6 +65,9 @@ fn encode(value: impl Serialize) -> Result<Vec<u8>, Error> {
 }
 
 async fn run(input: Input, mutation: bool) -> Result<(Vec<u8>, ExitCode), Error> {
+    if matches!(input.operation, Operation::Restore { confirm: false, .. }) {
+        return Err(Error::InvalidInput);
+    }
     let (client, hosted) = match input.backend {
         Target::Hosted { credentials } => (
             Client::connect(Backend::default(), Some(credentials)).await?,
@@ -91,6 +109,7 @@ async fn execute(client: &Client, operation: Operation) -> Result<Vec<u8>, Error
         Operation::List {} => encode(client.list().await?),
         Operation::Get { id } => encode(client.get(&id).await?),
         Operation::Put { id, write } => encode(client.put(&id, &write).await?),
+        Operation::Restore { id, restore, .. } => encode(client.restore(&id, &restore).await?),
         Operation::Delete {
             id,
             expected_revision,
@@ -123,7 +142,10 @@ async fn main() -> ExitCode {
     tiktools_tls::ensure_default_crypto_provider();
     let mutation = matches!(
         input.operation,
-        Operation::Put { .. } | Operation::Delete { .. } | Operation::Import { .. }
+        Operation::Put { .. }
+            | Operation::Restore { .. }
+            | Operation::Delete { .. }
+            | Operation::Import { .. }
     );
     match run(input, mutation).await {
         Ok((mut output, exit)) => {

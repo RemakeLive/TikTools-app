@@ -266,6 +266,62 @@ fn cli(target: &Value, operation: Value, expected: i32) -> Value {
     }
 }
 
+#[test]
+#[ignore = "requires a disposable pinned minimal-cloud binary"]
+fn cli_restores_selected_overlay_checkpoint() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (alice, bob) = (secret(), secret());
+    let config = json!({"accounts":[
+        account("alice", &alice, &secret()),
+        account("bob", &bob, &secret()),
+    ]});
+    let (_server, port) = start(&tmp.path().join("overlays"), &config);
+    let target = json!({"mode":"automation","port":port,"token":alice});
+    let other = json!({"mode":"automation","port":port,"token":bob});
+    let get = json!({"op":"get","id":"show"});
+    let mut put = json!({"op":"put","id":"show","write":{
+        "expected_revision":0,
+        "document":{"schema":"overlay/v1","local_id":"Show_1","stage":{
+            "version":1,"width":960,"height":540,
+            "scenes":[{"id":"opening","layers":[{"id":"title","component":"headline","text":"Original"}]}]
+        }}
+    }});
+    let original = cli(&target, put.clone(), 0);
+    let other_record = cli(&other, put.clone(), 0);
+    let backup = cli(&target, json!({"op":"export"}), 0);
+    assert_eq!(backup["snapshot"]["records"], json!([original]));
+    put["write"]["expected_revision"] = original["revision"].clone();
+    put["write"]["document"]["stage"]["scenes"][0]["layers"][0]["text"] = json!("Changed");
+    let changed = cli(&target, put, 0);
+    let mut operation = json!({"op":"restore","id":"show","restore":{
+        "backup":backup,
+        "source_revision":original["revision"],
+        "expected_revision":changed["revision"]
+    }});
+    cli(&target, operation.clone(), 2);
+    operation["confirm"] = json!(false);
+    cli(&target, operation.clone(), 2);
+    assert_eq!(cli(&target, get.clone(), 0), changed);
+
+    operation["confirm"] = json!(true);
+    let mut foreign_restore = operation.clone();
+    foreign_restore["restore"]["expected_revision"] = other_record["revision"].clone();
+    let error = cli(&other, foreign_restore, 3);
+    assert!(error.as_str().unwrap().contains("422"));
+    assert_eq!(cli(&other, get.clone(), 0), other_record);
+
+    let restored = cli(&target, operation.clone(), 0);
+    assert_eq!(restored["id"], original["id"]);
+    assert_eq!(restored["document"], original["document"]);
+    assert_eq!(
+        restored["revision"].as_u64(),
+        Some(changed["revision"].as_u64().unwrap() + 1)
+    );
+    assert_eq!(cli(&target, get, 0), restored);
+    let error = cli(&target, operation, 3);
+    assert!(error.as_str().unwrap().contains("409"));
+}
+
 fn exercise_cli(target: &Value) {
     assert_eq!(cli(target, json!({"op":"list"}), 0), json!([]));
     assert_eq!(cli(target, json!({"op":"catalog"}), 0), json!([]));

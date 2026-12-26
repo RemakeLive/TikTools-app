@@ -255,6 +255,40 @@ impl Client {
         Ok(record)
     }
 
+    /// Restore one selected checkpoint record over the expected live revision.
+    /// The server authenticates the entire envelope against the current owner.
+    pub async fn restore(&self, id: &str, restore: &Restore) -> Result<Record, Error> {
+        if !(1..9_007_199_254_740_991).contains(&restore.expected_revision)
+            || !(1..=9_007_199_254_740_991).contains(&restore.source_revision)
+        {
+            return Err(Error::InvalidInput);
+        }
+        if self
+            .owner
+            .as_ref()
+            .is_some_and(|owner| owner != &restore.backup.snapshot.owner)
+        {
+            return Err(Error::InvalidInput);
+        }
+        let source = restore
+            .backup
+            .snapshot
+            .records
+            .iter()
+            .find(|record| record.id == id && record.revision == restore.source_revision)
+            .ok_or(Error::InvalidInput)?;
+        let record: Record = self
+            .json(self.http.post(self.document_url(id)?).json(restore))
+            .await?;
+        if record.id != id
+            || record.revision != restore.expected_revision + 1
+            || record.document != source.document
+        {
+            return Err(Error::Protocol);
+        }
+        Ok(record)
+    }
+
     pub async fn delete(&self, id: &str, expected_revision: u64) -> Result<(), Error> {
         if !(1..=9_007_199_254_740_991).contains(&expected_revision) {
             return Err(Error::InvalidInput);

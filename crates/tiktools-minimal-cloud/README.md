@@ -1,14 +1,15 @@
 # Experimental minimal cloud SDK and CLI
 
-This native Rust experiment talks to [RemakeBackend at ff39fcc](https://github.com/RemakeLive/RemakeBackend/tree/ff39fcc9a58ffc586a24bc224e66c52432b5ed8e/minimal) in [backend PR #26](https://github.com/RemakeLive/RemakeBackend/pull/26). The desktop app still uses its production cloud client and consent, outbox and recovery flows. No browser bridge, background sync, provider discovery or account migration is enabled.
+This native Rust experiment talks to [RemakeBackend candidate a8f5246](https://github.com/RemakeLive/RemakeBackend/tree/a8f5246b2e1933a17dc98c4d266598c6e2a27114/minimal) from [backend PR #28](https://github.com/RemakeLive/RemakeBackend/pull/28). The desktop app still uses its production cloud client and consent, outbox and recovery flows. No browser bridge, background sync, provider discovery or account migration is enabled.
 
 ## Run the real client and server
 
 Use a Linux development machine with Rust 1.101 and Python 3.11+. From the app root, point the runner at a separate, clean checkout. The following commands create one in a new sibling directory.
 
 ```sh
-git clone --branch experiment/minimal-hosted-auth --single-branch https://github.com/RemakeLive/RemakeBackend.git ../minimal-server
-git -C ../minimal-server switch --detach ff39fcc9a58ffc586a24bc224e66c52432b5ed8e
+git clone https://github.com/RemakeLive/RemakeBackend.git ../minimal-server
+git -C ../minimal-server fetch origin pull/28/head
+git -C ../minimal-server switch --detach a8f5246b2e1933a17dc98c4d266598c6e2a27114
 crates/tiktools-minimal-cloud/tests/local.sh ../minimal-server
 ```
 
@@ -56,7 +57,7 @@ Pipe one JSON object through private stdin, up to 1 MiB. No arguments or interac
 
 - `custom` takes an explicit `origin` and a `credentials` object with its own matching `origin`, `email` and `password`. The `hosted` selector takes only `credentials` and selects the official origin.
 - `automation` takes `port` and `token`. The [desktop preferences example](examples/preferences.rs) uses this profile to send only theme and reduced motion.
-- Operations are `list`, `get` with `id`, `put` with `id` and `write` containing `expected_revision` and `document`, `delete` with `id` and `expected_revision`, `export`, `import` with `backup`, `catalog` and hosted `session`.
+- Operations are `list`, `get` with `id`, `put` with `id` and `write` containing `expected_revision` and `document`, `delete` with `id` and `expected_revision`, `export`, `import` with `backup`, `restore` with `id`, `restore` and `confirm: true`, `catalog` and hosted `session`.
 - The CLI signs out after one hosted operation, including failed operations. Protect JSON stdout as private data. Success exits 0. Empty lists and catalogs return `[]`. Delete and import return `null`. Exit 2 indicates bad input or configuration, 3 an HTTP rejection, and 4 a transport, response or output failure. HTTP 408 and 5xx on a mutation also return 4 because a gateway can lose the response after a commit. Check state before retrying an uncertain write. A confirmed write with lost output is reported on stderr with exit 4. Exit 5 preserves successful JSON output when logout is unconfirmed. Do not repeat a committed write. If the operation itself failed, its exit code takes precedence over logout failure.
 
 ## Data operations
@@ -67,6 +68,121 @@ Pipe one JSON object through private stdin, up to 1 MiB. No arguments or interac
 | `put` | Supply zero for creation or the observed revision for replacement. Keep the document type. Save the returned revision even for a new ID, since deletion can raise the starting revision. If the reply is lost, call `get` and compare the current document and revision before deciding what to do. A matching payload alone cannot prove which writer committed it. |
 | `delete` | Supply the observed positive revision. On a 409, reread before deciding how to proceed. After a transport failure, check the result before repeating a mutation. |
 | `export`, `import` | Serialize the entire backup/v2 envelope with serde_json. Keep the readable data private. The destination server verifies the MAC and requires a fresh store for the same owner and recovery key. Keep the key separate on the server. |
+| `restore` | Send an intact private checkpoint, the original record revision as `source_revision`, and the observed live revision as `expected_revision`. Confirm after reviewing the target and both revisions. On success use the returned record at the same Cloud and local IDs. |
 | `catalog` | Treat references as display metadata. Keep package verification, signature checks, installation and activation in their existing trusted paths. |
 
-The [v1 API](https://github.com/RemakeLive/RemakeBackend/blob/ff39fcc9a58ffc586a24bc224e66c52432b5ed8e/minimal/openapi.json) accepts preferences, plugin selection, variables, notes and tasks. Plugin selection represents desired state only. Supply only portable, nonsecret variables. Numeric values must be safe integers. The SDK never reads the host variable store. Server rejections expose the HTTP status only. The SDK caps decoded response bodies at 4 MiB and rejects unknown document and backup versions.
+The [v1 API](https://github.com/RemakeLive/RemakeBackend/blob/a8f5246b2e1933a17dc98c4d266598c6e2a27114/minimal/openapi.json) accepts preferences, plugin selection, variables, notes, tasks and declarative overlay stages. Plugin selection represents desired state only. Supply only portable, nonsecret variables. Numeric values must be safe integers. The SDK never reads the host variable store. Server rejections expose the HTTP status only. The SDK caps decoded response bodies at 4 MiB and rejects unknown document and backup versions.
+
+## Restore an overlay checkpoint
+
+Keep the mapping between the Cloud record ID, the overlay's `local_id` and its
+publication URL in the owner profile. Assign each local ID to a single Cloud
+record per publication directory. Use `export` to write a complete signed
+checkpoint under a private directory. Use a new filename for each checkpoint.
+The server caps each compact signed checkpoint at 256 KiB and accepts recovery
+request bodies up to 1 MiB. A capacity error (HTTP 413) leaves data intact.
+List, inspect and delete retained files from that private directory. The server
+holds live documents and exports checkpoints on demand.
+
+For example, with the explicitly selected single-owner loopback backend,
+export a checkpoint and inspect the selected record.
+
+```bash
+umask 077
+checkpoints=$(mktemp -d)
+client=target/debug/examples/minimal-cloud-cli
+jq -nc --arg origin "$origin" \
+  '{backend:{mode:"local",$origin},operation:{op:"export"}}' |
+  "$client" > "$checkpoints/before.json"
+jq --arg id "$id" '.snapshot.records[] | select(.id == $id)' "$checkpoints/before.json"
+```
+
+Read the live record with `get`. After reviewing its revision and the
+checkpoint's selected record revision, run the following explicit restore.
+Use the existing local ID and original URL when rebuilding output. Successful
+restore advances the live revision. A stale revision returns 409. A deleted
+Cloud record requires fresh-destination account recovery. Missing or stale
+local output can be regenerated from a successful `get` without a Cloud write.
+
+```bash
+jq -nc --arg origin "$origin" --arg id "$id" \
+  --argjson source_revision "$source_revision" --argjson expected_revision "$live_revision" \
+  --slurpfile backup "$checkpoints/before.json" \
+  '{backend:{mode:"local",$origin},operation:{op:"restore",$id,confirm:true,
+    restore:{$source_revision,$expected_revision,backup:$backup[0]}}}' | "$client"
+```
+
+The optional [Stage Engine publisher](examples/publish-stage-overlay.mjs)
+takes a record from the CLI on stdin. Pass the trusted Stage Engine CLI
+absolute path, an existing publication directory, the Cloud ID and the
+existing local ID. It rebuilds `LOCAL_ID.html` at the same path. This example
+supports one scene with reviewed `headline` layers. It rejects asset
+references, since this example has no trusted local asset resolver. Private
+checkpoint files belong outside the published directory. Serialize publications
+for each local ID. After an interrupted build or an uncertain write, read the
+current Cloud record and publish from that fresh read. Pipe the result of
+`get` into the publisher to rebuild the original file after restore.
+
+```bash
+jq -nc --arg origin "$origin" --arg id "$id" \
+  '{backend:{mode:"local",$origin},operation:{op:"get",$id}}' |
+  "$client" |
+  node crates/tiktools-minimal-cloud/examples/publish-stage-overlay.mjs \
+    "$stage_cli" "$published" "$id" "$local_id"
+```
+
+### Reproduce the browser acceptance test
+
+Build Stage Engine at commit
+[`7abe6188`](https://github.com/RemakeLive/stage-engine/tree/7abe6188a722ac8b12c7ef1ed3c670b1dbe628b6)
+with `npm ci && npm run build`. From the TikTools root run `bun ci`,
+install Chromium with `bun x playwright install chromium`, and build the
+native example (`cargo build --locked -p tiktools-minimal-cloud --example
+minimal-cloud-cli`). Use the SQLite backend built by `tests/local.sh` above.
+
+```bash
+node crates/tiktools-minimal-cloud/tests/stage-recovery.mjs \
+  ../minimal-server/minimal/target/debug/minimal-cloud \
+  target/debug/examples/minimal-cloud-cli \
+  ../stage-engine/dist/cli.js
+```
+
+The test creates a disposable profile and two loopback listeners. Chromium
+renders a self-contained Stage Engine export before and after a confirmed
+Cloud restore. The example operates independently of the desktop package
+lifecycle. The native editor, snapshot adapter and asset integration are
+tracked in [TikTools #541](https://github.com/RemakeLive/TikTools-app/issues/541).
+
+### Republish an existing widget URL
+
+The optional widget publisher uses the existing standalone widget server and
+atomic publication helper from
+[Plugins #34](https://github.com/RemakeLive/plugins-example-tiktools/pull/34).
+It preserves the local widget ID and its ranking or competition binding. The
+selected Cloud stage supplies reviewed headlines, and the publisher installs
+the example presentation in place of the old compiled presentation. Back up
+the existing widget first. The original compiled presentation and its editable
+source association can be recovered from that local widget revision. If the
+manifest is missing, recover it from the local revision before using this
+command. Keep the widget server's original
+loopback port.
+
+```bash
+jq -nc --arg origin "$origin" --arg id "$id" \
+  '{backend:{mode:"local",$origin},operation:{op:"get",$id}}' |
+  "$client" |
+  bun crates/tiktools-minimal-cloud/examples/publish-widget-overlay.mjs \
+    "$plugins_checkout" "$widget_owner_dir" "$id" "$local_id" --confirm
+```
+
+Use a trusted absolute checkout of `RemakeLive/plugins-example-tiktools` at
+`5b9ac870fae7eaaf462e8a209d10dd5c1175c23f` or a reviewed compatible revision.
+Build that checkout with `bun ci && bun run widgets`. To run the same browser
+acceptance test against the original widget route, pass the checkout path as
+the fourth argument to `stage-recovery.mjs`. The default widget is a reveal.
+Pass `ranking` as the fifth argument to verify a ranking widget.
+
+The widget test supplies scoped ranking or competition fixtures using the existing
+WebView event contract. A desktop host still needs to provide those snapshots
+to an installed editor or renderer. Native clipboard and editor packaging
+remain part of the desktop integration tracked in [TikTools #541](https://github.com/RemakeLive/TikTools-app/issues/541).
