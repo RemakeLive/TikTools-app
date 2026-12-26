@@ -77,6 +77,16 @@ mod native {
         OperationError::conflict("variable comparison changed or expired; reload changes")
     }
 
+    // Share one Tokio blocking task per result type. Keeping the captured review
+    // out of Tokio's generic poll/drop glue avoids the MSVC unwind expansion
+    // observed with optimized Forge builds (TikTools #322).
+    async fn run_review_task<R: Send + 'static>(
+        task: impl FnOnce() -> Result<R, OperationError> + Send + 'static,
+    ) -> Result<R, OperationError> {
+        let task: Box<dyn FnOnce() -> Result<R, OperationError> + Send> = Box::new(task);
+        tokio::task::spawn_blocking(task).await.map_err(|_| stale())?
+    }
+
     fn with_reviewed_local<R>(
         core: &AppCore,
         review: &Review,
@@ -341,7 +351,7 @@ mod native {
         ) -> Result<(), OperationError> {
             let core = self.clone();
             let checked = review.clone();
-            tokio::task::spawn_blocking(move || {
+            run_review_task(move || {
                 with_reviewed_local(&core, &checked, |_, _| {
                     core.cloud
                         .auth()
@@ -350,7 +360,6 @@ mod native {
                 })
             })
             .await
-            .map_err(|_| stale())?
         }
 
         async fn discard_reviewed_queued_pending(
@@ -360,7 +369,7 @@ mod native {
         ) -> Result<Option<WorkspaceEntry>, OperationError> {
             let core = self.clone();
             let checked = review.clone();
-            tokio::task::spawn_blocking(move || {
+            run_review_task(move || {
                 with_reviewed_local(&core, &checked, |_, _| {
                     let store = WorkspaceStore::open(
                         core.db.paths().data.join("cloud-sync"),
@@ -399,7 +408,6 @@ mod native {
                 })
             })
             .await
-            .map_err(|_| stale())?
         }
 
         async fn discard_reviewed_remote_pending(
@@ -493,7 +501,7 @@ mod native {
             // Reject stale identity/local state before capability requests or recovery barriers.
             let core = self.clone();
             let checked = review.clone();
-            tokio::task::spawn_blocking(move || {
+            run_review_task(move || {
                 with_reviewed_local(&core, &checked, |local, _| {
                     if !withdraw
                         && local
@@ -512,8 +520,7 @@ mod native {
                         .map_err(|_| stale())
                 })
             })
-            .await
-            .map_err(|_| stale())??;
+            .await?;
             if withdraw
                 && !review.entry.as_ref().is_some_and(|entry| {
                     entry.pending.is_some()
@@ -529,7 +536,7 @@ mod native {
             let scope = tiktools_cloud_sync::WorkspaceSyncScope::Records([target.clone()].into());
             let binding = (review.session.clone(), review.context.clone());
             let core = self.clone();
-            tokio::task::spawn_blocking(move || {
+            run_review_task(move || {
                 with_reviewed_local(&core, &review, |local, coordinator| {
                     let edit = if withdraw {
                         WorkspaceEdit::Delete
@@ -552,8 +559,7 @@ mod native {
                     Ok(())
                 })
             })
-            .await
-            .map_err(|_| stale())??;
+            .await?;
             self.sync_v2_scoped_bound(false, scope, Some(binding)).await
         }
 
