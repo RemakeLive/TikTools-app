@@ -64,6 +64,12 @@ jobs:
             test "$sha" = a57bf9a60c00d272f75ae85a03a751f544e7b948
             test "$PUBLISH" = false
             echo "manual_download=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$RELEASE_TAG" == v4.8.0-alpha.4 || "$(jq -r .version package.json)" == 4.8.0-alpha.4 ]]; then
+            # Reject alternate refs and branches with the same version.
+            test "$RELEASE_TAG" = v4.8.0-alpha.4
+            test "$sha" = "$(git rev-parse --verify 'refs/tags/v4.8.0-alpha.4^{commit}')"
+            test "$PUBLISH" = false
+            echo "manual_download=true" >> "$GITHUB_OUTPUT"
           else
             echo "manual_download=false" >> "$GITHUB_OUTPUT"
           fi

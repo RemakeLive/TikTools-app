@@ -1,4 +1,4 @@
-import { actionTypes, templates, translations } from '@tiktools/stage-alerts';
+import { actionTypes, pluginId, templates, translations } from '@tiktools/stage-alerts';
 import { overlayAction } from '@tiktools/overlay-sdk';
 import type { PluginDescriptor } from '../../../automation/behavior/types.ts';
 import type { ActionTypeDefinition } from '../../../automation/behavior/types.ts';
@@ -45,6 +45,17 @@ const descriptor = (id: string, name: string, version: string, description: stri
 });
 
 export const overlayPreviewId = 'demo.overlay-preview';
+export const stageVersion = '0.2.0';
+export const stageRelease = 'https://github.com/RemakeLive/plugins-example-tiktools/releases/tag/stage-alerts-v' + stageVersion;
+
+export function matchesCatalogQuery(entry: DemoCatalogPlugin, query: string): boolean {
+  const terms = [entry.id, entry.title, ...entry.categories];
+  if (entry.id === overlayPreviewId) {
+    terms.push(pluginId, 'Stage Alerts', 'alertas', 'alertes', '提醒', '通知');
+  }
+  const index = terms.join(' ').toLowerCase();
+  return query.trim().toLowerCase().split(/\s+/).every(word => index.includes(word));
+}
 
 // Stamp the simulated plugin identity just as the host stamps the installed
 // manifest. Import data and the display adapter only, never the guest entry.
@@ -68,7 +79,7 @@ const overlayContributions = {
 export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
   {
     id: overlayPreviewId,
-    version: '1.2.0',
+    version: stageVersion,
     title: 'Overlay Preview',
     summary: 'Try Stage Alerts with simulated gifts, follows, chat and ranking winners.',
     publisher: 'TikTools demo publisher',
@@ -78,7 +89,7 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
     size: 2_400_000,
     description: 'Simulated overlay integration; no OBS instance or browser source is contacted.',
     descriptor: {
-      ...descriptor(overlayPreviewId, 'Overlay Preview', '1.2.0', 'Simulated overlay integration; no OBS instance or browser source is contacted.', ['overlay.render', 'events.subscribe']),
+      ...descriptor(overlayPreviewId, 'Overlay Preview', stageVersion, 'Simulated overlay integration; no OBS instance or browser source is contacted.', ['overlay.render', 'events.subscribe']),
       actionTypeIds: [overlayAction],
     },
     contributions: overlayContributions,

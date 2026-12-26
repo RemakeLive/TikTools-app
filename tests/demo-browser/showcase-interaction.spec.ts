@@ -105,7 +105,8 @@ for (const mobile of [false, true]) {
       await expect(frame.getByText('Chat Games')).toHaveCount(0);
       await search.fill('chat');
       await expect(frame.getByText('Chat Games').first()).toBeVisible();
-      await search.fill('overlay');
+      await search.fill('Stage Alerts');
+      await expect(frame.getByText('Chat Games')).toHaveCount(0);
       await frame.getByText('Overlay Preview', { exact: true }).click();
       await frame.getByRole('button', { name: /review and install/i }).click();
       await frame.getByRole('button', { name: 'Install', exact: true }).click();
@@ -127,6 +128,8 @@ for (const mobile of [false, true]) {
       const firstToast = await toast.elementHandle();
       await back.press('Enter');
       await frame.getByText('Overlay Preview', { exact: true }).click();
+      const link = frame.getByRole('link', { name: /Download Stage Alerts for desktop/ });
+      await expect(link).toHaveAttribute('href', /plugins-example-tiktools\/releases\/tag\/stage-alerts-v0\.2\.0$/);
       const configure = frame.getByRole('button', { name: 'Configure alerts' });
       await configure.press('Enter');
       await expect(trigger).toBeEnabled();

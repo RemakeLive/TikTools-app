@@ -8,7 +8,7 @@ import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
 import { localSpeech, speechPreviewKey, type SpeechPreview } from './speech-preview.ts';
 import { alertCopy } from './alerts/copy.ts';
 import { alertEditorKey } from './alerts/settings.ts';
-import { overlayPreviewId } from './fixtures/catalog.ts';
+import { overlayPreviewId, stageRelease, stageVersion } from './fixtures/catalog.ts';
 import { previewCopy } from './plugin-preview-copy.ts';
 
 const props = defineProps<{ descriptor: PluginStatus['descriptor'] }>();
@@ -57,6 +57,9 @@ onBeforeUnmount(() => {
     <BaseButton v-if="descriptor.id === overlayPreviewId && editor?.installed()" @click="editor.open($event.currentTarget)">
       {{ alertCopy[language].title }}
     </BaseButton>
+    <a v-if="descriptor.id === overlayPreviewId" :href="stageRelease" target="_blank" rel="noopener noreferrer">
+      {{ copy.stage }} · {{ stageVersion }}
+    </a>
     <template v-if="speech">
       <label for="demo-speech">{{ copy.label }}</label>
       <BaseTextField id="demo-speech" v-model="sample" maxlength="240" />

@@ -299,6 +299,20 @@ describe('public demo host', () => {
       dispose();
     }
   });
+  it('finds the same simulated overlay by desktop name, package ID and translated category', async () => {
+    const { client, dispose } = createDemoFixture();
+    try {
+      for (const query of ['  Stage  ALERTS ', 'tiktools.stage-alerts', 'alertas overlay']) {
+        const catalog = await client.call(RPC.catalogItems, { kind: 'plugin', query });
+        expect(catalog).toMatchObject({ items: [{ identity: { id: overlayPreviewId } }] });
+        const registry = await client.call(RPC.registrySearch, { query });
+        expect(registry).toMatchObject({ entries: [{ id: overlayPreviewId }], total: 1 });
+      }
+    } finally {
+      dispose();
+    }
+  });
+
   it('validates saved alerts and clears them on uninstall while leaving disabled rules silent', async () => {
     vi.useFakeTimers();
     const onPlaybackAlert = vi.fn();

@@ -13,7 +13,7 @@ import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-vari
 import { isRuntimeVariable, variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
-import { demoCatalogPlugins, catalogWireItem, overlayPreviewId } from '../fixtures/catalog.ts';
+import { demoCatalogPlugins, catalogWireItem, matchesCatalogQuery, overlayPreviewId } from '../fixtures/catalog.ts';
 import { demoManagerProfile } from '../fixtures/manager-profile.ts';
 import { demoActivity, DEMO_ACTIVITY_LENGTH } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
@@ -472,10 +472,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   // advance on bounded wall-clock timers so the review stays interactive.
   const catalogEntry = (id: unknown) => demoCatalogPlugins.find((entry) => entry.id === id);
   add('catalog.items', (p) => {
-    const text = typeof p.query === 'string' ? p.query.toLowerCase() : '';
+    const text = typeof p.query === 'string' ? p.query : '';
     const kind = typeof p.kind === 'string' ? p.kind : null;
     const matches = demoCatalogPlugins
-      .filter((entry) => (!kind || kind === 'plugin') && (!text || entry.id.toLowerCase().includes(text) || entry.title.toLowerCase().includes(text)))
+      .filter((entry) => (!kind || kind === 'plugin') && matchesCatalogQuery(entry, text))
       .slice(0, 25);
     return { items: matches.map(catalogWireItem), nextCursor: null, dataState: 'ready' };
   });
@@ -507,9 +507,9 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     categories: [...entry.categories], latest: entry.version, runtime: 'js', channel: 'stable', updatedAt: DEMO_AT, registry: 'official',
   });
   add('registry.search', (p) => {
-    const text = typeof p.query === 'string' ? p.query.toLowerCase() : '';
+    const text = typeof p.query === 'string' ? p.query : '';
     const entries = demoCatalogPlugins
-      .filter((entry) => !text || entry.id.toLowerCase().includes(text) || entry.title.toLowerCase().includes(text))
+      .filter((entry) => matchesCatalogQuery(entry, text))
       .map(registryEntry);
     return { entries, total: entries.length, page: 1, pages: 1 };
   });
