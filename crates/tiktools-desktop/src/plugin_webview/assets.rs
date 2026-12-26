@@ -35,7 +35,7 @@ pub const PLUGIN_ASSET_HOST: &str = "app";
 pub const WINDOWS_PLUGIN_HOST: &str = "tiktools-plugin.app";
 
 /// URL prefix (first segment after the plugin id) reserved for
-/// host-provided resources: the vendored Vue runtime and the plugin's
+/// host-provided resources: the embedded Vue runtime and the plugin's
 /// compiled dynamic artifacts (utility stylesheet, compiled Vue
 /// components). Colliding plugin files are unreachable, which is
 /// intentional — the prefix is part of the host contract.
@@ -831,7 +831,7 @@ mod tests {
     }
 
     #[test]
-    fn host_resources_serve_the_vendored_vue_runtime() {
+    fn host_resources_serve_the_embedded_vue_runtime() {
         let root = asset_root("hostres");
         let server = PluginAssetServer::new(
             "owner".to_owned(),
@@ -843,7 +843,7 @@ mod tests {
         assert_eq!(cors_header(&response), Some("*"));
         assert!(
             response.body().len() > 100_000,
-            "the vendored Vue runtime should be the full browser build"
+            "the embedded Vue runtime should be the full browser build"
         );
         let _ = fs::remove_dir_all(root);
     }

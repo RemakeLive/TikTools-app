@@ -1797,7 +1797,7 @@ dependencies = [
 [[package]]
 name = "tiktools-tiktok"
 version = "1.0.6"
-source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=d65db251cc172dc6ddca18d99b7270e92855ffcf#d65db251cc172dc6ddca18d99b7270e92855ffcf"
+source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=9830a909632ef6980fa814b44010d858277e20c3#9830a909632ef6980fa814b44010d858277e20c3"
 dependencies = [
  "base64",
  "fastrand",
@@ -1814,7 +1814,6 @@ dependencies = [
  "tiktools-plugin-api",
  "tiktools-plugin-sdk",
  "tiktools-provider-sdk",
- "tiktools-tls",
  "tokio",
  "tokio-util",
  "tracing",
@@ -1824,14 +1823,6 @@ dependencies = [
  "ttl-sign-core",
  "ttl-sign-embedded",
  "ttl-sign-headless",
-]
-
-[[package]]
-name = "tiktools-tls"
-version = "4.7.0"
-source = "git+https://github.com/RemakeLive/tiktools-provider-tiktok?rev=d65db251cc172dc6ddca18d99b7270e92855ffcf#d65db251cc172dc6ddca18d99b7270e92855ffcf"
-dependencies = [
- "rustls",
 ]
 
 [[package]]

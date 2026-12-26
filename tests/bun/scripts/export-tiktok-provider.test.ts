@@ -11,7 +11,7 @@ test('exports a provider workspace that resolves independently with its original
   const checkout = join(work, 'repo');
   try {
     await mkdir(checkout);
-    await exportTikTokProvider(checkout, undefined, 25_000);
+    await exportTikTokProvider(checkout, 25_000);
     const lock = await readFile(join(checkout, 'Cargo.lock'), 'utf8');
     const pins: { providers: Array<{ id: string, signerRevision?: string }> } = await Bun.file(join(app, 'providers.lock')).json();
     const revision = pins.providers.find(item => item.id === 'org.remakelive.tiktok')?.signerRevision;
@@ -47,7 +47,8 @@ test('exports a provider workspace that resolves independently with its original
     const source = host.package.find(pkg => pkg.name === 'tiktools-provider-sdk')?.source;
     expect(source).toMatch(/^git\+https:\/\/github\.com\/RemakeLive\/tiktools-provider-sdk\?rev=([a-f0-9]{40})#\1$/);
     for (const pkg of sdk) expect(pkg.source).toBe(source);
-    expect(await Bun.file(join(checkout, 'vendor/tiktools-tls/src/lib.rs')).exists()).toBe(true);
+    expect(await readdir(checkout)).not.toContain('vendor');
+    expect(packages.some(pkg => pkg.name === 'tiktools-tls')).toBe(false);
   } finally {
     await rm(work, { recursive: true, force: true });
   }
@@ -88,7 +89,7 @@ fi
 `, { mode: 0o755 });
     for (const command of ['cargo', 'git']) {
       const script = `import { exportTikTokProvider } from './scripts/release/export-tiktok-provider.ts';
-        await exportTikTokProvider(process.env.DEST, undefined, 400);`;
+        await exportTikTokProvider(process.env.DEST, 400);`;
       const pidFile = join(work, command + '.pid');
       const result = Bun.spawnSync([process.execPath, '-e', script], {
         cwd: app, timeout: 3000,

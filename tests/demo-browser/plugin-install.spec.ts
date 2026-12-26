@@ -16,7 +16,7 @@ test.describe('simulated catalog installation', () => {
 
     // Act: open the browse tab and pick the overlay plugin from the Cloud catalog.
     await page.getByRole('tab', { name: /browse|explore|discover/i }).first().click().catch(() => {});
-    const row = page.getByText('Event Gateway & Overlays', { exact: false }).first();
+    const row = page.getByText('Overlay Preview', { exact: false }).first();
     await expect(row).toBeVisible({ timeout: 15000 });
     await row.click();
 
@@ -37,7 +37,7 @@ test.describe('simulated catalog installation', () => {
 
     // Assert: returning to the catalog marks the plugin as installed.
     await page.getByRole('button', { name: 'Back', exact: true }).first().click();
-    const rowAgain = page.getByText('Event Gateway & Overlays', { exact: false }).first();
+    const rowAgain = page.getByText('Overlay Preview', { exact: false }).first();
     await expect(rowAgain).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Installed', { exact: true }).first()).toBeVisible({ timeout: 10000 });
 

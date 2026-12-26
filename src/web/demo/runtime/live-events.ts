@@ -1,12 +1,12 @@
 /**
- * Lazy-loaded LIVE batch decoder: the vendored protobuf schemas and event
+ * Lazy-loaded LIVE batch decoder: the protobuf schemas and event
  * normaliser (~100 KiB gzip) only reach the browser when a real `?live=1`
  * connection is established, so the deterministic demo never pays for them.
  */
 import { fromBinary } from '@bufbuild/protobuf';
-import { ProtoMessageFetchResultSchema } from '../vendor/tiktok-live/gen/webcast/shared/message_pb.js';
-import { decodeEvent } from '../vendor/tiktok-live/events.ts';
-import type { LiveEvent } from '../vendor/tiktok-live/types.ts';
+import { ProtoMessageFetchResultSchema } from '@remakelive/ttl-live-events/gen/webcast/shared/message_pb.js';
+import { decodeEvent } from '@remakelive/ttl-live-events/events';
+import type { LiveEvent } from '@remakelive/ttl-live-events/types';
 
 export interface LiveBatch {
   internalExt: string;

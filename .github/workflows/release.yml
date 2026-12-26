@@ -126,7 +126,7 @@ jobs:
         run: bun ci
 
       - name: Check the embedded tour engine matches the pinned package
-        run: bun scripts/build/build-plugin-ui-host-resources.ts --check-tour
+        run: bun scripts/ci/check-plugin-ui-host-resources.ts
 
       - name: Build frontend assets
         run: bun scripts/task.ts frontend-build

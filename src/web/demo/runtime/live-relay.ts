@@ -2,10 +2,10 @@ import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import { DemoRpcError } from './transport.ts';
 import { ackFrame, decodeBatchHint, decodePushFrame, enterRoomFrame, heartbeatFrame } from './live-protobuf.ts';
 import { TRANSITIONAL_RELAY } from './relay-origin.ts';
-// Type-only: erased at compile time, so the vendored decoder never reaches the
+// Type-only: erased at compile time, so the decoder never reaches the
 // deterministic demo bundle. The runtime decode arrives through the lazy
 // dynamic import of ./live-events.ts below.
-import type { LiveEvent } from '../vendor/tiktok-live/types.ts';
+import type { LiveEvent } from '@remakelive/ttl-live-events/types';
 
 export const LIVE_RELAY_API_URL = import.meta.env.VITE_TIKTOOLS_DEMO_RELAY ?? TRANSITIONAL_RELAY;
 const OPEN_TIMEOUT_MS = 15_000;
