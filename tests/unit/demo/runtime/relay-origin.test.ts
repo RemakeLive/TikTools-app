@@ -21,3 +21,12 @@ it.each(['http://relay.test', 'https://relay.test', 'http://127.0.0.1:8123/api',
   'http://127.0.0.1:8123@other.test', 'http://user@127.0.0.1:8123', 'http://127.1:8123', ''])(
   'rejects invalid relay origin %s', origin => expect(() => relayOrigin(origin)).toThrow(),
 );
+
+it('allows only the official HTTPS relay on explicit opt-in', () => {
+  const origin = relayOrigin('https://live.remakelive.stream/');
+  expect(origin).toBe('https://live.remakelive.stream');
+  expect(relayCsp(policy, origin)).toBe("connect-src https://live.remakelive.stream wss://live.remakelive.stream; img-src 'self'");
+  for (const rejected of ['https://live.remakelive.stream:8443','https://live.remakelive.stream/api','https://live.remakelive.stream.evil.test','https://user@live.remakelive.stream','http://live.remakelive.stream']) {
+    expect(() => relayOrigin(rejected)).toThrow();
+  }
+});

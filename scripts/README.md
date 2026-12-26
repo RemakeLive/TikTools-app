@@ -414,7 +414,9 @@ or a private remote store.
   support POST `/v1/connect`, POST `/v1/snapshot`, `/v1/live` WebSockets and
   GET `/v1/discovery/channels`. The local backend test suite starts its own
   fictional relay. To roll back, stop Vite and restart without the variable.
-  Never publish local development builds. The Pages workflow omits this setting.
+  The official guest relay can be selected explicitly with
+  `TIKTOOLS_DEMO_RELAY_ORIGIN=https://live.remakelive.stream` for an opt-in test build.
+  Never publish local development builds. Ordinary Pages builds omit this setting.
 
 ## Review an offline LIVE migration
 
