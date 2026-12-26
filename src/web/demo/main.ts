@@ -1,5 +1,5 @@
 import { parseDemoOptions } from './scenarios.ts';
-import { applyAppTheme, isAppTheme, systemTheme } from '@/shared/lib/app-theme.ts';
+import { applyAppAppearance, applyAppTheme, loadAppAppearancePreference, isAppTheme, systemTheme } from '@/shared/lib/app-theme.ts';
 import { installDemoStorage, memoryStorage } from './storage.ts';
 import { contextInstance, contextName } from './context-instance.ts';
 import { DEMO_STORAGE_PREFIX, demoParam, demoRootData, showcaseMode } from './contract.ts';
@@ -13,14 +13,17 @@ try {
   const url = new URL(location.href); url.searchParams.set(demoParam.instance, options.instance); url.searchParams.set(demoParam.locale, options.locale);
   history.replaceState(history.state, '', url);
   // A framed demo follows the docs theme passed in the URL; a standalone one
-  // starts from the OS preference. Later changes arrive over the frame bridge.
+  // restores its own preference or starts from the OS theme. Later changes arrive over the frame bridge.
   const requestedTheme = new URLSearchParams(location.search).get(demoParam.theme);
-  applyAppTheme(isAppTheme(requestedTheme) ? requestedTheme : systemTheme());
   let backing: { local: Storage; session: Storage };
   const probe = `${DEMO_STORAGE_PREFIX}${options.instance}.probe`;
   try { backing = { local: localStorage, session: sessionStorage }; backing.session.setItem(probe, '1'); backing.session.removeItem(probe); }
   catch { backing = { local: memoryStorage(), session: memoryStorage() }; }
   const storage = installDemoStorage(options.instance, backing);
+  const managed = options.framed || options.embed !== null || options.preview || options.showcase;
+  const initialTheme = isAppTheme(requestedTheme) ? requestedTheme : systemTheme();
+  if (managed) applyAppTheme(initialTheme);
+  else applyAppAppearance(loadAppAppearancePreference(initialTheme));
   document.documentElement.lang = options.locale;
   if (options.embed) document.documentElement.dataset[demoRootData.panel] = options.embed;
   if (options.framed) document.documentElement.dataset[demoRootData.frame] = 'true';
