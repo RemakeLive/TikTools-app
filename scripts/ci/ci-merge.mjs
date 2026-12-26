@@ -16,7 +16,7 @@ export function checkout(sha) {
 }
 
 export function proofFor(merge, selection) {
-  const flags = ['docs', 'frontend', 'rust', 'rustVariants', 'msrv', 'desktop', 'checkLiveFeed', 'checkNativeDevBroker'];
+  const flags = ['docs', 'frontend', 'rust', 'rustVariants', 'msrv', 'desktop', 'checkLiveFeed', 'checkDemo', 'checkNativeDevBroker'];
   if (!merge || ![merge.base, merge.head, merge.tree].every(validSha) || !flags.every((key) => typeof selection[key] === 'boolean')) return '';
   const inputs = [merge.base, merge.head, merge.tree, ...flags.map((key) => selection[key]), selection.rustCrates ?? ''];
   return createHash('sha256').update(JSON.stringify(inputs)).digest('hex');

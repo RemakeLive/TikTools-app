@@ -61,6 +61,18 @@ export function shouldCheckLiveFeed({ eventName, forceFull = false, suite, chang
   return !Array.isArray(changedPaths) || changedPaths.some((path) => !isComparisonPath(path) || liveFeedCheckPaths.has(path));
 }
 
+// The standalone demo has its own Playwright config and built entry point.
+// Unknown comparisons keep coverage. Shared browser code can affect both apps.
+export function shouldCheckDemo({ eventName, forceFull = false, suite, changedPaths }) {
+  if (forceFull || suite === 'full') return true;
+  if (eventName === 'workflow_dispatch') return suite === 'frontend';
+  if (!Array.isArray(changedPaths)) return true;
+  const scope = scopeForPaths(changedPaths);
+  if (scope.frontend && scope.rust) return true;
+  return changedPaths.some((path) => /^(src\/|tests\/(demo-browser|shared)\/)/.test(path)
+    || path === 'playwright.demo.config.ts');
+}
+
 // Run the native inline fixture only when its transport or pinned SDK changes.
 export function shouldCheckNativeDevBroker({ eventName, forceFull = false, suite, changedPaths }) {
   if (forceFull || suite === 'full' || suite === 'native') return true;
@@ -111,7 +123,7 @@ export function scopeForPaths(paths) {
     }
     if (fullScopeTestPaths.has(path)) return fullScope();
     if (/^(tests\/shared\/.+\.ts|scripts\/(?:lint-custom|ci\/lint-custom)\.ts|scripts\/(lib\/import-aliases|tools\/record-intro)\.ts)$/.test(path)
-        || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(e2e|unit|bun)\/)/.test(path)
+        || /^(src\/web\/|src\/widgets\/|src\/shared\/|src\/plugin-ui\/|tests\/(e2e|unit|bun)\/|tests\/demo-browser\/.+\.spec\.ts$)/.test(path)
         || /^(vite(?:\.[\w-]+)?\.config\.ts|vitest(?:\.[\w-]+)?\.config\.ts|playwright(?:\.[\w-]+)?\.config\.ts|tsconfig(?:\.[\w-]+)?\.json)$/.test(path)) {
       scope.frontend = true;
       continue;
@@ -182,6 +194,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     rustCrates: '',
     ...selectScope(selection),
     checkLiveFeed: shouldCheckLiveFeed(selection),
+    checkDemo: shouldCheckDemo(selection),
     checkNativeDevBroker: shouldCheckNativeDevBroker(selection),
   };
   if (changedPaths && !selection.forceFull && selection.suite === 'auto') {

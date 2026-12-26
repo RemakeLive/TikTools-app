@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { eventComparison, fullScope, scopeForPaths, selectScope, shouldCheckLiveFeed, shouldCheckNativeDevBroker } from '../../../scripts/ci/ci-scope.mjs';
+import { eventComparison, fullScope, scopeForPaths, selectScope, shouldCheckDemo, shouldCheckLiveFeed, shouldCheckNativeDevBroker } from '../../../scripts/ci/ci-scope.mjs';
 
 test('content, translations and checker changes run only documentation checks', () => {
   for (const path of ['contracts/control-api.json', 'scripts/build/generate-site-artifacts.ts', 'scripts/lib/site-artifacts.ts', 'scripts/build/assemble-app-site.ts']) {
@@ -63,6 +63,23 @@ test('real Vue, demo and browser tests keep the frontend gate', () => {
     const scope = scopeForPaths([path]); assert.equal(scope.frontend, true); assert.equal(scope.rust, false);
   }
 });
+
+test('demo browser changes run the built demo and preserve other selected domains', () => {
+  const spec = 'tests/demo-browser/phone-controls.spec.ts';
+  assert.deepEqual(scopeForPaths([spec]), { ...scopeForPaths([]), frontend: true });
+  for (const path of [spec, 'src/web/demo/main.ts', 'playwright.demo.config.ts', 'bun.lock']) {
+    assert.equal(shouldCheckDemo({ changedPaths: [path] }), true);
+  }
+  assert.equal(shouldCheckDemo({ changedPaths: ['tests/e2e/app.spec.ts'] }), false);
+  assert.equal(shouldCheckDemo({ changedPaths: undefined }), true);
+  assert.equal(shouldCheckDemo({ eventName: 'workflow_dispatch', suite: 'frontend' }), true);
+  assert.equal(shouldCheckDemo({ forceFull: true, changedPaths: [] }), true);
+  assert.equal(scopeForPaths([spec, 'crates/tiktools-cli/src/main.rs']).rust, true);
+  assert.deepEqual(scopeForPaths([spec, 'unknown']), fullScope());
+  assert.equal(shouldCheckDemo({ changedPaths: ['unknown'] }), true);
+  assert.deepEqual(scopeForPaths(['tests/demo-browser/build.rs']), fullScope());
+});
+
 test('site publication workflows select only their dedicated checks', () => {
   // Site specs and their configuration now live in RemakeLive/TikTools-site.
   assert.deepEqual(scopeForPaths(['.github/workflows/demo-publish.yml']), { ...scopeForPaths([]), docs: true });

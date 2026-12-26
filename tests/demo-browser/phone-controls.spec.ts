@@ -9,7 +9,10 @@ test('leaving the demo controls by keyboard reveals the focused workspace button
   const dock = page.getByTestId(demoTestId.controlsPanel);
   await trigger.click();
   await expect(dock).toBeVisible();
-  await page.getByTestId(demoTestId.more).focus();
+  const more = page.getByTestId(demoTestId.more);
+  await expect(more).toBeEnabled();
+  await more.focus();
+  await expect(more).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(dock).toBeHidden();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
