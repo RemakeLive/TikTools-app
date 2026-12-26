@@ -1,6 +1,17 @@
 name: Package backend release libraries
 
 on:
+  # Rebuild just the missing backend artifact, without publishing or retagging.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
+        type: string
+      source_sha:
+        description: Full commit SHA of the tagged source
+        required: true
+        type: string
   workflow_call:
     inputs:
       tag:
@@ -38,6 +49,16 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
+
+      # Newer host crates embed SDK assets with include_bytes! during cargo doc.
+      # Tags before the SDK extraction still carry those files in their tree.
+      - name: Install and verify locked host resources
+        shell: bash
+        run: |
+          if [ -f scripts/ci/check-plugin-ui-host-resources.ts ]; then
+            bun ci
+            bun scripts/ci/check-plugin-ui-host-resources.ts
+          fi
 
       - name: Install current Rust
         run: rustup toolchain install "${RUSTUP_TOOLCHAIN}" --profile minimal

@@ -486,3 +486,20 @@ test('only the authorized manual alpha opts out of updates and is published as a
   expect(release).toContain('--latest=false --notes "Unsigned manual alpha');
   expect(release).toContain('sha256sum --check SHA256SUMS.txt');
 });
+
+test('backend recovery verifies the tagged source and installs host assets before Rust packaging', async () => {
+  const path = new URL('../../../.github/workflows/release-backend.yml', import.meta.url);
+  const workflow = await readFile(path, 'utf8');
+  expect(workflow).toContain('workflow_dispatch:');
+  expect(workflow).toContain('workflow_call:');
+  expect(workflow).toContain('ref: refs/tags/${{ inputs.tag }}');
+  expect(workflow).toContain('contents: read');
+  const verify = workflow.indexOf('test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"');
+  const install = workflow.indexOf('bun ci');
+  const check = workflow.indexOf('bun scripts/ci/check-plugin-ui-host-resources.ts');
+  const pack = workflow.indexOf('bun scripts/release/package-backend-release.ts');
+  expect(verify).toBeGreaterThan(-1);
+  expect(install).toBeGreaterThan(verify);
+  expect(check).toBeGreaterThan(install);
+  expect(pack).toBeGreaterThan(check);
+});
