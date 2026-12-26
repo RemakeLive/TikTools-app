@@ -1,0 +1,1 @@
+import{a as e,u as t}from"./position-DYFsRqEm.js";var n;Object.assign(globalThis,{renderStage:async function({bundle:r,position:i}){let a=[];return n?.dispose(),(n=await t(document.body,{...r,document:{...r.document}},{autoplay:!1})).on(`error`,({layer:e,message:t})=>a.push(`${e}: ${t}`)),e(n,r.document,i),await new Promise(e=>setTimeout(e,200)),a},stageSeek:e=>n?.seek(e)});
