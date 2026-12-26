@@ -1671,3 +1671,175 @@ fn legacy_ranking_backup_reopens_with_the_same_scope_and_checkpoint() {
     fs::remove_dir_all(restored.root).unwrap();
     fs::remove_dir_all(paths.root).unwrap();
 }
+
+#[test]
+fn legacy_competition_backup_preserves_results_and_rejects_replayed_receipts() {
+    use super::competitions::{ScoredInput, ScoredOutcome};
+    use tiktools_competitions::{
+        ActionStatus, Candidate, CommandParticipation, CompetitionKind, Definition,
+        OptionDefinition, ParticipationOutcome, ResultRecord, Selection, SelectionMode, TiePolicy,
+        Transition, WinnerAction,
+    };
+
+    let paths = templated_paths();
+    let db = DatabaseManager::new(paths.clone());
+    insert_chat_ranking(&db);
+    let action = WinnerAction {
+        action_id: "winner-action".into(),
+        inputs: json!({"amount": 20}),
+    };
+    let vote = CommandParticipation {
+        creator_id: "creator",
+        room_id: "room",
+        participant_id: "viewer",
+        event_identity: "live.chat:123",
+        command: "!a",
+        received_at: 101,
+    };
+    let score = ScoredInput {
+        creator_id: "creator",
+        room_id: "room",
+        participant_id: "viewer",
+        event_identity: "456",
+        source: "live.like",
+        score: 9,
+        received_at: 102,
+    };
+    for id in ["finished", "active"] {
+        db.insert_competition_definition(&Definition {
+            schema_version: 1,
+            id: id.into(),
+            name: id.into(),
+            kind: CompetitionKind::WeightedPoll,
+            ranking_id: "rank".into(),
+            options: vec![OptionDefinition {
+                id: "a".into(),
+                label: "Option A".into(),
+                commands: vec!["!a".into()],
+                gift_ids: vec![],
+                image_url: None,
+                on_win: Some(action.clone()),
+            }],
+            selection_mode: SelectionMode::HighestScore,
+            tie_policy: TiePolicy::Stable,
+            duration_ms: Some(100),
+            vote_limit: 2,
+            allow_switch: false,
+            minimum_participants: 1,
+            target_score: None,
+            on_user_win: None,
+        })
+        .unwrap();
+        db.transition_competition(id, Transition::Start, 100)
+            .unwrap();
+        assert!(matches!(
+            db.route_competition_command(id, &vote).unwrap(),
+            Some(ParticipationOutcome::Accepted { .. })
+        ));
+        assert_eq!(
+            db.route_competition_score(id, &score, None).unwrap(),
+            Some(ScoredOutcome::Accepted {
+                option_id: "a".into()
+            })
+        );
+    }
+    db.transition_competition("finished", Transition::Finish, 103)
+        .unwrap();
+    let result = ResultRecord {
+        schema_version: 1,
+        competition_id: "finished".into(),
+        generation: 1,
+        ranking_id: "rank".into(),
+        ranking_revision: 2,
+        finalized_at: 103,
+        selection: Selection {
+            mode: SelectionMode::HighestScore,
+            tie_policy: TiePolicy::Stable,
+            eligible: vec![Candidate {
+                key: "a".into(),
+                weight: 10,
+            }],
+            winner: Some("a".into()),
+        },
+    };
+    db.store_competition_result(&result, Some(&action)).unwrap();
+    assert!(db
+        .claim_competition_action("finished", 1, 104)
+        .unwrap()
+        .is_some());
+    assert!(db
+        .complete_competition_action("finished", 1, true, 105)
+        .unwrap());
+
+    let backup = paths.root.join("competition-backup.sqlite");
+    {
+        let connection = db.open(&db.automation_path()).unwrap();
+        // Write the old wire keys after seeding the rows through the current
+        // admission API so the fixture uses the real SQLite schema and keys.
+        connection
+            .execute_batch(include_str!("schema/live_v1/competition_backup_v5.sql"))
+            .unwrap();
+        connection
+            .execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
+            .unwrap();
+    }
+    let restored = templated_paths();
+    let copy = DatabaseManager::new(restored.clone());
+    fs::copy(&backup, copy.automation_path()).unwrap();
+    for repeat_migration in [true, false] {
+        let reopened = DatabaseManager::new(restored.clone());
+        assert_eq!(
+            reopened
+                .list_competition_results("finished", None, 2)
+                .unwrap(),
+            vec![result.clone()]
+        );
+        assert_eq!(
+            reopened
+                .store_competition_result_once(&result, Some(&action), None)
+                .unwrap(),
+            (result.clone(), false)
+        );
+        assert_eq!(
+            reopened
+                .competition_action("finished", 1)
+                .unwrap()
+                .unwrap()
+                .status,
+            ActionStatus::Completed
+        );
+        assert!(reopened.pending_competition_actions().unwrap().is_empty());
+        assert_eq!(
+            reopened.route_competition_command("active", &vote).unwrap(),
+            Some(ParticipationOutcome::Duplicate {
+                option_id: "a".into()
+            })
+        );
+        assert_eq!(
+            reopened
+                .route_competition_score("active", &score, None)
+                .unwrap(),
+            Some(ScoredOutcome::Duplicate)
+        );
+        for id in ["active", "finished"] {
+            assert_eq!(
+                reopened.competition_vote_totals(id, 1).unwrap(),
+                vec![("a".into(), 1)]
+            );
+            assert_eq!(
+                reopened.competition_scored_totals(id, 1).unwrap(),
+                vec![("a".into(), 9)]
+            );
+        }
+        if repeat_migration {
+            // Re-run the upgrade against the already-canonical rows.
+            reopened
+                .open(&reopened.automation_path())
+                .unwrap()
+                .pragma_update(None, "application_id", 5)
+                .unwrap();
+        }
+    }
+    fs::remove_dir_all(restored.root).unwrap();
+    fs::remove_dir_all(paths.root).unwrap();
+}
