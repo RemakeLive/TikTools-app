@@ -21,12 +21,12 @@ REMAKE_BACKEND_DIR=/path/to/RemakeBackend bun run e2e:backend
 
 With a trusted checkout at `../RemakeBackend` or `~/Documentos/GitHub/RemakeBackend`, just run `bun run e2e:backend`. An explicit directory takes precedence and a missing checkout fails the run. Set `TIKTOOLS_TEST_CHROMIUM` to use an existing browser. Stop any manual preview using port 4174 first. The other ports are selected automatically on IPv4 loopback.
 
-The runner builds `minimal-cloud` with its lockfile and starts two modes of the app's pinned Manager package.
+Use RemakeBackend [e6f2c39](https://github.com/RemakeLive/RemakeBackend/commit/e6f2c39b363773d9e439cb1a89cc52ede3750b4c) or a compatible checkout with the 1.2 overlay contract. The runner builds `minimal-cloud` with its lockfile and starts two modes of the app's pinned Manager package.
 
 - The embedded demo checks the sandbox, catalog, focus and responsive layout with fictional host data.
 - Standalone Manager loads a signed fixture catalog and edits a private task on the real local service. The test reviews and saves an edit, handles a concurrent writer, and restores the backup to a separate store. A different owner cannot read the task or import the backup. A second restore cannot overwrite existing data.
 
-The runner generates disposable identities in memory, pipes configuration to child processes, stops the servers and removes the temporary stores. It keeps the Rust build cache. No production login, plugin execution, screenshots, video or traces are required. The test covers the backend's versioned task API. Native workspace sync and overlay scene migration require their own contracts.
+The runner generates disposable identities in memory, pipes configuration to child processes, stops the servers and removes the temporary stores. It keeps the Rust build cache. No production login, plugin execution, screenshots, video or traces are required. A third scenario restores an `overlay/v1` checkpoint at its existing local ID and rejects attempts with a foreign account or stale revision. This API test does not render the native browser source. Another scenario uses a synthetic loopback relay to verify the demo’s HTTP and WebSocket connection lifecycle.
 
 To run the same command in GitHub Actions, dispatch **Backend browser tests**. The workflow checks out a fixed backend commit and uses the Manager archive from the app lockfile. To target one scenario locally, append `--grep Manager` or a more specific Playwright title filter.
 
