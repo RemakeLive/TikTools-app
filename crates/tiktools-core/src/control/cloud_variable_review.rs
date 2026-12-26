@@ -84,7 +84,9 @@ mod native {
         task: impl FnOnce() -> Result<R, OperationError> + Send + 'static,
     ) -> Result<R, OperationError> {
         let task: Box<dyn FnOnce() -> Result<R, OperationError> + Send> = Box::new(task);
-        tokio::task::spawn_blocking(task).await.map_err(|_| stale())?
+        tokio::task::spawn_blocking(task)
+            .await
+            .map_err(|_| stale())?
     }
 
     fn with_reviewed_local<R>(
