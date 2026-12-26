@@ -1930,3 +1930,95 @@ async fn restored_like_goal_preserves_threshold_and_provider_scope() {
         core.shutdown().await;
     }
 }
+
+#[tokio::test]
+async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
+    use crate::control::{approval_test_support::Fixture, AutomationKind};
+    use crate::AutomationEvent;
+
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    let source = Fixture::new();
+    for (id, message) in [
+        (
+            "payload",
+            "{{ event.user.nickname }} says {{ data.comment }}",
+        ),
+        ("ambiguous", "{{data.missing || type}}"),
+    ] {
+        source.core().automation_create(AutomationKind::Action, json!({
+            "id":id,"name":id,"enabled":true,"typeId":"core.log","config":{"message":message}
+        })).unwrap();
+    }
+    for (id, action) in [
+        ("plain", "payload"),
+        ("bound", "payload"),
+        ("dependent", "payload"),
+        ("old-type", "ambiguous"),
+    ] {
+        source
+            .core()
+            .automation_create(
+                AutomationKind::Event,
+                json!({
+                    "id":id,"name":id,"enabled":id=="plain","trigger":legacy,"actionIds":[action],
+                    "anyOf":[[{"path":"event.data.comment","operator":"eq","value":"hello"}]]
+                }),
+            )
+            .unwrap();
+    }
+    source.core().shutdown().await;
+    let db = rusqlite::Connection::open(source.paths.automation_database()).unwrap();
+    db.execute_batch(
+        "INSERT INTO behavior_execution_approvals VALUES
+         ('event','bound',1,'revoked',1,'digest','{}','owner','session',1,1);
+         INSERT INTO behavior_execution_approval_dependencies VALUES
+         ('event','bound',0,'event','dependent',1,1,1,'digest');",
+    )
+    .unwrap();
+
+    for epoch in [6, 7, 8] {
+        let mut restored = Fixture::new();
+        restored.core().shutdown().await;
+        drop(restored.core.take());
+        let backup = source.paths.root.join(format!("epoch-{epoch}.sqlite"));
+        db.pragma_update(None, "application_id", epoch).unwrap();
+        db.execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
+            .unwrap();
+        std::fs::copy(backup, restored.paths.automation_database()).unwrap();
+        for _ in 0..2 {
+            restored.reopen();
+            let core = restored.core();
+            let trigger =
+                |id| core.automation_get(AutomationKind::Event, id).unwrap()["trigger"].clone();
+            assert_eq!(trigger("plain"), "live.chat");
+            for id in ["bound", "dependent", "old-type"] {
+                assert_eq!(trigger(id), legacy);
+            }
+            let connection =
+                rusqlite::Connection::open(restored.paths.automation_database()).unwrap();
+            let migrations: i64 = connection
+                .query_row(
+                    "SELECT COUNT(*) FROM control_resource_outbox WHERE change='schema-migrated'",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(migrations, 1);
+            let input = |platform: &str| {
+                AutomationEvent::owner(json!({
+                    "id":format!("{platform}/message"),"type":"live.chat","platform":platform,
+                    "user":{"nickname":"Luna"},"data":{"comment":"hello"}
+                }))
+            };
+            assert!(core.automation_runs().is_empty());
+            core.publish_automation_event(input("acme.external")).await;
+            assert!(core.automation_runs().is_empty());
+            core.publish_automation_event(input(native)).await;
+            let runs = core.automation_runs();
+            assert_eq!(runs.len(), 1);
+            assert_eq!(runs[0]["logs"], json!(["Luna says hello"]));
+            core.shutdown().await;
+        }
+    }
+}

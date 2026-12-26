@@ -1,7 +1,7 @@
 //! Converts already-materialized owner rules at the storage upgrade boundary.
 //! Compatibility for imports and dispatch stays outside this migration.
 use super::{live_v1, Connection, DatabaseError};
-use crate::control::owner_library::live_import::{convert, literal_log};
+use crate::control::owner_library::live_import::{convert, importable_log};
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde_json::Value;
 
@@ -41,7 +41,10 @@ pub(super) fn migrate(db: &mut Connection) -> Result<(), DatabaseError> {
             else {
                 continue;
             };
-            if authority.as_deref() != Some("owner") || approvals.contains(&id) {
+            if document.get("id").and_then(Value::as_str) != Some(id.as_str())
+                || authority.as_deref() != Some("owner")
+                || approvals.contains(&id)
+            {
                 needs_review += 1;
                 continue;
             }
@@ -66,7 +69,10 @@ pub(super) fn migrate(db: &mut Connection) -> Result<(), DatabaseError> {
                     .map(|json| serde_json::from_str(&json))
                     .transpose()?
                     .as_ref()
-                    .is_some_and(literal_log)
+                    .is_some_and(|action: &Value| {
+                        action.get("id").and_then(Value::as_str) == Some(id)
+                            && importable_log(action)
+                    })
                 {
                     safe_actions = false;
                     break;
@@ -121,7 +127,7 @@ mod tests {
     }
 
     #[test]
-    fn keeps_type_expressions_and_rendered_or_unknown_actions_for_review() {
+    fn keeps_type_expressions_and_ambiguous_or_unknown_actions_for_review() {
         for path in [
             "event.type",
             "type",
@@ -141,16 +147,16 @@ mod tests {
             );
         }
         assert!(convert(&json!({"authority":{}}), "live.chat").is_none());
-        assert!(literal_log(
+        assert!(importable_log(
             &json!({"typeId":"core.log","config":{"message":"unchanged"}})
         ));
-        assert!(!literal_log(
+        assert!(!importable_log(
             &json!({"typeId":"core.log","config":{"message":"{{type}}"}})
         ));
-        assert!(!literal_log(
+        assert!(!importable_log(
             &json!({"typeId":"core.log","config":{"message":"{{match.0}}"}})
         ));
-        assert!(!literal_log(
+        assert!(!importable_log(
             &json!({"typeId":"unknown.run","config":{"message":"literal"}})
         ));
     }

@@ -146,7 +146,10 @@ fn action_review_state(
             continue;
         };
         all.insert(id.to_owned());
-        if ambiguous_live_reference(document.get("config").unwrap_or(&Value::Null)) {
+        // Defer every template to the owner-scoped pass. Bare type reads
+        // and fallback chains can otherwise bypass the legacy regex.
+        let config = document.get("config").unwrap_or(&Value::Null);
+        if ambiguous_live_reference(config) || serde_json::to_string(config)?.contains("{{") {
             sensitive.insert(id.to_owned());
         }
     }
