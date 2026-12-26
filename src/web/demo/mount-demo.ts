@@ -1,5 +1,6 @@
 import { createAlertAudio, displayMessage, type WebAlert } from '@tiktools/overlay-sdk';
 import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
+import { stageOutput } from './alerts/output.ts';
 import AlertSetup from './alerts/AlertSetup.vue';
 import { pluginPreviewKey, previewShortcutKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
@@ -69,11 +70,16 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const landing = options.showcase && options.framed && window.parent !== window;
   const audio = createAlertAudio();
   let sequence = 0;
+  const output = stageOutput(alert => {
+    editorInput.value = alert;
+    return display(alert);
+  });
   function display(alert: StyledAlert) {
-    if (!alertsAvailable || !host.overlayInstalled()) return;
+    if (!alertsAvailable || !host.overlayInstalled()) return false;
     if (landing) {
       const message = displayMessage(options.instance, ++sequence, alert);
-      if (message) window.parent.postMessage(message, location.origin);
+      if (!message) return false;
+      window.parent.postMessage(message, location.origin);
     } else if (alert.sound) {
       if (navigator.userActivation?.isActive) audio.unlock();
       overlayPreview.blocked = !audio.play(alert.volume);
@@ -81,6 +87,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
       audio.stop();
       overlayPreview.blocked = false;
     }
+    return true;
   }
   function preview(alert: WebAlert) {
     if (!host.overlayInstalled()) return;
@@ -98,17 +105,13 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   function onPlaybackAlert(alert: StyledAlert) {
     clearTimeout(playbackTimer);
     overlayPreview.playback = alert;
-    editorInput.value = alert;
-    // An automation running in this same tick owns the cue for its event.
-    queueMicrotask(() => {
-      if (overlayPreview.alert?.eventId !== alert.eventId) display(alert);
-    });
+    output.playback(alert);
     playbackTimer = setTimeout(() => { overlayPreview.playback = null; }, alert.durationMs);
   }
   let alertTimer: ReturnType<typeof setTimeout> | undefined;
   function showOverlayAlert(alert: DemoOverlayAlert, manual = false) {
-    if (!manual) editorInput.value = alert;
-    if (manual || alert.document === host.overlayDocument()) display(alert);
+    if (manual) display(alert);
+    else output.action(alert, host.overlayDocument());
     clearTimeout(alertTimer);
     overlayPreview.alert = alert;
     alertTimer = setTimeout(() => { overlayPreview.alert = null; }, alert.durationMs);

@@ -130,9 +130,9 @@ watch(() => props.overlayPreview?.reveal, value => {
   overlayOpen.value = true;
 });
 const visibleAlert = computed(() => {
-  const alert = props.overlayPreview?.alert ?? props.overlayPreview?.playback;
   const target = overlayTarget.value.trim();
-  return !target || !alert?.document || alert.document === target ? alert : null;
+  return [props.overlayPreview?.alert, props.overlayPreview?.playback]
+    .find(alert => alert && (!target || !alert.document || alert.document === target)) ?? null;
 });
 watch(() => props.overlayPreview?.installed, installed => {
   if (!installed) {
