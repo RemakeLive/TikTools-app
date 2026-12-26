@@ -125,6 +125,15 @@ pub fn canonical_live_trigger(legacy: &str) -> Option<&'static str> {
         .map(|entry| entry.id)
 }
 
+/// Select the canonical payload shape for a saved input. This is not a
+/// trigger match: source restrictions still apply when dispatching a rule.
+pub fn payload_topic(input: &str) -> &str {
+    if input.starts_with("tiktok.") {
+        return canonical_live_trigger(input).unwrap_or(input);
+    }
+    input
+}
+
 pub fn legacy_live_trigger(canonical: &str) -> Option<&'static str> {
     EVENTS
         .iter()
@@ -193,8 +202,12 @@ mod tests {
             let legacy = entry.legacy_id.unwrap();
             assert_eq!(canonical_live_trigger(legacy), Some(entry.id));
             assert_eq!(legacy_live_trigger(entry.id), Some(legacy));
+            assert_eq!(payload_topic(legacy), entry.id);
+            assert_eq!(payload_topic(entry.id), entry.id);
             assert!(is_published_live_trigger(entry.id));
         }
+        assert_eq!(payload_topic("tiktok.unknown"), "tiktok.unknown");
+        assert_eq!(payload_topic("plugin.emit"), "plugin.emit");
         assert!(!is_published_live_trigger("live.unknown"));
         assert!(!is_published_live_trigger("points.awarded"));
     }

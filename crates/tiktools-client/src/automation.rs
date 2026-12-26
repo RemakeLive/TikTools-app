@@ -175,7 +175,7 @@ impl TikToolsClient {
     pub async fn automation_context(&self) -> Result<AutomationContextResult, ClientError> {
         self.automation_context_for(None).await
     }
-    /// Last envelope of one event type (`tiktok.gift`, ...), for emulating
+    /// Last envelope of one event type (`live.gift`, ...), for emulating
     /// that trigger against real data. `None` returns the global last event.
     /// RPC method `automation.context`.
     pub async fn automation_context_for(

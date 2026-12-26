@@ -9,6 +9,7 @@
 //! fresh emit depth 0).
 
 use serde_json::{json, Value};
+use tiktools_contracts::event_catalog::payload_topic;
 
 use crate::contracts::{
     AutomationUser, ChatAutomationData, ConnectionAutomationData, GiftAutomationData,
@@ -44,8 +45,8 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
     let user = || Some(sample_user());
     let method = || SAMPLE_METHOD.to_owned();
     let msg_id = || SAMPLE_MSG_ID.to_owned();
-    match event_type {
-        "tiktok.chat" | "live.chat" => (
+    match payload_topic(event_type) {
+        "live.chat" => (
             sample_data(ChatAutomationData {
                 comment: "Hello there".to_owned(),
                 emotes: Vec::new(),
@@ -58,7 +59,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.emote_chat" | "live.emote_chat" => (
+        "live.emote_chat" => (
             sample_data(crate::contracts::EmoteChatAutomationData {
                 payload: tiktools_live::payload::EmoteChatData {
                     emotes: vec![crate::contracts::ChatAutomationEmote {
@@ -76,7 +77,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.gift" | "live.gift" => (
+        "live.gift" => (
             sample_data(GiftAutomationData {
                 aggregation: None,
                 gift_id: "5655".to_owned(),
@@ -94,7 +95,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.like" | "live.like" => (
+        "live.like" => (
             sample_data(LikeAutomationData {
                 aggregation: None,
                 count: 1,
@@ -105,7 +106,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.follow" | "live.follow" => (
+        "live.follow" => (
             sample_data(SocialAutomationData {
                 payload: tiktools_live::payload::SocialData {
                     action: 1,
@@ -118,7 +119,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.share" | "live.share" => (
+        "live.share" => (
             sample_data(SocialAutomationData {
                 payload: tiktools_live::payload::SocialData {
                     action: 3,
@@ -131,7 +132,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.repost" | "live.repost" => (
+        "live.repost" => (
             sample_data(SocialAutomationData {
                 payload: tiktools_live::payload::SocialData {
                     action: 4,
@@ -144,7 +145,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.social" | "live.social" => (
+        "live.social" => (
             sample_data(SocialAutomationData {
                 payload: tiktools_live::payload::SocialData {
                     action: 0,
@@ -157,7 +158,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.join" | "live.join" => (
+        "live.join" => (
             sample_data(MemberAutomationData {
                 member_count: 1,
                 action: 0,
@@ -167,7 +168,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.room_stats" | "live.room_stats" => (
+        "live.room_stats" => (
             sample_data(RoomStatsAutomationData {
                 viewers: 1,
                 total_users: 1,
@@ -179,14 +180,16 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "live.subscription" => (
+        "live.subscription" if event_type == "live.subscription" => (
             crate::live_events::subscription_fields(json!({
                 "months": 1, "tier": null, "gifted": false,
                 "method": method(), "msgId": msg_id(), "isHistory": false,
             })),
             user(),
         ),
-        "tiktok.subscribe" => (
+        // Imported native subscriptions still expose the provider-specific
+        // fields that older filters can pin. Never invent them on LIVE input.
+        "live.subscription" => (
             crate::live_events::subscription_data(crate::contracts::SubscribeAutomationData {
                 sub_month: 1,
                 subscribe_type: 0,
@@ -205,7 +208,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.envelope" | "live.envelope" => (
+        "live.envelope" => (
             sample_data(crate::contracts::EnvelopeAutomationData {
                 payload: tiktools_live::payload::EnvelopeData {
                     envelope_id: "sample".to_owned(),
@@ -231,7 +234,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.control" | "live.control" => (
+        "live.control" => (
             sample_data(crate::contracts::ControlAutomationData {
                 payload: tiktools_live::payload::ControlData {
                     action: 1,
@@ -247,7 +250,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.question" | "live.question" => (
+        "live.question" => (
             sample_data(crate::contracts::QuestionAutomationData {
                 payload: tiktools_live::payload::QuestionData {
                     question_id: 1,
@@ -263,7 +266,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.room_pin" | "live.room_pin" => (
+        "live.room_pin" => (
             sample_data(crate::contracts::RoomPinAutomationData {
                 payload: tiktools_live::payload::RoomPinData {
                     action: 1,
@@ -279,7 +282,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.room_notice" | "live.room_notice" => (
+        "live.room_notice" => (
             sample_data(crate::contracts::RoomAutomationData {
                 payload: tiktools_live::payload::RoomNoticeData {
                     content: "Hello there".to_owned(),
@@ -300,7 +303,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.banner" | "live.banner" => (
+        "live.banner" => (
             sample_data(crate::contracts::BannerAutomationData {
                 payload: tiktools_live::payload::BannerData {
                     display_text: "Hello there".to_owned(),
@@ -312,7 +315,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.goal_update" | "live.goal_update" => (
+        "live.goal_update" => (
             sample_data(crate::contracts::GoalUpdateAutomationData {
                 payload: tiktools_live::payload::GoalUpdateData {
                     contributor_id: 1,
@@ -353,7 +356,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.link_mic" | "live.link_mic" => (
+        "live.link_mic" => (
             sample_data(crate::contracts::LinkMicAutomationData {
                 payload: tiktools_live::payload::LinkMicData {
                     message_type: 0,
@@ -403,7 +406,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.connected" | "tiktok.disconnected" | "live.connected" | "live.disconnected" => (
+        "live.connected" | "live.disconnected" => (
             sample_data(ConnectionAutomationData {
                 unique_id: "sample".to_owned(),
                 room_id: "sample".to_owned(),
@@ -601,10 +604,7 @@ fn coerce_pin_value(existing: Option<&Value>, value: &str) -> Value {
 /// makes the sample survive the authoritative parse unchanged. No-op when
 /// nothing command-shaped was pinned or the comment already agrees.
 pub(crate) fn cohere_chat_command_pin(event: &mut Value) {
-    if !matches!(
-        event.get("type").and_then(Value::as_str),
-        Some("live.chat" | "tiktok.chat")
-    ) {
+    if event.get("type").and_then(Value::as_str).map(payload_topic) != Some("live.chat") {
         return;
     }
     let Some(data) = event.get_mut("data").and_then(Value::as_object_mut) else {
@@ -653,10 +653,7 @@ pub(crate) fn cohere_chat_command_pin(event: &mut Value) {
 /// unpinned side is ever adjusted, and unknown names leave the sample id
 /// untouched instead of inventing one.
 pub(crate) fn cohere_gift_pair(event: &mut Value, pinned: &[String], catalog: &[Value]) -> bool {
-    if !matches!(
-        event.get("type").and_then(Value::as_str),
-        Some("tiktok.gift" | "live.gift")
-    ) {
+    if event.get("type").and_then(Value::as_str).map(payload_topic) != Some("live.gift") {
         return false;
     }
     let Some(data) = event.get_mut("data").and_then(Value::as_object_mut) else {
@@ -749,18 +746,37 @@ mod tests {
         assert_eq!(chat["data"]["comment"], "!join");
     }
 
+    #[test]
+    fn imported_samples_keep_identity_and_match_the_canonical_payload() {
+        for entry in tiktools_contracts::event_catalog::EVENTS {
+            let Some(legacy) = entry.legacy_id else {
+                continue;
+            };
+            let old = sample_automation_event(legacy);
+            let current = sample_automation_event(entry.id);
+            assert_eq!(old["type"], legacy);
+            assert_eq!(old["user"], current["user"]);
+            if entry.id == "live.subscription" {
+                assert_eq!(old["data"]["subMonth"], current["data"]["months"]);
+                assert!(current["data"].get("subMonth").is_none());
+            } else {
+                assert_eq!(old["data"], current["data"], "{legacy}");
+            }
+        }
+    }
+
     /// Every built-in trigger samples the contract the frontend registry
     /// documents for it — no shared generic blob.
     #[test]
     fn samples_cover_every_builtin_trigger_with_its_own_shape() {
         let cases: &[(&str, &[&str], bool)] = &[
             (
-                "tiktok.chat",
+                "live.chat",
                 &["comment", "method", "msgId", "isHistory"],
                 true,
             ),
             (
-                "tiktok.gift",
+                "live.gift",
                 &[
                     "giftId",
                     "giftName",
@@ -777,12 +793,12 @@ mod tests {
                 true,
             ),
             (
-                "tiktok.like",
+                "live.like",
                 &["count", "total", "method", "msgId", "isHistory"],
                 true,
             ),
             (
-                "tiktok.follow",
+                "live.follow",
                 &[
                     "action",
                     "followCount",
@@ -794,7 +810,7 @@ mod tests {
                 true,
             ),
             (
-                "tiktok.share",
+                "live.share",
                 &[
                     "action",
                     "followCount",
@@ -806,7 +822,7 @@ mod tests {
                 true,
             ),
             (
-                "tiktok.repost",
+                "live.repost",
                 &[
                     "action",
                     "followCount",
@@ -818,7 +834,7 @@ mod tests {
                 true,
             ),
             (
-                "tiktok.social",
+                "live.social",
                 &[
                     "action",
                     "followCount",
@@ -830,12 +846,12 @@ mod tests {
                 true,
             ),
             (
-                "tiktok.join",
+                "live.join",
                 &["memberCount", "action", "method", "msgId", "isHistory"],
                 true,
             ),
             (
-                "tiktok.room_stats",
+                "live.room_stats",
                 &[
                     "viewers",
                     "totalUsers",
@@ -847,8 +863,8 @@ mod tests {
                 ],
                 false,
             ),
-            ("tiktok.connected", &["uniqueId", "roomId"], false),
-            ("tiktok.disconnected", &["uniqueId", "roomId"], false),
+            ("live.connected", &["uniqueId", "roomId"], false),
+            ("live.disconnected", &["uniqueId", "roomId"], false),
             (
                 "points.awarded",
                 &[
@@ -881,7 +897,7 @@ mod tests {
 
     #[test]
     fn gift_sample_keeps_the_values_condition_tests_rely_on() {
-        let event = sample_automation_event("tiktok.gift");
+        let event = sample_automation_event("live.gift");
         assert_eq!(event["data"]["giftName"], "Rose");
         assert_eq!(event["data"]["giftId"], "5655");
         assert!(event["data"]["diamondCount"].as_u64().unwrap_or_default() >= 1);
@@ -889,28 +905,19 @@ mod tests {
 
     #[test]
     fn action_discriminators_match_the_live_mapping() {
-        assert_eq!(
-            sample_automation_event("tiktok.follow")["data"]["action"],
-            1
-        );
-        assert_eq!(sample_automation_event("tiktok.share")["data"]["action"], 3);
-        assert_eq!(
-            sample_automation_event("tiktok.repost")["data"]["action"],
-            4
-        );
-        assert_eq!(
-            sample_automation_event("tiktok.social")["data"]["action"],
-            0
-        );
-        assert_eq!(sample_automation_event("tiktok.join")["data"]["action"], 0);
+        assert_eq!(sample_automation_event("live.follow")["data"]["action"], 1);
+        assert_eq!(sample_automation_event("live.share")["data"]["action"], 3);
+        assert_eq!(sample_automation_event("live.repost")["data"]["action"], 4);
+        assert_eq!(sample_automation_event("live.social")["data"]["action"], 0);
+        assert_eq!(sample_automation_event("live.join")["data"]["action"], 0);
         assert_eq!(sample_automation_event("plugin.emit")["data"]["depth"], 0);
     }
 
     #[test]
     fn pinning_applies_eq_filters_with_type_coercion() {
-        let mut event = sample_automation_event("tiktok.gift");
+        let mut event = sample_automation_event("live.gift");
         let record = serde_json::json!({
-            "trigger": "tiktok.gift",
+            "trigger": "live.gift",
             "filters": [
                 {"path": "event.data.giftName", "operator": "eq", "value": "Galaxy"},
                 {"path": "event.data.comboCount", "operator": "eq", "value": "7"},
@@ -941,13 +948,13 @@ mod tests {
 
     #[test]
     fn pinning_applies_string_membership_and_boolean_operators() {
-        let mut event = sample_automation_event("tiktok.chat");
+        let mut event = sample_automation_event("live.chat");
         let record = serde_json::json!({
-            "trigger": "tiktok.chat",
+            "trigger": "live.chat",
             "filters": [
                 {"path": "event.data.comment", "operator": "starts-with", "value": "!play"},
                 {"path": "event.user.nickname", "operator": "contains", "value": "Demo"},
-                {"path": "event.type", "operator": "in", "values": ["tiktok.chat"]},
+                {"path": "event.type", "operator": "in", "values": ["live.chat"]},
                 {"path": "event.data.isHistory", "operator": "is-false", "value": ""},
                 {"path": "event.user.userId", "operator": "is-true", "value": ""},
             ]
@@ -958,14 +965,14 @@ mod tests {
             vec![
                 "event.data.comment='!play'",
                 "event.user.nickname='Demo'",
-                "event.type='tiktok.chat'",
+                "event.type='live.chat'",
                 "event.data.isHistory='false'",
                 "event.user.userId='true'",
             ]
         );
         assert_eq!(event["data"]["comment"], "!play");
         assert_eq!(event["user"]["nickname"], "Demo");
-        assert_eq!(event["type"], "tiktok.chat");
+        assert_eq!(event["type"], "live.chat");
         assert_eq!(event["data"]["isHistory"], false);
         assert_eq!(event["user"]["userId"], true);
         // The pinned values are exactly the filter operands, so the matcher
@@ -974,9 +981,9 @@ mod tests {
 
     #[test]
     fn pinning_ignores_malformed_and_mistyped_filters() {
-        let mut event = sample_automation_event("tiktok.chat");
+        let mut event = sample_automation_event("live.chat");
         let record = serde_json::json!({
-            "trigger": "tiktok.chat",
+            "trigger": "live.chat",
             "filters": [
                 {"operator": "eq", "value": "x"},
                 {"path": "event.data.comment", "operator": "eq"},
@@ -998,14 +1005,14 @@ mod tests {
     #[test]
     fn coherence_follows_the_pinned_side_from_the_catalog() {
         // Pinned name pulls the catalog id.
-        let mut event = sample_automation_event("tiktok.gift");
+        let mut event = sample_automation_event("live.gift");
         let pinned = vec!["event.data.giftName='Galaxy'".to_owned()];
         event["data"]["giftName"] = Value::String("Galaxy".to_owned());
         assert!(cohere_gift_pair(&mut event, &pinned, &catalog()));
         assert_eq!(event["data"]["giftId"], "9999");
 
         // Pinned id pulls the catalog name, replacing the sample name.
-        let mut event = sample_automation_event("tiktok.gift");
+        let mut event = sample_automation_event("live.gift");
         let pinned = vec!["event.data.giftId='9999'".to_owned()];
         event["data"]["giftId"] = Value::String("9999".to_owned());
         assert!(cohere_gift_pair(&mut event, &pinned, &catalog()));
@@ -1015,7 +1022,7 @@ mod tests {
     #[test]
     fn coherence_leaves_explicit_and_unknown_pairs_alone() {
         // Double pins win over the catalog.
-        let mut event = sample_automation_event("tiktok.gift");
+        let mut event = sample_automation_event("live.gift");
         let pinned = vec![
             "event.data.giftName='Custom'".to_owned(),
             "event.data.giftId='1'".to_owned(),
@@ -1027,19 +1034,19 @@ mod tests {
         assert_eq!(event["data"]["giftId"], "1");
 
         // Unknown names keep the sample id instead of inventing one.
-        let mut event = sample_automation_event("tiktok.gift");
+        let mut event = sample_automation_event("live.gift");
         let pinned = vec!["event.data.giftName='Nope'".to_owned()];
         event["data"]["giftName"] = Value::String("Nope".to_owned());
         assert!(!cohere_gift_pair(&mut event, &pinned, &catalog()));
         assert_eq!(event["data"]["giftId"], "5655");
 
         // No pins, no rewrite — even if the catalog disagrees.
-        let mut event = sample_automation_event("tiktok.gift");
+        let mut event = sample_automation_event("live.gift");
         assert!(!cohere_gift_pair(&mut event, &[], &catalog()));
         assert_eq!(event["data"]["giftId"], "5655");
 
         // Non-gift events are untouched.
-        let mut event = sample_automation_event("tiktok.chat");
+        let mut event = sample_automation_event("live.chat");
         assert!(!cohere_gift_pair(
             &mut event,
             &["event.data.comment='x'".to_owned()],

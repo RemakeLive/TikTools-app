@@ -204,7 +204,7 @@ fn native_live_matrix() {
         })).unwrap();
             core.automation_save(AutomationKind::Event, &serde_json::json!({
             "id": "benchmark-chat", "name": "Benchmark chat", "enabled": true,
-            "trigger": "tiktok.chat", "filters": [], "cooldownMs": 0, "cooldownScope": "user",
+            "trigger": "live.chat", "filters": [], "cooldownMs": 0, "cooldownScope": "user",
             "actionIds": ["benchmark-log"], "runMode": "all"
         })).unwrap();
         };
