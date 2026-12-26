@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -18,9 +18,7 @@ test('all CI consumers invalidate browser assets when the pinned SDK changes', (
   const patterns = Array.from(inputs.matchAll(/'([^']+)'/g), match => match[1]);
   const root = mkdtempSync(join(tmpdir(), 'web-assets-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const sdk = join(root, 'vendor', 'tiktools-plugin-sdk');
-  mkdirSync(sdk, { recursive: true });
-  const inputsUnderTest = [join(root, 'bun.lock'), join(sdk, 'tiktools-plugin-ui-test.tgz')];
+  const inputsUnderTest = [join(root, 'bun.lock'), join(root, 'package.json')];
   for (const file of inputsUnderTest) writeFileSync(file, 'original');
   const fingerprint = () => {
     const hash = createHash('sha256');

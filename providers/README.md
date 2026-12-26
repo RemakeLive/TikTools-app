@@ -42,10 +42,11 @@ bun scripts/release/export-tiktok-provider.ts ../my-provider
 cargo test --locked --manifest-path ../my-provider/Cargo.toml
 ```
 
-To develop against an existing local signer checkout, supply `--signer` instead. The export uses absolute path overrides, which are specific to the current machine. Review upstream API and fixture changes before distributing a new version.
+Make signer changes upstream and pin the reviewed revision in the standalone provider.
+Review API and fixture changes before distributing a new version. To test a local build, run
 
 ```sh
-bun scripts/release/export-tiktok-provider.ts ../local-provider --signer ../tiktok-signer
+bun scripts/release/export-tiktok-provider.ts ../local-provider
 cargo build --locked --manifest-path ../local-provider/Cargo.toml --bin tiktools-provider-tiktok
 cp ../local-provider/provider.json ../local-provider/target/debug/
 target/debug/tiktools provider link ../local-provider/target/debug

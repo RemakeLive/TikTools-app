@@ -16,9 +16,9 @@ import { demoActivity } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
 import { openLiveRelay, LIVE_RELAY_API_URL, type LiveRelaySession } from './live-relay.ts';
 import { fetchLiveDiscoveryPage } from './live-discovery.ts';
-// Type-only: the vendored decoder itself is lazy-loaded by live-relay.ts and
+// Type-only: the decoder itself is lazy-loaded by live-relay.ts and
 // never becomes part of the deterministic demo bundle.
-import type { LiveEvent as RelayLiveEvent } from '../vendor/tiktok-live/types.ts';
+import type { LiveEvent as RelayLiveEvent } from '@remakelive/ttl-live-events/types';
 import { demoLimits, demoTiming } from '../contract.ts';
 import type { ConnectionCase } from '../frame-messages.ts';
 

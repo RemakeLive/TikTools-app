@@ -3,13 +3,13 @@ import { execFileSync } from 'node:child_process';
 import { constants } from 'node:fs';
 import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
+import { downloadWebSdk } from '../lib/web-sdk-release.ts';
 import { checkControlContract } from '../lib/control-contract.ts';
 import { normalizeVersion, readWorkspaceVersion } from './bump-version.ts';
 import { backendReleaseAssetNames, documentedCrates, registryPackageCrates, sha256Artifact } from '../lib/release-assets.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const generated = 'src/automation/contracts/generated';
-const vendor = 'vendor/tiktools-plugin-sdk';
 const automationFiles = [
   'automation-events.schema.json', 'automation-events.ts', 'event-catalog.generated.ts',
   'event-registry.generated.ts', 'index.ts', 'json-value.ts',
@@ -24,32 +24,26 @@ function git(...args: string[]): string {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 }
 
-export async function stageSdk(source: string, destination: string, version: string, sourceCommit: string): Promise<void> {
-  const provenance: { packages: Record<string, { file: string; sha256: string }> } = JSON.parse(
-    await readFile(join(source, vendor, 'provenance.json'), 'utf8'),
-  );
-  const packageNames = ['@tiktools/plugin-sdk', '@tiktools/plugin-ui'];
-  if (Object.keys(provenance.packages).sort().join(',') !== packageNames.join(',')) {
-    throw new Error('Unexpected pinned plugin SDK package inventory');
-  }
-
+export async function stageSdk(
+  source: string, destination: string, version: string, sourceCommit: string, loadSdk = downloadWebSdk,
+): Promise<void> {
+  const archives = await loadSdk(source);
   const files: Array<[string, string]> = [
     ['LICENSE', 'LICENSE'],
     ['contracts/rust-library-distribution.md', 'README.md'],
     ...automationFiles.map((file): [string, string] => [`${generated}/${file}`, `${generated}/${file}`]),
     ['src/shared/json.ts', 'src/shared/json.ts'],
     ...contractFiles.map((file): [string, string] => [`contracts/${file}`, `control-api/${file}`]),
-    [`${vendor}/README.md`, 'plugin-sdk/README.md'],
-    [`${vendor}/provenance.json`, 'plugin-sdk/provenance.json'],
+    ['contracts/web-sdk.md', 'plugin-sdk/README.md'],
+    ['contracts/web-sdk.json', 'plugin-sdk/provenance.json'],
   ];
-  for (const name of packageNames) {
-    const entry = provenance.packages[name];
-    if (!entry || !/^[a-zA-Z0-9.-]+\.tgz$/.test(entry.file) || await sha256Artifact(join(source, vendor, entry.file)) !== entry.sha256) {
-      throw new Error(`Pinned SDK archive verification failed: ${name}`);
-    }
-    files.push([`${vendor}/${entry.file}`, `plugin-sdk/${entry.file}`]);
-  }
   const checksums: Record<string, string> = {};
+  await mkdir(join(destination, 'plugin-sdk'), { recursive: true });
+  for (const { file, bytes, sha256 } of archives) {
+    const path = 'plugin-sdk/' + file;
+    await writeFile(join(destination, path), bytes, { flag: 'wx' });
+    checksums[path] = sha256;
+  }
   for (const [input, output] of files) {
     const target = join(destination, output);
     await mkdir(resolve(target, '..'), { recursive: true });

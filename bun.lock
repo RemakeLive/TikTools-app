@@ -7,7 +7,8 @@
       "dependencies": {
         "@bufbuild/protobuf": "2.17.0",
         "@remakelive/host": "https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz",
-        "@remakelive/manager": "file:vendor/remakelive-manager/remakelive-manager-0.2.3.tgz",
+        "@remakelive/manager": "https://github.com/RemakeLive/RemakeBackend/releases/download/manager-v0.2.3/remakelive-manager-0.2.3.tgz",
+        "@remakelive/ttl-live-events": "https://github.com/RemakeLive/tiktok-signer/releases/download/ttl-live-events-v0.1.0/remakelive-ttl-live-events-0.1.0.tgz",
         "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.7/remakelive-ui-0.5.0-dev.7.tgz",
         "@vueuse/motion": "^3.0.3",
         "animejs": "^5.1.0",
@@ -22,8 +23,9 @@
         "@fontsource/noto-sans": "5.3.1",
         "@fontsource/noto-sans-mono": "5.3.1",
         "@playwright/test": "^1.66.1",
-        "@tiktools/plugin-sdk": "file:vendor/tiktools-plugin-sdk/tiktools-plugin-sdk-4.0.6.tgz",
-        "@tiktools/plugin-ui": "file:vendor/tiktools-plugin-sdk/tiktools-plugin-ui-4.4.8.tgz",
+        "@tiktools/plugin-sdk": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-sdk-4.0.6.tgz",
+        "@tiktools/plugin-ui": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-ui-4.4.8.tgz",
+        "@tiktools/plugin-ui-host": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-host-v4.4.8/tiktools-plugin-ui-host-4.4.8.tgz",
         "@types/bun": "1.5.0",
         "@types/node": "^26.6.12",
         "@types/qrcode": "1.5.6",
@@ -37,9 +39,6 @@
         "vize": "0.928.0",
       },
     },
-  },
-  "patchedDependencies": {
-    "@vue/test-utils@2.6.0": "patches/@vue%2Ftest-utils@2.6.0.patch",
   },
   "packages": {
     "@babel/helper-string-parser": ["@babel/helper-string-parser@8.1.5", "", {}, "sha512-Bum324sUteUXxK0d5sAEyeuXxevfBamn+SmZL6PCD9dn7qq7kjItMBIPl4Eh2lrg/Geuzncz/VSb4gAh5EmDVA=="],
@@ -122,9 +121,11 @@
 
     "@remakelive/host": ["@remakelive/host@https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz", { "peerDependencies": { "vue": "^3.3.0" }, "optionalPeers": ["vue"] }, "sha512-uauy98sNDQdjQBbCTubcyM4AFsxeFlVumH2rwlcYAabktv/o1lcPmnjEp6jNqrGSOrfdvYCuHd8Ms1Qz+oHprQ=="],
 
-    "@remakelive/manager": ["@remakelive/manager@vendor/remakelive-manager/remakelive-manager-0.2.3.tgz", { "dependencies": { "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.5/remakelive-ui-0.5.0-dev.5.tgz", "valibot": "1.2.0", "vue": "3.5.48" } }, "sha512-K4BXEdp9HWNj4Q1CBU4xGqUFf6vfTJXwKuCsTHLsSR2FdsHEDN2hbkXdBIMEfJiRK1jueP1P0ZcTQ+1tKTd+oQ=="],
+    "@remakelive/manager": ["@remakelive/manager@https://github.com/RemakeLive/RemakeBackend/releases/download/manager-v0.2.3/remakelive-manager-0.2.3.tgz", { "dependencies": { "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.5/remakelive-ui-0.5.0-dev.5.tgz", "valibot": "1.2.0", "vue": "3.5.48" } }, "sha512-K4BXEdp9HWNj4Q1CBU4xGqUFf6vfTJXwKuCsTHLsSR2FdsHEDN2hbkXdBIMEfJiRK1jueP1P0ZcTQ+1tKTd+oQ=="],
 
     "@remakelive/tour-engine": ["@remakelive/tour-engine@https://github.com/RemakeLive/tour-engine/releases/download/v0.2.1/remakelive-tour-engine-0.2.1.tgz", {}, "sha512-7fDKv4ZG8flR7aIQekBjbHukIceAvPFlChpQ1x7BbBgnzh7UkSgSH+5g6qe/tGyTGhUKciXULDK/7PRnK+1Hyg=="],
+
+    "@remakelive/ttl-live-events": ["@remakelive/ttl-live-events@https://github.com/RemakeLive/tiktok-signer/releases/download/ttl-live-events-v0.1.0/remakelive-ttl-live-events-0.1.0.tgz", { "dependencies": { "@bufbuild/protobuf": "^2.17.0" } }, "sha512-Psqhj0+nEl4xZxQvkalARgvmUX0JN3RnVN1Q40cJWCkjRX8wrZbTIdnUyvFH+ODDmGWAnIXWUG1RYnZ3R1Nm/A=="],
 
     "@remakelive/ui": ["@remakelive/ui@https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.7/remakelive-ui-0.5.0-dev.7.tgz", { "peerDependencies": { "vue": "^3.5.0" } }, "sha512-S3Zca6FbkecNr53yLstAi7CmDoz6PIBwvpL6LByE6HSw1X/kT1GpF8FlR2gicMsuQOENaG7aSUZ612pwpqIA5g=="],
 
@@ -162,9 +163,11 @@
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.0.1", "", {}, "sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw=="],
 
-    "@tiktools/plugin-sdk": ["@tiktools/plugin-sdk@vendor/tiktools-plugin-sdk/tiktools-plugin-sdk-4.0.6.tgz", {}, "sha512-WBVMw0hiFhKvysiyEzxPTiSHmHRIFNLn6y0sFM2+LCl88DPaP+qcybkkoGo2JtvAfSwA0SittCvXWvti2IKUhA=="],
+    "@tiktools/plugin-sdk": ["@tiktools/plugin-sdk@https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-sdk-4.0.6.tgz", {}, "sha512-WBVMw0hiFhKvysiyEzxPTiSHmHRIFNLn6y0sFM2+LCl88DPaP+qcybkkoGo2JtvAfSwA0SittCvXWvti2IKUhA=="],
 
-    "@tiktools/plugin-ui": ["@tiktools/plugin-ui@vendor/tiktools-plugin-sdk/tiktools-plugin-ui-4.4.8.tgz", { "dependencies": { "@remakelive/tour-engine": "https://github.com/RemakeLive/tour-engine/releases/download/v0.2.1/remakelive-tour-engine-0.2.1.tgz" }, "peerDependencies": { "vue": ">=3.4.0" } }, "sha512-R0F1IiaOR5dURi6d4Z1Y0ho4P0PA2jgS+jEamMqczee8ABLnaRTvEET6hmd0uWOAjkQMcCzFLueQWSnx7nXLjg=="],
+    "@tiktools/plugin-ui": ["@tiktools/plugin-ui@https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-ui-4.4.8.tgz", { "dependencies": { "@remakelive/tour-engine": "https://github.com/RemakeLive/tour-engine/releases/download/v0.2.1/remakelive-tour-engine-0.2.1.tgz" }, "peerDependencies": { "vue": ">=3.4.0" } }, "sha512-R0F1IiaOR5dURi6d4Z1Y0ho4P0PA2jgS+jEamMqczee8ABLnaRTvEET6hmd0uWOAjkQMcCzFLueQWSnx7nXLjg=="],
+
+    "@tiktools/plugin-ui-host": ["@tiktools/plugin-ui-host@https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-host-v4.4.8/tiktools-plugin-ui-host-4.4.8.tgz", {}, "sha512-87gL2cfDlNcr0C/mzbAz8+Wa+nFSId7BN8BUJT4zP9EP5Bf4nz7H+F1rU+TOmAIdKQoTYkFdXUEKVvnAP3ZifQ=="],
 
     "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 

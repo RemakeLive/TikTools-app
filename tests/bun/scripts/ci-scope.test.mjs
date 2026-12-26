@@ -129,8 +129,8 @@ test('native message catalog changes retain frontend locale contract checks', ()
 
 test('crate data and generated frontend resources retain the complete gates', () => {
   for (const path of [
-    'crates/tiktools-core/vendor/plugin-ui/tour.js',
-    'crates/tiktools-core/vendor/broker.js',
+    'bun.lock',
+    'package.json',
     'crates/tiktools-core/src/services/builtin-templates.json',
     'crates/tiktools-core/Cargo.toml',
   ]) {
@@ -354,7 +354,7 @@ test('the update verifier tests keep every gate on invalid comparisons or an exp
 
 test('native inline smoke follows broker changes, not unrelated PRs', () => {
   const paths = [
-    'vendor/tiktools-plugin-sdk/provenance.json',
+    'contracts/web-sdk.json',
     'crates/tiktools-desktop/src/plugin_webview/assets.rs',
     'crates/tiktools-desktop/src/window/smoke/native_dev_origin.rs',
     'tests/fixtures/native-dev-broker/probe.mjs',

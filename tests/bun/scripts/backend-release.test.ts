@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile, copyFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { repositoryPath } from '@tests/shared/repository-path.ts';
+import { createHash } from 'node:crypto';
+import { webSdkRelease, downloadWebSdk } from '@repo/scripts/lib/web-sdk-release.ts';
 import { stageSdk } from '@repo/scripts/release/package-backend-release.ts';
 import { releaseAssetNames, sha256Artifact, writeReleaseChecksums } from '@repo/scripts/lib/release-assets.ts';
 
@@ -63,7 +65,15 @@ test('release checksum generation rejects missing and extra assets and empty arc
 test('staged SDK includes byte-exact pinned plugin distributions and generated contract files', async () => {
   const destination = await mkdtemp(join(tmpdir(), 'release-sdk-'));
   try {
-    await stageSdk(repositoryPath('.'), destination, version, sourceCommit);
+    const release = await webSdkRelease(repositoryPath('.'));
+    const archives = release.map(asset => {
+      const bytes = new TextEncoder().encode(asset.name);
+      return { ...asset, bytes, sha256: createHash('sha256').update(bytes).digest('hex') };
+    });
+    await stageSdk(repositoryPath('.'), destination, version, sourceCommit, async () => archives);
+    for (const archive of archives) {
+      expect(await readFile(join(destination, 'plugin-sdk', archive.file), 'utf8')).toBe(archive.name);
+    }
     const manifest: {
       applicationVersion: string;
       sourceCommit: string;
@@ -90,19 +100,11 @@ test('staged SDK includes byte-exact pinned plugin distributions and generated c
 
 test('SDK rejects a pinned package archive with the wrong bytes before staging', async () => {
   const source = await mkdtemp(join(tmpdir(), 'release-sdk-source-'));
-  const vendor = 'vendor/tiktools-plugin-sdk';
   try {
     const destination = join(source, 'staged');
-    const vendorPath = join(source, vendor);
-    await mkdir(vendorPath, { recursive: true });
-    await copyFile(repositoryPath(join(vendor, 'provenance.json')), join(vendorPath, 'provenance.json'));
-    const provenance: { packages: Record<string, { file: string }> } =
-      JSON.parse(await readFile(join(vendorPath, 'provenance.json'), 'utf8'));
-    for (const entry of Object.values(provenance.packages)) {
-      await writeFile(join(vendorPath, entry.file), 'wrong package bytes');
-    }
-    await expect(stageSdk(source, destination, version, sourceCommit)).rejects.toThrow('archive verification failed');
-    expect(await readdir(source)).toEqual(['vendor']);
+    const corrupt = (root: string) => downloadWebSdk(root, async () => new Response('wrong package bytes'));
+    await expect(stageSdk(repositoryPath('.'), destination, version, sourceCommit, corrupt)).rejects.toThrow('archive verification failed');
+    expect(await readdir(source)).toEqual([]);
   } finally {
     await rm(source, { recursive: true, force: true });
   }

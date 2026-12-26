@@ -35,7 +35,7 @@ fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
 | `ci/ci-merge.mjs` | Node | Reuses successful CI for the exact tested PR merge |
 | `ci/generate-ci-rust-map.mjs` | Node | Generates the workspace reverse dependency map used for CI scope |
 | `build/generate-utility-css.ts` | Bun | Compiles and checks generated utility CSS bundles |
-| `build/build-plugin-ui-host-resources.ts` | Bun | Builds embedded plugin UI browser resources |
+| `ci/check-plugin-ui-host-resources.ts` | Bun | Checks the installed browser tour against the embedded SDK runtime |
 | `build/install-tools.ts` | Bun | Installs the pinned standalone developer tools |
 | `release/refresh-provider-releases.ts` | Bun | Refreshes pinned standalone provider releases |
 | `dev/test-plugin-frame.ts` | Bun | Runs the external plugin UI inside a local browser fixture |
@@ -212,10 +212,9 @@ bun scripts/release/export-tiktok-provider.ts ../tiktools-provider-tiktok
 cargo build --manifest-path ../tiktools-provider-tiktok/Cargo.toml --release --locked --bin tiktools-provider-tiktok
 ```
 
-Use `--signer ../tiktok-signer` when exporting a development copy against a
-local signer checkout. This adds path overrides for all pinned signer crates
-and refreshes the exported lockfile. Point `TIKTOOLS_TIKTOK_PROVIDER_SOURCE`
-at the resulting checkout to use it in desktop development or portable staging.
+Make signer changes in the upstream repository. Update the revision and lockfile
+in the provider repository, then point `TIKTOOLS_TIKTOK_PROVIDER_SOURCE` at
+that checkout to use it in desktop development or portable staging.
 
 ### Sign and install a local provider
 
@@ -336,13 +335,11 @@ release packaging performance remain unmeasured.
 - Run `bun test tests/bun/scripts/runtime-pins.test.ts tests/bun/scripts/web-sdk-artifacts.test.ts`
   to verify the Rust SDK, JS runtime and headless host dependency graph,
   compare the host client version, and load packaged plugin exports. For
-  rollback restore the previous source pins, vendor archives, provenance
-  and both lockfiles together before running `bun ci` and the same checks.
-- `bun scripts/ci/check-plugin-distribution.ts` optionally compares the exact
-  package versions and SHA-512 integrity metadata on the public npm registry.
-  It exits nonzero when a package is absent, differs or cannot be checked.
-  Publication belongs to the standalone SDK repository. A repacked archive
-  requires a separate review before switching sources.
+  rollback restore the previous source pins, provenance and both lockfiles together
+  before running `bun ci` and the same checks.
+- `bun scripts/ci/check-plugin-distribution.ts` downloads the pinned SDK
+  and UI archives from GitHub Releases and verifies their SHA-256 checksums.
+  Publish new versions in the standalone SDK repository.
 - Linux uses the StatusNotifierItem backend of tray-icon 0.26.1 (`ksni`).
   The default backend loads the deprecated GTK 3 AppIndicator library and
   has no GLib-only selector. Keep the WebView GTK dependencies separate.
@@ -401,8 +398,6 @@ or a private remote store.
   v0.1.2. Its release commit `6dcbaca639ad6622c18c778fdc47e9a416747fc5`
   locks rquickjs 0.15.0. The client build still verifies the signature and
   selected binary. An Android device run is a separate check.
-- The SDK registry check also streams the canonical npm archive and compares
-  each byte to the pinned local package. Do not switch sources on metadata alone.
 - To stage a demo relay cutover set `TIKTOOLS_DEMO_RELAY_ORIGIN` to a bare
   HTTPS origin for `bun scripts/task.ts demo build`. The build derives both
   HTTPS and WSS policy entries from that origin. Set the same GitHub repository

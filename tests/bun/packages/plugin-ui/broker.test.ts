@@ -3,7 +3,7 @@ import { PluginBroker } from '@tiktools/plugin-ui';
 import { PluginWebviewHost, controlBackend } from '@/entities/plugin/api/plugin-webview-host/host.ts';
 import { createControlClient } from '@/shared/api/control-client.ts';
 
-test('the vendored plugin broker round-trips settings through the app host', async () => {
+test('the installed plugin broker round-trips settings through the app host', async () => {
   type FrameListener = (event: {
     data: unknown;
     origin: string;

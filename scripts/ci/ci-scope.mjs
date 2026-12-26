@@ -66,17 +66,18 @@ export function shouldCheckNativeDevBroker({ eventName, forceFull = false, suite
   if (forceFull || suite === 'full' || suite === 'native') return true;
   if (eventName === 'workflow_dispatch' && (suite === 'docs' || suite === 'frontend')) return false;
   if (!Array.isArray(changedPaths) || changedPaths.some((path) => !isComparisonPath(path))) return true;
-  return changedPaths.some((path) => path.startsWith('vendor/tiktools-plugin-sdk/')
+  return changedPaths.some((path) => path === 'contracts/web-sdk.json'
     || path.startsWith('tests/fixtures/native-dev-broker/')
     || path.startsWith('crates/tiktools-desktop/src/plugin_webview/')
     || path.startsWith('crates/tiktools-desktop/src/window/smoke/')
     || [
       'crates/tiktools-core/src/plugin_ui_resources.rs',
-      'crates/tiktools-core/vendor/broker.js',
-      'crates/tiktools-core/vendor/plugin-ui/broker.js',
+      'package.json',
+      'bun.lock',
       'crates/tiktools-desktop/src/webview.rs',
       'crates/tiktools-desktop/src/window/lifecycle/main_webview.rs',
       'crates/tiktools-desktop/src/window/smoke.rs',
+      'scripts/ci/check-plugin-ui-host-resources.ts',
       'scripts/build/build-plugin-ui-host-resources.ts',
       'scripts/build-plugin-ui-host-resources.ts',
       'scripts/ci/forge-windows-pilot.ps1',

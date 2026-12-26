@@ -92,7 +92,7 @@ The initial 4.7.0 distribution has the following version mapping. For subsequent
 The first two columns share `workspace.package.version` (the version bump
 script updates all inheriting local crates). The external packages keep the
 versions and hashes recorded in
-[`vendor/tiktools-plugin-sdk/provenance.json`](https://github.com/RemakeLive/TikTools-app/blob/remake/vendor/tiktools-plugin-sdk/provenance.json).
+[`contracts/web-sdk.json`](https://github.com/RemakeLive/TikTools-app/blob/remake/contracts/web-sdk.json).
 
 The application releases ship the following assets in addition to installers.
 

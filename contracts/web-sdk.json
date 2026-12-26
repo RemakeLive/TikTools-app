@@ -10,5 +10,6 @@
       "file": "tiktools-plugin-ui-4.4.8.tgz",
       "sha256": "31274aae95c6e79561c2797e83a464979f0cc9939b0d7e7393efadb728a09221"
     }
-  }
+  },
+  "tag": "web-sdk-v4.0.6-ui-v4.4.8"
 }
