@@ -222,7 +222,6 @@ function demoPreviewUrl(id: string): string {
     </BaseButton>
 
     <BasePanel
-      v-if="controlsOpen || compactStandalone"
       v-show="controlsOpen"
       class="demo-dock"
       :data-testid="demoTestId.controlsPanel"
@@ -319,7 +318,7 @@ function demoPreviewUrl(id: string): string {
           </BaseButton>
         </div>
       </div>
-      <div v-if="compactStandalone" id="demo-phone-options" class="demo-toolbar__phone-options" />
+      <div v-show="compactStandalone" id="demo-phone-options" class="demo-toolbar__phone-options" />
       <div v-if="overlayPreview?.installed && !liveMode && !embed" class="demo-overlay-preview">
         <BaseButton v-if="liveMode === false" @click="emit('configureAlerts', $event.currentTarget)">{{ alertCopy[locale].title }}</BaseButton>
         <BaseButton :pressed="overlayOpen" @click="overlayOpen = !overlayOpen">{{ overlayOpen ? t.hideOverlayPreview : t.openOverlayPreview }}</BaseButton>
