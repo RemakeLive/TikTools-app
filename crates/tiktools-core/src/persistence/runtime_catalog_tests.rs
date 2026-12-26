@@ -433,7 +433,9 @@ fn invalid_contributions_are_skipped_without_breaking_the_snapshot() {
 }
 
 #[test]
-fn a_later_plugin_overrides_an_event_type_declared_earlier() {
+fn competing_plugin_claims_keep_publisher_identity_across_rescan() {
+    use crate::automation_runtime::context::ExecutionContext;
+
     let declare = |id: &str| {
         let mut manifest = full_manifest(id);
         manifest["eventTypes"] = json!([{"type": "shared.ping", "title": {"default": id}}]);
@@ -443,21 +445,61 @@ fn a_later_plugin_overrides_an_event_type_declared_earlier() {
         "override",
         &[("alpha", declare("alpha")), ("zeta", declare("zeta"))],
     );
-    let mut snapshot = json!({});
-    core.merge_runtime_catalog(&mut snapshot);
-    assert_eq!(
-        snapshot["eventTypes"],
-        json!([{
-            "type": "shared.ping",
-            "title": {"default": "zeta"},
-            "source": {"kind": "plugin", "pluginId": "zeta"}
-        }])
-    );
-    let ids: Vec<&str> = section(&snapshot, "plugins")
-        .iter()
-        .filter_map(|plugin| plugin["descriptor"]["id"].as_str())
-        .collect();
-    assert_eq!(ids, ["alpha", "zeta"]);
+    let check_claims = |winner: &str, installed: &[&str]| {
+        let mut snapshot = json!({});
+        core.merge_runtime_catalog(&mut snapshot);
+        assert_eq!(
+            snapshot["eventTypes"],
+            json!([{
+                "type": "shared.ping",
+                "title": {"default": winner},
+                "source": {"kind": "plugin", "pluginId": winner}
+            }])
+        );
+        let ids: Vec<&str> = section(&snapshot, "plugins")
+            .iter()
+            .filter_map(|plugin| plugin["descriptor"]["id"].as_str())
+            .collect();
+        assert_eq!(ids, installed);
+        for id in installed {
+            let plugin = core.plugins.get(id).unwrap();
+            let event = core
+                .plugin_typed_event(
+                    &plugin.manifest,
+                    "shared.ping",
+                    &json!({"source":{"pluginId":"claimed-owner"}}),
+                    &json!({}),
+                    &ExecutionContext::owner(),
+                )
+                .unwrap()
+                .unwrap();
+            assert_eq!(event.payload()["source"]["pluginId"], *id);
+        }
+    };
+    check_claims("zeta", &["alpha", "zeta"]);
+    let directory = root.join("zeta");
+    std::fs::remove_dir_all(&directory).unwrap();
+    core.plugins.scan().unwrap();
+    check_claims("alpha", &["alpha"]);
+    std::fs::create_dir(&directory).unwrap();
+    let mut ungranted = declare("zeta");
+    ungranted["capabilities"] = json!([]);
+    let manifest = directory.join("plugin.json");
+    std::fs::write(&manifest, ungranted.to_string()).unwrap();
+    core.plugins.scan().unwrap();
+    let plugin = core.plugins.get("zeta").unwrap();
+    assert!(core
+        .plugin_typed_event(
+            &plugin.manifest,
+            "shared.ping",
+            &json!({}),
+            &json!({}),
+            &ExecutionContext::owner(),
+        )
+        .is_err());
+    std::fs::write(&manifest, declare("zeta").to_string()).unwrap();
+    core.plugins.scan().unwrap();
+    check_claims("zeta", &["alpha", "zeta"]);
     std::fs::remove_dir_all(root).unwrap();
 }
 

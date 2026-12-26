@@ -1843,3 +1843,90 @@ fn legacy_competition_backup_preserves_results_and_rejects_replayed_receipts() {
     fs::remove_dir_all(restored.root).unwrap();
     fs::remove_dir_all(paths.root).unwrap();
 }
+
+#[tokio::test]
+async fn restored_like_goal_preserves_threshold_and_provider_scope() {
+    use crate::control::{approval_test_support::Fixture, AutomationKind};
+    use crate::AutomationEvent;
+
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.like").unwrap();
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    let input = |platform: &str, previous: u64, total: u64| {
+        AutomationEvent::owner(json!({
+            "id":format!("{platform}/{previous}/{total}"),
+            "type":"live.like","platform":platform,
+            "data":{"aggregation":{"global":{"previous":previous,"total":total}}}
+        }))
+    };
+    let count_runs = |core: &crate::AppCore| {
+        core.automation_runs()
+            .iter()
+            .filter(|run| run["actionId"] == "goal-log" && run["status"] == "ok")
+            .count()
+    };
+
+    let source = Fixture::new();
+    source.core().automation_create(
+        AutomationKind::Action,
+        json!({"id":"goal-log","name":"Goal reached","enabled":true,"typeId":"core.log","config":{"message":"150 likes"}}),
+    ).unwrap();
+    source
+        .core()
+        .automation_create(
+            AutomationKind::Event,
+            json!({"id":"like-goal","name":"150 observed likes","enabled":true,"trigger":legacy,
+                "actionIds":["goal-log"],"filters":[
+                    {"path":"event.data.aggregation.global.previous","operator":"lt","value":"150"},
+                    {"path":"event.data.aggregation.global.total","operator":"gte","value":"150"}
+                ]
+            }),
+        )
+        .unwrap();
+    source
+        .core()
+        .publish_automation_event(input(native, 105, 150))
+        .await;
+    assert_eq!(count_runs(source.core()), 1);
+    source.core().shutdown().await;
+
+    let backup = source.paths.root.join("before-goal-migration.sqlite");
+    let connection = rusqlite::Connection::open(source.paths.automation_database()).unwrap();
+    connection
+        .execute_batch("PRAGMA application_id=7;")
+        .unwrap();
+    connection
+        .execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
+        .unwrap();
+    drop(connection);
+
+    let mut restored = Fixture::new();
+    restored.core().shutdown().await;
+    drop(restored.core.take());
+    std::fs::copy(backup, restored.paths.automation_database()).unwrap();
+    let mut first_definition = None;
+    for _ in 0..2 {
+        restored.reopen();
+        let core = restored.core();
+        let goal = core
+            .automation_get(AutomationKind::Event, "like-goal")
+            .unwrap();
+        assert_eq!(goal["trigger"], "live.like");
+        if let Some(first) = &first_definition {
+            assert_eq!(&goal, first);
+        } else {
+            first_definition = Some(goal);
+        }
+        assert_eq!(count_runs(core), 0);
+        for event in [
+            input("acme.external", 105, 150),
+            input(native, 105, 149),
+            input(native, 150, 300),
+        ] {
+            core.publish_automation_event(event).await;
+        }
+        assert_eq!(count_runs(core), 0);
+        core.publish_automation_event(input(native, 105, 150)).await;
+        assert_eq!(count_runs(core), 1);
+        core.shutdown().await;
+    }
+}
