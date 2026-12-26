@@ -32,7 +32,7 @@ test('migration keeps provider scope across OR branches and editor normalization
   expect(events[0]?.trigger).toBe(EVENT_KIND.tiktokChat);
 });
 
-test('retains inactive triggers, full filter groups, authority and ambiguous reusable actions for review', () => {
+test('migrates question rules while retaining full filter groups, authority and ambiguous actions', () => {
   const actions = [{ id: 'shared', config: { text: '{{ event.type }}' } }];
   const events = [
     { ...chat, id: 'question', trigger: EVENT_KIND.tiktokQuestion },
@@ -41,9 +41,15 @@ test('retains inactive triggers, full filter groups, authority and ambiguous reu
     { ...chat, id: 'template', actionIds: ['shared'] },
   ];
   const result = migrateDefinitions({ events, actions });
-  expect(result.definitions).toEqual({ events, actions });
-  expect(result.report.review).toHaveLength(5);
-  expect(result.report.changed).toEqual([]);
+  const [question, ...retained] = result.definitions.events;
+  expect(question).toMatchObject({
+    id: 'question', trigger: EVENT_KIND.liveQuestion,
+    anyOf: [[{ path: 'event.platform', operator: 'eq', value: provider }]],
+  });
+  expect(retained).toEqual(events.slice(1));
+  expect(result.definitions.actions).toEqual(actions);
+  expect(result.report.review).toHaveLength(4);
+  expect(result.report.changed).toEqual(['question']);
   expect(() => migrateDefinitions({ events: [chat, chat], actions })).toThrow('duplicate');
 });
 
