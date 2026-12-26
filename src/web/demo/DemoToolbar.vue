@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import StageOutput from './alerts/StageOutput.vue';
+import { guideCopy } from './alerts/guide.ts';
 import AlertCard from './alerts/AlertCard.vue';
 import { alertCopy } from './alerts/copy.ts';
 import type { StyledAlert } from './alerts/settings.ts';
@@ -34,7 +36,9 @@ import { connectionCopy } from './connection-copy.ts';
 const relayAvailable = Boolean(import.meta.env.VITE_TIKTOOLS_DEMO_RELAY);
 const props = defineProps<{
   locale: DemoLocale;
-  overlayPreview?: { installed: boolean; alert: DemoOverlayAlert | null; playback?: StyledAlert | null };
+  setupLauncher?: boolean;
+  landing?: boolean;
+  overlayPreview?: { installed: boolean; blocked?: boolean; received?: StyledAlert | null; reveal?: number; alert: DemoOverlayAlert | null; playback?: StyledAlert | null };
   paused: boolean;
   busy: boolean;
   events: number;
@@ -70,6 +74,9 @@ const emit = defineEmits<{
   connectionCase: [value: 'normal' | 'offline' | 'auth'];
   toggleLive: [];
   overlayTemplates: [];
+  setup: [];
+  replay: [];
+  enableSound: [];
   configureAlerts: [launcher: EventTarget | null];
 }>();
 
@@ -117,6 +124,11 @@ function closePhoneControlsOnFocusLeave(event: FocusEvent) {
 }
 const overlayOpen = ref(false);
 const overlayTarget = ref('');
+watch(() => props.overlayPreview?.reveal, value => {
+  if (!value) return;
+  setControls(true);
+  overlayOpen.value = true;
+});
 const visibleAlert = computed(() => {
   const alert = props.overlayPreview?.alert ?? props.overlayPreview?.playback;
   const target = overlayTarget.value.trim();
@@ -182,6 +194,7 @@ function demoPreviewUrl(id: string): string {
             class="demo-toolbar__docs"
             :href="docsUrl"
           >{{ t.docs }}<span aria-hidden="true">↗</span></a>
+          <BaseButton v-if="liveMode === false && !setupLauncher" @click="emit('setup')">{{ guideCopy[locale].title }}</BaseButton>
           <LanguageSwitcher
             class="demo-toolbar__language"
             variant="select"
@@ -324,14 +337,16 @@ function demoPreviewUrl(id: string): string {
       <div v-if="standalone" v-show="compactStandalone" id="demo-phone-options" class="demo-toolbar__phone-options" />
       <div v-if="overlayPreview?.installed && !liveMode && !embed" class="demo-overlay-preview">
         <BaseButton v-if="liveMode === false" @click="emit('configureAlerts', $event.currentTarget)">{{ alertCopy[locale].title }}</BaseButton>
+        <BaseButton v-if="overlayPreview.blocked" @click="emit('enableSound')">{{ guideCopy[locale].enable }}</BaseButton>
         <BaseButton :pressed="overlayOpen" @click="overlayOpen = !overlayOpen">{{ overlayOpen ? t.hideOverlayPreview : t.openOverlayPreview }}</BaseButton>
         <div v-if="overlayOpen" class="demo-overlay-preview__canvas" role="region" :aria-label="t.overlayPreview">
           <small>{{ t.overlayPreview }}</small>
+          <BaseButton v-if="overlayPreview.received" @click="emit('replay')">{{ guideCopy[locale].replay }}</BaseButton>
           <BaseButton @click="emit('overlayTemplates'); setControls(false)">{{ translate('automations.templates.open') }}</BaseButton>
           <BaseTextField v-model="overlayTarget" :aria-label="t.overlayTarget" :placeholder="t.overlayTarget" />
           <div v-if="visibleAlert" role="status" class="demo-overlay-preview__alert" data-testid="demo-overlay-alert">
             <small v-if="visibleAlert.document">{{ visibleAlert.document }}</small>
-            <AlertCard :alert="visibleAlert" :locale="locale" :still="visibleAlert === overlayPreview.playback" />
+            <StageOutput :alert="visibleAlert" :locale="locale" :title="t.overlayPreview" />
           </div>
           <p v-else>{{ t.overlayWaiting }}</p>
         </div>
@@ -370,7 +385,12 @@ function demoPreviewUrl(id: string): string {
       placement="bottom-end"
       @select="selectAction"
     />
-    <Teleport v-if="overlayPreview?.installed && overlayPreview.playback" to="body">
+    <Teleport v-if="setupLauncher" to="body">
+      <div class="demo-alert-launch">
+        <BaseButton variant="primary" @click="emit('setup')">{{ guideCopy[locale].title }}</BaseButton>
+      </div>
+    </Teleport>
+    <Teleport v-if="!landing && overlayPreview?.installed && overlayPreview.playback" to="body">
       <AlertCard
         :key="overlayPreview.playback.eventId" :alert="overlayPreview.playback" :locale="locale"
         class="demo-alert-toast" data-testid="demo-playback-alert"

@@ -36,7 +36,7 @@ test('published plugin entry points resolve from the installed archives', async 
     const pkg: {
       name: string;
       version: string;
-      exports: Record<string, string>;
+      exports: Record<string, string | { import: string, types: string }>;
     } =
       JSON.parse(readFileSync(resolve(root, 'node_modules', name, 'package.json'), 'utf8'));
     expect(pkg.name).toBe(name);
@@ -44,7 +44,16 @@ test('published plugin entry points resolve from the installed archives', async 
     expect((await webSdkRelease(root)).find(asset => asset.name === name)?.file).toBe(filename);
     for (const [key, target] of Object.entries(pkg.exports)) {
       const specifier = key === '.' ? name : name + key.slice(1);
-      expect(Bun.resolveSync(specifier, root).replaceAll('\\', '/')).toEndWith(target.slice(1));
+      const entry = typeof target === 'string' ? target : target.import;
+      if (typeof target !== 'string') {
+        const declaration = resolve(root, 'node_modules', name, target.types);
+        const map = JSON.parse(readFileSync(declaration + '.map', 'utf8'));
+        expect(readFileSync(declaration, 'utf8')).toContain('sourceMappingURL');
+        for (const source of map.sources) {
+          expect(readFileSync(resolve(declaration, '..', source), 'utf8').length).toBeGreaterThan(0);
+        }
+      }
+      expect(Bun.resolveSync(specifier, root).replaceAll('\\', '/')).toEndWith(entry.slice(1));
     }
   }
 });

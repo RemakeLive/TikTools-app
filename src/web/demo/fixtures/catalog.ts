@@ -1,4 +1,4 @@
-import { actionTypes, pluginId, templates, translations } from '@tiktools/stage-alerts';
+import { actionTypes, pluginId, stageManifest, templates, translations } from '@tiktools/stage-alerts';
 import { stageVersion, stageDigest, stageSize } from '../alerts/release.ts';
 import { overlayAction } from '@tiktools/overlay-sdk';
 import type { PluginDescriptor } from '../../../automation/behavior/types.ts';
@@ -79,16 +79,16 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
   {
     id: overlayPreviewId,
     version: stageVersion,
-    title: 'Stage Alerts',
-    summary: 'Design and play local Stage Engine alerts for gifts, follows and chat.',
-    publisher: 'tiktools',
+    title: stageManifest.name,
+    summary: stageManifest.description,
+    publisher: stageManifest.publisher,
     categories: ['overlays', 'alerts'],
     permissions: [],
     capabilities: ['events.publish'],
     size: stageSize,
     description: 'Stage Alerts · Browser session only. Test with simulated events and export your document for desktop.',
     descriptor: {
-      ...descriptor(overlayPreviewId, 'Stage Alerts', stageVersion, 'Design and play local Stage Engine alerts for gifts, follows and chat.', []),
+      ...descriptor(overlayPreviewId, stageManifest.name, stageVersion, stageManifest.description, []),
       actionTypeIds: [overlayAction],
       eventTypeIds: ['overlay.alert'],
     },

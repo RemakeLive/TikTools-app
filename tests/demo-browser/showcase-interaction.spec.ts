@@ -139,8 +139,8 @@ for (const mobile of [false, true]) {
         // origin can use the current instance's download capability.
         (button as HTMLButtonElement).click();
         const { port1, port2 } = new MessageChannel();
-        window.parent.postMessage('stage-ready', '*', [port2]);
-        port1.postMessage({ method: 'close' });
+        window.parent.postMessage('tiktools:plugin-port:v1', '*', [port2]);
+        port1.postMessage({ id: 1, name: 'close', value: null });
         port1.close();
       });
       await message.fill('Unsaved for {name}');
@@ -164,7 +164,7 @@ for (const mobile of [false, true]) {
       await message.press('Escape');
       await frame.getByText('Stage Alerts', { exact: true }).last().click();
       const link = frame.getByRole('link', { name: /Download Stage Alerts for desktop/ });
-      await expect(link).toHaveAttribute('href', /plugins-example-tiktools\/releases\/tag\/stage-alerts-v0\.2\.0$/);
+      await expect(link).toHaveAttribute('href', /plugins-example-tiktools\/releases\/tag\/stage-alerts-v0\.4\.0$/);
       const configure = frame.getByRole('button', { name: 'Configure alerts' });
       await configure.press('Enter');
       await expect(message).toHaveValue('Cheers {name}!');
