@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedFrom": "tiktools-app",
-  "sourceCommit": "b017f571ca74fc563ec9c4273122dc368ce27a74",
+  "sourceCommit": "276c679b171fcab1ed5f3a7da4697f8d3f30382c",
   "files": {
     "v1/site-api.json": "07a860f9b199990b6a9f8737db92b75fed5839b5881d8a63b62859532adad7c8",
     "v1/contracts/control-api.json": "ca1a50380a33ef67a07f54cdce1481025b285d9519d9d88e75e24d1dd16d288b",

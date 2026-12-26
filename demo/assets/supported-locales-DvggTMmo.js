@@ -1,0 +1,1 @@
+var e=[`en`,`es`,`pt`,`fr`,`zh`,`ja`],t={en:`English`,es:`Español`,pt:`Português`,fr:`Français`,zh:`简体中文`,ja:`日本語`};function n(t){return typeof t==`string`&&e.includes(t)}function r(e){if(typeof e!=`string`)return;let t=e.trim().toLowerCase().replaceAll(`_`,`-`).split(`-`)[0],r=t===`jp`?`ja`:t;return n(r)?r:void 0}export{e as i,t as n,r,n as t};
