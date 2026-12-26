@@ -1610,3 +1610,191 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
     drop(core);
     std::fs::remove_dir_all(paths.root).unwrap();
 }
+
+#[cfg(feature = "persistence")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries() {
+    use crate::collaboration::Capability;
+    use crate::control::approval_test_support::{grant, Fixture};
+    use crate::control::{ApprovalEnablement, AutomationKind};
+    use crate::events::{DomainEvent, DomainSubscription, DomainTryRecvError};
+    use futures_util::FutureExt;
+
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let observed = Arc::clone(&calls);
+    let harness = make_harness(
+        &[(
+            "acme.provider",
+            processor_manifest(
+                "acme.provider",
+                &["events.enrich", "events.publish", "live.ingest"],
+                json!([{"id":"acme.provider.analyze","title":{"default":"Analyze"},"eventTypes":["live.chat"]}]),
+            ),
+        )],
+        scripted(move |bytes| {
+            let call = serde_json::from_slice(bytes).unwrap();
+            if let tiktools_plugin_sdk::PluginCall::Enrich { request } = call {
+                observed.lock().unwrap().push(request.event["type"].clone());
+            }
+            Ok(enrich_response(json!({}), json!({})))
+        }),
+    );
+    let mut f = Fixture::new();
+    Arc::get_mut(f.core.as_mut().unwrap()).unwrap().plugins = Arc::clone(&harness.plugins);
+    let core = f.core();
+    core.rebuild_processor_index();
+    assert_eq!(core.eligible_processors(legacy, None).len(), 1);
+
+    for (id, trigger) in [("generic", "live.chat"), ("native", legacy)] {
+        core.automation_create(
+            AutomationKind::Action,
+            json!({"id":id,"name":id,"enabled":true,"typeId":"core.log","config":{"message":"Observed"}}),
+        )
+        .unwrap();
+        core.automation_create(
+            AutomationKind::Event,
+            json!({"id":format!("{id}-rule"),"name":id,"enabled":true,"trigger":trigger,"actionIds":[id]}),
+        )
+        .unwrap();
+    }
+    let run_count = |action| {
+        core.automation_runs()
+            .iter()
+            .filter(|run| run["actionId"] == action && run["status"] == "ok")
+            .count()
+    };
+
+    fn chat_topics(events: &mut DomainSubscription) -> Vec<(bool, String, Value)> {
+        let mut topics = Vec::new();
+        loop {
+            let (enriched, event_type, event) = match events.try_recv() {
+                Ok(DomainEvent::LiveEvent { event_type, event }) => (false, event_type, event),
+                Ok(DomainEvent::LiveEnrichedEvent { event_type, event }) => {
+                    (true, event_type, event)
+                }
+                Ok(_) => continue,
+                Err(DomainTryRecvError::Empty) => return topics,
+                Err(error) => panic!("event subscriber failed: {error:?}"),
+            };
+            if event_type == "live.chat"
+                || tiktools_contracts::event_catalog::canonical_live_trigger(&event_type)
+                    == Some("live.chat")
+            {
+                topics.push((enriched, event_type, event["platform"].clone()));
+            }
+        }
+    }
+    let mut presentation = core.events.subscribe_projection();
+    let manual = core.fire_automation_event(legacy, None, None).await;
+    assert_eq!(manual["status"], "ok", "{manual}");
+    assert_eq!(manual["matched"], 2, "{manual}");
+    assert_eq!((run_count("generic"), run_count("native")), (1, 1));
+    assert_eq!(*calls.lock().unwrap(), [json!(legacy)]);
+    assert!(chat_topics(&mut presentation).is_empty());
+    let manual = core.fire_automation_event("live.chat", None, None).await;
+    assert_eq!(manual["status"], "ok", "{manual}");
+    assert_eq!(manual["matched"], 1, "{manual}");
+    assert_eq!((run_count("generic"), run_count("native")), (2, 1));
+    let manual_calls = [json!(legacy), json!("live.chat")];
+    assert_eq!(*calls.lock().unwrap(), manual_calls);
+    assert_eq!(
+        chat_topics(&mut presentation),
+        [
+            (false, "live.chat".into(), Value::Null),
+            (true, "live.chat".into(), Value::Null)
+        ]
+    );
+
+    let mut allowed = grant();
+    allowed
+        .capabilities
+        .extend([Capability::ScriptsExecute, Capability::EventsEmit]);
+    allowed.effects.emit_topics.insert(legacy.into());
+    let auth = f.pair(allowed);
+    let source = format!(
+        "return {{emit:{{type:data.comment === 'denied' ? 'live.chat' : '{legacy}',data:{{comment:'scope'}}}}}};"
+    );
+    f.draft(
+        &auth,
+        AutomationKind::Action,
+        json!({"id":"scope-test","name":"Scoped emit","typeId":"core.code","config":{"source":source}}),
+    );
+    f.approve(
+        AutomationKind::Action,
+        "scope-test",
+        vec![ApprovalEnablement {
+            kind: AutomationKind::Action,
+            id: "scope-test".into(),
+            enabled: true,
+        }],
+    );
+    let script = f.body(AutomationKind::Action, "scope-test");
+    let mut observer = core.events.subscribe_plugin_domain();
+    let emit = core
+        .execute_action(&script, &chat_event(), None, false)
+        .await;
+    assert_eq!(emit["status"], "ok", "{emit}");
+    assert_eq!(
+        chat_topics(&mut presentation),
+        [(false, legacy.into(), Value::Null)]
+    );
+    assert_eq!(*calls.lock().unwrap(), manual_calls);
+    while let Some(event) = observer.recv_shared().now_or_never() {
+        assert!(!matches!(
+            event.unwrap().as_ref(),
+            DomainEvent::LiveEvent { .. }
+        ));
+    }
+    let after_scoped = (run_count("generic"), run_count("native"));
+    assert_eq!(after_scoped, (3, 2));
+    let mut denied_input = chat_event();
+    denied_input["id"] = json!("denied");
+    denied_input["data"]["comment"] = json!("denied");
+    let denied = core
+        .execute_action(&script, &denied_input, None, false)
+        .await;
+    assert_eq!(denied["status"], "error", "{denied}");
+    assert_eq!(denied["error"], "Emitted topic is outside execution scope.");
+    assert!(chat_topics(&mut presentation).is_empty());
+    assert_eq!(*calls.lock().unwrap(), manual_calls);
+    assert_eq!((run_count("generic"), run_count("native")), after_scoped);
+
+    let chat = json!({"kind":"event","stream":"main","event":{
+        "sourceEventId":"provider-chat","user":{"id":"viewer","handle":"viewer","displayName":"Viewer"},
+        "payload":{"kind":"chat","comment":"hello"}
+    }});
+    let result = core.ingest_live_platform_batch("acme.provider", json!({"schemaVersion":1,"messages":[
+        {"kind":"session_start","stream":"main","channel":{"id":"channel","handle":"creator","roomId":"room"},
+            "capabilities":{"chat":true}},
+        chat.clone(), chat
+    ]})).await.unwrap();
+    assert_eq!(
+        (result.accepted, result.duplicates, result.rejected),
+        (2, 1, 0)
+    );
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while run_count("generic") == after_scoped.0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("typed provider rule ran");
+    assert_eq!(
+        (run_count("generic"), run_count("native")),
+        (after_scoped.0 + 1, after_scoped.1)
+    );
+    assert_eq!(
+        *calls.lock().unwrap(),
+        [json!(legacy), json!("live.chat"), json!("live.chat")]
+    );
+    assert_eq!(
+        chat_topics(&mut presentation),
+        [
+            (false, "live.chat".into(), json!("acme.provider")),
+            (true, "live.chat".into(), json!("acme.provider"))
+        ]
+    );
+    core.shutdown().await;
+    drop_harness(harness);
+}
