@@ -1,4 +1,4 @@
-import { pluginPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
+import { pluginPreviewKey, previewShortcutKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import { startupLoginKey } from '@/features/cloud-account/model/startup-login.ts';
 import { providerGuideKey } from '@/entities/connection/lib/provider-guide.ts';
@@ -56,7 +56,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     installed: false, alert: null, playback: null,
   });
   const editorOpen = ref(false);
-  let manualAlertSequence = 0;
+
   let playbackTimer: ReturnType<typeof setTimeout> | undefined;
   function onPlaybackAlert(alert: StyledAlert) {
     clearTimeout(playbackTimer);
@@ -157,12 +157,8 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onCancelGuide: () => tourActions.stop?.(),
     onConnectionCase: changeConnectionCase,
   }), editorOpen.value ? h(AlertEditor, {
-    locale: options.locale, backend, onClose: closeEditor,
-    onTrigger: (alert: StyledAlert) => {
-      if (!host.overlayInstalled()) return;
-      void closeEditor();
-      onPlaybackAlert({ ...alert, eventId: `demo-alert-preview-${++manualAlertSequence}` });
-    },
+    locale: options.locale, backend, onClose: closeEditor, html: host.stageDocument(),
+    alert: overlayPreview.alert ?? overlayPreview.playback,
   }) : null, login.value ? h(DemoLoginDialog, {
     account: login.value, locale: options.locale,
     onFinish(skip: boolean) {
@@ -190,6 +186,9 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
       app.onUnmount(stop);
     }
     if (alertsAvailable) {
+      app.provide(previewShortcutKey, () => overlayPreview.installed
+        ? { id: overlayPreviewId, title: 'Stage Alerts', to: demoRoute.plugins + '?view=stage-alerts', open: () => openEditor(document.activeElement) }
+        : undefined);
       app.provide(alertEditorKey, { open: openEditor, installed: () => overlayPreview.installed });
     }
     app.provide(guideCatalogContextKey, {

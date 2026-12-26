@@ -1,3 +1,4 @@
+import { stageAsset } from '../alerts/release.ts';
 import { alertFromSignal, defaultAlerts, fromAction, parseSettings, styledAlert, winnerType, type AlertSettings, type StyledAlert } from '../alerts/settings.ts';
 import { connectOverlay, overlayAction, overlayEvent, parseAlert, webViewSource } from '@tiktools/overlay-sdk';
 import { version } from '@repo/package.json';
@@ -13,7 +14,7 @@ import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-vari
 import { isRuntimeVariable, variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
-import { demoCatalogPlugins, catalogWireItem, overlayPreviewId } from '../fixtures/catalog.ts';
+import { archiveDigest, demoCatalogPlugins, catalogWireItem, matchesCatalogQuery, overlayPreviewId } from '../fixtures/catalog.ts';
 import { demoManagerProfile } from '../fixtures/manager-profile.ts';
 import { demoActivity, DEMO_ACTIVITY_LENGTH } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
@@ -52,6 +53,7 @@ export type DemoOverlayAlert = StyledAlert;
 export interface DemoHostOptions {
   liveRelay?: boolean;
   startSignedOut?: boolean;
+  loadStage?: () => Promise<string>;
   onOverlayAlert?: (alert: DemoOverlayAlert) => void;
   onPlaybackAlert?: (alert: StyledAlert) => void;
 }
@@ -191,7 +193,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     const overlayOk = styled !== undefined;
     if (styled) options.onOverlayAlert?.(styled);
     const ok = (action.typeId === 'core.log' && !logError) || overlayOk;
-    const summary = action.typeId === overlayAction && !overlay ? 'Enable Overlay Preview in Plugins to run this action.'
+    const summary = action.typeId === overlayAction && !overlay ? 'Enable Stage Alerts in Plugins to run this action.'
       : overlayOk ? text : ok ? renderDemoText(bounded(action.config.message ?? 'Demo log', 'message', 2000)) : logError && action.typeId === 'core.log' ? 'Demo: simulated action failure. Disable the failure simulation to retry.' : 'Demo: external effects and scripts are unavailable.';
     const run: BehaviorRun = { id: `demo-run-${++runSequence}`, at: DEMO_AT + ticks * demoTiming.tickMs, status: ok ? 'ok' : 'error', actionId: action.id, actionName: action.name, eventId, summary, durationMs: 1, test, logs: [summary], ...(ok ? {} : { error: summary }), eventSource: test ? 'sample' : 'live' };
     state.automationRuns.push({ ...run }); if (state.automationRuns.length > 60) state.automationRuns.shift(); return run;
@@ -472,10 +474,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   // advance on bounded wall-clock timers so the review stays interactive.
   const catalogEntry = (id: unknown) => demoCatalogPlugins.find((entry) => entry.id === id);
   add('catalog.items', (p) => {
-    const text = typeof p.query === 'string' ? p.query.toLowerCase() : '';
+    const text = typeof p.query === 'string' ? p.query : '';
     const kind = typeof p.kind === 'string' ? p.kind : null;
     const matches = demoCatalogPlugins
-      .filter((entry) => (!kind || kind === 'plugin') && (!text || entry.id.toLowerCase().includes(text) || entry.title.toLowerCase().includes(text)))
+      .filter((entry) => (!kind || kind === 'plugin') && matchesCatalogQuery(entry, text))
       .slice(0, 25);
     return { items: matches.map(catalogWireItem), nextCursor: null, dataState: 'ready' };
   });
@@ -507,9 +509,9 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     categories: [...entry.categories], latest: entry.version, runtime: 'js', channel: 'stable', updatedAt: DEMO_AT, registry: 'official',
   });
   add('registry.search', (p) => {
-    const text = typeof p.query === 'string' ? p.query.toLowerCase() : '';
+    const text = typeof p.query === 'string' ? p.query : '';
     const entries = demoCatalogPlugins
-      .filter((entry) => !text || entry.id.toLowerCase().includes(text) || entry.title.toLowerCase().includes(text))
+      .filter((entry) => matchesCatalogQuery(entry, text))
       .map(registryEntry);
     return { entries, total: entries.length, page: 1, pages: 1 };
   });
@@ -543,9 +545,9 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     permissions: [...entry.permissions],
     capabilities: [...entry.capabilities],
     size: entry.size,
-    digest: `demo-${entry.id}-${entry.version}`,
-    origin: { kind: 'registry', registry: 'demo', url: 'https://registry.example.test' },
-    signature: { status: 'verified', publisher: entry.publisher, keyId: 'demo-key', source: 'demo' },
+    digest: archiveDigest(entry),
+    origin: { kind: 'registry', registry: 'demo', url: entry.id === overlayPreviewId ? stageAsset : 'https://registry.example.test' },
+    signature: entry.id === overlayPreviewId ? { status: 'unsigned' } : { status: 'verified', publisher: entry.publisher, keyId: 'demo-key', source: 'demo' },
     change: 'install',
     permissionDiff: { addedPermissions: [...entry.permissions], removedPermissions: [], addedCapabilities: [...entry.capabilities], removedCapabilities: [] },
     requiresSideloadConsent: false,
@@ -588,8 +590,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     }
   }
   const finishInstall = (job: Record<string, unknown>, entry: (typeof demoCatalogPlugins)[number]) => {
-    job.stage = 'done'; job.status = 'succeeded'; job.updatedAt = Date.now();
-    publishJob(job);
+    job.stage = 'done'; job.status = 'succeeded'; job.updatedAt = Date.now() / 1000;
     const existingPlugin = snapshot.plugins.find(plugin => plugin.descriptor.id === entry.id);
     if (existingPlugin && !existingPlugin.installed) {
       Object.assign(existingPlugin, { installed: true, enabled: true, available: true, running: true });
@@ -597,13 +598,17 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       snapshot.plugins.push({ descriptor: clone(entry.descriptor), installed: true, enabled: true, available: true, running: true });
     }
     syncContributions(entry.id);
+    const preview = catalogPreview(entry);
+    const previous = installReceipts.findIndex(receipt => receipt.id === entry.id);
+    if (previous >= 0) installReceipts.splice(previous, 1);
     installReceipts.push({
-      id: entry.id, version: entry.version, origin: { kind: 'registry', registry: 'demo', url: 'https://registry.example.test' },
-      archiveDigest: `demo-${entry.id}-${entry.version}`, signature: { status: 'verified', publisher: entry.publisher, keyId: 'demo-key', source: 'demo' },
+      id: entry.id, version: entry.version, origin: preview.origin,
+      archiveDigest: preview.digest, signature: preview.signature,
       runtime: 'js', grantedPermissions: [...entry.permissions], grantedCapabilities: [...entry.capabilities],
       installedAt: Date.now(), updatedAt: Date.now(), policy: { channel: 'stable', autoUpdate: 'notify', pinned: false }, retained: [],
     });
     if (entry.id === overlayPreviewId) syncOverlay();
+    publishJob(job);
     wire.emitTopic('plugin.updated', { pluginId: entry.id });
   };
   add('plugins.packages.install', (p) => {
@@ -613,15 +618,33 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (p.consentToken !== `demo-consent-${entry.id}-${entry.version}`) throw new DemoRpcError('consent_required', 'The review consent is stale; inspect the package again.');
     const job: Record<string, unknown> = {
       id: `demo-job-${entry.id}-${installJobs.size + 1}`, kind: 'install', pluginId: entry.id, toVersion: entry.version,
-      stage: 'queued', status: 'queued', createdAt: Date.now(), updatedAt: Date.now(),
+      stage: 'queued', status: 'queued', createdAt: Date.now() / 1000, updatedAt: Date.now() / 1000,
     };
     installJobs.set(String(job.id), job);
+    if (entry.id === overlayPreviewId) {
+      job.stage = 'verify';
+      job.status = 'running';
+      const active = () => !disposed && job.status === 'running';
+      const load = options.loadStage ?? (async () => (await import('../alerts/install.ts')).installStage());
+      void load().then(html => {
+        if (!active()) return;
+        stageDocument = html;
+        finishInstall(job, entry);
+      }, () => {
+        if (!active()) return;
+        job.stage = 'done';
+        job.status = 'failed';
+        job.error = { code: 'invalid-archive', message: 'Unable to load the verified Stage Alerts package.' };
+        publishJob(job);
+      });
+      return { job: clone(job) };
+    }
     const stages: Array<[string, number]> = [['resolve', 350], ['download', 700], ['verify', 350], ['extract', 350], ['activate', 350]];
     let elapsed = 250;
     for (const [stage, delay] of stages) {
       jobTimers.push(setTimeout(() => {
         if (disposed || job.status !== 'queued' && job.status !== 'running') return;
-        job.stage = stage; job.status = 'running'; job.updatedAt = Date.now();
+        job.stage = stage; job.status = 'running'; job.updatedAt = Date.now() / 1000;
         if (stage === 'download') job.progress = { done: entry.size, total: entry.size };
         publishJob(job);
       }, elapsed));
@@ -633,16 +656,17 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   add('plugins.jobs.cancel', (p) => {
     const job = installJobs.get(String(p.jobId));
     if (!job) throw new DemoRpcError('not_found', 'Unknown job.');
-    if (job.status === 'queued' || job.status === 'running') { job.status = 'cancelled'; job.updatedAt = Date.now(); publishJob(job); }
+    if (job.status === 'queued' || job.status === 'running') { job.status = 'cancelled'; job.updatedAt = Date.now() / 1000; publishJob(job); }
     return { job: clone(job) };
   });
   add('plugins.packages.receipts', () => ({ receipts: clone(installReceipts) }));
   add('plugins.jobs.list', () => ({ jobs: [...installJobs.values()].map((job) => clone(job)) }));
   add('plugins.updates.list', () => ({ updates: [], checkedAt: DEMO_AT, errors: [] }));
+  let stageDocument = '';
   const initialAlerts = defaultAlerts(locale);
   let savedAlerts: AlertSettings | undefined;
   function overlayInstalled() {
-    return !options.liveRelay && snapshot.plugins.some(plugin =>
+    return !!stageDocument && !options.liveRelay && snapshot.plugins.some(plugin =>
       plugin.descriptor.id === overlayPreviewId && plugin.installed && plugin.enabled && plugin.available);
   }
   // Use the SDK's WebView contract on a private target. Only scripted events
@@ -702,8 +726,12 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       if (operation === 'enable' || operation === 'disable') plugin.enabled = operation === 'enable';
       else plugin.installed = operation === 'install.set' && p.installed === true;
       syncContributions(plugin.descriptor.id);
+      if (!plugin.installed) {
+        const index = installReceipts.findIndex(receipt => receipt.id === plugin.descriptor.id);
+        if (index >= 0) installReceipts.splice(index, 1);
+      }
       if (plugin.descriptor.id === overlayPreviewId) {
-        if (!plugin.installed) savedAlerts = undefined;
+        if (!plugin.installed) { savedAlerts = undefined; stageDocument = ''; }
         syncOverlay();
       }
       return { ok: true };
@@ -794,6 +822,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     wasSuccessful(method: string) { return committed.has(method); },
     pluginInstalled() { return snapshot.plugins.some((plugin) => plugin.installed); },
     overlayInstalled,
+    stageDocument: () => overlayInstalled() ? stageDocument : '',
     dispose() { disposed = true; stopOverlay?.(); closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
   };
 }

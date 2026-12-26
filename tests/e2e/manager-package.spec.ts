@@ -44,10 +44,10 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
   await frame.getByRole('tab', { name: 'Plugins', exact: true }).click();
 
   const plugins = frame.getByRole('list', { name: 'Plugin recommendations' });
-  await expect(plugins).toContainText('Overlay Preview');
+  await expect(plugins).toContainText('Stage Alerts');
   await frame.getByRole('searchbox', { name: 'Search catalog' }).fill('scene');
   await expect(plugins).toContainText('Scene Alerts');
-  await expect(plugins).not.toContainText('Overlay Preview');
+  await expect(plugins).not.toContainText('Stage Alerts');
 
   const search = frame.getByRole('searchbox', { name: 'Search catalog' });
   await search.evaluate(element => {

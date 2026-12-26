@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createControlClient } from '@/shared/api/control-client.ts';
+import { unpackStage } from '@demo/alerts/install.ts';
+import { stageDigest, stageSize } from '@demo/alerts/release.ts';
 import { defaultAlerts } from '@demo/alerts/settings.ts';
 import { overlayPreviewId } from '@demo/fixtures/catalog.ts';
 import { createDemoHost } from '@demo/runtime/host.ts';
@@ -299,10 +301,47 @@ describe('public demo host', () => {
       dispose();
     }
   });
+  it('finds the released overlay by desktop name, package ID and translated category', async () => {
+    const { client, dispose } = createDemoFixture();
+    try {
+      for (const query of ['  Stage  ALERTS ', 'tiktools.stage-alerts', 'alertas overlay']) {
+        const catalog = await client.call(RPC.catalogItems, { kind: 'plugin', query });
+        expect(catalog).toMatchObject({ items: [{ identity: { id: overlayPreviewId } }] });
+        const registry = await client.call(RPC.registrySearch, { query });
+        expect(registry).toMatchObject({ entries: [{ id: overlayPreviewId }], total: 1 });
+      }
+    } finally {
+      dispose();
+    }
+  });
+
+  it('rejects a corrupt package before activating Stage or issuing an install receipt', async () => {
+    const loadStage = () => unpackStage(new Uint8Array(stageSize), '');
+    const host = createDemoHost('feed', 'en', { loadStage });
+    const client = createControlClient({ transport: host.transport });
+    client.attach();
+    try {
+      const spec = { kind: 'registry', id: overlayPreviewId };
+      const review = await client.call<{ consentToken: string }>(RPC.pluginsPackagesInspect, { spec });
+      expect(review).toMatchObject({ digest: stageDigest, signature: { status: 'unsigned' } });
+      await client.call(RPC.pluginsPackagesInstall, { spec, consentToken: review.consentToken });
+      await vi.waitFor(async () => {
+        const result = await client.call('plugins.jobs.list', {});
+        expect(result).toMatchObject({ jobs: [{ status: 'failed' }] });
+      });
+      expect(host.overlayInstalled()).toBe(false);
+      expect(host.stageDocument()).toBe('');
+      await expect(client.call('plugins.packages.receipts', {})).resolves.toEqual({ receipts: [] });
+    } finally {
+      client.detach();
+      host.dispose();
+    }
+  });
+
   it('validates saved alerts and clears them on uninstall while leaving disabled rules silent', async () => {
     vi.useFakeTimers();
     const onPlaybackAlert = vi.fn();
-    const host = createDemoHost('feed', 'es', { onPlaybackAlert });
+    const host = createDemoHost('feed', 'es', { onPlaybackAlert, loadStage: async () => 'stage' });
     const client = createControlClient({ transport: host.transport });
     client.attach();
     const pluginId = overlayPreviewId;
@@ -368,9 +407,9 @@ describe('public demo host', () => {
     }
   });
 
-  it('renders an overlay action only for an installed, enabled simulated plugin', async () => {
+  it('renders an overlay action only for an installed, enabled plugin', async () => {
     const onOverlayAlert = vi.fn();
-    const host = createDemoHost('feed', 'en', { onOverlayAlert });
+    const host = createDemoHost('feed', 'en', { onOverlayAlert, loadStage: async () => 'stage' });
     const client = createControlClient({ transport: host.transport });
     client.attach();
     const record = { schemaVersion: 1, id: 'overlay-test', name: 'Show alert', enabled: true,
