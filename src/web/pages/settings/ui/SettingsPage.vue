@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { useTemplateRef, computed, defineComponent, h, markRaw, type Component } from 'vue';
+import { inject, useTemplateRef, computed, defineComponent, h, markRaw, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
 import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
+import { startupLoginKey } from '@/features/cloud-account/model/startup-login.ts';
+import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 import CloudAccountEditor from '@/features/cloud-account/ui/CloudAccountEditor.vue';
 import AppUpdater from '@/features/app-updater/ui/AppUpdater.vue';
 import LanguageSelect from '@/features/change-language/ui/LanguageSelect.vue';
@@ -35,6 +37,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const localeStore = useLocaleStore();
+const startupLogin = inject(startupLoginKey, null);
 
 const tabs = computed(() => sections.map((entry) => ({ value: entry.id, label: t(`settingsLayout.labels.${entry.id}`), icon: entry.icon })));
 
@@ -137,6 +140,11 @@ function changeAccent(value: AppAccent | undefined): void {
               :description="t('settingsLayout.resolution.hint')"
             >
               <ReviewModeSetting id="settings-review-mode" />
+            </SettingsRow>
+          </BaseGroupBox>
+          <BaseGroupBox v-if="startupLogin" :title="t('settingsLayout.labels.account')">
+            <SettingsRow for="settings-startup-login" :label="startupLogin.label" toggle>
+              <BaseSwitch id="settings-startup-login" v-model="startupLogin.enabled.value" :aria-label="startupLogin.label" />
             </SettingsRow>
           </BaseGroupBox>
           <AppUpdater data-guide="settings-updater" />

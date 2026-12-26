@@ -66,7 +66,6 @@ const emit = defineEmits<{
   failure: [];
   guide: [id: DemoTourId];
   cancelGuide: [];
-  catalog: [];
   connectionCase: [value: 'normal' | 'offline' | 'auth'];
   toggleLive: [];
   overlayTemplates: [];
@@ -118,7 +117,7 @@ function closePhoneControlsOnFocusLeave(event: FocusEvent) {
 const overlayOpen = ref(false);
 const overlayTarget = ref('');
 const visibleAlert = computed(() => {
-  const alert = props.overlayPreview?.alert;
+  const alert = props.overlayPreview?.alert ?? props.overlayPreview?.playback;
   const target = overlayTarget.value.trim();
   return !target || !alert?.document || alert.document === target ? alert : null;
 });
@@ -131,9 +130,9 @@ watch(() => props.overlayPreview?.installed, installed => {
 const catalogOpen = ref(false);
 const moreOpen = ref(false);
 const menuAnchor = shallowRef<HTMLElement | null>(null);
-const menuItems = computed<MenuEntry[]>(() => [{ id: 'components', label: t.value.catalog }, { id: 'failure', label: t.value.error, checked: props.failure }]);
+const menuItems = computed<MenuEntry[]>(() => [{ id: 'failure', label: t.value.error, checked: props.failure }]);
 function openMenu(event: MouseEvent) { menuAnchor.value = event.currentTarget as HTMLElement; moreOpen.value = !moreOpen.value; }
-function selectAction(action: MenuAction) { if (action.id === 'failure') emit('failure'); else if (action.id === 'components') emit('catalog'); }
+function selectAction(action: MenuAction) { if (action.id === 'failure') emit('failure'); }
 function launchGuide(id: string) { if (demoTutorialIds.includes(id as DemoTourId)) emit('guide', id as DemoTourId); }
 
 function demoPreviewUrl(id: string): string {

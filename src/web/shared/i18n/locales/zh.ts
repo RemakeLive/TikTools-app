@@ -82,7 +82,6 @@ export default {
     rankings: "排名与竞赛",
     settings: "设置",
     diagnostics: "诊断",
-    components: "组件",
     toggleSidebar: "切换侧边栏",
     pull: {
       hint: "下拉重新加载",

@@ -354,6 +354,12 @@ describe('public demo host', () => {
       await client.call('plugins.uninstall', { pluginId });
       await install();
       await expect(read()).resolves.toMatchObject({ values: defaults });
+
+      // Installation activates the SDK rules even if the editor is closed without saving.
+      onPlaybackAlert.mockClear();
+      await advance(DEMO_ACTIVITY_LENGTH);
+      expect(onPlaybackAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: 'follow' }));
+      expect(onPlaybackAlert).toHaveBeenCalledWith(expect.objectContaining({ kind: 'gift', accent: 'gold' }));
     } finally {
       client.detach();
       host.dispose();

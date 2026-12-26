@@ -27,7 +27,7 @@ try {
   if (options.framed) document.documentElement.dataset[demoRootData.frame] = 'true';
   if (options.showcase) document.documentElement.dataset[demoRootData.showcase] = options.record ? showcaseMode.record : showcaseMode.live;
   const { bootDemo } = await import('./mount-demo.ts');
-  try { await bootDemo(options, storage, appearance); }
+  try { await bootDemo(options, storage, appearance, customizable && !options.live ? backing.local : undefined); }
   catch (error) { appearance.dispose(); throw error; }
 } catch (error) {
   const message = document.createElement('p'); message.setAttribute('role', 'alert');

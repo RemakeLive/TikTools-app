@@ -82,7 +82,6 @@ export default {
     rankings: 'Rankings & competitions',
     settings: 'Settings',
     diagnostics: 'Diagnostics',
-    components: 'Components',
     toggleSidebar: 'Toggle sidebar',
     pull: {
       hint: 'Pull to reload',

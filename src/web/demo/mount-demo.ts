@@ -1,6 +1,10 @@
 import { pluginPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
+import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
+import { startupLoginKey } from '@/features/cloud-account/model/startup-login.ts';
+import DemoLoginDialog from './DemoLoginDialog.vue';
+import { loginCopy } from './login-copy.ts';
 import DemoPluginPreview from './DemoPluginPreview.vue';
-import { createApp, h, nextTick, reactive, ref, watch } from 'vue';
+import { createApp, h, nextTick, reactive, ref, shallowRef, watch } from 'vue';
 import { controlBackend } from '@/entities/plugin/api/plugin-webview-host.ts';
 import AlertEditor from './alerts/AlertEditor.vue';
 import { alertEditorKey, type StyledAlert } from './alerts/settings.ts';
@@ -14,7 +18,7 @@ import { createControlClient } from '@/shared/api/control-client.ts';
 import { mountWorkspace } from '@/app/mount-workspace.ts';
 import { createDemoHost, type DemoOverlayAlert } from './runtime/host.ts';
 import { demoLiveModeUrl, demoRoute, validDemoRoute, type parseDemoOptions, type DemoLocale } from './scenarios.ts';
-import { demoParam, demoTiming, frameMessageType } from './contract.ts';
+import { DEMO_STORAGE_PREFIX, demoParam, demoTiming, frameMessageType } from './contract.ts';
 import { startTour, stopTour, type GuideSession } from '@/features/guided-help/index.ts';
 import { guideCatalogContextKey } from '@/features/guided-help/model/catalog-context.ts';
 import { configureAppClock } from '@/shared/lib/app-clock.ts';
@@ -34,7 +38,18 @@ import type { ShowcaseFrameState } from './frame-messages.ts';
 /** Guide states in which a tour owns the demo; playback and frame commands wait for them to end. */
 const GUIDE_BUSY_STATES: readonly string[] = ['preparing', 'active'];
 const isGuideBusy = (guideState: string) => GUIDE_BUSY_STATES.includes(guideState);
-export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, storage: { clear(): void }, appearance: ReturnType<typeof installDemoAppearance>) {
+export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, storage: { clear(): void }, appearance: ReturnType<typeof installDemoAppearance>, preferences?: Storage) {
+  // Only the startup choice is shared across standalone tabs. Workspace state
+  // and fictional account sessions stay isolated in their own demo instance.
+  const preferenceKey = DEMO_STORAGE_PREFIX + 'startup-login';
+  let choice: string | null = null;
+  try { choice = preferences?.getItem(preferenceKey) ?? null; } catch { /* Storage may be blocked. */ }
+  const promptEnabled = ref(choice !== 'guest' && choice !== 'demo');
+  const login = shallowRef<ReturnType<typeof useAccountStore>>();
+  const query = new URLSearchParams(location.search);
+  const entry = !!preferences && !options.tour && !query.has(demoParam.scenario) && !query.has(demoParam.route)
+    && (!location.hash || location.hash === '#' + demoRoute.connections);
+
   const overlayPreview = reactive<{ installed: boolean; alert: DemoOverlayAlert | null; playback: StyledAlert | null }>({
     installed: false, alert: null, playback: null,
   });
@@ -52,7 +67,10 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     overlayPreview.alert = alert;
     alertTimer = setTimeout(() => { overlayPreview.alert = null; }, alert.durationMs);
   }
-  const host = createDemoHost(options.scenario, options.locale, { liveRelay: options.live, onOverlayAlert: showOverlayAlert, onPlaybackAlert });
+  const host = createDemoHost(options.scenario, options.locale, {
+    startSignedOut: entry && (promptEnabled.value || choice === 'guest'),
+    liveRelay: options.live, onOverlayAlert: showOverlayAlert, onPlaybackAlert,
+  });
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);
   const client = createControlClient({ transport: host.transport });
   if (options.embed || !validDemoRoute(location.hash.slice(1))) location.hash = options.route;
@@ -90,7 +108,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (liveToggleMode === undefined) return;
     location.assign(demoLiveModeUrl(location.href, !options.live));
   };
-  const alertsAvailable = liveToggleMode === false || (options.showcase && !options.record);
+  const alertsAvailable = !options.live && !options.record && !options.embed && !options.preview;
   const backend = controlBackend(overlayPreviewId, client, () => options.locale, () => 'dark');
   let editorLauncher: HTMLElement | undefined;
   function openEditor(launcher?: EventTarget | null) {
@@ -133,7 +151,6 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onPlay: () => { void playback.play(); },
     onStep: () => { void playback.step(); }, onReset: resetDemo,
     onFailure: () => { toolbarState.failure = !toolbarState.failure; host.simulateError(toolbarState.failure); if (toolbarState.failure) recordFailure(); },
-    onCatalog: () => { location.hash = `${demoRoute.components}/buttons`; },
     onGuide: (id: string, trigger?: HTMLElement) => tourActions.start?.(id, trigger),
     onCancelGuide: () => tourActions.stop?.(),
     onConnectionCase: changeConnectionCase,
@@ -144,6 +161,12 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
       void closeEditor();
       onPlaybackAlert({ ...alert, eventId: `demo-alert-preview-${++manualAlertSequence}` });
     },
+  }) : null, login.value ? h(DemoLoginDialog, {
+    account: login.value, locale: options.locale,
+    onFinish(skip: boolean) {
+      promptEnabled.value = !skip;
+      login.value = undefined;
+    },
   }) : null] });
   toolbarApp.use(i18n);
   toolbarApp.use(installRemakeLocale);
@@ -152,6 +175,17 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   let workspaceRouter: Router | undefined;
   const app = await mountWorkspace({ client, locale: options.locale, configure(app) {
     app.provide(pluginPreviewKey, DemoPluginPreview);
+    if (preferences) {
+      app.provide(startupLoginKey, { enabled: promptEnabled, label: loginCopy[options.locale].setting });
+      const account = app.runWithContext(() => useAccountStore());
+      const stop = watch(promptEnabled, enabled => {
+        try {
+          if (enabled) preferences.removeItem(preferenceKey);
+          else preferences.setItem(preferenceKey, account.status?.state === 'signed-in' ? 'demo' : 'guest');
+        } catch { /* Keep the current session usable without durable storage. */ }
+      }, { flush: 'sync' });
+      app.onUnmount(stop);
+    }
     if (alertsAvailable) {
       app.provide(alertEditorKey, { open: openEditor, installed: () => overlayPreview.installed });
     }
@@ -228,6 +262,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   };
   tourActions.stop = () => { tour?.stop('dismissed'); tour = undefined; toolbarState.guideState = 'idle'; };
 
+  if (entry && promptEnabled.value) login.value = app.runWithContext(() => useAccountStore());
   toolbarState.ready = true;
   if (options.embed === 'feed') for (let index = 0; index < options.initialEvents; index += 1) await playback.step();
   // A direct inspector lesson needs a selectable event before the tour pauses playback.

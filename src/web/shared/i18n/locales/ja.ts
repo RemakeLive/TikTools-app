@@ -82,7 +82,6 @@ export default {
     rankings: "ランキングとコンテスト",
     settings: "設定",
     diagnostics: "診断",
-    components: "コンポーネント",
     toggleSidebar: "サイドバーを切り替え",
     pull: {
       hint: "引っ張って再読み込み",

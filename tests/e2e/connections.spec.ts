@@ -193,7 +193,7 @@ test('adds, disables and removes a provider from one platform dialog', async ({ 
   const dialog = page.getByRole('dialog', { name: t('providers.add') });
   const panel = page.locator('.connections-page__live');
   const discovery = page.locator('.connections-page__explorer');
-  await expect(nav.getByRole('switch')).toHaveCount(0);
+  await expect(nav).toHaveCount(0);
   await expect(page.locator('main').getByText(t('connections.live.title'), { exact: true })).toHaveCount(1);
   await expect(discovery.getByRole('button', { name: t('connections.explore.open'), exact: true })).toBeVisible();
 
@@ -425,8 +425,8 @@ test('legacy Twitch bookmark waits for the native provider without an installed 
 
   await releaseLiveProviderList(page);
   await expect(page).toHaveURL(/\/connections\?provider=org\.remakelive\.twitch$/);
-  await expect(page.getByRole('navigation', { name: t('providers.title') }).getByRole('button', { name: 'Twitch' }))
-    .toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.connections-page__platforms strong')).toHaveText('Twitch');
+  await expect(page.getByRole('navigation', { name: t('providers.title') })).toHaveCount(0);
   await assertNoUnhandledCalls(page);
   capture.assertClean();
 });

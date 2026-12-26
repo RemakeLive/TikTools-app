@@ -179,7 +179,8 @@ describe('ConnectionsPage', () => {
     await flushPromises();
     expect(wrapper.get('dialog').attributes('open')).toBeDefined();
     expect(wrapper.get('dialog').find('input').exists()).toBe(false);
-    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(3);
+    expect(wrapper.find('.connections-platforms__nav').exists()).toBe(false);
+    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(2);
     expect(wrapper.text().split(t('connections.live.title'))).toHaveLength(2);
     expect(wrapper.find('#live-handle').exists()).toBe(true);
   });
@@ -196,7 +197,8 @@ describe('ConnectionsPage', () => {
     expect(wrapper.text()).toContain('Twitch');
     expect(wrapper.text()).not.toContain(t('connections.live.title'));
     expect(wrapper.find('#live-handle').exists()).toBe(false);
-    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(3);
+    expect(wrapper.find('.connections-platforms__nav').exists()).toBe(false);
+    expect(wrapper.findAll('.connections-page__top .base-panel')).toHaveLength(2);
     expect(wrapper.get('.connections-page__explorer').text()).toContain(t('providers.discoveryFindChannel', { platform: 'Twitch' }));
   });
 

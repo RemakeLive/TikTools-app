@@ -1,4 +1,6 @@
 export default {
+  demoHint: "デモでは1つの配信サービスを利用できます。",
+  demoGuide: "プロバイダーを見る",
   chatConnected: "チャット接続済み",
   allFeeds: "すべてのプラットフォーム",
   connection: "接続",

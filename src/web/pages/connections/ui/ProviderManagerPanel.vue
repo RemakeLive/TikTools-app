@@ -243,7 +243,12 @@ function connect(id: string): void {
 </script>
 
 <template>
-  <div class="connections-page__top grid grid-cols-1 gap-[var(--space-4)] min-[1050px]:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_minmax(0,1fr)]">
+  <div
+    class="connections-page__top grid grid-cols-1 gap-[var(--space-4)]"
+    :class="visiblePlatforms.length > 1
+      ? 'min-[1050px]:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_minmax(0,1fr)]'
+      : 'min-[1050px]:grid-cols-2'"
+  >
     <PlatformHeader
       data-guide="connection-platforms"
       :platforms="visiblePlatforms"
