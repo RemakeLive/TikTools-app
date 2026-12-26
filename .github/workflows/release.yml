@@ -23,6 +23,7 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     outputs:
       prerelease: ${{ steps.tag.outputs.prerelease }}
+      manual_download: ${{ steps.tag.outputs.manual_download }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,6 +56,12 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           bun -e 'const version = process.env.RELEASE_TAG.slice(1).split("+")[0]; console.log(`prerelease=${version.includes("-")}`)' >> "$GITHUB_OUTPUT"
+          # Owner-approved manual alpha. Every other tag retains normal signing policy.
+          if [[ "$RELEASE_TAG" == 'v4.8.0-alpha.3' ]]; then
+            echo 'manual_download=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'manual_download=false' >> "$GITHUB_OUTPUT"
+          fi
 
   build:
     timeout-minutes: 120
@@ -85,13 +92,13 @@ jobs:
       APPIMAGE_EXTRACT_AND_RUN: '1'
       NO_CLEANUP: '1'
       TIKTOOLS_PREBUILT_TOOLS: '1'
-      TIKTOOLS_APP_UPDATE_PUBLIC_KEY: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY }}
-      TIKTOOLS_APP_UPDATE_FEED_ENABLED: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY != '' && '1' || '' }}
+      TIKTOOLS_APP_UPDATE_PUBLIC_KEY: ${{ needs.version.outputs.manual_download != 'true' && vars.TIKTOOLS_UPDATE_PUBLIC_KEY || '' }}
+      TIKTOOLS_APP_UPDATE_FEED_ENABLED: ${{ needs.version.outputs.manual_download != 'true' && vars.TIKTOOLS_UPDATE_PUBLIC_KEY != '' && '1' || '' }}
       # Automatic installation stays off unless a maintainer opts in by setting
       # the repository variable to exactly "1" after testing that platform:
       # AppImage needs INSTALL_ENABLED, Windows (NSIS) needs both variables.
-      TIKTOOLS_APP_UPDATE_INSTALL_ENABLED: ${{ vars.TIKTOOLS_UPDATE_INSTALL_ENABLED == '1' && '1' || '' }}
-      TIKTOOLS_APP_UPDATE_NSIS_ENABLED: ${{ vars.TIKTOOLS_UPDATE_NSIS_ENABLED == '1' && '1' || '' }}
+      TIKTOOLS_APP_UPDATE_INSTALL_ENABLED: ${{ needs.version.outputs.manual_download != 'true' && vars.TIKTOOLS_UPDATE_INSTALL_ENABLED == '1' && '1' || '' }}
+      TIKTOOLS_APP_UPDATE_NSIS_ENABLED: ${{ needs.version.outputs.manual_download != 'true' && vars.TIKTOOLS_UPDATE_NSIS_ENABLED == '1' && '1' || '' }}
     steps:
       - name: Bootstrap container tools
         if: runner.os == 'Linux'
@@ -335,7 +342,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       HAS_RELEASE_TOKEN: 'false'
       # The update feed is signed and published only when a public key is set.
-      UPDATE_FEED: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY != '' && '1' || '' }}
+      UPDATE_FEED: ${{ needs.version.outputs.manual_download != 'true' && vars.TIKTOOLS_UPDATE_PUBLIC_KEY != '' && '1' || '' }}
       TIKTOOLS_UPDATE_PUBLIC_KEY: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY }}
     steps:
       - name: Check publication configuration
@@ -408,6 +415,7 @@ jobs:
       - name: Create draft release with immutable assets
         env:
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
+          MANUAL_DOWNLOAD: ${{ needs.version.outputs.manual_download }}
         run: |
           # An existing tag in the release repository must be this exact commit.
           # A missing tag makes `gh api` print a 4xx JSON body on stdout, so only
@@ -420,6 +428,10 @@ jobs:
           args=(--draft --target "$GITHUB_SHA" --generate-notes)
           if [ "$PRERELEASE" = "true" ]; then
             args+=(--prerelease)
+          fi
+          if [ "$MANUAL_DOWNLOAD" = "true" ]; then
+            test "$PRERELEASE" = "true"
+            args+=(--latest=false --notes "Unsigned manual alpha for testing. Back up your profile and verify SHA256SUMS.txt before installing. Automatic updates are disabled in this build.")
           fi
           # Creating an existing release must fail: never overwrite historical assets.
           gh release create "$RELEASE_TAG" -R "$RELEASE_REPO" release-assets/* "${args[@]}"
