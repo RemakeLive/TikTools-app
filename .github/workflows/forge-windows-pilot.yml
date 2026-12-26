@@ -5,7 +5,7 @@ on:
       suite:
         description: Windows validation to run
         type: choice
-        options: [short, ipc, parity, workspace, workspace-llvm]
+        options: [short, ipc, parity, workspace, workspace-llvm, release]
         default: short
   push:
     branches: [ci/forge-windows]
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ${{ fromJSON(inputs.suite == 'ipc' && '["CargoIpc"]' || inputs.suite == 'parity' && '["Parity"]' || inputs.suite == 'workspace' && '["Workspace"]' || inputs.suite == 'workspace-llvm' && '["WorkspaceLlvm"]' || '["CargoDiscovery","CargoSync"]') }}
+        mode: ${{ fromJSON(inputs.suite == 'release' && '["Release"]' || inputs.suite == 'ipc' && '["CargoIpc"]' || inputs.suite == 'parity' && '["Parity"]' || inputs.suite == 'workspace' && '["Workspace"]' || inputs.suite == 'workspace-llvm' && '["WorkspaceLlvm"]' || '["CargoDiscovery","CargoSync"]') }}
     runs-on: blacksmith-4vcpu-windows-2025
     timeout-minutes: ${{ (matrix.mode == 'CargoDiscovery' || matrix.mode == 'CargoSync') && 10 || 60 }}
     env:
@@ -63,7 +63,7 @@ jobs:
         shell: pwsh
         run: ./scripts/ci/forge-windows-pilot.ps1 -Mode ${{ matrix.mode }}
       - name: Preserve workspace testcase outcomes
-        if: always() && matrix.mode != 'Parity'
+        if: always() && matrix.mode != 'Parity' && matrix.mode != 'Release'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-test-outcomes-${{ matrix.mode }}

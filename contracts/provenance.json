@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "3251af95ecfedc2f9b5ef8c6003b32e5b212e4b8",
+  "sourceCommit": "15fabe03b2a113fe4ae750a25c56b4fa4c9c9ef8",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "ca1a50380a33ef67a07f54cdce1481025b285d9519d9d88e75e24d1dd16d288b",
   "cliHelpSha256": "0c05be6ca0f8c4dbb94530b70c77cea649eb3c6b5f6d3943dee101f35045ea5b",
@@ -443,7 +443,7 @@
     "crates/tiktools-core/src/control/cloud_sync/recovery.rs": "5175fc2ac2a5fd068f8f715b57156e787b5685dc375f3a26f7f5d0f2a0264b73",
     "crates/tiktools-core/src/control/cloud_sync/staging.rs": "f6f136479997f8fd31771fc3c9132f82abc00c363eaa4e5f429fc5dee40561a8",
     "crates/tiktools-core/src/control/cloud_teams.rs": "b074a92e731fef73bf30b8efc05def0d4a8b331c5abda82b387b988c657fef4f",
-    "crates/tiktools-core/src/control/cloud_variable_review.rs": "e6432ecf5298aa1bc249e0d7891f53a2f08af9221b730f5bcf5e845fbb20148a",
+    "crates/tiktools-core/src/control/cloud_variable_review.rs": "00ef87cd7afff0e6f4ceaee199afaadb50cf8b2bdde76bf2e8eb75fbecc71c26",
     "crates/tiktools-core/src/control/cloud_variables.rs": "6c9775fee59725c27ab52022104ec7312e0a7dfab8aadf305670cfe5a877ee43",
     "crates/tiktools-core/src/control/cloud_workspace.rs": "bf5f1ec5aced826216affc7f851802207099a84b286f9abecc09258069478bdf",
     "crates/tiktools-core/src/control/commands.rs": "f4c2c60757d6164d03589e63b62a0b1a718496467faeaa8c463ae3f2f6bb7322",
