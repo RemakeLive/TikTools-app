@@ -1442,3 +1442,171 @@ async fn decision_processors_are_ordered_and_cannot_overwrite_stable_evidence() 
         .all(|decision| decision.decider.kind == "processor"));
     drop_harness(harness);
 }
+
+#[cfg(all(feature = "plugin-install", feature = "persistence"))]
+#[tokio::test]
+async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall() {
+    use crate::control::test_support::{temp_paths, Emitter};
+    use crate::{AutomationEvent, NoopMediaHost};
+    use tiktools_plugin_installer::{PackageOrigin, SignaturePolicy};
+    use tiktools_plugin_package::{
+        pack, sign_archive, KeyId, KeyRole, PackRequest, SigningKey, TrustedKey,
+    };
+
+    let paths = temp_paths("tt-signed-processor");
+    let mut core = AppCore::with_paths(Arc::new(Emitter), Arc::new(NoopMediaHost), paths.clone());
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let received = Arc::clone(&calls);
+    let mut runtimes = RuntimeRegistry::default();
+    runtimes.register(Arc::new(FakeRuntime {
+        kind: tiktools_plugin_api::PluginRuntimeKind::Process,
+        handler: scripted(move |bytes| {
+            let call: tiktools_plugin_sdk::PluginCall = serde_json::from_slice(bytes).unwrap();
+            if let tiktools_plugin_sdk::PluginCall::Enrich { request } = call {
+                received
+                    .lock()
+                    .unwrap()
+                    .push((request.processor_id, request.event["type"].clone()));
+            }
+            Ok(enrich_response(json!({}), json!({})))
+        }),
+    }));
+    core.plugins = Arc::new(PluginManager::with_runtimes(
+        vec![PluginRoot {
+            path: paths.plugins.clone(),
+            source: PluginSource::User,
+        }],
+        runtimes,
+    ));
+    let core = Arc::new(core);
+    let key = SigningKey::generate(
+        KeyId::parse("fixture-processor").unwrap(),
+        Some("acme".into()),
+    )
+    .unwrap();
+    let installer = &core.plugin_packages().unwrap().installer;
+    installer.trust().write().unwrap().insert(
+        TrustedKey::new(key.public_key(), KeyRole::Publisher).publisher("acme"),
+        "synthetic fixture",
+    );
+    let canonical = "live.chat";
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger(canonical).unwrap();
+    let descriptor =
+        |id: &str, topics: &[&str]| json!({"id":id,"title":{"default":id},"eventTypes":topics});
+    let archive = |id: &str, capabilities: &[&str], processors| {
+        let root = paths.root.join(id);
+        std::fs::create_dir_all(&root).unwrap();
+        let manifest = root.join("plugin.json");
+        let entry = root.join("entry.bin");
+        let output = root.join("fixture.plugin");
+        let mut raw = processor_manifest(id, capabilities, processors);
+        raw["schemaVersion"] = json!(3);
+        std::fs::write(&manifest, serde_json::to_vec(&raw).unwrap()).unwrap();
+        std::fs::write(&entry, b"synthetic runtime owned by the test").unwrap();
+        pack(&PackRequest {
+            manifest,
+            entry: Some(entry),
+            output: output.clone(),
+            target: None,
+            runtime_files: Vec::new(),
+        })
+        .unwrap();
+        sign_archive(&output, &key).unwrap();
+        output
+    };
+
+    let foreign = archive(
+        "other.scope",
+        &["events.enrich"],
+        json!([descriptor("other.scope.analyze", &[canonical])]),
+    );
+    assert!(installer
+        .prepare(&foreign, PackageOrigin::File, SignaturePolicy::Require)
+        .is_err());
+    let dual = archive(
+        "acme.dual",
+        &["events.enrich"],
+        json!([
+            descriptor("acme.dual.both", &[canonical, legacy]),
+            descriptor("acme.dual.native", &[legacy])
+        ]),
+    );
+    let canonical_only = archive(
+        "acme.canonical",
+        &["events.enrich"],
+        json!([descriptor("acme.canonical.analyze", &[canonical])]),
+    );
+    let blocked = archive(
+        "acme.blocked",
+        &[],
+        json!([descriptor("acme.blocked.analyze", &[canonical, legacy])]),
+    );
+    for path in [&dual, &canonical_only, &blocked] {
+        let installed = core.install_plugin(path, false).unwrap();
+        assert!(installed.receipt.signature.is_verified());
+    }
+
+    let verify_selection = |platform, expected: &[&str]| {
+        let core = Arc::clone(&core);
+        let calls = Arc::clone(&calls);
+        let expected = expected
+            .iter()
+            .map(|id| ((*id).to_owned(), json!(canonical)))
+            .collect::<Vec<_>>();
+        async move {
+            let mut event = chat_event();
+            event["type"] = json!(canonical);
+            event["platform"] = json!(platform);
+            core.enrich_automation_event(AutomationEvent::owner(event))
+                .await
+                .unwrap();
+            let mut actual = std::mem::take(&mut *calls.lock().unwrap());
+            actual.sort_by(|left, right| left.0.cmp(&right.0));
+            assert_eq!(actual, expected);
+        }
+    };
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    let mut denied = chat_event();
+    denied["type"] = json!(canonical);
+    denied["platform"] = json!(native);
+    assert!(core
+        .enrich_automation_event(AutomationEvent::new(
+            denied,
+            crate::automation_runtime::context::ExecutionContext::denied()
+        ))
+        .await
+        .is_err());
+    assert!(calls.lock().unwrap().is_empty());
+    let native_ids = [
+        "acme.canonical.analyze",
+        "acme.dual.both",
+        "acme.dual.native",
+    ];
+    let external_ids = ["acme.canonical.analyze", "acme.dual.both"];
+    verify_selection(native, &native_ids).await;
+    verify_selection("provider:fixture.external", &external_ids).await;
+
+    core.plugin_set_enabled("acme.dual", false).unwrap();
+    verify_selection(native, &native_ids[..1]).await;
+    core.plugin_set_enabled("acme.dual", true).unwrap();
+    verify_selection(native, &native_ids).await;
+    core.uninstall_plugin("acme.dual", false).unwrap();
+    assert!(!paths.plugins.join("acme.dual").exists());
+    verify_selection(native, &native_ids[..1]).await;
+    assert!(core
+        .install_plugin(&dual, false)
+        .unwrap()
+        .receipt
+        .signature
+        .is_verified());
+    verify_selection(native, &native_ids).await;
+    verify_selection("provider:fixture.external", &external_ids).await;
+    let installed = core.plugins.get("acme.dual").unwrap();
+    assert_eq!(
+        installed.manifest.processor_types[0]["eventTypes"],
+        json!([canonical, legacy])
+    );
+    core.shutdown().await;
+    drop(core);
+    std::fs::remove_dir_all(paths.root).unwrap();
+}

@@ -7,6 +7,8 @@
 
 use super::EligibleProcessor;
 use crate::services::CapabilityBroker;
+use std::collections::BTreeSet;
+use tiktools_contracts::event_catalog::{canonical_live_trigger, legacy_live_trigger};
 use tiktools_plugin_api::{
     capabilities::{EVENTS_DECIDE, EVENTS_ENRICH},
     manifest::{validate_processor_type, PluginManifest, PluginProcessorDescriptor},
@@ -37,7 +39,7 @@ pub(crate) fn declared_processors(manifest: &PluginManifest) -> Vec<PluginProces
 /// `events.enrich`, sorted in selection order: higher priority first, then
 /// deterministically by `(plugin id, processor id)`. The first contributor
 /// owns each stable key, so this order is the merge order.
-pub(crate) fn collect_indexed_processors(
+fn collect_indexed_processors(
     plugins: &PluginManager,
     capabilities: &CapabilityBroker,
     ready: impl Fn(&str) -> bool,
@@ -108,35 +110,70 @@ fn sort_selection_order(eligible: &mut [EligibleProcessor]) {
     });
 }
 
-fn matches_event(
-    descriptor: &PluginProcessorDescriptor,
-    event_type: &str,
-    platform: Option<&str>,
-) -> bool {
-    descriptor.event_types.is_empty()
-        || descriptor
-            .event_types
-            .iter()
-            .any(|subscribed| subscription_matches(subscribed, event_type, platform))
+/// Compile compatibility from the validated manifest, without modifying the
+/// signed descriptor or rewriting the observation delivered to a processor.
+#[derive(Debug, Clone)]
+enum Subscriptions {
+    All,
+    Topics {
+        unscoped: BTreeSet<String>,
+        native_only: BTreeSet<&'static str>,
+    },
 }
 
-/// Same compatibility semantics as automation rule matching
-/// ([`AutomationService::trigger_matches_input`]): a canonical `live.*`
-/// subscription sees native legacy input, and a legacy subscription sees
-/// canonical input only when the observation belongs to the native platform
-/// — never another provider's. Without the first direction, migrating a
-/// processor manifest to the canonical vocabulary would silently cut it off
-/// from the native provider; without the platform restriction, the legacy
-/// vocabulary would leak across providers.
-fn subscription_matches(subscribed: &str, event_type: &str, platform: Option<&str>) -> bool {
-    crate::services::AutomationService::trigger_matches_input(subscribed, event_type, platform)
+impl Subscriptions {
+    fn from_manifest(event_types: &[String]) -> Self {
+        if event_types.is_empty() {
+            return Self::All;
+        }
+        let mut unscoped = BTreeSet::new();
+        let mut native_only = BTreeSet::new();
+        for topic in event_types {
+            unscoped.insert(topic.clone());
+            if let Some(canonical) = canonical_live_trigger(topic) {
+                // An installed legacy declaration selects native observations
+                // only. An explicit canonical subscription is provider-neutral.
+                native_only.insert(canonical);
+            }
+            if let Some(legacy) = legacy_live_trigger(topic) {
+                // Historical and manual inputs may still use legacy topics.
+                // Preserve their existing matching with canonical subscribers.
+                unscoped.insert(legacy.to_owned());
+            }
+        }
+        native_only.retain(|topic| !unscoped.contains(*topic));
+        Self::Topics {
+            unscoped,
+            native_only,
+        }
+    }
+
+    fn matches(&self, topic: &str, platform: Option<&str>) -> bool {
+        match self {
+            Self::All => true,
+            Self::Topics {
+                unscoped,
+                native_only,
+            } => {
+                unscoped.contains(topic)
+                    || (platform == Some(crate::live_platforms::TIKTOK_PROVIDER_ID)
+                        && native_only.contains(topic))
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+struct IndexedProcessor {
+    processor: EligibleProcessor,
+    subscriptions: Subscriptions,
 }
 
 /// Cached processor catalog in selection order. Rebuilt on lifecycle changes;
 /// [`eligible_for`](Self::eligible_for) is the only hot-path query.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ContributionIndex {
-    processors: Vec<EligibleProcessor>,
+    processors: Vec<IndexedProcessor>,
 }
 
 impl ContributionIndex {
@@ -146,7 +183,13 @@ impl ContributionIndex {
         ready: impl Fn(&str) -> bool,
     ) -> Self {
         Self {
-            processors: collect_indexed_processors(plugins, capabilities, ready),
+            processors: collect_indexed_processors(plugins, capabilities, ready)
+                .into_iter()
+                .map(|processor| IndexedProcessor {
+                    subscriptions: Subscriptions::from_manifest(&processor.descriptor.event_types),
+                    processor,
+                })
+                .collect(),
         }
     }
 
@@ -160,8 +203,8 @@ impl ContributionIndex {
     ) -> Vec<EligibleProcessor> {
         self.processors
             .iter()
-            .filter(|processor| matches_event(&processor.descriptor, event_type, platform))
-            .cloned()
+            .filter(|processor| processor.subscriptions.matches(event_type, platform))
+            .map(|processor| processor.processor.clone())
             .collect()
     }
 
