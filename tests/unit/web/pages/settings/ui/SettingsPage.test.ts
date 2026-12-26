@@ -157,3 +157,21 @@ it('offers theme presets and color accents with visible swatches and persists se
   localStorage.removeItem('tiktools-appearance-v1');
   localStorage.removeItem('tiktok-live-theme');
 });
+
+it('offers appearance controls in standalone demos and defers to the host in managed presentations', async () => {
+  const root = document.documentElement;
+  root.setAttribute('data-demo', '');
+  try {
+    const standalone = await mountPage();
+    expect(standalone.wrapper.find('#settings-theme').exists()).toBe(true);
+    standalone.wrapper.unmount();
+
+    root.setAttribute('data-managed-appearance', '');
+    const framed = await mountPage();
+    expect(framed.wrapper.find('#settings-theme').exists()).toBe(false);
+    framed.wrapper.unmount();
+  } finally {
+    root.removeAttribute('data-managed-appearance');
+    root.removeAttribute('data-demo');
+  }
+});

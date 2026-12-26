@@ -59,7 +59,7 @@ const locale = computed<Locale>({
 });
 
 // The docs demo follows its host or the OS instead of the app preference.
-const canChangeTheme = !document.documentElement.hasAttribute('data-demo');
+const canChangeTheme = !document.documentElement.hasAttribute('data-managed-appearance');
 const appearance = ref(currentAppAppearance());
 function swatch(color: string) {
   return markRaw(defineComponent({ name: 'AppearanceSwatch', setup: () => () => h('span', {

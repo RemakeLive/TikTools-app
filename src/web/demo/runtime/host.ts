@@ -1,3 +1,4 @@
+import { version } from '@repo/package.json';
 import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/behavior/types.ts';
 import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts';
 import type { AutomationEvent } from '../../../automation/types.ts';
@@ -100,11 +101,11 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   }
   const status = () => ({ origin: null, state: signedIn ? 'signed-in' : 'signed-out', accountId: signedIn ? 'demo-account' : null, displayName: 'Demo', persistence: 'memory-only', error: null });
   const syncStatus = () => ({ enabled: state.sync.enabled, signedIn, syncing: false, pending: state.variableComparisons.length, conflicts: [], lastSyncedAt: state.sync.lastSyncedAt ?? null, lastError: null });
-  add('system.info', () => ({ name: 'tiktools-demo', version: '4.2.2', features: { persistence: false }, demo: true }));
+  add('system.info', () => ({ name: 'tiktools-demo', version, features: { persistence: false }, demo: true }));
   add('system.health', () => ({ liveIngress: { received: ticks, decoded: ticks, accepted: ticks, processed: ticks, effects: { queued: 0, dropped: 0 } }, liveDedup: { duplicates: 0 }, liveTotals: { unknownMethods: {} } }));
   add('app.state.get', (p) => ({ state: Object.fromEntries(Object.entries(state.appState).filter(([key]) => !Array.isArray(p.keys) || p.keys.includes(key))) }));
   add('app.state.set', (p) => { const key = bounded(p.key, 'key'); const value = bounded(p.value, 'value', 262144); if ((!Object.hasOwn(state.appState, key) && Object.keys(state.appState).length >= 128) || new TextEncoder().encode(JSON.stringify({ ...state.appState, [key]: value })).length > 512 * 1024) fail('Demo storage is full.'); Object.defineProperty(state.appState, key, { value, enumerable: true, configurable: true, writable: true }); return { ok: true }; }, true);
-  const updateStatus = () => ({ currentVersion: '4.2.2', availableVersion: null, channel: 'stable', state: 'idle', installationType: 'development', installSupported: false, checkSupported: false, downloadedBytes: 0, totalBytes: null, progress: null, releaseNotes: null, lastChecked: null, error: null });
+  const updateStatus = () => ({ currentVersion: version, availableVersion: null, channel: 'stable', state: 'idle', installationType: 'development', installSupported: false, checkSupported: false, downloadedBytes: 0, totalBytes: null, progress: null, releaseNotes: null, lastChecked: null, error: null });
   add('app.update.status', updateStatus);
   add('app.update.preferences.get', () => ({ channel: 'stable', automaticChecks: false, notifications: false, lastChecked: 0, lastAttempt: 0 }));
   add('app.update.check', () => fail('The public demo does not contact update feeds.'));

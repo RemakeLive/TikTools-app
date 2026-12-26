@@ -35,20 +35,20 @@ export function currentAppTheme(): AppTheme {
   const theme = document.documentElement.dataset.theme;
   return isAppTheme(theme) ? theme : 'dark';
 }
-export function loadAppThemePreference(): AppTheme {
+export function loadAppThemePreference(fallback: AppTheme = 'dark'): AppTheme {
   try {
     const theme = appStorage().getItem(THEME_STORAGE_KEY);
     if (isAppTheme(theme)) return theme;
   } catch { /* Storage may be unavailable. */ }
-  return 'dark';
+  return fallback;
 }
-export function loadAppAppearancePreference(): AppAppearancePreference {
+export function loadAppAppearancePreference(fallback: AppTheme = 'dark'): AppAppearancePreference {
   try {
     const saved: unknown = JSON.parse(appStorage().getItem(APPEARANCE_STORAGE_KEY) ?? 'null');
     const preference = preferenceFrom(saved);
     if (preference) return preference;
   } catch { /* Ignore malformed storage. */ }
-  return { preset: loadAppThemePreference(), accent: 'default' };
+  return { preset: loadAppThemePreference(fallback), accent: 'default' };
 }
 export function currentAppAppearance(): AppAppearancePreference { return { ...active }; }
 export function systemTheme(): AppTheme {
