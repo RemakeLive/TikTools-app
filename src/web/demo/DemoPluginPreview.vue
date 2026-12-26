@@ -6,12 +6,16 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
 import { localSpeech, speechPreviewKey, type SpeechPreview } from './speech-preview.ts';
+import { alertCopy } from './alerts/copy.ts';
+import { alertEditorKey } from './alerts/settings.ts';
+import { overlayPreviewId } from './fixtures/catalog.ts';
 import { previewCopy } from './plugin-preview-copy.ts';
 
 const props = defineProps<{ descriptor: PluginStatus['descriptor'] }>();
 const { locale } = useI18n();
 const language = computed(() => normalizeLocale(locale.value) ?? 'en');
 const copy = computed(() => previewCopy[language.value]);
+const editor = inject(alertEditorKey, null);
 const speech = props.descriptor.actionTypeIds.includes('demo.audio.speak');
 const customSpeech = inject(speechPreviewKey, null);
 const synth = speech && typeof SpeechSynthesisUtterance !== 'undefined' ? window.speechSynthesis : undefined;
@@ -50,6 +54,9 @@ onBeforeUnmount(() => {
 <template>
   <div class="plugin-details__column">
     <p>{{ copy.limits }}</p>
+    <BaseButton v-if="descriptor.id === overlayPreviewId && editor?.installed()" @click="editor.open()">
+      {{ alertCopy[language].title }}
+    </BaseButton>
     <template v-if="speech">
       <label for="demo-speech">{{ copy.label }}</label>
       <BaseTextField id="demo-speech" v-model="sample" maxlength="240" />

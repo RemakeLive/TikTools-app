@@ -5,7 +5,7 @@ import { assertNoUnhandledCalls, installFakeHost, openApp, readHostState } from 
 import { SONICBOOM_ID, sonicboomSettings } from './fixtures/plugins.ts';
 import { sonicboomConnectedState } from './fixtures/states.ts';
 import { PLUGIN_SETTINGS_CLASSES } from '../../src/web/features/configure-plugin-settings/ui/plugin-settings-classes.ts';
-import { ROUTE } from '../shared/index.ts';
+import { ROUTE, RPC } from '../shared/index.ts';
 
 const t = translator();
 
@@ -71,11 +71,11 @@ test('settings presets apply their values in one click and save together', async
   await expect
     .poll(async () => {
       const state = await readHostState(page);
-      return state.calls.filter((call) => call.method === 'plugins.settings.set').length;
+      return state.calls.filter((call) => call.method === RPC.pluginsSettingsSet).length;
     })
     .toBe(1);
   const state = await readHostState(page);
-  const saved = state.calls.find((call) => call.method === 'plugins.settings.set');
+  const saved = state.calls.find((call) => call.method === RPC.pluginsSettingsSet);
   expect(saved?.params['pluginId']).toBe(SONICBOOM_ID);
   expect(saved?.params['values']).toMatchObject({
     highSeverityAction: 'feed-tts',

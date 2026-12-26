@@ -108,7 +108,6 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
     descriptor: {
       ...descriptor(overlayPreviewId, 'Overlay Preview', '1.2.0', 'Simulated overlay integration; no OBS instance or browser source is contacted.', ['overlay.render', 'events.subscribe']),
       actionTypeIds: [overlayAction],
-      hasSettings: true,
     },
     contributions: overlayContributions,
   },

@@ -1,4 +1,4 @@
-import {  } from '../../src/web/shared/testing/host-messages.ts';
+import { RPC } from '../shared/index.ts';
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
@@ -38,11 +38,11 @@ test('declarative form page renders and saves settings', async ({ page }) => {
   await expect
     .poll(async () => {
       const state = await readHostState(page);
-      return state.calls.filter((call) => call.method === 'plugins.settings.set').length;
+      return state.calls.filter((call) => call.method === RPC.pluginsSettingsSet).length;
     })
     .toBe(1);
   const state = await readHostState(page);
-  const saved = state.calls.find((call) => call.method === 'plugins.settings.set');
+  const saved = state.calls.find((call) => call.method === RPC.pluginsSettingsSet);
   expect(saved?.params['pluginId']).toBe(SONICBOOM_ID);
   expect(saved?.params['values']).toMatchObject({ serverUrl: 'http://127.0.0.1:19999' });
 

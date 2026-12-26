@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import AlertCard from './alerts/AlertCard.vue';
+import { alertCopy } from './alerts/copy.ts';
+import type { StyledAlert } from './alerts/settings.ts';
 import type { DemoOverlayAlert } from './runtime/host.ts';
 import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import { useI18n } from 'vue-i18n';
@@ -30,7 +33,7 @@ import { connectionCopy } from './connection-copy.ts';
 
 const props = defineProps<{
   locale: DemoLocale;
-  overlayPreview?: { installed: boolean; alert: DemoOverlayAlert | null };
+  overlayPreview?: { installed: boolean; alert: DemoOverlayAlert | null; playback?: StyledAlert | null };
   paused: boolean;
   busy: boolean;
   events: number;
@@ -67,6 +70,7 @@ const emit = defineEmits<{
   connectionCase: [value: 'normal' | 'offline' | 'auth'];
   toggleLive: [];
   overlayTemplates: [];
+  configureAlerts: [];
 }>();
 
 const { t: translate } = useI18n();
@@ -295,6 +299,7 @@ function demoPreviewUrl(id: string): string {
         </div>
       </div>
       <div v-if="overlayPreview?.installed && !liveMode && !embed" class="demo-overlay-preview">
+        <BaseButton v-if="liveMode === false" @click="emit('configureAlerts')">{{ alertCopy[locale].title }}</BaseButton>
         <BaseButton :pressed="overlayOpen" @click="overlayOpen = !overlayOpen">{{ overlayOpen ? t.hideOverlayPreview : t.openOverlayPreview }}</BaseButton>
         <div v-if="overlayOpen" class="demo-overlay-preview__canvas" role="region" :aria-label="t.overlayPreview">
           <small>{{ t.overlayPreview }}</small>
@@ -340,6 +345,12 @@ function demoPreviewUrl(id: string): string {
       placement="bottom-end"
       @select="selectAction"
     />
+    <Teleport v-if="overlayPreview?.installed && overlayPreview.playback" to="body">
+      <AlertCard
+        :key="overlayPreview.playback.eventId" :alert="overlayPreview.playback" :locale="locale"
+        class="demo-alert-toast" data-testid="demo-playback-alert"
+      />
+    </Teleport>
     <TutorialCatalogDialog
       v-if="!embed"
       v-model:open="catalogOpen"
