@@ -1450,7 +1450,9 @@ struct FakePluginState {
     poll_waiting: AtomicBool,
     actions: Mutex<Vec<Value>>,
     event_calls: Mutex<Vec<Value>>,
-    event_delay_ms: AtomicU64,
+    event_delivered: tokio::sync::Notify,
+    event_gate: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
+    event_waiting: tokio::sync::Notify,
     fail_next_event: AtomicBool,
     fail_next_load: AtomicBool,
     on_load: Mutex<Option<Box<dyn FnOnce() + Send>>>,
@@ -1595,9 +1597,11 @@ impl PluginInstance for FakeInstance {
                 json!({"summary": "fake ok"})
             }
             Some("event") => {
-                let delay = self.state.event_delay_ms.load(AtomicOrdering::SeqCst);
-                if delay > 0 {
-                    std::thread::sleep(std::time::Duration::from_millis(delay));
+                let gate = self.state.event_gate.lock().unwrap().take();
+                if let Some(release) = gate {
+                    self.state.event_waiting.notify_one();
+                    // The sender drops on test failure too, unblocking the fake runtime.
+                    let _ = release.recv_timeout(std::time::Duration::from_secs(30));
                 }
                 if self
                     .state
@@ -1611,6 +1615,7 @@ impl PluginInstance for FakeInstance {
                     .lock()
                     .expect("fake event calls poisoned")
                     .push(request.clone());
+                self.state.event_delivered.notify_one();
                 json!({})
             }
             other => {
@@ -2568,11 +2573,8 @@ async fn generic_event_observer_ignores_disabled_and_stopped_plugins() {
 
 async fn wait_for_event_calls(state: &FakePluginState, count: usize) {
     tokio::time::timeout(std::time::Duration::from_secs(5), async {
-        loop {
-            if state.event_calls.lock().unwrap().len() >= count {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        while state.event_calls.lock().unwrap().len() < count {
+            state.event_delivered.notified().await;
         }
     })
     .await
@@ -2657,16 +2659,22 @@ async fn observer_shutdown_during_slow_delivery_completes() {
     // timeout, which would dominate this shutdown measurement.
     core.events.publish_domain(points_changed("warmup"));
     wait_for_event_calls(&state, 1).await;
-    state
-        .event_delay_ms
-        .store(30_000, std::sync::atomic::Ordering::SeqCst);
+    let (release, gate) = std::sync::mpsc::channel();
+    *state.event_gate.lock().unwrap() = Some(gate);
     core.events.publish_domain(points_changed("slow"));
-    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        state.event_waiting.notified(),
+    )
+    .await
+    .expect("the slow delivery must be in flight before shutdown");
     // In-flight delivery is bounded by the delivery timeout; shutdown must
     // complete instead of hanging behind the stuck plugin call.
     tokio::time::timeout(std::time::Duration::from_secs(20), core.shutdown())
         .await
         .expect("shutdown during slow delivery must not hang");
+    drop(release);
+    wait_for_event_calls(&state, 2).await;
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -2925,13 +2933,23 @@ async fn repeated_plugin_observer_lifecycles_reap_completed_tasks() {
         wait_for_event_calls(&state, cycle + 1).await;
         core.plugins.stop("hotkeys").unwrap();
         core.events.publish_domain(points_changed("stopped"));
+        // Only advance the idle reconciliation interval. Plugin calls and
+        // shutdown still run against real time on this current-thread runtime.
+        tokio::time::pause();
         tokio::time::timeout(std::time::Duration::from_secs(2), async {
-            while core.system_health()["plugins"]["eventWorkers"] != 0 {
+            while core
+                .plugin_state
+                .observer_worker_count
+                .load(AtomicOrdering::Acquire)
+                != 0
+            {
                 tokio::time::sleep(std::time::Duration::from_millis(5)).await;
             }
         })
         .await
         .expect("completed JoinSet entries must be reaped between cycles");
+        tokio::time::resume();
+        assert_eq!(core.system_health()["plugins"]["eventWorkers"], 0);
         assert_eq!(core.plugins.outstanding_call_count(), 0);
     }
     core.shutdown().await;
