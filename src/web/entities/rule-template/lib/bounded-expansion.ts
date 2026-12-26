@@ -198,6 +198,7 @@ export function instantiateBoundedTemplates(inputs: TemplateExpansionInput[]): A
     });
     const event = recorded({ schemaVersion: 1, id: createEventId(), name: overrides.eventName?.trim() || expanding(template.event.name, params),
       enabled: template.event.enabled, trigger: template.event.trigger, filters: expanding(template.event.filters, params), cooldownMs: resolveCooldownMs(template.event.cooldownMs, params),
+      ...(template.event.anyOf?.length ? { anyOf: expanding(template.event.anyOf, params) } : {}),
       cooldownScope: template.event.cooldownScope, actionIds: ids, runMode: template.event.runMode, matchMode: template.event.matchMode });
     return { actions, event };
   });

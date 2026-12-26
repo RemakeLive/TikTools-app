@@ -15,6 +15,7 @@ import {
   type LibraryMutation,
 } from '@/entities/rule-template/model/library-contracts.ts';
 import { libraryPreview } from '@/entities/rule-template/model/library-preview.ts';
+import { previewLiveImport } from '@/entities/rule-template/model/live-import-preview.ts';
 import { useRuleProfiles } from '@/entities/rule-template/model/rule-profiles-state.ts';
 import { useRuleTemplates } from '@/entities/rule-template/model/rule-templates-state.ts';
 import { applyRuleTemplate, parseRuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
@@ -83,6 +84,33 @@ test('manual template application reviews and preserves enabled values through c
   const saved = await f.journal.refreshSnapshot();
   expect(saved.definitions.actions.find((row) => row.id === defined(entry.actions[0]).id)?.enabled).toBe(true);
   expect(saved.definitions.events.find((row) => row.id === entry.event.id)?.enabled).toBe(true);
+});
+
+test('the LIVE import preview is the exact graph shown for review and committed', async () => {
+  const parsed = parseRuleTemplate({ templateVersion: 1, id: 'scoped-import', title: 'Scoped',
+    actions: [{ name: 'Log', typeId: ACTION_TYPE.coreLog, config: { message: 'literal' } }],
+    event: { name: 'Chat', trigger: EVENT_KIND.tiktokChat,
+      anyOf: [[{ path: 'event.user.uniqueId', operator: 'eq', value: 'alice' }]] } });
+  if (!parsed.ok) throw new Error(parsed.errors.join(', '));
+  const entry = applyRuleTemplate(parsed.template, {});
+  const expected = { ...entry, event: { ...entry.event, trigger: EVENT_KIND.liveChat,
+    anyOf: [[{ path: 'event.user.uniqueId', operator: 'eq', value: 'alice' },
+      { path: 'event.platform', operator: 'eq', value: 'org.remakelive.tiktok' }]] } };
+  const f = fixture();
+  const control = createFakeControlClient((method, params) => method === RPC.automationLibraryPreviewLiveImport
+    ? { version: 1, statuses: ['canonical-tiktok-scoped'], entries: [expected] }
+    : f.native.handle(method, params));
+  const journal = libraryJournal(control.client);
+  const context = await journal.refreshSnapshot();
+  const preview = await previewLiveImport(control.client, [entry]);
+  const pending = journal.request({ operation: LIBRARY_OPERATION.applyTemplate, entry: defined(preview.entries[0]), profileId: 'a' },
+    context, null, preview.diagnostics);
+  expect(journal.draft.value?.liveImport).toEqual({ normalized: 1, retained: 0 });
+  const displayed = libraryPreview(context, defined(journal.draft.value).mutation).find(row => row.kind === 'event');
+  expect(displayed?.after).toEqual(expected.event);
+  await journal.confirm();
+  await pending;
+  expect((await journal.refreshSnapshot()).definitions.events.find(row => row.id === entry.event.id)).toEqual(expected.event);
 });
 
 test('reactive profile import drafts are captured as detached JSON before review and confirmation', async () => {

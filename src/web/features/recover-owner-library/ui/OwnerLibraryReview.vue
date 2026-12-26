@@ -160,6 +160,14 @@ function onRename(id: string, name: string): void {
         inline
         :title="t(draft.submitted ? 'libraryRecovery.noResend' : 'libraryRecovery.changed')"
       />
+      <p v-if="draft.liveImport?.normalized">
+        {{ t('libraryRecovery.liveImportNormalized', { count: draft.liveImport.normalized }) }}
+      </p>
+      <BaseAlert
+        v-if="draft.liveImport?.retained"
+        inline
+        :title="t('libraryRecovery.liveImportRetained', { count: draft.liveImport.retained })"
+      />
       <ChangeReviewWorkspace
         :items="items"
         :profile-filter="isSwitchProfile"

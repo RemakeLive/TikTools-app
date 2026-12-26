@@ -16,6 +16,7 @@ pub(crate) const LIBRARY_STATE_KEYS: [&str; 3] = [
     "behavior.templates.custom",
 ];
 
+pub(crate) mod live_import;
 mod runtime;
 #[cfg(all(test, feature = "persistence"))]
 pub(crate) use runtime::pause_owner_library_worker;

@@ -1,4 +1,6 @@
 export default {
+  liveImportNormalized: "Reglas convertidas a disparadores LIVE canónicos solo para TikTok: {count}.",
+  liveImportRetained: "Reglas LIVE antiguas pendientes de revisión: {count}. Conservan su disparador y ámbito.",
   loading: 'Cargando perfiles y plantillas guardados…',
   retryLoading: 'Reintentar carga',
   expansionTooLarge: 'Las reglas expandidas son demasiado grandes. Reduce los valores repetidos de los parámetros e inténtalo de nuevo.',

@@ -4,6 +4,7 @@ import { ownerMutationGate } from '@/shared/api/owner-mutation-gate.ts';
 import { manualReview } from '@/features/review-shared/model/resolution-preference.ts';
 import { parseDefinitionState, parsePeerState } from '@/entities/automation/model/definition-contracts.ts';
 import { libraryCanSkipReview } from './library-preview.ts';
+import type { LiveImportDiagnostics } from './live-import-preview.ts';
 import { checkLibraryMutation, parseLibrarySnapshot, parseLibraryState, parseLibrarySubmission, sameLibraryHost,
   parseLibraryHistoryPage, parseLibraryProfileReviewState, parseLibraryCommandEvent,
   type LibraryCloudProvenance, type LibraryCommandStatus, type LibraryHistoryPage, type LibraryHistoryQuery,
@@ -13,6 +14,7 @@ import { checkLibraryMutation, parseLibrarySnapshot, parseLibraryState, parseLib
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 export interface LibraryDraft {
   token: number; generation: number; mutation: LibraryMutation; context: LibrarySnapshot; busy: boolean; submitted: boolean; reviewRequired: boolean; error: string; provenance?: LibraryCloudProvenance | null;
+  liveImport?: LiveImportDiagnostics;
 }
 export interface LibraryCompletion {
   state: LibraryState;
@@ -214,13 +216,14 @@ function createLibrary(control: ControlClient) {
       } finally { busy.value = false; }
     });
   }
-  function request(mutation: LibraryMutation, context: LibrarySnapshot | null = snapshot.value, provenance?: LibraryCloudProvenance | null): Promise<void> {
+  function request(mutation: LibraryMutation, context: LibrarySnapshot | null = snapshot.value,
+    provenance?: LibraryCloudProvenance | null, liveImport?: LiveImportDiagnostics): Promise<void> {
     if (!context) return Promise.reject(new ControlCallError('capability_unavailable', 'Read the current library before changing it.'));
     if (draft.value || gate.busy.value) return Promise.reject(new ControlCallError('command_pending', 'Finish the reviewed library operation first.'));
     let candidate: LibraryMutation;
     try { candidate = checkLibraryMutation(mutation); } catch (failure) { return Promise.reject(failure); }
     if (libraryCanSkipReview(context, candidate)) return submit(candidate, context, provenance ?? null).then(() => undefined);
-    draft.value = { token: ++token, generation: 0, mutation: candidate, context: clone(context), busy: false, submitted: false, reviewRequired: false, error: '', provenance: provenance ?? null }; comparison.value = null;
+    draft.value = { token: ++token, generation: 0, mutation: candidate, context: clone(context), busy: false, submitted: false, reviewRequired: false, error: '', provenance: provenance ?? null, liveImport }; comparison.value = null;
     return new Promise<void>((resolve, reject) => { completion = { resolve, reject }; });
   }
   async function confirm(): Promise<void> {

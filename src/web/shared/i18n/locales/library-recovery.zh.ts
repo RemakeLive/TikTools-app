@@ -1,4 +1,6 @@
 export default {
+  liveImportNormalized: "已转换为仅限 TikTok 的标准 LIVE 触发器的规则：{count} 条。",
+  liveImportRetained: "保留以供审核的旧 LIVE 规则：{count} 条。原有触发器和适用范围继续有效。",
   loading: "正在加载已保存的配置方案和模板…",
   retryLoading: "重试加载",
   expansionTooLarge: "展开后的规则过大。请减少重复参数值后重试。",

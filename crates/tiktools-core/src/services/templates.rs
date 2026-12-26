@@ -102,6 +102,8 @@ pub struct RuleTemplateEvent {
     pub enabled: bool,
     pub trigger: String,
     pub filters: Vec<RuleTemplateFilter>,
+    #[serde(default, rename = "anyOf", skip_serializing_if = "Vec::is_empty")]
+    pub any_of: Vec<Vec<RuleTemplateFilter>>,
     #[serde(default, rename = "matchMode")]
     pub match_mode: String,
     /// Non-negative milliseconds, or a single `{{ params.* }}` span that

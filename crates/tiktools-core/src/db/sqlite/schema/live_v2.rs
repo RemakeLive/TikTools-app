@@ -1,66 +1,9 @@
 //! Converts already-materialized owner rules at the storage upgrade boundary.
 //! Compatibility for imports and dispatch stays outside this migration.
 use super::{live_v1, Connection, DatabaseError};
+use crate::control::owner_library::live_import::{convert, literal_log};
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde_json::Value;
-
-fn literal_log(action: &Value) -> bool {
-    if action.get("typeId").and_then(Value::as_str) != Some("core.log")
-        || live_v1::record_has_authority_key(action)
-    {
-        return false;
-    }
-    let Some(config) = action.get("config").and_then(Value::as_object) else {
-        return false;
-    };
-    config.len() == 1
-        && config
-            .get("message")
-            .and_then(Value::as_str)
-            .is_some_and(|message| !message.contains("{{"))
-}
-
-fn payload_filter(filter: &Value) -> bool {
-    let path = filter
-        .get("path")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let path = path.strip_prefix("event.").unwrap_or(path);
-    ["data.", "user."].iter().any(|prefix| {
-        path.strip_prefix(prefix).is_some_and(|tail| {
-            tail.split('.').all(|part| {
-                !part.is_empty()
-                    && part
-                        .bytes()
-                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-            })
-        })
-    })
-}
-
-fn convert(document: &Value, canonical: &str) -> Option<Value> {
-    if live_v1::record_has_authority_key(document)
-        || document.get("condition").is_some()
-        || document.get("conditions").is_some()
-    {
-        return None;
-    }
-    let filters = live_v1::valid_filters(document.get("filters"))?;
-    let groups = match document.get("anyOf") {
-        None => None,
-        Some(Value::Array(groups)) if groups.len() <= 4 => Some(groups),
-        _ => return None,
-    };
-    if !filters.iter().all(payload_filter)
-        || groups.into_iter().flatten().any(|group| {
-            !live_v1::valid_filters(Some(group))
-                .is_some_and(|filters| filters.iter().all(payload_filter))
-        })
-    {
-        return None;
-    }
-    live_v1::scoped_behavior_event(document, canonical, filters, groups)
-}
 
 pub(super) fn migrate(db: &mut Connection) -> Result<(), DatabaseError> {
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;

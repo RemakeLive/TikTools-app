@@ -115,6 +115,13 @@ pub(super) fn instantiate_template_with_ids(
     if matches!(template.event.match_mode.as_str(), "and" | "or") {
         event["matchMode"] = serde_json::Value::String(template.event.match_mode.clone());
     }
+    if !template.event.any_of.is_empty() {
+        event["anyOf"] = substitute_params(
+            &serde_json::to_value(&template.event.any_of)
+                .expect("template filter groups serialize"),
+            params,
+        );
+    }
     InstantiatedRule { actions, event }
 }
 

@@ -278,6 +278,48 @@ fn measure_action(
     m.map(&action.config, 1, Some(params))?;
     Ok(m.bytes)
 }
+fn measure_filters(
+    m: &mut Measure,
+    filters: &[super::RuleTemplateFilter],
+    params: &Map<String, Value>,
+    depth: usize,
+) -> Result<()> {
+    m.array(depth, filters.len())?;
+    for filter in filters {
+        m.object(
+            depth + 1,
+            3 + usize::from(filter.values.is_some())
+                + usize::from(filter.quantifier.is_some())
+                + usize::from(filter.alias.is_some()),
+        )?;
+        for (key, text) in [
+            ("path", &filter.path),
+            ("operator", &filter.operator),
+            ("value", &filter.value),
+        ] {
+            m.key(key)?;
+            m.text(text, params, depth + 2)?;
+        }
+        if let Some(values) = &filter.values {
+            m.key("values")?;
+            m.array(depth + 2, values.len())?;
+            for value in values {
+                m.text(value, params, depth + 3)?;
+            }
+        }
+        for (key, value) in [
+            ("quantifier", filter.quantifier.as_ref()),
+            ("as", filter.alias.as_ref()),
+        ] {
+            if let Some(value) = value {
+                m.key(key)?;
+                m.text(value, params, depth + 2)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn measure_event(
     event: &RuleTemplateEvent,
     id: &str,
@@ -291,7 +333,7 @@ fn measure_event(
     } else {
         10
     };
-    m.object(0, keys)?;
+    m.object(0, keys + usize::from(!event.any_of.is_empty()))?;
     m.key("schemaVersion")?;
     m.raw(&Value::from(1), 1)?;
     m.key("id")?;
@@ -303,23 +345,12 @@ fn measure_event(
     m.key("trigger")?;
     m.string(&event.trigger, 1)?;
     m.key("filters")?;
-    m.array(1, event.filters.len())?;
-    for filter in &event.filters {
-        m.object(2, if filter.values.is_some() { 4 } else { 3 })?;
-        for (key, text) in [
-            ("path", &filter.path),
-            ("operator", &filter.operator),
-            ("value", &filter.value),
-        ] {
-            m.key(key)?;
-            m.text(text, params, 3)?;
-        }
-        if let Some(values) = &filter.values {
-            m.key("values")?;
-            m.array(3, values.len())?;
-            for value in values {
-                m.text(value, params, 4)?;
-            }
+    measure_filters(&mut m, &event.filters, params, 1)?;
+    if !event.any_of.is_empty() {
+        m.key("anyOf")?;
+        m.array(1, event.any_of.len())?;
+        for group in &event.any_of {
+            measure_filters(&mut m, group, params, 2)?;
         }
     }
     m.key("cooldownMs")?;
@@ -354,6 +385,12 @@ pub fn instantiate_template_bounded(
     if template.actions.is_empty()
         || template.actions.len() > MAX_ACTIONS
         || template.event.filters.len() > MAX_FILTERS
+        || template.event.any_of.len() > 4
+        || template
+            .event
+            .any_of
+            .iter()
+            .any(|group| group.is_empty() || group.len() > MAX_FILTERS)
     {
         return Err(too_large());
     }

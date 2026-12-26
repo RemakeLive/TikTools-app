@@ -36,6 +36,7 @@ export interface RuleTemplateEvent {
   enabled: boolean;
   trigger: string;
   filters: EventFilter[];
+  anyOf?: EventFilter[][];
   matchMode?: 'and' | 'or';
   /** Non-negative milliseconds, or a single `{{ params.* }}` span that
    * resolves to the number at instantiation time. Mirrors the Rust
@@ -167,6 +168,11 @@ export function parseRuleTemplate(value: unknown): ParseRuleTemplateResult {
   if (value['templateVersion'] !== RULE_TEMPLATE_VERSION) {
     return { ok: false, errors: [`unsupported templateVersion (want ${RULE_TEMPLATE_VERSION})`] };
   }
+  const hasAuthority = (record: unknown) => isRecord(record) && Object.keys(record).some(key =>
+    /approval|authority|signature|persistedrevision/i.test(key));
+  if (hasAuthority(value) || hasAuthority(value.event) || (Array.isArray(value.actions) && value.actions.some(hasAuthority))) {
+    return { ok: false, errors: ['approval-bound definitions must be reviewed in their original library'] };
+  }
   const id = readText(value['id'], 64);
   if (!id || !RULE_TEMPLATE_ID_PATTERN.test(id)) {
     errors.push('id must match [a-z0-9][a-z0-9._/-]{1,63}');
@@ -233,6 +239,23 @@ export function parseRuleTemplate(value: unknown): ParseRuleTemplateResult {
         });
       }
     }
+    const anyOf: EventFilter[][] = [];
+    if (raw['anyOf'] !== undefined) {
+      if (!Array.isArray(raw['anyOf']) || raw['anyOf'].length > 4) {
+        errors.push('event.anyOf must be an array of at most 4 filter groups');
+      } else {
+        for (const group of raw['anyOf']) {
+          if (!Array.isArray(group) || group.length === 0 || group.length > MAX_FILTERS) {
+            errors.push(`event.anyOf groups must contain 1-${MAX_FILTERS} filters`);
+          } else {
+            anyOf.push(group.flatMap((entry: unknown, index: number) => {
+              const filter = parseFilter(entry, index, errors);
+              return filter ? [filter] : [];
+            }));
+          }
+        }
+      }
+    }
     // Number: finite values floor, negatives clamp to zero. String: exactly
     // one `{{ params.* }}` span, resolved at instantiation. Anything else is
     // an authoring error — mirroring the Rust validator instead of silently
@@ -260,6 +283,7 @@ export function parseRuleTemplate(value: unknown): ParseRuleTemplateResult {
         enabled: raw['enabled'] === undefined ? true : raw['enabled'] === true,
         trigger,
         filters,
+        ...(anyOf.length ? { anyOf } : {}),
         matchMode,
         cooldownMs,
         cooldownScope,

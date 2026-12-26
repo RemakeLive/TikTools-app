@@ -42,6 +42,24 @@ fn owner(context: RequestContext, meta: Option<RequestMetadata>) -> Result<(), A
 }
 
 pub fn register(router: &mut ControlRouter) {
+    router.register_versioned::<
+        tiktools_core::control::OwnerLiveImportPreviewRequest,
+        tiktools_core::control::OwnerLiveImportPreview,
+        _, _,
+    >(
+        "automation.library.preview_live_import",
+        "Preview versioned LIVE normalization for a fresh Owner import graph",
+        false,
+        |_, context, params, meta| async move {
+            owner(context, meta)?;
+            super::blocking_task("automation.library.preview_live_import", move || {
+                tiktools_core::control::preview_owner_live_import(params)
+            })
+            .await?
+            .map(|value| Versioned::new(value, Vec::new()))
+            .map_err(ApiError::from)
+        },
+    );
     router.register_versioned::<OwnerLibraryEmpty, OwnerLibrarySnapshot, _, _>(
         "automation.library.snapshot",
         "Coherent Owner graph, profile and custom template catalog with its reviewed digest",
@@ -185,6 +203,7 @@ pub fn register(router: &mut ControlRouter) {
         },
     );
     for name in [
+        "automation.library.preview_live_import",
         "automation.library.snapshot",
         "automation.library.get",
         "automation.library.history",
@@ -238,11 +257,12 @@ mod tests {
         assert!(owner(RequestContext::LocalOwner, None).is_ok());
         let mut router = ControlRouter::new();
         register(&mut router);
-        assert_eq!(router.metadata().len(), 10);
+        assert_eq!(router.metadata().len(), 11);
         for method in router.metadata() {
             let mutation = !matches!(
                 method.name.as_str(),
                 "automation.library.snapshot"
+                    | "automation.library.preview_live_import"
                     | "automation.library.get"
                     | "automation.library.history"
             );
