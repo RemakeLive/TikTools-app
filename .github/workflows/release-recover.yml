@@ -40,6 +40,7 @@ jobs:
       source_sha: ${{ steps.source.outputs.sha }}
       backend: ${{ steps.source.outputs.backend }}
       release_scripts: ${{ steps.source.outputs.release_scripts }}
+      manual_download: ${{ steps.source.outputs.manual_download }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,10 +50,23 @@ jobs:
 
       - name: Record immutable source
         id: source
+        env:
+          PUBLISH: ${{ inputs.publish }}
         shell: bash
         run: |
           test "$(git rev-parse HEAD)" = "$(git rev-parse "$RELEASE_TAG^{commit}")"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          # Alpha.3 was approved only for manual download. Bind the exception
+          # to both identities and keep the signed publisher out of recovery.
+          if [[ "$RELEASE_TAG" == v4.8.0-alpha.3 || "$sha" == a57bf9a60c00d272f75ae85a03a751f544e7b948 ]]; then
+            test "$RELEASE_TAG" = v4.8.0-alpha.3
+            test "$sha" = a57bf9a60c00d272f75ae85a03a751f544e7b948
+            test "$PUBLISH" = false
+            echo "manual_download=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "manual_download=false" >> "$GITHUB_OUTPUT"
+          fi
           # The tagged version chooses the path layout for platform-shell steps.
           if [ -f scripts/release/package-installers.ts ]; then
             echo "release_scripts=scripts/release" >> "$GITHUB_OUTPUT"
@@ -133,10 +147,10 @@ jobs:
       # extraction flags at job scope so the nested call inherits them.
       APPIMAGE_EXTRACT_AND_RUN: '1'
       NO_CLEANUP: '1'
-      TIKTOOLS_APP_UPDATE_PUBLIC_KEY: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY }}
-      TIKTOOLS_APP_UPDATE_FEED_ENABLED: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY != '' && '1' || '' }}
-      TIKTOOLS_APP_UPDATE_INSTALL_ENABLED: ${{ vars.TIKTOOLS_UPDATE_INSTALL_ENABLED == '1' && '1' || '' }}
-      TIKTOOLS_APP_UPDATE_NSIS_ENABLED: ${{ vars.TIKTOOLS_UPDATE_NSIS_ENABLED == '1' && '1' || '' }}
+      TIKTOOLS_APP_UPDATE_PUBLIC_KEY: ${{ needs.version.outputs.manual_download == 'false' && vars.TIKTOOLS_UPDATE_PUBLIC_KEY || '' }}
+      TIKTOOLS_APP_UPDATE_FEED_ENABLED: ${{ needs.version.outputs.manual_download == 'false' && vars.TIKTOOLS_UPDATE_PUBLIC_KEY != '' && '1' || '' }}
+      TIKTOOLS_APP_UPDATE_INSTALL_ENABLED: ${{ needs.version.outputs.manual_download == 'false' && vars.TIKTOOLS_UPDATE_INSTALL_ENABLED == '1' && '1' || '' }}
+      TIKTOOLS_APP_UPDATE_NSIS_ENABLED: ${{ needs.version.outputs.manual_download == 'false' && vars.TIKTOOLS_UPDATE_NSIS_ENABLED == '1' && '1' || '' }}
     steps:
       - name: Bootstrap container tools
         if: runner.os == 'Linux'
