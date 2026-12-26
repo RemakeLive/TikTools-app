@@ -1,1 +1,0 @@
-import{kt as e,ot as t}from"./BaseTabs-DOtS6yjv-7ScB2A99.js";import{N as n}from"./reactivity.esm-bundler-CXLUg73w.js";import{h as r}from"./advanced-j1Uxjxms.js";var i={__name:`BaseStatus`,props:{label:{},tone:{default:`neutral`}},setup(i){let a=i,o=a;return(i,s)=>(e(),t(n(r),{label:a.label,tone:n(o).tone},null,8,[`label`,`tone`]))}};export{i as t};

@@ -1,0 +1,1 @@
+import{vt as e}from"./BaseTabs-DOtS6yjv-D9N5hhUQ.js";import{f as t,p as n}from"./injectionSymbols-2bf5de2c-DB_Nkb1d.js";function r(){return e(n)}function i(n){return e(t)}export{r as n,i as t};

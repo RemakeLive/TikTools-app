@@ -1,1 +1,0 @@
-import"./advanced-j1Uxjxms.js";var e=256,t=new Set;function n(e){return t.has(e)}function r(n){if(!t.has(n)){if(t.size>=e){let e=t.values().next().value;e!==void 0&&t.delete(e)}t.add(n)}}function i(){return t.size}export{n,r,i as t};

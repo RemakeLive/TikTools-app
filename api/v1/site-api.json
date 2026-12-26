@@ -1300,7 +1300,7 @@
           },
           "trigger": {
             "title": "Elige el tipo de chat",
-            "description": "Elige live.chat para mensajes de texto de cualquier plataforma, incluido TikTok. Usa tiktok.emote_chat para los emotes de TikTok."
+            "description": "Elige live.chat para mensajes de texto de cualquier plataforma, incluido TikTok. Usa live.emote_chat para los emotes de TikTok."
           },
           "conditions": {
             "title": "Filtra por contenido del mensaje",
@@ -2063,7 +2063,7 @@
           },
           "trigger": {
             "title": "Pick the chat type",
-            "description": "Choose live.chat for text messages across platforms, including TikTok. Use tiktok.emote_chat for TikTok emotes."
+            "description": "Choose live.chat for text messages across platforms, including TikTok. Use live.emote_chat for TikTok emotes."
           },
           "conditions": {
             "title": "Filter by message content",
@@ -2826,7 +2826,7 @@
           },
           "trigger": {
             "title": "Escolha o tipo de chat",
-            "description": "Escolha live.chat para mensagens de texto de qualquer plataforma, inclusive o TikTok. Use tiktok.emote_chat para emotes do TikTok."
+            "description": "Escolha live.chat para mensagens de texto de qualquer plataforma, inclusive o TikTok. Use live.emote_chat para emotes do TikTok."
           },
           "conditions": {
             "title": "Filtre pelo conteúdo",
@@ -3589,7 +3589,7 @@
           },
           "trigger": {
             "title": "Choisissez le type de chat",
-            "description": "Choisissez live.chat pour les messages texte de toutes les plateformes, TikTok compris. Utilisez tiktok.emote_chat pour les émoticônes TikTok."
+            "description": "Choisissez live.chat pour les messages texte de toutes les plateformes, TikTok compris. Utilisez live.emote_chat pour les émoticônes TikTok."
           },
           "conditions": {
             "title": "Filtrez par contenu",
@@ -4352,7 +4352,7 @@
           },
           "trigger": {
             "title": "チャットの種類を選択",
-            "description": "テキストメッセージには TikTok を含む全プラットフォーム共通の live.chat を選択します。TikTok のエモートには tiktok.emote_chat を使います。"
+            "description": "テキストメッセージには TikTok を含む全プラットフォーム共通の live.chat を選択します。TikTok のエモートには live.emote_chat を使います。"
           },
           "conditions": {
             "title": "メッセージ内容で絞り込み",
@@ -5115,7 +5115,7 @@
           },
           "trigger": {
             "title": "选择聊天类型",
-            "description": "选择 live.chat 来接收包括 TikTok 在内的各平台文字消息。TikTok 表情使用 tiktok.emote_chat。"
+            "description": "选择 live.chat 来接收包括 TikTok 在内的各平台文字消息。TikTok 表情使用 live.emote_chat。"
           },
           "conditions": {
             "title": "按消息内容过滤",
@@ -6753,6 +6753,8 @@
           "profileFailed": "The definition was saved. Its profile assignment failed: {reason}"
         },
         "libraryRecovery": {
+          "liveImportNormalized": "Rules converted to canonical LIVE triggers with TikTok-only scope: {count}.",
+          "liveImportRetained": "Legacy LIVE rules kept for review: {count}. Their existing trigger and scope still apply.",
           "loading": "Loading saved profiles and templates…",
           "retryLoading": "Retry loading",
           "expansionTooLarge": "The expanded rules are too large. Reduce repeated parameter values and try again.",
@@ -10028,6 +10030,8 @@
           "profileFailed": "La definición se guardó. Falló su asignación al perfil: {reason}"
         },
         "libraryRecovery": {
+          "liveImportNormalized": "Reglas convertidas a disparadores LIVE canónicos solo para TikTok: {count}.",
+          "liveImportRetained": "Reglas LIVE antiguas pendientes de revisión: {count}. Conservan su disparador y ámbito.",
           "loading": "Cargando perfiles y plantillas guardados…",
           "retryLoading": "Reintentar carga",
           "expansionTooLarge": "Las reglas expandidas son demasiado grandes. Reduce los valores repetidos de los parámetros e inténtalo de nuevo.",
@@ -13303,6 +13307,8 @@
           "profileFailed": "A definição foi salva. A atribuição ao perfil falhou: {reason}"
         },
         "libraryRecovery": {
+          "liveImportNormalized": "Regras convertidas em gatilhos LIVE canônicos exclusivos do TikTok: {count}.",
+          "liveImportRetained": "Regras LIVE antigas mantidas para revisão: {count}. O gatilho e o escopo continuam iguais.",
           "loading": "Carregando perfis e modelos salvos…",
           "retryLoading": "Tentar carregar novamente",
           "expansionTooLarge": "As regras expandidas são grandes demais. Reduza valores de parâmetros repetidos e tente novamente.",
@@ -16578,6 +16584,8 @@
           "profileFailed": "La définition a été enregistrée. L’affectation au profil a échoué : {reason}"
         },
         "libraryRecovery": {
+          "liveImportNormalized": "Règles converties en déclencheurs LIVE canoniques limités à TikTok : {count}.",
+          "liveImportRetained": "Règles LIVE anciennes conservées pour examen : {count}. Leur déclencheur et leur portée restent les mêmes.",
           "loading": "Chargement des profils et modèles enregistrés…",
           "retryLoading": "Réessayer le chargement",
           "expansionTooLarge": "Les règles développées sont trop volumineuses. Réduisez les valeurs de paramètres répétées et réessayez.",
@@ -19853,6 +19861,8 @@
           "profileFailed": "定义已保存。分配配置方案失败：{reason}"
         },
         "libraryRecovery": {
+          "liveImportNormalized": "已转换为仅限 TikTok 的标准 LIVE 触发器的规则：{count} 条。",
+          "liveImportRetained": "保留以供审核的旧 LIVE 规则：{count} 条。原有触发器和适用范围继续有效。",
           "loading": "正在加载已保存的配置方案和模板…",
           "retryLoading": "重试加载",
           "expansionTooLarge": "展开后的规则过大。请减少重复参数值后重试。",
@@ -23128,6 +23138,8 @@
           "profileFailed": "定義は保存しましたが、プロファイルの割り当てに失敗しました：{reason}"
         },
         "libraryRecovery": {
+          "liveImportNormalized": "TikTok 限定の標準 LIVE トリガーに変換したルール: {count} 件。",
+          "liveImportRetained": "確認が必要な旧 LIVE ルール: {count} 件。既存のトリガーと適用範囲を維持しています。",
           "loading": "保存済みのプロファイルとテンプレートを読み込み中…",
           "retryLoading": "読み込みを再試行",
           "expansionTooLarge": "展開したルールが大きすぎます。繰り返しのパラメーター値を減らしてお試しください。",
