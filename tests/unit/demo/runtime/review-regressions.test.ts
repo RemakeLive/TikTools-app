@@ -29,7 +29,7 @@ type WireResponse = {
 };
 
 describe('review regressions: demo runtime contract and isolation', () => {
-  for (const method of [RPC.pluginsSettingsGet, 'plugins.settings.set']) {
+  for (const method of [RPC.pluginsSettingsGet, RPC.pluginsSettingsSet]) {
     it.each(['constructor', '__proto__'])(`${method} rejects inherited plugin key %s without changing built-ins`, async (pluginId) => {
       const { client, host } = hostHarness();
       const originalValues = defined(Object.getOwnPropertyDescriptor(Object, 'values'));

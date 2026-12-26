@@ -1,6 +1,10 @@
 import { pluginPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import DemoPluginPreview from './DemoPluginPreview.vue';
-import { createApp, h, reactive, watch } from 'vue';
+import { createApp, h, reactive, ref, watch } from 'vue';
+import { controlBackend } from '@/entities/plugin/api/plugin-webview-host.ts';
+import AlertEditor from './alerts/AlertEditor.vue';
+import { alertEditorKey, type StyledAlert } from './alerts/settings.ts';
+import { overlayPreviewId } from './fixtures/catalog.ts';
 import type { Router } from 'vue-router';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { installRemakeLocale } from '@/shared/i18n/remake-ui.ts';
@@ -37,14 +41,23 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   if (!options.showcase && !options.framed && !options.embed && !options.tour && window.matchMedia?.('(max-width: 699px)').matches && loadViewState().aside?.open === undefined) {
     document.documentElement.dataset.demoMobileInspectorClosed = 'true';
   }
-  const overlayPreview = reactive<{ installed: boolean; alert: DemoOverlayAlert | null }>({ installed: false, alert: null });
+  const overlayPreview = reactive<{ installed: boolean; alert: DemoOverlayAlert | null; playback: StyledAlert | null }>({
+    installed: false, alert: null, playback: null,
+  });
+  const editorOpen = ref(false);
+  let playbackTimer: ReturnType<typeof setTimeout> | undefined;
+  function onPlaybackAlert(alert: StyledAlert) {
+    clearTimeout(playbackTimer);
+    overlayPreview.playback = alert;
+    playbackTimer = setTimeout(() => { overlayPreview.playback = null; }, alert.durationMs);
+  }
   let alertTimer: ReturnType<typeof setTimeout> | undefined;
   function showOverlayAlert(alert: DemoOverlayAlert) {
     clearTimeout(alertTimer);
     overlayPreview.alert = alert;
     alertTimer = setTimeout(() => { overlayPreview.alert = null; }, alert.durationMs);
   }
-  const host = createDemoHost(options.scenario, options.locale, { liveRelay: options.live, onOverlayAlert: showOverlayAlert });
+  const host = createDemoHost(options.scenario, options.locale, { liveRelay: options.live, onOverlayAlert: showOverlayAlert, onPlaybackAlert });
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);
   const client = createControlClient({ transport: host.transport });
   if (options.embed || !validDemoRoute(location.hash.slice(1))) location.hash = options.route;
@@ -82,7 +95,15 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (liveToggleMode === undefined) return;
     location.assign(demoLiveModeUrl(location.href, !options.live));
   };
-  const toolbarApp = createApp({ setup: () => () => h(DemoToolbar, {
+  const backend = controlBackend(overlayPreviewId, client, () => options.locale, () => 'dark');
+  function openEditor() {
+    if (liveToggleMode === false && host.overlayInstalled()) editorOpen.value = true;
+  }
+  const stopInstallListener = client.onTopic<{ pluginId: string }>('plugin.updated', ({ pluginId }) => {
+    if (pluginId === overlayPreviewId) openEditor();
+  });
+  const toolbarApp = createApp({ setup: () => () => [h(DemoToolbar, {
+    onConfigureAlerts: openEditor,
     ...toolbarState, locale: options.locale, embed: options.embed, liveMode: liveToggleMode, overlayPreview,
     onToggleLive: toggleLiveMode,
     onOverlayTemplates: () => {
@@ -99,7 +120,9 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onGuide: (id: string, trigger?: HTMLElement) => tourActions.start?.(id, trigger),
     onCancelGuide: () => tourActions.stop?.(),
     onConnectionCase: changeConnectionCase,
-  }) });
+  }), editorOpen.value ? h(AlertEditor, {
+    locale: options.locale, backend, onClose: () => { editorOpen.value = false; },
+  }) : null] });
   toolbarApp.use(i18n);
   toolbarApp.use(installRemakeLocale);
   toolbarApp.config.idPrefix = 'demo-tools';
@@ -107,6 +130,9 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   let workspaceRouter: Router | undefined;
   const app = await mountWorkspace({ client, locale: options.locale, configure(app) {
     app.provide(pluginPreviewKey, DemoPluginPreview);
+    if (liveToggleMode === false) {
+      app.provide(alertEditorKey, { open: openEditor, installed: () => overlayPreview.installed });
+    }
     app.provide(guideCatalogContextKey, {
       tours: demoTutorialIds,
       onLaunch: (id, trigger) => tourActions.start?.(id, trigger),
@@ -218,12 +244,22 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   publishFrameState();
   const timer = setInterval(() => playback.tick(), demoTiming.autoplayMs);
   // Observable state has no mutators or test-only globals, and is useful for support diagnostics.
-  const publishMetrics = () => { overlayPreview.installed = host.overlayInstalled(); if (!overlayPreview.installed) overlayPreview.alert = null; toolbarState.paused = host.paused; toolbarState.metrics = JSON.stringify({ host: host.diagnostics(), client: client.diagnostics?.() }); publishFrameState(); };
+  const publishMetrics = () => {
+    overlayPreview.installed = host.overlayInstalled();
+    if (!overlayPreview.installed) {
+      overlayPreview.alert = null;
+      overlayPreview.playback = null;
+      editorOpen.value = false;
+    }
+    toolbarState.paused = host.paused;
+    toolbarState.metrics = JSON.stringify({ host: host.diagnostics(), client: client.diagnostics?.() });
+    publishFrameState();
+  };
   // Publish once now so the first sample does not wait a whole interval.
   publishMetrics();
   const metricsTimer = setInterval(publishMetrics, demoTiming.metricsMs);
   let disposed = false;
-  function cleanup() { if (disposed) return; disposed = true; clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
+  function cleanup() { if (disposed) return; disposed = true; stopInstallListener(); clearTimeout(playbackTimer); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
   function dispose() { if (disposed) return; cleanup(); app.unmount(); }
   function resetDemo() {
     // Stop pending preference writes before clearing this instance's storage.

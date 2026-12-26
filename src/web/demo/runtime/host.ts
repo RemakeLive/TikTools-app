@@ -1,3 +1,4 @@
+import { defaultAlerts, parseSettings, styledAlert, type AlertSettings, type StyledAlert } from '../alerts/settings.ts';
 import { overlayAction, parseAlert, type OverlayAlert } from '@tiktools/overlay-sdk';
 import { version } from '@repo/package.json';
 import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/behavior/types.ts';
@@ -48,7 +49,11 @@ const asLiveRecord = (record: unknown, kind: 'action' | 'event'): LiveAction | L
 
 /** Deliberately explicit host: supported methods mutate bounded memory, never execute external effects. */
 export type DemoOverlayAlert = OverlayAlert;
-export interface DemoHostOptions { liveRelay?: boolean; onOverlayAlert?: (alert: DemoOverlayAlert) => void }
+export interface DemoHostOptions {
+  liveRelay?: boolean;
+  onOverlayAlert?: (alert: DemoOverlayAlert) => void;
+  onPlaybackAlert?: (alert: StyledAlert) => void;
+}
 
 export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', options: DemoHostOptions = {}) {
   const { state, snapshot } = scenarioState(scenario);
@@ -151,8 +156,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       const name = path.slice(8); const value = Object.hasOwn(state.typedGlobals, name) ? state.typedGlobals[name] : undefined;
       return value ? value.type === 'secret' ? '••••••••' : variableText(value) : '';
     });
-    const overlayInstalled = snapshot.plugins.some(plugin => plugin.descriptor.id === overlayPreviewId && plugin.installed && plugin.enabled && plugin.available);
-    const overlay = !options.liveRelay && overlayInstalled && action.typeId === overlayAction;
+    const overlay = overlayInstalled() && action.typeId === overlayAction;
     const text = overlay && typeof action.config.text === 'string' ? renderDemoText(action.config.text).trim() : '';
     const document = overlay && typeof action.config.document === 'string' ? action.config.document.trim() : '';
     const rawDuration = action.config.durationMs;
@@ -533,7 +537,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   const finishInstall = (job: Record<string, unknown>, entry: (typeof demoCatalogPlugins)[number]) => {
     job.stage = 'done'; job.status = 'succeeded'; job.updatedAt = Date.now();
     publishJob(job);
-    if (!snapshot.plugins.some((plugin) => plugin.descriptor.id === entry.id)) {
+    const existingPlugin = snapshot.plugins.find(plugin => plugin.descriptor.id === entry.id);
+    if (existingPlugin && !existingPlugin.installed) {
+      Object.assign(existingPlugin, { installed: true, enabled: true, available: true, running: true });
+    } else if (!existingPlugin) {
       snapshot.plugins.push({ descriptor: clone(entry.descriptor), installed: true, enabled: true, available: true, running: true });
     }
     // Plugin-owned automation contributions land in the same snapshot arrays
@@ -595,12 +602,49 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   add('plugins.packages.receipts', () => ({ receipts: clone(installReceipts) }));
   add('plugins.jobs.list', () => ({ jobs: [...installJobs.values()].map((job) => clone(job)) }));
   add('plugins.updates.list', () => ({ updates: [], checkedAt: DEMO_AT, errors: [] }));
-  add('plugins.settings.get', (p) => { const pluginId = bounded(p.pluginId, 'pluginId'); const settings = Object.hasOwn(state.pluginSettings, pluginId) ? state.pluginSettings[pluginId] : undefined; if (!settings) throw new DemoRpcError('not_found', 'Unknown plugin.'); return { pluginId, ...settings }; });
-  add('plugins.settings.set', (p) => { const pluginId = bounded(p.pluginId, 'pluginId'); const settings = Object.hasOwn(state.pluginSettings, pluginId) ? state.pluginSettings[pluginId] : undefined; if (!settings) throw new DemoRpcError('not_found', 'Unknown plugin.'); const values = objectParams(p.values); settings.values = { enabled: values.enabled === true, volume: Math.max(0, Math.min(100, safeNumber(values.volume, 50))) }; return { pluginId, ...settings }; });
+  let savedAlerts: AlertSettings | undefined;
+  function overlayInstalled() {
+    return !options.liveRelay && snapshot.plugins.some(plugin =>
+      plugin.descriptor.id === overlayPreviewId && plugin.installed && plugin.enabled && plugin.available);
+  }
+  function pluginSettings(pluginId: string) {
+    if (pluginId === overlayPreviewId && overlayInstalled()) {
+      return { values: savedAlerts ?? defaultAlerts(locale), schema: { type: 'object', properties: {} } };
+    }
+    const settings = Object.hasOwn(state.pluginSettings, pluginId) ? state.pluginSettings[pluginId] : undefined;
+    if (!settings) throw new DemoRpcError('not_found', 'Unknown plugin.');
+    return settings;
+  }
+  add('plugins.settings.get', (p) => {
+    const pluginId = bounded(p.pluginId, 'pluginId');
+    return { pluginId, ...pluginSettings(pluginId) };
+  });
+  add('plugins.settings.set', (p) => {
+    const pluginId = bounded(p.pluginId, 'pluginId');
+    const settings = pluginSettings(pluginId);
+    const values = objectParams(p.values);
+    if (pluginId === overlayPreviewId) {
+      const parsed = parseSettings(values);
+      if (!parsed) throw new DemoRpcError('invalid_params', 'Invalid alert settings.');
+      savedAlerts = parsed;
+      return { pluginId, ...settings, values: parsed };
+    }
+    settings.values = { enabled: values.enabled === true, volume: Math.max(0, Math.min(100, safeNumber(values.volume, 50))) };
+    return { pluginId, ...settings };
+  });
   add('plugins.health', (p) => ({ pluginId: p.pluginId, ...(state.pluginHealth[String(p.pluginId)] ?? { ok: false, error: 'No simulated service.', latencyMs: 0 }) }));
   add('plugins.action.execute', () => fail('Plugin effects require the real host. Demo log actions remain available.'));
   add('plugins.toggle', (p) => { const plugin = snapshot.plugins.find((v) => v.descriptor.id === p.pluginId); if (!plugin) throw new DemoRpcError('not_found', 'Unknown plugin.'); plugin.enabled = p.enabled === true; return { ok: true }; });
-  for (const operation of ['enable', 'disable', 'install.set', 'uninstall']) add(`plugins.${operation}`, (p) => { const plugin = snapshot.plugins.find((v) => v.descriptor.id === p.pluginId); if (!plugin) throw new DemoRpcError('not_found', 'Unknown plugin.'); if (operation === 'enable' || operation === 'disable') plugin.enabled = operation === 'enable'; else plugin.installed = operation === 'install.set' && p.installed === true; return { ok: true }; });
+  for (const operation of ['enable', 'disable', 'install.set', 'uninstall']) {
+    add(`plugins.${operation}`, (p) => {
+      const plugin = snapshot.plugins.find(v => v.descriptor.id === p.pluginId);
+      if (!plugin) throw new DemoRpcError('not_found', 'Unknown plugin.');
+      if (operation === 'enable' || operation === 'disable') plugin.enabled = operation === 'enable';
+      else plugin.installed = operation === 'install.set' && p.installed === true;
+      if (plugin.descriptor.id === overlayPreviewId && !plugin.installed) savedAlerts = undefined;
+      return { ok: true };
+    });
+  }
   add('sync.v2.stagePluginSettings', () => null);
   add('automation.set_enablement', (p) => { if (!Array.isArray(p.updates) || p.updates.length > 200) throw new DemoRpcError('invalid_params', 'Invalid enablement batch.'); let updated = 0; const missing: Array<{ kind: string; id: string }> = []; for (const value of p.updates) { const update = objectParams(value); const kind = bounded(update.kind, 'kind'); const id = bounded(update.id, 'id'); const row = rows(kind).find((r) => r.id === id); if (!row) missing.push({ kind, id }); else { row.enabled = update.enabled === true; updated++; } } return { updated, missing }; });
   add('bundles.assets.list', () => ({ items: [], nextCursor: null }));
@@ -652,6 +696,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       return user ? [{ rank: index + 1, score, uniqueId, nickname: user.nickname, userId: user.userId }] : [];
     }) });
     const envelope: AutomationEvent = { id: event.msgId ?? '', type, timestamp: Number(viewer.lastSeen), data, user: { uniqueId: event.author, nickname: event.nickname ?? '', secUid: `demo-${event.author}`, userId: String(viewer.userId), avatarUrl: null, isSubscriber: event.isSubscriber ?? null, isModerator: event.isModerator ?? null }, points: { delta, total: event.points, level: event.level }, creator: creatorIdentity(), connectionId: state.liveStatus.connectionId };
+    if (savedAlerts && overlayInstalled()) {
+      const alert = styledAlert(savedAlerts, envelope);
+      if (alert) options.onPlaybackAlert?.(alert);
+    }
     for (const trigger of snapshot.events) {
       const now = DEMO_AT + ticks * demoTiming.tickMs;
       if (!trigger.enabled || !automationTriggerMatches(trigger.trigger, envelope.type) || !matchesAllFilters(trigger.filters, envelope) || now - (cooldowns.get(trigger.id) ?? 0) < trigger.cooldownMs) continue;
@@ -666,7 +714,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     diagnostics: () => ({ ...wire.diagnostics(), ticks, paused, disposed, calls: state.calls.length, events: state.feedJournal?.length ?? 0, runs: state.automationRuns.length, relay: relaySession?.stats() ?? null }),
     wasSuccessful(method: string) { return committed.has(method); },
     pluginInstalled() { return snapshot.plugins.some((plugin) => plugin.installed); },
-    overlayInstalled() { return !options.liveRelay && snapshot.plugins.some(plugin => plugin.descriptor.id === overlayPreviewId && plugin.installed && plugin.enabled && plugin.available); },
+    overlayInstalled,
     dispose() { disposed = true; closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
   };
 }
