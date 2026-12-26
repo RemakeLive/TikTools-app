@@ -118,8 +118,11 @@ export function createFeedViewport(events: Ref<DisplayEvent[]>, isActive: () => 
     const target = container.querySelector<HTMLElement>(`[data-event-id="${anchor.id}"]`);
     if (!target) return false;
     const containerTop = container.getBoundingClientRect().top;
-    const offset = target.getBoundingClientRect().top - containerTop;
-    const delta = offset - anchor.offset;
+    const rect = target.getBoundingClientRect();
+    // If the row shrank past the clipped portion, keeping the previous
+    // pixel offset would hide it entirely. Start that row at the top.
+    const desired = rect.height + anchor.offset > 0 ? anchor.offset : 0;
+    const delta = rect.top - containerTop - desired;
     if (delta !== 0) container.scrollTop = Math.max(0, container.scrollTop + delta);
     return true;
   };

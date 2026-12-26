@@ -44,6 +44,7 @@
   overflow-wrap: anywhere;
   flex-direction: column;
 }
+.appearance-gallery .appearance-tile > .base-button__label { width: 100%; }
 .appearance-tile[aria-pressed="true"] { outline: 2px solid var(--color-border-focus); }
 .appearance-sample {
   display: block;

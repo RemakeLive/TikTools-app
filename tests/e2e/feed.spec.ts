@@ -211,12 +211,28 @@ test('changing feed density preserves the reader, filter and selection during a 
     const visible = Array.from(container.querySelectorAll('[data-event-id]')).find(row => row.getBoundingClientRect().bottom > top);
     return visible && { id: visible.getAttribute('data-event-id'), offset: Math.round(visible.getBoundingClientRect().top - top) };
   });
-  await page.locator(SEL.feedStream).evaluate(container => { container.scrollTop = 330; });
+  const stream = page.locator(SEL.feedStream);
+  await stream.evaluate(container => {
+    const row = container.querySelectorAll('[data-event-id]')[4];
+    if (!row) throw Error('Missing reference event');
+    container.scrollTop += row.getBoundingClientRect().top - container.getBoundingClientRect().top + 8;
+  });
   const before = await firstVisible();
   expect(before).toBeTruthy();
   await page.locator('[data-guide="feed-display"]').click();
   await page.locator('#display-compact').click();
   await expect.poll(firstVisible).toEqual(before);
+
+  // Leave only the bottom edge of a multi-line event visible. Its old
+  // offset will no longer fit after switching to one line.
+  await stream.evaluate(container => {
+    const row = container.querySelectorAll('[data-event-id]')[4];
+    if (!row) throw Error('Missing reference event');
+    container.scrollTop += row.getBoundingClientRect().bottom - container.getBoundingClientRect().top - 2;
+  });
+  expect((await firstVisible())?.id).toBe(before?.id);
+  await page.locator('#display-inline').click();
+  await expect.poll(firstVisible).toEqual({ id: before?.id, offset: 0 });
   await page.keyboard.press('Escape');
   await expect(page.locator(SEL.feedSearch)).toHaveValue('alice');
   expect(await details.innerText()).toBe(selected);
