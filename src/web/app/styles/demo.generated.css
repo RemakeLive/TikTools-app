@@ -173,13 +173,13 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
 .stage-workspace nav button { flex: none; max-width: 240px; overflow: hidden; }
 .stage-workspace i { width: 7px; height: 7px; background: #4ddda8; border-radius: 50%; }
 .stage-workspace iframe { width: 100%; flex: 1; min-height: 0; border: none; }
-.stage-picker { width: min(100%, 640px); padding: clamp(18px, 4vw, 40px); margin: auto; overflow: auto; }
+.stage-picker { width: min(100%, 640px); padding: clamp(14px, 2.3vw, 26px); margin: auto; overflow: auto; container-type: inline-size; }
 .stage-picker small { color: #ff9375; font-weight: 600; }
 .stage-picker h2 { font-size: clamp(20px, 3vw, 28px); line-height: 1.2; margin: 6px 0 20px; }
-.stage-picker h3 { margin: 24px 0 10px; font-size: 13px; color: #bdbec9; }
+
 .stage-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px; }
 .stage-kinds button {
-  display: grid; justify-items: center; gap: 12px; padding: 20px 6px; border: 1px solid #3c3d47;
+  display: grid; justify-items: center; gap: 12px; padding: 14px 6px; border: 1px solid #3c3d47;
   border-radius: 9px; font-weight: 600; background: #222329; color: inherit; cursor: pointer;
 }
 .stage-kinds button:hover, .stage-kinds button:focus-visible { border-color: #ff9375; background: #302829; }
@@ -187,6 +187,30 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
 .stage-kinds [data-kind="follow"] svg { color: #ff6687; }
 .stage-kinds [data-kind="chat"] svg { color: #46d6ce; }
 .stage-kinds [data-kind="winner"] svg { color: #fdce72; }
+
+.stage-installed, .stage-settings, .stage-settings [role=group] { display: flex; align-items: center; gap: 8px; }
+.stage-picker .stage-installed { color: #75dcc2; }
+.stage-kinds button[aria-pressed=true] { background: #183634; border-color: #4fd8bf; }
+.stage-message { margin-block: 18px 14px; }
+.stage-message label { display: grid; grid-template-columns: 1fr auto; gap: 6px; font-weight: 600; }
+.stage-message label > :last-child { grid-column: 1 / -1; min-width: 0; font-weight: 400; }
+.stage-message small { color: #b6bac5; font: 12px ui-monospace, monospace; }
+.stage-settings { justify-content: space-between; flex-wrap: wrap; }
+.stage-settings [role=group] { flex-wrap: wrap; gap: 5px; }
+.stage-settings span { margin-right: 4px; }
+.stage-play { min-width: 132px; }
+.stage-picker details { border-top: 1px solid #35363c; margin-top: 16px; padding-top: 12px; }
+.stage-picker summary { color: #bfc4ce; cursor: pointer; }
+.stage-examples { padding-block: 10px; }
+@container (max-width: 450px) {
+  .stage-picker h2 { margin-bottom: 12px; }
+  .stage-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .stage-kinds button { display: flex; align-items: center; gap: 6px; padding: 10px 7px; }
+  .stage-kinds svg { width: 18px; height: 18px; }
+  .stage-message label { grid-template-columns: 1fr; }
+  .stage-message { margin-block: 10px; }
+  .stage-play { width: 100%; }
+}
 
 .demo-alert-card[data-accent="mint"] { --alert-color:#69edc2; }
 .demo-alert-card[data-accent="gold"] { --alert-color:#ffd06b; }

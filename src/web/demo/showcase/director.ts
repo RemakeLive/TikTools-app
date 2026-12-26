@@ -19,6 +19,7 @@ export interface ShowcaseEnv {
   stage: ShowcaseStage;
   navigate(route: string, signal: AbortSignal): Promise<void>;
   prepare?(step: ShowcaseStep, signal: AbortSignal): Promise<void>;
+  afterActions?(step: ShowcaseStep, signal: AbortSignal): Promise<void>;
   /** Resolves with the visible element for a `data-guide` target, or null after a timeout. */
   target(name: string): Promise<HTMLElement | null>;
   stepEvent(signal: AbortSignal): Promise<void>;
@@ -96,6 +97,8 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
       if (!settled) return;
       await focus(settled);
     }
+    aborted(signal);
+    await env.afterActions?.(step, signal);
     aborted(signal);
     await env.sleep(step.dwell, signal);
   }

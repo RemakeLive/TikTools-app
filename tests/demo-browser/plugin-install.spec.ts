@@ -37,9 +37,14 @@ test.describe('Stage Alerts package installation', () => {
     const studio = page.frameLocator('iframe[title="Stage Engine"]');
     const trigger = page.getByRole('button', { name: 'Test', exact: true });
     await page.locator('[data-kind="gift"]').click();
+    await page.locator('.stage-play').click();
     await expect(trigger).toBeEnabled({ timeout: 20000 });
     const title = studio.locator('.project-title input');
     await expect(title).toHaveValue('Gift');
+    await studio.getByRole('button', { name: 'Project', exact: true }).click();
+    await expect(studio.locator('#project-menu')).toBeVisible();
+    await expect(studio.locator('.examples')).toHaveCount(0);
+    await studio.getByRole('button', { name: 'Project', exact: true }).click();
     await title.fill('My overlay');
     await title.blur();
     await trigger.click();
@@ -74,8 +79,8 @@ test.describe('Stage Alerts package installation', () => {
     await listen.click();
     await page.getByRole('button', { name: 'Projects', exact: true }).click();
     await page.locator('[data-kind="follow"]').click();
+    await page.locator('.stage-play').click();
     await expect(title).toHaveValue('Follow', { timeout: 15000 });
-    await trigger.click();
     await expect(studio.frameLocator('iframe').getByText('Welcome, Luna!')).toBeVisible();
     await page.getByRole('button', { name: 'My overlay · main' }).click();
     await expect(title).toHaveValue('My overlay', { timeout: 15000 });

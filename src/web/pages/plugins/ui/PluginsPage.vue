@@ -6,7 +6,7 @@ import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-co
 import InstallPluginDialog from '@/features/install-plugin/ui/InstallPluginDialog.vue';
 import type { PluginCatalogTab, PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import type { PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
-import { parseRemoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
+import { OFFICIAL_REGISTRY, parseRemoteSelection, remoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
 import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
 import { useProcessorsStore } from '@/entities/processor/model/processors-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
@@ -192,6 +192,15 @@ useGuideActions(guideScopeNames.plugins, {
       view.value = 'plugins';
       catalog.value = 'browse';
       await explore.setFilters({ ...explore.filters, text, type: 'plugin', view: 'all' });
+      return true;
+    },
+    [`${guideAction.plugins.openResult}:*`]: ({ action }) => {
+      if (preferencesOpen.value || detailsOpen.value || catalog.value !== 'browse' || !exploreCatalog.value) return 'blocked';
+      const id = action.slice(guideAction.plugins.openResult.length + 1);
+      const result = explore.items.find(item => item.kind === 'plugin' && item.id === id);
+      if (!result || !result.published || result.yanked) return false;
+      const installed = behavior.value.plugins.some(item => item.descriptor.id === id && item.installed);
+      openPlugin(installed ? id : remoteSelection(OFFICIAL_REGISTRY, id));
       return true;
     },
     [guideAction.plugins.openInstalled]: () => {

@@ -95,11 +95,16 @@ for (const mobile of [false, true]) {
       await expect(frame.locator('.feed-page__stream')).not.toHaveAttribute('inert');
     });
 
-    test('starts at a ready-to-connect demo account without autoplay or alerts', async ({ page }) => {
+    test('waits for the visitor to enter a creator and submit the connection', async ({ page }) => {
       await openShowcase(page, 1, '&route=/connections');
       const frame = page.frameLocator('iframe[title="Demo"]');
       const creator = frame.locator('#live-handle');
-      await expect(creator).toHaveValue('demo_creator');
+      await expect(creator).toHaveValue('');
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 0 }));
+      await expect(creator).toBeFocused();
+      await expect(frame.getByRole('button', { name: 'Connect', exact: true })).toBeDisabled();
+      await creator.fill('my_example');
+      await expect(creator).toHaveValue('my_example');
       if (mobile) await frame.getByRole('button', { name: 'Connect', exact: true }).click();
       else await creator.press('Enter');
       await expect(frame.locator('[data-guide="feed-workspace"]')).toBeVisible();
@@ -112,23 +117,30 @@ for (const mobile of [false, true]) {
       page.on('request', request => {
         if (/\/install-[^/]+\.js$/.test(request.url())) requests.push(request.url());
       });
-      await openShowcase(page);
+      await openShowcase(page, 1, '&route=/connections');
       const frame = page.frameLocator('iframe[title="Demo"]');
-      await expect.poll(() => page.evaluate(() => window.demoState?.ready)).toBe(true);
+      await frame.locator('#live-handle').fill('creator_test');
+      await frame.getByRole('button', { name: 'Connect', exact: true }).click();
+      await expect(frame.locator('[data-guide="feed-workspace"]')).toBeVisible();
       await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 4 }));
       const search = frame.getByRole('searchbox').first();
       await expect(search).toHaveValue('Overlay', { timeout: 15000 });
       await expect(frame.getByText('Chat Games')).toHaveCount(0);
       expect(requests).toHaveLength(0);
-      await frame.getByText('Stage Alerts', { exact: true }).last().click();
+
       await frame.getByRole('button', { name: /review and install/i }).click();
       await frame.getByRole('button', { name: 'Install', exact: true }).click();
       await frame.locator('[data-kind="gift"]').click();
       expect(requests).toHaveLength(1);
+      const input = frame.getByRole('textbox', { name: 'Alert message' });
+      await input.fill('');
+      await expect(frame.locator('.stage-play')).toBeDisabled();
+      await input.fill('Thank you {name} for {gift}!');
+      await frame.getByRole('button', { name: '10 s', exact: true }).click();
+      await frame.locator('.stage-play').click();
       const studio = frame.frameLocator('iframe[title="Stage Engine"]');
       await expect(studio.locator('.project-title input')).toHaveValue('Gift', { timeout: 20000 });
-      await frame.getByRole('button', { name: 'Test', exact: true }).click();
-      await expect(studio.frameLocator('iframe').getByText('Luna sent Rose!')).toBeVisible();
+      await expect(studio.frameLocator('iframe').getByText('Thank you Luna for Rose!')).toBeVisible();
     });
 
     test('manual navigation pauses the showcase until explicit resume', async ({ page }) => {
@@ -188,3 +200,21 @@ for (const mobile of [false, true]) {
     });
   });
 }
+
+test('guided playback types an example and waits at Connect and the Stage installation review', async ({ page }) => {
+  await openShowcase(page, 4, '&route=/connections');
+  const frame = page.frameLocator('iframe[title="Demo"]');
+  await expect.poll(() => page.evaluate(() => window.demoState?.ready)).toBe(true);
+  await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-play' }));
+  await expect(frame.locator('#live-handle')).toHaveValue('demo_creator');
+  expect(await page.evaluate(() => window.demoState?.events)).toBe(0);
+  await frame.getByRole('button', { name: 'Connect', exact: true }).click();
+  const install = frame.getByRole('button', { name: 'Install', exact: true });
+  await expect(install).toBeVisible({ timeout: 16000 });
+  await expect(frame.locator('.stage-workspace')).toHaveCount(0);
+  await install.click();
+  await frame.locator('[data-kind="follow"]').click();
+  await frame.locator('.stage-play').click();
+  const stage = frame.frameLocator('iframe[title="Stage Engine"]').frameLocator('iframe');
+  await expect(stage.getByText('Welcome, Luna!')).toBeVisible({ timeout: 15000 });
+});

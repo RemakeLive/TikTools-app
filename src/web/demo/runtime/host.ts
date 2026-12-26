@@ -420,7 +420,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   add('live.monitor.status', () => monitor);
   add('live.monitor.start', (p) => { Object.assign(monitor, { enabled: true, phase: 'waiting', uniqueId: bounded(p.uniqueId, 'uniqueId', 64), checks: monitor.checks + 1, lastCheckedAt: DEMO_AT }); return monitor; });
   add('live.monitor.stop', () => { Object.assign(monitor, { enabled: false, phase: 'stopped' }); return monitor; });
-  add('creators.get', () => ({ creator: state.creator })); add('creators.recent', () => ({ creators: state.recentCreators })); add('gifts.list', () => ({ gifts: state.gifts }));
+  add('creators.get', () => ({ creator: state.recentCreators.length ? state.creator : null })); add('creators.recent', () => ({ creators: state.recentCreators })); add('gifts.list', () => ({ gifts: state.gifts }));
   add('points.config.get', () => state.pointsConfig); add('points.config.set', (p) => { for (const [key, value] of Object.entries(p)) if (Object.hasOwn(state.pointsConfig, key) && ['number', 'boolean', 'string'].includes(typeof value)) state.pointsConfig[key] = typeof value === 'number' ? safeNumber(value) : value; return state.pointsConfig; });
   add('points.leaderboard', () => ({ viewers: board() }));
   add('points.adjust', (p) => { const viewer = state.leaderboard.find((v) => v.uniqueId === p.uniqueId); if (!viewer) throw new DemoRpcError('not_found', 'Unknown demo viewer.'); viewer.points = Math.max(0, safeNumber(viewer.points) + safeNumber(p.delta)); viewer.level = Math.floor(Number(viewer.points) / Math.max(10, safeNumber(state.pointsConfig.pointsPerLevel, 100))) + 1; return { ok: true }; });

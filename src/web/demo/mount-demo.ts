@@ -1,4 +1,8 @@
 import { createAlertAudio, displayMessage, type WebAlert } from '@tiktools/overlay-sdk';
+import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
+import { guideAction, guideScope } from '@/features/guided-help/model/guide-vocabulary.ts';
+import { runGuideAction } from '@/features/guided-help/model/guide-actions.ts';
+import { abortableSleep, isAbortError } from './showcase/dom.ts';
 import { showcaseSteps } from './showcase/script.ts';
 import { stageManifest } from '@tiktools/stage-alerts';
 import { pluginPageRouteName } from '@/app/router/tab-routes.ts';
@@ -114,6 +118,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     startSignedOut: choice === 'guest' || (entry && promptEnabled.value),
     liveRelay: options.live, onOverlayAlert: showOverlayAlert, onPlaybackAlert, onSignal: projects.signal,
   });
+  if (welcome) host.state.recentCreators = [];
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);
   const client = createControlClient({ transport: host.transport });
   if (options.embed || !validDemoRoute(location.hash.slice(1))) location.hash = options.route;
@@ -265,17 +270,81 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (enabled && workspaceRouter?.currentRoute.value.path === demoRoute.plugins) openEditor();
     if (!enabled) projects.stop();
   });
+  const connection = app.runWithContext(() => useConnectionStore());
+  const catalog = app.runWithContext(() => useCatalogStore());
   if (welcome) {
-    const connection = app.runWithContext(() => useConnectionStore());
-    connection.setUniqueId('demo_creator');
+    connection.setUniqueId('');
     connection.setOpenFeedAfterConnect(true);
   }
   let firstConnection = welcome;
+  let guideAfterConnect = false;
+  let typing: AbortController | undefined;
+  function stopTyping() {
+    typing?.abort();
+    typing = undefined;
+  }
+  app.onUnmount(stopTyping);
+  // The optional tour types a fictional handle. Only the visitor can submit
+  // the connection, and the first real keystroke takes ownership of the field.
+  async function introduce(guided: boolean) {
+    stopTyping();
+    guideAfterConnect = guided;
+    if (workspaceRouter?.currentRoute.value.path !== demoRoute.connections) {
+      await workspaceRouter?.push(demoRoute.connections);
+    }
+    const field = document.getElementById('live-handle');
+    field?.focus();
+    if (!guided || !field || connection.uniqueId.trim()) return;
+    const controller = new AbortController();
+    typing = controller;
+    const { signal } = controller;
+    for (const event of ['beforeinput', 'pointerdown', 'keydown']) {
+      document.addEventListener(event, stopTyping, { signal, capture: true });
+    }
+    try {
+      for (const letter of 'demo_creator') {
+        if (!showcase?.reducedMotion) await abortableSleep(145 / options.pace, signal);
+        if (signal.aborted || !field.isConnected) return;
+        connection.setUniqueId(connection.uniqueId + letter);
+      }
+      document.querySelector<HTMLElement>('[data-guide="connection-submit"]')?.focus();
+    } catch (error) {
+      if (!isAbortError(error)) throw error;
+    } finally {
+      if (typing === controller) stopTyping();
+    }
+  }
   app.onUnmount(client.onTopic('live.connected', () => {
     if (!firstConnection) return;
     firstConnection = false;
-    if (!toolbarState.busy && host.paused) void playback.play();
+    stopTyping();
+    if (!guideAfterConnect && !toolbarState.busy && host.paused) void playback.play();
   }));
+  if (welcome && workspaceRouter) {
+    app.onUnmount(workspaceRouter.afterEach((to, _from, failure) => {
+      if (!failure && guideAfterConnect && !firstConnection && to.path === demoRoute.feed) {
+        guideAfterConnect = false;
+        showcase?.play();
+      }
+    }));
+  }
+  async function showInstallation(signal: AbortSignal) {
+    if (host.overlayInstalled()) { openEditor(); return; }
+    const guided = !showcase?.state.paused;
+    // Leave enough time to see the search and the matching release before
+    // showing the real package review. Never grant consent from a tour.
+    await abortableSleep((guided ? 1800 : 550) / options.pace, signal);
+    const item = catalog.items.find(value => value.kind === 'plugin' && value.id === overlayPreviewId);
+    if (!item || signal.aborted) return;
+    const opened = await runGuideAction(document, guideScope.plugins,
+      guideAction.plugins.openResult + ':' + item.id, 'plugin-workspace');
+    if (!opened || signal.aborted) return;
+    if (guided) {
+      await abortableSleep(2400 / options.pace, signal);
+      await catalog.install(item);
+    }
+    if (!signal.aborted) showcase?.interrupt();
+  }
   const discovery = await client.call<{ methods: Array<{ name: string }> }>('rpc.discover', {});
   let tour: GuideSession | undefined;
   const taskState = () => ({
@@ -331,6 +400,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   if (options.tour) launchTour(options.tour);
   if (options.showcase && workspaceRouter) {
     showcase = mountShowcase({
+      onCatalogReady: welcome ? showInstallation : undefined,
       router: workspaceRouter, record: options.record, pace: options.pace,
       stepEvent: (signal) => playback.step(signal),
       locale: options.locale,
@@ -353,11 +423,18 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     const command = parseFrameCommand(event.data, options.instance);
     if (!command) return;
     if (command.action === 'showcase-play' || command.action === 'showcase-goto') {
-      firstConnection = false;
+      if (welcome && !host.state.liveStatus.connected) {
+        void introduce(command.action === 'showcase-play');
+        return;
+      }
       playback.pause();
     }
     if (command.action === 'showcase-play') showcase?.play();
-    else if (command.action === 'showcase-pause') showcase?.pause();
+    else if (command.action === 'showcase-pause') {
+      stopTyping();
+      guideAfterConnect = false;
+      showcase?.pause();
+    }
     else if (command.action === 'showcase-goto') {
       const quick = showcaseSteps[command.value]?.id === 'alerts' && overlayPreview.installed;
       if (welcome || quick) showcase?.pause();
