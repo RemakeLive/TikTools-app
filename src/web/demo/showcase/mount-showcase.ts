@@ -47,13 +47,15 @@ export function mountShowcase(options: ShowcaseMountOptions): ShowcaseHandle {
       }
     },
     async prepare(step, signal) {
-      if (!window.matchMedia('(max-width: 699px)').matches) return;
+      if (!window.matchMedia('(width < 700px)').matches) return;
       // The phone inspector is a sheet over the stream. Open it specifically
       // for the profile step and close it for the event-feed step.
       if (step.id !== 'feed' && step.id !== 'inspector') return;
-      if (!await waitForTarget('feed-stage') || signal.aborted) return;
-      if (step.id === 'feed') await runGuideAction(document, guideScope.feed, guideAction.feed.closeInspector, step.target);
-      else if (step.id === 'inspector') await runGuideAction(document, guideScope.feed, guideAction.feed.openInspector, step.target);
+      // The cached inspector can hide the stream, but the feed workspace is still rendered.
+      const workspace = await waitForTarget('feed-workspace');
+      if (!workspace || signal.aborted) return;
+      const action = step.id === 'feed' ? guideAction.feed.closeInspector : guideAction.feed.openInspector;
+      await runGuideAction(workspace, guideScope.feed, action, step.target);
       await nextTick();
     },
     target: (name) => waitForTarget(name),

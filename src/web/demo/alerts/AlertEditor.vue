@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
               {{ t.trigger }}
             </BaseButton>
           </section>
-          <section class="demo-alert-fields" :aria-label="t.title">
+          <section class="demo-alert-fields" :aria-label="t.title" :inert="status === 'saving'">
             <BaseSegmented v-model="kind" :options="kinds" />
             <BaseSwitch v-model="rule.enabled">{{ t.active }}</BaseSwitch>
             <label for="alert-message">{{ t.message }}</label>

@@ -255,6 +255,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
     class="feed-page"
     :class="{ 'feed-page--left': display.left, 'feed-page--inspecting': phone && inspectorOpen }"
     :style="{ '--inspector-width': display.width + 'px' }"
+    data-guide="feed-workspace"
     data-guide-scope="feed"
   >
     <LiveFeedPanel

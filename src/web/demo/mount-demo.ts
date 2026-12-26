@@ -1,6 +1,6 @@
 import { pluginPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import DemoPluginPreview from './DemoPluginPreview.vue';
-import { createApp, h, reactive, ref, watch } from 'vue';
+import { createApp, h, nextTick, reactive, ref, watch } from 'vue';
 import { controlBackend } from '@/entities/plugin/api/plugin-webview-host.ts';
 import AlertEditor from './alerts/AlertEditor.vue';
 import { alertEditorKey, type StyledAlert } from './alerts/settings.ts';
@@ -39,6 +39,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     installed: false, alert: null, playback: null,
   });
   const editorOpen = ref(false);
+  let manualAlertSequence = 0;
   let playbackTimer: ReturnType<typeof setTimeout> | undefined;
   function onPlaybackAlert(alert: StyledAlert) {
     clearTimeout(playbackTimer);
@@ -91,11 +92,28 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   };
   const alertsAvailable = liveToggleMode === false || (options.showcase && !options.record);
   const backend = controlBackend(overlayPreviewId, client, () => options.locale, () => 'dark');
-  function openEditor() {
-    if (!alertsAvailable || !host.overlayInstalled()) return;
+  let editorLauncher: HTMLElement | undefined;
+  function openEditor(launcher?: EventTarget | null) {
+    if (!alertsAvailable || !host.overlayInstalled() || editorOpen.value) return;
+    editorLauncher = launcher instanceof HTMLElement ? launcher : undefined;
     showcase?.interrupt();
     overlayPreview.installed = true;
     editorOpen.value = true;
+  }
+  async function closeEditor() {
+    if (!editorOpen.value) return;
+    const launcher = editorLauncher;
+    editorLauncher = undefined;
+    editorOpen.value = false;
+    await nextTick();
+    if (editorOpen.value) return;
+    // Auto-install removes its confirmation control, and opening the editor can close the phone dock.
+    const fallbacks = document.querySelectorAll<HTMLElement>('[data-demo-alert-return]');
+    for (const target of [launcher, ...fallbacks]) {
+      if (!target?.isConnected) continue;
+      target.focus({ preventScroll: true });
+      if (document.activeElement === target) return;
+    }
   }
   const stopInstallListener = client.onTopic<{ pluginId: string }>('plugin.updated', ({ pluginId }) => {
     if (pluginId !== overlayPreviewId) return;
@@ -120,11 +138,11 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onCancelGuide: () => tourActions.stop?.(),
     onConnectionCase: changeConnectionCase,
   }), editorOpen.value ? h(AlertEditor, {
-    locale: options.locale, backend, onClose: () => { editorOpen.value = false; },
+    locale: options.locale, backend, onClose: closeEditor,
     onTrigger: (alert: StyledAlert) => {
       if (!host.overlayInstalled()) return;
-      editorOpen.value = false;
-      onPlaybackAlert(alert);
+      void closeEditor();
+      onPlaybackAlert({ ...alert, eventId: `demo-alert-preview-${++manualAlertSequence}` });
     },
   }) : null] });
   toolbarApp.use(i18n);
@@ -254,7 +272,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (!overlayPreview.installed) {
       overlayPreview.alert = null;
       overlayPreview.playback = null;
-      editorOpen.value = false;
+      void closeEditor();
     }
     toolbarState.paused = host.paused;
     toolbarState.metrics = JSON.stringify({ host: host.diagnostics(), client: client.diagnostics?.() });

@@ -9,11 +9,12 @@ declare global {
   }
 }
 
-async function openShowcase(page: Page) {
+async function openShowcase(page: Page, pace = 1) {
   await page.route('**/showcase-test-parent.html', route => route.fulfill({
     contentType: 'text/html',
-    body: '<!doctype html><iframe title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
-      ' src="/TikTools-app/demo/?locale=en&showcase=1&framed=1&theme=dark"></iframe>',
+    body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<iframe title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
+      ` src="/TikTools-app/demo/?locale=en&showcase=1&framed=1&theme=dark&pace=${pace}"></iframe>`,
   }));
   await page.addInitScript(({ stateType, commandType }) => {
     if (window.parent !== window) return;
@@ -27,6 +28,30 @@ async function openShowcase(page: Page) {
   }, { stateType: frameMessageType.state, commandType: frameMessageType.command });
   await page.goto('/showcase-test-parent.html');
 }
+
+test.describe('phone autoplay', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('each showcase loop returns to the stream after the phone inspector hides it', async ({ page }) => {
+    await openShowcase(page, 4);
+    const frame = page.frameLocator('iframe[title="Demo"]');
+    const stream = frame.locator('.feed-page__stream');
+    const stage = frame.locator('[data-guide="feed-stage"]');
+    const inspector = frame.locator('[data-guide="feed-inspector-profile"]');
+    const alerts = frame.locator('[data-guide="plugin-workspace"]');
+    const eventCount = () => page.evaluate(() => window.demoState?.events ?? 0);
+
+    for (let cycle = 0; cycle < 2; cycle++) {
+      await expect(inspector).toBeVisible({ timeout: 10000 });
+      await expect(stream).toHaveAttribute('inert', '');
+      await expect(alerts).toBeVisible({ timeout: 10000 });
+      const before = await eventCount();
+      await expect(stage).toBeVisible({ timeout: 10000 });
+      await expect(stream).not.toHaveAttribute('inert');
+      await expect.poll(eventCount).toBeGreaterThanOrEqual(before + 6);
+    }
+  });
+});
 
 for (const mobile of [false, true]) {
   test.describe(mobile ? 'phone' : 'desktop', () => {
@@ -70,11 +95,27 @@ for (const mobile of [false, true]) {
       await expect(editor.locator('html')).toHaveAttribute('data-appearance', 'tiktoolsDark', { timeout: 15000 });
       await editor.getByRole('textbox', { name: 'Message' }).fill('Cheers {name}!');
       await editor.getByRole('button', { name: 'Mint' }).click();
-      await editor.getByRole('button', { name: 'Save and trigger' }).click();
+      await editor.getByRole('radio', { name: '10 s' }).click();
+      const trigger = editor.getByRole('button', { name: 'Save and trigger' });
+      await trigger.press('Enter');
       const toast = frame.getByTestId('demo-playback-alert');
       await expect(toast).toHaveAttribute('data-accent', 'mint');
       await expect(toast).toContainText('Cheers Sofía!');
+      const back = frame.getByRole('region', { name: 'Overlay Preview' }).getByRole('button', { name: 'Back' });
+      await expect(back).toBeFocused();
       await expect.poll(() => page.evaluate(() => window.demoState?.showcase?.paused)).toBe(true);
+
+      const firstToast = await toast.elementHandle();
+      await back.press('Enter');
+      await frame.getByText('Overlay Preview', { exact: true }).click();
+      const configure = frame.getByRole('button', { name: 'Configure alerts' });
+      await configure.press('Enter');
+      await expect(trigger).toBeEnabled();
+      expect(await firstToast.evaluate(node => node.isConnected)).toBe(true);
+      await trigger.press('Enter');
+      await expect.poll(() => firstToast.evaluate(node => node.isConnected)).toBe(false);
+      await expect(toast).toContainText('Cheers Sofía!');
+      await expect(configure).toBeFocused();
     });
 
     test('manual navigation pauses the showcase until explicit resume', async ({ page }) => {

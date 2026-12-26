@@ -70,7 +70,7 @@ const emit = defineEmits<{
   connectionCase: [value: 'normal' | 'offline' | 'auth'];
   toggleLive: [];
   overlayTemplates: [];
-  configureAlerts: [];
+  configureAlerts: [launcher: EventTarget | null];
 }>();
 
 const { t: translate } = useI18n();
@@ -211,6 +211,7 @@ function demoPreviewUrl(id: string): string {
       class="demo-dock__trigger"
       :variant="compactStandalone ? 'ghost' : 'primary'"
       :data-testid="demoTestId.openControls"
+      data-demo-alert-return
       :aria-label="t.openControls"
       :aria-expanded="controlsOpen"
       @click="setControls(!controlsOpen)"
@@ -320,7 +321,7 @@ function demoPreviewUrl(id: string): string {
       </div>
       <div v-if="compactStandalone" id="demo-phone-options" class="demo-toolbar__phone-options" />
       <div v-if="overlayPreview?.installed && !liveMode && !embed" class="demo-overlay-preview">
-        <BaseButton v-if="liveMode === false" @click="emit('configureAlerts')">{{ alertCopy[locale].title }}</BaseButton>
+        <BaseButton v-if="liveMode === false" @click="emit('configureAlerts', $event.currentTarget)">{{ alertCopy[locale].title }}</BaseButton>
         <BaseButton :pressed="overlayOpen" @click="overlayOpen = !overlayOpen">{{ overlayOpen ? t.hideOverlayPreview : t.openOverlayPreview }}</BaseButton>
         <div v-if="overlayOpen" class="demo-overlay-preview__canvas" role="region" :aria-label="t.overlayPreview">
           <small>{{ t.overlayPreview }}</small>

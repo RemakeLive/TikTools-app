@@ -54,7 +54,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="plugin-details__column">
     <p>{{ copy.limits }}</p>
-    <BaseButton v-if="descriptor.id === overlayPreviewId && editor?.installed()" @click="editor.open()">
+    <BaseButton v-if="descriptor.id === overlayPreviewId && editor?.installed()" @click="editor.open($event.currentTarget)">
       {{ alertCopy[language].title }}
     </BaseButton>
     <template v-if="speech">

@@ -3,7 +3,7 @@ import type { InjectionKey } from 'vue';
 import type { DemoLocale } from '../scenarios.ts';
 import { alertCopy } from './copy.ts';
 
-export const alertEditorKey: InjectionKey<{ open(): void; installed(): boolean }> = Symbol('demo-alert-editor');
+export const alertEditorKey: InjectionKey<{ open(launcher: EventTarget | null): void; installed(): boolean }> = Symbol('demo-alert-editor');
 export type AlertKind = 'gift' | 'follow';
 export const accents = ['mint', 'gold', 'pink'] as const;
 export const durations = [2, 5, 10] as const;
