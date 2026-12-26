@@ -315,23 +315,8 @@ textarea {
   caret-color: var(--color-text);
 }
 
-:root[data-appearance] :is(
-  .sync-panel__choice:has(.base-radio__input:checked),
-  .event-card--selected,
-  .event-row--selected
-) {
+:root[data-appearance] .sync-panel__choice:has(.base-radio__input:checked) {
   color: var(--color-text-on-selection);
-}
-
-:root[data-appearance] .event-row--selected :is(.event-row__text, .event-row__time) {
-  color: var(--color-text-on-selection);
-  opacity: 1;
-}
-
-:root[data-appearance] :is(.event-row--selected, .event-card--selected) .event-role-badge {
-  color: var(--color-text-on-selection);
-  background: transparent;
-  border-color: currentColor;
 }
 
 :root[data-appearance] .profile-panel__option--active {

@@ -13,8 +13,8 @@ export default defineTour({
     { id: 'controls', target: 'feed-controls', policy: 'cancel', prepareAlways: true, prepareActions: [guideAction.feed.closeInspector] },
     { id: 'panel', target: 'feed-inspector', policy: 'skip', prepare: ['[data-guide="feed-inspector-toggle"]'], prepareActions: [guideAction.feed.openInspector] },
     { id: 'viewers', target: 'feed-inspector-viewers', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-viewers"]'], prepareActions: [guideAction.feed.showViewers] },
-    { id: 'details', target: 'feed-inspector-details', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-event"]'], prepareActions: [guideAction.feed.showEvent] },
-    { id: 'profile', target: 'feed-inspector-profile', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-user"]'], prepareActions: [guideAction.feed.showViewer] },
+    { id: 'details', target: 'feed-inspector-details', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-selection"]'], prepareActions: [guideAction.feed.showEvent] },
+    { id: 'profile', target: 'feed-inspector-profile', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-selection"]'], prepareActions: [guideAction.feed.showViewer] },
   ],
   steps: {
     controls: {

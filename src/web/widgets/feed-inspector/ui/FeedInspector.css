@@ -1,13 +1,13 @@
 /* src/web/widgets/feed-inspector/ui/FeedInspector.vue. */
 /* Bottom-sheet grab handle on phones. */
 @media (width < 700px) {
-  .feed-inspector .base-panel__header {
+  .feed-inspector .base-tabs__list {
     position: relative;
     padding-top: var(--space-4);
     touch-action: none;
   }
 
-  .feed-inspector .base-panel__header::before {
+  .feed-inspector .base-tabs__list::before {
     position: absolute;
     top: 4px;
     left: 50%;
@@ -33,13 +33,15 @@
 }
 
 @container feed-inspector (width < 25rem) {
-  .feed-inspector .base-tabs__icon { display: none; }
   .feed-inspector .base-tabs__label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 }
+
+.feed-inspector .base-tabs__tab { gap: var(--space-2); }
+@container feed-inspector (width < 15rem) { .feed-inspector .base-tabs__icon { display: none; } }
 
 /* Equal-width tabs that fill the panel. */
 .feed-inspector__viewer-filter {
@@ -133,3 +135,5 @@
 .feed-inspector__message > .base-button__label {
   display: contents;
 }
+
+.feed-inspector__back { margin-bottom: var(--space-3); }

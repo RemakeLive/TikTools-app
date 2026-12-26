@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { eventTypeIcon } from '../lib/event-type-icon.ts';
 import { EventCard } from '@remakelive/ui';
 import EventRoleBadges from './EventRoleBadges.vue';
 import { eventViewDefaults, useEventDisplay, type EventViewEmits, type EventViewProps } from '../model/use-event-display.ts';
@@ -29,11 +30,17 @@ const tone = computed(() => {
     :message-label="t('feed.openDetails', { viewer: name })"
     :selected="selected"
     :tone="tone"
+    neutral
+    :inline="presentation?.inline"
+    :compact="presentation?.compact"
+    :dividers="presentation?.dividers"
+    :always-time="presentation?.alwaysTime ?? true"
     :time="time"
     :datetime="new Date(event.receivedAt).toISOString()"
     @open-author="openViewer"
     @select="emit('select', event)"
   >
+    <template v-if="presentation?.icons !== false" #event-icon><component :is="eventTypeIcon(event)" class="feed-event-icon" :size="14" aria-hidden="true" /></template>
     <template #avatar>
       <ViewerAvatar
         :handle="handle"

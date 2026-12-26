@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
@@ -35,6 +35,8 @@ const tab = ref<InspectorTab>('viewers');
 const selectedEventId = ref<number | null>(null);
 const selectedEventSnapshot = shallowRef<DisplayEvent | null>(null);
 const selectedViewer = shallowRef<ViewerIdentity | null>(null);
+const profileBack = ref<'viewers' | 'event' | 'feed' | null>(null);
+let returnFocus: HTMLElement | null = null;
 
 const selectedEvent = computed(() => {
   if (selectedEventId.value === null) return null;
@@ -53,16 +55,38 @@ const viewerMessages = computed<DisplayEvent[]>(() => {
 });
 
 function selectEvent(event: DisplayEvent): void {
+  captureFocus();
   selectedEventId.value = event.id;
   selectedEventSnapshot.value = { ...event };
   tab.value = 'event';
   inspectorOpen.value = true;
 }
 
-function openViewer(identity: ViewerIdentity): void {
+function captureFocus(): void {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.closest('.live-feed')) returnFocus = active;
+}
+function openViewer(identity: ViewerIdentity, origin: 'viewers' | 'event' | 'feed' = 'feed'): void {
+  captureFocus();
+  profileBack.value = origin;
+
   selectedViewer.value = identity;
   tab.value = 'user';
   inspectorOpen.value = true;
+}
+function closeInspector(): void {
+  inspectorOpen.value = false;
+  if (returnFocus?.isConnected) returnFocus.focus();
+}
+function backFromProfile(): void {
+  const origin = profileBack.value;
+  profileBack.value = null;
+  if (origin === 'feed') { closeInspector(); return; }
+  tab.value = origin ?? 'viewers';
+  void nextTick(() => {
+    const selector = origin === 'event' ? '.event-details__profile' : '[data-guide="feed-inspector-tab-viewers"]';
+    guideScope.value?.querySelector<HTMLElement>(selector)?.focus();
+  });
 }
 
 // The showcase is a scripted presentation. Its temporary choices must
@@ -87,12 +111,13 @@ watch(
     selectedEventId.value = null;
     selectedEventSnapshot.value = null;
     selectedViewer.value = null;
+    profileBack.value = null;
     tab.value = 'viewers';
   },
 );
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && inspectorOpen.value && !event.defaultPrevented) inspectorOpen.value = false;
+  if (event.key === 'Escape' && inspectorOpen.value && !event.defaultPrevented) closeInspector();
 }
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
@@ -108,25 +133,28 @@ useGuideActions(guideScopeNames.feed, {
       return true;
     },
     [guideAction.feed.showViewers]: () => {
-      if (!inspectorOpen.value) { inspectorOpen.value = true; return true; }
-      if (tab.value === 'viewers') return false;
+      const wasClosed = !inspectorOpen.value;
+      if (wasClosed) inspectorOpen.value = true;
+      if (tab.value === 'viewers') return wasClosed;
       tab.value = 'viewers';
       return true;
     },
     [guideAction.feed.showEvent]: () => {
-      if (!inspectorOpen.value) { inspectorOpen.value = true; return true; }
+      const wasClosed = !inspectorOpen.value;
+      if (wasClosed) inspectorOpen.value = true;
       if (!selectedEvent.value) {
         const first = feedEvents.value[0];
         if (!first) return false;
         selectEvent(first);
         return true;
       }
-      if (tab.value === 'event') return false;
+      if (tab.value === 'event') return wasClosed;
       tab.value = 'event';
       return true;
     },
     [guideAction.feed.showViewer]: () => {
-      if (!inspectorOpen.value) { inspectorOpen.value = true; return true; }
+      const wasClosed = !inspectorOpen.value;
+      if (wasClosed) inspectorOpen.value = true;
       if (!viewer.value) {
         const top = external.value ? undefined : topViewers.value[0] ?? likeLeaders.value[0];
         const first = feedEvents.value[0];
@@ -137,7 +165,7 @@ useGuideActions(guideScopeNames.feed, {
         openViewer(identity);
         return true;
       }
-      if (tab.value === 'user') return false;
+      if (tab.value === 'user') return wasClosed;
       tab.value = 'user';
       return true;
     },
@@ -159,8 +187,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       :selected-event-id="selectedEventId"
       :inspector-open="inspectorOpen"
       @select="selectEvent"
-      @open-viewer="openViewer"
-      @toggle-inspector="inspectorOpen = !inspectorOpen"
+      @open-viewer="openViewer($event)"
+      @toggle-inspector="inspectorOpen ? closeInspector() : (inspectorOpen = true)"
     />
     <FeedInspector
       v-if="inspectorOpen"
@@ -168,6 +196,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       class="feed-page__inspector"
       :event="selectedEvent"
       :viewer="viewer"
+      :profile-back="profileBack"
       :messages="viewerMessages"
       :top-viewers="external ? [] : topViewers"
       :like-leaders="external ? [] : likeLeaders"
@@ -175,8 +204,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       :likes-ranking="external ? null : likesRanking"
       :leaderboard="feedLeaderboard"
       :images="imagesEnabled"
-      @close="inspectorOpen = false"
-      @open-viewer="openViewer"
+      @close="closeInspector"
+      @back="backFromProfile"
+      @open-viewer="openViewer($event, tab === 'event' ? 'event' : 'viewers')"
       @select-event="selectEvent"
     />
   </div>

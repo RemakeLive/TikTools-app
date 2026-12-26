@@ -59,8 +59,8 @@ describe('showcase director', () => {
     await h.flush();
     h.director.goto(1);
     await h.flush();
-    const start = h.log.indexOf('point:feed-inspector-tab-user');
-    expect(h.log.slice(start, start + 4)).toEqual(['point:feed-inspector-tab-user', 'click', 'guide:feed.feed.showViewer', focusLog('inspector')]);
+    const start = h.log.indexOf('point:feed-inspector-tab-selection');
+    expect(h.log.slice(start, start + 4)).toEqual(['point:feed-inspector-tab-selection', 'click', 'guide:feed.feed.showViewer', focusLog('inspector')]);
     h.director.dispose();
   });
 

@@ -594,7 +594,19 @@ export default {
       roomUnpinned: 'a désépinglé un message',
       roomPinUpdated: 'a mis à jour un message épinglé',
     },
+    presentation: {
+      title: 'Apparence du flux',
+      inline: 'Messages sur une ligne',
+      compact: 'Espacement compact',
+      dividers: 'Séparateurs de lignes',
+      icons: 'Icônes d’événements',
+      alwaysTime: 'Toujours afficher l’heure',
+    },
     inspector: {
+      audience: 'Audience',
+      selection: 'Sélection',
+      backToEvent: 'Retour à l’événement',
+      backToFeed: 'Retour au flux',
       title: 'Inspecteur',
       show: 'Afficher l’inspecteur',
       hide: 'Masquer l’inspecteur',
@@ -617,7 +629,7 @@ export default {
     details: {
       kind: 'Type',
       giftName: 'Cadeau',
-      giftCount: 'Nombre de cadeaux',
+      giftCount: 'Quantité',
       giftDiamonds: 'Diamants',
       likeCount: 'Dernier paquet de « J’aime »',
       likeUserTotal: 'J’aime observés pour ce spectateur dans ce LIVE',

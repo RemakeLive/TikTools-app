@@ -592,7 +592,19 @@ export default {
       roomUnpinned: "取消置顶了一条消息",
       roomPinUpdated: "更新了置顶消息",
     },
+    presentation: {
+      title: '动态外观',
+      inline: '消息单行布局',
+      compact: '紧凑间距',
+      dividers: '行分隔线',
+      icons: '事件图标',
+      alwaysTime: '始终显示时间',
+    },
     inspector: {
+      audience: '观众',
+      selection: '选中内容',
+      backToEvent: '返回事件',
+      backToFeed: '返回动态',
       title: "检查器",
       show: "显示检查器",
       hide: "隐藏检查器",
@@ -615,7 +627,7 @@ export default {
     details: {
       kind: "类型",
       giftName: "礼物",
-      giftCount: "礼物数量",
+      giftCount: '数量',
       giftDiamonds: "钻石",
       likeCount: "最近一次点赞数据包",
       likeUserTotal: "本场直播观测到的观众点赞数",

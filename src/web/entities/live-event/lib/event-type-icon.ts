@@ -20,7 +20,7 @@ export function eventTypeIcon(event: DisplayEvent): Component {
   if (event.kind === 'gift') return IconCoins;
   if (event.kind === 'like') return IconHeart;
   if (event.kind === 'member') return event.i18nKey === 'joinedLive' ? IconUser : IconInfo;
-  if (event.kind === 'social') return event.i18nKey === 'sharedLive' || event.i18nKey === 'reposted' ? IconLink : IconHeart;
+  if (event.kind === 'social') return event.i18nKey === 'sharedLive' || event.i18nKey === 'reposted' ? IconLink : IconUsers;
   if (event.kind === 'subscribe') return IconTrophy;
   if (event.kind === 'envelope') return IconGift;
   if (event.kind === 'control') return IconSliders;
@@ -39,7 +39,7 @@ export function filterIcon(filter: EventFilter): Component {
     case 'all': return IconRows;
     case 'gift': return IconCoins;
     case 'like': return IconHeart;
-    case 'follow':
+    case 'follow': return IconUsers;
     case 'join': return IconUser;
     case 'social': return IconLink;
     default: return IconChat;

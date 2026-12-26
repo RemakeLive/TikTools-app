@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
+import { DetailMetrics } from '@remakelive/ui';
+import IconGift from '@/shared/ui/icon/icons/IconGift.vue';
+import IconDiamond from '@/shared/ui/icon/icons/IconDiamond.vue';
+import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
+import IconHeart from '@/shared/ui/icon/icons/IconHeart.vue';
+import IconClock from '@/shared/ui/icon/icons/IconClock.vue';
+import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
+import { eventTypeIcon } from '../lib/event-type-icon.ts';
 import { useI18n } from 'vue-i18n';
 import ViewerAvatar from '@/entities/viewer/ui/ViewerAvatar.vue';
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
@@ -25,31 +34,32 @@ const name = computed(() => displayName(handle.value, props.event.nickname));
 const text = computed(() => eventText(props.event, t));
 const rich = computed(() => hasRichText(props.event, text.value));
 
-const rows = computed(() => {
+const primaryLabel = computed(() => props.event.kind === 'gift' ? t('feed.details.giftName') : t('feed.details.kind'));
+const showText = computed(() => props.event.kind !== 'gift' || !props.event.giftDetails?.name || props.event.i18nKey !== 'giftSent' || props.event.giftDetails?.count == null || props.event.giftDetails?.diamonds == null);
+const primaryValue = computed(() => props.event.kind === 'gift' ? props.event.giftDetails?.name : undefined);
+const metrics = computed(() => {
   const event = props.event;
-  const value = (number: number | undefined): string =>
-    typeof number === 'number' && Number.isFinite(number) ? formatCount(number, locale.value) : t('feed.details.unavailable');
-  const entries: Array<[string, string]> = [['kind', t(`feed.kinds.${event.kind}`)]];
+  const items: Array<{ id: string; label: string; value: string; icon: Component }> = [];
+  const add = (id: string, value: number | undefined, icon: Component, positive = false) => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return;
+    items.push({ id, label: t(`feed.details.${id}`), value: (positive && value > 0 ? '+' : '') + formatCount(value, locale.value), icon });
+  };
   if (event.kind === 'gift') {
-    if (event.giftDetails?.name) entries.push(['giftName', event.giftDetails.name]);
-    entries.push(['giftCount', value(event.giftDetails?.count)], ['giftDiamonds', value(event.giftDetails?.diamonds)]);
+    add('giftCount', event.giftDetails?.count, IconGift);
+    add('giftDiamonds', event.giftDetails?.diamonds, IconDiamond);
   }
   if (event.kind === 'like') {
-    entries.push(['likeCount', value(event.likeCount)]);
-    if (event.likeUserTotal !== undefined) {
-      entries.push(['likeUserTotal', value(event.likeUserTotal)]);
-    }
+    add('likeCount', event.likeCount, IconHeart);
+    add('likeUserTotal', event.likeUserTotal, IconHeart);
   }
-  if (typeof event.level === 'number') entries.push(['level', value(event.level)]);
-  entries.push([
-    'points',
-    typeof event.pointsDelta === 'number' ? `+${formatCount(event.pointsDelta, locale.value)}` : t('feed.details.unavailable'),
-  ]);
-  entries.push(['time', formatEventStamp(event.receivedAt, locale.value)]);
-  if (event.msgId) entries.push(['messageId', event.msgId]);
-  if (rich.value) entries.push(['rawComment', text.value]);
-  return entries.map(([key, content]) => ({ key, label: t(`feed.details.${key}`), content }));
+  add('points', event.pointsDelta, IconCoins, true);
+  add('level', event.level, IconUser);
+  return items;
 });
+const metadata = computed(() => [
+  { key: 'time', label: t('feed.details.time'), content: formatEventStamp(props.event.receivedAt, locale.value), icon: IconClock },
+  ...(props.event.msgId ? [{ key: 'messageId', label: t('feed.details.messageId'), content: props.event.msgId, icon: undefined }] : []),
+]);
 
 function openViewer(): void {
   emit('open-viewer', { uniqueId: handle.value, nickname: props.event.nickname, avatarUrl: props.event.avatarUrl });
@@ -59,44 +69,31 @@ function openViewer(): void {
 <template>
   <div class="event-details">
     <div class="event-details__identity">
-      <ViewerAvatar
-        :handle="handle"
-        :src="images ? event.avatarUrl : undefined"
-        :size="36"
-      />
+      <ViewerAvatar :handle="handle" :src="images ? event.avatarUrl : undefined" :size="32" />
       <span class="event-details__names">
         <strong>{{ name }}</strong>
         <span class="event-details__handle">@{{ handle }}</span>
       </span>
+      <BaseButton class="event-details__profile" size="sm" variant="ghost" @click="openViewer">
+        {{ t('feed.inspector.profile') }}<IconChevronRight :size="14" />
+      </BaseButton>
     </div>
-    <p class="event-details__text">
-      <ChatRichText
-        v-if="rich"
-        :text="text"
-        :emotes="event.emotes"
-        :images="images"
-      />
-      <template v-else>
-        {{ text }}
-      </template>
+    <div class="event-details__primary">
+      <span><component :is="event.kind === 'gift' ? IconGift : eventTypeIcon(event)" :size="14" aria-hidden="true" />{{ primaryLabel }}</span>
+      <strong v-if="primaryValue">{{ primaryValue }}</strong>
+      <strong v-else>{{ t(`feed.kinds.${event.kind}`) }}</strong>
+    </div>
+    <p v-if="showText" class="event-details__text">
+      <ChatRichText v-if="rich" :text="text" :emotes="event.emotes" :images="images" />
+      <template v-else>{{ text }}</template>
     </p>
+    <DetailMetrics :items="metrics" />
     <dl class="event-details__rows">
-      <div
-        v-for="row in rows"
-        :key="row.key"
-        class="event-details__row"
-      >
-        <dt>{{ row.label }}</dt>
-        <dd :title="row.content">
-          {{ row.content }}
-        </dd>
+      <div v-for="row in metadata" :key="row.key" class="event-details__row">
+        <dt><component :is="row.icon" v-if="row.icon" :size="12" aria-hidden="true" />{{ row.label }}</dt>
+        <dd :title="row.content">{{ row.content }}</dd>
       </div>
+      <div v-if="rich" class="event-details__row event-details__row--full"><dt>{{ t('feed.details.rawComment') }}</dt><dd>{{ text }}</dd></div>
     </dl>
-    <BaseButton
-      block
-      @click="openViewer"
-    >
-      {{ t('feed.inspector.profile') }}
-    </BaseButton>
   </div>
 </template>

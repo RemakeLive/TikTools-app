@@ -592,7 +592,19 @@ export default {
       roomUnpinned: "メッセージの固定を解除しました",
       roomPinUpdated: "固定メッセージを更新しました",
     },
+    presentation: {
+      title: 'フィードの外観',
+      inline: 'メッセージを横並び',
+      compact: 'コンパクトな間隔',
+      dividers: '行の区切り',
+      icons: 'イベントアイコン',
+      alwaysTime: '時刻を常に表示',
+    },
     inspector: {
+      audience: '視聴者',
+      selection: '選択内容',
+      backToEvent: 'イベントに戻る',
+      backToFeed: 'フィードに戻る',
       title: "インスペクター",
       show: "インスペクターを表示",
       hide: "インスペクターを隠す",
@@ -615,7 +627,7 @@ export default {
     details: {
       kind: "種類",
       giftName: "ギフト",
-      giftCount: "ギフト数",
+      giftCount: '数量',
       giftDiamonds: "ダイヤモンド",
       likeCount: "最新のいいねパケット",
       likeUserTotal: "このLIVEで視聴者から確認されたいいね数",

@@ -31,7 +31,7 @@ export interface ShowcaseStep {
 export const showcaseSteps: readonly ShowcaseStep[] = [
   { id: 'feed', route: demoRoute.feed, scope: guideScope.feed, target: 'feed-stage', focusFirst: true, tip: 'bottom', ops: [{ kind: 'events', count: 6, gap: 520 }], dwell: 1400 },
   { id: 'inspector', route: demoRoute.feed, scope: guideScope.feed, target: 'feed-inspector-profile', focusFirst: false, tip: 'bottom',
-    ops: [{ kind: 'guide', action: guideAction.feed.showViewer, cursor: 'feed-inspector-tab-user' }], dwell: 2600 },
+    ops: [{ kind: 'guide', action: guideAction.feed.showViewer, cursor: 'feed-inspector-tab-selection' }], dwell: 2600 },
   { id: 'automation', route: demoRoute.automations, scope: guideScope.automations, target: 'automation-editor', focusFirst: false, tip: 'bottom',
     ops: [{ kind: 'guide', action: guideAction.automation.openEvent, cursor: 'automation-library' }], dwell: 2800 },
   { id: 'points', route: demoRoute.points, scope: guideScope.points, target: 'points-leaderboard', focusFirst: true, tip: 'bottom', ops: [{ kind: 'events', count: 3, gap: 700 }], dwell: 2200 },

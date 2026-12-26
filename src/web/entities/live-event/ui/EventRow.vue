@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { eventTypeIcon } from '../lib/event-type-icon.ts';
 import EventRoleBadges from './EventRoleBadges.vue';
 import { eventViewDefaults, useEventDisplay, type EventViewEmits, type EventViewProps } from '../model/use-event-display.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -18,7 +19,7 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
   <div
     v-motion="motion"
     class="event-row"
-    :class="[`event-row--${event.kind}`, { 'event-row--selected': selected }]"
+    :class="[`event-row--${event.kind}`, { 'event-row--selected': selected, 'event-row--stacked': presentation && !presentation.inline, 'event-row--compact': presentation?.compact, 'event-row--dividers': presentation?.dividers, 'event-row--always-time': presentation?.alwaysTime ?? true }]"
     :data-event-id="event.id"
     role="listitem"
     :aria-current="selected || undefined"
@@ -31,6 +32,7 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
       :aria-label="t('feed.openProfile', { viewer: `@${handle}` })"
       @click="openViewer"
     >
+      <component v-if="presentation?.icons !== false" :is="eventTypeIcon(event)" class="feed-event-icon" :size="14" aria-hidden="true" />
       <ViewerAvatar
         :handle="handle"
         :src="images ? event.avatarUrl : undefined"
