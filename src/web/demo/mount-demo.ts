@@ -1,3 +1,5 @@
+import { pluginPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
+import DemoPluginPreview from './DemoPluginPreview.vue';
 import { createApp, h, reactive, watch } from 'vue';
 import type { Router } from 'vue-router';
 import { i18n } from '@/shared/i18n/i18n.ts';
@@ -104,6 +106,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   toolbarApp.mount(toolbar);
   let workspaceRouter: Router | undefined;
   const app = await mountWorkspace({ client, locale: options.locale, configure(app) {
+    app.provide(pluginPreviewKey, DemoPluginPreview);
     app.provide(guideCatalogContextKey, {
       tours: demoTutorialIds,
       onLaunch: (id, trigger) => tourActions.start?.(id, trigger),

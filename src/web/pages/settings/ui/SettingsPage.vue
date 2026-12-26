@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemplateRef, computed, defineComponent, h, markRaw, ref, type Component } from 'vue';
+import { useTemplateRef, computed, defineComponent, h, markRaw, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { guideAction } from '@/features/guided-help/model/guide-vocabulary.ts';
@@ -58,9 +58,8 @@ const locale = computed<Locale>({
   set: (value) => void localeStore.setLocale(value),
 });
 
-// The docs demo follows its host or the OS instead of the app preference.
-const canChangeTheme = !document.documentElement.hasAttribute('data-demo');
-const appearance = ref(currentAppAppearance());
+// Keep the controls in sync when the documentation frame changes theme.
+const appearance = computed(currentAppAppearance);
 function swatch(color: string) {
   return markRaw(defineComponent({ name: 'AppearanceSwatch', setup: () => () => h('span', {
     class: 'settings-page__swatch', style: { backgroundColor: color }, 'aria-hidden': 'true',
@@ -76,7 +75,6 @@ const accentOptions = computed(() => [
   ...appAccentColors.map(color => ({ value: color, label: t(`settingsLayout.appearance.accents.${color.slice(1)}`), icon: accentIcons[color] })),
 ]);
 function applyAppearance(value: typeof appearance.value): void {
-  appearance.value = value;
   setAppAppearancePreference(value);
 }
 function changeTheme(value: AppThemePreset | undefined): void {
@@ -115,7 +113,7 @@ function changeAccent(value: AppAccent | undefined): void {
               />
             </SettingsRow>
           </BaseGroupBox>
-          <BaseGroupBox v-if="canChangeTheme" data-guide="settings-appearance" :title="t('settingsLayout.appearance.group')">
+          <BaseGroupBox data-guide="settings-appearance" :title="t('settingsLayout.appearance.group')">
             <SettingsRow
               for="settings-theme"
               :label="t('settingsLayout.appearance.label')"
