@@ -1740,7 +1740,7 @@
         "feedInspector": {
           "controls": {
             "title": "Abre el inspector",
-            "description": "Pulsa el botón del inspector; si estás en una ventana estrecha, elige Inspector en el menú de más acciones. No pausa el LIVE ni cambia eventos guardados."
+            "description": "En móvil, toca Audiencia o un evento. En escritorio, abre el inspector desde su botón o desde Más acciones. El LIVE sigue en marcha."
           },
           "panel": {
             "title": "Entiende el panel",
@@ -2503,7 +2503,7 @@
         "feedInspector": {
           "controls": {
             "title": "Open the inspector",
-            "description": "Use the inspector button, or choose Inspector from More actions in a narrow window. It does not pause the LIVE or change stored events."
+            "description": "On a phone, tap Audience or an event. On desktop, use the inspector button or More actions. The LIVE continues playing."
           },
           "panel": {
             "title": "Understand the panel",
@@ -3266,7 +3266,7 @@
         "feedInspector": {
           "controls": {
             "title": "Abra o inspetor",
-            "description": "Use o botão do inspetor ou escolha Inspetor no menu de mais ações em uma janela estreita. Ele não pausa a LIVE nem altera eventos guardados."
+            "description": "No celular, toque em Público ou em um evento. No computador, use o botão do inspetor ou Mais ações. A LIVE continua."
           },
           "panel": {
             "title": "Entenda o painel",
@@ -4029,7 +4029,7 @@
         "feedInspector": {
           "controls": {
             "title": "Ouvrez l’inspecteur",
-            "description": "Utilisez le bouton d’inspecteur ou choisissez Inspecteur dans le menu des actions supplémentaires en fenêtre étroite. Il ne met pas le LIVE en pause et ne change pas les événements enregistrés."
+            "description": "Sur mobile, touchez Audience ou un événement. Sur ordinateur, utilisez le bouton de l’inspecteur ou Plus d’actions. Le LIVE continue."
           },
           "panel": {
             "title": "Comprenez le panneau",
@@ -4792,7 +4792,7 @@
         "feedInspector": {
           "controls": {
             "title": "インスペクターを開く",
-            "description": "インスペクターボタンを使うか、狭いウィンドウではその他の操作メニューからインスペクターを選びます。LIVEを一時停止したり保存済みイベントを変更したりしません。"
+            "description": "スマートフォンでは「オーディエンス」またはイベントをタップします。デスクトップではインスペクターボタンか「その他の操作」を使います。LIVEはそのまま続きます。"
           },
           "panel": {
             "title": "パネルを理解する",
@@ -5555,7 +5555,7 @@
         "feedInspector": {
           "controls": {
             "title": "打开检查器",
-            "description": "使用检查器按钮；窗口较窄时，在更多操作菜单中选择检查器。它不会暂停 LIVE，也不会更改已保存事件。"
+            "description": "在手机上，点按“观众”或某个事件。在桌面上，使用检查器按钮或“更多操作”。LIVE 会继续播放。"
           },
           "panel": {
             "title": "理解面板",
@@ -7469,6 +7469,8 @@
             "roomPinUpdated": "updated a pinned message"
           },
           "inspector": {
+            "backToEvent": "Back to event",
+            "backToFeed": "Back to feed",
             "title": "Inspector",
             "show": "Show inspector",
             "hide": "Hide inspector",
@@ -7491,7 +7493,7 @@
           "details": {
             "kind": "Type",
             "giftName": "Gift",
-            "giftCount": "Gift count",
+            "giftCount": "Quantity",
             "giftDiamonds": "Diamonds",
             "likeCount": "Latest like packet",
             "likeUserTotal": "Likes observed from viewer this LIVE",
@@ -10730,6 +10732,8 @@
             "roomPinUpdated": "actualizó un mensaje fijado"
           },
           "inspector": {
+            "backToEvent": "Volver al evento",
+            "backToFeed": "Volver al feed",
             "title": "Inspector",
             "show": "Mostrar inspector",
             "hide": "Ocultar inspector",
@@ -10752,7 +10756,7 @@
           "details": {
             "kind": "Tipo",
             "giftName": "Regalo",
-            "giftCount": "Cantidad del regalo",
+            "giftCount": "Cantidad",
             "giftDiamonds": "Diamantes",
             "likeCount": "Último paquete de me gusta",
             "likeUserTotal": "Me gusta acumulados del usuario en este LIVE",
@@ -13991,6 +13995,8 @@
             "roomPinUpdated": "atualizou uma mensagem fixada"
           },
           "inspector": {
+            "backToEvent": "Voltar ao evento",
+            "backToFeed": "Voltar ao feed",
             "title": "Inspetor",
             "show": "Mostrar inspetor",
             "hide": "Ocultar inspetor",
@@ -14013,7 +14019,7 @@
           "details": {
             "kind": "Tipo",
             "giftName": "Presente",
-            "giftCount": "Quantidade de presentes",
+            "giftCount": "Quantidade",
             "giftDiamonds": "Diamantes",
             "likeCount": "Último pacote de curtidas",
             "likeUserTotal": "Curtidas observadas deste espectador nesta LIVE",
@@ -17252,6 +17258,8 @@
             "roomPinUpdated": "a mis à jour un message épinglé"
           },
           "inspector": {
+            "backToEvent": "Retour à l’événement",
+            "backToFeed": "Retour au flux",
             "title": "Inspecteur",
             "show": "Afficher l’inspecteur",
             "hide": "Masquer l’inspecteur",
@@ -17274,7 +17282,7 @@
           "details": {
             "kind": "Type",
             "giftName": "Cadeau",
-            "giftCount": "Nombre de cadeaux",
+            "giftCount": "Quantité",
             "giftDiamonds": "Diamants",
             "likeCount": "Dernier paquet de « J’aime »",
             "likeUserTotal": "J’aime observés pour ce spectateur dans ce LIVE",
@@ -20513,6 +20521,8 @@
             "roomPinUpdated": "更新了置顶消息"
           },
           "inspector": {
+            "backToEvent": "返回事件",
+            "backToFeed": "返回动态",
             "title": "检查器",
             "show": "显示检查器",
             "hide": "隐藏检查器",
@@ -20535,7 +20545,7 @@
           "details": {
             "kind": "类型",
             "giftName": "礼物",
-            "giftCount": "礼物数量",
+            "giftCount": "数量",
             "giftDiamonds": "钻石",
             "likeCount": "最近一次点赞数据包",
             "likeUserTotal": "本场直播观测到的观众点赞数",
@@ -23774,6 +23784,8 @@
             "roomPinUpdated": "固定メッセージを更新しました"
           },
           "inspector": {
+            "backToEvent": "イベントに戻る",
+            "backToFeed": "フィードに戻る",
             "title": "インスペクター",
             "show": "インスペクターを表示",
             "hide": "インスペクターを隠す",
@@ -23796,7 +23808,7 @@
           "details": {
             "kind": "種類",
             "giftName": "ギフト",
-            "giftCount": "ギフト数",
+            "giftCount": "数量",
             "giftDiamonds": "ダイヤモンド",
             "likeCount": "最新のいいねパケット",
             "likeUserTotal": "このLIVEで視聴者から確認されたいいね数",
@@ -26184,6 +26196,21 @@
         }
       ],
       "dwell": 2200
+    },
+    {
+      "id": "alerts",
+      "route": "/plugins",
+      "scope": "plugins",
+      "target": "plugin-workspace",
+      "focusFirst": true,
+      "tip": "bottom",
+      "ops": [
+        {
+          "kind": "guide",
+          "action": "plugins.search:Overlay"
+        }
+      ],
+      "dwell": 5500
     }
   ],
   "components": {

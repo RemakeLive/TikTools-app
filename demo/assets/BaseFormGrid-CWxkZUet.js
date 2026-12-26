@@ -1,0 +1,1 @@
+import{Ht as e,Mt as t,kt as n,ot as r}from"./BaseTabs-DOtS6yjv-7ScB2A99.js";import{N as i}from"./reactivity.esm-bundler-CXLUg73w.js";import{R as a}from"./dist-BD6WZNKx.js";var o={__name:`BaseFormGrid`,setup(o){return(o,s)=>(n(),r(i(a),null,{default:e(()=>[t(o.$slots,`default`)]),_:3}))}};export{o as t};

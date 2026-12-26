@@ -1,1 +1,0 @@
-import{R as e}from"./dist-DeziM_XB.js";import{t}from"./icons-Dcnh1aCT.js";var n=t,r=e;export{n,r as t};
