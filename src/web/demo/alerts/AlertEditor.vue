@@ -4,6 +4,7 @@ import { pluginId } from '@tiktools/stage-alerts';
 import type { BrokerBackend } from '@/entities/plugin/api/plugin-webview-host.ts';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import type { DemoLocale } from '../scenarios.ts';
+import { downloadStage } from './export.ts';
 import { alertCopy } from './copy.ts';
 import { parseSettings, type StyledAlert } from './settings.ts';
 
@@ -11,6 +12,7 @@ const props = defineProps<{
   locale: DemoLocale;
   backend: Pick<BrokerBackend, 'getSettings' | 'setSettings'>;
   html: string;
+  allowExport: boolean;
   alert: StyledAlert | null;
 }>();
 const emit = defineEmits<{ close: [] }>();
@@ -19,15 +21,24 @@ const controller = new AbortController();
 let port: MessagePort | undefined;
 
 function attach(event: MessageEvent) {
-  if (event.source !== frame.value?.contentWindow || event.origin !== 'null'
+  const source = frame.value?.contentWindow;
+  if (!source || event.source !== source || event.origin !== 'null'
     || event.data !== 'stage-ready' || event.ports.length !== 1 || port) return;
   const channel = port = event.ports[0];
   if (!channel) return;
-  channel.onmessage = async ({ data }) => {
+  // The channel is unique to this editor instance and revoked on unmount.
+  let lastId = 0;
+  channel.onmessage = async ({ data, ports }) => {
+    if (ports.length || controller.signal.aborted || channel !== port || source !== frame.value?.contentWindow) return;
     if (data?.method === 'close') return emit('close');
     const id = data?.id;
-    if (!Number.isSafeInteger(id)) return;
+    if (!Number.isSafeInteger(id) || id <= lastId) return;
+    lastId = id;
     try {
+      if (data.method === 'export') {
+        channel.postMessage({ id, ok: props.allowExport && downloadStage(data) });
+        return;
+      }
       const signal = controller.signal;
       if (data.method === 'set' && typeof data.scene === 'string' && data.scene.length <= 65536) {
         const scene = parseSettings(JSON.parse(data.scene));
@@ -62,7 +73,7 @@ onBeforeUnmount(() => {
         ref="frame"
         class="demo-alert-frame"
         :title="alertCopy[locale].title"
-        sandbox="allow-scripts allow-downloads"
+        sandbox="allow-scripts"
         referrerpolicy="no-referrer"
         :srcdoc="html"
       />

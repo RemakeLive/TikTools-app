@@ -163,6 +163,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onConnectionCase: changeConnectionCase,
   }), editorOpen.value ? h(AlertEditor, {
     locale: options.locale, backend, onClose: closeEditor, html: host.stageDocument(),
+    allowExport: window.parent === window || options.showcase,
     alert: overlayPreview.alert ?? overlayPreview.playback,
   }) : null, login.value ? h(DemoLoginDialog, {
     account: login.value, locale: options.locale,

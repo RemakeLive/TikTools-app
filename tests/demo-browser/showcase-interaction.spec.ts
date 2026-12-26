@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { frameMessageType } from '../../src/web/demo/contract.ts';
 import type { DemoFrameState, FrameAction } from '../../src/web/demo/frame-messages.ts';
@@ -130,9 +131,27 @@ for (const mobile of [false, true]) {
       await expect(sample).toHaveAttribute('data-accent', 'mint');
       await expect(sample).toContainText('Cheers Luna!');
       await editor.locator('summary').click();
+      const received: string[] = [];
+      page.on('download', download => received.push(download.suggestedFilename()));
+      const exportButton = editor.getByRole('button', { name: 'Export JSON' });
+      await exportButton.evaluate(button => {
+        // Neither a synthetic click nor a second port with the right source and
+        // origin can use the current instance's download capability.
+        (button as HTMLButtonElement).click();
+        const { port1, port2 } = new MessageChannel();
+        window.parent.postMessage('stage-ready', '*', [port2]);
+        port1.postMessage({ method: 'close' });
+        port1.close();
+      });
+      await message.fill('Unsaved for {name}');
+      expect(received).toEqual([]);
       const downloading = page.waitForEvent('download', { timeout: 5000 });
-      await editor.getByRole('button', { name: 'Export JSON' }).click();
-      expect((await downloading).suggestedFilename()).toBe('main.json');
+      await exportButton.click();
+      const download = await downloading;
+      expect(download.suggestedFilename()).toBe('main.json');
+      const scene = JSON.parse(await readFile(await download.path(), 'utf8'));
+      expect(scene.gift.message).toBe('Unsaved for {name}');
+      expect(received).toEqual(['main.json']);
       await message.press('Escape');
       const back = frame.getByRole('region', { name: 'Stage Alerts' }).getByRole('button', { name: 'Back' });
       await expect(back).toBeFocused();
