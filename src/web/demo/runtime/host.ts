@@ -1,5 +1,5 @@
-import { defaultAlerts, parseSettings, styledAlert, type AlertSettings, type StyledAlert } from '../alerts/settings.ts';
-import { overlayAction, parseAlert, type OverlayAlert } from '@tiktools/overlay-sdk';
+import { alertFromSignal, defaultAlerts, parseSettings, type AlertSettings, type StyledAlert } from '../alerts/settings.ts';
+import { connectOverlay, overlayAction, overlayEvent, parseAlert, webViewSource, type OverlayAlert } from '@tiktools/overlay-sdk';
 import { version } from '@repo/package.json';
 import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/behavior/types.ts';
 import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts';
@@ -51,6 +51,7 @@ const asLiveRecord = (record: unknown, kind: 'action' | 'event'): LiveAction | L
 export type DemoOverlayAlert = OverlayAlert;
 export interface DemoHostOptions {
   liveRelay?: boolean;
+  startSignedOut?: boolean;
   onOverlayAlert?: (alert: DemoOverlayAlert) => void;
   onPlaybackAlert?: (alert: StyledAlert) => void;
 }
@@ -64,7 +65,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   let ticks = 0;
   let paused = true;
   let disposed = false;
-  let signedIn = true;
+  let signedIn = !options.startSignedOut;
   let logError = false;
   let connectionExample: { kind: ConnectionCase; message: string } = { kind: 'normal', message: '' };
   let runSequence = 0;
@@ -433,7 +434,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     return { deleted: true };
   });
   add('cloud.backup.restoreStored', demoBackupSummary);
-  add('cloud.login.reserve', () => ({ operationId: 'demo-login' })); add('cloud.login.begin', () => ({ browserUrl: '#demo-account' })); add('cloud.login.open', () => null); add('cloud.login.complete', () => { signedIn = true; return status(); }); add('cloud.login.cancel', status);
+  add('cloud.login.reserve', () => ({ operationId: crypto.randomUUID().replaceAll('-', '') })); add('cloud.login.begin', () => ({ browserUrl: '#demo-account' })); add('cloud.login.open', () => null); add('cloud.login.complete', () => { signedIn = true; return status(); }); add('cloud.login.cancel', status);
   add('sync.status', syncStatus); add('sync.configure', (p) => { state.sync.enabled = p.enabled === true; return syncStatus(); });
   add('sync.v2.selected', () => true);
   add('sync.v2.section', (p) => { if (p.section !== 'plugins') fail('This Cloud section is unavailable in the demo.'); return { pushed: 0, pulled: 0, workspacePending: 0, availableRecords: 0, conflicts: [], moreQueued: false }; });
@@ -567,6 +568,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       runtime: 'js', grantedPermissions: [...entry.permissions], grantedCapabilities: [...entry.capabilities],
       installedAt: Date.now(), updatedAt: Date.now(), policy: { channel: 'stable', autoUpdate: 'notify', pinned: false }, retained: [],
     });
+    if (entry.id === overlayPreviewId) syncOverlay();
     wire.emitTopic('plugin.updated', { pluginId: entry.id });
   };
   add('plugins.packages.install', (p) => {
@@ -602,14 +604,30 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   add('plugins.packages.receipts', () => ({ receipts: clone(installReceipts) }));
   add('plugins.jobs.list', () => ({ jobs: [...installJobs.values()].map((job) => clone(job)) }));
   add('plugins.updates.list', () => ({ updates: [], checkedAt: DEMO_AT, errors: [] }));
+  const initialAlerts = defaultAlerts(locale);
   let savedAlerts: AlertSettings | undefined;
   function overlayInstalled() {
     return !options.liveRelay && snapshot.plugins.some(plugin =>
       plugin.descriptor.id === overlayPreviewId && plugin.installed && plugin.enabled && plugin.available);
   }
+  // Use the SDK's WebView contract on a private target. Only scripted events
+  // from this instance can reach the renderer, never the global window or relay.
+  const overlayTarget = new EventTarget();
+  let stopOverlay: (() => void) | undefined;
+  function syncOverlay() {
+    if (!overlayInstalled()) {
+      stopOverlay?.();
+      stopOverlay = undefined;
+      return;
+    }
+    stopOverlay ??= connectOverlay(webViewSource(overlayTarget), signal => {
+      const alert = alertFromSignal(savedAlerts ?? initialAlerts, signal);
+      if (alert) options.onPlaybackAlert?.(alert);
+    });
+  }
   function pluginSettings(pluginId: string) {
     if (pluginId === overlayPreviewId && overlayInstalled()) {
-      return { values: savedAlerts ?? defaultAlerts(locale), schema: { type: 'object', properties: {} } };
+      return { values: savedAlerts ?? initialAlerts, schema: { type: 'object', properties: {} } };
     }
     const settings = Object.hasOwn(state.pluginSettings, pluginId) ? state.pluginSettings[pluginId] : undefined;
     if (!settings) throw new DemoRpcError('not_found', 'Unknown plugin.');
@@ -634,14 +652,23 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   });
   add('plugins.health', (p) => ({ pluginId: p.pluginId, ...(state.pluginHealth[String(p.pluginId)] ?? { ok: false, error: 'No simulated service.', latencyMs: 0 }) }));
   add('plugins.action.execute', () => fail('Plugin effects require the real host. Demo log actions remain available.'));
-  add('plugins.toggle', (p) => { const plugin = snapshot.plugins.find((v) => v.descriptor.id === p.pluginId); if (!plugin) throw new DemoRpcError('not_found', 'Unknown plugin.'); plugin.enabled = p.enabled === true; return { ok: true }; });
+  add('plugins.toggle', (p) => {
+    const plugin = snapshot.plugins.find(v => v.descriptor.id === p.pluginId);
+    if (!plugin) throw new DemoRpcError('not_found', 'Unknown plugin.');
+    plugin.enabled = p.enabled === true;
+    if (plugin.descriptor.id === overlayPreviewId) syncOverlay();
+    return { ok: true };
+  });
   for (const operation of ['enable', 'disable', 'install.set', 'uninstall']) {
     add(`plugins.${operation}`, (p) => {
       const plugin = snapshot.plugins.find(v => v.descriptor.id === p.pluginId);
       if (!plugin) throw new DemoRpcError('not_found', 'Unknown plugin.');
       if (operation === 'enable' || operation === 'disable') plugin.enabled = operation === 'enable';
       else plugin.installed = operation === 'install.set' && p.installed === true;
-      if (plugin.descriptor.id === overlayPreviewId && !plugin.installed) savedAlerts = undefined;
+      if (plugin.descriptor.id === overlayPreviewId) {
+        if (!plugin.installed) savedAlerts = undefined;
+        syncOverlay();
+      }
       return { ok: true };
     });
   }
@@ -696,9 +723,9 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       return user ? [{ rank: index + 1, score, uniqueId, nickname: user.nickname, userId: user.userId }] : [];
     }) });
     const envelope: AutomationEvent = { id: event.msgId ?? '', type, timestamp: Number(viewer.lastSeen), data, user: { uniqueId: event.author, nickname: event.nickname ?? '', secUid: `demo-${event.author}`, userId: String(viewer.userId), avatarUrl: null, isSubscriber: event.isSubscriber ?? null, isModerator: event.isModerator ?? null }, points: { delta, total: event.points, level: event.level }, creator: creatorIdentity(), connectionId: state.liveStatus.connectionId };
-    if (savedAlerts && overlayInstalled()) {
-      const alert = styledAlert(savedAlerts, envelope);
-      if (alert) options.onPlaybackAlert?.(alert);
+    if (stopOverlay) {
+      const detail = { topic: 'live.event', data: { event: envelope } };
+      overlayTarget.dispatchEvent(new CustomEvent(overlayEvent, { detail }));
     }
     for (const trigger of snapshot.events) {
       const now = DEMO_AT + ticks * demoTiming.tickMs;
@@ -715,6 +742,6 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     wasSuccessful(method: string) { return committed.has(method); },
     pluginInstalled() { return snapshot.plugins.some((plugin) => plugin.installed); },
     overlayInstalled,
-    dispose() { disposed = true; closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
+    dispose() { disposed = true; stopOverlay?.(); closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
   };
 }

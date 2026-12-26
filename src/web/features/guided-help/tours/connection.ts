@@ -18,12 +18,12 @@ export default defineTour({
   ],
   steps: {
     platforms: {
-      es: ['Elige una plataforma', 'Selecciona la plataforma de tu emisión en la lista. Si no está instalada, abre la gestión de plataformas para revisar las opciones disponibles.'],
-      en: ['Choose a platform', 'Select your streaming platform in the list. If it is unavailable, open platform management to review the available options.'],
-      pt: ['Escolha uma plataforma', 'Selecione a plataforma da sua transmissão na lista. Se estiver indisponível, abra o gerenciamento de plataformas para conferir as opções.'],
-      fr: ['Choisir une plateforme', 'Sélectionnez votre plateforme de diffusion dans la liste. Si elle est indisponible, ouvrez la gestion des plateformes pour examiner les options.'],
-      ja: ['プラットフォームを選ぶ', '一覧から配信プラットフォームを選択します。利用できない場合はプラットフォーム管理で選択肢を確認します。'],
-      zh: ['选择平台', '在列表中选择直播平台。如果平台不可用，请打开平台管理查看可用选项。'],
+      es: ['Comprueba tu plataforma', 'Si solo hay una plataforma, ya está seleccionada. Si hay varias, elige una de la lista. En escritorio puedes añadir más desde Añadir plataforma.'],
+      en: ['Check your platform', 'A single platform is selected automatically. If several are available, choose one from the list. On desktop, use Add platform to find more.'],
+      pt: ['Confira sua plataforma', 'Uma única plataforma já fica selecionada. Se houver várias, escolha uma na lista. No computador, use Adicionar plataforma para encontrar mais.'],
+      fr: ['Vérifiez votre plateforme', 'Une plateforme unique est déjà sélectionnée. Si plusieurs sont disponibles, choisissez-en une dans la liste. Sur ordinateur, utilisez Ajouter une plateforme pour en trouver d’autres.'],
+      ja: ['プラットフォームを確認', '1 つだけなら自動で選択されます。複数ある場合は一覧から選んでください。デスクトップ版では「プラットフォームを追加」で追加できます。'],
+      zh: ['确认平台', '只有一个平台时会自动选中。有多个平台时，请从列表中选择。桌面版可通过“添加平台”查找更多平台。'],
     },
     options: {
       es: ['Conexión automática', 'Activa esta opción si quieres que TikTools espere al próximo LIVE del creador y se conecte cuando esté disponible. Puedes detener la espera desde el mismo panel.'],

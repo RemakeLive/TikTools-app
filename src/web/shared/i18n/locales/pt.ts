@@ -84,7 +84,6 @@ export default {
     rankings: 'Rankings e competições',
     settings: 'Configurações',
     diagnostics: 'Diagnósticos',
-    components: 'Componentes',
     toggleSidebar: 'Alternar barra lateral',
     pull: {
       hint: 'Puxe para recarregar',

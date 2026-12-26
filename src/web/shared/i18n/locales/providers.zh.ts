@@ -1,4 +1,6 @@
 export default {
+  demoHint: "演示仅包含一个平台。",
+  demoGuide: "查看提供程序",
   chatConnected: "聊天已连接",
   allFeeds: "所有平台",
   connection: "连接",

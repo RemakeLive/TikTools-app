@@ -1,4 +1,4 @@
-import { parseAlert, toSignal, type OverlayAlert } from '@tiktools/overlay-sdk';
+import { parseAlert, toSignal, type OverlayAlert, type OverlaySignal } from '@tiktools/overlay-sdk';
 import type { InjectionKey } from 'vue';
 import type { DemoLocale } from '../scenarios.ts';
 import { alertCopy } from './copy.ts';
@@ -47,7 +47,11 @@ export function parseSettings(input: Record<string, unknown>): AlertSettings | u
 // read globals or invoke actions through the automation template engine.
 export function styledAlert(settings: AlertSettings, event: unknown, preview = false): StyledAlert | undefined {
   const signal = toSignal({ topic: 'live.event', data: { event } });
-  if (!signal || (signal.name !== 'gift' && signal.name !== 'follow')) return;
+  if (signal) return alertFromSignal(settings, signal, preview);
+}
+
+export function alertFromSignal(settings: AlertSettings, signal: OverlaySignal, preview = false): StyledAlert | undefined {
+  if (signal.name !== 'gift' && signal.name !== 'follow') return;
   const kind = signal.name;
   const rule = settings[kind];
   if (!preview && !rule.enabled) return;

@@ -84,7 +84,6 @@ export default {
     rankings: 'Clasificaciones y competiciones',
     settings: 'Ajustes',
     diagnostics: 'Diagnósticos',
-    components: 'Componentes',
     toggleSidebar: 'Mostrar u ocultar la barra lateral',
     pull: {
       hint: 'Desliza para recargar',

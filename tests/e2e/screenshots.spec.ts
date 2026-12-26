@@ -1,3 +1,4 @@
+import { checkSinglePlatformLayout } from './support/connection-layout.ts';
 import { testMessage, translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
@@ -83,8 +84,7 @@ test('connected creator feed', async ({ page }) => {
   consoleCapture.assertClean();
 });
 
-// One boot covers the three sonicboom-connected captures by navigating
-// between them; screenshot names stay the pinned baselines.
+// Check responsive geometry in both server states before the plugins baseline.
 test('sonicboom connected: connections, connection success, plugins', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, sonicboomConnectedState(), { fonts: true });
   await openApp(page, undefined, { fonts: true });
@@ -100,7 +100,7 @@ test('sonicboom connected: connections, connection success, plugins', async ({ p
       await page.getByRole('link', { name: t('navigation.connections') }).click();
       await expect(page.getByText(t('connections.servers.title'))).toBeVisible();
       await capture('connections');
-      await expect(page).toHaveScreenshot('connections.png', { fullPage: true });
+      await checkSinglePlatformLayout(page);
     });
     await test.step('plugin connection success', async () => {
       await page.getByRole('button', { name: /SonicBoom Server/ }).click();
@@ -108,7 +108,7 @@ test('sonicboom connected: connections, connection success, plugins', async ({ p
       const urlField = page.locator(SEL.pluginServerInput).first();
       await expect(urlField).toHaveValue('http://127.0.0.1:17842');
       await capture('plugin-connection-success');
-      await expect(page).toHaveScreenshot('plugin-connection-success.png', { fullPage: true });
+      await checkSinglePlatformLayout(page);
     });
     await test.step('plugins page', async () => {
       await page.getByRole('link', { name: 'Plugins' }).click();
@@ -180,7 +180,7 @@ test('plugin connection error', async ({ page }) => {
   await page.getByRole('button', { name: 'Connect SonicBoom' }).click();
   await expect(page.getByText('Connection failed')).toBeVisible();
   await expect(page.getByText('connection refused', { exact: false }).first()).toBeVisible();
-  await expect(page).toHaveScreenshot('plugin-connection-error.png', { fullPage: true });
+  await checkSinglePlatformLayout(page);
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();
 });
@@ -222,7 +222,7 @@ test('connection-only plugin page is hidden from nav', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Connection', exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: t('navigation.connections') }).click();
   await expect(page.getByText(t('connections.servers.title'))).toBeVisible();
-  await expect(page).toHaveScreenshot('connections-only-hidden.png', { fullPage: true });
+  await checkSinglePlatformLayout(page);
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();
 });

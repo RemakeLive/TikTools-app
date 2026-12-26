@@ -1,4 +1,6 @@
 export default {
+  demoHint: "A demo inclui uma plataforma.",
+  demoGuide: "Ver provedores",
   chatConnected: "Chat conectado",
   allFeeds: "Todas as plataformas",
   connection: "Conexão",

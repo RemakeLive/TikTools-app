@@ -14,7 +14,6 @@ import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
-import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
 
 export function useShellNavigation(
   pluginPages: Readonly<Ref<PluginNavigationPage[]>>,
@@ -60,11 +59,9 @@ export function useShellNavigation(
       }),
   );
 
-  // The public demo has real diagnostics and component-reference pages that
-  // the desktop build does not ship; expose them as a second, navigable group.
+  // Component examples remain directly addressable by the developer docs.
   const toolItems = computed<NavigationItem[]>(() => publicDemo ? [
     { id: 'demo-diagnostics', label: t('navigation.diagnostics'), icon: markRaw(IconChart), to: '/debug' },
-    { id: 'demo-components', label: t('navigation.components'), icon: markRaw(IconRows), to: '/components/buttons' },
   ] : []);
 
   const sections = computed<NavigationSection[]>(() => [

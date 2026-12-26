@@ -84,7 +84,6 @@ export default {
     rankings: 'Classements et concours',
     settings: 'Paramètres',
     diagnostics: 'Diagnostics',
-    components: 'Composants',
     toggleSidebar: 'Afficher ou masquer la barre latérale',
     pull: {
       hint: 'Tirez pour recharger',
