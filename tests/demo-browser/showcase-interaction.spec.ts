@@ -128,6 +128,7 @@ for (const mobile of [false, true]) {
       await expect.poll(() => page.evaluate(() => window.demoState?.showcase?.paused)).toBe(true);
 
       await back.press('Enter');
+      if (mobile) await frame.getByRole('button', { name: 'Toggle sidebar' }).tap();
       await frame.getByRole('link', { name: 'Stage Alerts', exact: true }).click();
       await expect(message).toHaveValue('Cheers {name}!');
       await message.press('Escape');

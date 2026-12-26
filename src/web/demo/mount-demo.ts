@@ -187,7 +187,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     }
     if (alertsAvailable) {
       app.provide(previewShortcutKey, () => overlayPreview.installed
-        ? { id: overlayPreviewId, title: 'Stage Alerts', to: demoRoute.plugins + '?preview=' + overlayPreviewId }
+        ? { id: overlayPreviewId, title: 'Stage Alerts', to: demoRoute.plugins + '?view=stage-alerts', open: () => openEditor(document.activeElement) }
         : undefined);
       app.provide(alertEditorKey, { open: openEditor, installed: () => overlayPreview.installed });
     }
@@ -198,13 +198,6 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     });
     const router = app.config.globalProperties.$router as Router;
     workspaceRouter = router;
-    router.beforeEach(to => {
-      if (alertsAvailable && to.path === demoRoute.plugins && to.query.preview === overlayPreviewId && host.overlayInstalled()) {
-        openEditor(document.activeElement);
-        return false;
-      }
-      return true;
-    });
     router.beforeEach((to) => options.embed && to.path !== options.route && to.path !== demoRoute.debug ? false : validDemoRoute(to.fullPath) ? true : demoRoute.feed);
     if (options.embed) {
       // Real connection actions normally open the feed. A focused lesson keeps

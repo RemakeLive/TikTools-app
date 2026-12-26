@@ -1,4 +1,4 @@
-import { computed, inject, markRaw, watch, type Component, type Ref } from 'vue';
+import { computed, inject, markRaw, onScopeDispose, watch, type Component, type Ref } from 'vue';
 import { previewShortcutKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -62,6 +62,15 @@ export function useShellNavigation(
 
   // Component examples remain directly addressable by the developer docs.
   const previewShortcut = inject(previewShortcutKey, null);
+  if (previewShortcut) {
+    onScopeDispose(router.beforeEach(to => {
+      const shortcut = previewShortcut();
+      if (!shortcut || to.fullPath !== shortcut.to) return true;
+      drawerOpen.value = false;
+      shortcut.open();
+      return false;
+    }));
+  }
   const toolItems = computed<NavigationItem[]>(() => {
     if (!publicDemo) return [];
     const shortcut = previewShortcut?.();
@@ -104,7 +113,9 @@ export function useShellNavigation(
 
   function navigate(tab: string): void {
     drawerOpen.value = false;
-    void router.push(tabLocation(tab as AppTab));
+    const shortcut = previewShortcut?.();
+    if (shortcut && shortcut.id === tab) shortcut.open();
+    else void router.push(tabLocation(tab as AppTab));
   }
 
   return { route, router, routeTab, sections, menuPages, navigate };
