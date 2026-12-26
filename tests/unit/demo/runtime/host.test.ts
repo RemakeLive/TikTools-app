@@ -326,6 +326,10 @@ describe('public demo host', () => {
       expect(onOverlayAlert).toHaveBeenLastCalledWith({
         document: '', text: 'Hello luna', durationMs: 5000, eventId: expect.any(String),
       });
+      for (const invalid of [{ text: '🎁'.repeat(129) }, { durationMs: 60001 }, { document: '*' }]) {
+        const bad = { ...record, config: { ...record.config, ...invalid } };
+        await expect(client.call('automation.test', { kind: 'action', record: bad })).resolves.toMatchObject({ status: 'error' });
+      }
       await client.call('plugins.toggle', { pluginId: 'tiktools.event-gateway', enabled: false });
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });

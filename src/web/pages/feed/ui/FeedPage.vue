@@ -3,12 +3,13 @@ import { storeToRefs } from 'pinia';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
+import { cleanHandle } from '@/entities/live-event/lib/event-text.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import { usePointsStore } from '@/entities/points/model/points-store.ts';
 import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
 import { guideAction, guideScope as guideScopeNames } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { enrichViewer, sameHandle, type ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
-import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
+import { feedDisplayDefaults, loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
 import type { DisplayEvent } from '@/types.ts';
 import type { InspectorTab } from '@/widgets/feed-inspector/model/inspector-tab.ts';
 import FeedInspector from '@/widgets/feed-inspector/ui/FeedInspector.vue';
@@ -30,13 +31,30 @@ const feedEvents = computed(() => {
   return events.value.filter(event => event.platform === `provider:${props.providerId}` && (!props.roomId || event.roomId === props.roomId));
 });
 
+const display = ref(loadViewState().feedDisplay ?? { ...feedDisplayDefaults });
+watch(display, value => {
+  void liveStore.preserveLayoutAnchor();
+  if (!document.documentElement.hasAttribute('data-demo-showcase')) saveViewState('feedDisplay', value);
+}, { deep: true });
+let origin: HTMLElement | null = null;
+function rememberOrigin() {
+  const control = document.activeElement;
+  if (control instanceof HTMLElement && control.closest('.feed-page__stream')) origin = control;
+}
+function closeInspector() {
+  inspectorOpen.value = false;
+  void nextTick(() => {
+    if (origin?.isConnected) origin.focus({ preventScroll: true });
+    else guideScope.value?.querySelector<HTMLElement>('[data-guide="feed-view"]')?.focus({ preventScroll: true });
+    origin = null;
+  });
+}
 const inspectorOpen = ref(loadViewState().aside?.open ?? !document.documentElement.hasAttribute('data-demo-mobile-inspector-closed'));
 const tab = ref<InspectorTab>('viewers');
 const selectedEventId = ref<number | null>(null);
 const selectedEventSnapshot = shallowRef<DisplayEvent | null>(null);
 const selectedViewer = shallowRef<ViewerIdentity | null>(null);
 const profileBack = ref<'viewers' | 'event' | 'feed' | null>(null);
-let returnFocus: HTMLElement | null = null;
 
 const selectedEvent = computed(() => {
   if (selectedEventId.value === null) return null;
@@ -55,37 +73,29 @@ const viewerMessages = computed<DisplayEvent[]>(() => {
 });
 
 function selectEvent(event: DisplayEvent): void {
-  captureFocus();
+  rememberOrigin();
   selectedEventId.value = event.id;
   selectedEventSnapshot.value = { ...event };
   tab.value = 'event';
+  profileBack.value = null;
   inspectorOpen.value = true;
 }
 
-function captureFocus(): void {
-  const active = document.activeElement;
-  if (active instanceof HTMLElement && active.closest('.live-feed')) returnFocus = active;
-}
-function openViewer(identity: ViewerIdentity, origin: 'viewers' | 'event' | 'feed' = 'feed'): void {
-  captureFocus();
-  profileBack.value = origin;
-
+function openViewer(identity: ViewerIdentity, from: 'viewers' | 'event' | 'feed' = 'feed'): void {
+  rememberOrigin();
+  profileBack.value = from;
   selectedViewer.value = identity;
   tab.value = 'user';
   inspectorOpen.value = true;
 }
-function closeInspector(): void {
-  inspectorOpen.value = false;
-  if (returnFocus?.isConnected) returnFocus.focus();
-}
-function backFromProfile(): void {
-  const origin = profileBack.value;
-  profileBack.value = null;
-  if (origin === 'feed') { closeInspector(); return; }
-  tab.value = origin ?? 'viewers';
+
+function backFromProfile() {
+  const from = profileBack.value;
+  if (from === 'feed') { closeInspector(); return; }
+  tab.value = from ?? 'viewers';
   void nextTick(() => {
-    const selector = origin === 'event' ? '.event-details__profile' : '[data-guide="feed-inspector-tab-viewers"]';
-    guideScope.value?.querySelector<HTMLElement>(selector)?.focus();
+    const selector = from === 'event' ? '[data-guide="feed-inspector-open-profile"]' : '[data-guide="feed-inspector-tab-viewers"]';
+    guideScope.value?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
   });
 }
 
@@ -117,14 +127,16 @@ watch(
 );
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && inspectorOpen.value && !event.defaultPrevented) closeInspector();
+  if (event.key !== 'Escape' || !inspectorOpen.value || event.defaultPrevented) return;
+  if (!guideScope.value?.isConnected || document.querySelector('dialog[open]')) return;
+  closeInspector();
 }
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
 useGuideActions(guideScopeNames.feed, {
     [guideAction.feed.closeInspector]: () => {
       if (!inspectorOpen.value) return false;
-      inspectorOpen.value = false;
+      closeInspector();
       return true;
     },
     [guideAction.feed.openInspector]: () => {
@@ -134,27 +146,24 @@ useGuideActions(guideScopeNames.feed, {
     },
     [guideAction.feed.showViewers]: () => {
       const wasClosed = !inspectorOpen.value;
-      if (wasClosed) inspectorOpen.value = true;
+      inspectorOpen.value = true;
       if (tab.value === 'viewers') return wasClosed;
       tab.value = 'viewers';
       return true;
     },
     [guideAction.feed.showEvent]: () => {
-      const wasClosed = !inspectorOpen.value;
-      if (wasClosed) inspectorOpen.value = true;
-      if (!selectedEvent.value) {
-        const first = feedEvents.value[0];
-        if (!first) return false;
-        selectEvent(first);
-        return true;
-      }
-      if (tab.value === 'event') return wasClosed;
-      tab.value = 'event';
+      if (inspectorOpen.value && tab.value === 'event' && selectedEvent.value) return false;
+      const event = selectedEvent.value ?? feedEvents.value[0];
+      if (!event) return false;
+      selectEvent(event);
       return true;
     },
     [guideAction.feed.showViewer]: () => {
-      const wasClosed = !inspectorOpen.value;
-      if (wasClosed) inspectorOpen.value = true;
+      const event = selectedEvent.value;
+      if (tab.value === 'event' && event) {
+        openViewer({ uniqueId: cleanHandle(event.author), nickname: event.nickname, avatarUrl: event.avatarUrl }, 'event');
+        return true;
+      }
       if (!viewer.value) {
         const top = external.value ? undefined : topViewers.value[0] ?? likeLeaders.value[0];
         const first = feedEvents.value[0];
@@ -165,8 +174,8 @@ useGuideActions(guideScopeNames.feed, {
         openViewer(identity);
         return true;
       }
-      if (tab.value === 'user') return wasClosed;
-      tab.value = 'user';
+      if (tab.value === 'user' && inspectorOpen.value) return false;
+      if (selectedViewer.value) openViewer(selectedViewer.value, 'viewers');
       return true;
     },
 }, guideScope);
@@ -178,9 +187,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
   <div
     ref="guideScope"
     class="feed-page"
+    :class="{ 'feed-page--left': display.left }"
+    :style="{ '--inspector-width': display.width + 'px' }"
     data-guide-scope="feed"
   >
     <LiveFeedPanel
+      v-model:display="display"
       class="feed-page__stream"
       :events="feedEvents"
       :provider-name="providerId ? providerName || providerId : undefined"
@@ -188,15 +200,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       :inspector-open="inspectorOpen"
       @select="selectEvent"
       @open-viewer="openViewer($event)"
-      @toggle-inspector="inspectorOpen ? closeInspector() : (inspectorOpen = true)"
+      @toggle-inspector="inspectorOpen ? closeInspector() : (rememberOrigin(), inspectorOpen = true)"
     />
     <FeedInspector
       v-if="inspectorOpen"
       v-model:tab="tab"
       class="feed-page__inspector"
       :event="selectedEvent"
-      :viewer="viewer"
       :profile-back="profileBack"
+      :viewer="viewer"
       :messages="viewerMessages"
       :top-viewers="external ? [] : topViewers"
       :like-leaders="external ? [] : likeLeaders"

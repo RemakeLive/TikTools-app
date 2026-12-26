@@ -105,3 +105,54 @@ test('appearance presets and accent swatches persist on desktop and mobile', asy
   await expect(accent).toContainText(t('settingsLayout.appearance.themeDefault'));
   consoleCapture.assertClean();
 });
+
+test('the command palette routes by keyboard and resets an empty search', async ({ page }) => {
+  const capture = await installFakeHost(page, emptyState());
+  await openApp(page);
+  await page.keyboard.press('Control+k');
+  const search = page.getByRole('combobox', { name: t('settingsLayout.workspace.palette') });
+  await expect(search).toBeFocused();
+  await search.fill('no-such-page');
+  await expect(page.getByText(t('settingsLayout.workspace.empty'))).toBeVisible();
+  await search.fill(t('navigation.settings'));
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/#\/settings/);
+  await page.keyboard.press('Meta+k');
+  await expect(search).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await expect(search).toBeHidden();
+  capture.assertClean();
+});
+
+test('gallery previews, exports and validates a custom theme on a phone', async ({ page }) => {
+  const capture = await installFakeHost(page, emptyState());
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openApp(page, ROUTE.settings);
+  const button = (key: string) => page.getByRole('button', { name: t('settingsLayout.workspace.' + key) });
+  await button('gallery').click();
+  const gallery = page.locator('.appearance-gallery');
+  await expect(gallery.locator('[data-preset]')).toHaveCount(27);
+  expect(await gallery.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await gallery.locator('[data-preset="emerald"]').click();
+  await button('customize').click();
+  await page.locator('#theme-radius').press('End');
+  const root = page.locator('html');
+  await expect(root).toHaveCSS('--radius-md', '24px');
+  await button('exportJson').click();
+  const json = page.locator('#theme-json');
+  const previous = await json.inputValue();
+  await json.fill('{"version":2}');
+  await button('importJson').click();
+  await expect(page.getByText(t('settingsLayout.workspace.invalid'))).toBeVisible();
+  await expect(root).toHaveCSS('--radius-md', '24px');
+  await button('restore').click();
+  await expect(root).toHaveCSS('--radius-md', '3px');
+  await json.fill(previous);
+  await button('importJson').click();
+  await expect(json).toBeHidden();
+  await page.reload();
+  await expect(root).toHaveAttribute('data-appearance', 'emerald');
+  await expect(root).toHaveCSS('--radius-md', '24px');
+  capture.assertClean();
+});

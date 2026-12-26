@@ -30,6 +30,3 @@
 @media (prefers-reduced-motion: reduce) {
   .reaction-enter-active, .reaction-leave-active { transition: none; }
 }
-
-
-.live-stage--compact .rm-activity-feed__items { gap: 0; }

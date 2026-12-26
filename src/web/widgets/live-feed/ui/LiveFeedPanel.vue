@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { AdaptiveHeader, Badge, Popover, SettingsRow, Switch } from '@remakelive/ui';
+import { AdaptiveHeader, Badge } from '@remakelive/ui';
 import { storeToRefs } from 'pinia';
-import { computed, markRaw, nextTick, onActivated, ref, shallowRef, toRef } from 'vue';
+import { computed, markRaw, onActivated, ref, shallowRef, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import { eventFilters, filterEvents, windowEvents } from '@/entities/live-event/lib/event-filter.ts';
@@ -10,6 +10,8 @@ import { filterIcon } from '@/entities/live-event/lib/event-type-icon.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import EventRow from '@/entities/live-event/ui/EventRow.vue';
+import FeedDisplaySettings from './FeedDisplay.vue';
+import { feedDisplayDefaults, type FeedDisplay } from '@/shared/lib/view-state.ts';
 import LiveFeedStage from './LiveFeedStage.vue';
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -19,8 +21,6 @@ import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
 import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
-import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
-import { loadViewState, saveViewState, type FeedPresentationState } from '@/shared/lib/view-state.ts';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
 import IconPause from '@/shared/ui/icon/icons/IconPause.vue';
@@ -43,6 +43,7 @@ const props = defineProps<{
   inspectorOpen: boolean;
 }>();
 
+const display = defineModel<FeedDisplay>('display', { default: () => ({ ...feedDisplayDefaults }) });
 const emit = defineEmits<{
   select: [event: DisplayEvent];
   'open-viewer': [viewer: ViewerIdentity];
@@ -85,33 +86,6 @@ const rendered = computed(() =>
   }),
 );
 
-const presentation = ref<Required<FeedPresentationState>>({
-  inline: false, compact: true, dividers: true, icons: true, alwaysTime: true,
-  ...loadViewState().feedPresentation,
-});
-const presentationKeys = ['inline', 'compact', 'dividers', 'icons', 'alwaysTime'] as const;
-const scrollContainer = shallowRef<HTMLElement | null>(null);
-function setStream(element: Element | null): void {
-  scrollContainer.value = element instanceof HTMLElement ? element : null;
-  store.setStreamContainerRef(element);
-}
-async function updatePresentation(key: keyof FeedPresentationState, value: boolean): Promise<void> {
-  const container = scrollContainer.value;
-  const top = container?.getBoundingClientRect().top ?? 0;
-  const first = container && [...container.querySelectorAll<HTMLElement>('[data-event-id]')].find(row => row.getBoundingClientRect().bottom > top);
-  const id = first?.dataset.eventId;
-  const offset = first ? first.getBoundingClientRect().top - top : 0;
-  presentation.value = { ...presentation.value, [key]: value };
-  if (!document.documentElement.hasAttribute('data-demo-showcase')) saveViewState('feedPresentation', presentation.value);
-  await nextTick();
-  if (!container || container !== scrollContainer.value) return;
-  if (autoScroll.value) store.scrollToBottom();
-  else if (id !== undefined) {
-    const row = [...container.querySelectorAll<HTMLElement>('[data-event-id]')].find(node => node.dataset.eventId === id);
-    if (row) container.scrollTop += row.getBoundingClientRect().top - container.getBoundingClientRect().top - offset;
-  }
-}
-
 const menuOpen = ref(false);
 const menuAnchor = shallowRef<HTMLElement | null>(null);
 const feedMenu = computed<MenuEntry[]>(() => [
@@ -138,6 +112,7 @@ function onMenu(action: MenuAction): void {
     >
       <template #actions>
         <div class="live-feed__views">
+          <FeedDisplaySettings v-model="display" />
           <RouterLink v-if="providerName" v-slot="{ navigate }" :to="{ name: 'feed' }" custom>
             <BaseButton size="sm" :aria-label="t('providers.allFeeds')" :title="t('providers.allFeeds')" @click="navigate">
               <template #icon><IconChevronLeft /></template>
@@ -211,15 +186,6 @@ function onMenu(action: MenuAction): void {
           >
             <IconPopout />
           </BaseIconButton>
-          <Popover :label="t('feed.presentation.title')" icon-only>
-            <template #trigger><IconGear /></template>
-            <section class="feed-presentation" :aria-label="t('feed.presentation.title')">
-              <h3>{{ t('feed.presentation.title') }}</h3>
-              <SettingsRow v-for="key in presentationKeys" :key="key" :label="t(`feed.presentation.${key}`)" toggle>
-                <Switch :model-value="presentation[key]" :aria-label="t(`feed.presentation.${key}`)" @update:model-value="updatePresentation(key, $event)" />
-              </SettingsRow>
-            </section>
-          </Popover>
           <BaseIconButton
             class="live-feed__more"
             aria-haspopup="menu"
@@ -240,8 +206,12 @@ function onMenu(action: MenuAction): void {
       </template>
 
       <div
-        :ref="(element) => setStream(element as Element | null)"
+        :ref="(element) => store.setStreamContainerRef(element as Element | null)"
         class="live-feed__stream"
+        :class="{
+          'feed-inline': display.inline, 'feed-compact': display.compact,
+          'feed-dividers': display.dividers, 'feed-icons': display.icons, 'feed-times': display.timestamps,
+        }"
         data-guide="feed-stage"
         role="log"
         :aria-label="panelTitle"
@@ -259,7 +229,6 @@ function onMenu(action: MenuAction): void {
           :events="rendered.visible"
           :selected-event-id="selectedEventId"
           :images="imagesEnabled"
-          :presentation="presentation"
           @select="emit('select', $event)"
           @open-viewer="emit('open-viewer', $event)"
         />
@@ -272,7 +241,6 @@ function onMenu(action: MenuAction): void {
             :key="event.id"
             :event="event"
             :images="imagesEnabled"
-          :presentation="presentation"
             :selected="event.id === selectedEventId"
             :motion="rowMotion"
             @select="emit('select', $event)"

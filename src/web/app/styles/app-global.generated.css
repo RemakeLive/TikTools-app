@@ -536,6 +536,20 @@ body {
   line-height: inherit;
   overflow-wrap: normal;
 }
+
+@media (width < 600px) {
+  .base-dialog__header .base-dialog__title,
+  .base-dialog__footer .base-button,
+  .base-form-row__label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .base-dialog__footer { flex-wrap: wrap; gap: var(--space-2); }
+  .base-dialog__footer .base-button { min-height: 44px; height: auto; max-width: 100%; }
+  .base-form-row__control, .base-table { max-width: 100%; min-width: 0; }
+  .base-table { overscroll-behavior-inline: contain; }
+  .base-table__table :is(.base-table__cell, .base-table__header) { padding-inline: var(--space-2); }
+}
 /*
  * Entrances for floating UI. Menus, listboxes, tooltips, floating panels and notifications fade in and settle a
  * few pixels. They use the individual `translate` property, not `transform`, because several of them are

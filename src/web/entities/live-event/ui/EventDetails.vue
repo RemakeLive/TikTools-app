@@ -36,17 +36,24 @@ const rich = computed(() => hasRichText(props.event, text.value));
 
 const primaryLabel = computed(() => props.event.kind === 'gift' ? t('feed.details.giftName') : t('feed.details.kind'));
 const showText = computed(() => props.event.kind !== 'gift' || !props.event.giftDetails?.name || props.event.i18nKey !== 'giftSent' || props.event.giftDetails?.count == null || props.event.giftDetails?.diamonds == null);
+const rawComment = computed(() => {
+  const raw = props.event.text || text.value;
+  return rich.value || (raw && (raw !== text.value || !showText.value) && raw !== props.event.giftDetails?.name) ? raw : '';
+});
 const primaryValue = computed(() => props.event.kind === 'gift' ? props.event.giftDetails?.name : undefined);
 const metrics = computed(() => {
   const event = props.event;
   const items: Array<{ id: string; label: string; value: string; icon: Component }> = [];
-  const add = (id: string, value: number | undefined, icon: Component, positive = false) => {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return;
+  const add = (id: string, value: number | undefined, icon: Component, positive = false, required = false) => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      if (required) items.push({ id, label: t(`feed.details.${id}`), value: t('feed.details.unavailable'), icon });
+      return;
+    }
     items.push({ id, label: t(`feed.details.${id}`), value: (positive && value > 0 ? '+' : '') + formatCount(value, locale.value), icon });
   };
   if (event.kind === 'gift') {
-    add('giftCount', event.giftDetails?.count, IconGift);
-    add('giftDiamonds', event.giftDetails?.diamonds, IconDiamond);
+    add('giftCount', event.giftDetails?.count, IconGift, false, true);
+    add('giftDiamonds', event.giftDetails?.diamonds, IconDiamond, false, event.i18nKey !== 'platformGiftSent');
   }
   if (event.kind === 'like') {
     add('likeCount', event.likeCount, IconHeart);
@@ -57,6 +64,7 @@ const metrics = computed(() => {
   return items;
 });
 const metadata = computed(() => [
+  ...(props.event.i18nKey === 'platformGiftSent' && props.event.i18nParams?.amount !== undefined ? [{ key: 'amount', label: t('points.adjust.amount'), content: [props.event.i18nParams.amount, props.event.i18nParams.unit].join(' ').trim(), icon: undefined }] : []),
   { key: 'time', label: t('feed.details.time'), content: formatEventStamp(props.event.receivedAt, locale.value), icon: IconClock },
   ...(props.event.msgId ? [{ key: 'messageId', label: t('feed.details.messageId'), content: props.event.msgId, icon: undefined }] : []),
 ]);
@@ -74,7 +82,7 @@ function openViewer(): void {
         <strong>{{ name }}</strong>
         <span class="event-details__handle">@{{ handle }}</span>
       </span>
-      <BaseButton class="event-details__profile" size="sm" variant="ghost" @click="openViewer">
+      <BaseButton class="event-details__profile" size="sm" variant="ghost" data-guide="feed-inspector-open-profile" @click="openViewer">
         {{ t('feed.inspector.profile') }}<IconChevronRight :size="14" />
       </BaseButton>
     </div>
@@ -93,7 +101,7 @@ function openViewer(): void {
         <dt><component :is="row.icon" v-if="row.icon" :size="12" aria-hidden="true" />{{ row.label }}</dt>
         <dd :title="row.content">{{ row.content }}</dd>
       </div>
-      <div v-if="rich" class="event-details__row event-details__row--full"><dt>{{ t('feed.details.rawComment') }}</dt><dd>{{ text }}</dd></div>
+      <div v-if="rawComment" class="event-details__row event-details__row--full"><dt>{{ t('feed.details.rawComment') }}</dt><dd>{{ rawComment }}</dd></div>
     </dl>
   </div>
 </template>

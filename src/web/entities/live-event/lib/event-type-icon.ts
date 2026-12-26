@@ -1,4 +1,5 @@
 import type { Component } from 'vue';
+import { IconPlus, IconArrowUpRight, IconZap, IconWarning } from '@remakelive/ui/icons';
 import IconChart from '@/shared/ui/icon/icons/IconChart.vue';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
@@ -12,24 +13,23 @@ import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
 import IconSliders from '@/shared/ui/icon/icons/IconSliders.vue';
 import IconTrophy from '@/shared/ui/icon/icons/IconTrophy.vue';
 import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
-import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
 import type { DisplayEvent, EventFilter } from '@/types.ts';
 
 /** One recognizable glyph per event type for the live-feed cards. */
 export function eventTypeIcon(event: DisplayEvent): Component {
-  if (event.kind === 'gift') return IconCoins;
+  if (event.kind === 'gift') return IconGift;
   if (event.kind === 'like') return IconHeart;
-  if (event.kind === 'member') return event.i18nKey === 'joinedLive' ? IconUser : IconInfo;
-  if (event.kind === 'social') return event.i18nKey === 'sharedLive' || event.i18nKey === 'reposted' ? IconLink : IconUsers;
+  if (event.kind === 'member') return IconUser;
+  if (event.kind === 'social') return event.i18nKey === 'followedCreator' ? IconPlus : IconArrowUpRight;
   if (event.kind === 'subscribe') return IconTrophy;
-  if (event.kind === 'envelope') return IconGift;
+  if (event.kind === 'envelope') return IconCoins;
   if (event.kind === 'control') return IconSliders;
   if (event.kind === 'question') return IconInfo;
   if (event.kind === 'room_pin') return IconMapPin;
-  if (event.kind === 'room_notice') return IconChat;
+  if (event.kind === 'room_notice') return IconWarning;
   if (event.kind === 'banner') return IconImage;
   if (event.kind === 'goal_update') return IconChart;
-  if (event.kind === 'link_mic') return IconUsers;
+  if (event.kind === 'link_mic') return IconZap;
   return IconChat;
 }
 
@@ -39,7 +39,7 @@ export function filterIcon(filter: EventFilter): Component {
     case 'all': return IconRows;
     case 'gift': return IconCoins;
     case 'like': return IconHeart;
-    case 'follow': return IconUsers;
+    case 'follow': return IconPlus;
     case 'join': return IconUser;
     case 'social': return IconLink;
     default: return IconChat;

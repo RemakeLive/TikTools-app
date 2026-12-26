@@ -82,8 +82,12 @@ function openTemplates(next: RuleTemplateTab = 'templates'): void {
   templatesTab.value = isRuleTemplateTab(next) ? next : 'templates';
   templatesOpen.value = true;
 }
-if (requestedView === 'cloud') openTemplates('cloud');
-watch(templatesOpen, (isOpen) => { if (!isOpen && route?.query.view === 'cloud') void router?.replace({ query: {} }); });
+watch(templatesOpen, (isOpen) => {
+  if (isOpen || !route || (route.query.view !== 'cloud' && route.query.view !== 'templates')) return;
+  const query = { ...route.query };
+  delete query.view;
+  void router?.replace({ query });
+});
 const profileImportOpen = ref(false);
 const retryingLibrary = ref(false);
 async function retryLibrary(): Promise<void> {
@@ -106,10 +110,10 @@ const {
 // same component is reused when a guide/deep link only changes the query, so
 // entering and leaving that URL must update the library area explicitly.
 watch(() => route?.query.view, (view, previous) => {
-  if (view === 'cloud') openTemplates('cloud');
+  if (view === 'cloud' || view === 'templates') openTemplates(view);
   if (view === 'variables' && area.value !== 'variables') libraryTab.value = 'variables';
   else if (previous === 'variables' && view !== 'variables' && area.value === 'variables') libraryTab.value = tab.value;
-});
+}, { immediate: true });
 
 watch(() => route?.query.createAction, (requested) => {
   if (typeof requested !== 'string' || !requested) return;

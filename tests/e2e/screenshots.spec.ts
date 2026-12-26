@@ -33,12 +33,42 @@ async function freezeClock(page: Parameters<typeof installFakeHost>[0]) {
   await page.clock.install({ time: new Date('2026-01-15T12:00:00Z') });
 }
 
+// The feed now adapts to user-selected spacing, position and width. Assert
+// the geometry of both fixtures directly, including keyboard navigation.
+async function checkFeedLayout(page: Parameters<typeof installFakeHost>[0]) {
+  const inspector = page.locator('.feed-inspector');
+  const tabs = inspector.getByRole('tab');
+  await expect(tabs).toHaveText([t('settingsLayout.workspace.audience'), t('settingsLayout.workspace.selection')]);
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.last()).toBeDisabled();
+  await expect(inspector).toHaveCSS('width', '340px');
+  const close = inspector.getByRole('button', { name: t('feed.inspector.hide') });
+  const gear = page.getByRole('button', { name: t('settingsLayout.workspace.feed') });
+  const [first, second, end, display, stream, aside] = await Promise.all(
+    [tabs.first(), tabs.last(), close, gear, page.locator(SEL.feedStream), inspector].map(item => item.boundingBox()),
+  );
+  if (!first || !second || !end || !display || !stream || !aside) throw Error('Incomplete feed layout');
+  expect(first.width).toBeCloseTo(second.width, 0);
+  expect(first.y).toBe(second.y);
+  expect(first.x + first.width).toBeLessThanOrEqual(second.x);
+  expect(second.x + second.width).toBeLessThanOrEqual(end.x);
+  expect(Math.abs(first.y + first.height / 2 - end.y - end.height / 2)).toBeLessThan(2);
+  expect(stream.x + stream.width).toBeLessThan(aside.x);
+  expect(display.y + display.height).toBeLessThanOrEqual(stream.y);
+  expect(aside.x + aside.width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+  await gear.press('Enter');
+  await expect(page.locator('#display-inline')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(gear).toBeFocused();
+  await expect(inspector).toBeVisible();
+}
+
 test('main feed empty state', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, emptyState(), { fonts: true });
   await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await expect(page.getByText(t('feed.empty'), { exact: false })).toBeVisible();
-  await expect(page).toHaveScreenshot('feed-empty.png', { fullPage: true });
+  await checkFeedLayout(page);
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();
 });
@@ -48,7 +78,7 @@ test('connected creator feed', async ({ page }) => {
   await openApp(page, undefined, { fonts: true });
   await freezeClock(page);
   await expect(page.getByRole('navigation', { name: 'Main Navigation' })).toBeVisible();
-  await expect(page).toHaveScreenshot('feed-connected.png', { fullPage: true });
+  await checkFeedLayout(page);
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();
 });

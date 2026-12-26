@@ -216,12 +216,3 @@ test('cancelled debounce releases pending callback', () => {
   vi.useRealTimers();
   expect(calls).toBe(0);
 });
-
-test('feed presentation validates individual boolean preferences and preserves other sections', () => {
-  localStorage.clear();
-  localStorage.setItem(KEY, JSON.stringify({version:1, aside:{open:true},feedPresentation:{inline:true,compact:false,icons:'no',alwaysTime:0,dividers:true}}));
-  expect(loadViewState().feedPresentation).toEqual({inline:true,compact:false,dividers:true});
-  saveViewState('feedPresentation',{inline:false,compact:true,dividers:false,icons:false,alwaysTime:true});
-  expect(loadViewState().feedPresentation).toEqual({inline:false,compact:true,dividers:false,icons:false,alwaysTime:true});
-  expect(loadViewState().aside).toEqual({open:true});
-});

@@ -2,7 +2,6 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import type { DisplayEvent } from '@/types.ts';
-import type { FeedPresentationState } from '@/shared/lib/view-state.ts';
 import type { FeedMotion } from '../lib/feed-motion.ts';
 import { cleanHandle, displayName, eventText, formatEventTime, hasRichText } from '../lib/event-text.ts';
 
@@ -12,7 +11,6 @@ export interface EventViewProps {
   images?: boolean;
   selected?: boolean;
   motion?: FeedMotion;
-  presentation?: Required<FeedPresentationState>;
 }
 
 export type EventViewEmits = {

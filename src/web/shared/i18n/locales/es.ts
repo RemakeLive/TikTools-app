@@ -594,17 +594,7 @@ export default {
       roomUnpinned: 'desfijó un mensaje',
       roomPinUpdated: 'actualizó un mensaje fijado',
     },
-    presentation: {
-      title: 'Apariencia del feed',
-      inline: 'Mensajes en línea',
-      compact: 'Espaciado compacto',
-      dividers: 'Separar filas',
-      icons: 'Iconos de eventos',
-      alwaysTime: 'Mostrar siempre la hora',
-    },
     inspector: {
-      audience: 'Audiencia',
-      selection: 'Selección',
       backToEvent: 'Volver al evento',
       backToFeed: 'Volver al feed',
       title: 'Inspector',

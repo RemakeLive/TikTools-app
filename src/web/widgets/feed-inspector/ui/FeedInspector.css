@@ -3,7 +3,7 @@
 @media (width < 700px) {
   .feed-inspector .base-tabs__list {
     position: relative;
-    padding-top: var(--space-4);
+    padding-top: var(--space-4) !important;
     touch-action: none;
   }
 

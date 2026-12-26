@@ -592,17 +592,7 @@ export default {
       roomUnpinned: "メッセージの固定を解除しました",
       roomPinUpdated: "固定メッセージを更新しました",
     },
-    presentation: {
-      title: 'フィードの外観',
-      inline: 'メッセージを横並び',
-      compact: 'コンパクトな間隔',
-      dividers: '行の区切り',
-      icons: 'イベントアイコン',
-      alwaysTime: '時刻を常に表示',
-    },
     inspector: {
-      audience: '視聴者',
-      selection: '選択内容',
       backToEvent: 'イベントに戻る',
       backToFeed: 'フィードに戻る',
       title: "インスペクター",

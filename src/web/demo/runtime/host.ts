@@ -151,12 +151,15 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     });
     const overlayInstalled = snapshot.plugins.some(plugin => plugin.descriptor.id === 'tiktools.event-gateway' && plugin.installed && plugin.enabled && plugin.available);
     const overlay = !options.liveRelay && overlayInstalled && action.typeId === 'event-gateway.overlay-alert';
-    const text = overlay ? renderDemoText(typeof action.config.text === 'string' ? action.config.text.slice(0, 1000) : '').slice(0, 1000) : '';
-    const document = overlay && typeof action.config.document === 'string' ? action.config.document.trim().slice(0, 128) : '';
+    const text = overlay && typeof action.config.text === 'string' ? renderDemoText(action.config.text).trim() : '';
+    const document = overlay && typeof action.config.document === 'string' ? action.config.document.trim() : '';
     const rawDuration = action.config.durationMs;
-    const duration = typeof rawDuration === 'number' || typeof rawDuration === 'string' ? Number(rawDuration) : NaN;
-    const durationMs = Number.isFinite(duration) ? Math.max(500, Math.min(10000, duration)) : 5000;
-    const overlayOk = overlay && Boolean(text.trim() && options.onOverlayAlert) && !logError;
+    const durationMs = rawDuration === undefined ? 5000
+      : typeof rawDuration === 'string' && /^\d+$/.test(rawDuration.trim()) ? Number(rawDuration) : rawDuration;
+    const overlayOk = overlay && Boolean(text && options.onOverlayAlert) && !logError
+      && new TextEncoder().encode(text).length <= 512 && /^[a-zA-Z0-9_-]{0,64}$/.test(document)
+      && (action.config.document === undefined || typeof action.config.document === 'string')
+      && typeof durationMs === 'number' && Number.isInteger(durationMs) && durationMs >= 1 && durationMs <= 60000;
     if (overlayOk) options.onOverlayAlert?.({ document, text, durationMs, eventId: event.id });
     const ok = (action.typeId === 'core.log' && !logError) || overlayOk;
     const summary = overlayOk ? text : ok ? renderDemoText(bounded(action.config.message ?? 'Demo log', 'message', 2000)) : logError && action.typeId === 'core.log' ? 'Demo: simulated action failure. Disable the failure simulation to retry.' : 'Demo: external effects and scripts are unavailable.';

@@ -4,6 +4,14 @@ import { ROUTE } from '../shared/index.ts';
 import { emptyState } from './fixtures/states.ts';
 import { emitPush, installFakeHost, legacyMessagesOf, openApp, waitForFrontend } from './fixtures/tiktools-host.ts';
 
+test('the native View menu opens command search', async ({ page }) => {
+  const capture = await installFakeHost(page, emptyState());
+  await openApp(page);
+  await emitPush(page, { type: 'shell-menu-action', id: 'commands' });
+  await expect(page.getByRole('combobox', { name: testMessage('en', 'settingsLayout.workspace.palette') })).toBeFocused();
+  capture.assertClean();
+});
+
 test('appearance switches the app and native menu and remembers the theme after reload', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState());
   await openApp(page, ROUTE.settings);

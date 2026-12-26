@@ -19,7 +19,7 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
   <div
     v-motion="motion"
     class="event-row"
-    :class="[`event-row--${event.kind}`, { 'event-row--selected': selected, 'event-row--stacked': presentation && !presentation.inline, 'event-row--compact': presentation?.compact, 'event-row--dividers': presentation?.dividers, 'event-row--always-time': presentation?.alwaysTime ?? true }]"
+    :class="[`event-row--${event.kind}`, { 'event-row--selected': selected }]"
     :data-event-id="event.id"
     role="listitem"
     :aria-current="selected || undefined"
@@ -32,7 +32,9 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
       :aria-label="t('feed.openProfile', { viewer: `@${handle}` })"
       @click="openViewer"
     >
-      <component v-if="presentation?.icons !== false" :is="eventTypeIcon(event)" class="feed-event-icon" :size="14" aria-hidden="true" />
+      <span class="feed-event-icon" role="img" :aria-label="t(`feed.kinds.${event.kind}`)">
+        <component :is="eventTypeIcon(event)" :size="14" />
+      </span>
       <ViewerAvatar
         :handle="handle"
         :src="images ? event.avatarUrl : undefined"

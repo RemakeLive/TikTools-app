@@ -3,7 +3,7 @@ import { guideAction, guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'feedInspector',
-  version: 2,
+  version: 3,
   route: '/feed',
   scope: guideScope.feed,
   tags: ['feed'],
@@ -13,8 +13,8 @@ export default defineTour({
     { id: 'controls', target: 'feed-controls', policy: 'cancel', prepareAlways: true, prepareActions: [guideAction.feed.closeInspector] },
     { id: 'panel', target: 'feed-inspector', policy: 'skip', prepare: ['[data-guide="feed-inspector-toggle"]'], prepareActions: [guideAction.feed.openInspector] },
     { id: 'viewers', target: 'feed-inspector-viewers', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-viewers"]'], prepareActions: [guideAction.feed.showViewers] },
-    { id: 'details', target: 'feed-inspector-details', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-selection"]'], prepareActions: [guideAction.feed.showEvent] },
-    { id: 'profile', target: 'feed-inspector-profile', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-selection"]'], prepareActions: [guideAction.feed.showViewer] },
+    { id: 'details', target: 'feed-inspector-details', policy: 'skip', prepare: ['[data-guide="feed-inspector-tab-event"]'], prepareActions: [guideAction.feed.showEvent] },
+    { id: 'profile', target: 'feed-inspector-profile', policy: 'skip', prepare: ['[data-guide="feed-inspector-open-profile"]'], prepareActions: [guideAction.feed.showViewer] },
   ],
   steps: {
     controls: {
@@ -26,12 +26,12 @@ export default defineTour({
       zh: ['打开检查器', '使用检查器按钮；窗口较窄时，在更多操作菜单中选择检查器。它不会暂停 LIVE，也不会更改已保存事件。'],
     },
     panel: {
-      es: ['Entiende el panel', 'El inspector tiene pestañas de espectadores, detalles del evento y perfil. Su contenido sigue lo que selecciones.'],
-      en: ['Understand the panel', 'The inspector has viewers, event details and profile tabs. Its content follows the event or viewer you select.'],
-      pt: ['Entenda o painel', 'O inspetor tem abas de espectadores, detalhes do evento e perfil. Seu conteúdo acompanha o evento ou espectador selecionado.'],
-      fr: ['Comprenez le panneau', 'L’inspecteur contient des onglets spectateurs, détails d’événement et profil. Son contenu suit l’événement ou le spectateur sélectionné.'],
-      ja: ['パネルを理解する', 'インスペクターには視聴者、イベント詳細、プロフィールのタブがあります。内容は選択したイベントや視聴者に追従します。'],
-      zh: ['理解面板', '检查器包含观众、事件详情和资料标签页。内容会跟随你选择的事件或观众。'],
+      es: ['Entiende el panel', 'Audiencia muestra las clasificaciones. En Selección puedes ver un evento, abrir el perfil y volver al evento.'],
+      en: ['Understand the panel', 'Audience shows rankings. Selection lets you inspect an event, open the profile and return to the event.'],
+      pt: ['Entenda o painel', 'Público mostra os rankings. Em Seleção, veja um evento, abra o perfil e volte ao evento.'],
+      fr: ['Comprenez le panneau', 'Audience affiche les classements. Sélection permet de consulter un événement, d’ouvrir le profil et de revenir à l’événement.'],
+      ja: ['パネルを理解する', '視聴者にはランキングが表示されます。選択内容ではイベントからプロフィールを開き、元のイベントに戻れます。'],
+      zh: ['理解面板', '观众显示排行榜。在所选内容中，可查看事件、打开资料并返回事件。'],
     },
     viewers: {
       es: ['Compara espectadores activos', 'Cambia entre top y likes para ver quién impulsa la actividad de la sesión actual.'],
@@ -50,12 +50,12 @@ export default defineTour({
       zh: ['检查单个事件', '事件详情包括次数、积分、时间和消息证据，可用于诊断自动化行为。'],
     },
     profile: {
-      es: ['Abre el perfil', 'La pestaña de perfil resume al espectador y sus mensajes recientes sin exponer datos privados de la cuenta.'],
-      en: ['Open a viewer profile', 'The profile tab summarizes the viewer and their recent messages without exposing private account data.'],
-      pt: ['Abra um perfil de espectador', 'A aba de perfil resume o espectador e suas mensagens recentes sem expor dados privados da conta.'],
-      fr: ['Ouvrez un profil de spectateur', 'L’onglet profil résume le spectateur et ses messages récents sans exposer de données privées du compte.'],
-      ja: ['視聴者プロフィールを開く', 'プロフィールタブは視聴者と最近のメッセージを、アカウントの非公開データを見せずに要約します。'],
-      zh: ['打开观众资料', '资料标签页汇总观众及其最近消息，而不暴露账户私人数据。'],
+      es: ['Abre el perfil', 'El perfil resume al espectador y sus mensajes recientes sin exponer datos privados de la cuenta.'],
+      en: ['Open a viewer profile', 'The profile summarizes the viewer and their recent messages without exposing private account data.'],
+      pt: ['Abra um perfil de espectador', 'O perfil resume o espectador e suas mensagens recentes sem expor dados privados da conta.'],
+      fr: ['Ouvrez un profil de spectateur', 'Le profil résume le spectateur et ses messages récents sans exposer de données privées du compte.'],
+      ja: ['視聴者プロフィールを開く', 'プロフィールは視聴者と最近のメッセージを、アカウントの非公開データを見せずに要約します。'],
+      zh: ['打开观众资料', '资料汇总观众及其最近消息，而不暴露账户私人数据。'],
     },
   },
   card: {

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { FeedPresentationState } from '@/shared/lib/view-state.ts';
 import { ActivityFeed } from '@remakelive/ui';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -15,7 +14,6 @@ const props = withDefaults(defineProps<{
   events: readonly DisplayEvent[];
   selectedEventId: number | null;
   images?: boolean;
-  presentation?: Required<FeedPresentationState>;
 }>(), { images: true });
 const emit = defineEmits<{
   select: [event: DisplayEvent];
@@ -54,13 +52,12 @@ function reactionText(event: DisplayEvent): string {
 </script>
 
 <template>
-  <ActivityFeed class="live-stage" :class="{ 'live-stage--compact': presentation?.compact }" :empty="!important.length" :empty-label="t('feed.stage.reactionsOnly')">
+  <ActivityFeed class="live-stage" :empty="!important.length" :empty-label="t('feed.stage.reactionsOnly')">
     <EventCard
       v-for="event in important"
       :key="event.id"
       :event="event"
       :images="images"
-      :presentation="presentation"
       :selected="event.id === selectedEventId"
       :motion="event.kind === 'gift' ? giftMotion : rowMotion"
       @select="emit('select', $event)"
@@ -85,7 +82,6 @@ function reactionText(event: DisplayEvent): string {
         >
           <component
             :is="eventTypeIcon(reaction)"
-            v-if="presentation?.icons !== false"
             :size="12"
           />
           <strong>{{ cleanHandle(reaction.author) }}</strong>

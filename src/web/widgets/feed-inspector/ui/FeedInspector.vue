@@ -81,8 +81,8 @@ const selection = computed<'viewers' | 'selection'>({
   },
 });
 const tabs = computed(() => [
-  { value: 'viewers' as const, icon: IconUsers, label: t('feed.inspector.audience'), guide: 'feed-inspector-tab-viewers' },
-  { value: 'selection' as const, icon: IconInfo, label: t('feed.inspector.selection'), guide: 'feed-inspector-tab-selection' },
+  { value: 'viewers' as const, icon: IconUsers, label: t('settingsLayout.workspace.audience'), guide: 'feed-inspector-tab-viewers' },
+  { value: 'selection' as const, icon: IconInfo, label: t('settingsLayout.workspace.selection'), disabled: !props.event && !props.viewer, guide: 'feed-inspector-tab-event' },
 ]);
 </script>
 
@@ -141,7 +141,7 @@ const tabs = computed(() => [
       <template v-else>
         <BaseButton v-if="profileBack" class="feed-inspector__back" variant="ghost" size="sm" @click="emit('back')">
           <template #icon><IconChevronLeft /></template>
-          {{ profileBack === 'event' ? t('feed.inspector.backToEvent') : profileBack === 'feed' ? t('feed.inspector.backToFeed') : t('feed.inspector.audience') }}
+          {{ profileBack === 'event' ? t('feed.inspector.backToEvent') : profileBack === 'feed' ? t('feed.inspector.backToFeed') : t('settingsLayout.workspace.audience') }}
         </BaseButton>
         <ViewerProfile
           v-if="viewer"

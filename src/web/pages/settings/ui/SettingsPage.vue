@@ -11,6 +11,7 @@ import LanguageSelect from '@/features/change-language/ui/LanguageSelect.vue';
 import type { Locale } from '@/shared/i18n/i18n.ts';
 import { currentAppAppearance, setAppAppearancePreference } from '@/shared/lib/app-theme.ts';
 import { appAccentColors, appThemePresets, presetAccent, type AppAccent, type AppThemePreset } from '@/shared/lib/app-appearance.ts';
+import AppearanceStudio from './AppearanceStudio.vue';
 import SettingsRow from '@/shared/ui/settings-row/SettingsRow.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
@@ -74,15 +75,17 @@ const accentOptions = computed(() => [
   { value: 'default' as const, label: t('settingsLayout.appearance.themeDefault'), icon: themeIcons[appearance.value.preset] },
   ...appAccentColors.map(color => ({ value: color, label: t(`settingsLayout.appearance.accents.${color.slice(1)}`), icon: accentIcons[color] })),
 ]);
+function applyAppearance(value: typeof appearance.value): void {
+  appearance.value = value;
+  setAppAppearancePreference(value);
+}
 function changeTheme(value: AppThemePreset | undefined): void {
   if (!value) return;
-  appearance.value = { preset: value, accent: 'default' };
-  setAppAppearancePreference(appearance.value);
+  applyAppearance({ preset: value, accent: 'default' });
 }
 function changeAccent(value: AppAccent | undefined): void {
   if (!value) return;
-  appearance.value = { ...appearance.value, accent: value };
-  setAppAppearancePreference(appearance.value);
+  applyAppearance({ ...appearance.value, accent: value });
 }
 </script>
 
@@ -127,6 +130,7 @@ function changeAccent(value: AppAccent | undefined): void {
             <SettingsRow for="settings-accent" :label="t('settingsLayout.appearance.accent')">
               <BaseComboBox id="settings-accent" :model-value="appearance.accent" :options="accentOptions" @update:model-value="changeAccent" />
             </SettingsRow>
+            <AppearanceStudio :appearance="appearance" @apply="applyAppearance" />
           </BaseGroupBox>
           <BaseGroupBox data-guide="settings-review" :title="t('settingsLayout.resolution.group')">
             <SettingsRow

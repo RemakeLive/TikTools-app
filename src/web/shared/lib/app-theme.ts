@@ -1,10 +1,30 @@
 import { appStorage } from './app-storage.ts';
-import { appAppearanceTokens, isAppAccent, isAppThemePreset, themeAppearance, type AppAccent, type AppThemePreset } from './app-appearance.ts';
+import { isAppearanceTuning, type AppearanceTuning, appAppearanceTokens, isAppAccent, isAppThemePreset, themeAppearance, type AppAccent, type AppThemePreset } from './app-appearance.ts';
 
 export type AppTheme = 'dark' | 'light';
 const THEME_STORAGE_KEY = 'tiktok-live-theme';
 const APPEARANCE_STORAGE_KEY = 'tiktools-appearance-v1';
-export interface AppAppearancePreference { preset: AppThemePreset; accent: AppAccent }
+export interface AppAppearancePreference { preset: AppThemePreset; accent: AppAccent; tuning?: AppearanceTuning }
+
+function preferenceFrom(value: unknown): AppAppearancePreference | undefined {
+  if (!value || typeof value !== 'object' || !('preset' in value) || !('accent' in value) ||
+      !isAppThemePreset(value.preset) || !isAppAccent(value.accent) ||
+      Object.keys(value).some(key => !['preset', 'accent', 'tuning'].includes(key))) return;
+  const base = { preset: value.preset, accent: value.accent };
+  if (!('tuning' in value)) return base;
+  if (isAppearanceTuning(value.tuning)) return { ...base, tuning: { ...value.tuning } };
+}
+
+export function parseThemeJson(text: string): AppAppearancePreference | undefined {
+  if (text.length > 4096) return;
+  try {
+    const data: unknown = JSON.parse(text);
+    if (data && typeof data === 'object' && 'version' in data && data.version === 1 && 'appearance' in data) {
+      return preferenceFrom(data.appearance);
+    }
+  } catch { /* Invalid imports leave the active appearance intact. */ }
+}
+
 const defaults: AppAppearancePreference = { preset: 'dark', accent: 'default' };
 let active: AppAppearancePreference = { ...defaults };
 let appliedTokens = new Set<string>();
@@ -25,8 +45,8 @@ export function loadAppThemePreference(): AppTheme {
 export function loadAppAppearancePreference(): AppAppearancePreference {
   try {
     const saved: unknown = JSON.parse(appStorage().getItem(APPEARANCE_STORAGE_KEY) ?? 'null');
-    if (saved && typeof saved === 'object' && 'preset' in saved && 'accent' in saved &&
-      isAppThemePreset(saved.preset) && isAppAccent(saved.accent)) return { preset: saved.preset, accent: saved.accent };
+    const preference = preferenceFrom(saved);
+    if (preference) return preference;
   } catch { /* Ignore malformed storage. */ }
   return { preset: loadAppThemePreference(), accent: 'default' };
 }
@@ -51,14 +71,14 @@ export function applyAppTheme(theme: AppTheme): void {
   root.style.colorScheme = theme;
 }
 export function applyAppAppearance(preference: AppAppearancePreference): void {
-  const selected = isAppThemePreset(preference.preset) && isAppAccent(preference.accent) ? preference : defaults;
+  const selected = preferenceFrom(preference) ?? defaults;
   const settings = themeAppearance(selected.preset);
   const mode = settings?.mode ?? selected.preset;
   const resolved = mode === 'system' ? systemTheme() : mode === 'light' ? 'light' : 'dark';
   applyAppTheme(resolved);
   active = { ...selected };
   const root = document.documentElement;
-  const tokens = appAppearanceTokens(selected.preset, selected.accent, resolved);
+  const tokens = appAppearanceTokens(selected.preset, selected.accent, resolved, selected.tuning);
   if (Object.keys(tokens).length) root.dataset.appearance = selected.preset;
   if (settings?.dots) root.dataset.appearanceDots = 'true';
   for (const [key, value] of Object.entries(tokens)) { root.style.setProperty(key, value); appliedTokens.add(key); }
