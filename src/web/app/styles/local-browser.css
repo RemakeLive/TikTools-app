@@ -4,20 +4,6 @@ html[data-tiktools-transport='local-web'] .app-layout {
 }
 
 @media (width < 700px) {
-  /* Sidebar uses the global burger drawer below 900px; no top-bar override. */
-  html[data-tiktools-transport='local-web'] .feed-page {
-    position: relative;
-    padding: 8px;
-  }
-
-  html[data-tiktools-transport='local-web'] .feed-page__inspector {
-    position: absolute;
-    inset: 0 0 0 auto;
-    z-index: 5;
-    width: min(340px, 100%);
-    background: var(--color-bg-panel);
-  }
-
   html[data-tiktools-transport='local-web'] input,
   html[data-tiktools-transport='local-web'] select,
   html[data-tiktools-transport='local-web'] textarea {

@@ -1,24 +1,8 @@
 /* src/web/widgets/feed-inspector/ui/FeedInspector.vue. */
-/* Bottom-sheet grab handle on phones. */
-@media (width < 700px) {
-  .feed-inspector .base-tabs__list {
-    position: relative;
-    padding-top: var(--space-4) !important;
-    touch-action: none;
-  }
-
-  .feed-inspector .base-tabs__list::before {
-    position: absolute;
-    top: 4px;
-    left: 50%;
-    width: 36px;
-    height: 4px;
-    border-radius: 999px;
-    background: var(--color-border-strong);
-    content: '';
-    transform: translateX(-50%);
-  }
-}
+.feed-inspector--phone > .base-tabs { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "actions list" "panel panel"; }
+.feed-inspector--phone .base-tabs__list { touch-action: pan-x; padding-inline: var(--space-2) var(--space-4); }
+.feed-inspector--phone .base-tabs__actions { padding-inline: var(--space-2) 0; }
+.feed-inspector--phone .base-tabs__actions button { min-width: var(--control-height-touch); min-height: var(--control-height-touch); }
 
 .feed-inspector__viewer-bar {
   display: flex;

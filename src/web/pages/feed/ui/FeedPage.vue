@@ -10,6 +10,7 @@ import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.
 import { guideAction, guideScope as guideScopeNames } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { enrichViewer, sameHandle, type ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import { feedDisplayDefaults, loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
+import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import type { DisplayEvent } from '@/types.ts';
 import type { InspectorTab } from '@/widgets/feed-inspector/model/inspector-tab.ts';
 import FeedInspector from '@/widgets/feed-inspector/ui/FeedInspector.vue';
@@ -40,17 +41,39 @@ let origin: HTMLElement | null = null;
 function rememberOrigin(control: EventTarget | null) {
   if (control instanceof HTMLElement && control.closest('.feed-page__stream')) origin = control;
 }
-function closeInspector() {
-  inspectorOpen.value = false;
+function visibleOrigin() {
+  if (!origin?.isConnected || !origin.getClientRects().length) return null;
+  const stream = origin.closest('.live-feed__stream');
+  if (stream) {
+    const target = origin.getBoundingClientRect();
+    const viewport = stream.getBoundingClientRect();
+    if (target.top < viewport.top || target.bottom > viewport.bottom) return null;
+  }
+  return origin;
+}
+function restoreInspectorFocus() {
   void nextTick(() => {
     const alternatives = guideScope.value?.querySelectorAll<HTMLElement>('[data-guide="feed-inspector-toggle"], [data-guide="feed-more"]');
-    const control = origin?.isConnected && origin.getClientRects().length
-      ? origin : Array.from(alternatives ?? []).find(element => element.getClientRects().length);
+    const control = visibleOrigin() ?? Array.from(alternatives ?? []).find(element => element.getClientRects().length);
     control?.focus({ preventScroll: true });
     origin = null;
   });
 }
-const inspectorOpen = ref(loadViewState().aside?.open ?? !document.documentElement.hasAttribute('data-demo-mobile-inspector-closed'));
+function closeInspector() {
+  inspectorOpen.value = false;
+  restoreInspectorFocus();
+}
+const phone = useMediaQuery('(width < 700px)');
+const desktopInspector = ref(loadViewState().aside?.open ?? true);
+const phoneInspector = ref(false);
+const inspectorOpen = computed({
+  get: () => phone.value ? phoneInspector.value : desktopInspector.value,
+  set: (open: boolean) => { (phone.value ? phoneInspector : desktopInspector).value = open; },
+});
+watch(phone, (small) => {
+  if (!small) phoneInspector.value = false;
+  if (!inspectorOpen.value && document.activeElement?.closest('.feed-page__inspector')) restoreInspectorFocus();
+});
 const tab = ref<InspectorTab>('viewers');
 const selectedEventId = ref<number | null>(null);
 const selectedEventSnapshot = shallowRef<DisplayEvent | null>(null);
@@ -69,6 +92,7 @@ function toggleInspector(trigger: EventTarget | null) {
   rememberOrigin(trigger);
   if (inspectorOpen.value) closeInspector();
   else {
+    if (phone.value) tab.value = 'viewers';
     inspectorOpen.value = true;
     focusOverlayTab();
   }
@@ -139,7 +163,7 @@ function backFromProfile() {
 
 // The showcase is a scripted presentation. Its temporary choices must
 // not replace the visitor's saved inspector preference for this instance.
-watch(inspectorOpen, (open) => {
+watch(desktopInspector, (open) => {
   if (!document.documentElement.hasAttribute('data-demo-showcase')) saveViewState('aside', { open });
 });
 
@@ -171,42 +195,11 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
-let overlapObserver: ResizeObserver | undefined;
-
-function observeInspectorOverlap() {
-  overlapObserver?.disconnect();
-  const feed = guideScope.value?.querySelector<HTMLElement>('.feed-page__stream');
-  const stream = feed?.querySelector<HTMLElement>('.live-feed__stream');
-  if (!feed || !stream) return;
-  const sheet = guideScope.value?.querySelector<HTMLElement>('.feed-page__inspector');
-  const update = () => {
-    let overlap = 0;
-    let headerCovered = false;
-    let streamCovered = false;
-    if (sheet && getComputedStyle(sheet).position === 'fixed') {
-      const viewport = stream.getBoundingClientRect();
-      const edge = sheet.getBoundingClientRect().top;
-      overlap = Math.ceil(Math.max(0, Math.min(viewport.height, viewport.bottom - edge)));
-      headerCovered = edge < viewport.top;
-      // A sliver of the stream cannot expose a usable keyboard focus target.
-      streamCovered = overlap > 0 && viewport.height - overlap < 24;
-    }
-    feed.inert = headerCovered;
-    stream.inert = streamCovered && !headerCovered;
-    const value = overlap ? `${overlap}px` : '';
-    if (stream.style.getPropertyValue('--feed-inspector-overlap') === value) return;
-    void liveStore.preserveLayoutAnchor();
-    stream.style.setProperty('--feed-inspector-overlap', value);
-  };
-  update();
-  if (!sheet || typeof ResizeObserver === 'undefined') return;
-  overlapObserver = new ResizeObserver(update);
-  overlapObserver.observe(stream);
-  overlapObserver.observe(sheet);
-}
-
-watch(inspectorOpen, observeInspectorOverlap, { flush: 'post' });
+const panel = useTemplateRef<InstanceType<typeof LiveFeedPanel>>('panel');
 useGuideActions(guideScopeNames.feed, {
+    [guideAction.feed.showTools]: () => panel.value?.showPhoneControls('tools') ?? false,
+    [guideAction.feed.showSearch]: () => panel.value?.showPhoneControls('search') ?? false,
+    [guideAction.feed.hideTools]: () => panel.value?.showPhoneControls(null) ?? false,
     [guideAction.feed.closeInspector]: () => {
       if (!inspectorOpen.value) return false;
       closeInspector();
@@ -252,27 +245,24 @@ useGuideActions(guideScopeNames.feed, {
       return true;
     },
 }, guideScope);
-onMounted(() => {
-  observeInspectorOverlap();
-  window.addEventListener('keydown', onKeydown);
-});
-onBeforeUnmount(() => {
-  overlapObserver?.disconnect();
-  window.removeEventListener('keydown', onKeydown);
-});
+onMounted(() => window.addEventListener('keydown', onKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <template>
   <div
     ref="guideScope"
     class="feed-page"
-    :class="{ 'feed-page--left': display.left }"
+    :class="{ 'feed-page--left': display.left, 'feed-page--inspecting': phone && inspectorOpen }"
     :style="{ '--inspector-width': display.width + 'px' }"
     data-guide-scope="feed"
   >
     <LiveFeedPanel
+      ref="panel"
       v-model:display="display"
       class="feed-page__stream"
+      :inert="phone && inspectorOpen"
+      :phone="phone"
       :events="feedEvents"
       :provider-name="providerId ? providerName || providerId : undefined"
       :selected-event-id="selectedEventId"
@@ -285,6 +275,7 @@ onBeforeUnmount(() => {
       v-if="inspectorOpen"
       v-model:tab="tab"
       class="feed-page__inspector"
+      :phone="phone"
       :event="selectedEvent"
       :profile-back="profileBack"
       :viewer="viewer"

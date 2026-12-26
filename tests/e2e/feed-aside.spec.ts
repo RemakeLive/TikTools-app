@@ -130,6 +130,7 @@ test('feed display survives reload and its Escape keeps the inspector open', asy
   await expect(page.locator('.feed-page--left .feed-inline')).toBeVisible();
   await expect(page.locator('.feed-page__inspector')).toHaveCSS('width', '350px');
   await page.setViewportSize({ width: 360, height: 640 });
+  await page.getByRole('button', { name: t('feed.moreActions') }).click();
   await trigger.click();
   await expect(inline).toBeVisible();
   await expect(page.locator('#display-left')).toBeHidden();
@@ -137,11 +138,11 @@ test('feed display survives reload and its Escape keeps the inspector open', asy
   capture.assertClean();
 });
 
-test('the mobile inspector restores the actual event trigger and hides a fully covered stream from tab order', async ({ page }) => {
+test('the phone opens the selected event in its own pane and restores focus to the message', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 340 });
   const capture = await installFakeHost(page, emptyState());
   await openApp(page);
-  await page.locator('.feed-inspector').getByRole('button', { name: t('feed.inspector.hide') }).click();
+  await expect(page.locator('.feed-inspector')).toHaveCount(0);
   await emitTopic(page, TOPIC.liveUiEvent, {
     event: { kind: 'chat', author: 'alice', nickname: 'Alice', text: 'hello', msgId: 'mobile-inspector' },
   });
@@ -150,14 +151,15 @@ test('the mobile inspector restores the actual event trigger and hides a fully c
   await row.getByRole('button', { name: 'Alice' }).focus();
   await message.evaluate(element => { if (element instanceof HTMLElement) element.click(); });
   await expect(page.getByRole('tab', { name: t('settingsLayout.workspace.selection') })).toBeFocused();
-  const inaccessibleFeed = page.locator('.feed-page__stream[inert], .live-feed__stream[inert]');
-  await expect(inaccessibleFeed).toHaveCount(1);
+  const feed = page.locator('.feed-page__stream');
+  await expect(feed).toHaveAttribute('inert', '');
+  await expect(feed).toHaveCSS('visibility', 'hidden');
 
   const profile = page.locator('[data-guide="feed-inspector-open-profile"]');
   await profile.press('Enter');
   await expect(page.getByRole('button', { name: t('feed.inspector.backToEvent') })).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(inaccessibleFeed).toHaveCount(0);
+  await expect(feed).not.toHaveAttribute('inert');
   await expect(message).toBeFocused();
   capture.assertClean();
 });

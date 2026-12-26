@@ -10,10 +10,10 @@ export default defineTour({
   icon: 'chat',
   shape: 'custom',
   layout: [
-    { id: 'view', target: 'feed-view', policy: 'cancel', prepareAlways: true, prepareActions: [guideAction.feed.closeInspector] },
-    { id: 'filters', target: 'feed-filters', policy: 'skip' },
-    { id: 'search', target: 'feed-search', policy: 'skip', version: 3 },
-    { id: 'stage', target: 'feed-stage', policy: 'skip', version: 2 },
+    { id: 'view', target: 'feed-view', policy: 'cancel', prepareAlways: true, prepareActions: [guideAction.feed.closeInspector, guideAction.feed.showTools] },
+    { id: 'filters', target: 'feed-filters', policy: 'skip', prepareActions: [guideAction.feed.showTools] },
+    { id: 'search', target: 'feed-search', policy: 'skip', version: 3, prepareActions: [guideAction.feed.showSearch] },
+    { id: 'stage', target: 'feed-stage', policy: 'skip', version: 2, prepareAlways: true, prepareActions: [guideAction.feed.hideTools] },
     { id: 'controls', target: 'feed-controls', policy: 'skip' },
   ],
   steps: {

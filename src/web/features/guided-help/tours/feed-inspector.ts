@@ -18,12 +18,12 @@ export default defineTour({
   ],
   steps: {
     controls: {
-      es: ['Abre el inspector', 'Pulsa el botón del inspector; si estás en una ventana estrecha, elige Inspector en el menú de más acciones. No pausa el LIVE ni cambia eventos guardados.'],
-      en: ['Open the inspector', 'Use the inspector button, or choose Inspector from More actions in a narrow window. It does not pause the LIVE or change stored events.'],
-      pt: ['Abra o inspetor', 'Use o botão do inspetor ou escolha Inspetor no menu de mais ações em uma janela estreita. Ele não pausa a LIVE nem altera eventos guardados.'],
-      fr: ['Ouvrez l’inspecteur', 'Utilisez le bouton d’inspecteur ou choisissez Inspecteur dans le menu des actions supplémentaires en fenêtre étroite. Il ne met pas le LIVE en pause et ne change pas les événements enregistrés.'],
-      ja: ['インスペクターを開く', 'インスペクターボタンを使うか、狭いウィンドウではその他の操作メニューからインスペクターを選びます。LIVEを一時停止したり保存済みイベントを変更したりしません。'],
-      zh: ['打开检查器', '使用检查器按钮；窗口较窄时，在更多操作菜单中选择检查器。它不会暂停 LIVE，也不会更改已保存事件。'],
+      es: ['Abre el inspector', 'En móvil, toca Audiencia o un evento. En escritorio, abre el inspector desde su botón o desde Más acciones. El LIVE sigue en marcha.'],
+      en: ['Open the inspector', 'On a phone, tap Audience or an event. On desktop, use the inspector button or More actions. The LIVE continues playing.'],
+      pt: ['Abra o inspetor', 'No celular, toque em Público ou em um evento. No computador, use o botão do inspetor ou Mais ações. A LIVE continua.'],
+      fr: ['Ouvrez l’inspecteur', 'Sur mobile, touchez Audience ou un événement. Sur ordinateur, utilisez le bouton de l’inspecteur ou Plus d’actions. Le LIVE continue.'],
+      ja: ['インスペクターを開く', 'スマートフォンでは「オーディエンス」またはイベントをタップします。デスクトップではインスペクターボタンか「その他の操作」を使います。LIVEはそのまま続きます。'],
+      zh: ['打开检查器', '在手机上，点按“观众”或某个事件。在桌面上，使用检查器按钮或“更多操作”。LIVE 会继续播放。'],
     },
     panel: {
       es: ['Entiende el panel', 'Audiencia muestra las clasificaciones. En Selección puedes ver un evento, abrir el perfil y volver al evento.'],

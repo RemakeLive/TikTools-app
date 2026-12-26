@@ -31,6 +31,7 @@ const props = withDefaults(
     topRanking?: RankingSnapshot | null;
     likesRanking?: RankingSnapshot | null;
     images?: boolean;
+    phone?: boolean;
     profileBack?: 'viewers' | 'event' | 'feed' | null;
   }>(),
   { images: true, topRanking: null, likesRanking: null },
@@ -56,8 +57,7 @@ const viewerModes = computed(() => [
 // the legacy core projection only covers hosts without the ranking engine.
 const likes = computed(() => (props.likesRanking ? rankingLeaders(props.likesRanking) : props.likeLeaders));
 
-// Phones show the inspector as a bottom sheet: swiping its header down
-// dismisses it. Bound to the header so scrolling the list never closes it.
+// A downward swipe on the tabs returns to the phone transcript.
 const panel = ref<{ $el: HTMLElement } | null>(null);
 let disposeSwipe: (() => void) | null = null;
 onMounted(() => {
@@ -92,12 +92,14 @@ const tabs = computed(() => [
     v-model="selection"
     compact
     class="feed-inspector"
+    :class="{ 'feed-inspector--phone': phone }"
     data-guide="feed-inspector"
     :title="t('feed.inspector.title')"
-    :close-label="t('feed.inspector.hide')"
+    :close-label="phone ? t('feed.inspector.backToFeed') : t('feed.inspector.hide')"
     :tabs="tabs"
     @close="emit('close')"
   >
+    <template v-if="phone" #close-icon><IconChevronLeft /></template>
     <template #default>
       <template v-if="tab === 'viewers'">
         <div class="feed-inspector__viewer-bar" data-guide="feed-inspector-viewers">
@@ -139,7 +141,7 @@ const tabs = computed(() => [
         />
       </template>
       <template v-else>
-        <BaseButton v-if="profileBack" class="feed-inspector__back" variant="ghost" size="sm" @click="emit('back')">
+        <BaseButton v-if="profileBack && !(phone && profileBack === 'feed')" class="feed-inspector__back" variant="ghost" size="sm" @click="emit('back')">
           <template #icon><IconChevronLeft /></template>
           {{ profileBack === 'event' ? t('feed.inspector.backToEvent') : profileBack === 'feed' ? t('feed.inspector.backToFeed') : t('settingsLayout.workspace.audience') }}
         </BaseButton>

@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<{
   events: readonly DisplayEvent[];
   selectedEventId: number | null;
   display: FeedDisplay;
+  phone?: boolean;
   images?: boolean;
 }>(), { images: true });
 const emit = defineEmits<{ select: EventViewEmits['select']; 'open-viewer': EventViewEmits['open-viewer'] }>();
@@ -58,6 +59,7 @@ function reactionText(event: DisplayEvent): string {
       :event="event"
       :images="images"
       :display="display"
+      :phone="phone"
       :selected="event.id === selectedEventId"
       :motion="event.kind === 'gift' ? giftMotion : rowMotion"
       @select="(entry, trigger) => emit('select', entry, trigger)"

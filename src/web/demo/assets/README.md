@@ -12,3 +12,7 @@ Style/medium: polished soft 3D illustration, rich crimson petals, simplified scu
 Composition/framing: centered square composition, flower bloom dominates the upper two thirds, entire rose visible with a small clear margin. Soft frontal studio light; no cast shadow outside the object.
 Constraints: one rose only, no text, no numbers, no logo, no watermark, no border, no backdrop or decorative sparkles. Preserve an actual transparent alpha channel.
 ```
+
+## Public Sans
+
+`PublicSans.woff2` is copied from the Remake UI catalog assets. The standalone demo and embeds load it for the TikTools presets. The adjacent OFL file accompanies the font. [Remake UI source](https://github.com/RemakeLive/remake-ui/tree/bd3c67a2696f5b80b194981362cfc34ec02e2d78/demo/assets)

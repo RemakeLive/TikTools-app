@@ -8,7 +8,7 @@ import { eventViewDefaults, useEventDisplay, type EventViewEmits, type EventView
 import ViewerAvatar from '@/entities/viewer/ui/ViewerAvatar.vue';
 import ChatRichText from './ChatRichText.vue';
 
-const props = withDefaults(defineProps<EventViewProps & { display?: FeedDisplay }>(), eventViewDefaults);
+const props = withDefaults(defineProps<EventViewProps & { display?: FeedDisplay; phone?: boolean }>(), eventViewDefaults);
 const emit = defineEmits<{ select: EventViewEmits['select']; 'open-viewer': EventViewEmits['open-viewer'] }>();
 
 const { handle, name, text, rich, time, authorDescription, messageLabel, messageDescription, giftImage, markGiftImageFailed, openViewer } = useEventDisplay(
@@ -34,6 +34,7 @@ const tone = computed(() => {
     :tone="tone"
     :time="time"
     neutral
+    :transcript="phone"
     :inline="display?.inline"
     :compact="display?.compact"
     :dividers="display?.dividers"
@@ -51,7 +52,7 @@ const tone = computed(() => {
       <ViewerAvatar
         :handle="handle"
         :src="images ? event.avatarUrl : undefined"
-        :size="22"
+        :size="phone ? 30 : 22"
       />
     </template>
     <template #author-badges>

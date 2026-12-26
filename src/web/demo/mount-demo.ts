@@ -2,7 +2,7 @@ import { createApp, h, reactive, watch } from 'vue';
 import type { Router } from 'vue-router';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { installRemakeLocale } from '@/shared/i18n/remake-ui.ts';
-import { applyAppTheme } from '@/shared/lib/app-theme.ts';
+import type { installDemoAppearance } from './appearance.ts';
 import DemoToolbar from './DemoToolbar.vue';
 import { createControlClient } from '@/shared/api/control-client.ts';
 import { mountWorkspace } from '@/app/mount-workspace.ts';
@@ -11,7 +11,6 @@ import { demoLiveModeUrl, demoRoute, validDemoRoute, type parseDemoOptions, type
 import { demoParam, demoTiming, frameMessageType } from './contract.ts';
 import { startTour, stopTour, type GuideSession } from '@/features/guided-help/index.ts';
 import { guideCatalogContextKey } from '@/features/guided-help/model/catalog-context.ts';
-import { loadViewState } from '@/shared/lib/view-state.ts';
 import { configureAppClock } from '@/shared/lib/app-clock.ts';
 import { DEMO_AT } from './fixtures/scenario-state.ts';
 import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
@@ -29,12 +28,7 @@ import type { ShowcaseFrameState } from './frame-messages.ts';
 /** Guide states in which a tour owns the demo; playback and frame commands wait for them to end. */
 const GUIDE_BUSY_STATES: readonly string[] = ['preparing', 'active'];
 const isGuideBusy = (guideState: string) => GUIDE_BUSY_STATES.includes(guideState);
-export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, storage: { clear(): void }) {
-  // A first visit on a phone should show the event stream, not its overlay.
-  // Keep explicit inspector preferences and the scripted showcase intact.
-  if (!options.showcase && !options.framed && !options.embed && !options.tour && window.matchMedia?.('(max-width: 699px)').matches && loadViewState().aside?.open === undefined) {
-    document.documentElement.dataset.demoMobileInspectorClosed = 'true';
-  }
+export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, storage: { clear(): void }, appearance: ReturnType<typeof installDemoAppearance>) {
   const overlayPreview = reactive<{ installed: boolean; alert: DemoOverlayAlert | null }>({ installed: false, alert: null });
   let alertTimer: ReturnType<typeof setTimeout> | undefined;
   function showOverlayAlert(alert: DemoOverlayAlert) {
@@ -203,7 +197,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     else if (command.action === 'showcase-pause') showcase?.pause();
     else if (command.action === 'showcase-goto') showcase?.goto(command.value);
     else if (command.action === 'reset') resetDemo();
-    else if (command.action === 'theme') applyAppTheme(command.value);
+    else if (command.action === 'theme') appearance.setHostTheme(command.value);
     else if (command.action === 'connection-case') void changeConnectionCase(command.value);
     else if (!toolbarState.busy && !isGuideBusy(toolbarState.guideState)) {
       showcase?.interrupt();
@@ -220,7 +214,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   publishMetrics();
   const metricsTimer = setInterval(publishMetrics, demoTiming.metricsMs);
   let disposed = false;
-  function cleanup() { if (disposed) return; disposed = true; clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
+  function cleanup() { if (disposed) return; disposed = true; appearance.dispose(); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
   function dispose() { if (disposed) return; cleanup(); app.unmount(); }
   function resetDemo() {
     // Stop pending preference writes before clearing this instance's storage.
