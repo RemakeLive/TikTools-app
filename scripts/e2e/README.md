@@ -1,4 +1,10 @@
-# Two-workspace sync E2E (agent-driven)
+# Local backend tests
+
+Use [`bun run e2e:backend`](../../manual/manager.md#automated-backend-checks) with the current RemakeBackend `minimal-cloud` service. It handles startup, temporary identities and cleanup.
+
+## Legacy two-workspace sync E2E (agent-driven)
+
+The following CLI scripts require the earlier Cloud authentication and workspace sync API. The current minimal document server has a different protocol.
 
 Goal: an agent (or a person) creates its own TikTools workspace on this machine,
 signs it in to Cloud, changes data, syncs, and checks that a second workspace

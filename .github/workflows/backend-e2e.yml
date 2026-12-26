@@ -1,0 +1,30 @@
+name: Backend browser tests
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  manager:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BUN_VERSION: 1.5.0
+      RUSTUP_TOOLCHAIN: 1.100.1
+      REMAKE_BACKEND_DIR: ${{ github.workspace }}/.backend-e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/bun-ci
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: RemakeLive/RemakeBackend
+          ref: a1f9daa8903e1c482399cb72e758e5cb8731ce63
+          path: .backend-e2e
+          persist-credentials: false
+          sparse-checkout: minimal
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - run: bun x --no-install playwright install --with-deps chromium
+      - run: bun run e2e:backend --reporter=line

@@ -14,6 +14,7 @@ tests/
   unit/demo|automation|plugin-ui|shared|pairing/...  # Vitest, converted from bun:test
   bun/scripts|packages/  # `bun test` suites needing Bun-only APIs
   site/                      # moved to RemakeLive/TikTools-site (Playwright site specs)
+  backend-e2e/               # local RemakeBackend and pinned Manager
   e2e/                       # Playwright e2e specs (playwright.config.ts)
   fixtures/ helpers/         # shared spec helpers
 ```
@@ -22,6 +23,7 @@ The root `vite.config.ts` builds the application and
 `src/web/demo/vite.config.ts` builds the public demo.
 Vitest shares a single `vitest.config.ts` across frontend units.
 Playwright configuration files at the root select independent browser suites.
+Run `bun run e2e:backend` for the [local Manager and RemakeBackend checks](../manual/manager.md#automated-backend-checks).
 
 Use the domain aliases in `tsconfig.json` for imports that would traverse
 four or more parent directories. `@tests` locates test helpers and fixtures;
