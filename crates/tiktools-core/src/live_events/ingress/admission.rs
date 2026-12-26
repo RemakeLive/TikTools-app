@@ -31,34 +31,18 @@ pub(crate) fn classify_data_event(event: &NativeLiveEvent) -> DataClass {
     }
 }
 
-/// Type-string counterpart of [`classify_data_event`] for the automation
-/// path, where the canonical event is no longer available and only the
-/// published type string remains. THE TWO MUST STAY IN SYNC for the
-/// `tiktok.` namespace: critical native kinds are exactly gifts, follows,
-/// shares, reposts, subscriptions and envelopes; every other native kind — including
-/// new ones — is sheddable noise, mirroring the canonical rule's default arm.
-///
-/// Both live namespaces classify the same way: `tiktok.` is the native
-/// platform namespace and `live.` is the normalized cross-platform
-/// namespace other platforms publish into, so a chat/like flood must shed
-/// under the noise budget regardless of which platform produced it. The
-/// critical kinds are the monetary and high-value engagement events any
-/// platform can emit; unrecognized kinds default to sheddable in both
-/// namespaces, because an unlisted high-volume kind must never be able to
-/// starve the critical ones — when a new valuable kind is added to the
-/// pipeline it is classified here deliberately.
-///
-/// Types outside both namespaces (plugin emissions, points, hotkeys)
-/// return `None`: the noise budget does not apply to them.
+/// Classifies the automation projection of the typed LIVE ingress. Keep
+/// the critical observations aligned with the native queue above.
 #[cfg(feature = "provider-runtime")]
 pub(crate) fn data_class_for_live_event_type(event_type: &str) -> Option<DataClass> {
-    let kind = event_type
-        .strip_prefix("tiktok.")
-        .or_else(|| event_type.strip_prefix("live."))?;
-    Some(match kind {
-        "gift" | "follow" | "share" | "repost" | "subscribe" | "envelope" => DataClass::Critical,
-        _ => DataClass::Sheddable,
-    })
+    match event_type {
+        "live.gift" | "live.follow" | "live.share" | "live.repost" | "live.subscription"
+        | "live.envelope" => Some(DataClass::Critical),
+        topic if tiktools_contracts::event_catalog::is_canonical_live_trigger(topic) => {
+            Some(DataClass::Sheddable)
+        }
+        _ => None,
+    }
 }
 
 /// Admits one broadcast event into the bounded ingress queue without
@@ -245,49 +229,38 @@ mod tests {
     use super::{data_class_for_live_event_type, DataClass};
 
     #[test]
-    fn monetary_and_engagement_kinds_are_critical_in_both_namespaces() {
-        for kind in ["gift", "follow", "share", "repost", "subscribe", "envelope"] {
-            for ns in ["tiktok", "live"] {
-                assert_eq!(
-                    data_class_for_live_event_type(&format!("{ns}.{kind}")),
-                    Some(DataClass::Critical),
-                    "{ns}.{kind} must survive a noise flood"
-                );
+    fn all_canonical_observations_have_the_intended_queue_class() {
+        let critical = [
+            "live.gift",
+            "live.follow",
+            "live.share",
+            "live.repost",
+            "live.subscription",
+            "live.envelope",
+        ];
+        for entry in tiktools_contracts::event_catalog::EVENTS {
+            let expected = if critical.contains(&entry.id) {
+                Some(DataClass::Critical)
+            } else if entry.legacy_id.is_some() && entry.v1 {
+                Some(DataClass::Sheddable)
+            } else {
+                None
+            };
+            assert_eq!(
+                data_class_for_live_event_type(entry.id),
+                expected,
+                "{}",
+                entry.id
+            );
+            if let Some(legacy) = entry.legacy_id {
+                assert_eq!(data_class_for_live_event_type(legacy), None, "{legacy}");
             }
         }
-    }
-
-    #[test]
-    fn high_volume_kinds_are_sheddable_in_both_namespaces() {
-        for kind in ["chat", "like", "join", "member", "room_stats"] {
-            for ns in ["tiktok", "live"] {
-                assert_eq!(
-                    data_class_for_live_event_type(&format!("{ns}.{kind}")),
-                    Some(DataClass::Sheddable),
-                    "{ns}.{kind} must spend noise budget"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn unrecognized_live_kinds_shed_so_new_noise_cannot_starve_criticals() {
-        // A kind nobody classified must still be flood-safe: worst case it
-        // sheds under overload, it can never starve the monetary kinds.
         assert_eq!(
             data_class_for_live_event_type("live.some_future_thing"),
-            Some(DataClass::Sheddable)
+            None
         );
-        assert_eq!(
-            data_class_for_live_event_type("tiktok.some_future_thing"),
-            Some(DataClass::Sheddable)
-        );
-    }
-
-    #[test]
-    fn non_live_namespaces_stay_outside_the_noise_budget() {
-        assert_eq!(data_class_for_live_event_type("points.changed"), None);
-        assert_eq!(data_class_for_live_event_type("hotkeys.pressed"), None);
+        assert_eq!(data_class_for_live_event_type("live.subscribe"), None);
         assert_eq!(data_class_for_live_event_type("custom.plugin-event"), None);
     }
 }

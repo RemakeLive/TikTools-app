@@ -80,7 +80,7 @@ impl AppCore {
         }
         let event = envelope.payload();
         if let Some(event_type) = event.get("type").and_then(Value::as_str) {
-            if tiktools_contracts::event_catalog::is_published_live_trigger(event_type) {
+            if tiktools_contracts::event_catalog::is_canonical_live_trigger(event_type) {
                 // `live.event` is the raw admission stream. Fast-lane decisions
                 // travel on the automation envelope for enforcement, but host
                 // control metadata is not part of the raw event itself.
@@ -123,7 +123,7 @@ impl AppCore {
         let Some(event_type) = event.get("type").and_then(Value::as_str) else {
             return;
         };
-        if tiktools_contracts::event_catalog::is_published_live_trigger(event_type) {
+        if tiktools_contracts::event_catalog::is_canonical_live_trigger(event_type) {
             self.events
                 .publish_domain(crate::events::DomainEvent::LiveEnrichedEvent {
                     event_type: event_type.to_owned(),
@@ -184,8 +184,8 @@ impl AppCore {
         // type-string counterpart of ingress admission control
         // (`data_class_for_live_event_type`): critical native kinds are
         // unrestricted here and bounded only by the main semaphore, and
-        // non-native types (points, hotkeys, plugin emissions, future
-        // platforms) never enter the noise budget.
+        // non-LIVE types such as points, hotkeys and plugin emissions never
+        // enter the noise budget.
         #[cfg(feature = "provider-runtime")]
         let is_noise = matches!(
             crate::live_events::ingress::data_class_for_live_event_type(event_type),

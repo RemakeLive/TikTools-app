@@ -132,6 +132,14 @@ pub fn legacy_live_trigger(canonical: &str) -> Option<&'static str> {
         .and_then(|entry| entry.legacy_id)
 }
 
+/// Whether typed LIVE ingress can publish this canonical observation.
+pub fn is_canonical_live_trigger(trigger: &str) -> bool {
+    EVENTS
+        .iter()
+        .any(|entry| entry.v1 && entry.legacy_id.is_some() && entry.id == trigger)
+}
+
+/// Topic recognition for callers using the V1 compatibility catalog.
 pub fn is_published_live_trigger(trigger: &str) -> bool {
     EVENTS.iter().any(|entry| {
         entry.v1

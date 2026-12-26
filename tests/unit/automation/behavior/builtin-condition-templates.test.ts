@@ -22,7 +22,10 @@ describe('built-in condition templates', () => {
         }
       }
     }
-    expect(builtinConditionTemplatesFor(EVENT_KIND.tiktokGift).map(template => template.id)).not.toContain('chatCommand');
+    const legacyGiftPresets = builtinConditionTemplatesFor(EVENT_KIND.tiktokGift).map(template => template.id);
+    expect(legacyGiftPresets).toContain('minimumGift');
+    expect(legacyGiftPresets).not.toContain('chatCommand');
+    expect(templates.flatMap(template => template.triggers)).not.toContain(EVENT_KIND.tiktokGift);
     expect(builtinConditionTemplatesFor(EVENT_KIND.liveChat).map(template => template.id)).toContain('chatCommand');
     expect(builtinConditionTemplatesFor('unsupported')).toEqual([]);
   });

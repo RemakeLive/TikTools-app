@@ -36,7 +36,7 @@ impl AppCore {
             // here; they run again after processor enrichment as final rules.
             if matches!(
                 automation.get("type").and_then(Value::as_str),
-                Some("tiktok.chat" | "live.chat")
+                Some("live.chat")
             ) {
                 let decisions = self.evaluate_fast_lane_decision_rules(automation);
                 crate::decision_engine::write_event_decisions(automation, &decisions);
