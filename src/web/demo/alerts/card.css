@@ -1,0 +1,16 @@
+.demo-alert-card[data-accent="mint"] { --alert-color:#69edc2; }
+.demo-alert-card[data-accent="gold"] { --alert-color:#ffd06b; }
+.demo-alert-card[data-accent="pink"] { --alert-color:#ff95c2; }
+.demo-alert-card {
+  display:flex; align-items:center; gap:14px; box-sizing:border-box; max-width:100%; min-width:0;
+  padding:16px 20px; border-inline-start:4px solid var(--alert-color); border-radius:12px;
+  background:#0c1019; color:#fff; box-shadow:0 12px 30px #0005; overflow-wrap:anywhere;
+}
+.demo-alert-card [data-stage-art] { object-fit:contain; flex:none; }
+.demo-alert-card[data-position="right"] [data-stage-art] { order:1; }
+.demo-alert-card[data-position="top"]:has([data-stage-art]) { flex-direction:column; text-align:center; gap:6px; }
+.demo-alert-card > span { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:50%; background:var(--alert-color); color:#111827; }
+.demo-alert-card svg { width:24px; height:24px; }
+.demo-alert-card small { color:var(--alert-color); font-weight:600; }
+.demo-alert-card strong { display:block; font-size:18px; line-height:1.3; }
+.demo-output { font:14px system-ui; display:grid; align-items:center; min-height:calc(100vh - 16px); }

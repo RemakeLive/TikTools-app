@@ -822,6 +822,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     wasSuccessful(method: string) { return committed.has(method); },
     pluginInstalled() { return snapshot.plugins.some((plugin) => plugin.installed); },
     overlayInstalled,
+    overlayDocument: () => (savedAlerts ?? initialAlerts).document,
     stageDocument: () => overlayInstalled() ? stageDocument : '',
     dispose() { disposed = true; stopOverlay?.(); closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
   };

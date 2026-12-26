@@ -1,4 +1,5 @@
-import { pluginId } from '@tiktools/stage-alerts';
+import { webEntry } from '@tiktools/plugin-sdk/web';
+import { pluginId, stageManifest } from '@tiktools/stage-alerts';
 import { stageDigest, stageVersion, stageSize, stageScriptHash } from './release.ts';
 
 declare const __STAGE_ARCHIVE__: string;
@@ -35,10 +36,12 @@ export async function unpackStage(bytes: Uint8Array<ArrayBuffer>, bridge: string
     return new Response(stream).text();
   }
   const manifest = JSON.parse(await read('plugin.json'));
-  if (manifest.id !== pluginId || manifest.version !== stageVersion || manifest.ui.entry !== 'ui/dist/index.html') {
+  const entry = webEntry(manifest);
+  if (entry !== 'ui/dist/index.html'
+    || manifest.id !== pluginId || manifest.version !== stageVersion || stageManifest.version !== stageVersion) {
     throw new Error('Unexpected Stage manifest');
   }
-  const html = await read(manifest.ui.entry);
+  const html = await read(entry);
   const js = html.match(/<script type="module" crossorigin src="\.\/(assets\/[\w-]+\.js)"><\/script>/);
   const css = html.match(/<link rel="stylesheet" crossorigin href="\.\/(assets\/[\w-]+\.css)">/);
   if (!js || !css) throw new Error('Unexpected Stage UI');

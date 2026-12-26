@@ -151,22 +151,17 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
 }
 
 .demo-alert-frame { display:block; width:100%; height:min(650px, 76dvh); border:0; }
-.demo-alert-card[data-accent="mint"] { --alert-color:#69edc2; }
-.demo-alert-card[data-accent="gold"] { --alert-color:#ffd06b; }
-.demo-alert-card[data-accent="pink"] { --alert-color:#ff95c2; }
-.demo-alert-card {
-  display:flex; align-items:center; gap:14px; box-sizing:border-box; max-width:100%; min-width:0;
-  padding:16px 20px; border-inline-start:4px solid var(--alert-color); border-radius:12px;
-  background:#0c1019; color:#fff; box-shadow:0 12px 30px #0005; overflow-wrap:anywhere;
-}
-.demo-alert-card [data-stage-art] { object-fit:contain; flex:none; }
-.demo-alert-card[data-position="right"] [data-stage-art] { order:1; }
-.demo-alert-card[data-position="top"]:has([data-stage-art]) { flex-direction:column; text-align:center; gap:6px; }
-.demo-alert-card > span { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:50%; background:var(--alert-color); color:#111827; }
-.demo-alert-card svg { width:24px; height:24px; }
-.demo-alert-card small { color:var(--alert-color); font-weight:600; }
-.demo-alert-card strong { display:block; font-size:18px; line-height:1.3; }
 .demo-alert-toast { position:fixed; z-index:120; top:12%; left:50%; translate:-50% 0; width:max-content; max-width:min(90vw, 460px); pointer-events:none; }
 @media (max-width:660px) {
   .demo-alert-frame { height:calc(100dvh - 106px); }
 }
+
+.demo-alert-launch { position:fixed; bottom:44px; inset-inline-end:18px; z-index:12; }
+.demo-alert-setup { display:grid; gap:12px; padding:4px; }
+.demo-alert-setup ol { list-style:none; display:grid; gap:4px; padding:0; margin:0; }
+.demo-alert-setup li { display:flex; gap:12px; align-items:center; padding:8px; color:var(--color-text-muted); }
+.demo-alert-setup li[aria-current] { color:var(--color-text); background:var(--color-bg-panel); font-weight:700; }
+.demo-alert-setup li span { display:grid; place-items:center; border-radius:50%; width:24px; height:24px; border:1px solid var(--color-border); }
+.demo-alert-setup li[aria-current] span { background:var(--color-accent); color:white; }
+.demo-alert-setup p { overflow-wrap:anywhere; line-height:1.5; }
+.demo-stage-output { width:100%; height:144px; border:0; background:#151622; border-radius:8px; }

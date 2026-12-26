@@ -4,26 +4,27 @@ import { join } from 'node:path';
 
 const repository = 'https://github.com/RemakeLive/tiktools-plugin-sdk';
 const names = ['@tiktools/plugin-sdk', '@tiktools/plugin-ui'] as const;
-type Archive = { file: string; sha256: string };
+type Archive = { tag: string; revision: string; file: string; sha256: string };
 type Release = {
   repository: string;
-  revision: string;
-  tag: string;
   packages: Record<typeof names[number], Archive>;
 };
 
 export async function webSdkRelease(source: string) {
   const release: Release = JSON.parse(await readFile(join(source, 'contracts/web-sdk.json'), 'utf8'));
-  const versions = /^web-sdk-v(\d+\.\d+\.\d+)-ui-v(\d+\.\d+\.\d+)$/.exec(release.tag);
-  if (release.repository !== repository || !/^[0-9a-f]{40}$/.test(release.revision) || !versions ||
-      Object.keys(release.packages).sort().join(',') !== names.join(',')) {
+  if (release.repository !== repository || Object.keys(release.packages).sort().join(',') !== names.join(',')) {
     throw new Error('Unexpected pinned plugin SDK release');
   }
-  return names.map((name, index) => {
-    const { file, sha256 } = release.packages[name];
-    const expected = name.slice(1).replace('/', '-') + '-' + versions[index + 1] + '.tgz';
-    if (file !== expected || !/^[0-9a-f]{64}$/.test(sha256)) throw new Error('Invalid SDK asset for ' + name);
-    return { name, file, sha256, url: repository + '/releases/download/' + release.tag + '/' + file };
+  return names.map(name => {
+    const { tag, revision, file, sha256 } = release.packages[name];
+    const version = name === '@tiktools/plugin-sdk'
+      ? /^plugin-sdk-v(\d+\.\d+\.\d+)$/.exec(tag)?.[1]
+      : /^web-sdk-v\d+\.\d+\.\d+-ui-v(\d+\.\d+\.\d+)$/.exec(tag)?.[1];
+    const expected = name.slice(1).replace('/', '-') + '-' + version + '.tgz';
+    if (!version || file !== expected || !/^[0-9a-f]{40}$/.test(revision) || !/^[0-9a-f]{64}$/.test(sha256)) {
+      throw new Error('Invalid SDK asset for ' + name);
+    }
+    return { name, file, sha256, url: repository + '/releases/download/' + tag + '/' + file };
   });
 }
 

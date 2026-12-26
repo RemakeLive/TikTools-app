@@ -179,7 +179,8 @@ test.describe('Stage Alerts package installation', () => {
     await expect(playback).toContainText('Thanks Sofía for Rose!', { timeout: 20000 });
     await expect(playback).toHaveAttribute('data-accent', 'pink');
     const alert = preview.getByTestId('demo-overlay-alert');
-    await expect(alert.locator('[data-stage="follow"]')).toContainText('Leo followed!', { timeout: 40_000 });
+    const output = alert.locator('iframe').contentFrame();
+    await expect(output.locator('[data-stage="follow"]')).toContainText('Leo followed!', { timeout: 40_000 });
     await expect(alert).toContainText('demo-overlay');
 
     const target = preview.getByRole('textbox', { name: /Document ID/ });
@@ -191,4 +192,61 @@ test.describe('Stage Alerts package installation', () => {
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(alert).toHaveCount(0, { timeout: 10_000 });
   });
+});
+
+test('alert setup connects, reviews the package and plays one local cue per audible preview', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      const root = document.documentElement;
+      root.dataset.cues = String(Number(root.dataset.cues ?? 0) + 1);
+      start.call(this, when);
+    };
+  });
+  await page.goto('/TikTools-app/demo/?locale=en#/plugins');
+  const setup = page.getByRole('button', { name: 'Alert setup' });
+  await setup.click();
+  await page.getByRole('button', { name: 'Connect demo' }).click();
+  await page.getByRole('button', { name: 'Review package' }).click();
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+
+  const editor = page.frameLocator('iframe[title="Configure alerts"]');
+  await editor.locator('#message').fill('Hello {name}');
+  await editor.locator('#sound').check();
+  await editor.locator('#volume').selectOption('25');
+  await editor.locator('#preview').click();
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-cues', '1');
+  await editor.locator('#sound').uncheck();
+  await editor.locator('#save').click();
+  await expect(editor.locator('output')).toContainText('Saved');
+  await editor.locator('#message').press('Escape');
+
+  await setup.click();
+  await expect(page.getByRole('dialog')).toContainText('Hello Luna');
+  await page.getByRole('button', { name: 'Replay alert' }).click();
+  const monitor = page.getByTestId('demo-overlay-alert').locator('iframe');
+  await expect(monitor).toHaveAttribute('sandbox', 'allow-same-origin');
+  await expect(monitor.contentFrame().locator('[data-stage="gift"]')).toContainText('Hello Luna');
+  await expect(root).toHaveAttribute('data-cues', '1');
+});
+
+test('a sandboxed standalone demo displays an alert without access to nested frame documents', async ({ page }) => {
+  await page.route('**/opaque-demo.html', route => route.fulfill({
+    contentType: 'text/html',
+    body: '<iframe sandbox="allow-scripts" width="1120" height="780" src="/TikTools-app/demo/?locale=en#/plugins"></iframe>',
+  }));
+  await page.goto('/opaque-demo.html');
+  const demo = page.frameLocator('iframe');
+  await demo.getByRole('button', { name: 'Alert setup' }).click();
+  await demo.getByRole('button', { name: 'Connect demo' }).click();
+  await demo.getByRole('button', { name: 'Review package' }).click();
+  await demo.getByRole('button', { name: 'Install', exact: true }).click();
+
+  const editor = demo.frameLocator('iframe[title="Configure alerts"]');
+  await editor.locator('#preview').click();
+  await editor.locator('#message').press('Escape');
+  await demo.getByRole('button', { name: 'Open overlay preview' }).click();
+  const output = demo.getByTestId('demo-overlay-alert');
+  await expect(output.locator('[data-stage="gift"]')).toContainText('Luna sent Rose!');
 });

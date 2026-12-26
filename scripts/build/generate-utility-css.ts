@@ -233,7 +233,7 @@ async function main(): Promise<void> {
       join(temporary, 'demo.css'),
       ['src/web/demo/main.ts'],
       'src/web/demo/demo.css',
-      ['src/web/demo/showcase/showcase.css'],
+      ['src/web/demo/alerts/card.css', 'src/web/demo/showcase/showcase.css'],
     );
     await writeChecked(hostPluginStylesheet, hostPluginSource(hostPluginCss));
     await writeChecked(guidedHelpStylesheet, hostPluginSource(guidedHelpCss));

@@ -65,5 +65,6 @@ test('a guest gets overlay events after installation without saving a rule', asy
   await page.getByRole('button', { name: 'Open overlay preview' }).click();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByTestId('demo-playback-alert')).toContainText('Sofía sent Rose!', { timeout: 15000 });
-  await expect(page.getByTestId('demo-overlay-alert')).toContainText('Sofía sent Rose!');
+  const output = page.getByTestId('demo-overlay-alert').locator('iframe').contentFrame();
+  await expect(output.locator('[data-stage="gift"]')).toContainText('Sofía sent Rose!');
 });

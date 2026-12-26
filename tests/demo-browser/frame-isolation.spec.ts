@@ -19,7 +19,7 @@ const parentPath = '/frame-parent.html';
 async function openFrame(page: Page, baseURL: string | undefined, parent = parentPath) {
   const demo = new URL('/TikTools-app/demo/', baseURL);
   demo.search = `?scenario=feed&embed=feed&locale=en&events=0&theme=light&framed=1&fit=1&instance=${instance}`;
-  if (parent !== parentPath) {
+  if (parent !== parentPath && demo.hostname === '127.0.0.1') {
     // The intercepted parent is outside Chromium's loopback address space.
     await page.route('**/TikTools-app/demo/**', async route => route.fulfill({ response: await route.fetch() }));
   }
