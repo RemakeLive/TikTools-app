@@ -1,12 +1,12 @@
 {
   "version": 1,
   "generatedFrom": "tiktools-app",
-  "sourceCommit": "ddda25c6ad0eb3d363b26bdecb0a03bb0e877e79",
+  "sourceCommit": "96b68d75afcd0d2e67946e2c90404144cdc82876",
   "files": {
-    "v1/site-api.json": "b4991529e0c45f111403b3fd598d308564c9b7805856916bbc45016f6b5ee2e9",
+    "v1/site-api.json": "cd0f2f7426f43b15ff6b3c9b1a1dfa5fdb4c9ef66ec6f90b33ce74b79945ae46",
     "v1/contracts/control-api.json": "394c353933a456e83a9af1a4d889cdefe3784bc4786cef3c40bfc48a1b9affc3",
     "v1/contracts/cli-help.json": "0c05be6ca0f8c4dbb94530b70c77cea649eb3c6b5f6d3943dee101f35045ea5b",
-    "v1/contracts/provenance.json": "7db052bba9dbda7e4d3dfb59c93f0480c2f9da6c661327c1f5e65c3b4d363ce0",
-    "v1/contracts/automation-events.schema.json": "528879311dcffbb52d71e23082df5672676620695fbec27f0e476ba4b9d546f0"
+    "v1/contracts/provenance.json": "17eae23e2a932d29bbba2a32c5ec2c4ff03a6b006291a2194d2df4fb55bf6858",
+    "v1/contracts/automation-events.schema.json": "a54de843a55cc3745ee245d9268d71d434920f7ef3859411dde0cce9b7e2f57f"
   }
 }
