@@ -562,6 +562,29 @@ fn leave_all_profile_packs(tx: &Transaction<'_>, id: &str) -> Result<(), Databas
     Ok(())
 }
 
+/// Records a schema migration using the normal revision and provenance path.
+pub(super) fn migrate_live_rule(
+    tx: &Transaction<'_>,
+    id: &str,
+    migrated: &Value,
+) -> Result<(), DatabaseError> {
+    let previous = versions::check(tx, "behavior_events", id, None)?;
+    tx.execute(
+        "UPDATE behavior_events SET payload_json=?1 WHERE id=?2",
+        params![serde_json::to_string(migrated)?, id],
+    )?;
+    versions::advance(
+        tx,
+        "behavior_events",
+        id,
+        previous,
+        false,
+        "schema-migrated",
+        now(),
+    )?;
+    Ok(())
+}
+
 fn save_record(
     tx: &Transaction<'_>,
     table: &str,

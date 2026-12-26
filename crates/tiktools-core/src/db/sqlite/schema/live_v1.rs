@@ -104,7 +104,7 @@ fn is_native_platform_filter(filter: &Value) -> bool {
 /// Only the record's own keys count: runtime authority and provenance live in
 /// separate tables, so an inline key signals an owner export whose approval or
 /// signature scope may bind the legacy trigger itself.
-fn record_has_authority_key(document: &Value) -> bool {
+pub(super) fn record_has_authority_key(document: &Value) -> bool {
     document.as_object().is_some_and(|object| {
         object.keys().any(|key| {
             let key = key.to_ascii_lowercase();
@@ -124,7 +124,7 @@ fn ambiguous_live_reference(value: &Value) -> bool {
     serde_json::to_string(value).is_ok_and(|json| pattern.is_match(&json))
 }
 
-fn valid_filters(value: Option<&Value>) -> Option<&[Value]> {
+pub(super) fn valid_filters(value: Option<&Value>) -> Option<&[Value]> {
     let filters = match value {
         None => return Some(&[]),
         Some(Value::Array(filters)) if filters.len() <= 12 => filters,
@@ -164,7 +164,7 @@ fn sensitive_type_or_platform_path(filters: &[&[Value]]) -> bool {
         })
 }
 
-fn scoped_behavior_event(
+pub(super) fn scoped_behavior_event(
     document: &Value,
     canonical: &str,
     filters: &[Value],
@@ -282,7 +282,7 @@ fn migrate_behavior_event(
 /// silently stop a previously approved enabled rule. Their legacy triggers
 /// keep matching through the platform-aware compatibility crossing, so the
 /// owner can review and migrate them deliberately later.
-fn approval_bound_event_ids(
+pub(super) fn approval_bound_event_ids(
     tx: &rusqlite::Transaction<'_>,
 ) -> Result<std::collections::HashSet<String>, DatabaseError> {
     let mut ids = std::collections::HashSet::new();
