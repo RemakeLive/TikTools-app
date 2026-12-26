@@ -5,6 +5,7 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
 import type { LocalizedTutorialEntry } from '../../model/tutorial-catalog.ts';
 import { TutorialFrame, TutorialPreview, TutorialSteps } from '@remakelive/ui';
+import SandboxedTutorialFrame from './SandboxedTutorialFrame.vue';
 import { contextualTutorialTitle } from './tutorial-title.ts';
 import { tutorialToneClass } from './tutorial-tone.ts';
 
@@ -24,6 +25,9 @@ const activeStep = ref(0);
 const displayTitle = computed(() => contextualTutorialTitle(props.entry.title, props.categoryLabel));
 const toneClass = computed(() => tutorialToneClass(props.entry.id));
 const current = computed(() => props.entry.steps[activeStep.value]);
+// The shared TutorialFrame synchronizes only same-origin documents. A docs
+// sandbox gives both the demo and its nested preview distinct opaque origins.
+const PreviewFrame = window.origin === 'null' && window.parent !== window ? SandboxedTutorialFrame : TutorialFrame;
 const preview = computed(() => {
   const src = props.previewUrl?.(props.entry.id);
   if (!src) return '';
@@ -96,8 +100,9 @@ const preview = computed(() => {
         :steps="entry.steps.map(step => step.title)"
         :label="t('guides.catalog.steps', entry.steps.length)"
       />
-      <TutorialFrame
+      <PreviewFrame
         v-if="preview"
+        :key="preview"
         v-model:index="activeStep"
         :src="preview"
         :step-ids="entry.steps.map(step => step.id)"

@@ -35,7 +35,7 @@ test.describe('Stage Alerts package installation', () => {
 
     // The editor opens only after successful installation and stays in the demo.
     const frame = page.locator('iframe[title="Configure alerts"]');
-    await expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-downloads', { timeout: 20000 });
+    await expect(frame).toHaveAttribute('sandbox', 'allow-scripts', { timeout: 20000 });
     const editor = frame.contentFrame();
     const message = editor.locator('#message');
     const sample = editor.locator('article');

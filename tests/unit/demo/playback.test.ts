@@ -126,6 +126,13 @@ describe('demo playback controls', () => {
   });
 });
 
+it('only opts into frame sizing for an explicit framed request', () => {
+  expect(parseDemoOptions('framed=1&fit=1').fit).toBe(true);
+  expect(parseDemoOptions('framed=1').fit).toBe(false);
+  expect(() => parseDemoOptions('fit=1')).toThrow();
+  expect(() => parseDemoOptions('framed=1&fit=0')).toThrow();
+});
+
 it('each selectable walkthrough prepares the matching fixtures and preserves locale/instance/base', () => {
   for (const id of Object.keys(demoTourScenarios).filter(isDemoTour)) {
     const url = new URL(

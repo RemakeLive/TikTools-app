@@ -35,6 +35,8 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   define: { 'import.meta.env.VITE_TIKTOOLS_DEMO_RELAY': JSON.stringify(relay), 'import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT': JSON.stringify('1'), __VUE_I18N_FULL_INSTALL__: true, __VUE_I18N_LEGACY_API__: false, __INTLIFY_PROD_DEVTOOLS__: false },
   build: { outDir: resolve(repository, 'dist/demo'), emptyOutDir: true, sourcemap: false },
+  // Preview serves only the public build. Opaque embeds fetch its modules and fonts anonymously.
+  preview: { cors: { origin: '*' } },
   // The docs proxy has its own port. Keep HMR on the demo socket allowed by its dev CSP.
   server: { host: '127.0.0.1', port: 4174, strictPort: true, hmr: { host: '127.0.0.1', clientPort: 4174 } },
 });

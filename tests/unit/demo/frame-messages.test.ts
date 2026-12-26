@@ -6,7 +6,14 @@ import { FIXTURE_ID } from '../../shared/index.ts';
 it('bounds frame state before accepting it into the document controls', () => {
   const state = stateMessage({ instance: 'docs-frame-1' });
   expect(isDemoFrameState(state)).toBe(true);
+  expect(isDemoFrameState({ ...state, height: 400 })).toBe(true);
+  expect(isDemoFrameState({ ...state, height: 1200 })).toBe(true);
   for (const override of [
+    { height: 399 },
+    { height: 1201 },
+    { height: 600.5 },
+    { height: NaN },
+    { payload: {} },
     { events: 301 },
     { events: -1 },
     { events: 1.5 },
@@ -20,6 +27,7 @@ it('bounds frame state before accepting it into the document controls', () => {
 it('limits commands to this instance and the explicit playback/recovery actions', () => {
   const command = commandMessage('step');
   expect(parseFrameCommand(command, FIXTURE_ID.frame1)).toEqual({ action: 'step' });
+  expect(parseFrameCommand({ ...command, value: 'unexpected' }, FIXTURE_ID.frame1)).toBeNull();
   expect(parseFrameCommand(command, 'frame-2')).toBeNull();
   expect(parseFrameCommand({ ...command, action: 'shell.execute' }, FIXTURE_ID.frame1)).toBeNull();
   expect(parseFrameCommand({ ...command, type: 'rpc-request' }, FIXTURE_ID.frame1)).toBeNull();
