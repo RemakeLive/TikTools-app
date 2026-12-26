@@ -610,3 +610,56 @@ async fn identical_start_repairs_failed_analytics_once_without_replaying_connect
     drop(core);
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[tokio::test]
+async fn extended_plugin_ingress_requires_v2_session_capability_and_stable_source() {
+    let (core, root) = fixture(vec!["live.ingest"]);
+    let mut start = session_start();
+    start["capabilities"] = json!({"questions": true});
+    let event = |source: Value, kind: &str, data: Value| {
+        json!({
+            "kind": "event", "stream": "main",
+            "event": {"sourceEventId": source, "payload": {"kind": kind, "data": data}}
+        })
+    };
+    let question = |source| {
+        event(
+            source,
+            "question",
+            json!({
+                "questionId": 1, "content": "offline question", "answerStatus": 0,
+                "createTime": 0, "createFrom": 0, "answerFrom": 0
+            }),
+        )
+    };
+    assert!(core
+        .ingest_live_platform_batch(
+            "acme.twitch",
+            batch(json!([start, question(json!("source-1"))]))
+        )
+        .await
+        .is_err());
+    assert!(core.live_platform_sessions().is_empty());
+    let outcome = core
+        .ingest_live_platform_batch(
+            "acme.twitch",
+            json!({
+                "schemaVersion": 2,
+                "messages": [start, question(Value::Null), question(json!(" ")),
+                    event(json!("control"), "control", json!({
+                        "action": 1, "kind": "stream_paused", "tips": "", "floatText": "",
+                        "floatStyle": 0, "perceptionAudienceText": ""
+                    })),
+                    question(json!("source-1")), question(json!("source-1"))
+                ]
+            }),
+        )
+        .await
+        .expect("extended plugin batch");
+    assert_eq!(
+        (outcome.accepted, outcome.rejected, outcome.duplicates),
+        (2, 3, 1)
+    );
+    core.shutdown().await;
+    let _ = std::fs::remove_dir_all(root);
+}

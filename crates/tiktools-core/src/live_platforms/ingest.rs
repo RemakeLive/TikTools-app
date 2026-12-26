@@ -1,9 +1,7 @@
 //! Ingestion pipeline: batch and message handling on the application core.
 
 use super::project::{automation_envelope, system_envelope, ui_event};
-use super::validate::{
-    valid_capabilities, valid_stream, validate_channel, validate_error, validate_event_input,
-};
+use super::validate::{valid_stream, validate_channel, validate_error, validate_event_input};
 use crate::services::{AwardOptions, PointAction};
 use crate::{events, recover_mutex, AppCore, AutomationEvent};
 use serde_json::{json, Value};
@@ -11,7 +9,7 @@ use std::sync::Arc;
 use tiktools_live::{
     identity_key, ChannelIdentity, LiveEnvelope, LiveEventInput, LiveIngestBatch, LivePayload,
     PlatformIngestMessage, PlatformSessionSnapshot, SessionState, ViewerIdentity,
-    MAX_BATCH_MESSAGES, SCHEMA_VERSION,
+    MAX_BATCH_MESSAGES,
 };
 
 const MAX_SESSIONS_PER_PLUGIN: usize = 32;
@@ -77,7 +75,7 @@ impl AppCore {
         }
         self.live_platforms.set_owner(self);
         let plugin_id = owner_id;
-        if batch.schema_version != SCHEMA_VERSION {
+        if !batch.schema_is_supported(tiktools_live::EXTENDED_SCHEMA_VERSION) {
             return Err("unsupported live ingest schema version".into());
         }
         if batch.messages.is_empty() || batch.messages.len() > MAX_BATCH_MESSAGES {
@@ -328,7 +326,7 @@ impl AppCore {
         if session.state != SessionState::Connected {
             return Err("platform session is not connected".into());
         }
-        if !valid_capabilities(&input.payload, &session.capabilities) {
+        if !input.payload.permitted_by(&session.capabilities) {
             return Err("platform capability was not declared by the session".into());
         }
         let channel = session
@@ -337,7 +335,7 @@ impl AppCore {
             .ok_or_else(|| "platform session has no verified channel".to_owned())?;
         let received_at = tiktools_live::now_millis();
         let envelope = LiveEnvelope {
-            schema_version: SCHEMA_VERSION,
+            schema_version: input.payload.schema_version(),
             platform: plugin_id.to_owned(),
             connection_id: session.connection_id.clone(),
             session_id: session.session_id.clone(),

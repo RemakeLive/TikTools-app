@@ -10,6 +10,7 @@ homepage.workspace = true
 description = "Offline demonstration provider for TikTools LIVE"
 
 [dependencies]
+serde.workspace = true
 serde_json.workspace = true
 tiktools-provider-sdk.workspace = true
 tokio.workspace = true

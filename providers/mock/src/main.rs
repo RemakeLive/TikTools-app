@@ -22,7 +22,12 @@ async fn main() -> io::Result<()> {
         Request::Subscribe { stream, channel } if valid_subscription(&stream, &channel) => {
             subscribe(session, stream, channel).await
         }
-        Request::Subscribe { .. } => fail(session, "invalid demonstration stream or channel").await,
+        Request::SubscribeV2 { stream, channel } if valid_subscription(&stream, &channel) => {
+            subscribe_extended_fixture(session, stream, channel).await
+        }
+        Request::Subscribe { .. } | Request::SubscribeV2 { .. } => {
+            fail(session, "invalid demonstration stream or channel").await
+        }
         _ => fail(session, "mock provider supports live.ingest subscriptions").await,
     }
 }
@@ -134,4 +139,59 @@ async fn subscribe(mut session: Session, stream: String, channel: String) -> io:
             error: None,
         }])
         .await
+}
+
+// The installed demo has no extended capabilities. An integration test can opt in
+// with an isolated manifest and a JSON fixture beside its copy of the executable.
+async fn subscribe_extended_fixture(
+    mut session: Session,
+    stream: String,
+    channel: String,
+) -> io::Result<()> {
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        capabilities: Capabilities,
+        payloads: Vec<LivePayload>,
+    }
+
+    let path = std::env::current_exe()?.with_file_name("extended-fixture.json");
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(_) => return fail(session, "extended LIVE fixture unavailable").await,
+    };
+    let fixture: Fixture = serde_json::from_slice(&bytes)?;
+    let viewer = ViewerInput {
+        id: "extended-viewer".into(),
+        handle: "extended_viewer".into(),
+        display_name: "Extended Viewer".into(),
+        avatar_url: None,
+    };
+    let mut messages = vec![PlatformIngestMessage::SessionStart {
+        stream: stream.clone(),
+        channel: ChannelInput {
+            id: channel.clone(),
+            room_id: format!("mock:{channel}"),
+            handle: channel,
+        },
+        capabilities: fixture.capabilities,
+    }];
+    for payload in fixture.payloads {
+        let message = PlatformIngestMessage::Event {
+            stream: stream.clone(),
+            event: Box::new(LiveEventInput {
+                source_event_id: Some(payload.event_type().into()),
+                occurred_at: None,
+                is_history: false,
+                user: Some(viewer.clone()),
+                extensions: Default::default(),
+                payload,
+            }),
+        };
+        messages.extend([message.clone(), message]);
+    }
+    messages.push(PlatformIngestMessage::SessionEnd {
+        stream,
+        error: None,
+    });
+    session.ingest(messages).await
 }

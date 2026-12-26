@@ -60,7 +60,18 @@ impl DatabaseManager {
                     tiktools_live::LivePayload::Subscription { .. }
                     | tiktools_live::LivePayload::Connected
                     | tiktools_live::LivePayload::Disconnected
-                    | tiktools_live::LivePayload::RoomStats { .. } => {
+                    | tiktools_live::LivePayload::RoomStats { .. }
+                    | tiktools_live::LivePayload::EmoteChat { .. }
+                    | tiktools_live::LivePayload::Repost { .. }
+                    | tiktools_live::LivePayload::Social { .. }
+                    | tiktools_live::LivePayload::Envelope { .. }
+                    | tiktools_live::LivePayload::Control { .. }
+                    | tiktools_live::LivePayload::Question { .. }
+                    | tiktools_live::LivePayload::RoomPin { .. }
+                    | tiktools_live::LivePayload::RoomNotice { .. }
+                    | tiktools_live::LivePayload::Banner { .. }
+                    | tiktools_live::LivePayload::GoalUpdate { .. }
+                    | tiktools_live::LivePayload::LinkMic { .. } => {
                         transaction.commit()?;
                         return Ok(());
                     }
