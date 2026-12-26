@@ -50,18 +50,9 @@ test('guest can hide the prompt across visits and restore it in settings', async
   await expect(dialog).toBeHidden();
 });
 
-test('a guest gets overlay events after installation without saving a rule', async ({ page }) => {
+test('a guest gets overlay events without installing a plugin or saving a rule', async ({ page }) => {
   await page.goto(entry);
   await page.getByRole('button', { name: copy.guest }).click();
-  await page.getByRole('link', { name: 'Plugins', exact: true }).click();
-  await page.getByRole('tab', { name: /browse|explore|discover/i }).first().click();
-  await page.getByRole('searchbox').first().fill('Overlay');
-  await page.getByText('Stage Alerts', { exact: true }).click();
-  await page.getByRole('button', { name: /review and install/i }).click();
-  await page.getByRole('button', { name: 'Install', exact: true }).click();
-
-  const editor = page.frameLocator('iframe[title="Configure alerts"]');
-  await editor.getByRole('textbox', { name: 'Message' }).press('Escape');
   await page.getByRole('button', { name: 'Open overlay preview' }).click();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByTestId('demo-playback-alert')).toContainText('Sofía sent Rose!', { timeout: 15000 });

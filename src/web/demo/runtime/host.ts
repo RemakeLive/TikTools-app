@@ -589,8 +589,9 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       }
     }
   }
-  const finishInstall = (job: Record<string, unknown>, entry: (typeof demoCatalogPlugins)[number]) => {
-    job.stage = 'done'; job.status = 'succeeded'; job.updatedAt = Date.now() / 1000;
+  const loadStage = options.loadStage ?? (async () => (await import('../alerts/install.ts')).installStage());
+  const finishInstall = (job: Record<string, unknown> | null, entry: (typeof demoCatalogPlugins)[number]) => {
+    if (job) Object.assign(job, { stage: 'done', status: 'succeeded', updatedAt: Date.now() / 1000 });
     const existingPlugin = snapshot.plugins.find(plugin => plugin.descriptor.id === entry.id);
     if (existingPlugin && !existingPlugin.installed) {
       Object.assign(existingPlugin, { installed: true, enabled: true, available: true, running: true });
@@ -608,6 +609,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       installedAt: Date.now(), updatedAt: Date.now(), policy: { channel: 'stable', autoUpdate: 'notify', pinned: false }, retained: [],
     });
     if (entry.id === overlayPreviewId) syncOverlay();
+    if (!job) return;
     publishJob(job);
     wire.emitTopic('plugin.updated', { pluginId: entry.id });
   };
@@ -625,8 +627,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       job.stage = 'verify';
       job.status = 'running';
       const active = () => !disposed && job.status === 'running';
-      const load = options.loadStage ?? (async () => (await import('../alerts/install.ts')).installStage());
-      void load().then(html => {
+      void loadStage().then(html => {
         if (!active()) return;
         stageDocument = html;
         finishInstall(job, entry);
@@ -821,8 +822,17 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     diagnostics: () => ({ ...wire.diagnostics(), ticks, paused, disposed, calls: state.calls.length, events: state.feedJournal?.length ?? 0, runs: state.automationRuns.length, relay: relaySession?.stats() ?? null }),
     wasSuccessful(method: string) { return committed.has(method); },
     pluginInstalled() { return snapshot.plugins.some((plugin) => plugin.installed); },
+    async prepareStage() {
+      const entry = catalogEntry(overlayPreviewId);
+      if (!entry || options.liveRelay || disposed || stageDocument) return;
+      const html = await loadStage();
+      if (disposed || stageDocument) return;
+      stageDocument = html;
+      finishInstall(null, entry);
+    },
     overlayInstalled,
     overlayDocument: () => (savedAlerts ?? initialAlerts).document,
+    stageSettings: () => savedAlerts ?? initialAlerts,
     stageDocument: () => overlayInstalled() ? stageDocument : '',
     dispose() { disposed = true; stopOverlay?.(); closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
   };

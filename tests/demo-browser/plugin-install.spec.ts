@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test.describe('Stage Alerts package installation', () => {
@@ -5,7 +6,7 @@ test.describe('Stage Alerts package installation', () => {
 
   test('installing a catalog plugin runs the review lifecycle into the installed list', async ({ page }) => {
     // Arrange: open the demo plugins workspace in standalone mode.
-    await page.goto('/TikTools-app/demo/?locale=en#/plugins');
+    await page.goto('/TikTools-app/demo/?locale=en&scenario=plugins#/plugins');
     const heading = page.getByRole('heading', { name: 'Plugins', exact: true }).first();
     await expect(heading).toBeVisible({ timeout: 15000 });
 
@@ -194,7 +195,7 @@ test.describe('Stage Alerts package installation', () => {
   });
 });
 
-test('alert setup connects, reviews the package and plays one local cue per audible preview', async ({ page }) => {
+test('preinstalled Stage Alerts plays one local cue per audible preview', async ({ page }) => {
   await page.addInitScript(() => {
     const start = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (when) {
@@ -204,11 +205,7 @@ test('alert setup connects, reviews the package and plays one local cue per audi
     };
   });
   await page.goto('/TikTools-app/demo/?locale=en#/plugins');
-  const setup = page.getByRole('button', { name: 'Alert setup' });
-  await setup.click();
-  await page.getByRole('button', { name: 'Connect demo' }).click();
-  await page.getByRole('button', { name: 'Review package' }).click();
-  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('link', { name: 'Stage Alerts', exact: true }).click();
 
   const editor = page.frameLocator('iframe[title="Configure alerts"]');
   await editor.locator('#message').fill('Hello {name}');
@@ -222,8 +219,7 @@ test('alert setup connects, reviews the package and plays one local cue per audi
   await expect(editor.locator('output')).toContainText('Saved');
   await editor.locator('#message').press('Escape');
 
-  await setup.click();
-  await expect(page.getByRole('dialog')).toContainText('Hello Luna');
+  await page.getByRole('button', { name: 'Open overlay preview' }).click();
   await page.getByRole('button', { name: 'Replay alert' }).click();
   const monitor = page.getByTestId('demo-overlay-alert').locator('iframe');
   await expect(monitor).toHaveAttribute('sandbox', 'allow-same-origin');
@@ -238,10 +234,7 @@ test('a sandboxed standalone demo displays an alert without access to nested fra
   }));
   await page.goto('/opaque-demo.html');
   const demo = page.frameLocator('iframe');
-  await demo.getByRole('button', { name: 'Alert setup' }).click();
-  await demo.getByRole('button', { name: 'Connect demo' }).click();
-  await demo.getByRole('button', { name: 'Review package' }).click();
-  await demo.getByRole('button', { name: 'Install', exact: true }).click();
+  await demo.getByRole('link', { name: 'Stage Alerts', exact: true }).click();
 
   const editor = demo.frameLocator('iframe[title="Configure alerts"]');
   await editor.locator('#preview').click();
@@ -249,4 +242,47 @@ test('a sandboxed standalone demo displays an alert without access to nested fra
   await demo.getByRole('button', { name: 'Open overlay preview' }).click();
   const output = demo.getByTestId('demo-overlay-alert');
   await expect(output.locator('[data-stage="gift"]')).toContainText('Luna sent Rose!');
+});
+
+test('quick templates run only on request and export to a Stage Engine project', async ({ page }) => {
+  await page.goto('/TikTools-app/demo/?locale=en#/automations');
+  await page.getByRole('button', { name: 'Quick template' }).click();
+  const dialog = page.getByRole('dialog');
+  const studio = dialog.getByRole('link', { name: /Full editor/ });
+  await expect(studio).toHaveAttribute('target', '_blank');
+  await expect(studio).toHaveAttribute('href', 'https://remakelive.github.io/stage-engine/#overlay');
+  const source = dialog.getByRole('textbox', { name: 'Alert.vue' });
+  const run = dialog.getByRole('button', { name: 'Run once' });
+  const preview = dialog.frameLocator('iframe').frameLocator('iframe');
+  await expect(preview.locator('strong')).toHaveText('Luna sent Rose!', { timeout: 15000 });
+  const template = [
+    '<script setup>',
+    'defineProps({ text: String })',
+    'document.body.dataset.calls = Number(document.body.dataset.calls || 0) + 1',
+    '</script>',
+    '<template><b>{{ text }}</b></template>',
+    '<style scoped>b { color: #abcdef }</style>',
+  ].join('\n');
+  await source.fill(template);
+  await dialog.getByRole('button', { name: 'Follow', exact: true }).click();
+  await expect(preview.locator('strong')).toHaveText('Luna sent Rose!');
+  await run.click();
+  await expect(preview.locator('b')).toHaveText('Welcome, Luna!', { timeout: 15000 });
+  await expect(preview.locator('b')).toHaveCSS('color', 'rgb(171, 205, 239)');
+  await expect(preview.locator('body')).toHaveAttribute('data-calls', '1');
+  expect(await preview.locator('body').evaluate(() => window.origin)).toBe('null');
+  await expect(page.locator('body')).not.toHaveAttribute('data-calls', '1');
+  const downloading = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download project' }).click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toBe('stage-alert.json');
+  const scene = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(scene.components.Alert.source).toBe(template);
+  expect(scene.scenes[0].layers[0].props.text).toBe('Welcome, Luna!');
+  await source.fill('<script setup>throw new Error("Preview failed")</script><template><b /></template>');
+  await run.click();
+  await expect(dialog.getByRole('alert')).toContainText('Preview failed');
+  await source.fill('<script setup>const =</script>');
+  await run.click();
+  await expect(dialog.getByRole('alert')).toBeVisible({ timeout: 15000 });
 });

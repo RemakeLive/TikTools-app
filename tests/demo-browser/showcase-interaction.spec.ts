@@ -105,17 +105,21 @@ for (const mobile of [false, true]) {
       const frame = page.frameLocator('iframe[title="Demo"]');
       await expect.poll(() => page.evaluate(() => window.demoState?.ready)).toBe(true);
       await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 4 }));
+      const code = frame.getByRole('textbox', { name: 'Alert.vue' });
+      await expect(code).toBeVisible();
+      const preview = frame.frameLocator('iframe[title="Preview"]').frameLocator('iframe');
+      await expect(preview.locator('strong')).toHaveText('Luna sent Rose!', { timeout: 15000 });
+      await code.press('Escape');
+      await frame.getByRole('tab', { name: /browse|explore|discover/i }).first().click();
       const search = frame.getByRole('searchbox').first();
-      await expect(search).toHaveValue('Overlay');
+      await search.fill('Overlay');
       await expect(frame.getByText('Chat Games')).toHaveCount(0);
       await search.fill('chat');
       await expect(frame.getByText('Chat Games').first()).toBeVisible();
       await search.fill('Stage Alerts');
       await expect(frame.getByText('Chat Games')).toHaveCount(0);
-      await frame.getByText('Stage Alerts', { exact: true }).click();
-      await frame.getByRole('button', { name: /review and install/i }).click();
-      expect(requests).toHaveLength(0);
-      await frame.getByRole('button', { name: 'Install', exact: true }).click();
+      await frame.getByText('Stage Alerts', { exact: true }).last().click();
+      await frame.getByRole('button', { name: 'Configure alerts' }).click();
 
       const editor = frame.frameLocator('iframe[title="Configure alerts"]');
       const sample = editor.locator('article');
@@ -154,7 +158,7 @@ for (const mobile of [false, true]) {
       expect(received).toEqual(['main.json']);
       await message.press('Escape');
       const back = frame.getByRole('region', { name: 'Stage Alerts' }).getByRole('button', { name: 'Back' });
-      await expect(back).toBeFocused();
+      await expect(frame.getByRole('button', { name: 'Configure alerts' })).toBeFocused();
       await expect.poll(() => page.evaluate(() => window.demoState?.showcase?.paused)).toBe(true);
 
       await back.press('Enter');

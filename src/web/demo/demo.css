@@ -42,6 +42,14 @@ html[data-demo-showcase] #demo-controls { display:none; }
 /* Floating controls keep the workspace free of toolbars and wrap-free on phones. */
 .demo-dock,.demo-dock__trigger { position:fixed; left:16px; bottom:52px; z-index:var(--z-floating,120); }
 .demo-dock { width:min(320px,calc(100vw - 24px)); max-height:calc(100dvh - 72px); overflow:auto; box-shadow:var(--shadow-popup); }
+@media (width >= 1140px) {
+  html[data-demo-standalone] body:has(.demo-dock .demo-overlay-preview) #app { width: calc(100% - 352px); }
+}
+/* Leave the sidebar and its Stage shortcut accessible when controls are expanded. */
+@media (width > 600px) {
+  .demo-dock:has(.demo-overlay-preview) { left: auto; right: 16px; }
+  body:has(.demo-alert-launch) .demo-dock { bottom: 92px; max-height: calc(100dvh - 156px); }
+}
 .demo-dock .base-panel__body { display:grid; gap:12px; }
 .demo-toolbar__controls { display:grid; gap:12px; min-width:0; }
 .demo-toolbar__field { display:grid; gap:5px; min-width:0; }
@@ -157,11 +165,4 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
 }
 
 .demo-alert-launch { position:fixed; bottom:44px; inset-inline-end:18px; z-index:12; }
-.demo-alert-setup { display:grid; gap:12px; padding:4px; }
-.demo-alert-setup ol { list-style:none; display:grid; gap:4px; padding:0; margin:0; }
-.demo-alert-setup li { display:flex; gap:12px; align-items:center; padding:8px; color:var(--color-text-muted); }
-.demo-alert-setup li[aria-current] { color:var(--color-text); background:var(--color-bg-panel); font-weight:700; }
-.demo-alert-setup li span { display:grid; place-items:center; border-radius:50%; width:24px; height:24px; border:1px solid var(--color-border); }
-.demo-alert-setup li[aria-current] span { background:var(--color-accent); color:white; }
-.demo-alert-setup p { overflow-wrap:anywhere; line-height:1.5; }
 .demo-stage-output { width:100%; height:144px; border:0; background:#151622; border-radius:8px; }

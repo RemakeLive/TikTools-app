@@ -36,7 +36,7 @@ import { connectionCopy } from './connection-copy.ts';
 const relayAvailable = Boolean(import.meta.env.VITE_TIKTOOLS_DEMO_RELAY);
 const props = defineProps<{
   locale: DemoLocale;
-  setupLauncher?: boolean;
+  templateLauncher?: boolean;
   landing?: boolean;
   overlayPreview?: { installed: boolean; blocked?: boolean; received?: StyledAlert | null; reveal?: number; alert: DemoOverlayAlert | null; playback?: StyledAlert | null };
   paused: boolean;
@@ -74,7 +74,7 @@ const emit = defineEmits<{
   connectionCase: [value: 'normal' | 'offline' | 'auth'];
   toggleLive: [];
   overlayTemplates: [];
-  setup: [];
+  template: [];
   replay: [];
   enableSound: [];
   configureAlerts: [launcher: EventTarget | null];
@@ -194,7 +194,7 @@ function demoPreviewUrl(id: string): string {
             class="demo-toolbar__docs"
             :href="docsUrl"
           >{{ t.docs }}<span aria-hidden="true">↗</span></a>
-          <BaseButton v-if="liveMode === false && !setupLauncher" @click="emit('setup')">{{ guideCopy[locale].title }}</BaseButton>
+          <BaseButton v-if="liveMode === false && overlayPreview?.installed && !templateLauncher" @click="emit('template')">{{ guideCopy[locale].title }}</BaseButton>
           <LanguageSwitcher
             class="demo-toolbar__language"
             variant="select"
@@ -334,7 +334,6 @@ function demoPreviewUrl(id: string): string {
           </BaseButton>
         </div>
       </div>
-      <div v-if="standalone" v-show="compactStandalone" id="demo-phone-options" class="demo-toolbar__phone-options" />
       <div v-if="overlayPreview?.installed && !liveMode && !embed" class="demo-overlay-preview">
         <BaseButton v-if="liveMode === false" @click="emit('configureAlerts', $event.currentTarget)">{{ alertCopy[locale].title }}</BaseButton>
         <BaseButton v-if="overlayPreview.blocked" @click="emit('enableSound')">{{ guideCopy[locale].enable }}</BaseButton>
@@ -351,6 +350,7 @@ function demoPreviewUrl(id: string): string {
           <p v-else>{{ t.overlayWaiting }}</p>
         </div>
       </div>
+      <div v-if="standalone" v-show="compactStandalone" id="demo-phone-options" class="demo-toolbar__phone-options" />
       <div
         class="demo-toolbar__status"
         role="status"
@@ -385,9 +385,9 @@ function demoPreviewUrl(id: string): string {
       placement="bottom-end"
       @select="selectAction"
     />
-    <Teleport v-if="setupLauncher" to="body">
+    <Teleport v-if="templateLauncher" to="body">
       <div class="demo-alert-launch">
-        <BaseButton variant="primary" @click="emit('setup')">{{ guideCopy[locale].title }}</BaseButton>
+        <BaseButton variant="primary" @click="emit('template')">{{ guideCopy[locale].title }}</BaseButton>
       </div>
     </Teleport>
     <Teleport v-if="!landing && overlayPreview?.installed && overlayPreview.playback" to="body">
