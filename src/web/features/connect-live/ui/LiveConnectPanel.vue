@@ -221,6 +221,7 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
         </BaseButton>
         <BaseButton
           variant="primary"
+          data-guide="connection-submit"
           :disabled="!handle.trim()"
           @click="submit"
         >

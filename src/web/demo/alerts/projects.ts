@@ -1,7 +1,7 @@
 import type { StageDocument } from '@remakelive/stage-engine';
 import type { OverlaySignal } from '@tiktools/overlay-sdk';
 import { shallowReactive } from 'vue';
-import { alertFromSignal, type AlertKind, type AlertSettings, type StyledAlert } from './settings.ts';
+import { alertFromSignal, styledAlert, winnerType, type AlertKind, type AlertSettings, type StyledAlert } from './settings.ts';
 import { project, starter, sample } from './template.ts';
 import { stageOutput } from './output.ts';
 
@@ -82,7 +82,11 @@ function createProject(id: string, settings: AlertSettings, label: string, kind?
     },
     signal(signal: OverlaySignal) {
       if (!item.listening) return;
-      const value = alertFromSignal(settings, signal, true);
+      const value = signal.name === 'winner'
+        ? styledAlert(settings, { id: signal.id, type: winnerType, data: {
+          winnerId: signal.data.name, winnerScore: signal.data.count,
+        } }, true)
+        : alertFromSignal(settings, signal, true);
       if (!value) {
         send({ type: 'signal', name: signal.name, data: signal.data });
         return;

@@ -17,6 +17,7 @@ export interface ShowcaseHandle extends ShowcaseDirector {
 export interface ShowcaseMountOptions {
   router: Router;
   stepEvent(signal: AbortSignal): Promise<void>;
+  onCatalogReady?(signal: AbortSignal): Promise<void>;
   locale: DemoLocale;
   /** Recording mode plays once and flags the end on `<html data-showcase-done>`. */
   record: boolean;
@@ -57,6 +58,11 @@ export function mountShowcase(options: ShowcaseMountOptions): ShowcaseHandle {
       const action = step.id === 'feed' ? guideAction.feed.closeInspector : guideAction.feed.openInspector;
       await runGuideAction(workspace, guideScope.feed, action, step.target);
       await nextTick();
+    },
+    async afterActions(step, signal) {
+      if (step.id !== 'alerts' || !options.onCatalogReady) return;
+      stage.clear();
+      await options.onCatalogReady(signal);
     },
     target: (name) => waitForTarget(name),
     stepEvent: options.stepEvent,

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import IconGift from '@/shared/ui/icon/icons/IconGift.vue';
 import IconHeart from '@/shared/ui/icon/icons/IconHeart.vue';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
@@ -10,12 +11,33 @@ import type { DemoLocale } from '../scenarios.ts';
 import { alertCopy } from './copy.ts';
 import { guideCopy } from './guide.ts';
 import type { createProjects } from './projects.ts';
-import { kinds, type AlertSettings, type StyledAlert } from './settings.ts';
+import { durations, kinds, messageLimit, parseSettings, type AlertKind, type AlertSettings, type StyledAlert } from './settings.ts';
 
 const props = defineProps<{ locale: DemoLocale; settings: AlertSettings; projects: ReturnType<typeof createProjects> }>();
 const emit = defineEmits<{ preview: [alert: StyledAlert]; listen: [] }>();
 const icons = { gift: IconGift, follow: IconHeart, chat: IconChat, winner: IconTrophy };
-const examples = ['overlay', 'animation', 'webgl'] as const;
+const setupCopy = {
+  en: ['Alert message', 'Duration', 'Play', 'Other projects', 'Stage Alerts installed'],
+  es: ['Mensaje de la alerta', 'Duración', 'Reproducir', 'Otros proyectos', 'Stage Alerts instalado'],
+  pt: ['Mensagem do alerta', 'Duração', 'Reproduzir', 'Outros projetos', 'Stage Alerts instalado'],
+  fr: ['Message de l’alerte', 'Durée', 'Lire', 'Autres projets', 'Stage Alerts installé'],
+  zh: ['提醒消息', '持续时间', '播放', '其他项目', '已安装 Stage Alerts'],
+  ja: ['アラートのメッセージ', '再生時間', '再生', '他のプロジェクト', 'Stage Alerts インストール済み'],
+} as const;
+const selected = ref<AlertKind>('gift');
+const message = ref(props.settings.gift.message);
+const seconds = ref(props.settings.gift.seconds);
+const tokens = { gift: '{name} · {gift}', follow: '{name}', chat: '{name} · {message}', winner: '{name} · {score}' };
+const draft = computed(() => parseSettings({
+  ...props.settings,
+  [selected.value]: { ...props.settings[selected.value], message: message.value, seconds: seconds.value },
+}));
+function choose(kind: AlertKind) {
+  selected.value = kind;
+  message.value = props.settings[kind].message;
+  seconds.value = props.settings[kind].seconds;
+}
+
 const copy = {
   en: ['Projects', 'Start with a template', 'Test', 'Listen', 'Copy component', 'Copied', 'Scoreboard', 'Motion', 'Copy local URL'],
   es: ['Proyectos', 'Elige una plantilla', 'Probar', 'Escuchar', 'Copiar componente', 'Copiado', 'Marcador', 'Movimiento', 'Copiar URL local'],
@@ -26,11 +48,12 @@ const copy = {
 } as const;
 const t = computed(() => {
   const [projects, choose, test, listen, component, copied, overlay, animation, url] = copy[props.locale];
-  return { projects, choose, test, listen, component, copied, overlay, animation, webgl: 'WebGL', url };
+  const [message, duration, play, more, installed] = setupCopy[props.locale];
+  return { projects, choose, test, listen, component, copied, overlay, animation, message, duration, play, more, installed, webgl: 'WebGL', url };
 });
 const labels = computed(() => alertCopy[props.locale]);
 const standalone = window === parent && window.origin !== 'null' && typeof BroadcastChannel !== 'undefined';
-const studio = new URL('studio/index.html?embed=1', document.baseURI).href;
+const studio = new URL('studio/index.html?embed=1&examples=0', document.baseURI).href;
 const current = computed(() => props.projects.list[props.projects.state.selected]);
 const source = computed(() => {
   const item = current.value?.item;
@@ -41,6 +64,7 @@ const copied = ref('');
 const field = useTemplateRef<HTMLTextAreaElement>('field');
 let timer: ReturnType<typeof setTimeout> | undefined;
 watch(current, (_, previous) => {
+  pending = undefined;
   previous?.detach();
   fallback.value = copied.value = '';
 }, { flush: 'sync' });
@@ -52,6 +76,20 @@ function attach(event: Event) {
   const frame = event.target;
   if (frame instanceof HTMLIFrameElement && frame.contentWindow) current.value?.attach(frame.contentWindow, props.locale);
 }
+// A Play request belongs only to this newly created project. Switching tabs
+// while its compiler loads must never replay it against another document.
+let pending: typeof current.value;
+function play() {
+  if (!draft.value) return;
+  props.projects.add(draft.value, labels.value[selected.value], selected.value);
+  pending = current.value;
+}
+watch(() => current.value?.item.ready, ready => {
+  if (ready && pending && pending === current.value) {
+    pending = undefined;
+    test();
+  }
+});
 function test() {
   const alert = current.value?.test();
   if (alert) emit('preview', alert);
@@ -90,23 +128,41 @@ async function copyText(value: string, type: string) {
       </BaseButton>
     </nav>
     <div v-if="!current" class="stage-picker">
-      <small>Stage Alerts</small>
+      <small class="stage-installed"><i />{{ t.installed }}</small>
       <h2>{{ t.choose }}</h2>
       <div class="stage-kinds">
         <button v-for="kind in kinds" :key="kind" type="button" :data-kind="kind"
-          @click="projects.add(settings, labels[kind], kind)">
+          :aria-pressed="selected === kind" @click="choose(kind)">
           <component :is="icons[kind]" />{{ labels[kind] }}
         </button>
       </div>
-      <h3>Stage Engine</h3>
-      <div class="stage-examples">
-        <BaseButton v-for="example in examples" :key="example"
-          @click="projects.add(settings, t[example], undefined, example)">{{ t[example] }}</BaseButton>
+      <div class="stage-message">
+        <label>{{ t.message }} <small>{{ tokens[selected] }}</small>
+          <BaseTextField v-model="message" :aria-label="t.message" :maxlength="messageLimit" @keydown.enter.prevent="play" />
+        </label>
       </div>
+      <div class="stage-settings">
+        <div role="group" :aria-label="t.duration">
+          <span>{{ t.duration }}</span>
+          <BaseButton v-for="duration in durations" :key="duration" size="sm" :pressed="seconds === duration"
+            @click="seconds = duration">{{ duration }} s</BaseButton>
+        </div>
+        <BaseButton variant="primary" :disabled="!draft" class="stage-play" @click="play">
+          <template #icon><IconPlay /></template>{{ t.play }}
+        </BaseButton>
+      </div>
+      <details>
+        <summary>{{ t.more }}</summary>
+        <div class="stage-examples">
+          <BaseButton @click="projects.add(settings, t.overlay, undefined, 'overlay')">{{ t.overlay }}</BaseButton>
+          <BaseButton @click="projects.add(settings, t.animation, undefined, 'animation')">{{ t.animation }}</BaseButton>
+          <BaseButton @click="projects.add(settings, t.webgl, undefined, 'webgl')">{{ t.webgl }}</BaseButton>
+        </div>
+      </details>
     </div>
     <template v-else>
       <div class="stage-controls">
-        <BaseButton size="sm" variant="primary" :disabled="!current.item.ready" @click="test"><IconPlay />{{ t.test }}</BaseButton>
+        <BaseButton size="sm" variant="primary" :disabled="!current.item.ready" @click="test"><template #icon><IconPlay /></template>{{ t.test }}</BaseButton>
         <BaseButton size="sm" :pressed="current.item.listening" :disabled="!current.item.ready" @click="listen">
           <i v-if="current.item.listening" />{{ t.listen }}
         </BaseButton>
