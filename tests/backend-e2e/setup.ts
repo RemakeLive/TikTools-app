@@ -34,6 +34,9 @@ export default async function setup() {
   };
   try {
     const origin = await services.start('bun', ['--no-env-file', manager, '--embed', 'http://localhost:4174']);
+    process.env.TIKTOOLS_DEMO_RELAY_ORIGIN = await services.start('bun', [
+      '--no-env-file', repositoryPath('tests/backend-e2e/relay.ts'),
+    ]);
     process.env.TIKTOOLS_MANAGER_LOOPBACK_PORT = new URL(origin).port;
     vite = await createServer({
       configFile: repositoryPath('src/web/demo/vite.config.ts'),

@@ -1,13 +1,13 @@
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import { DemoRpcError } from './transport.ts';
 import { ackFrame, decodeBatchHint, decodePushFrame, enterRoomFrame, heartbeatFrame } from './live-protobuf.ts';
-import { TRANSITIONAL_RELAY } from './relay-origin.ts';
+import { relayOrigin } from './relay-origin.ts';
 // Type-only: erased at compile time, so the decoder never reaches the
 // deterministic demo bundle. The runtime decode arrives through the lazy
 // dynamic import of ./live-events.ts below.
 import type { LiveEvent } from '@remakelive/ttl-live-events/types';
 
-export const LIVE_RELAY_API_URL = import.meta.env.VITE_TIKTOOLS_DEMO_RELAY ?? TRANSITIONAL_RELAY;
+export const LIVE_RELAY_API_URL = import.meta.env.VITE_TIKTOOLS_DEMO_RELAY || '';
 const OPEN_TIMEOUT_MS = 15_000;
 const HEARTBEAT_MS = 10_000;
 
@@ -50,13 +50,13 @@ async function ticket(apiBase: string, uniqueId: string): Promise<{ roomId: stri
   let response: Response;
   try {
     response = await fetch(`${apiBase}/v1/connect`, {
-      method: 'POST',
+      method: 'POST', redirect: 'error', credentials: 'omit',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ uniqueId }),
       signal: AbortSignal.timeout(OPEN_TIMEOUT_MS),
     });
   } catch {
-    throw new DemoRpcError('network_unavailable', 'The public LIVE relay could not be reached.');
+    throw new DemoRpcError('network_unavailable', 'The local LIVE relay could not be reached.');
   }
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) throw apiError(payload, `The LIVE relay returned HTTP ${response.status}.`);
@@ -104,7 +104,7 @@ function parseSnapshot(payload: unknown): LiveRelaySnapshot | null {
 async function snapshot(apiBase: string, uniqueId: string): Promise<LiveRelaySnapshot | null> {
   try {
     const response = await fetch(`${apiBase}/v1/snapshot`, {
-      method: 'POST',
+      method: 'POST', redirect: 'error', credentials: 'omit',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ uniqueId }),
       signal: AbortSignal.timeout(OPEN_TIMEOUT_MS),
@@ -171,7 +171,7 @@ async function messageBytes(data: unknown): Promise<Uint8Array<ArrayBuffer> | nu
 }
 
 export async function openLiveRelay(uniqueId: string, apiBase = LIVE_RELAY_API_URL, handlers: LiveRelayHandlers = {}): Promise<LiveRelaySession> {
-  const base = apiBase.replace(/\/+$/, '');
+  const base = relayOrigin(apiBase);
   const snapshotPromise = snapshot(base, uniqueId);
   const { roomId, relayToken } = await ticket(base, uniqueId);
   const socket = new WebSocket(socketUrl(base, uniqueId, relayToken));

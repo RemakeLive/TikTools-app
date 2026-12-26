@@ -10,7 +10,7 @@ const relay = relayOrigin(process.env.TIKTOOLS_DEMO_RELAY_ORIGIN);
 const root = import.meta.dirname;
 const repository = resolve(root, '../../..');
 
-/** The production demo CSP stays remote-only; Vite's dev client needs its same-port HMR socket. */
+/** The published demo makes no relay requests. Vite's dev client needs its same-port HMR socket. */
 function developmentHmrCsp(): Plugin {
   return {
     name: 'demo-development-hmr-csp',
@@ -18,7 +18,8 @@ function developmentHmrCsp(): Plugin {
     transformIndexHtml(html) {
       if (!html.includes('connect-src ')) throw new Error('Demo CSP is missing connect-src.');
       const origin = managerLoopbackOrigin();
-      const development = html.replace('connect-src ', 'connect-src ws://127.0.0.1:4174 ws://localhost:4174 ');
+      const policy = html.replace("connect-src 'none';", 'connect-src ;');
+      const development = policy.replace('connect-src ', 'connect-src ws://127.0.0.1:4174 ws://localhost:4174 ');
       return origin ? development.replace("frame-src 'self';", `frame-src 'self' ${origin}/index.html;`) : development;
     },
   };

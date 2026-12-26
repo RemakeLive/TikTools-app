@@ -31,6 +31,7 @@ import { toolbarCopy } from './toolbar-copy.ts';
 import { demoTestId } from './test-ids.ts';
 import { connectionCopy } from './connection-copy.ts';
 
+const relayAvailable = Boolean(import.meta.env.VITE_TIKTOOLS_DEMO_RELAY);
 const props = defineProps<{
   locale: DemoLocale;
   overlayPreview?: { installed: boolean; alert: DemoOverlayAlert | null; playback?: StyledAlert | null };
@@ -164,7 +165,7 @@ function demoPreviewUrl(id: string): string {
         ><span aria-hidden="true" />{{ liveMode ? t.realLive : t.fictional }}</span>
         <Teleport defer to="#demo-phone-options" :disabled="!compactStandalone || !controlsOpen">
           <button
-            v-if="liveMode !== undefined"
+            v-if="relayAvailable && liveMode !== undefined"
             v-show="!compactStandalone || controlsOpen"
             type="button"
             class="demo-toolbar__live-toggle"

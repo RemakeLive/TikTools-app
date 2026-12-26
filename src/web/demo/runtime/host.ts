@@ -350,7 +350,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       state.liveStatus.connected = false;
       wire.emitTopic('live.disconnected', { code, reason });
     });
-    state.liveStatus = { connected: true, uniqueId, roomId: session.roomId, connectionId: `cloudflare-${session.roomId}`, native: false };
+    state.liveStatus = { connected: true, uniqueId, roomId: session.roomId, connectionId: `relay-${session.roomId}`, native: false };
     wire.emitTopic('live.connected', state.liveStatus);
     if (session.snapshot) {
       wire.emitTopic('room.stats', {

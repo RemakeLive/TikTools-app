@@ -13,6 +13,11 @@ try {
   window.name = contextName(options.instance);
   const url = new URL(location.href); url.searchParams.set(demoParam.instance, options.instance); url.searchParams.set(demoParam.locale, options.locale);
   history.replaceState(history.state, '', url);
+  if (options.live && !import.meta.env.VITE_TIKTOOLS_DEMO_RELAY) {
+    options.live = false;
+    url.searchParams.delete(demoParam.live);
+    history.replaceState(history.state, '', url);
+  }
   let backing: { local: Storage; session: Storage };
   const probe = `${DEMO_STORAGE_PREFIX}${options.instance}.probe`;
   try { backing = { local: localStorage, session: sessionStorage }; backing.session.setItem(probe, '1'); backing.session.removeItem(probe); }

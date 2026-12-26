@@ -398,18 +398,14 @@ or a private remote store.
   v0.1.2. Its release commit `6dcbaca639ad6622c18c778fdc47e9a416747fc5`
   locks rquickjs 0.15.0. The client build still verifies the signature and
   selected binary. An Android device run is a separate check.
-- To stage a demo relay cutover set `TIKTOOLS_DEMO_RELAY_ORIGIN` to a bare
-  HTTPS origin for `bun scripts/task.ts demo build`. The build derives both
-  HTTPS and WSS policy entries from that origin. Set the same GitHub repository
-  variable before dispatching the demo workflow with publication disabled.
-  Check the retained artifact for the selected origin, then verify connect,
-  snapshot, the live socket and Explore search at `/v1/discovery/channels`.
-  Follow a returned cursor to a second page and check the end of results.
-  The selected origin owns all requests. There is no per-request failover.
-  Keep the existing worker operational. Dispatch publication with the same
-  variable and revision after verification. To roll back, remove the repository
-  variable and rebuild and republish the demo. The old host remains the default
-  until a project-owned route is verified.
+- The published demo uses fictional events. To enable the standalone relay
+  toggle during development, start a trusted, guest-only local relay and run
+  `TIKTOOLS_DEMO_RELAY_ORIGIN=http://127.0.0.1:8123 bun x --no-install vite --config src/web/demo/vite.config.ts`.
+  Replace 8123 with its port. The service must allow the demo origin and
+  support POST `/v1/connect`, POST `/v1/snapshot`, `/v1/live` WebSockets and
+  GET `/v1/discovery/channels`. The local backend test suite starts its own
+  fictional relay. To roll back, stop Vite and restart without the variable.
+  Never publish local development builds. The Pages workflow omits this setting.
 
 ## Review an offline LIVE migration
 
