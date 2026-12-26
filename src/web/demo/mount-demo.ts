@@ -1,6 +1,8 @@
 import { pluginPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import { startupLoginKey } from '@/features/cloud-account/model/startup-login.ts';
+import { providerGuideKey } from '@/entities/connection/lib/provider-guide.ts';
+import DemoProviderGuide from './DemoProviderGuide.vue';
 import DemoLoginDialog from './DemoLoginDialog.vue';
 import { loginCopy } from './login-copy.ts';
 import DemoPluginPreview from './DemoPluginPreview.vue';
@@ -175,6 +177,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   let workspaceRouter: Router | undefined;
   const app = await mountWorkspace({ client, locale: options.locale, configure(app) {
     app.provide(pluginPreviewKey, DemoPluginPreview);
+    app.provide(providerGuideKey, DemoProviderGuide);
     if (preferences) {
       app.provide(startupLoginKey, { enabled: promptEnabled, label: loginCopy[options.locale].setting });
       const account = app.runWithContext(() => useAccountStore());

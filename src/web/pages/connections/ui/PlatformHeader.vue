@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { inject } from 'vue';
+import { providerGuideKey } from '@/entities/connection/lib/provider-guide.ts';
 import { useI18n } from 'vue-i18n';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
-import IconArrowUpRight from '@/shared/ui/icon/icons/IconArrowUpRight.vue';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 
@@ -14,8 +15,8 @@ defineProps<{
 }>();
 
 defineEmits<{ select: [id: string]; manage: [] }>();
-const { t, locale } = useI18n();
-const demo = import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT === '1';
+const { t } = useI18n();
+const providerGuide = inject(providerGuideKey, null);
 </script>
 
 <template>
@@ -31,15 +32,7 @@ const demo = import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT === '1';
       <template #icon><IconPlus /></template>
       {{ t('providers.add') }}
     </BaseButton>
-    <div v-else-if="demo" class="flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--font-size-sm)]">
-      <span class="text-[color:var(--color-text-muted)]">{{ t('providers.demoHint') }}</span>
-      <a
-        class="inline-flex items-center gap-[var(--space-1)] underline"
-        :href="`../${locale}/user/live/connections.html#providers`"
-        target="_blank"
-        rel="noopener noreferrer"
-      >{{ t('providers.demoGuide') }} <IconArrowUpRight :size="14" aria-hidden="true" /></a>
-    </div>
+    <component v-else-if="providerGuide" :is="providerGuide" />
   </header>
   <BasePanel v-else :title="t('providers.title')" class="connections-page__platforms min-w-0 min-[1050px]:min-h-[22rem]">
     <nav class="connections-platforms__nav grid gap-[var(--space-2)]" :aria-label="t('providers.title')">
