@@ -42,7 +42,7 @@ export interface ShowcaseDirector {
   pause(): void;
   /** Give the workspace back to the visitor, including during a single-step preview. */
   interrupt(): void;
-  goto(index: number): void;
+  goto(index: number, onReady?: () => void): void;
   dispose(): void;
 }
 
@@ -100,7 +100,7 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
     await env.sleep(step.dwell, signal);
   }
 
-  async function drive(continuous: boolean) {
+  async function drive(continuous: boolean, onReady?: () => void) {
     controller.abort();
     const mine = new AbortController();
     controller = mine;
@@ -112,6 +112,12 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
         emit();
         const step = steps[index];
         if (step === undefined) { paused = true; done = true; emit(); return; }
+        if (onReady) {
+          await env.navigate(step.route, mine.signal);
+          aborted(mine.signal);
+          onReady();
+          return;
+        }
         await playStep(step, mine.signal);
         aborted(mine.signal);
         if (!continuous) { paused = true; emit(); return; }
@@ -126,7 +132,7 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
       if (controller === mine) active = false;
     }
   }
-  const run = (continuous: boolean) => { void drive(continuous).catch(() => undefined); };
+  const run = (continuous: boolean, onReady?: () => void) => { void drive(continuous, onReady).catch(() => undefined); };
 
   return {
     get state() { return snapshot(); },
@@ -143,10 +149,10 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
       route = undefined;
       emit();
     },
-    goto(next) {
+    goto(next, onReady) {
       if (disposed || !Number.isInteger(next) || next < 0 || next >= steps.length) return;
       index = next;
-      run(!paused);
+      run(!paused, onReady);
     },
     dispose() { disposed = true; controller.abort(); env.stage.clear(); },
   };

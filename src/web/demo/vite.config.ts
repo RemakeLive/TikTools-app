@@ -17,6 +17,7 @@ function developmentHmrCsp(): Plugin {
     name: 'demo-development-hmr-csp',
     apply: 'serve',
     transformIndexHtml(html) {
+      if (html.includes('render-template.ts')) return html;
       if (!html.includes('connect-src ')) throw new Error('Demo CSP is missing connect-src.');
       const origin = managerLoopbackOrigin();
       const policy = html.replace("connect-src 'none';", 'connect-src ;');
@@ -29,12 +30,13 @@ function developmentHmrCsp(): Plugin {
 export default defineConfig({
   root, base: `${siteConfig().base}demo/`, plugins: [vize(), stagePackage(root), managerAssets(repository), {
     name: 'demo-relay-csp',
-    transformIndexHtml: { order: 'pre', handler: html => relayCsp(html, relay) },
+    transformIndexHtml: { order: 'pre', handler: html => html.includes('render-template.ts') ? html : relayCsp(html, relay) },
   }, developmentHmrCsp(), { name: 'demo-provenance', generateBundle() { this.emitFile({ type: 'asset', fileName: '.build-info.json', source: JSON.stringify(buildProvenance('demo')) + '\n' }); } }],
   publicDir: resolve(repository, 'src/web/demo/public'),
   resolve: { tsconfigPaths: true },
   define: { 'import.meta.env.VITE_TIKTOOLS_DEMO_RELAY': JSON.stringify(relay), 'import.meta.env.VITE_TIKTOOLS_PUBLIC_UI_KIT': JSON.stringify('1'), __VUE_I18N_FULL_INSTALL__: true, __VUE_I18N_LEGACY_API__: false, __INTLIFY_PROD_DEVTOOLS__: false },
-  build: { outDir: resolve(repository, 'dist/demo'), emptyOutDir: true, sourcemap: false },
+  optimizeDeps: { exclude: ['@vizejs/wasm', '@windrust/wasm'] },
+  build: { rolldownOptions: { input: { index: resolve(root, 'index.html'), stage: resolve(root, 'stage.html') } }, outDir: resolve(repository, 'dist/demo'), emptyOutDir: true, sourcemap: false },
   // Preview serves only the public build. Opaque embeds fetch its modules and fonts anonymously.
   preview: { cors: { origin: '*' } },
   // The docs proxy has its own port. Keep HMR on the demo socket allowed by its dev CSP.

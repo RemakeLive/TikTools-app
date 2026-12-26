@@ -6,7 +6,6 @@ import type { BrokerBackend } from '@/entities/plugin/api/plugin-webview-host.ts
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import type { DemoLocale } from '../scenarios.ts';
 import { downloadStage } from './export.ts';
-import { guideCopy } from './guide.ts';
 import { alertCopy } from './copy.ts';
 import { parseSettings, type StyledAlert } from './settings.ts';
 
@@ -72,7 +71,6 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <BaseDialog :open="true" :title="alertCopy[locale].title" :width="850" mobile-fullscreen @update:open="emit('close')">
-      <small>{{ guideCopy[locale].test }}</small>
       <iframe
         ref="frame"
         class="demo-alert-frame"

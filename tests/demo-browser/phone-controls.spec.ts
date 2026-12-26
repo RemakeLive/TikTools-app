@@ -26,6 +26,7 @@ test('resizing from desktop keeps the phone controls interactive', async ({ page
   await page.goto('/TikTools-app/demo/?scenario=feed&locale=en');
   const more = page.getByTestId(demoTestId.more);
   await expect(more).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Diagnostics/ })).toBeInViewport();
   await page.setViewportSize({ width: 390, height: 740 });
   await page.getByTestId(demoTestId.openControls).click();
   await expect(page.getByTestId(demoTestId.controlsPanel).getByTestId(demoTestId.more)).toBeInViewport();
