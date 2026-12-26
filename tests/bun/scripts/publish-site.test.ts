@@ -503,3 +503,16 @@ test('backend recovery verifies the tagged source and installs host assets befor
   expect(check).toBeGreaterThan(install);
   expect(pack).toBeGreaterThan(check);
 });
+
+test('manual alpha recovery requires an exact tag and commit with publication disabled', async () => {
+  const path = new URL('../../../.github/workflows/release-recover.yml', import.meta.url);
+  const workflow = await readFile(path, 'utf8');
+  expect(workflow).toContain('test "$RELEASE_TAG" = v4.8.0-alpha.3');
+  expect(workflow).toContain('test "$sha" = a57bf9a60c00d272f75ae85a03a751f544e7b948');
+  expect(workflow).toContain('test "$PUBLISH" = false');
+  expect(workflow).toContain('manual_download: ${{ steps.source.outputs.manual_download }}');
+  for (const setting of ['PUBLIC_KEY', 'FEED_ENABLED', 'INSTALL_ENABLED', 'NSIS_ENABLED']) {
+    const variable = 'TIKTOOLS_APP_UPDATE_' + setting;
+    expect(workflow).toContain(variable + ": ${{ needs.version.outputs.manual_download == 'false' && ");
+  }
+});
