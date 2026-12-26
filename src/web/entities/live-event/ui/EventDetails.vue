@@ -38,7 +38,10 @@ const primaryLabel = computed(() => props.event.kind === 'gift' ? t('feed.detail
 const showText = computed(() => props.event.kind !== 'gift' || !props.event.giftDetails?.name || props.event.i18nKey !== 'giftSent' || props.event.giftDetails?.count == null || props.event.giftDetails?.diamonds == null);
 const rawComment = computed(() => {
   const raw = props.event.text || text.value;
-  return rich.value || (raw && (raw !== text.value || !showText.value) && raw !== props.event.giftDetails?.name) ? raw : '';
+  const gift = props.event.giftDetails;
+  // The host always includes this fallback alongside equivalent structured fields.
+  if (!showText.value && raw === `sent ${gift?.count}× ${gift?.name} (${gift?.diamonds})`) return '';
+  return rich.value || (raw && (raw !== text.value || !showText.value) && raw !== gift?.name) ? raw : '';
 });
 const primaryValue = computed(() => props.event.kind === 'gift' ? props.event.giftDetails?.name : undefined);
 const metrics = computed(() => {

@@ -37,15 +37,16 @@ watch(display, value => {
   if (!document.documentElement.hasAttribute('data-demo-showcase')) saveViewState('feedDisplay', value);
 }, { deep: true });
 let origin: HTMLElement | null = null;
-function rememberOrigin() {
-  const control = document.activeElement;
+function rememberOrigin(control: EventTarget | null) {
   if (control instanceof HTMLElement && control.closest('.feed-page__stream')) origin = control;
 }
 function closeInspector() {
   inspectorOpen.value = false;
   void nextTick(() => {
-    if (origin?.isConnected) origin.focus({ preventScroll: true });
-    else guideScope.value?.querySelector<HTMLElement>('[data-guide="feed-view"]')?.focus({ preventScroll: true });
+    const alternatives = guideScope.value?.querySelectorAll<HTMLElement>('[data-guide="feed-inspector-toggle"], [data-guide="feed-more"]');
+    const control = origin?.isConnected && origin.getClientRects().length
+      ? origin : Array.from(alternatives ?? []).find(element => element.getClientRects().length);
+    control?.focus({ preventScroll: true });
     origin = null;
   });
 }
@@ -55,6 +56,23 @@ const selectedEventId = ref<number | null>(null);
 const selectedEventSnapshot = shallowRef<DisplayEvent | null>(null);
 const selectedViewer = shallowRef<ViewerIdentity | null>(null);
 const profileBack = ref<'viewers' | 'event' | 'feed' | null>(null);
+
+function focusInspector(selector: string) {
+  void nextTick(() => guideScope.value?.querySelector<HTMLElement>(`.feed-page__inspector ${selector}`)?.focus({ preventScroll: true }));
+}
+
+function focusOverlayTab() {
+  if (window.matchMedia?.('(width < 900px)').matches) focusInspector('[role="tab"][aria-selected="true"]');
+}
+
+function toggleInspector(trigger: EventTarget | null) {
+  rememberOrigin(trigger);
+  if (inspectorOpen.value) closeInspector();
+  else {
+    inspectorOpen.value = true;
+    focusOverlayTab();
+  }
+}
 
 const selectedEvent = computed(() => {
   if (selectedEventId.value === null) return null;
@@ -73,7 +91,6 @@ const viewerMessages = computed<DisplayEvent[]>(() => {
 });
 
 function selectEvent(event: DisplayEvent): void {
-  rememberOrigin();
   selectedEventId.value = event.id;
   selectedEventSnapshot.value = { ...event };
   tab.value = 'event';
@@ -82,11 +99,32 @@ function selectEvent(event: DisplayEvent): void {
 }
 
 function openViewer(identity: ViewerIdentity, from: 'viewers' | 'event' | 'feed' = 'feed'): void {
-  rememberOrigin();
   profileBack.value = from;
   selectedViewer.value = identity;
   tab.value = 'user';
   inspectorOpen.value = true;
+}
+
+function selectFromFeed(event: DisplayEvent, trigger: EventTarget | null) {
+  rememberOrigin(trigger);
+  selectEvent(event);
+  focusOverlayTab();
+}
+
+function openViewerFromFeed(identity: ViewerIdentity, trigger: EventTarget | null) {
+  rememberOrigin(trigger);
+  openViewer(identity);
+  focusOverlayTab();
+}
+
+function openViewerFromInspector(identity: ViewerIdentity) {
+  openViewer(identity, tab.value === 'event' ? 'event' : 'viewers');
+  focusInspector('.feed-inspector__back');
+}
+
+function selectFromInspector(event: DisplayEvent) {
+  selectEvent(event);
+  focusInspector('[role="tab"][aria-selected="true"]');
 }
 
 function backFromProfile() {
@@ -133,6 +171,41 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
+let overlapObserver: ResizeObserver | undefined;
+
+function observeInspectorOverlap() {
+  overlapObserver?.disconnect();
+  const feed = guideScope.value?.querySelector<HTMLElement>('.feed-page__stream');
+  const stream = feed?.querySelector<HTMLElement>('.live-feed__stream');
+  if (!feed || !stream) return;
+  const sheet = guideScope.value?.querySelector<HTMLElement>('.feed-page__inspector');
+  const update = () => {
+    let overlap = 0;
+    let headerCovered = false;
+    let streamCovered = false;
+    if (sheet && getComputedStyle(sheet).position === 'fixed') {
+      const viewport = stream.getBoundingClientRect();
+      const edge = sheet.getBoundingClientRect().top;
+      overlap = Math.ceil(Math.max(0, Math.min(viewport.height, viewport.bottom - edge)));
+      headerCovered = edge < viewport.top;
+      // A sliver of the stream cannot expose a usable keyboard focus target.
+      streamCovered = overlap > 0 && viewport.height - overlap < 24;
+    }
+    feed.inert = headerCovered;
+    stream.inert = streamCovered && !headerCovered;
+    const value = overlap ? `${overlap}px` : '';
+    if (stream.style.getPropertyValue('--feed-inspector-overlap') === value) return;
+    void liveStore.preserveLayoutAnchor();
+    stream.style.setProperty('--feed-inspector-overlap', value);
+  };
+  update();
+  if (!sheet || typeof ResizeObserver === 'undefined') return;
+  overlapObserver = new ResizeObserver(update);
+  overlapObserver.observe(stream);
+  overlapObserver.observe(sheet);
+}
+
+watch(inspectorOpen, observeInspectorOverlap, { flush: 'post' });
 useGuideActions(guideScopeNames.feed, {
     [guideAction.feed.closeInspector]: () => {
       if (!inspectorOpen.value) return false;
@@ -179,8 +252,14 @@ useGuideActions(guideScopeNames.feed, {
       return true;
     },
 }, guideScope);
-onMounted(() => window.addEventListener('keydown', onKeydown));
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
+onMounted(() => {
+  observeInspectorOverlap();
+  window.addEventListener('keydown', onKeydown);
+});
+onBeforeUnmount(() => {
+  overlapObserver?.disconnect();
+  window.removeEventListener('keydown', onKeydown);
+});
 </script>
 
 <template>
@@ -198,9 +277,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       :provider-name="providerId ? providerName || providerId : undefined"
       :selected-event-id="selectedEventId"
       :inspector-open="inspectorOpen"
-      @select="selectEvent"
-      @open-viewer="openViewer($event)"
-      @toggle-inspector="inspectorOpen ? closeInspector() : (rememberOrigin(), inspectorOpen = true)"
+      @select="selectFromFeed"
+      @open-viewer="openViewerFromFeed"
+      @toggle-inspector="toggleInspector"
     />
     <FeedInspector
       v-if="inspectorOpen"
@@ -218,8 +297,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       :images="imagesEnabled"
       @close="closeInspector"
       @back="backFromProfile"
-      @open-viewer="openViewer($event, tab === 'event' ? 'event' : 'viewers')"
-      @select-event="selectEvent"
+      @open-viewer="openViewerFromInspector"
+      @select-event="selectFromInspector"
     />
   </div>
 </template>

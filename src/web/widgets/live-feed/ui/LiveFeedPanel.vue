@@ -13,7 +13,7 @@ import EventRow from '@/entities/live-event/ui/EventRow.vue';
 import FeedDisplaySettings from './FeedDisplay.vue';
 import { feedDisplayDefaults, type FeedDisplay } from '@/shared/lib/view-state.ts';
 import LiveFeedStage from './LiveFeedStage.vue';
-import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
+import type { EventViewEmits } from '@/entities/live-event/model/use-event-display.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
@@ -45,9 +45,9 @@ const props = defineProps<{
 
 const display = defineModel<FeedDisplay>('display', { default: () => ({ ...feedDisplayDefaults }) });
 const emit = defineEmits<{
-  select: [event: DisplayEvent];
-  'open-viewer': [viewer: ViewerIdentity];
-  'toggle-inspector': [];
+  select: EventViewEmits['select'];
+  'open-viewer': EventViewEmits['open-viewer'];
+  'toggle-inspector': [trigger: EventTarget | null];
 }>();
 
 const { t } = useI18n();
@@ -98,7 +98,7 @@ function openMenu(event: MouseEvent): void {
 }
 function onMenu(action: MenuAction): void {
   if (action.id === 'clear') store.resetEvents();
-  else if (action.id === 'inspector') emit('toggle-inspector');
+  else if (action.id === 'inspector') emit('toggle-inspector', menuAnchor.value);
 }
 </script>
 
@@ -182,12 +182,13 @@ function onMenu(action: MenuAction): void {
             size="sm"
             :pressed="inspectorOpen"
             data-guide="feed-inspector-toggle"
-            @click="emit('toggle-inspector')"
+            @click="emit('toggle-inspector', $event.currentTarget)"
           >
             <IconPopout />
           </BaseIconButton>
           <BaseIconButton
             class="live-feed__more"
+            data-guide="feed-more"
             aria-haspopup="menu"
             :aria-expanded="menuOpen"
             :label="t('feed.moreActions')"
@@ -229,8 +230,9 @@ function onMenu(action: MenuAction): void {
           :events="rendered.visible"
           :selected-event-id="selectedEventId"
           :images="imagesEnabled"
-          @select="emit('select', $event)"
-          @open-viewer="emit('open-viewer', $event)"
+          :display="display"
+          @select="(event, trigger) => emit('select', event, trigger)"
+          @open-viewer="(viewer, trigger) => emit('open-viewer', viewer, trigger)"
         />
         <div
           v-else
@@ -243,8 +245,8 @@ function onMenu(action: MenuAction): void {
             :images="imagesEnabled"
             :selected="event.id === selectedEventId"
             :motion="rowMotion"
-            @select="emit('select', $event)"
-            @open-viewer="emit('open-viewer', $event)"
+            @select="(entry, trigger) => emit('select', entry, trigger)"
+            @open-viewer="(viewer, trigger) => emit('open-viewer', viewer, trigger)"
           />
         </div>
       </div>

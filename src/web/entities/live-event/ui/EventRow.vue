@@ -7,11 +7,11 @@ import ViewerAvatar from '@/entities/viewer/ui/ViewerAvatar.vue';
 import ChatRichText from './ChatRichText.vue';
 
 const props = withDefaults(defineProps<EventViewProps>(), eventViewDefaults);
-const emit = defineEmits<EventViewEmits>();
+const emit = defineEmits<{ select: EventViewEmits['select']; 'open-viewer': EventViewEmits['open-viewer'] }>();
 
-const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openViewer } = useEventDisplay(
+const { handle, name, text, rich, time, authorDescription, messageLabel, messageDescription, giftImage, markGiftImageFailed, openViewer } = useEventDisplay(
   props,
-  (viewer) => emit('open-viewer', viewer),
+  (viewer, trigger) => emit('open-viewer', viewer, trigger),
 );
 </script>
 
@@ -29,10 +29,11 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
       variant="ghost"
       size="sm"
       :title="`@${handle}`"
-      :aria-label="t('feed.openProfile', { viewer: `@${handle}` })"
-      @click="openViewer"
+      :aria-label="name"
+      :aria-description="authorDescription"
+      @click="openViewer($event.currentTarget)"
     >
-      <span class="feed-event-icon" role="img" :aria-label="t(`feed.kinds.${event.kind}`)">
+      <span class="feed-event-icon" aria-hidden="true">
         <component :is="eventTypeIcon(event)" :size="14" />
       </span>
       <ViewerAvatar
@@ -48,8 +49,9 @@ const { t, handle, name, text, rich, time, giftImage, markGiftImageFailed, openV
       variant="ghost"
       size="sm"
       :title="text"
-      :aria-label="t('feed.openDetails', { viewer: name })"
-      @click="emit('select', event)"
+      :aria-label="messageLabel"
+      :aria-description="messageDescription"
+      @click="emit('select', event, $event.currentTarget)"
     >
       <img
         v-if="giftImage"

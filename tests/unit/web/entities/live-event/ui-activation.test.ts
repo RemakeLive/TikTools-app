@@ -9,6 +9,21 @@ import EventDetails from '@/entities/live-event/ui/EventDetails.vue';
 const t = translator();
 const event: DisplayEvent = { id: 1, receivedAt: 1000, kind: 'chat', author: 'alice', nickname: 'Alice', text: 'hello' };
 
+it('shows the native gift metrics without repeating the generated fallback as a raw comment', () => {
+  const gift: DisplayEvent = {
+    ...event, kind: 'gift', i18nKey: 'giftSent', text: 'sent 2× Rose (4)',
+    giftDetails: { name: 'Rose', count: 2, diamonds: 4 },
+  };
+  const wrapper = mountWithPlugins(EventDetails, { props: { event: gift } });
+  try {
+    expect(wrapper.get('.event-details__primary').text()).toContain('Rose');
+    expect(wrapper.get('.rm-detail-metrics').text()).toContain('4');
+    expect(wrapper.text()).not.toContain(gift.text);
+  } finally {
+    wrapper.unmount();
+  }
+});
+
 it.each([
   { name: 'card', component: EventCard },
   { name: 'row', component: EventRow },
@@ -18,19 +33,21 @@ it.each([
     expect(wrapper.attributes('aria-current')).toBe('true');
     const author = wrapper.get('button[class$="__author"], button[class*="__author "]');
     const content = wrapper.get('button[class$="__content"], button[class*="__content "]');
-    expect(author.attributes('aria-label')).toBe(t('feed.openProfile', { viewer: '@alice' }));
-    expect(content.attributes('aria-label')).toBe(t('feed.openDetails', { viewer: 'Alice' }));
+    expect(author.attributes('aria-label')).toBe('Alice');
+    expect(author.attributes('aria-description')).toBe(t('feed.openProfile', { viewer: '@alice' }));
+    expect(content.attributes('aria-label')).toBe(event.text);
+    expect(content.attributes('aria-description')).toContain(t('feed.openDetails', { viewer: 'Alice' }));
     if (!(author.element instanceof HTMLButtonElement)) throw new Error('Expected native profile button');
     author.element.focus();
     expect(document.activeElement).toBe(author.element);
     await author.trigger('click');
     expect(wrapper.emitted('select')).toBeUndefined();
-    expect(wrapper.emitted('open-viewer')).toEqual([[{ uniqueId: 'alice', nickname: 'Alice', avatarUrl: undefined }]]);
+    expect(wrapper.emitted('open-viewer')).toEqual([[{ uniqueId: 'alice', nickname: 'Alice', avatarUrl: undefined }, author.element]]);
     if (!(content.element instanceof HTMLButtonElement)) throw new Error('Expected native details button');
     content.element.focus();
     expect(document.activeElement).toBe(content.element);
     await content.trigger('click');
-    expect(wrapper.emitted('select')).toEqual([[event]]);
+    expect(wrapper.emitted('select')).toEqual([[event, content.element]]);
     expect(wrapper.emitted('open-viewer')).toHaveLength(1);
   } finally {
     wrapper.unmount();

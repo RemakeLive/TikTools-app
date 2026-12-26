@@ -136,3 +136,28 @@ test('feed display survives reload and its Escape keeps the inspector open', asy
   expect(await page.locator('.feed-display').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   capture.assertClean();
 });
+
+test('the mobile inspector restores the actual event trigger and hides a fully covered stream from tab order', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 340 });
+  const capture = await installFakeHost(page, emptyState());
+  await openApp(page);
+  await page.locator('.feed-inspector').getByRole('button', { name: t('feed.inspector.hide') }).click();
+  await emitTopic(page, TOPIC.liveUiEvent, {
+    event: { kind: 'chat', author: 'alice', nickname: 'Alice', text: 'hello', msgId: 'mobile-inspector' },
+  });
+  const row = page.locator(SEL.eventCard).first();
+  const message = row.getByRole('button', { name: 'hello' });
+  await row.getByRole('button', { name: 'Alice' }).focus();
+  await message.evaluate(element => { if (element instanceof HTMLElement) element.click(); });
+  await expect(page.getByRole('tab', { name: t('settingsLayout.workspace.selection') })).toBeFocused();
+  const inaccessibleFeed = page.locator('.feed-page__stream[inert], .live-feed__stream[inert]');
+  await expect(inaccessibleFeed).toHaveCount(1);
+
+  const profile = page.locator('[data-guide="feed-inspector-open-profile"]');
+  await profile.press('Enter');
+  await expect(page.getByRole('button', { name: t('feed.inspector.backToEvent') })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(inaccessibleFeed).toHaveCount(0);
+  await expect(message).toBeFocused();
+  capture.assertClean();
+});

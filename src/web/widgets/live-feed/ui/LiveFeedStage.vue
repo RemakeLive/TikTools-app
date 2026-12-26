@@ -7,18 +7,17 @@ import { useFeedMotion } from '@/entities/live-event/lib/feed-motion.ts';
 import { cleanHandle, eventText } from '@/entities/live-event/lib/event-text.ts';
 import { eventTypeIcon } from '@/entities/live-event/lib/event-type-icon.ts';
 import EventCard from '@/entities/live-event/ui/EventCard.vue';
-import type { ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
+import type { EventViewEmits } from '@/entities/live-event/model/use-event-display.ts';
+import type { FeedDisplay } from '@/shared/lib/view-state.ts';
 import type { DisplayEvent } from '@/types.ts';
 
 const props = withDefaults(defineProps<{
   events: readonly DisplayEvent[];
   selectedEventId: number | null;
+  display: FeedDisplay;
   images?: boolean;
 }>(), { images: true });
-const emit = defineEmits<{
-  select: [event: DisplayEvent];
-  'open-viewer': [viewer: ViewerIdentity];
-}>();
+const emit = defineEmits<{ select: EventViewEmits['select']; 'open-viewer': EventViewEmits['open-viewer'] }>();
 
 const { t } = useI18n();
 const { row: rowMotion, gift: giftMotion } = useFeedMotion(() => props.events);
@@ -58,10 +57,11 @@ function reactionText(event: DisplayEvent): string {
       :key="event.id"
       :event="event"
       :images="images"
+      :display="display"
       :selected="event.id === selectedEventId"
       :motion="event.kind === 'gift' ? giftMotion : rowMotion"
-      @select="emit('select', $event)"
-      @open-viewer="emit('open-viewer', $event)"
+      @select="(entry, trigger) => emit('select', entry, trigger)"
+      @open-viewer="(viewer, trigger) => emit('open-viewer', viewer, trigger)"
     />
     <!-- Transient reactions stay outside the permanent card list. -->
     <template #reactions>
