@@ -58,7 +58,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.emote_chat" => (
+        "tiktok.emote_chat" | "live.emote_chat" => (
             sample_data(crate::contracts::EmoteChatAutomationData {
                 emotes: vec![crate::contracts::ChatAutomationEmote {
                     id: "sample-emote".to_owned(),
@@ -125,7 +125,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.repost" => (
+        "tiktok.repost" | "live.repost" => (
             sample_data(SocialAutomationData {
                 action: 4,
                 follow_count: 1,
@@ -136,7 +136,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.social" => (
+        "tiktok.social" | "live.social" => (
             sample_data(SocialAutomationData {
                 action: 0,
                 follow_count: 1,
@@ -195,7 +195,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.envelope" => (
+        "tiktok.envelope" | "live.envelope" => (
             sample_data(crate::contracts::EnvelopeAutomationData {
                 envelope_id: "sample".to_owned(),
                 envelope_idc: "sample".to_owned(),
@@ -219,7 +219,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.control" => (
+        "tiktok.control" | "live.control" => (
             sample_data(crate::contracts::ControlAutomationData {
                 action: 1,
                 kind: "stream_paused".to_owned(),
@@ -233,7 +233,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.question" => (
+        "tiktok.question" | "live.question" => (
             sample_data(crate::contracts::QuestionAutomationData {
                 question_id: 1,
                 content: "Hello there".to_owned(),
@@ -247,7 +247,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.room_pin" => (
+        "tiktok.room_pin" | "live.room_pin" => (
             sample_data(crate::contracts::RoomPinAutomationData {
                 action: 1,
                 pinned_method: "WebcastChatMessage".to_owned(),
@@ -261,7 +261,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             user(),
         ),
-        "tiktok.room_notice" => (
+        "tiktok.room_notice" | "live.room_notice" => (
             sample_data(crate::contracts::RoomAutomationData {
                 content: "Hello there".to_owned(),
                 source: 0,
@@ -280,7 +280,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.banner" => (
+        "tiktok.banner" | "live.banner" => (
             sample_data(crate::contracts::BannerAutomationData {
                 display_text: "Hello there".to_owned(),
                 describe: String::new(),
@@ -290,7 +290,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.goal_update" => (
+        "tiktok.goal_update" | "live.goal_update" => (
             sample_data(crate::contracts::GoalUpdateAutomationData {
                 contributor_id: 1,
                 contributor_id_str: "1".to_owned(),
@@ -329,7 +329,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "tiktok.link_mic" => (
+        "tiktok.link_mic" | "live.link_mic" => (
             sample_data(crate::contracts::LinkMicAutomationData {
                 message_type: 0,
                 anchor_linkmic_id: 1,

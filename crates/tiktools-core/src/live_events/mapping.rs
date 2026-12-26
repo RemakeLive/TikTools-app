@@ -501,14 +501,6 @@ impl AppCore {
                 object.insert("roomId".to_owned(), json!(context.room_id));
                 object.insert("creatorId".to_owned(), json!(context.unique_id));
             }
-            // The UI-facing origin marker follows the same v1 replacement as
-            // the automation type: active canonical kinds publish their
-            // cross-platform id, inactive kinds keep the legacy one.
-            let legacy_type = format!("tiktok.{reason}");
-            let source_type = tiktools_live::canonical_trigger(&legacy_type)
-                .unwrap_or(legacy_type.as_str())
-                .to_owned();
-            object.insert("sourceType".to_owned(), json!(source_type));
             object.insert("msgId".to_owned(), json!(event.msg_id().to_string()));
             object.insert("isHistory".to_owned(), json!(event.is_history()));
         }
@@ -554,7 +546,7 @@ impl AppCore {
                 )
             }
             tiktools_provider_host::events::CanonicalLiveEvent::EmoteChat(chat) => (
-                "tiktok.emote_chat",
+                "live.emote_chat",
                 serde_json::to_value(crate::contracts::EmoteChatAutomationData {
                     emotes: automation_emotes(&chat.emotes),
                     method: event.method().to_owned(),
@@ -613,9 +605,9 @@ impl AppCore {
                 match tiktools_provider_host::events::classify_social_action(social.action) {
                     tiktools_provider_host::events::SocialKind::Follow => "live.follow",
                     tiktools_provider_host::events::SocialKind::Share => "live.share",
-                    tiktools_provider_host::events::SocialKind::Repost => "tiktok.repost",
+                    tiktools_provider_host::events::SocialKind::Repost => "live.repost",
                     tiktools_provider_host::events::SocialKind::Other
-                    | tiktools_provider_host::events::SocialKind::Unknown => "tiktok.social",
+                    | tiktools_provider_host::events::SocialKind::Unknown => "live.social",
                 },
                 serde_json::to_value(crate::contracts::SocialAutomationData {
                     action: social.action,
@@ -663,7 +655,7 @@ impl AppCore {
                 Some(user_value(&subscribe.user)),
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::Envelope(envelope) => (
-                "tiktok.envelope",
+                "live.envelope",
                 serde_json::to_value(crate::contracts::EnvelopeAutomationData {
                     envelope_id: envelope.envelope_id.clone(),
                     envelope_idc: envelope.envelope_idc.clone(),
@@ -689,7 +681,7 @@ impl AppCore {
                 None,
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::Control(control) => (
-                "tiktok.control",
+                "live.control",
                 serde_json::to_value(crate::contracts::ControlAutomationData {
                     action: control.action,
                     kind: control_kind_name(
@@ -708,7 +700,7 @@ impl AppCore {
                 None,
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::Question(question) => (
-                "tiktok.question",
+                "live.question",
                 serde_json::to_value(crate::contracts::QuestionAutomationData {
                     question_id: question.question_id,
                     content: question.content.clone(),
@@ -724,7 +716,7 @@ impl AppCore {
                 Some(user_value(&question.user)),
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::RoomPin(pin) => (
-                "tiktok.room_pin",
+                "live.room_pin",
                 // The pinned payload is not recursed into: the pin scalars
                 // identify it, and the operator rides the envelope `user`.
                 serde_json::to_value(crate::contracts::RoomPinAutomationData {
@@ -742,7 +734,7 @@ impl AppCore {
                 Some(user_value(&pin.operator)),
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::Room(room) => (
-                "tiktok.room_notice",
+                "live.room_notice",
                 serde_json::to_value(crate::contracts::RoomAutomationData {
                     content: room.content.clone(),
                     source: room.source,
@@ -763,7 +755,7 @@ impl AppCore {
                 None,
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::Banner(banner) => (
-                "tiktok.banner",
+                "live.banner",
                 serde_json::to_value(crate::contracts::BannerAutomationData {
                     display_text: banner.display_text.clone(),
                     describe: banner.describe.clone(),
@@ -775,7 +767,7 @@ impl AppCore {
                 None,
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::GoalUpdate(goal) => (
-                "tiktok.goal_update",
+                "live.goal_update",
                 serde_json::to_value(crate::contracts::GoalUpdateAutomationData {
                     contributor_id: goal.contributor_id,
                     contributor_id_str: goal.contributor_id_str.clone(),
@@ -809,7 +801,7 @@ impl AppCore {
                 None,
             ),
             tiktools_provider_host::events::CanonicalLiveEvent::LinkMic(linkmic) => (
-                "tiktok.link_mic",
+                "live.link_mic",
                 serde_json::to_value(crate::contracts::LinkMicAutomationData {
                     message_type: linkmic.message_type,
                     anchor_linkmic_id: linkmic.anchor_linkmic_id,
@@ -1201,7 +1193,7 @@ mod regression_tests {
             (
                 "WebcastEmoteChatMessage",
                 include_bytes!("../../tests/fixtures/live/emote-chat.json"),
-                "tiktok.emote_chat",
+                "live.emote_chat",
             ),
         ];
         for (method, bytes, expected_type) in fixtures {
@@ -1216,16 +1208,16 @@ mod regression_tests {
                 },
                 gift: None,
             };
-            core.handle_live_event(event).await;
+            core.handle_live_event(event.clone()).await;
+            assert!(core.prepare_live_event(event).is_none());
             let mut ui = None;
             let mut automation = None;
             while let Ok(event) = receiver.try_recv() {
                 match event {
                     crate::events::DomainEvent::LiveUiEvent { event } => ui = Some(event),
-                    crate::events::DomainEvent::LiveEvent { event, event_type }
-                        if event_type == expected_type =>
-                    {
-                        automation = Some(event)
+                    crate::events::DomainEvent::LiveEvent { event, event_type } => {
+                        assert_eq!(event_type, expected_type);
+                        assert!(automation.replace(event).is_none());
                     }
                     _ => {}
                 }
@@ -1268,6 +1260,23 @@ mod regression_tests {
             connection_id: "connection".into(),
             creator_verified: true,
         };
+        *recover_rwlock_write(&core.connection_context, "test context") = Some(context.clone());
+        let legacy_question =
+            tiktools_contracts::event_catalog::legacy_live_trigger("live.question").unwrap();
+        core.automation.replace_snapshot(&json!({
+            "actions": [{
+                "id": "capture-topic", "name": "Capture topic", "enabled": true,
+                "typeId": "core.log", "config": {"message": "{{event.type}}"}
+            }],
+            "events": [{
+                "id": "legacy-question", "enabled": true, "trigger": legacy_question,
+                "actionIds": ["capture-topic"],
+                "filters": [{"path": "event.type", "operator": "eq", "value": legacy_question}]
+            }, {
+                "id": "canonical-question", "enabled": true, "trigger": "live.question",
+                "actionIds": ["capture-topic"]
+            }]
+        }));
         let user = || EventUser {
             id: 42,
             unique_id: "alice".into(),
@@ -1311,7 +1320,7 @@ mod regression_tests {
                     "WebcastEnvelopeMessage",
                     2,
                 ),
-                "tiktok.envelope",
+                "live.envelope",
                 "envelope",
                 false,
             ),
@@ -1324,7 +1333,7 @@ mod regression_tests {
                     "WebcastControlMessage",
                     3,
                 ),
-                "tiktok.control",
+                "live.control",
                 "control",
                 false,
             ),
@@ -1339,7 +1348,7 @@ mod regression_tests {
                     "WebcastQuestionNewMessage",
                     4,
                 ),
-                "tiktok.question",
+                "live.question",
                 "question",
                 true,
             ),
@@ -1360,7 +1369,7 @@ mod regression_tests {
                     "WebcastRoomPinMessage",
                     5,
                 ),
-                "tiktok.room_pin",
+                "live.room_pin",
                 "room_pin",
                 true,
             ),
@@ -1373,7 +1382,7 @@ mod regression_tests {
                     "WebcastRoomMessage",
                     6,
                 ),
-                "tiktok.room_notice",
+                "live.room_notice",
                 "room_notice",
                 false,
             ),
@@ -1386,7 +1395,7 @@ mod regression_tests {
                     "WebcastInRoomBannerMessage",
                     7,
                 ),
-                "tiktok.banner",
+                "live.banner",
                 "banner",
                 false,
             ),
@@ -1415,7 +1424,7 @@ mod regression_tests {
                     "WebcastGoalUpdateMessage",
                     8,
                 ),
-                "tiktok.goal_update",
+                "live.goal_update",
                 "goal_update",
                 false,
             ),
@@ -1430,15 +1439,62 @@ mod regression_tests {
                     "WebcastLinkMicMethod",
                     9,
                 ),
-                "tiktok.link_mic",
+                "live.link_mic",
                 "link_mic",
                 false,
             ),
+            (
+                wrap(
+                    CanonicalLiveEvent::Social(SocialEvent {
+                        user: user(),
+                        action: 4,
+                        ..Default::default()
+                    }),
+                    "WebcastSocialMessage",
+                    90,
+                ),
+                "live.repost",
+                "social",
+                true,
+            ),
+            (
+                wrap(
+                    CanonicalLiveEvent::Social(SocialEvent {
+                        user: user(),
+                        action: 99,
+                        ..Default::default()
+                    }),
+                    "WebcastSocialMessage",
+                    91,
+                ),
+                "live.social",
+                "social",
+                true,
+            ),
         ];
         for (event, expected_type, expected_kind, has_user) in cases {
-            let automation = core
-                .normalize_native_event_with_context(&event, Some(&context))
-                .unwrap_or_else(|| panic!("{expected_type} must normalize"));
+            let mut receiver = core.events.subscribe_projection();
+            core.handle_live_event(event.clone()).await;
+            // A replay with the same source ID never re-enters publication.
+            assert!(core.prepare_live_event(event.clone()).is_none());
+            let mut automation = None;
+            let mut feed = None;
+            while let Ok(published) = receiver.try_recv() {
+                match published {
+                    crate::events::DomainEvent::LiveEvent { event_type, event } => {
+                        assert_eq!(event_type, expected_type);
+                        assert!(automation.replace(event).is_none());
+                    }
+                    crate::events::DomainEvent::LiveUiEvent { event } => {
+                        assert!(feed.replace(event).is_none());
+                    }
+                    _ => {}
+                }
+            }
+            let automation = automation.expect("one canonical automation observation");
+            let feed = feed.expect("one visible feed observation");
+            assert_eq!(feed["sourceType"], expected_type);
+            assert_eq!(feed["kind"], expected_kind);
             if expected_type == "live.subscription" {
                 assert_eq!(automation["data"]["subMonth"], 3);
                 assert_eq!(automation["data"]["months"], 3);
@@ -1464,7 +1520,6 @@ mod regression_tests {
                 .ui_event_and_points(&event, Some(&context))
                 .unwrap_or_else(|| panic!("{expected_type} must render in the feed"));
             assert_eq!(ui["kind"], expected_kind);
-            assert_eq!(ui["sourceType"], expected_type);
             assert_eq!(ui["msgId"], event.msg_id().to_string());
             assert!(ui["author"]
                 .as_str()
@@ -1472,8 +1527,35 @@ mod regression_tests {
             assert!(ui["text"].as_str().is_some_and(|text| !text.is_empty()));
             // Display-only kinds award no points directly.
             assert_eq!(action, crate::services::PointAction::Manual);
-            assert_eq!(reason, expected_kind);
+            assert_eq!(
+                reason,
+                if expected_type == "live.repost" {
+                    "repost"
+                } else {
+                    expected_kind
+                }
+            );
         }
+
+        let runs = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            loop {
+                let runs = core.automation.recent_runs();
+                if runs.len() == 2 {
+                    break runs;
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("both independently saved question rules must run once");
+        assert!(runs
+            .iter()
+            .any(|run| run["eventId"] == "legacy-question" && run["summary"] == legacy_question));
+        assert!(
+            runs.iter()
+                .any(|run| run["eventId"] == "canonical-question"
+                    && run["summary"] == "live.question")
+        );
 
         let repost = wrap(
             CanonicalLiveEvent::Social(SocialEvent {
@@ -1487,14 +1569,13 @@ mod regression_tests {
         let automation = core
             .normalize_native_event_with_context(&repost, Some(&context))
             .expect("repost must normalize");
-        assert_eq!(automation["type"], "tiktok.repost");
+        assert_eq!(automation["type"], "live.repost");
         assert_eq!(automation["data"]["action"], 4);
         let (ui, action, _options, reason) = core
             .ui_event_and_points(&repost, Some(&context))
             .expect("repost must render in the feed");
         assert_eq!(ui["kind"], "social");
         assert_eq!(ui["i18nKey"], "reposted");
-        assert_eq!(ui["sourceType"], "tiktok.repost");
         assert_eq!(action, crate::services::PointAction::Manual);
         assert_eq!(reason, "repost");
 

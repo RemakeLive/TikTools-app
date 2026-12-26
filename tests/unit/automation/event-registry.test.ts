@@ -141,7 +141,7 @@ describe('event registry', () => {
         expect(registryEntryFor(entry.id)).toBeUndefined();
       }
     }
-    expect(ALL_TYPES).toHaveLength(41);
+    expect(ALL_TYPES).toHaveLength(52);
     expect(new Set(ALL_TYPES)).toEqual(published);
   });
 

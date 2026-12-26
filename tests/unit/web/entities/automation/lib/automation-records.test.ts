@@ -1,5 +1,6 @@
 import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
+import { EVENT_CATALOG } from '@automation/contracts/events.ts';
 import type { LiveAction } from '@automation/behavior/types.ts';
 import {
   actionNames,
@@ -108,20 +109,14 @@ describe('automation records', () => {
     expect(triggerOptions(declared, builtin, localize).at(-1)).toEqual({ value: EVENT_KIND.hotkeyPressed, label: 'Hotkey', plugin: 'hotkeys' });
   });
 
-  it('deduplicates platform trigger pairs in the picker, preferring the generic one', () => {
-    // A live.* rule already consumes native TikTok events, so showing both
-    // halves of a pair would offer two identical-looking entries. Platform
-    // triggers without a generic counterpart stay, and triggerLabel keeps
-    // resolving the hidden value for rules saved before.
-    const values = triggerOptions([], (trigger) => trigger, localize).map((option) => option.value);
-    expect(values).toContain(EVENT_KIND.liveChat);
-    expect(values).not.toContain(EVENT_KIND.tiktokChat);
-    expect(values).not.toContain(EVENT_KIND.tiktokGift);
-    expect(values).toContain(EVENT_KIND.tiktokEmoteChat);
-    expect(values).toContain(EVENT_KIND.tiktokSocial);
-    expect(values).toContain(EVENT_KIND.liveSubscription);
-    expect(values).not.toContain(EVENT_KIND.tiktokSubscribe);
-    expect(values).toContain(EVENT_KIND.tiktokQuestion);
+  it('offers canonical LIVE choices and still reads saved legacy triggers', () => {
+    const offered = new Set(triggerOptions([], (trigger) => trigger, localize).map((option) => option.value));
+    for (const entry of EVENT_CATALOG) {
+      if (!entry.legacyId) continue;
+      expect(offered.has(entry.id)).toBe(true);
+      expect(offered.has(entry.legacyId)).toBe(false);
+      expect(isBuiltinTrigger(entry.legacyId)).toBe(true);
+    }
     const labels = triggerOptions([], (trigger) => `builtin:${trigger}`, localize);
     const chat = labels.find((option) => option.value === EVENT_KIND.liveChat);
     expect(chat?.label).toBe(`builtin:${EVENT_KIND.liveChat}`);

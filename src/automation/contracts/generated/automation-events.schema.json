@@ -3942,7 +3942,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.emote_chat",
         "scope": "user",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "LiveGiftAutomationData",
@@ -3982,7 +3982,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.repost",
         "scope": "user",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "MemberAutomationData",
@@ -3998,7 +3998,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.social",
         "scope": "user",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "RoomStatsAutomationData",
@@ -4038,7 +4038,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.envelope",
         "scope": "processing",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "ControlAutomationData",
@@ -4046,7 +4046,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.control",
         "scope": "processing",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "QuestionAutomationData",
@@ -4054,7 +4054,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.question",
         "scope": "user",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "RoomPinAutomationData",
@@ -4062,7 +4062,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.room_pin",
         "scope": "user",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "RoomAutomationData",
@@ -4070,7 +4070,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.room_notice",
         "scope": "processing",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "BannerAutomationData",
@@ -4078,7 +4078,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.banner",
         "scope": "processing",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "GoalUpdateAutomationData",
@@ -4086,7 +4086,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.goal_update",
         "scope": "processing",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "LinkMicAutomationData",
@@ -4094,7 +4094,7 @@
         "legacyDataInterface": null,
         "legacyId": "tiktok.link_mic",
         "scope": "processing",
-        "v1": false
+        "v1": true
       },
       {
         "dataInterface": "PointsAwardedAutomationData",

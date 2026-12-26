@@ -883,10 +883,12 @@ mod tests {
         }
         assert_eq!(
             available.len(),
-            42,
-            "41 built-in trigger forms and one plugin type"
+            53,
+            "52 built-in trigger forms and one plugin type"
         );
         for trigger in [
+            "live.link_mic",
+            "live.goal_update",
             "tiktok.link_mic",
             "tiktok.goal_update",
             "competition.started",

@@ -70,6 +70,11 @@ impl AppCore {
         owner_id: &str,
         batch: LiveIngestBatch,
     ) -> Result<LiveIngestOutcome, String> {
+        // Only typed native admission can attach the reserved platform ID
+        // that legacy rules use to restrict their origin.
+        if owner_id == super::TIKTOK_PROVIDER_ID {
+            return Err("the native LIVE platform uses dedicated ingress".into());
+        }
         self.live_platforms.set_owner(self);
         let plugin_id = owner_id;
         if batch.schema_version != SCHEMA_VERSION {
