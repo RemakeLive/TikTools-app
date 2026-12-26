@@ -1,0 +1,1 @@
+var e=Symbol(`provider-guide`);export{e as t};

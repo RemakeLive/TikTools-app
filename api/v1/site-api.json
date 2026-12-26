@@ -1549,8 +1549,8 @@
         },
         "connection": {
           "platforms": {
-            "title": "Elige una plataforma",
-            "description": "Selecciona la plataforma de tu emisión en la lista. Si no está instalada, abre la gestión de plataformas para revisar las opciones disponibles."
+            "title": "Comprueba tu plataforma",
+            "description": "Si solo hay una plataforma, ya está seleccionada. Si hay varias, elige una de la lista. En escritorio puedes añadir más desde Añadir plataforma."
           },
           "form": {
             "title": "Elige un creador",
@@ -2312,8 +2312,8 @@
         },
         "connection": {
           "platforms": {
-            "title": "Choose a platform",
-            "description": "Select your streaming platform in the list. If it is unavailable, open platform management to review the available options."
+            "title": "Check your platform",
+            "description": "A single platform is selected automatically. If several are available, choose one from the list. On desktop, use Add platform to find more."
           },
           "form": {
             "title": "Choose a creator",
@@ -3075,8 +3075,8 @@
         },
         "connection": {
           "platforms": {
-            "title": "Escolha uma plataforma",
-            "description": "Selecione a plataforma da sua transmissão na lista. Se estiver indisponível, abra o gerenciamento de plataformas para conferir as opções."
+            "title": "Confira sua plataforma",
+            "description": "Uma única plataforma já fica selecionada. Se houver várias, escolha uma na lista. No computador, use Adicionar plataforma para encontrar mais."
           },
           "form": {
             "title": "Escolha um criador",
@@ -3838,8 +3838,8 @@
         },
         "connection": {
           "platforms": {
-            "title": "Choisir une plateforme",
-            "description": "Sélectionnez votre plateforme de diffusion dans la liste. Si elle est indisponible, ouvrez la gestion des plateformes pour examiner les options."
+            "title": "Vérifiez votre plateforme",
+            "description": "Une plateforme unique est déjà sélectionnée. Si plusieurs sont disponibles, choisissez-en une dans la liste. Sur ordinateur, utilisez Ajouter une plateforme pour en trouver d’autres."
           },
           "form": {
             "title": "Choisir un créateur",
@@ -4601,8 +4601,8 @@
         },
         "connection": {
           "platforms": {
-            "title": "プラットフォームを選ぶ",
-            "description": "一覧から配信プラットフォームを選択します。利用できない場合はプラットフォーム管理で選択肢を確認します。"
+            "title": "プラットフォームを確認",
+            "description": "1 つだけなら自動で選択されます。複数ある場合は一覧から選んでください。デスクトップ版では「プラットフォームを追加」で追加できます。"
           },
           "form": {
             "title": "クリエイターを選択",
@@ -5364,8 +5364,8 @@
         },
         "connection": {
           "platforms": {
-            "title": "选择平台",
-            "description": "在列表中选择直播平台。如果平台不可用，请打开平台管理查看可用选项。"
+            "title": "确认平台",
+            "description": "只有一个平台时会自动选中。有多个平台时，请从列表中选择。桌面版可通过“添加平台”查找更多平台。"
           },
           "form": {
             "title": "选择主播",
@@ -5787,6 +5787,8 @@
           "title": "Manager"
         },
         "providers": {
+          "demoHint": "This demo includes one platform.",
+          "demoGuide": "View providers",
           "chatConnected": "Chat connected",
           "allFeeds": "All platforms",
           "connection": "Connection",
@@ -6864,7 +6866,6 @@
           "rankings": "Rankings & competitions",
           "settings": "Settings",
           "diagnostics": "Diagnostics",
-          "components": "Components",
           "toggleSidebar": "Toggle sidebar",
           "pull": {
             "hint": "Pull to reload",
@@ -9050,6 +9051,8 @@
           "title": "Gestor"
         },
         "providers": {
+          "demoHint": "La demo incluye una plataforma.",
+          "demoGuide": "Ver proveedores",
           "chatConnected": "Chat conectado",
           "allFeeds": "Todas las plataformas",
           "connection": "Conexión",
@@ -10127,7 +10130,6 @@
           "rankings": "Clasificaciones y competiciones",
           "settings": "Ajustes",
           "diagnostics": "Diagnósticos",
-          "components": "Componentes",
           "toggleSidebar": "Mostrar u ocultar la barra lateral",
           "pull": {
             "hint": "Desliza para recargar",
@@ -12313,6 +12315,8 @@
           "title": "Gerenciador"
         },
         "providers": {
+          "demoHint": "A demo inclui uma plataforma.",
+          "demoGuide": "Ver provedores",
           "chatConnected": "Chat conectado",
           "allFeeds": "Todas as plataformas",
           "connection": "Conexão",
@@ -13390,7 +13394,6 @@
           "rankings": "Rankings e competições",
           "settings": "Configurações",
           "diagnostics": "Diagnósticos",
-          "components": "Componentes",
           "toggleSidebar": "Alternar barra lateral",
           "pull": {
             "hint": "Puxe para recarregar",
@@ -15576,6 +15579,8 @@
           "title": "Gestionnaire"
         },
         "providers": {
+          "demoHint": "La démo inclut une plateforme.",
+          "demoGuide": "Voir les fournisseurs",
           "chatConnected": "Chat connecté",
           "allFeeds": "Toutes les plateformes",
           "connection": "Connexion",
@@ -16653,7 +16658,6 @@
           "rankings": "Classements et concours",
           "settings": "Paramètres",
           "diagnostics": "Diagnostics",
-          "components": "Composants",
           "toggleSidebar": "Afficher ou masquer la barre latérale",
           "pull": {
             "hint": "Tirez pour recharger",
@@ -18839,6 +18843,8 @@
           "title": "管理器"
         },
         "providers": {
+          "demoHint": "演示仅包含一个平台。",
+          "demoGuide": "查看提供程序",
           "chatConnected": "聊天已连接",
           "allFeeds": "所有平台",
           "connection": "连接",
@@ -19916,7 +19922,6 @@
           "rankings": "排名与竞赛",
           "settings": "设置",
           "diagnostics": "诊断",
-          "components": "组件",
           "toggleSidebar": "切换侧边栏",
           "pull": {
             "hint": "下拉重新加载",
@@ -22102,6 +22107,8 @@
           "title": "マネージャー"
         },
         "providers": {
+          "demoHint": "デモでは1つの配信サービスを利用できます。",
+          "demoGuide": "プロバイダーを見る",
           "chatConnected": "チャット接続済み",
           "allFeeds": "すべてのプラットフォーム",
           "connection": "接続",
@@ -23179,7 +23186,6 @@
           "rankings": "ランキングとコンテスト",
           "settings": "設定",
           "diagnostics": "診断",
-          "components": "コンポーネント",
           "toggleSidebar": "サイドバーを切り替え",
           "pull": {
             "hint": "引っ張って再読み込み",
