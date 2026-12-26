@@ -695,7 +695,7 @@ COMMIT;
 /// Bumped whenever the schema constants or migrations below change shape.
 /// Stored in `PRAGMA application_id` so an app upgrade forces one full
 /// idempotent init even when the database file itself is untouched.
-pub(in crate::db) const SCHEMA_EPOCH: i64 = 6;
+pub(in crate::db) const SCHEMA_EPOCH: i64 = 7;
 
 /// An already-initialized database is recognized by matching stamps: the
 /// code epoch in `application_id` and the file's own `schema_version` in

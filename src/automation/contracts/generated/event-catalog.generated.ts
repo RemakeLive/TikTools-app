@@ -16,7 +16,7 @@ export const EVENT_CATALOG = [
     "scope": "user",
     "legacyId": "tiktok.emote_chat",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "live.gift",
@@ -56,7 +56,7 @@ export const EVENT_CATALOG = [
     "scope": "user",
     "legacyId": "tiktok.repost",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "live.join",
@@ -72,7 +72,7 @@ export const EVENT_CATALOG = [
     "scope": "user",
     "legacyId": "tiktok.social",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "live.room_stats",
@@ -112,7 +112,7 @@ export const EVENT_CATALOG = [
     "scope": "processing",
     "legacyId": "tiktok.envelope",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "live.control",
@@ -120,7 +120,7 @@ export const EVENT_CATALOG = [
     "scope": "processing",
     "legacyId": "tiktok.control",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "live.question",
@@ -128,7 +128,7 @@ export const EVENT_CATALOG = [
     "scope": "user",
     "legacyId": "tiktok.question",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "live.room_pin",
@@ -136,7 +136,7 @@ export const EVENT_CATALOG = [
     "scope": "user",
     "legacyId": "tiktok.room_pin",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "live.room_notice",
@@ -144,7 +144,7 @@ export const EVENT_CATALOG = [
     "scope": "processing",
     "legacyId": "tiktok.room_notice",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "live.banner",
@@ -152,7 +152,7 @@ export const EVENT_CATALOG = [
     "scope": "processing",
     "legacyId": "tiktok.banner",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "live.goal_update",
@@ -160,7 +160,7 @@ export const EVENT_CATALOG = [
     "scope": "processing",
     "legacyId": "tiktok.goal_update",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "live.link_mic",
@@ -168,7 +168,7 @@ export const EVENT_CATALOG = [
     "scope": "processing",
     "legacyId": "tiktok.link_mic",
     "legacyDataInterface": null,
-    "v1": false
+    "v1": true
   },
   {
     "id": "points.awarded",
@@ -276,15 +276,26 @@ export const BUILTIN_EVENT_TYPES = [
   "tiktok.goal_update",
   "tiktok.link_mic",
   "live.chat",
+  "live.emote_chat",
   "live.gift",
   "live.like",
   "live.follow",
   "live.share",
+  "live.repost",
   "live.join",
+  "live.social",
   "live.room_stats",
   "live.connected",
   "live.disconnected",
   "live.subscription",
+  "live.envelope",
+  "live.control",
+  "live.question",
+  "live.room_pin",
+  "live.room_notice",
+  "live.banner",
+  "live.goal_update",
+  "live.link_mic",
   "points.awarded",
   "plugin.emit",
   "competition.started",
@@ -321,15 +332,26 @@ export const BUILTIN_EVENT_CONTRACTS: Record<(typeof BUILTIN_EVENT_TYPES)[number
   "tiktok.goal_update": "GoalUpdateAutomationData",
   "tiktok.link_mic": "LinkMicAutomationData",
   "live.chat": "ChatAutomationData",
+  "live.emote_chat": "EmoteChatAutomationData",
   "live.gift": "LiveGiftAutomationData",
   "live.like": "LikeAutomationData",
   "live.follow": "SocialAutomationData",
   "live.share": "SocialAutomationData",
+  "live.repost": "SocialAutomationData",
   "live.join": "MemberAutomationData",
+  "live.social": "SocialAutomationData",
   "live.room_stats": "RoomStatsAutomationData",
   "live.connected": "ConnectionAutomationData",
   "live.disconnected": "ConnectionAutomationData",
   "live.subscription": "SubscriptionAutomationData",
+  "live.envelope": "EnvelopeAutomationData",
+  "live.control": "ControlAutomationData",
+  "live.question": "QuestionAutomationData",
+  "live.room_pin": "RoomPinAutomationData",
+  "live.room_notice": "RoomAutomationData",
+  "live.banner": "BannerAutomationData",
+  "live.goal_update": "GoalUpdateAutomationData",
+  "live.link_mic": "LinkMicAutomationData",
   "points.awarded": "PointsAwardedAutomationData",
   "plugin.emit": "PluginEmitAutomationData",
   "competition.started": "CompetitionAutomationData",

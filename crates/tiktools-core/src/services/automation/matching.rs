@@ -7,31 +7,9 @@ use super::{
     Value,
 };
 
+use tiktools_contracts::event_catalog::{canonical_live_trigger, legacy_live_trigger};
+
 impl AutomationService {
-    /// The SDK identifies eligible native inputs. Only the active V1 catalog
-    /// defines their destinations. This lookup never grants ingress authority.
-    pub(crate) fn generic_live_trigger(trigger: &str) -> Option<&'static str> {
-        let destination = tiktools_live::canonical_trigger(trigger)?;
-        tiktools_contracts::event_catalog::EVENTS
-            .iter()
-            .find(|entry| entry.v1 && entry.legacy_id == Some(trigger))
-            .map(|entry| entry.id)
-            .filter(|id| *id == destination && tiktools_live::is_live_trigger(id))
-    }
-
-    /// Inverse of [`generic_live_trigger`](Self::generic_live_trigger) over the
-    /// same validated v1 pairs: the legacy ID a canonical trigger replaces.
-    pub(crate) fn legacy_live_trigger(trigger: &str) -> Option<&'static str> {
-        tiktools_contracts::event_catalog::EVENTS
-            .iter()
-            .find(|entry| entry.v1 && entry.id == trigger)
-            .and_then(|entry| entry.legacy_id)
-            .filter(|legacy| {
-                tiktools_live::canonical_trigger(legacy) == Some(trigger)
-                    && tiktools_live::is_live_trigger(trigger)
-            })
-    }
-
     /// One compatibility predicate for both crossing directions:
     ///
     /// - exact match always passes;
@@ -49,9 +27,33 @@ impl AutomationService {
         platform: Option<&str>,
     ) -> bool {
         saved == incoming
-            || Self::generic_live_trigger(incoming) == Some(saved)
-            || (Self::legacy_live_trigger(incoming) == Some(saved)
+            || canonical_live_trigger(incoming) == Some(saved)
+            || (legacy_live_trigger(incoming) == Some(saved)
                 && platform == Some(crate::live_platforms::TIKTOK_PROVIDER_ID))
+    }
+
+    /// A saved legacy rule can read its former type in filters and templates.
+    /// This is a rule-local data projection. Publication, provider authority
+    /// and effect identity remain attached to the original observation.
+    pub(crate) fn event_for_saved_rule<'a>(
+        record: &Value,
+        event: &'a Value,
+    ) -> std::borrow::Cow<'a, Value> {
+        let legacy = event
+            .get("type")
+            .and_then(Value::as_str)
+            .and_then(legacy_live_trigger);
+        if let Some(legacy) = legacy.filter(|legacy| {
+            record.get("trigger").and_then(Value::as_str) == Some(*legacy)
+                && event.get("platform").and_then(Value::as_str)
+                    == Some(crate::live_platforms::TIKTOK_PROVIDER_ID)
+        }) {
+            let mut view = event.clone();
+            view["type"] = Value::from(legacy);
+            std::borrow::Cow::Owned(view)
+        } else {
+            std::borrow::Cow::Borrowed(event)
+        }
     }
 
     pub fn matching_events(&self, event: &Value) -> Vec<Value> {

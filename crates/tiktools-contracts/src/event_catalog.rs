@@ -59,7 +59,7 @@ const fn host(id: &'static str, data_interface: &'static str) -> EventDescriptor
 
 pub const EVENTS: &[EventDescriptor] = &[
     live!("chat", ChatAutomationData, Chat, true),
-    live!("emote_chat", EmoteChatAutomationData, User, false),
+    live!("emote_chat", EmoteChatAutomationData, User, true),
     EventDescriptor {
         legacy_data_interface: Some(stringify!(GiftAutomationData)),
         ..live!("gift", LiveGiftAutomationData, User, true)
@@ -67,9 +67,9 @@ pub const EVENTS: &[EventDescriptor] = &[
     live!("like", LikeAutomationData, User, true),
     live!("follow", SocialAutomationData, User, true),
     live!("share", SocialAutomationData, User, true),
-    live!("repost", SocialAutomationData, User, false),
+    live!("repost", SocialAutomationData, User, true),
     live!("join", MemberAutomationData, User, true),
-    live!("social", SocialAutomationData, User, false),
+    live!("social", SocialAutomationData, User, true),
     live!("room_stats", RoomStatsAutomationData, Processing, true),
     live!("connected", ConnectionAutomationData, Processing, true),
     live!("disconnected", ConnectionAutomationData, Processing, true),
@@ -81,14 +81,14 @@ pub const EVENTS: &[EventDescriptor] = &[
         legacy_data_interface: Some(stringify!(SubscribeAutomationData)),
         v1: true,
     },
-    live!("envelope", EnvelopeAutomationData, Processing, false),
-    live!("control", ControlAutomationData, Processing, false),
-    live!("question", QuestionAutomationData, User, false),
-    live!("room_pin", RoomPinAutomationData, User, false),
-    live!("room_notice", RoomAutomationData, Processing, false),
-    live!("banner", BannerAutomationData, Processing, false),
-    live!("goal_update", GoalUpdateAutomationData, Processing, false),
-    live!("link_mic", LinkMicAutomationData, Processing, false),
+    live!("envelope", EnvelopeAutomationData, Processing, true),
+    live!("control", ControlAutomationData, Processing, true),
+    live!("question", QuestionAutomationData, User, true),
+    live!("room_pin", RoomPinAutomationData, User, true),
+    live!("room_notice", RoomAutomationData, Processing, true),
+    live!("banner", BannerAutomationData, Processing, true),
+    live!("goal_update", GoalUpdateAutomationData, Processing, true),
+    live!("link_mic", LinkMicAutomationData, Processing, true),
     host("points.awarded", stringify!(PointsAwardedAutomationData)),
     host("plugin.emit", stringify!(PluginEmitAutomationData)),
     host("competition.started", stringify!(CompetitionAutomationData)),
@@ -115,6 +115,26 @@ pub const EVENTS: &[EventDescriptor] = &[
         stringify!(CompetitionAutomationData),
     ),
 ];
+
+/// Exact app topic mapping for saved records. Generic provider ingress
+/// validates its own typed SDK payloads before publication.
+pub fn canonical_live_trigger(legacy: &str) -> Option<&'static str> {
+    EVENTS
+        .iter()
+        .find(|entry| entry.v1 && entry.legacy_id == Some(legacy))
+        .map(|entry| entry.id)
+}
+
+pub fn legacy_live_trigger(canonical: &str) -> Option<&'static str> {
+    EVENTS
+        .iter()
+        .find(|entry| entry.v1 && entry.id == canonical)
+        .and_then(|entry| entry.legacy_id)
+}
+
+pub fn is_published_live_trigger(trigger: &str) -> bool {
+    canonical_live_trigger(trigger).is_some() || legacy_live_trigger(trigger).is_some()
+}
 
 #[cfg(test)]
 mod tests {
@@ -154,33 +174,16 @@ mod tests {
     }
 
     #[test]
-    fn v1_retains_every_legacy_id_and_only_the_live_ids_with_existing_generic_producers() {
-        let live_v1: BTreeSet<_> = EVENTS
-            .iter()
-            .filter(|entry| entry.v1 && entry.id.starts_with("live."))
-            .map(|entry| entry.id)
-            .collect();
-        assert_eq!(
-            live_v1,
-            BTreeSet::from([
-                "live.chat",
-                "live.follow",
-                "live.subscription",
-                "live.gift",
-                "live.like",
-                "live.share",
-                "live.join",
-                "live.room_stats",
-                "live.connected",
-                "live.disconnected",
-            ])
-        );
-        let v1_count = EVENTS.iter().filter(|entry| entry.v1).count()
-            + EVENTS
-                .iter()
-                .filter(|entry| entry.legacy_id.is_some())
-                .count();
-        assert_eq!(v1_count, 41);
+    fn every_live_topic_is_active_and_retains_its_legacy_lookup() {
+        assert!(EVENTS.iter().all(|entry| entry.v1));
+        for entry in EVENTS.iter().filter(|entry| entry.legacy_id.is_some()) {
+            let legacy = entry.legacy_id.unwrap();
+            assert_eq!(canonical_live_trigger(legacy), Some(entry.id));
+            assert_eq!(legacy_live_trigger(entry.id), Some(legacy));
+            assert!(is_published_live_trigger(entry.id));
+        }
+        assert!(!is_published_live_trigger("live.unknown"));
+        assert!(!is_published_live_trigger("points.awarded"));
     }
 
     #[test]

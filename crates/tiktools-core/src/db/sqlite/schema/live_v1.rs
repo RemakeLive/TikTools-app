@@ -85,10 +85,6 @@ fn migrate_document(document: &mut Value, pointer: &str) -> Result<bool, Databas
     Ok(changed)
 }
 
-fn active_trigger(name: &str) -> Option<&'static str> {
-    tiktools_live::canonical_trigger(name).filter(|id| tiktools_live::is_live_trigger(id))
-}
-
 fn native_platform_filter() -> Value {
     serde_json::json!({
         "path": "event.platform",
@@ -241,7 +237,7 @@ fn migrate_behavior_event(
     sensitive_actions: &std::collections::BTreeSet<String>,
 ) -> Option<Value> {
     let trigger = document.get("trigger").and_then(Value::as_str)?;
-    let canonical = active_trigger(trigger)?;
+    let canonical = tiktools_contracts::event_catalog::canonical_live_trigger(trigger)?;
     if record_has_authority_key(document) {
         return None;
     }
@@ -531,13 +527,10 @@ mod tests {
             migrate_behavior_event(&full_group, &Default::default(), &Default::default()).is_none()
         );
 
-        for inactive in ["tiktok.question", "tiktok.repost", "plugin.event"] {
-            let document = serde_json::json!({"trigger":inactive});
-            assert!(
-                migrate_behavior_event(&document, &Default::default(), &Default::default())
-                    .is_none()
-            );
-        }
+        let plugin = serde_json::json!({"trigger":"plugin.event"});
+        assert!(
+            migrate_behavior_event(&plugin, &Default::default(), &Default::default()).is_none()
+        );
 
         let restricted = serde_json::json!({
             "trigger":"tiktok.share",
@@ -573,41 +566,36 @@ mod tests {
     }
 
     #[test]
-    fn stored_behavior_events_migrate_once_inside_the_live_v1_transaction() {
+    fn every_saved_live_trigger_migrates_once_with_its_original_platform_scope() {
         let mut db = fixture();
-        let insert = |document: &Value| {
+        let live: Vec<_> = tiktools_contracts::event_catalog::EVENTS
+            .iter()
+            .filter_map(|event| event.legacy_id.map(|legacy| (event.id, legacy)))
+            .collect();
+        for &(canonical, legacy) in &live {
+            let document = serde_json::json!({"id":canonical,"trigger":legacy,"filters":[]});
             db.execute(
                 "INSERT INTO behavior_events(id,payload_json) VALUES (?1,?2)",
-                params![
-                    document.get("id").and_then(Value::as_str).unwrap(),
-                    serde_json::to_string(document).unwrap()
-                ],
+                params![canonical, document.to_string()],
             )
             .unwrap();
-        };
-        insert(&serde_json::json!({"id":"chat","trigger":"tiktok.chat","filters":[]}));
-        insert(&serde_json::json!({"id":"question","trigger":"tiktok.question","filters":[]}));
+        }
         for _ in 0..2 {
             migrate(&mut db).unwrap();
-            let rows: Vec<(String, Value)> = db
-                .prepare("SELECT rowid,payload_json FROM behavior_events ORDER BY rowid")
-                .unwrap()
-                .query_map([], |row| {
-                    Ok((
-                        row.get::<_, i64>(0)?.to_string(),
-                        serde_json::from_str::<Value>(&row.get::<_, String>(1)?).unwrap(),
-                    ))
-                })
-                .unwrap()
-                .collect::<Result<_, _>>()
-                .unwrap();
-            assert_eq!(rows[0].1["trigger"], "live.chat");
-            assert_eq!(
-                rows[0].1["filters"][0]["value"],
-                crate::live_platforms::TIKTOK_PROVIDER_ID
-            );
-            assert!(rows[0].1.get("anyOf").is_none());
-            assert_eq!(rows[1].1["trigger"], "tiktok.question");
+            for &(canonical, _) in &live {
+                let payload: String = db
+                    .query_row(
+                        "SELECT payload_json FROM behavior_events WHERE id=?1",
+                        [canonical],
+                        |row| row.get(0),
+                    )
+                    .unwrap();
+                let rule: Value = serde_json::from_str(&payload).unwrap();
+                assert_eq!(rule["trigger"], canonical);
+                let filters = rule["filters"].as_array().unwrap();
+                assert_eq!(filters.len(), 1);
+                assert!(is_native_platform_filter(&filters[0]));
+            }
         }
     }
 

@@ -1,13 +1,18 @@
 import { useI18n } from 'vue-i18n';
 import type { EventFilter, FilterOperator, LiveAction, LiveEvent, PluginEventType } from '@automation/behavior/types.ts';
+import { EVENT_CATALOG } from '@automation/contracts/events.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import { actionNames, triggerLabel, triggerMessageKey, triggerOptions } from '../lib/automation-records.ts';
 import { conditionFields, describeFilter } from '../lib/conditions.ts';
 
 export function useAutomationText() {
-  const { t, locale } = useI18n();
+  const { t, te, locale } = useI18n();
 
-  const builtinTrigger = (trigger: string): string => t(triggerMessageKey(trigger));
+  const builtinTrigger = (trigger: string): string => {
+    const key = triggerMessageKey(trigger);
+    const legacy = EVENT_CATALOG.find((event) => event.id === trigger)?.legacyId;
+    return t(legacy && !te(key) ? triggerMessageKey(legacy) : key);
+  };
   const operatorName = (operator: FilterOperator): string => t(`automations.operators.${operator}`);
   const triggerName = (trigger: string, eventTypes: readonly PluginEventType[]): string =>
     triggerLabel(trigger, eventTypes, builtinTrigger, localizedText);

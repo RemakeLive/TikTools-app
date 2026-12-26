@@ -1196,12 +1196,12 @@ fn live_subscriptions_cross_vocabularies_only_for_the_native_platform() {
             "eventTypes": ["tiktok.chat"],
         }]),
     );
-    let inactive = processor_manifest(
-        "inactive",
+    let question = processor_manifest(
+        "question",
         &["events.enrich"],
         json!([{
-            "id": "inactive.analyze",
-            "title": {"default": "Inactive"},
+            "id": "question.analyze",
+            "title": {"default": "Question"},
             "eventTypes": ["live.question"],
         }]),
     );
@@ -1209,7 +1209,7 @@ fn live_subscriptions_cross_vocabularies_only_for_the_native_platform() {
         &[
             ("canonical", canonical),
             ("legacy", legacy),
-            ("inactive", inactive),
+            ("question", question),
         ],
         scripted(|_| panic!("index build must not call plugins")),
     );
@@ -1239,8 +1239,11 @@ fn live_subscriptions_cross_vocabularies_only_for_the_native_platform() {
     assert_eq!(other_platform.len(), 1);
     assert_eq!(other_platform[0].processor_id, "canonical.analyze");
 
-    // Inactive triggers have no canonical projection at all.
-    assert!(index.eligible_for("tiktok.question", None).is_empty());
+    // Native-only payloads use the same app catalog projection.
+    assert_eq!(
+        index.eligible_for("tiktok.question", None)[0].processor_id,
+        "question.analyze"
+    );
 
     drop_harness(harness);
 }
