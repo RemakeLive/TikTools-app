@@ -36,12 +36,14 @@ export function currentAppTheme(): AppTheme {
   const theme = document.documentElement.dataset.theme;
   return isAppTheme(theme) ? theme : 'dark';
 }
-export function loadAppThemePreference(): AppTheme {
+function loadStoredAppTheme(): AppTheme | undefined {
   try {
     const theme = appStorage().getItem(THEME_STORAGE_KEY);
     if (isAppTheme(theme)) return theme;
   } catch { /* Storage may be unavailable. */ }
-  return 'dark';
+}
+export function loadAppThemePreference(fallback: AppTheme = 'dark'): AppTheme {
+  return loadStoredAppTheme() ?? fallback;
 }
 export function loadStoredAppAppearance(): AppAppearancePreference | undefined {
   try {
@@ -49,13 +51,11 @@ export function loadStoredAppAppearance(): AppAppearancePreference | undefined {
     const preference = preferenceFrom(saved);
     if (preference) return preference;
   } catch { /* Ignore malformed storage. */ }
-  try {
-    const theme = appStorage().getItem(THEME_STORAGE_KEY);
-    if (isAppTheme(theme)) return { preset: theme, accent: 'default' };
-  } catch { /* Storage may be unavailable. */ }
+  const theme = loadStoredAppTheme();
+  if (theme) return { preset: theme, accent: 'default' };
 }
-export function loadAppAppearancePreference(): AppAppearancePreference {
-  return loadStoredAppAppearance() ?? { ...defaults };
+export function loadAppAppearancePreference(fallback: AppTheme = 'dark'): AppAppearancePreference {
+  return loadStoredAppAppearance() ?? { preset: fallback, accent: 'default' };
 }
 export function currentAppAppearance(): AppAppearancePreference { return { ...active.value }; }
 export function systemTheme(): AppTheme {

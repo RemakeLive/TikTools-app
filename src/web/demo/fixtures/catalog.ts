@@ -1,3 +1,4 @@
+import { overlayAction } from '@tiktools/overlay-sdk';
 import type { PluginDescriptor } from '../../../automation/behavior/types.ts';
 import type { ActionTypeDefinition } from '../../../automation/behavior/types.ts';
 
@@ -42,60 +43,62 @@ const descriptor = (id: string, name: string, version: string, description: stri
   hasConnectionProbe: false,
 });
 
+export const overlayPreviewId = 'demo.overlay-preview';
+
 const overlayActionType: ActionTypeDefinition = {
-  id: 'event-gateway.overlay-alert', version: 1,
-  title: { default: 'Overlays: Show alert', i18key: 'event-gateway.overlay-alert.title' },
-  description: { default: 'Publish an alert to overlay widgets connected to the Event Gateway, optionally targeting one document.', i18key: 'event-gateway.overlay-alert.description' },
-  tag: 'event-gateway', source: { kind: 'plugin', pluginId: 'tiktools.event-gateway' }, requiredCapabilities: ['events.subscribe'],
+  id: overlayAction, version: 1,
+  title: { default: 'Overlays: Show alert', i18key: 'overlay.show-alert.title' },
+  description: { default: 'Preview a simulated alert for one document or all demo overlays.', i18key: 'overlay.show-alert.description' },
+  tag: 'overlay', source: { kind: 'plugin', pluginId: overlayPreviewId }, requiredCapabilities: ['events.subscribe'],
   fields: [
-    { key: 'text', kind: 'text', label: { default: 'Alert text', i18key: 'event-gateway.overlay-alert.text.label' }, value: '', template: true },
-    { key: 'document', kind: 'text', label: { default: 'Target document', i18key: 'event-gateway.overlay-alert.document.label' }, value: '' },
-    { key: 'durationMs', kind: 'text', label: { default: 'Duration (ms)', i18key: 'event-gateway.overlay-alert.durationMs.label' }, value: '5000' },
+    { key: 'text', kind: 'text', label: { default: 'Alert text', i18key: 'overlay.show-alert.text.label' }, value: '', template: true },
+    { key: 'document', kind: 'text', label: { default: 'Target document', i18key: 'overlay.show-alert.document.label' }, value: '' },
+    { key: 'durationMs', kind: 'text', label: { default: 'Duration (ms)', i18key: 'overlay.show-alert.durationMs.label' }, value: '5000' },
   ],
 };
 
 const overlayTemplate = (id: string, trigger: string, text_template: string, titleKey: string, titleDefault: string, descriptionKey: string, descriptionDefault: string) => ({
   templateVersion: 1 as const,
-  id: `tiktools.event-gateway/${id}`,
+  id: `${overlayPreviewId}/${id}`,
   title: { default: titleDefault, i18key: titleKey },
   description: { default: descriptionDefault, i18key: descriptionKey },
   icon: 'network',
-  pluginId: 'tiktools.event-gateway',
-  source: { kind: 'plugin', pluginId: 'tiktools.event-gateway' },
-  actions: [{ name: 'Show alert', typeId: 'event-gateway.overlay-alert', enabled: false, config: { text: text_template, document: '{{ params.document }}', durationMs: '5000' } }],
+  pluginId: overlayPreviewId,
+  source: { kind: 'plugin', pluginId: overlayPreviewId },
+  actions: [{ name: 'Show alert', typeId: overlayAction, enabled: false, config: { text: text_template, document: '{{ params.document }}', durationMs: '5000' } }],
   event: { name: titleDefault, trigger, enabled: false, filters: [], cooldownMs: 0, cooldownScope: 'global', runMode: 'all' },
-  params: { type: 'object', properties: { document: { type: 'string', title: { default: 'Target document', i18key: `event-gateway.templates.${id}.param.document.title` }, default: '' } } },
+  params: { type: 'object', properties: { document: { type: 'string', title: { default: 'Target document', i18key: `overlay.templates.${id}.param.document.title` }, default: '' } } },
 });
 
 const overlayContributions = {
   actionTypes: [overlayActionType],
   templates: [
-    overlayTemplate('gift-alert', 'live.gift', '{{ event.user.uniqueId }} sent {{ event.data.giftName }}', 'event-gateway.templates.gift-alert.title', 'Gift alert on overlays', 'event-gateway.templates.gift-alert.description', 'Show an overlay alert naming the viewer and the gift every time a gift arrives.'),
-    overlayTemplate('follow-alert', 'live.follow', '{{ event.user.uniqueId }} followed!', 'event-gateway.templates.follow-alert.title', 'Follow alert on overlays', 'event-gateway.templates.follow-alert.description', 'Show an overlay alert naming the viewer every time someone follows.'),
+    overlayTemplate('gift-alert', 'live.gift', '{{ event.user.uniqueId }} sent {{ event.data.giftName }}', 'overlay.templates.gift-alert.title', 'Gift alert on overlays', 'overlay.templates.gift-alert.description', 'Show an overlay alert naming the viewer and the gift every time a gift arrives.'),
+    overlayTemplate('follow-alert', 'live.follow', '{{ event.user.uniqueId }} followed!', 'overlay.templates.follow-alert.title', 'Follow alert on overlays', 'overlay.templates.follow-alert.description', 'Show an overlay alert naming the viewer every time someone follows.'),
   ],
   translations: {
     en: {
-      'event-gateway.overlay-alert.title': 'Overlays: Show alert',
-      'event-gateway.overlay-alert.description': 'Publish an alert to overlay widgets connected to the Event Gateway, optionally targeting one document.',
-      'event-gateway.overlay-alert.text.label': 'Alert text',
-      'event-gateway.overlay-alert.document.label': 'Target document',
-      'event-gateway.overlay-alert.durationMs.label': 'Duration (ms)',
-      'event-gateway.templates.gift-alert.title': 'Gift alert on overlays',
-      'event-gateway.templates.gift-alert.description': 'Show an overlay alert naming the viewer and the gift every time a gift arrives.',
-      'event-gateway.templates.gift-alert.param.document.title': 'Target document',
-      'event-gateway.templates.follow-alert.title': 'Follow alert on overlays',
-      'event-gateway.templates.follow-alert.description': 'Show an overlay alert naming the viewer every time someone follows.',
-      'event-gateway.templates.follow-alert.param.document.title': 'Target document',
+      'overlay.show-alert.title': 'Overlays: Show alert',
+      'overlay.show-alert.description': 'Preview a simulated alert for one document or all demo overlays.',
+      'overlay.show-alert.text.label': 'Alert text',
+      'overlay.show-alert.document.label': 'Target document',
+      'overlay.show-alert.durationMs.label': 'Duration (ms)',
+      'overlay.templates.gift-alert.title': 'Gift alert on overlays',
+      'overlay.templates.gift-alert.description': 'Show an overlay alert naming the viewer and the gift every time a gift arrives.',
+      'overlay.templates.gift-alert.param.document.title': 'Target document',
+      'overlay.templates.follow-alert.title': 'Follow alert on overlays',
+      'overlay.templates.follow-alert.description': 'Show an overlay alert naming the viewer every time someone follows.',
+      'overlay.templates.follow-alert.param.document.title': 'Target document',
     },
   },
 };
 
 export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
   {
-    id: 'tiktools.event-gateway',
+    id: overlayPreviewId,
     version: '1.2.0',
-    title: 'Event Gateway & Overlays',
-    summary: 'Overlay documents, browser sources and event routing for LIVE alerts.',
+    title: 'Overlay Preview',
+    summary: 'Try gift and follow alerts with simulated LIVE events.',
     publisher: 'TikTools demo publisher',
     categories: ['overlays', 'alerts'],
     permissions: ['overlay.render', 'events.subscribe'],
@@ -103,9 +106,8 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
     size: 2_400_000,
     description: 'Simulated overlay integration; no OBS instance or browser source is contacted.',
     descriptor: {
-      ...descriptor('tiktools.event-gateway', 'Event Gateway & Overlays', '1.2.0', 'Simulated overlay integration; no OBS instance or browser source is contacted.', ['overlay.render', 'events.subscribe']),
-      actionTypeIds: ['event-gateway.overlay-alert'],
-      hasSettings: true,
+      ...descriptor(overlayPreviewId, 'Overlay Preview', '1.2.0', 'Simulated overlay integration; no OBS instance or browser source is contacted.', ['overlay.render', 'events.subscribe']),
+      actionTypeIds: [overlayAction],
     },
     contributions: overlayContributions,
   },

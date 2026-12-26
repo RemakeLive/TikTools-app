@@ -58,8 +58,7 @@ const locale = computed<Locale>({
   set: (value) => void localeStore.setLocale(value),
 });
 
-const { demo, demoStandalone } = document.documentElement.dataset;
-const canChangeTheme = demo === undefined || demoStandalone === 'true';
+// Keep the controls in sync when the documentation frame changes theme.
 const appearance = computed(currentAppAppearance);
 function swatch(color: string) {
   return markRaw(defineComponent({ name: 'AppearanceSwatch', setup: () => () => h('span', {
@@ -114,7 +113,7 @@ function changeAccent(value: AppAccent | undefined): void {
               />
             </SettingsRow>
           </BaseGroupBox>
-          <BaseGroupBox v-if="canChangeTheme" data-guide="settings-appearance" :title="t('settingsLayout.appearance.group')">
+          <BaseGroupBox data-guide="settings-appearance" :title="t('settingsLayout.appearance.group')">
             <SettingsRow
               for="settings-theme"
               :label="t('settingsLayout.appearance.label')"

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { create, toBinary } from '@bufbuild/protobuf';
 import { parseLiveBatch } from '@demo/runtime/live-events.ts';
-import { ProtoMessageFetchResultSchema } from '@demo/vendor/tiktok-live/gen/webcast/shared/message_pb.js';
-import { WebcastChatMessageSchema, WebcastLikeMessageSchema } from '@demo/vendor/tiktok-live/gen/webcast/model/message/messages_pb.js';
-import { UserSchema } from '@demo/vendor/tiktok-live/gen/webcast/model/base/user_2_pb.js';
+import { ProtoMessageFetchResultSchema } from '@remakelive/ttl-live-events/gen/webcast/shared/message_pb.js';
+import { WebcastChatMessageSchema, WebcastLikeMessageSchema } from '@remakelive/ttl-live-events/gen/webcast/model/message/messages_pb.js';
+import { UserSchema } from '@remakelive/ttl-live-events/gen/webcast/model/base/user_2_pb.js';
 
 function batchPayload(): Uint8Array {
   const author = create(UserSchema, { id: 42n, nickname: 'Luna', displayId: 'luna', secUid: 'sec' });

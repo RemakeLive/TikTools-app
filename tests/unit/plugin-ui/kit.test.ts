@@ -6,7 +6,7 @@ import { expectElement } from '../support/dom.ts';
 
 // The pinned SDK owns detailed kit and guide behavior. Verify the packaged
 // subpath exports and generated styles are usable from the app's dependency.
-test('loads the vendored kit and guide exports with generated styles', () => {
+test('loads the installed kit and guide exports with generated styles', () => {
   const root = document.createElement('main');
   document.body.append(root);
   const view = renderPluginUi(root, {

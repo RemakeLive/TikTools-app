@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createControlClient } from '@/shared/api/control-client.ts';
+import { defaultAlerts } from '@demo/alerts/settings.ts';
+import { overlayPreviewId } from '@demo/fixtures/catalog.ts';
 import { createDemoHost } from '@demo/runtime/host.ts';
 import * as liveRelay from '@demo/runtime/live-relay.ts';
 import { createDemoFixture } from '../support/host.ts';
@@ -297,20 +299,82 @@ describe('public demo host', () => {
       dispose();
     }
   });
+  it('validates saved alerts and clears them on uninstall while leaving disabled rules silent', async () => {
+    vi.useFakeTimers();
+    const onPlaybackAlert = vi.fn();
+    const host = createDemoHost('feed', 'es', { onPlaybackAlert });
+    const client = createControlClient({ transport: host.transport });
+    client.attach();
+    const pluginId = overlayPreviewId;
+    const read = () => client.call(RPC.pluginsSettingsGet, { pluginId });
+    const write = (values: unknown) => client.call(RPC.pluginsSettingsSet, { pluginId, values });
+    const install = async () => {
+      const spec = { kind: 'registry', id: pluginId };
+      const result = await client.call<{ consentToken: string }>(RPC.pluginsPackagesInspect, { spec });
+      await client.call(RPC.pluginsPackagesInstall, { spec, consentToken: result.consentToken });
+      await vi.runAllTimersAsync();
+    };
+    try {
+      // Arrange a consented installation with only gift alerts enabled.
+      const defaults = defaultAlerts('es');
+      await expect(write(defaults)).rejects.toMatchObject({ code: ERROR_CODE.notFound });
+      await install();
+      await expect(read()).resolves.toMatchObject({ values: defaults });
+      const values = {
+        gift: { enabled: true, accent: 'mint', seconds: 2, message: 'Gracias {name} por {gift}' },
+        follow: { ...defaults.follow, enabled: false },
+      };
+      await write(values);
+
+      // Invalid replacement settings must leave both rules untouched.
+      for (const invalid of [{ seconds: 0 }, { accent: 'url(x)' }, { message: ' ' }, { enabled: 1 }]) {
+        const gift = { ...values.gift, ...invalid };
+        await expect(write({ ...values, gift })).rejects.toMatchObject({ code: 'invalid_params' });
+      }
+      await expect(read()).resolves.toMatchObject({ values });
+      const advance = async (steps: number) => {
+        for (let tick = 0; tick < steps; tick++) {
+          expect(host.step()).toBe(true);
+          await Promise.resolve();
+        }
+      };
+      const firstFollowTick = 6;
+      await advance(firstFollowTick);
+      expect(onPlaybackAlert).toHaveBeenCalledTimes(1);
+      expect(onPlaybackAlert).toHaveBeenCalledWith(expect.objectContaining({
+        text: 'Gracias Sofía por Rose', durationMs: 2000, accent: 'mint',
+      }));
+
+      // Disabled plugins cannot read, write or emit. Reinstall starts fresh.
+      await client.call(RPC.pluginsToggle, { pluginId, enabled: false });
+      await expect(read()).rejects.toMatchObject({ code: ERROR_CODE.notFound });
+      await expect(write(defaults)).rejects.toMatchObject({ code: ERROR_CODE.notFound });
+      await advance(DEMO_ACTIVITY_LENGTH);
+      expect(onPlaybackAlert).toHaveBeenCalledTimes(1);
+      await client.call('plugins.uninstall', { pluginId });
+      await install();
+      await expect(read()).resolves.toMatchObject({ values: defaults });
+    } finally {
+      client.detach();
+      host.dispose();
+      vi.useRealTimers();
+    }
+  });
+
   it('renders an overlay action only for an installed, enabled simulated plugin', async () => {
     const onOverlayAlert = vi.fn();
     const host = createDemoHost('feed', 'en', { onOverlayAlert });
     const client = createControlClient({ transport: host.transport });
     client.attach();
     const record = { schemaVersion: 1, id: 'overlay-test', name: 'Show alert', enabled: true,
-      typeId: 'event-gateway.overlay-alert', config: { text: '{{ event.user.uniqueId }} followed!',
+      typeId: 'overlay.show-alert', config: { text: '{{ event.user.uniqueId }} followed!',
         document: 'demo-overlay', durationMs: '5000' } };
     const testAction = () => client.call('automation.test', { kind: 'action', record });
     try {
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });
       expect(onOverlayAlert).not.toHaveBeenCalled();
-      const spec = { kind: 'registry', id: 'tiktools.event-gateway' };
+      const spec = { kind: 'registry', id: overlayPreviewId };
       const result = await client.call<{ consentToken: string }>(RPC.pluginsPackagesInspect, { spec });
       await client.call(RPC.pluginsPackagesInstall, { spec, consentToken: result.consentToken });
       await vi.waitFor(() => expect(host.overlayInstalled()).toBe(true), { timeout: 5000 });
@@ -330,7 +394,7 @@ describe('public demo host', () => {
         const bad = { ...record, config: { ...record.config, ...invalid } };
         await expect(client.call('automation.test', { kind: 'action', record: bad })).resolves.toMatchObject({ status: 'error' });
       }
-      await client.call('plugins.toggle', { pluginId: 'tiktools.event-gateway', enabled: false });
+      await client.call(RPC.pluginsToggle, { pluginId: overlayPreviewId, enabled: false });
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });
       expect(onOverlayAlert).toHaveBeenCalledTimes(2);

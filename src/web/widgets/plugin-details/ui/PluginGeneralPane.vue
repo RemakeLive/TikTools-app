@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Badge } from '@remakelive/ui';
-import { computed } from 'vue';
+import { pluginPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
+import { computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ActionTypeDefinition, PluginStatus } from '@automation/behavior/types.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
@@ -11,6 +12,7 @@ import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import IconLock from '@/shared/ui/icon/icons/IconLock.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 const props = defineProps<{ descriptor: PluginStatus['descriptor']; actionTypes: readonly ActionTypeDefinition[] }>();
+const preview = inject(pluginPreviewKey, null);
 const { t } = useI18n();
 const descriptor = computed(() => props.descriptor);
 const description = computed(() => {
@@ -35,6 +37,7 @@ const actionNames = computed(() =>
       class="plugin-details__description"
       :source="description"
     />
+    <component :is="preview" v-if="preview" :key="descriptor.id" :descriptor="descriptor" />
     <div class="plugin-details__columns">
       <div class="plugin-details__column">
         <BaseSection :title="t('plugins.details.source')">

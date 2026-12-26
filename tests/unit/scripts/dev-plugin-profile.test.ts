@@ -11,7 +11,7 @@ import {
 it('stages textintel and moderation as release by default, ordinary plugins as debug', () => {
   expect(developmentPluginBuildProfile('textintel', {})).toBe('release');
   expect(developmentPluginBuildProfile('moderation', {})).toBe('release');
-  expect(developmentPluginBuildProfile('tiktools.event-gateway', {})).toBe('debug');
+  expect(developmentPluginBuildProfile('demo.widgets', {})).toBe('debug');
   expect(developmentPluginBuildProfile('tts', {})).toBe('debug');
 });
 

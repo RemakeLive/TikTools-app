@@ -16,7 +16,7 @@ try {
   const staged = join(fixture, 'plugins', 'sonicboom');
   const dist = join(staged, 'ui', 'dist');
   const resources = join(dist, '__tiktools');
-  const vendor = join(root, 'crates', 'tiktools-core', 'vendor');
+  const host = join(root, 'node_modules', '@tiktools', 'plugin-ui-host');
   await mkdir(staged, { recursive: true });
   for (const file of ['plugin.json', 'recipes.css', 'ui']) {
     await cp(join(source, file), join(staged, file), { recursive: true });
@@ -24,8 +24,8 @@ try {
   await compilePluginArtifacts(root, source, staged);
   await cp(join(source, 'ui'), dist, { recursive: true });
   await cp(join(staged, '.devcache'), resources, { recursive: true });
-  await cp(join(vendor, 'plugin-ui'), join(resources, 'plugin-ui'), { recursive: true });
-  await cp(join(vendor, 'vue.esm-browser.prod.js'), join(resources, 'vue.js'));
+  await cp(join(host, 'plugin-ui'), join(resources, 'plugin-ui'), { recursive: true });
+  await cp(join(host, 'vue.js'), join(resources, 'vue.js'));
   await access(join(dist, 'index.html'));
   await access(join(resources, 'sfc/ui/src/App.vue.js'));
   const proc = Bun.spawn([process.execPath, 'x', '--no-install', 'playwright', 'test', '--config', 'playwright.catalog.config.ts'], {

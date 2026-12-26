@@ -142,7 +142,7 @@ export function scenarioState(id: ScenarioId) {
     ],
     events: [{ schemaVersion: 1, id: 'welcome-event', name: 'Welcome chat', enabled: true, trigger: 'live.chat', filters: [], cooldownMs: 0, cooldownScope: 'global', actionIds: ['welcome-action'], runMode: 'all' }],
     actionTypes: [logType, fetchType, audioType, demoSpeakType], plugins: [{ installed: true, enabled: true, available: true, running: true,
-      descriptor: { id: 'demo.audio', name: text('Demo Audio'), version: '1.0.0', description: text('Simulated audio integration; no service or audio device is contacted.'), dependency: text('Demo runtime'), permissions: ['audio.play'], actionTypeIds: ['demo.audio.speak'], eventTypeIds: [], hasSettings: true, hasConnectionProbe: true } }],
+      descriptor: { id: 'demo.audio', name: text('Demo Audio'), version: '1.0.0', description: text('Demo Audio · TTS'), dependency: text('Demo runtime'), permissions: ['audio.play'], actionTypeIds: ['demo.audio.speak'], eventTypeIds: [], hasSettings: true, hasConnectionProbe: true } }],
     eventTypes: [], pluginTemplates: [demoSpeakTemplate], pluginPages: [], translations: demoActionTranslations, hostTemplates,
   };
   const state = baseHostState({

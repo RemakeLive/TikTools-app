@@ -44,10 +44,10 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
   await frame.getByRole('tab', { name: 'Plugins', exact: true }).click();
 
   const plugins = frame.getByRole('list', { name: 'Plugin recommendations' });
-  await expect(plugins).toContainText('Event Gateway & Overlays');
+  await expect(plugins).toContainText('Overlay Preview');
   await frame.getByRole('searchbox', { name: 'Search catalog' }).fill('scene');
   await expect(plugins).toContainText('Scene Alerts');
-  await expect(plugins).not.toContainText('Event Gateway');
+  await expect(plugins).not.toContainText('Overlay Preview');
   await page.screenshot({ path: testInfo.outputPath('manager-desktop.png') });
 
   const search = frame.getByRole('searchbox', { name: 'Search catalog' });

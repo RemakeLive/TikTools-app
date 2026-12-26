@@ -169,7 +169,7 @@ jobs:
         run: bun scripts/task.ts utility-css:check
 
       - name: Check the embedded tour engine matches the pinned package
-        run: bun scripts/build/build-plugin-ui-host-resources.ts --check-tour
+        run: bun scripts/ci/check-plugin-ui-host-resources.ts
 
       - name: Check frontend
         run: bun scripts/ci/frontend-ci.ts --checks-only
@@ -518,6 +518,8 @@ jobs:
         timeout-minutes: 30
         uses: ./.github/actions/linux-deps
 
+      - uses: ./.github/actions/bun-ci
+
       - name: Install MSRV Rust
         run: rustup toolchain install "${{ env.MSRV_TOOLCHAIN }}" --profile minimal
 
@@ -672,16 +674,14 @@ jobs:
         with:
           phase: restore
 
+      - uses: ./.github/actions/bun-ci
+
       - name: Build Windows CLI + desktop with strict Forge and verify GUI subsystem
         if: runner.os == 'Windows'
         shell: pwsh
         env:
           RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
         run: ./scripts/ci/forge-windows-pilot.ps1 -Mode Desktop
-
-      - name: Set up the pinned SDK for native broker smoke
-        if: needs.changes.outputs.checkNativeDevBroker == 'true'
-        uses: ./.github/actions/bun-ci
 
       - name: Verify staged desktop controls on WebView2
         if: github.event_name == 'workflow_dispatch' && inputs.suite == 'native'

@@ -453,7 +453,7 @@ mod tests {
 
     #[tokio::test]
     async fn retired_document_methods_are_unavailable_even_to_the_former_gateway() {
-        for plugin in ["tiktools.event-gateway", "example"] {
+        for plugin in ["demo.widgets", "example"] {
             let broker = broker_for(plugin);
             for method in [
                 "overlaysV1.status",

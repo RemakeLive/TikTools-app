@@ -1,9 +1,9 @@
 # Shared Manager preview
 
-TikTools reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The checked-in archive was built with Node 24.22.1 and npm 11.9.0 from [1083ca2ada3f112657811848640265fbbb02d31e](https://github.com/RemakeLive/RemakeBackend/tree/1083ca2ada3f112657811848640265fbbb02d31e/manager). The packaged Manager pins `@remakelive/ui` 0.5.0-dev.5 independently of the app.
+TikTools reuses the Manager from [RemakeBackend #27](https://github.com/RemakeLive/RemakeBackend/pull/27). The GitHub release archive was built with Node 24.22.1 and npm 11.9.0 from [1083ca2ada3f112657811848640265fbbb02d31e](https://github.com/RemakeLive/RemakeBackend/tree/1083ca2ada3f112657811848640265fbbb02d31e/manager). The packaged Manager pins `@remakelive/ui` 0.5.0-dev.5 independently of the app.
 
 ```text
-vendor/remakelive-manager/remakelive-manager-0.2.3.tgz
+https://github.com/RemakeLive/RemakeBackend/releases/download/manager-v0.2.3/remakelive-manager-0.2.3.tgz
 SHA-256 86b1039cc7e64612961b47c4083c3c4f41e1b417371ba293b7373400043536f9
 ```
 

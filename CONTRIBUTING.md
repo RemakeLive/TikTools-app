@@ -269,9 +269,14 @@ Follow `.github/workflows/release.yml` and the
 [release engineering guide](https://remakelive.github.io/TikTools-app/en/developer/releases.html):
 
 - Keep historical tags and published assets immutable. Produce and verify
-  checksums before exposing a release. New source tags carry the exact
-  [web SDK archives](vendor/tiktools-plugin-sdk/README.md) referenced by their
-  Bun lockfile; do not substitute archives from a later SDK version.
+  checksums before exposing a release. Source tags pin [web SDK release assets](contracts/web-sdk.json)
+  by URL and checksum. Run `bun ci` before building Rust targets that include
+  core. The host embeds the installed browser resources for offline use.
+- Submit dependency changes to the owning repository. Use versioned GitHub
+  Releases for web packages and exact Git revisions for Rust libraries.
+  Only if upstream access or contribution is impossible may a reviewed
+  exception allow an original compressed archive with a documented reason,
+  source and checksum. Never commit patches or unpacked dependencies.
 - For a signed updater feed, sign package bytes and exact manifest bytes
   using protected secrets and embed only the trusted public key. Without the
   configured repository public key, the workflow may publish assets/checksums

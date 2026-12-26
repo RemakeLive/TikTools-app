@@ -23,14 +23,16 @@
     "tiktools": "bun scripts/task.ts cli",
     "e2e:sync": "bun scripts/e2e/two-workspace-sync.ts",
     "check:remake-ui": "bun test tests/bun/scripts/remake-ui.test.ts && bun scripts/task.ts frontend-typecheck:vize",
-    "build:plugin-ui-host-resources": "bun scripts/build/build-plugin-ui-host-resources.ts"
+    "check:plugin-ui-host-resources": "bun scripts/ci/check-plugin-ui-host-resources.ts"
   },
   "devDependencies": {
     "@fontsource/noto-sans": "5.3.1",
     "@fontsource/noto-sans-mono": "5.3.1",
     "@playwright/test": "^1.66.1",
-    "@tiktools/plugin-sdk": "file:vendor/tiktools-plugin-sdk/tiktools-plugin-sdk-4.0.6.tgz",
-    "@tiktools/plugin-ui": "file:vendor/tiktools-plugin-sdk/tiktools-plugin-ui-4.4.8.tgz",
+    "@tiktools/overlay-sdk": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/overlay-sdk-v0.1.2/tiktools-overlay-sdk-0.1.2.tgz",
+    "@tiktools/plugin-sdk": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-sdk-4.0.6.tgz",
+    "@tiktools/plugin-ui": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-sdk-v4.0.6-ui-v4.4.8/tiktools-plugin-ui-4.4.8.tgz",
+    "@tiktools/plugin-ui-host": "https://github.com/RemakeLive/tiktools-plugin-sdk/releases/download/web-host-v4.4.8/tiktools-plugin-ui-host-4.4.8.tgz",
     "@types/bun": "1.5.0",
     "@types/node": "^26.6.12",
     "@types/qrcode": "1.5.6",
@@ -46,8 +48,9 @@
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",
     "@remakelive/host": "https://github.com/RemakeLive/host-runtime/releases/download/v0.1.1/remakelive-host-0.1.1.tgz",
-    "@remakelive/manager": "file:vendor/remakelive-manager/remakelive-manager-0.2.3.tgz",
-    "@remakelive/ui": "file:vendor/remakelive-ui/remakelive-ui-0.5.0-dev.8.feed-review.2.tgz",
+    "@remakelive/manager": "https://github.com/RemakeLive/RemakeBackend/releases/download/manager-v0.2.3/remakelive-manager-0.2.3.tgz",
+    "@remakelive/ttl-live-events": "https://github.com/RemakeLive/tiktok-signer/releases/download/ttl-live-events-v0.1.0/remakelive-ttl-live-events-0.1.0.tgz",
+    "@remakelive/ui": "https://github.com/RemakeLive/remake-ui/releases/download/v0.5.0-dev.7/remakelive-ui-0.5.0-dev.7.tgz",
     "@vueuse/motion": "^3.0.3",
     "animejs": "^5.1.0",
     "pinia": "^4.1.1",
@@ -56,8 +59,5 @@
     "vue": "^3.5.48",
     "vue-i18n": "^11.5.2",
     "vue-router": "^5.7.6"
-  },
-  "patchedDependencies": {
-    "@vue/test-utils@2.6.0": "patches/@vue%2Ftest-utils@2.6.0.patch"
   }
 }

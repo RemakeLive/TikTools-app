@@ -43,6 +43,15 @@ import { deepImportOffsets } from '../lib/import-aliases.ts';
 const root = process.cwd();
 const problems: string[] = [];
 
+const tracked = Bun.spawnSync(['git', 'ls-files', '-z']);
+if (!tracked.success) throw new Error('Cannot inspect tracked dependency files');
+for (const file of tracked.stdout.toString().split('\0')) {
+  if (/(^|\/)vendor\/|\.(patch|diff)$/i.test(file)) problems.push('Unexpected dependency copy or patch: ' + file);
+}
+if (JSON.parse(readFileSync('package.json', 'utf8')).patchedDependencies) {
+  problems.push('Submit dependency changes to their upstream repositories');
+}
+
 function* walk(dir: string): Generator<string> {
   for (const entry of readdirSync(dir)) {
     if (entry === 'node_modules' || entry === 'dist' || entry.startsWith('.')) continue;
@@ -56,7 +65,7 @@ const lineOf = (text: string, index: number) => text.slice(0, index).split('\n')
 
 for (const scope of ['src', 'tests', 'scripts', 'manual']) {
   for (const file of walk(join(root, scope))) {
-    if (!/\.(?:[cm]?[jt]sx?|vue)$/.test(file) || file.includes(`${sep}vendor${sep}`)) continue;
+    if (!/\.(?:[cm]?[jt]sx?|vue)$/.test(file)) continue;
     const source = readFileSync(file, 'utf8');
     for (const offset of deepImportOffsets(source)) {
       problems.push(`${file}:${lineOf(source, offset)} use a shared import alias for four or more parent directories`);
@@ -346,7 +355,6 @@ const TYPE_ASSERTION_BASELINE: Record<string, number> = {
   'src/web/demo/runtime/transport.ts': 1,
   'src/web/demo/scenarios.ts': 1,
   'src/web/demo/tours.ts': 3,
-  'src/web/demo/vendor/tiktok-live/events.ts': 1,
   'src/web/entities/analytics/lib/analytics-metrics.ts': 4,
   'src/web/entities/analytics/ui/AnalyticsContributorsTable.vue': 1,
   'src/web/entities/automation/lib/automation-records.ts': 3,

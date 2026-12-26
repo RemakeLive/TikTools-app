@@ -16,7 +16,7 @@ test.describe('simulated catalog installation', () => {
 
     // Act: open the browse tab and pick the overlay plugin from the Cloud catalog.
     await page.getByRole('tab', { name: /browse|explore|discover/i }).first().click().catch(() => {});
-    const row = page.getByText('Event Gateway & Overlays', { exact: false }).first();
+    const row = page.getByText('Overlay Preview', { exact: false }).first();
     await expect(row).toBeVisible({ timeout: 15000 });
     await row.click();
 
@@ -32,15 +32,58 @@ test.describe('simulated catalog installation', () => {
     // Act: consent and install.
     await confirm.click();
 
+    // The editor opens only after successful installation and stays in the demo.
+    const frame = page.locator('iframe[title="Configure alerts"]');
+    await expect(frame).toHaveAttribute('sandbox', 'allow-same-origin', { timeout: 20000 });
+    const editor = frame.contentFrame();
+    const message = editor.getByRole('textbox', { name: 'Message' });
+    const sample = editor.getByTestId('demo-alert-sample');
+    const save = editor.getByRole('button', { name: 'Save alerts' });
+    await expect(sample).toContainText('Sofía sent Rose!');
+    await message.fill('   ');
+    await expect(save).toBeDisabled();
+    const giftMessage = 'Thanks {name} for {gift}!';
+    await message.fill(giftMessage);
+    await editor.getByRole('button', { name: 'Pink' }).click();
+    await expect(sample).toHaveAttribute('data-accent', 'pink');
+    await expect(sample).toContainText('Thanks Sofía for Rose!');
+    await editor.getByText('2 s', { exact: true }).click();
+    await editor.getByRole('button', { name: 'Play test alert' }).click();
+    await expect(sample).toBeVisible();
+    await expect(sample).toHaveCount(0);
+    await editor.getByText('Follow', { exact: true }).first().click();
+    await expect(sample).toContainText('Welcome, Leo!');
+    await message.fill('Hi, {name}!');
+    await save.click();
+    await expect(editor.getByText('Saved for this demo')).toBeVisible();
+    await message.press('Escape');
+    await expect(frame).toHaveCount(0);
+
     // Assert: the simulated job walks its stages to completion.
     await expect(page.getByText('Done', { exact: true }).first()).toBeVisible({ timeout: 20000 });
 
     // Assert: returning to the catalog marks the plugin as installed.
     await page.getByRole('button', { name: 'Back', exact: true }).first().click();
-    const rowAgain = page.getByText('Event Gateway & Overlays', { exact: false }).first();
+    const rowAgain = page.getByText('Overlay Preview', { exact: false }).first();
     await expect(rowAgain).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Installed', { exact: true }).first()).toBeVisible({ timeout: 10000 });
 
+    // Reopening retrieves both rules. Closing abandons the unsaved reset.
+    await page.getByRole('button', { name: 'Configure alerts' }).first().click();
+    await expect(message).toHaveValue(giftMessage);
+    const desktop = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 740 });
+    await expect(save).toBeVisible();
+    const fits = await editor.locator('html').evaluate(root => root.scrollWidth <= root.clientWidth);
+    expect(fits).toBe(true);
+    await expect(sample).toHaveAttribute('data-accent', 'pink');
+    await editor.getByText('Follow', { exact: true }).first().click();
+    await expect(sample).toContainText('Hi, Leo!');
+    await editor.getByRole('button', { name: 'Restore defaults' }).click();
+    await expect(sample).toContainText('Welcome, Leo!');
+    await message.press('Escape');
+    await expect(frame).toHaveCount(0);
+    if (desktop) await page.setViewportSize(desktop);
     const openPreview = page.getByRole('button', { name: 'Open overlay preview' });
     await expect(openPreview).toBeVisible();
     await openPreview.click();
@@ -73,6 +116,9 @@ test.describe('simulated catalog installation', () => {
 
     // A scripted follow triggers the configured action and updates the local preview.
     await page.getByRole('button', { name: 'Play', exact: true }).click();
+    const playback = page.getByTestId('demo-playback-alert');
+    await expect(playback).toContainText('Thanks Sofía for Rose!', { timeout: 20000 });
+    await expect(playback).toHaveAttribute('data-accent', 'pink');
     const alert = preview.getByTestId('demo-overlay-alert');
     await expect(alert).toContainText('demo-overlay', { timeout: 40_000 });
     await expect(alert).toContainText('leo followed!');
