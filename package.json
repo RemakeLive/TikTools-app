@@ -22,6 +22,7 @@
     "test": "bun scripts/task.ts test",
     "tiktools": "bun scripts/task.ts cli",
     "e2e:backend": "playwright test -c playwright.backend.config.ts",
+    "e2e:guest": "bun scripts/e2e/guest-feed.ts",
     "e2e:sync": "bun scripts/e2e/two-workspace-sync.ts",
     "check:remake-ui": "bun test tests/bun/scripts/remake-ui.test.ts && bun scripts/task.ts frontend-typecheck:vize",
     "check:plugin-ui-host-resources": "bun scripts/ci/check-plugin-ui-host-resources.ts"
