@@ -70,7 +70,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     alertTimer = setTimeout(() => { overlayPreview.alert = null; }, alert.durationMs);
   }
   const host = createDemoHost(options.scenario, options.locale, {
-    startSignedOut: entry && (promptEnabled.value || choice === 'guest'),
+    startSignedOut: choice === 'guest' || (entry && promptEnabled.value),
     liveRelay: options.live, onOverlayAlert: showOverlayAlert, onPlaybackAlert,
   });
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);

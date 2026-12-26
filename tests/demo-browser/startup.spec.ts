@@ -33,6 +33,13 @@ test('guest can hide the prompt across visits and restore it in settings', async
   await expect(settings).toBeVisible();
   await expect(dialog).toHaveCount(0);
   await settings.click();
+  await page.getByRole('tab', { name: 'Account' }).click();
+  const signIn = page.getByRole('button', { name: 'Sign in', exact: true });
+  await expect(signIn).toBeVisible();
+  await page.reload();
+  await expect(signIn).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('tab', { name: 'General' }).click();
   const prompt = page.getByRole('switch', { name: copy.setting });
   await expect(prompt).not.toBeChecked();
   await prompt.click();
