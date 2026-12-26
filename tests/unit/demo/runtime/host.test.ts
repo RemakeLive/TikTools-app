@@ -376,6 +376,11 @@ describe('public demo host', () => {
       typeId: 'overlay.show-alert', config: { text: '{{ event.user.uniqueId }} followed!',
         document: 'demo-overlay', durationMs: '5000' } };
     const testAction = () => client.call('automation.test', { kind: 'action', record });
+    const templateIds = async () => {
+      const snapshot = await client.call<BehaviorSnapshot>(RPC.automationSnapshot, {});
+      return snapshotRuleTemplates(snapshot).map(template => template.id)
+        .filter(id => id.startsWith(overlayPreviewId + '/'));
+    };
     try {
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });
@@ -385,17 +390,20 @@ describe('public demo host', () => {
       await client.call(RPC.pluginsPackagesInstall, { spec, consentToken: result.consentToken });
       await vi.waitFor(() => expect(host.overlayInstalled()).toBe(true), { timeout: 5000 });
       await expect(testAction()).resolves.toMatchObject({ status: 'ok', summary: 'luna followed!' });
-      expect(onOverlayAlert).toHaveBeenCalledWith({
+      expect(await templateIds()).toEqual(['gift-alert', 'follow-alert', 'chat-alert']
+        .map(id => overlayPreviewId + '/' + id));
+      expect(onOverlayAlert).toHaveBeenCalledWith(expect.objectContaining({
+        kind: 'chat', accent: 'pink', effect: 'rise', badge: true, sound: false,
         document: 'demo-overlay', text: 'luna followed!', durationMs: 5000, eventId: expect.any(String),
-      });
+      }));
       const globalRecord = { ...record, config: { ...record.config, document: '',
         text: '{{ globals.greeting }} {{ event.user.uniqueId }}' } };
       await expect(client.call('automation.test', { kind: 'action', record: globalRecord })).resolves.toMatchObject({
         status: 'ok', summary: 'Hello luna',
       });
-      expect(onOverlayAlert).toHaveBeenLastCalledWith({
+      expect(onOverlayAlert).toHaveBeenLastCalledWith(expect.objectContaining({
         document: '', text: 'Hello luna', durationMs: 5000, eventId: expect.any(String),
-      });
+      }));
       for (const invalid of [{ text: '🎁'.repeat(129) }, { durationMs: 60001 }, { document: '*' }]) {
         const bad = { ...record, config: { ...record.config, ...invalid } };
         await expect(client.call('automation.test', { kind: 'action', record: bad })).resolves.toMatchObject({ status: 'error' });
@@ -404,6 +412,11 @@ describe('public demo host', () => {
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });
       expect(onOverlayAlert).toHaveBeenCalledTimes(2);
+      expect(await templateIds()).toEqual([]);
+      await client.call(RPC.pluginsToggle, { pluginId: overlayPreviewId, enabled: true });
+      expect(await templateIds()).toHaveLength(3);
+      await client.call('plugins.uninstall', { pluginId: overlayPreviewId });
+      expect(await templateIds()).toEqual([]);
     } finally {
       client.detach();
       host.dispose();

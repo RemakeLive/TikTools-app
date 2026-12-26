@@ -330,7 +330,8 @@ function demoPreviewUrl(id: string): string {
           <BaseButton @click="emit('overlayTemplates'); setControls(false)">{{ translate('automations.templates.open') }}</BaseButton>
           <BaseTextField v-model="overlayTarget" :aria-label="t.overlayTarget" :placeholder="t.overlayTarget" />
           <div v-if="visibleAlert" role="status" class="demo-overlay-preview__alert" data-testid="demo-overlay-alert">
-            <small v-if="visibleAlert.document">{{ visibleAlert.document }}</small><strong>{{ visibleAlert.text }}</strong>
+            <small v-if="visibleAlert.document">{{ visibleAlert.document }}</small>
+            <AlertCard :alert="visibleAlert" :locale="locale" :still="visibleAlert === overlayPreview.playback" />
           </div>
           <p v-else>{{ t.overlayWaiting }}</p>
         </div>

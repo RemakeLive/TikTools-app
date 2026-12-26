@@ -2,6 +2,7 @@ import type { DemoLocale } from '../scenarios.ts';
 
 export const alertCopy = {
   en: {
+    chat: 'Chat', rise: 'Rise', fade: 'Fade', none: 'None', badge: 'Event badge', sound: 'Sound', document: 'Document ID', invalidId: 'Use 1–64 letters, digits, _ or -.',
     title: 'Configure alerts', gift: 'Gift', follow: 'Follow', message: 'Message', duration: 'Duration',
     color: 'Accent', mint: 'Mint', gold: 'Gold', pink: 'Pink', active: 'Show during demo playback',
     trigger: 'Save and trigger', save: 'Save alerts', saved: 'Saved for this demo', test: 'Play test alert', preview: 'Preview',
@@ -10,6 +11,7 @@ export const alertCopy = {
     reset: 'Restore defaults', draft: 'Unsaved changes',
   },
   es: {
+    chat: 'Chat', rise: 'Subir', fade: 'Fundido', none: 'Sin efecto', badge: 'Insignia', sound: 'Sonido', document: 'ID del documento', invalidId: 'Usa de 1 a 64 letras, números, _ o -.',
     title: 'Configurar alertas', gift: 'Regalo', follow: 'Seguidor', message: 'Mensaje', duration: 'Duración',
     color: 'Color', mint: 'Menta', gold: 'Dorado', pink: 'Rosa', active: 'Mostrar durante la demo',
     trigger: 'Guardar y lanzar', save: 'Guardar alertas', saved: 'Guardado para esta demo', test: 'Probar alerta', preview: 'Vista previa',
@@ -18,6 +20,7 @@ export const alertCopy = {
     reset: 'Restablecer', draft: 'Cambios sin guardar',
   },
   pt: {
+    chat: 'Chat', rise: 'Subir', fade: 'Dissolver', none: 'Nenhum', badge: 'Emblema', sound: 'Som', document: 'ID do documento', invalidId: 'Use de 1 a 64 letras, dígitos, _ ou -.',
     title: 'Configurar alertas', gift: 'Presente', follow: 'Seguidor', message: 'Mensagem', duration: 'Duração',
     color: 'Cor', mint: 'Menta', gold: 'Dourado', pink: 'Rosa', active: 'Mostrar durante a demo',
     trigger: 'Salvar e disparar', save: 'Salvar alertas', saved: 'Salvo para esta demo', test: 'Testar alerta', preview: 'Prévia',
@@ -26,6 +29,7 @@ export const alertCopy = {
     reset: 'Restaurar padrões', draft: 'Alterações não salvas',
   },
   fr: {
+    chat: 'Chat', rise: 'Monter', fade: 'Fondu', none: 'Aucun', badge: 'Badge', sound: 'Son', document: 'ID du document', invalidId: 'Utilisez 1 à 64 lettres, chiffres, _ ou -.',
     title: 'Configurer les alertes', gift: 'Cadeau', follow: 'Abonnement', message: 'Message', duration: 'Durée',
     color: 'Couleur', mint: 'Menthe', gold: 'Or', pink: 'Rose', active: 'Afficher pendant la démo',
     trigger: 'Enregistrer et lancer', save: 'Enregistrer', saved: 'Enregistré pour cette démo', test: 'Tester l’alerte', preview: 'Aperçu',
@@ -34,6 +38,7 @@ export const alertCopy = {
     reset: 'Réinitialiser', draft: 'Modifications non enregistrées',
   },
   zh: {
+    chat: '聊天', rise: '上升', fade: '淡入淡出', none: '无', badge: '事件徽章', sound: '声音', document: '文档 ID', invalidId: '请使用 1 至 64 个英文字母、数字、下划线或连字符。',
     title: '配置提醒', gift: '礼物', follow: '关注', message: '消息', duration: '持续时间',
     color: '颜色', mint: '薄荷绿', gold: '金色', pink: '粉色', active: '演示播放时显示',
     trigger: '保存并触发', save: '保存提醒', saved: '已保存至本次演示', test: '测试提醒', preview: '预览',
@@ -42,6 +47,7 @@ export const alertCopy = {
     reset: '恢复默认设置', draft: '更改尚未保存',
   },
   ja: {
+    chat: 'チャット', rise: '上昇', fade: 'フェード', none: 'なし', badge: 'バッジ', sound: 'サウンド', document: 'ドキュメント ID', invalidId: '英数字、_、- を 1〜64 文字で入力してください。',
     title: 'アラート設定', gift: 'ギフト', follow: 'フォロー', message: 'メッセージ', duration: '表示時間',
     color: '色', mint: 'ミント', gold: 'ゴールド', pink: 'ピンク', active: 'デモ再生中に表示',
     trigger: '保存して表示', save: '保存', saved: 'このデモに保存しました', test: 'テスト再生', preview: 'プレビュー',

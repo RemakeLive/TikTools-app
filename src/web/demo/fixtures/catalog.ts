@@ -1,3 +1,4 @@
+import { actionTypes, templates, translations } from '@tiktools/stage-alerts';
 import { overlayAction } from '@tiktools/overlay-sdk';
 import type { PluginDescriptor } from '../../../automation/behavior/types.ts';
 import type { ActionTypeDefinition } from '../../../automation/behavior/types.ts';
@@ -45,52 +46,23 @@ const descriptor = (id: string, name: string, version: string, description: stri
 
 export const overlayPreviewId = 'demo.overlay-preview';
 
-const overlayActionType: ActionTypeDefinition = {
-  id: overlayAction, version: 1,
-  title: { default: 'Overlays: Show alert', i18key: 'overlay.show-alert.title' },
-  description: { default: 'Preview a simulated alert for one document or all demo overlays.', i18key: 'overlay.show-alert.description' },
-  tag: 'overlay', source: { kind: 'plugin', pluginId: overlayPreviewId }, requiredCapabilities: ['events.subscribe'],
-  fields: [
-    { key: 'text', kind: 'text', label: { default: 'Alert text', i18key: 'overlay.show-alert.text.label' }, value: '', template: true },
-    { key: 'document', kind: 'text', label: { default: 'Target document', i18key: 'overlay.show-alert.document.label' }, value: '' },
-    { key: 'durationMs', kind: 'text', label: { default: 'Duration (ms)', i18key: 'overlay.show-alert.durationMs.label' }, value: '5000' },
-  ],
-};
-
-const overlayTemplate = (id: string, trigger: string, text_template: string, titleKey: string, titleDefault: string, descriptionKey: string, descriptionDefault: string) => ({
-  templateVersion: 1 as const,
-  id: `${overlayPreviewId}/${id}`,
-  title: { default: titleDefault, i18key: titleKey },
-  description: { default: descriptionDefault, i18key: descriptionKey },
-  icon: 'network',
-  pluginId: overlayPreviewId,
-  source: { kind: 'plugin', pluginId: overlayPreviewId },
-  actions: [{ name: 'Show alert', typeId: overlayAction, enabled: false, config: { text: text_template, document: '{{ params.document }}', durationMs: '5000' } }],
-  event: { name: titleDefault, trigger, enabled: false, filters: [], cooldownMs: 0, cooldownScope: 'global', runMode: 'all' },
-  params: { type: 'object', properties: { document: { type: 'string', title: { default: 'Target document', i18key: `overlay.templates.${id}.param.document.title` }, default: '' } } },
-});
-
+// Stamp the simulated plugin identity just as the host stamps the installed
+// manifest. Import data and the display adapter only, never the guest entry.
+const source = { kind: 'plugin' as const, pluginId: overlayPreviewId };
 const overlayContributions = {
-  actionTypes: [overlayActionType],
-  templates: [
-    overlayTemplate('gift-alert', 'live.gift', '{{ event.user.uniqueId }} sent {{ event.data.giftName }}', 'overlay.templates.gift-alert.title', 'Gift alert on overlays', 'overlay.templates.gift-alert.description', 'Show an overlay alert naming the viewer and the gift every time a gift arrives.'),
-    overlayTemplate('follow-alert', 'live.follow', '{{ event.user.uniqueId }} followed!', 'overlay.templates.follow-alert.title', 'Follow alert on overlays', 'overlay.templates.follow-alert.description', 'Show an overlay alert naming the viewer every time someone follows.'),
-  ],
-  translations: {
-    en: {
-      'overlay.show-alert.title': 'Overlays: Show alert',
-      'overlay.show-alert.description': 'Preview a simulated alert for one document or all demo overlays.',
-      'overlay.show-alert.text.label': 'Alert text',
-      'overlay.show-alert.document.label': 'Target document',
-      'overlay.show-alert.durationMs.label': 'Duration (ms)',
-      'overlay.templates.gift-alert.title': 'Gift alert on overlays',
-      'overlay.templates.gift-alert.description': 'Show an overlay alert naming the viewer and the gift every time a gift arrives.',
-      'overlay.templates.gift-alert.param.document.title': 'Target document',
-      'overlay.templates.follow-alert.title': 'Follow alert on overlays',
-      'overlay.templates.follow-alert.description': 'Show an overlay alert naming the viewer every time someone follows.',
-      'overlay.templates.follow-alert.param.document.title': 'Target document',
-    },
-  },
+  actionTypes: actionTypes.map((action): ActionTypeDefinition => ({
+    ...action, source,
+    fields: action.fields.map(field => {
+      if (field.kind !== 'text') throw new Error('Unsupported Stage action field');
+      return { ...field, kind: field.kind };
+    }),
+  })),
+  templates: templates.map(template => ({
+    ...template, source, pluginId: overlayPreviewId, id: overlayPreviewId + '/' + template.id,
+    actions: template.actions.map(action => ({ ...action, enabled: false })),
+    event: { ...template.event, enabled: false, cooldownMs: 0, cooldownScope: 'global', runMode: 'all' },
+  })),
+  translations,
 };
 
 export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
@@ -98,7 +70,7 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
     id: overlayPreviewId,
     version: '1.2.0',
     title: 'Overlay Preview',
-    summary: 'Try gift and follow alerts with simulated LIVE events.',
+    summary: 'Try Stage Alerts with simulated gifts, follows and chat.',
     publisher: 'TikTools demo publisher',
     categories: ['overlays', 'alerts'],
     permissions: ['overlay.render', 'events.subscribe'],
