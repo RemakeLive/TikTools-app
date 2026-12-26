@@ -18,6 +18,9 @@ export const guideAction = {
     selectCompetitions: 'rankings.selectCompetitions',
   },
   feed: {
+    showTools: 'feed.showTools',
+    showSearch: 'feed.showSearch',
+    hideTools: 'feed.hideTools',
     closeInspector: 'feed.closeInspector',
     openInspector: 'feed.openInspector',
     showViewers: 'feed.showViewers',
@@ -31,6 +34,7 @@ export const guideAction = {
   },
   plugins: {
     showCatalog: 'plugins.showCatalog',
+    search: 'plugins.search',
     openInstalled: 'plugins.openInstalled',
     showSettings: 'plugins.showSettings',
     showConnection: 'plugins.showConnection',

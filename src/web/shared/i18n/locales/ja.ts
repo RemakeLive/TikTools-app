@@ -593,6 +593,8 @@ export default {
       roomPinUpdated: "固定メッセージを更新しました",
     },
     inspector: {
+      backToEvent: 'イベントに戻る',
+      backToFeed: 'フィードに戻る',
       title: "インスペクター",
       show: "インスペクターを表示",
       hide: "インスペクターを隠す",
@@ -615,7 +617,7 @@ export default {
     details: {
       kind: "種類",
       giftName: "ギフト",
-      giftCount: "ギフト数",
+      giftCount: '数量',
       giftDiamonds: "ダイヤモンド",
       likeCount: "最新のいいねパケット",
       likeUserTotal: "このLIVEで視聴者から確認されたいいね数",

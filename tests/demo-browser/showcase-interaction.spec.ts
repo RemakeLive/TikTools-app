@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { frameMessageType } from '../../src/web/demo/contract.ts';
 import type { DemoFrameState, FrameAction } from '../../src/web/demo/frame-messages.ts';
 
@@ -8,6 +8,50 @@ declare global {
     sendShowcaseCommand(action: FrameAction): void;
   }
 }
+
+async function openShowcase(page: Page, pace = 1) {
+  await page.route('**/showcase-test-parent.html', route => route.fulfill({
+    contentType: 'text/html',
+    body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<iframe title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
+      ` src="/TikTools-app/demo/?locale=en&showcase=1&framed=1&theme=dark&pace=${pace}"></iframe>`,
+  }));
+  await page.addInitScript(({ stateType, commandType }) => {
+    if (window.parent !== window) return;
+    window.addEventListener('message', event => {
+      if (event.source === document.querySelector('iframe')?.contentWindow &&
+        event.origin === location.origin && event.data.type === stateType) window.demoState = event.data;
+    });
+    window.sendShowcaseCommand = action => {
+      document.querySelector('iframe')?.contentWindow?.postMessage({ type: commandType, instance: window.demoState?.instance, ...action }, location.origin);
+    };
+  }, { stateType: frameMessageType.state, commandType: frameMessageType.command });
+  await page.goto('/showcase-test-parent.html');
+}
+
+test.describe('phone autoplay', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('each showcase loop returns to the stream after the phone inspector hides it', async ({ page }) => {
+    await openShowcase(page, 4);
+    const frame = page.frameLocator('iframe[title="Demo"]');
+    const stream = frame.locator('.feed-page__stream');
+    const stage = frame.locator('[data-guide="feed-stage"]');
+    const inspector = frame.locator('[data-guide="feed-inspector-profile"]');
+    const alerts = frame.locator('[data-guide="plugin-workspace"]');
+    const eventCount = () => page.evaluate(() => window.demoState?.events ?? 0);
+
+    for (let cycle = 0; cycle < 2; cycle++) {
+      await expect(inspector).toBeVisible({ timeout: 10000 });
+      await expect(stream).toHaveAttribute('inert', '');
+      await expect(alerts).toBeVisible({ timeout: 10000 });
+      const before = await eventCount();
+      await expect(stage).toBeVisible({ timeout: 10000 });
+      await expect(stream).not.toHaveAttribute('inert');
+      await expect.poll(eventCount).toBeGreaterThanOrEqual(before + 6);
+    }
+  });
+});
 
 for (const mobile of [false, true]) {
   test.describe(mobile ? 'phone' : 'desktop', () => {
@@ -32,25 +76,71 @@ for (const mobile of [false, true]) {
       await expect(page.locator('[data-guide="feed-inspector-profile"]')).toContainText(handle);
     });
 
+    test('returning from a cached viewer profile restores the event stream', async ({ page }) => {
+      await openShowcase(page);
+      const frame = page.frameLocator('iframe[title="Demo"]');
+      const stage = frame.locator('[data-guide="feed-stage"]');
+      await expect.poll(() => page.evaluate(() => window.demoState?.events)).toBeGreaterThan(0);
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-pause' }));
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 1 }));
+      await expect(frame.locator('[data-guide="feed-inspector-profile"]')).toBeVisible();
+      if (mobile) {
+        await expect(frame.locator('.feed-page__stream')).toHaveAttribute('inert', '');
+        await expect(stage).toBeHidden();
+      }
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 3 }));
+      await expect(frame.locator('[data-guide="points-leaderboard"]')).toBeVisible();
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 0 }));
+      await expect(stage).toBeVisible();
+      await expect(frame.locator('.feed-page__stream')).not.toHaveAttribute('inert');
+    });
+
+    test('finds the overlay plugin and triggers a configured alert inside the landing demo', async ({ page }) => {
+      await openShowcase(page);
+      const frame = page.frameLocator('iframe[title="Demo"]');
+      await expect.poll(() => page.evaluate(() => window.demoState?.ready)).toBe(true);
+      await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 4 }));
+      const search = frame.getByRole('searchbox').first();
+      await expect(search).toHaveValue('Overlay');
+      await expect(frame.getByText('Chat Games')).toHaveCount(0);
+      await search.fill('chat');
+      await expect(frame.getByText('Chat Games').first()).toBeVisible();
+      await search.fill('overlay');
+      await frame.getByText('Overlay Preview', { exact: true }).click();
+      await frame.getByRole('button', { name: /review and install/i }).click();
+      await frame.getByRole('button', { name: 'Install', exact: true }).click();
+
+      const editor = frame.frameLocator('iframe[title="Configure alerts"]');
+      await expect(editor.locator('html')).toHaveAttribute('data-appearance', 'tiktoolsDark', { timeout: 15000 });
+      await editor.getByRole('textbox', { name: 'Message' }).fill('Cheers {name}!');
+      await editor.getByRole('button', { name: 'Mint' }).click();
+      await editor.getByRole('radio', { name: '10 s' }).click();
+      const trigger = editor.getByRole('button', { name: 'Save and trigger' });
+      await trigger.press('Enter');
+      const toast = frame.getByTestId('demo-playback-alert');
+      await expect(toast).toHaveAttribute('data-accent', 'mint');
+      await expect(toast).toContainText('Cheers Sofía!');
+      const back = frame.getByRole('region', { name: 'Overlay Preview' }).getByRole('button', { name: 'Back' });
+      await expect(back).toBeFocused();
+      await expect.poll(() => page.evaluate(() => window.demoState?.showcase?.paused)).toBe(true);
+
+      const firstToast = await toast.elementHandle();
+      await back.press('Enter');
+      await frame.getByText('Overlay Preview', { exact: true }).click();
+      const configure = frame.getByRole('button', { name: 'Configure alerts' });
+      await configure.press('Enter');
+      await expect(trigger).toBeEnabled();
+      expect(await firstToast.evaluate(node => node.isConnected)).toBe(true);
+      await trigger.press('Enter');
+      await expect.poll(() => firstToast.evaluate(node => node.isConnected)).toBe(false);
+      await expect(toast).toContainText('Cheers Sofía!');
+      await expect(configure).toBeFocused();
+    });
+
     test('manual navigation pauses the showcase until explicit resume', async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.route('**/showcase-test-parent.html', route => route.fulfill({
-        contentType: 'text/html',
-        body: '<!doctype html><iframe title="Demo" style="position:fixed;inset:0;width:100%;height:100%;border:0"' +
-          ' src="/TikTools-app/demo/?locale=en&showcase=1&framed=1"></iframe>',
-      }));
-      await page.addInitScript(({ stateType, commandType }) => {
-        if (window.parent !== window) return;
-        window.addEventListener('message', event => {
-          if (event.source === document.querySelector('iframe')?.contentWindow &&
-            event.origin === location.origin && event.data.type === stateType) window.demoState = event.data;
-        });
-        window.sendShowcaseCommand = action => {
-          document.querySelector('iframe')?.contentWindow?.postMessage({ type: commandType, instance: window.demoState?.instance, ...action }, location.origin);
-        };
-      }, { stateType: frameMessageType.state, commandType: frameMessageType.command });
-      await page.goto('/showcase-test-parent.html');
+      await openShowcase(page);
       const frame = page.frameLocator('iframe');
       const state = () => page.evaluate(() => window.demoState);
       await expect.poll(async () => (await state())?.events).toBeGreaterThan(0);
@@ -58,6 +148,8 @@ for (const mobile of [false, true]) {
       const before = (await state())?.showcase?.step;
       await frame.locator('body').evaluate(el => { if (el instanceof HTMLElement) el.click(); });
       expect((await state())?.showcase?.paused).toBe(false);
+      const sidebar = frame.getByRole('button', { name: 'Toggle sidebar' });
+      if (mobile) await sidebar.tap();
       const points = frame.getByText('Points', { exact: true }).first();
       if (mobile) await points.tap();
       else await points.click();
@@ -92,6 +184,7 @@ for (const mobile of [false, true]) {
         await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-goto', value: 2 }));
         await requested;
         const automations = frame.getByText('Automations', { exact: true }).first();
+        if (mobile && !await automations.isVisible()) await sidebar.tap();
         if (mobile) await automations.tap();
         else await automations.click();
       } finally { releaseRoute(); }

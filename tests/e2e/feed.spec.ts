@@ -172,9 +172,16 @@ test('feed keeps pause beside search and preserves input across header layouts',
     const controls = await header.locator('.live-feed__controls').boundingBox();
     const field = await search.boundingBox();
     if (!controls || !field) throw new Error('Missing feed controls');
-    expect(Math.abs(controls.y + controls.height / 2 - field.y - field.height / 2)).toBeLessThan(3);
+    if (width >= 700) {
+      expect(Math.abs(controls.y + controls.height / 2 - field.y - field.height / 2)).toBeLessThan(3);
+    } else {
+      expect(field.y).toBeGreaterThanOrEqual(controls.y + controls.height);
+      const searchArea = await header.locator('.live-feed__search').boundingBox();
+      const rowWidth = await row.evaluate(el => el.clientWidth);
+      expect(searchArea?.width ?? 0).toBeGreaterThan(rowWidth - 32);
+    }
     if (width === 1440) await expect(header).toHaveAttribute('data-layout', 'full');
-    if (width === 400) await expect(header.locator(".live-feed__more")).toBeVisible();
+    if (width === 400) await expect(header.locator('[data-guide="feed-more"]')).toBeVisible();
     await expect(search).toBeFocused();
     await expect(search).toHaveValue('alice');
   }
@@ -219,7 +226,7 @@ test('changing feed density preserves the reader, filter and selection during a 
   });
   const before = await firstVisible();
   expect(before).toBeTruthy();
-  await page.locator('[data-guide="feed-display"]').click();
+  await page.locator('[data-guide="feed-display"] button').click();
   await page.locator('#display-compact').click();
   await expect.poll(firstVisible).toEqual(before);
 

@@ -71,6 +71,7 @@ watch(key, load);
   >
     <template #leading>
       <BaseBackButton
+        data-demo-alert-return
         @back="emit('back')"
       />
     </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { computed, inject, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { routeLocationKey, routerKey } from 'vue-router';
 import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
@@ -170,6 +171,7 @@ function loadRegistryExplore(): void {
   openCatalogTab(catalog.value);
 }
 
+const explore = useCatalogStore();
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
 useGuideActions(guideScopeNames.plugins, {
     [guideAction.plugins.showCatalog]: () => {
@@ -179,6 +181,17 @@ useGuideActions(guideScopeNames.plugins, {
       closePreferences();
       closeDetails();
       view.value = 'plugins';
+      return true;
+    },
+    [`${guideAction.plugins.search}:*`]: async ({ action }) => {
+      if (!exploreCatalog.value || preferencesOpen.value || pluginSettingsDirty.value ||
+        (detailsOpen.value && detailsTab.value === 'connection')) return 'blocked';
+      const text = action.slice(guideAction.plugins.search.length + 1).trim();
+      if (!text || text.length > 100) return false;
+      closeDetails();
+      view.value = 'plugins';
+      catalog.value = 'browse';
+      await explore.setFilters({ ...explore.filters, text, type: 'plugin', view: 'all' });
       return true;
     },
     [guideAction.plugins.openInstalled]: () => {
@@ -237,6 +250,7 @@ watch(activeView, () => { processorSelected.value = null; });
     ref="guideScope"
     :class="PLUGINS_PAGE_CLASSES.shell"
     data-guide-scope="plugins"
+    data-guide="plugin-workspace"
   >
     <PluginJobsPanel />
 

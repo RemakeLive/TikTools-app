@@ -595,6 +595,8 @@ export default {
       roomPinUpdated: 'actualizó un mensaje fijado',
     },
     inspector: {
+      backToEvent: 'Volver al evento',
+      backToFeed: 'Volver al feed',
       title: 'Inspector',
       show: 'Mostrar inspector',
       hide: 'Ocultar inspector',
@@ -617,7 +619,7 @@ export default {
     details: {
       kind: 'Tipo',
       giftName: 'Regalo',
-      giftCount: 'Cantidad del regalo',
+      giftCount: 'Cantidad',
       giftDiamonds: 'Diamantes',
       likeCount: 'Último paquete de me gusta',
       likeUserTotal: 'Me gusta acumulados del usuario en este LIVE',

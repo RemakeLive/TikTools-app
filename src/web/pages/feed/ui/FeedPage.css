@@ -29,19 +29,28 @@
 }
 
 @media (width < 700px) {
-  .feed-page {
-    flex-direction: column;
-    padding: var(--space-2);
+  .feed-page[data-guide-scope="feed"] {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
   }
 
-  .feed-page__stream {
+  .feed-page > .feed-page__stream, .feed-page > .feed-page__inspector {
+    grid-area: 1 / 1;
     min-height: 0;
+    min-width: 0;
+    width: 100%;
   }
 
-  .feed-page__inspector {
-    flex: 0 1 35%;
-    width: 100%;
-    min-height: 160px;
+  .feed-page--inspecting > .feed-page__stream { visibility: hidden; }
+
+  .feed-page > .feed-page__inspector {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    box-shadow: none;
   }
 }
 

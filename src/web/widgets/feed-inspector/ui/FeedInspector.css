@@ -1,46 +1,8 @@
-.feed-inspector {
-  min-width: 0;
-  background: var(--color-bg-panel);
-  border: var(--border-width) solid var(--color-border-subtle);
-}
-.feed-inspector .base-tabs__list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: var(--space-2);
-}
-.feed-inspector .base-tabs__actions { align-items: center; padding-right: var(--space-2); }
-.feed-inspector .base-tabs__tab { justify-content: center; min-width: 0; padding: 0 var(--space-2); }
-.feed-inspector .base-tabs__tab[aria-selected='true'] {
-  background: var(--color-bg-control);
-  color: var(--color-text);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-.feed-inspector .base-tabs__indicator,
-.feed-inspector .base-tabs__tab::after { display: none; }
-.feed-inspector .base-tabs__panel { min-width: 0; overflow: auto; padding: var(--space-4); }
-.feed-inspector__back { margin-bottom: var(--space-3); }
 /* src/web/widgets/feed-inspector/ui/FeedInspector.vue. */
-/* Bottom-sheet grab handle on phones. */
-@media (width < 700px) {
-  .feed-inspector .base-tabs__list {
-    position: relative;
-    padding-top: var(--space-4);
-    touch-action: none;
-  }
-
-  .feed-inspector .base-tabs__list::before {
-    position: absolute;
-    top: 4px;
-    left: 50%;
-    width: 36px;
-    height: 4px;
-    border-radius: 999px;
-    background: var(--color-border-strong);
-    content: '';
-    transform: translateX(-50%);
-  }
-}
+.feed-inspector--phone > .base-tabs { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "actions list" "panel panel"; }
+.feed-inspector--phone .base-tabs__list { touch-action: pan-x; padding-inline: var(--space-2) var(--space-4); }
+.feed-inspector--phone .base-tabs__actions { padding-inline: var(--space-2) 0; }
+.feed-inspector--phone .base-tabs__actions button { min-width: var(--control-height-touch); min-height: var(--control-height-touch); }
 
 .feed-inspector__viewer-bar {
   display: flex;
@@ -55,13 +17,15 @@
 }
 
 @container feed-inspector (width < 25rem) {
-  .feed-inspector .base-tabs__icon { display: none; }
   .feed-inspector .base-tabs__label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 }
+
+.feed-inspector .base-tabs__tab { gap: var(--space-2); }
+@container feed-inspector (width < 15rem) { .feed-inspector .base-tabs__icon { display: none; } }
 
 /* Equal-width tabs that fill the panel. */
 .feed-inspector__viewer-filter {
@@ -155,3 +119,5 @@
 .feed-inspector__message > .base-button__label {
   display: contents;
 }
+
+.feed-inspector__back { margin-bottom: var(--space-3); }

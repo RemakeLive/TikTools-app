@@ -1,6 +1,6 @@
 import { pluginPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
 import DemoPluginPreview from './DemoPluginPreview.vue';
-import { createApp, h, reactive, ref, watch } from 'vue';
+import { createApp, h, nextTick, reactive, ref, watch } from 'vue';
 import { controlBackend } from '@/entities/plugin/api/plugin-webview-host.ts';
 import AlertEditor from './alerts/AlertEditor.vue';
 import { alertEditorKey, type StyledAlert } from './alerts/settings.ts';
@@ -8,7 +8,7 @@ import { overlayPreviewId } from './fixtures/catalog.ts';
 import type { Router } from 'vue-router';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { installRemakeLocale } from '@/shared/i18n/remake-ui.ts';
-import { applyAppTheme } from '@/shared/lib/app-theme.ts';
+import type { installDemoAppearance } from './appearance.ts';
 import DemoToolbar from './DemoToolbar.vue';
 import { createControlClient } from '@/shared/api/control-client.ts';
 import { mountWorkspace } from '@/app/mount-workspace.ts';
@@ -17,7 +17,6 @@ import { demoLiveModeUrl, demoRoute, validDemoRoute, type parseDemoOptions, type
 import { demoParam, demoTiming, frameMessageType } from './contract.ts';
 import { startTour, stopTour, type GuideSession } from '@/features/guided-help/index.ts';
 import { guideCatalogContextKey } from '@/features/guided-help/model/catalog-context.ts';
-import { loadViewState } from '@/shared/lib/view-state.ts';
 import { configureAppClock } from '@/shared/lib/app-clock.ts';
 import { DEMO_AT } from './fixtures/scenario-state.ts';
 import { diagnosticLog, diagnosticView } from '@/shared/diagnostics/log.ts';
@@ -35,16 +34,12 @@ import type { ShowcaseFrameState } from './frame-messages.ts';
 /** Guide states in which a tour owns the demo; playback and frame commands wait for them to end. */
 const GUIDE_BUSY_STATES: readonly string[] = ['preparing', 'active'];
 const isGuideBusy = (guideState: string) => GUIDE_BUSY_STATES.includes(guideState);
-export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, storage: { clear(): void }) {
-  // A first visit on a phone should show the event stream, not its overlay.
-  // Keep explicit inspector preferences and the scripted showcase intact.
-  if (!options.showcase && !options.framed && !options.embed && !options.tour && window.matchMedia?.('(max-width: 699px)').matches && loadViewState().aside?.open === undefined) {
-    document.documentElement.dataset.demoMobileInspectorClosed = 'true';
-  }
+export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, storage: { clear(): void }, appearance: ReturnType<typeof installDemoAppearance>) {
   const overlayPreview = reactive<{ installed: boolean; alert: DemoOverlayAlert | null; playback: StyledAlert | null }>({
     installed: false, alert: null, playback: null,
   });
   const editorOpen = ref(false);
+  let manualAlertSequence = 0;
   let playbackTimer: ReturnType<typeof setTimeout> | undefined;
   function onPlaybackAlert(alert: StyledAlert) {
     clearTimeout(playbackTimer);
@@ -95,12 +90,34 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (liveToggleMode === undefined) return;
     location.assign(demoLiveModeUrl(location.href, !options.live));
   };
+  const alertsAvailable = liveToggleMode === false || (options.showcase && !options.record);
   const backend = controlBackend(overlayPreviewId, client, () => options.locale, () => 'dark');
-  function openEditor() {
-    if (liveToggleMode === false && host.overlayInstalled()) editorOpen.value = true;
+  let editorLauncher: HTMLElement | undefined;
+  function openEditor(launcher?: EventTarget | null) {
+    if (!alertsAvailable || !host.overlayInstalled() || editorOpen.value) return;
+    editorLauncher = launcher instanceof HTMLElement ? launcher : undefined;
+    showcase?.interrupt();
+    overlayPreview.installed = true;
+    editorOpen.value = true;
+  }
+  async function closeEditor() {
+    if (!editorOpen.value) return;
+    const launcher = editorLauncher;
+    editorLauncher = undefined;
+    editorOpen.value = false;
+    await nextTick();
+    if (editorOpen.value) return;
+    // Auto-install removes its confirmation control, and opening the editor can close the phone dock.
+    const fallbacks = document.querySelectorAll<HTMLElement>('[data-demo-alert-return]');
+    for (const target of [launcher, ...fallbacks]) {
+      if (!target?.isConnected) continue;
+      target.focus({ preventScroll: true });
+      if (document.activeElement === target) return;
+    }
   }
   const stopInstallListener = client.onTopic<{ pluginId: string }>('plugin.updated', ({ pluginId }) => {
-    if (pluginId === overlayPreviewId) openEditor();
+    if (pluginId !== overlayPreviewId) return;
+    if (!options.showcase || workspaceRouter?.currentRoute.value.path === demoRoute.plugins) openEditor();
   });
   const toolbarApp = createApp({ setup: () => () => [h(DemoToolbar, {
     onConfigureAlerts: openEditor,
@@ -121,7 +138,12 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     onCancelGuide: () => tourActions.stop?.(),
     onConnectionCase: changeConnectionCase,
   }), editorOpen.value ? h(AlertEditor, {
-    locale: options.locale, backend, onClose: () => { editorOpen.value = false; },
+    locale: options.locale, backend, onClose: closeEditor,
+    onTrigger: (alert: StyledAlert) => {
+      if (!host.overlayInstalled()) return;
+      void closeEditor();
+      onPlaybackAlert({ ...alert, eventId: `demo-alert-preview-${++manualAlertSequence}` });
+    },
   }) : null] });
   toolbarApp.use(i18n);
   toolbarApp.use(installRemakeLocale);
@@ -130,7 +152,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   let workspaceRouter: Router | undefined;
   const app = await mountWorkspace({ client, locale: options.locale, configure(app) {
     app.provide(pluginPreviewKey, DemoPluginPreview);
-    if (liveToggleMode === false) {
+    if (alertsAvailable) {
       app.provide(alertEditorKey, { open: openEditor, installed: () => overlayPreview.installed });
     }
     app.provide(guideCatalogContextKey, {
@@ -228,11 +250,12 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     }
     const command = parseFrameCommand(event.data, options.instance);
     if (!command) return;
+    if (editorOpen.value && command.action !== 'theme' && command.action !== 'reset') return;
     if (command.action === 'showcase-play') showcase?.play();
     else if (command.action === 'showcase-pause') showcase?.pause();
     else if (command.action === 'showcase-goto') showcase?.goto(command.value);
     else if (command.action === 'reset') resetDemo();
-    else if (command.action === 'theme') applyAppTheme(command.value);
+    else if (command.action === 'theme') appearance.setHostTheme(command.value);
     else if (command.action === 'connection-case') void changeConnectionCase(command.value);
     else if (!toolbarState.busy && !isGuideBusy(toolbarState.guideState)) {
       showcase?.interrupt();
@@ -249,7 +272,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (!overlayPreview.installed) {
       overlayPreview.alert = null;
       overlayPreview.playback = null;
-      editorOpen.value = false;
+      void closeEditor();
     }
     toolbarState.paused = host.paused;
     toolbarState.metrics = JSON.stringify({ host: host.diagnostics(), client: client.diagnostics?.() });
@@ -259,7 +282,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   publishMetrics();
   const metricsTimer = setInterval(publishMetrics, demoTiming.metricsMs);
   let disposed = false;
-  function cleanup() { if (disposed) return; disposed = true; stopInstallListener(); clearTimeout(playbackTimer); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
+  function cleanup() { if (disposed) return; disposed = true; appearance.dispose(); stopInstallListener(); clearTimeout(playbackTimer); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
   function dispose() { if (disposed) return; cleanup(); app.unmount(); }
   function resetDemo() {
     // Stop pending preference writes before clearing this instance's storage.

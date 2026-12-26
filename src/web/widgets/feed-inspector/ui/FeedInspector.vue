@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
-import { Badge } from '@remakelive/ui';
+import { Badge, InspectorPanel } from '@remakelive/ui';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { eventText, formatEventTime } from '@/entities/live-event/lib/event-text.ts';
 import EventDetails from '@/entities/live-event/ui/EventDetails.vue';
@@ -15,9 +15,6 @@ import ViewerProfile from '@/entities/viewer/ui/ViewerProfile.vue';
 import { onSwipe } from '@/shared/lib/touch-gestures.ts';
 import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
 import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
-import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
-import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
-import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
 import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import type { DisplayEvent, LikeLeaderPayload, TopViewerPayload, UserCardUser, ViewerRecord } from '@/types.ts';
@@ -34,6 +31,8 @@ const props = withDefaults(
     topRanking?: RankingSnapshot | null;
     likesRanking?: RankingSnapshot | null;
     images?: boolean;
+    phone?: boolean;
+    profileBack?: 'viewers' | 'event' | 'feed' | null;
   }>(),
   { images: true, topRanking: null, likesRanking: null },
 );
@@ -44,6 +43,7 @@ const emit = defineEmits<{
   close: [];
   'open-viewer': [viewer: ViewerIdentity];
   'select-event': [event: DisplayEvent];
+  back: [];
 }>();
 
 const { t, locale } = useI18n();
@@ -57,8 +57,7 @@ const viewerModes = computed(() => [
 // the legacy core projection only covers hosts without the ranking engine.
 const likes = computed(() => (props.likesRanking ? rankingLeaders(props.likesRanking) : props.likeLeaders));
 
-// Phones show the inspector as a bottom sheet: swiping its header down
-// dismisses it. Bound to the header so scrolling the list never closes it.
+// A downward swipe on the tabs returns to the phone transcript.
 const panel = ref<{ $el: HTMLElement } | null>(null);
 let disposeSwipe: (() => void) | null = null;
 onMounted(() => {
@@ -73,45 +72,36 @@ onMounted(() => {
 onBeforeUnmount(() => disposeSwipe?.());
 
 const lastSelection = ref<'event' | 'user'>('event');
-watch(tab, value => {
-  if (value !== 'viewers') lastSelection.value = value;
-}, { immediate: true });
-const destination = computed<'viewers' | 'selection'>({
+watch(tab, value => { if (value !== 'viewers') lastSelection.value = value; }, { immediate: true, flush: 'sync' });
+const selection = computed<'viewers' | 'selection'>({
   get: () => tab.value === 'viewers' ? 'viewers' : 'selection',
   set: value => {
-    if (value === 'viewers') tab.value = value;
-    else tab.value = props.viewer && (lastSelection.value === 'user' || !props.event) ? 'user' : 'event';
+    if (value === 'viewers') tab.value = 'viewers';
+    else if (tab.value === 'viewers') tab.value = lastSelection.value === 'user' && props.viewer ? 'user' : props.event ? 'event' : props.viewer ? 'user' : 'event';
   },
 });
 const tabs = computed(() => [
   { value: 'viewers' as const, icon: IconUsers, label: t('settingsLayout.workspace.audience'), guide: 'feed-inspector-tab-viewers' },
-  { value: 'selection' as const, icon: IconInfo, label: t('settingsLayout.workspace.selection'),
-    disabled: !props.event && !props.viewer, guide: 'feed-inspector-tab-event' },
+  { value: 'selection' as const, icon: IconInfo, label: t('settingsLayout.workspace.selection'), disabled: !props.event && !props.viewer, guide: 'feed-inspector-tab-event' },
 ]);
-
-async function backToEvent() {
-  tab.value = 'event';
-  await nextTick();
-  panel.value?.$el.querySelector<HTMLElement>('[data-guide="feed-inspector-open-profile"]')?.focus();
-}
 </script>
 
 <template>
-  <BaseTabs
+  <InspectorPanel
     ref="panel"
-    v-model="destination"
+    v-model="selection"
+    compact
     class="feed-inspector"
+    :class="{ 'feed-inspector--phone': phone }"
     data-guide="feed-inspector"
-    :label="t('feed.inspector.title')"
+    :title="t('feed.inspector.title')"
+    :close-label="phone ? t('feed.inspector.backToFeed') : t('feed.inspector.hide')"
     :tabs="tabs"
+    @close="emit('close')"
   >
-    <template #bar>
-      <BaseIconButton :label="t('feed.inspector.hide')" size="sm" @click="emit('close')">
-        <IconClose />
-      </BaseIconButton>
-    </template>
-    <template #default="{ value }">
-      <template v-if="value === 'viewers'">
+    <template v-if="phone" #close-icon><IconChevronLeft /></template>
+    <template #default>
+      <template v-if="tab === 'viewers'">
         <div class="feed-inspector__viewer-bar" data-guide="feed-inspector-viewers">
           <BaseSegmented
             v-model="viewerMode"
@@ -151,9 +141,9 @@ async function backToEvent() {
         />
       </template>
       <template v-else>
-        <BaseButton v-if="event" size="sm" variant="ghost" class="feed-inspector__back" @click="backToEvent">
+        <BaseButton v-if="profileBack && !(phone && profileBack === 'feed')" class="feed-inspector__back" variant="ghost" size="sm" @click="emit('back')">
           <template #icon><IconChevronLeft /></template>
-          {{ t('settingsLayout.workspace.back') }}
+          {{ profileBack === 'event' ? t('feed.inspector.backToEvent') : profileBack === 'feed' ? t('feed.inspector.backToFeed') : t('settingsLayout.workspace.audience') }}
         </BaseButton>
         <ViewerProfile
           v-if="viewer"
@@ -202,5 +192,5 @@ async function backToEvent() {
         />
       </template>
     </template>
-  </BaseTabs>
+  </InspectorPanel>
 </template>

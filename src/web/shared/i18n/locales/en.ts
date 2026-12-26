@@ -593,6 +593,8 @@ export default {
       roomPinUpdated: 'updated a pinned message',
     },
     inspector: {
+      backToEvent: 'Back to event',
+      backToFeed: 'Back to feed',
       title: 'Inspector',
       show: 'Show inspector',
       hide: 'Hide inspector',
@@ -615,7 +617,7 @@ export default {
     details: {
       kind: 'Type',
       giftName: 'Gift',
-      giftCount: 'Gift count',
+      giftCount: 'Quantity',
       giftDiamonds: 'Diamonds',
       likeCount: 'Latest like packet',
       likeUserTotal: 'Likes observed from viewer this LIVE',

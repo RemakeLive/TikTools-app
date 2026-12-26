@@ -593,6 +593,8 @@ export default {
       roomPinUpdated: "更新了置顶消息",
     },
     inspector: {
+      backToEvent: '返回事件',
+      backToFeed: '返回动态',
       title: "检查器",
       show: "显示检查器",
       hide: "隐藏检查器",
@@ -615,7 +617,7 @@ export default {
     details: {
       kind: "类型",
       giftName: "礼物",
-      giftCount: "礼物数量",
+      giftCount: '数量',
       giftDiamonds: "钻石",
       likeCount: "最近一次点赞数据包",
       likeUserTotal: "本场直播观测到的观众点赞数",

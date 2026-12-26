@@ -232,16 +232,17 @@ describe('FeedPage', () => {
     expect(wrapper.find('.feed-inspector').exists()).toBe(true);
   });
 
-  it('respects the transient mobile default without writing a saved preference', async () => {
-    document.documentElement.setAttribute('data-demo-mobile-inspector-closed', 'true');
+  it('opens the phone inspector independently of the saved desktop preference', async () => {
+    saveViewState('aside', { open: false });
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('700'), addEventListener() {}, removeEventListener() {} }));
     try {
       const { wrapper } = await mountFeed();
       expect(wrapper.find('.feed-inspector').exists()).toBe(false);
-      expect(loadViewState().aside?.open).toBeUndefined();
-      await wrapper.get('button[aria-label="Show inspector"]').trigger('click');
-      expect(loadViewState().aside?.open).toBe(true);
+      await wrapper.get('button[aria-label="Audience"]').trigger('click');
+      expect(wrapper.find('.feed-inspector').exists()).toBe(true);
+      expect(loadViewState().aside?.open).toBe(false);
     } finally {
-      document.documentElement.removeAttribute('data-demo-mobile-inspector-closed');
+      vi.unstubAllGlobals();
     }
   });
 

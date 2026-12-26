@@ -13,9 +13,9 @@ const focusLog = (id: ShowcaseStep['id']) => {
 };
 
 describe('showcase script', () => {
-  it('visits the four real views through registered routes and guide targets', () => {
-    expect(showcaseSteps.map((step) => step.id)).toEqual(['feed', 'inspector', 'automation', 'points']);
-    expect(showcaseSteps.map((step) => step.route)).toEqual(['/feed', '/feed', '/automations', '/points']);
+  it('visits the five steps through registered routes and guide targets', () => {
+    expect(showcaseSteps.map((step) => step.id)).toEqual(['feed', 'inspector', 'automation', 'points', 'alerts']);
+    expect(showcaseSteps.map((step) => step.route)).toEqual(['/feed', '/feed', '/automations', '/points', '/plugins']);
     for (const step of showcaseSteps) expect(step.target).toMatch(/^[a-z-]+$/);
   });
 });
@@ -85,9 +85,9 @@ describe('showcase director', () => {
       visited.add(h.director.state.step);
       await h.tick();
     }
-    expect([...visited].sort()).toEqual([0, 1, 2, 3]);
+    expect([...visited].sort()).toEqual([0, 1, 2, 3, 4]);
     for (let n = 0; n < 12; n += 1) await h.tick();
-    expect(h.states.some((state, i) => i > 0 && state.step === 0 && defined(h.states[i - 1]).step === 3)).toBe(true);
+    expect(h.states.some((state, i) => i > 0 && state.step === 0 && defined(h.states[i - 1]).step === 4)).toBe(true);
     h.director.dispose();
   });
 
@@ -95,7 +95,7 @@ describe('showcase director', () => {
     const h = createShowcaseHarness({ loop: false });
     h.director.start();
     for (let n = 0; n < 60 && !h.director.state.done; n += 1) await h.tick();
-    expect(h.director.state).toMatchObject({ done: true, paused: true, step: 3 });
+    expect(h.director.state).toMatchObject({ done: true, paused: true, step: 4 });
     expect(h.log.at(-1)).toBe('clear');
     h.director.dispose();
   });
@@ -174,7 +174,7 @@ describe('showcase director', () => {
     const h = createShowcaseHarness();
     h.director.start();
     await h.flush();
-    for (const bad of [-1, 4, 1.5, Number.NaN]) h.director.goto(bad);
+    for (const bad of [-1, showcaseSteps.length, 1.5, Number.NaN]) h.director.goto(bad);
     expect(h.director.state.step).toBe(0);
     h.director.dispose();
   });

@@ -30,28 +30,36 @@ const defaults: AppAppearancePreference = { preset: 'dark', accent: 'default' };
 const active = shallowRef<AppAppearancePreference>({ ...defaults });
 let appliedTokens = new Set<string>();
 let systemListener: (() => void) | undefined;
+let appearanceRevision = 0;
 
 export function isAppTheme(value: unknown): value is AppTheme { return value === 'dark' || value === 'light'; }
 export function currentAppTheme(): AppTheme {
   const theme = document.documentElement.dataset.theme;
   return isAppTheme(theme) ? theme : 'dark';
 }
-export function loadAppThemePreference(fallback: AppTheme = 'dark'): AppTheme {
+function loadStoredAppTheme(): AppTheme | undefined {
   try {
     const theme = appStorage().getItem(THEME_STORAGE_KEY);
     if (isAppTheme(theme)) return theme;
   } catch { /* Storage may be unavailable. */ }
-  return fallback;
 }
-export function loadAppAppearancePreference(fallback: AppTheme = 'dark'): AppAppearancePreference {
+export function loadAppThemePreference(fallback: AppTheme = 'dark'): AppTheme {
+  return loadStoredAppTheme() ?? fallback;
+}
+export function loadStoredAppAppearance(): AppAppearancePreference | undefined {
   try {
     const saved: unknown = JSON.parse(appStorage().getItem(APPEARANCE_STORAGE_KEY) ?? 'null');
     const preference = preferenceFrom(saved);
     if (preference) return preference;
   } catch { /* Ignore malformed storage. */ }
-  return { preset: loadAppThemePreference(fallback), accent: 'default' };
+  const theme = loadStoredAppTheme();
+  if (theme) return { preset: theme, accent: 'default' };
+}
+export function loadAppAppearancePreference(fallback: AppTheme = 'dark'): AppAppearancePreference {
+  return loadStoredAppAppearance() ?? { preset: fallback, accent: 'default' };
 }
 export function currentAppAppearance(): AppAppearancePreference { return { ...active.value }; }
+export function currentAppAppearanceRevision(): number { return appearanceRevision; }
 export function systemTheme(): AppTheme {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'dark';
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
@@ -67,6 +75,7 @@ export function applyAppTheme(theme: AppTheme): void {
   systemListener?.(); systemListener = undefined;
   clearAppearance();
   active.value = { preset: theme, accent: 'default' };
+  appearanceRevision += 1;
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.style.colorScheme = theme;

@@ -38,6 +38,9 @@ function applyText(): void {
   void catalog.setFilters(next, { refresh });
 }
 
+// A guide may change the search while Explore is already mounted.
+watch(() => catalog.filters.text, text => { draft.value = text; });
+
 watch(draft, () => {
   clearTimeout(timer);
   timer = setTimeout(applyText, SEARCH_DEBOUNCE_MS);

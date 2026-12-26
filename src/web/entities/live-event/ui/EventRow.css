@@ -1,8 +1,10 @@
 /* src/web/entities/live-event/ui/EventRow.vue. */
 .event-row {
+  --row-message-inset: calc(20px + var(--space-2));
+
   display: grid;
-  grid-template-columns: minmax(0, 42%) minmax(0, 1fr) 40px;
-  gap: var(--space-4);
+  grid-template-columns: clamp(120px, 24%, 192px) minmax(0, 1fr) auto;
+  gap: var(--space-2);
   align-items: center;
   min-height: 28px;
   padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3);
@@ -22,6 +24,7 @@
   color: var(--color-text-subtle);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   opacity: 0;
   transition: opacity var(--duration-fast);
 }
@@ -44,7 +47,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
   padding: 0;
   border: 0;
@@ -100,3 +103,28 @@
 /* Preserve the feed’s direct-child alignment and its own text overflow rules. */
 .event-row__author > .base-button__label,
 .event-row__content > .base-button__label { display: contents; }
+
+.event-row--selected {
+  background: var(--color-bg-hover);
+  outline: var(--border-width) solid var(--color-text-muted);
+  outline-offset: calc(-1 * var(--border-width));
+}
+.event-row--selected :is(.event-row__text, .event-row__time) { color: inherit; }
+.feed-dividers .event-row + .event-row { border-top: var(--border-width) solid var(--color-border-subtle); }
+.feed-compact .event-row { padding-block: var(--space-1); min-height: 24px; }
+.feed-times .event-row__time { opacity: 1; }
+.feed-inline .event-row__author { flex-wrap: wrap; row-gap: var(--space-1); }
+.feed-inline .event-row__name { flex: 0 1 auto; min-width: 4ch; max-width: calc(100% - var(--row-message-inset)); }
+.feed-icons .event-row { --row-message-inset: calc(34px + 2 * var(--space-2)); }
+.live-feed__stream:not(.feed-inline) .event-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: var(--space-1);
+}
+.live-feed__stream:not(.feed-inline) .event-row__content {
+  grid-area: 2 / 1 / auto / -1;
+  margin-inline-start: var(--row-message-inset);
+}
+.live-feed__stream:not(.feed-inline) .event-row__text { white-space: normal; overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .event-row__content, .event-row__author { min-height: var(--control-height-touch); }
+}

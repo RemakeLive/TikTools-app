@@ -70,7 +70,7 @@ const emit = defineEmits<{
   connectionCase: [value: 'normal' | 'offline' | 'auth'];
   toggleLive: [];
   overlayTemplates: [];
-  configureAlerts: [];
+  configureAlerts: [launcher: EventTarget | null];
 }>();
 
 const { t: translate } = useI18n();
@@ -86,9 +86,9 @@ const playbackLabel = computed(() => {
 });
 const guideLabel = computed(() => ({ preparing: t.value.preparingGuide, active: t.value.activeGuide, completed: t.value.guideComplete, dismissed: t.value.guideDismissed, unavailable: t.value.guideUnavailable })[props.guideState]);
 const playbackDisabled = computed(() => !props.ready || props.busy || props.status === 'limit' || ['preparing', 'active'].includes(props.guideState));
-// On phones the controls occupy real layout space when expanded, rather
-// than obscuring the workspace. A visitor can open them from the header.
 const compact = useMediaQuery('(max-width: 600px)');
+const standalone = document.documentElement.dataset.demoStandalone === 'true';
+const compactStandalone = computed(() => compact.value && standalone);
 const controlsOpen = ref(!compact.value);
 watch(compact, (small) => {
   const focused = document.activeElement;
@@ -101,6 +101,19 @@ async function setControls(open: boolean) {
   await nextTick();
   const id = open ? demoTestId.closeControls : demoTestId.openControls;
   document.querySelector<HTMLElement>(`#demo-controls [data-testid="${id}"]`)?.focus();
+}
+function closePhoneControls(event: KeyboardEvent) {
+  if (!compactStandalone.value || !controlsOpen.value || event.defaultPrevented) return;
+  event.preventDefault();
+  void setControls(false);
+}
+function closePhoneControlsOnFocusLeave(event: FocusEvent) {
+  if (!compactStandalone.value || !controlsOpen.value || moreOpen.value) return;
+  const root = event.currentTarget;
+  if (root instanceof HTMLElement && !root.contains(event.relatedTarget instanceof Node ? event.relatedTarget : null)) {
+    // Let the next focused workspace control become visible without moving focus back to the gear.
+    controlsOpen.value = false;
+  }
 }
 const overlayOpen = ref(false);
 const overlayTarget = ref('');
@@ -130,7 +143,9 @@ function demoPreviewUrl(id: string): string {
 <template>
   <div
     class="demo-toolbar"
-    :class="{ 'demo-toolbar--embedded': embed }"
+    :class="{ 'demo-toolbar--embedded': embed, 'demo-toolbar--phone': compactStandalone }"
+    @keydown.esc="closePhoneControls"
+    @focusout="closePhoneControlsOnFocusLeave"
   >
     <div
       v-if="!embed"
@@ -148,61 +163,69 @@ function demoPreviewUrl(id: string): string {
           class="demo-toolbar__badge"
           :class="{ 'demo-toolbar__badge--live': liveMode }"
         ><span aria-hidden="true" />{{ liveMode ? t.realLive : t.fictional }}</span>
-        <button
-          v-if="liveMode !== undefined"
-          type="button"
-          class="demo-toolbar__live-toggle"
-          :title="t.realLiveHint"
-          :aria-label="liveMode ? t.useSampleData : t.useRealLive"
-          :data-testid="demoTestId.liveToggle"
-          @click="emit('toggleLive')"
-        >{{ liveMode ? t.useSampleData : t.useRealLive }}</button>
+        <Teleport defer to="#demo-phone-options" :disabled="!compactStandalone || !controlsOpen">
+          <button
+            v-if="liveMode !== undefined"
+            v-show="!compactStandalone || controlsOpen"
+            type="button"
+            class="demo-toolbar__live-toggle"
+            :title="t.realLiveHint"
+            :aria-label="liveMode ? t.useSampleData : t.useRealLive"
+            :data-testid="demoTestId.liveToggle"
+            @click="emit('toggleLive')"
+          >{{ liveMode ? t.useSampleData : t.useRealLive }}</button>
+        </Teleport>
       </div>
-      <div class="demo-toolbar__utilities">
-        <a
-          class="demo-toolbar__docs"
-          :href="docsUrl"
-        >{{ t.docs }}<span aria-hidden="true">↗</span></a>
-        <LanguageSwitcher
-          class="demo-toolbar__language"
-          variant="select"
-          :locale="locale"
-          :label="t.language"
-          @change="emit('locale', $event)"
-        />
-        <BaseButton
-          variant="ghost"
-          :disabled="!ready"
-          :aria-label="t.more"
-          :title="t.more"
-          aria-haspopup="menu"
-          :aria-expanded="moreOpen"
-          :data-testid="demoTestId.more"
-          @click="openMenu"
-        >
-          <template #icon>
-            <IconMoreVertical />
-          </template>
-        </BaseButton>
-      </div>
+      <Teleport defer to="#demo-phone-options" :disabled="!compactStandalone || !controlsOpen">
+        <div v-show="!compactStandalone || controlsOpen" class="demo-toolbar__utilities">
+          <a
+            class="demo-toolbar__docs"
+            :href="docsUrl"
+          >{{ t.docs }}<span aria-hidden="true">↗</span></a>
+          <LanguageSwitcher
+            class="demo-toolbar__language"
+            variant="select"
+            :locale="locale"
+            :label="t.language"
+            @change="emit('locale', $event)"
+          />
+          <BaseButton
+            variant="ghost"
+            :disabled="!ready"
+            :aria-label="t.more"
+            :title="t.more"
+            aria-haspopup="menu"
+            :aria-expanded="moreOpen"
+            :data-testid="demoTestId.more"
+            @click="openMenu"
+          >
+            <template #icon>
+              <IconMoreVertical />
+            </template>
+          </BaseButton>
+        </div>
+      </Teleport>
     </div>
 
     <BaseButton
-      v-if="!controlsOpen"
+      v-if="!controlsOpen || compactStandalone"
       class="demo-dock__trigger"
-      variant="primary"
+      :variant="compactStandalone ? 'ghost' : 'primary'"
       :data-testid="demoTestId.openControls"
+      data-demo-alert-return
       :aria-label="t.openControls"
-      aria-expanded="false"
-      @click="setControls(true)"
+      :aria-expanded="controlsOpen"
+      @click="setControls(!controlsOpen)"
     >
       <template #icon>
         <IconGear />
-      </template>{{ t.controls }}
+      </template><span v-if="!compactStandalone">{{ t.controls }}</span>
     </BaseButton>
 
+    <!-- Standalone teleports need a stable destination across viewport changes. -->
     <BasePanel
-      v-else
+      v-if="controlsOpen || standalone"
+      v-show="controlsOpen"
       class="demo-dock"
       :data-testid="demoTestId.controlsPanel"
       :title="t.controls"
@@ -298,8 +321,9 @@ function demoPreviewUrl(id: string): string {
           </BaseButton>
         </div>
       </div>
+      <div v-if="standalone" v-show="compactStandalone" id="demo-phone-options" class="demo-toolbar__phone-options" />
       <div v-if="overlayPreview?.installed && !liveMode && !embed" class="demo-overlay-preview">
-        <BaseButton v-if="liveMode === false" @click="emit('configureAlerts')">{{ alertCopy[locale].title }}</BaseButton>
+        <BaseButton v-if="liveMode === false" @click="emit('configureAlerts', $event.currentTarget)">{{ alertCopy[locale].title }}</BaseButton>
         <BaseButton :pressed="overlayOpen" @click="overlayOpen = !overlayOpen">{{ overlayOpen ? t.hideOverlayPreview : t.openOverlayPreview }}</BaseButton>
         <div v-if="overlayOpen" class="demo-overlay-preview__canvas" role="region" :aria-label="t.overlayPreview">
           <small>{{ t.overlayPreview }}</small>
