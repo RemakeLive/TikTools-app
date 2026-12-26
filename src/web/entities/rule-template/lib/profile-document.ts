@@ -8,7 +8,7 @@ export interface ExportedProfileDoc {
 
 export function buildProfileDoc(
   pack: ProfilePack,
-  events: Array<{ id: string; name: string; enabled: boolean; trigger: string; filters: unknown; cooldownMs: number; cooldownScope: string; runMode: string; actionIds: string[] }>,
+  events: Array<{ id: string; name: string; enabled: boolean; trigger: string; filters: unknown; anyOf?: unknown[]; matchMode?: string; cooldownMs: number; cooldownScope: string; runMode: string; actionIds: string[] }>,
   actions: Array<{ id: string; name: string; typeId: string; enabled: boolean; config: unknown }>,
 ): ExportedProfileDoc {
   const eventSet = new Set(pack.eventIds);
@@ -45,6 +45,8 @@ export function buildProfileDoc(
           enabled: event.enabled,
           trigger: event.trigger,
           filters: event.filters ?? [],
+          ...(event.anyOf?.length ? { anyOf: event.anyOf } : {}),
+          matchMode: event.matchMode ?? 'and',
           cooldownMs: event.cooldownMs,
           cooldownScope: event.cooldownScope,
           runMode: event.runMode,

@@ -28,6 +28,7 @@ export const RPC = {
   automationRuns: 'automation.runs',
   automationSnapshot: 'automation.snapshot',
   automationLibrarySubmit: 'automation.library.submit',
+  automationLibraryPreviewLiveImport: 'automation.library.preview_live_import',
   automationLibraryEnqueue: 'automation.library.enqueue',
   automationDefinitionSubmit: 'automation.definition.submit',
   behaviorProfilesPacks: 'behavior.profiles.packs',

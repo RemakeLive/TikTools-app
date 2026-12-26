@@ -1,6 +1,6 @@
 import type { ControlTransport } from './control-transport.ts';
 import { ControlCallError, type ControlCallOptions, type RpcParams, type ResponseMetadata } from './control-contracts.ts';
-import { isResponseMetadata, type RpcResponseWire } from './control-wire.ts';
+import { controlRequestLimit, isResponseMetadata, type RpcResponseWire } from './control-wire.ts';
 
 type PendingCall = {
   resolve: (result: unknown, meta?: ResponseMetadata) => void;
@@ -14,10 +14,6 @@ const DEFAULT_TIMEOUT_MS = 150_000;
 // startup budget and the authoritative server response for Connect and Pick.
 const LIVE_CONNECT_TIMEOUT_MS = 390_000;
 const MAX_PENDING_CALLS = 128;
-// Mirrors MAX_REQUEST_BYTES in crates/tiktools-control-api/src/transport.rs
-
-const MAX_WEBVIEW_REQUEST_BYTES = 1024 * 1024;
-
 const textEncoder = new TextEncoder();
 
 /** Pending calls, deadlines and cancellation share one bounded queue per client. */
@@ -66,9 +62,7 @@ export function createControlRequests(context: {
         );
         return;
       }
-      const requestLimit = method === 'automation.library.submit' || method === 'automation.library.enqueue'
-        ? 8 * 1024 * 1024 + 64 * 1024
-        : MAX_WEBVIEW_REQUEST_BYTES;
+      const requestLimit = controlRequestLimit(method);
       if (textEncoder.encode(payload).length > requestLimit) {
         const error = new ControlCallError(
           'too_large',

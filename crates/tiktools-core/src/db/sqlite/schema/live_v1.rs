@@ -1,6 +1,9 @@
 //! The metric namespace changes without changing the producer, scoring unit or owner.
 //! Keep event IDs opaque except for the native vote key produced by the chat handler.
 use super::{Connection, DatabaseError};
+use crate::control::owner_library::live_import::{
+    record_has_authority_key, scoped_behavior_event, valid_filters,
+};
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde_json::Value;
 
@@ -85,14 +88,6 @@ fn migrate_document(document: &mut Value, pointer: &str) -> Result<bool, Databas
     Ok(changed)
 }
 
-fn native_platform_filter() -> Value {
-    serde_json::json!({
-        "path": "event.platform",
-        "operator": "eq",
-        "value": crate::live_platforms::TIKTOK_PROVIDER_ID,
-    })
-}
-
 #[cfg(test)]
 fn is_native_platform_filter(filter: &Value) -> bool {
     filter.get("path").and_then(Value::as_str) == Some("event.platform")
@@ -101,44 +96,12 @@ fn is_native_platform_filter(filter: &Value) -> bool {
             == Some(crate::live_platforms::TIKTOK_PROVIDER_ID)
 }
 
-/// Only the record's own keys count: runtime authority and provenance live in
-/// separate tables, so an inline key signals an owner export whose approval or
-/// signature scope may bind the legacy trigger itself.
-pub(super) fn record_has_authority_key(document: &Value) -> bool {
-    document.as_object().is_some_and(|object| {
-        object.keys().any(|key| {
-            let key = key.to_ascii_lowercase();
-            key.contains("approval")
-                || key.contains("authority")
-                || key.contains("signature")
-                || key.contains("persistedrevision")
-        })
-    })
-}
-
 fn ambiguous_live_reference(value: &Value) -> bool {
     static AMBIGUOUS: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
     let pattern = AMBIGUOUS.get_or_init(|| {
         regex::Regex::new(r"tiktok\.|\b(?:event\.type|match\b)").expect("valid regex")
     });
     serde_json::to_string(value).is_ok_and(|json| pattern.is_match(&json))
-}
-
-pub(super) fn valid_filters(value: Option<&Value>) -> Option<&[Value]> {
-    let filters = match value {
-        None => return Some(&[]),
-        Some(Value::Array(filters)) if filters.len() <= 12 => filters,
-        Some(_) => return None,
-    };
-    filters
-        .iter()
-        .all(|filter| {
-            filter
-                .get("path")
-                .and_then(Value::as_str)
-                .is_some_and(|path| !path.trim().is_empty() && path.len() <= 200)
-        })
-        .then_some(filters)
 }
 
 fn sensitive_type_or_platform_path(filters: &[&[Value]]) -> bool {
@@ -162,41 +125,6 @@ fn sensitive_type_or_platform_path(filters: &[&[Value]]) -> bool {
                     pattern.is_match(&normalized)
                 })
         })
-}
-
-pub(super) fn scoped_behavior_event(
-    document: &Value,
-    canonical: &str,
-    filters: &[Value],
-    groups: Option<&Vec<Value>>,
-) -> Option<Value> {
-    let mut migrated = document.clone();
-    let object = migrated.as_object_mut()?;
-    object.insert("trigger".into(), Value::from(canonical));
-    let guard = native_platform_filter();
-    let groups = groups.cloned().unwrap_or_default();
-    if groups.is_empty() {
-        if document.get("matchMode").and_then(Value::as_str) != Some("or") && filters.len() < 12 {
-            let mut scoped = filters.to_vec();
-            scoped.push(guard);
-            object.insert("filters".into(), Value::Array(scoped));
-        } else {
-            object.insert("anyOf".into(), serde_json::json!([[guard]]));
-        }
-        return Some(migrated);
-    }
-    let mut scoped_groups = Vec::with_capacity(groups.len());
-    for group in &groups {
-        let filters = valid_filters(Some(group))?;
-        if filters.is_empty() || filters.len() >= 12 {
-            return None;
-        }
-        let mut scoped = filters.to_vec();
-        scoped.push(guard.clone());
-        scoped_groups.push(Value::Array(scoped));
-    }
-    object.insert("anyOf".into(), Value::Array(scoped_groups));
-    Some(migrated)
 }
 
 fn action_review_state(

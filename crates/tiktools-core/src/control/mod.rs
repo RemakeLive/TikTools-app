@@ -36,6 +36,10 @@ pub use owner_definition::{
     OwnerDefinitionSubmit,
 };
 pub(crate) mod owner_library;
+pub use owner_library::live_import::{
+    preview_owner_live_import, LiveImportStatus, OwnerLiveImportPreview,
+    OwnerLiveImportPreviewRequest, LIVE_IMPORT_PREVIEW_VERSION,
+};
 pub use owner_library::{
     owner_library_canonical_json, owner_library_command_hash, owner_library_command_params,
     owner_library_definition_digest, owner_library_digest, owner_library_versions_digest,

@@ -1,4 +1,6 @@
 export default {
+  liveImportNormalized: "Regras convertidas em gatilhos LIVE canônicos exclusivos do TikTok: {count}.",
+  liveImportRetained: "Regras LIVE antigas mantidas para revisão: {count}. O gatilho e o escopo continuam iguais.",
   loading: 'Carregando perfis e modelos salvos…',
   retryLoading: 'Tentar carregar novamente',
   expansionTooLarge: 'As regras expandidas são grandes demais. Reduza valores de parâmetros repetidos e tente novamente.',

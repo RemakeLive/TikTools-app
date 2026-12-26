@@ -17,6 +17,10 @@ use tiktools_client::{
     TikToolsClient,
 };
 use tiktools_control_api::ClientError;
+use tiktools_core::control::{
+    preview_owner_live_import, OwnerLiveImportPreview, OwnerLiveImportPreviewRequest,
+    LIVE_IMPORT_PREVIEW_VERSION,
+};
 use tiktools_core::services::templates::{
     instantiate_template_bounded, merge_params, param_defaults, parse_profile, parse_rule_template,
     parse_rule_template_list, template_requirements, RuleTemplate, TemplateInstantiationBudget,
@@ -382,22 +386,69 @@ fn expansion_error(_: TemplateInstantiationError) -> ClientError {
     )
 }
 
+fn import_preview_input(entries: Vec<OwnerLibraryEntry>) -> OwnerLiveImportPreviewRequest {
+    OwnerLiveImportPreviewRequest {
+        version: LIVE_IMPORT_PREVIEW_VERSION,
+        entries,
+    }
+}
+
+fn local_import_preview(
+    entries: Vec<OwnerLibraryEntry>,
+) -> Result<OwnerLiveImportPreview, ClientError> {
+    preview_owner_live_import(import_preview_input(entries)).map_err(|error| invalid(error.message))
+}
+
+async fn host_import_preview(
+    client: &TikToolsClient,
+    entries: Vec<OwnerLibraryEntry>,
+) -> Result<OwnerLiveImportPreview, ClientError> {
+    let request = import_preview_input(entries);
+    if request.entries.iter().all(|entry| {
+        entry
+            .event
+            .get("trigger")
+            .and_then(Value::as_str)
+            .and_then(tiktools_core::contracts::event_catalog::canonical_live_trigger)
+            .is_none()
+    }) {
+        return preview_owner_live_import(request).map_err(|error| invalid(error.message));
+    }
+    let local =
+        preview_owner_live_import(request.clone()).map_err(|error| invalid(error.message))?;
+    let preview = client
+        .automation_library_preview_live_import(request)
+        .await?;
+    if preview != local {
+        return Err(ClientError::new(
+            "protocol",
+            "The host and CLI disagree on the LIVE import preview.",
+        ));
+    }
+    Ok(preview)
+}
+
 fn plan_value(
     template: &RuleTemplate,
-    params: &Map<String, Value>,
+    merged: Map<String, Value>,
     budget: &mut TemplateInstantiationBudget,
 ) -> Result<Value, ClientError> {
-    let defaults = param_defaults(template.params.as_ref());
-    let merged = merge_params(&[&defaults, params]);
     let instantiated = instantiate_template_bounded(template, &merged, None, &[], budget)
         .map_err(expansion_error)?;
-    let (type_ids, trigger) = template_requirements(template);
+    let mut preview = local_import_preview(vec![frozen_entry(
+        instantiated.actions,
+        instantiated.event,
+        false,
+    )])?;
+    let entry = preview.entries.remove(0);
+    let (type_ids, _) = template_requirements(template);
     Ok(serde_json::json!({
         "template": template.id,
         "params": merged,
-        "actions": instantiated.actions,
-        "event": instantiated.event,
-        "requirements": {"actionTypeIds": type_ids, "trigger": trigger},
+        "actions": entry.actions,
+        "event": entry.event,
+        "liveImport": {"version": preview.version, "status": preview.statuses[0]},
+        "requirements": {"actionTypeIds": type_ids, "trigger": entry.event["trigger"]},
     }))
 }
 
@@ -509,13 +560,15 @@ async fn import_templates(
     if dry_run {
         let plans: Vec<Value> = templates
             .iter()
-            .map(|template| plan_value(template, &params, &mut budget))
+            .map(|template| {
+                let defaults = param_defaults(template.params.as_ref());
+                plan_value(template, merge_params(&[&defaults, &params]), &mut budget)
+            })
             .collect::<Result<_, _>>()?;
         return result_value(serde_json::json!({"dryRun": true, "plans": plans}));
     }
     // Freeze source and generated IDs once before any host read.
     // One reviewed transaction stores the complete graph and gallery.
-    let mut imported = Vec::with_capacity(templates.len());
     let mut entries = Vec::with_capacity(templates.len());
     for template in &templates {
         let defaults = param_defaults(template.params.as_ref());
@@ -532,14 +585,15 @@ async fn import_templates(
             &mut budget,
         )
         .map_err(expansion_error)?;
-        let entry = frozen_entry(instantiated.actions, instantiated.event, disabled);
-        imported.push(serde_json::json!({
-            "template": template.id,
-            "actions": entry.actions,
-            "event": entry.event,
-        }));
-        entries.push(entry);
+        entries.push(frozen_entry(
+            instantiated.actions,
+            instantiated.event,
+            disabled,
+        ));
     }
+    let preview = host_import_preview(client, entries).await?;
+    let imported = imported_entries(templates.iter(), &preview);
+    let mut entries = preview.entries;
     let gallery = save.then(|| frozen_gallery(&templates)).transpose()?;
     let snapshot = client.automation_library_snapshot().await?;
     check_requirements(&snapshot.definitions, &templates)?;
@@ -554,6 +608,23 @@ async fn import_templates(
     result_value(
         serde_json::json!({"imported": imported, "savedToGallery": save,"acknowledgement":acknowledgement}),
     )
+}
+
+fn imported_entries<'a>(
+    templates: impl Iterator<Item = &'a RuleTemplate>,
+    preview: &OwnerLiveImportPreview,
+) -> Vec<Value> {
+    templates
+        .zip(preview.entries.iter().zip(&preview.statuses))
+        .map(|(template, (entry, status))| {
+            serde_json::json!({
+                "template": template.id,
+                "actions": entry.actions,
+                "event": entry.event,
+                "liveImport": {"version": preview.version, "status": status},
+            })
+        })
+        .collect()
 }
 
 async fn export_template(
@@ -613,6 +684,8 @@ async fn export_template(
             "enabled": event.get("enabled"),
             "trigger": event.get("trigger"),
             "filters": event.get("filters").cloned().unwrap_or(Value::Array(Vec::new())),
+            "anyOf": event.get("anyOf").cloned().unwrap_or(Value::Array(Vec::new())),
+            "matchMode": event.get("matchMode").and_then(Value::as_str).unwrap_or("and"),
             "cooldownMs": event.get("cooldownMs"),
             "cooldownScope": event.get("cooldownScope"),
             "runMode": event.get("runMode"),
@@ -702,27 +775,16 @@ async fn import_profile(
         let plans: Vec<Value> = profile
             .entries
             .iter()
-            .map(|entry| -> Result<Value, ClientError> {
+            .map(|entry| {
                 let defaults = param_defaults(entry.template.params.as_ref());
                 let merged = merge_params(&[&defaults, &profile.params, &entry.params, &params]);
-                let instantiated =
-                    instantiate_template_bounded(&entry.template, &merged, None, &[], &mut budget)
-                        .map_err(expansion_error)?;
-                let (type_ids, trigger) = template_requirements(&entry.template);
-                Ok(serde_json::json!({
-                    "template": entry.template.id,
-                    "params": merged,
-                    "actions": instantiated.actions,
-                    "event": instantiated.event,
-                    "requirements": {"actionTypeIds": type_ids, "trigger": trigger},
-                }))
+                plan_value(&entry.template, merged, &mut budget)
             })
             .collect::<Result<_, _>>()?;
         return result_value(
             serde_json::json!({"dryRun": true, "profile": profile.id, "plans": plans}),
         );
     }
-    let mut imported = Vec::with_capacity(profile.entries.len());
     let mut entries = Vec::with_capacity(profile.entries.len());
     for entry in &profile.entries {
         let defaults = param_defaults(entry.template.params.as_ref());
@@ -730,14 +792,15 @@ async fn import_profile(
         let instantiated =
             instantiate_template_bounded(&entry.template, &merged, None, &[], &mut budget)
                 .map_err(expansion_error)?;
-        let frozen = frozen_entry(instantiated.actions, instantiated.event, disabled);
-        imported.push(serde_json::json!({
-            "template": entry.template.id,
-            "actions": frozen.actions,
-            "event": frozen.event,
-        }));
-        entries.push(frozen);
+        entries.push(frozen_entry(
+            instantiated.actions,
+            instantiated.event,
+            disabled,
+        ));
     }
+    let preview = host_import_preview(client, entries).await?;
+    let imported = imported_entries(templates.iter(), &preview);
+    let entries = preview.entries;
     let gallery = save.then(|| frozen_gallery(&templates)).transpose()?;
     let snapshot = client.automation_library_snapshot().await?;
     check_requirements(&snapshot.definitions, &templates)?;
@@ -827,6 +890,8 @@ async fn export_profile(
                     "enabled": event.get("enabled"),
                     "trigger": event.get("trigger"),
                     "filters": event.get("filters").cloned().unwrap_or(Value::Array(Vec::new())),
+            "anyOf": event.get("anyOf").cloned().unwrap_or(Value::Array(Vec::new())),
+            "matchMode": event.get("matchMode").and_then(Value::as_str).unwrap_or("and"),
                     "cooldownMs": event.get("cooldownMs"),
                     "cooldownScope": event.get("cooldownScope"),
                     "runMode": event.get("runMode"),

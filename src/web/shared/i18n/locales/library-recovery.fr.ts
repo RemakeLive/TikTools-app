@@ -1,4 +1,6 @@
 export default {
+  liveImportNormalized: "Règles converties en déclencheurs LIVE canoniques limités à TikTok : {count}.",
+  liveImportRetained: "Règles LIVE anciennes conservées pour examen : {count}. Leur déclencheur et leur portée restent les mêmes.",
   loading: 'Chargement des profils et modèles enregistrés…',
   retryLoading: 'Réessayer le chargement',
   expansionTooLarge: 'Les règles développées sont trop volumineuses. Réduisez les valeurs de paramètres répétées et réessayez.',

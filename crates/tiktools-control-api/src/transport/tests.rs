@@ -26,7 +26,11 @@ fn only_exact_local_document_methods_have_the_larger_request_allowance() {
             "{method}"
         );
     }
-    for method in ["automation.library.submit", "automation.library.enqueue"] {
+    for method in [
+        "automation.library.submit",
+        "automation.library.enqueue",
+        "automation.library.preview_live_import",
+    ] {
         assert_eq!(
             crate::owner_params_bytes(method),
             8 * 1024 * 1024,

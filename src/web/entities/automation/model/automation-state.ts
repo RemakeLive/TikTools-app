@@ -21,6 +21,7 @@ import { assertRecord, automationVersions,
 } from './record-versions.ts';
 import { definitionJournal } from './definition-journal.ts';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
+import { previewLiveImport } from '@/entities/rule-template/model/live-import-preview.ts';
 
 export interface LastHotkeyEvent {
   key: string;
@@ -219,7 +220,10 @@ export function useAutomation(control: ControlClient) {
     if (persistent.value !== false) {
       const context = library.snapshot.value;
       if (!context) throw new ControlCallError('capability_unavailable', 'Read the current library first.');
-      await library.request({ operation: 'apply-template', entry: { actions, event }, profileId: context.catalog.activeId }, context);
+      const preview = await previewLiveImport(control, [{ actions, event }]);
+      const entry = preview.entries[0];
+      if (!entry) throw new ControlCallError('protocol', 'The LIVE import preview is empty.');
+      await library.request({ operation: 'apply-template', entry, profileId: context.catalog.activeId }, context, null, preview.diagnostics);
       await refresh(); return;
     }
     await mutate(async () => {

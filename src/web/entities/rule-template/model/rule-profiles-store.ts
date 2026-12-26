@@ -13,6 +13,7 @@ import { DEFAULT_PROFILE_ID, instantiateProfile, parseRuleProfileImport, resolve
 import { buildProfileDoc } from '../lib/profile-document.ts';
 import { notifyApp } from '@/app/model/app-notifications.ts';
 import { libraryJournal } from './library-journal.ts';
+import { previewLiveImport } from './live-import-preview.ts';
 
 export const useRuleProfilesStore = defineStore('rule-profiles', () => {
   const client = useControlClient();
@@ -42,10 +43,16 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
     }
   }
 
-  const applyProfile = (profile: RuleProfile, applied: AppliedRuleTemplate[]): Promise<void> =>
+  const applyProfile = (profile: RuleProfile, applied: AppliedRuleTemplate[], normalizeLive = true): Promise<void> =>
     guarded(async () => {
-      if (!memory.value) await library.request({ operation: 'import-profile', profile: { id: profile.id, name: profile.name, description: profile.description }, entries: applied }, context());
-      else { await automation.createProfileRecords(applied); await profiles.registerPack(profile, applied); }
+      if (!memory.value) {
+        const captured = context();
+        const preview = normalizeLive ? await previewLiveImport(client, applied) : { entries: applied, diagnostics: undefined };
+        await library.request({
+          operation: 'import-profile', profile: { id: profile.id, name: profile.name, description: profile.description },
+          entries: preview.entries,
+        }, captured, null, preview.diagnostics);
+      } else { await automation.createProfileRecords(applied); await profiles.registerPack(profile, applied); }
       await automation.refresh();
     });
 
@@ -123,7 +130,7 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
       return;
     }
     const applied = instantiateProfile(parsed.profile);
-    await applyProfile(parsed.profile, applied);
+    await applyProfile(parsed.profile, applied, false);
     if (exported.skipped > 0) {
       notifyApp({
         message: i18n.global.t('automations.profile.duplicateSkipped', { count: exported.skipped }, exported.skipped),

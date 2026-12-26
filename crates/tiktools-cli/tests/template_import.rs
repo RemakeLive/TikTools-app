@@ -670,3 +670,85 @@ fn plugin_templates_merge_into_gallery_and_cannot_be_deleted() {
     assert_eq!(native["recent"], serde_json::json!([]));
     let _ = std::fs::remove_dir_all(&home);
 }
+
+#[test]
+fn live_import_preview_and_commit_share_nested_scope() {
+    let home = isolated_home("live-import");
+    let template = home.join("live.tiktemplate.json");
+    let legacy = tiktools_core::contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let native = "org.remakelive.tiktok";
+    let document = serde_json::json!({
+        "templateVersion": 1, "id": "nested-live", "title": "Nested LIVE",
+        "params": {"properties": {"message": {"default": "fixture"}}},
+        "actions": [{"name":"Log","typeId":"core.log","config":{"message":"{{ params.message }}"}}],
+        "event": {
+            "name":"Imported LIVE", "trigger":legacy, "matchMode":"or",
+            "filters":[{"path":"data.comment","operator":"eq","value":"yes"}],
+            "anyOf":[[{"path":"user.uniqueId","operator":"eq","value":"alice"}],
+                     [{"path":"user.uniqueId","operator":"eq","value":"bob"}]]
+        }
+    });
+    std::fs::write(&template, document.to_string()).unwrap();
+    let path = template.to_str().unwrap();
+    let planned = run_json(&home, &["template", "import", path, "--dry-run"]);
+    let plan = &planned["plans"][0];
+    assert_eq!(plan["liveImport"]["status"], "canonical-tiktok-scoped");
+    assert_eq!(plan["event"]["trigger"], "live.chat");
+    assert_eq!(plan["event"]["anyOf"][0][1]["value"], native);
+    assert_eq!(plan["event"]["anyOf"][1][1]["value"], native);
+
+    let imported = run_json(&home, &["template", "import", path]);
+    let entry = &imported["imported"][0];
+    assert_eq!(entry["liveImport"], plan["liveImport"]);
+    assert_eq!(entry["event"]["filters"], plan["event"]["filters"]);
+    assert_eq!(entry["event"]["anyOf"], plan["event"]["anyOf"]);
+    assert_eq!(entry["event"]["matchMode"], "or");
+    let id = entry["event"]["id"].as_str().unwrap();
+    let all = run_json(&home, &["automation", "list", "--kind", "all"]);
+    let saved = all["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|event| event["id"] == id)
+        .unwrap();
+    assert_eq!(saved["trigger"], "live.chat");
+    assert_eq!(saved["anyOf"], plan["event"]["anyOf"]);
+    for (platform, user, expected) in [
+        (native, "alice", true),
+        (native, "unrelated", false),
+        ("fixture.external", "alice", false),
+    ] {
+        let params = serde_json::json!({"event":{
+            "type":"live.chat","platform":platform,"user":{"uniqueId":user},"data":{"comment":"yes"}
+        }})
+        .to_string();
+        let result = run_json(&home, &["api", "call", "automation.match", &params]);
+        assert_eq!(
+            result["events"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|event| event["id"] == id),
+            expected,
+        );
+    }
+
+    let mut ambiguous = document;
+    ambiguous["actions"][0]["config"]["message"] = serde_json::json!("{{ event.type }}");
+    std::fs::write(&template, ambiguous.to_string()).unwrap();
+    for flags in [&["--dry-run"][..], &[][..]] {
+        let args = ["template", "import", path]
+            .into_iter()
+            .chain(flags.iter().copied())
+            .collect::<Vec<_>>();
+        let result = run_json(&home, &args);
+        let row = &result[if flags.is_empty() {
+            "imported"
+        } else {
+            "plans"
+        }][0];
+        assert_eq!(row["liveImport"]["status"], "legacy-review-required");
+        assert_eq!(row["event"]["trigger"], legacy);
+    }
+    std::fs::remove_dir_all(home).unwrap();
+}

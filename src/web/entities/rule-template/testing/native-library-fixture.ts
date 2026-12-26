@@ -215,6 +215,10 @@ export function nativeLibraryHost(business: (method: string, params?: RpcParams,
     state = { ...state, ...host() };
     if (method === 'automation.library.get' || method === 'automation.library.resolve') return copy(state);
     if (method === 'automation.library.snapshot') return readSnapshot();
+    if (method === 'automation.library.preview_live_import') {
+      const entries = Array.isArray(params?.entries) ? copy(params.entries) : [];
+      return { version: 1, entries, statuses: entries.map(() => 'legacy-review-required') };
+    }
     if (method === 'automation.library.review_unknown') {
       if (state.pending && state.pending.commandId === params?.commandId && params?.acknowledgeUnknown === true) {
         state.recent.unshift({ intent: state.pending, outcome: 'reviewed-unknown', receipt: null, errorCode: null, recordedAt: 2 }); state.pending = null;

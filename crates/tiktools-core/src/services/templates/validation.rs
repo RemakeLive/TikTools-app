@@ -171,6 +171,20 @@ pub fn parse_rule_template(value: &Value) -> Result<RuleTemplate, TemplateErrors
             "unsupported templateVersion (want {RULE_TEMPLATE_VERSION})"
         )]));
     }
+    let has_authority = crate::control::owner_library::live_import::record_has_authority_key;
+    if has_authority(value)
+        || doc.get("event").is_some_and(has_authority)
+        || doc
+            .get("actions")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .any(has_authority)
+    {
+        return Err(TemplateErrors(vec![
+            "approval-bound definitions must be reviewed in their original library".to_owned(),
+        ]));
+    }
     let id = read_text(doc.get("id"), 64).filter(|id| valid_id(id));
     if id.is_none() {
         errors.push("id must match [a-z0-9][a-z0-9._/-]{1,63}".to_owned());
@@ -252,6 +266,33 @@ pub fn parse_rule_template(value: &Value) -> Result<RuleTemplate, TemplateErrors
                     "event.filters allows at most {MAX_FILTERS} entries"
                 )),
             }
+            let mut any_of = Vec::new();
+            if let Some(groups) = raw.get("anyOf") {
+                match groups.as_array() {
+                    Some(groups) if groups.len() <= 4 => {
+                        for group in groups {
+                            match group.as_array() {
+                                Some(items) if !items.is_empty() && items.len() <= MAX_FILTERS => {
+                                    any_of.push(
+                                        items
+                                            .iter()
+                                            .enumerate()
+                                            .filter_map(|(index, entry)| {
+                                                parse_filter(entry, index, &mut errors)
+                                            })
+                                            .collect(),
+                                    );
+                                }
+                                _ => errors.push(format!(
+                                    "event.anyOf groups must contain 1-{MAX_FILTERS} filters"
+                                )),
+                            }
+                        }
+                    }
+                    _ => errors
+                        .push("event.anyOf must be an array of at most 4 filter groups".to_owned()),
+                }
+            }
             // `cooldownMs` is milliseconds as a number — or, since rule
             // params exist precisely so one template serves many setups, a
             // single `{{ params.* }}` span resolving to the number at
@@ -304,6 +345,7 @@ pub fn parse_rule_template(value: &Value) -> Result<RuleTemplate, TemplateErrors
                     enabled: raw.get("enabled").is_none_or(|v| v == &Value::Bool(true)),
                     trigger,
                     filters,
+                    any_of,
                     match_mode,
                     cooldown_ms,
                     cooldown_scope,

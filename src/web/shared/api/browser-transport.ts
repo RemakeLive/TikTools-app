@@ -1,7 +1,7 @@
 import { createWebSocketTransport, type LocalSessionState } from '@remakelive/host';
+import { controlRequestLimit, MAX_CONTROL_REQUEST_BYTES, MAX_LIBRARY_REQUEST_BYTES } from './control-wire.ts';
 export { LocalSessionError, type LocalSessionState } from '@remakelive/host';
 
-const REQUEST_QUEUE_BYTES = 1024 * 1024;
 const SESSION_TOUCH = '/__local/session/touch';
 
 /**
@@ -28,11 +28,11 @@ export function createBrowserTransport(options: Omit<Parameters<typeof createWeb
     ...options,
     name: 'TikTools',
     requestLimit(message, bytes) {
-      let limit = REQUEST_QUEUE_BYTES;
-      if (bytes > REQUEST_QUEUE_BYTES && bytes <= 8 * 1024 * 1024 + 64 * 1024) {
+      let limit = MAX_CONTROL_REQUEST_BYTES;
+      if (bytes > MAX_CONTROL_REQUEST_BYTES && bytes <= MAX_LIBRARY_REQUEST_BYTES) {
         try {
           const method = (JSON.parse(message) as { method?: unknown }).method;
-          if (method === 'automation.library.submit' || method === 'automation.library.enqueue') limit = 8 * 1024 * 1024 + 64 * 1024;
+          limit = controlRequestLimit(method);
         } catch { /* intentionally ignored: malformed frames retain the ordinary ceiling */ }
       }
       return limit;

@@ -1,0 +1,31 @@
+import { EVENT_CATALOG } from '@automation/contracts/generated/event-catalog.generated.ts';
+import { ControlCallError, type ControlClient } from '@/shared/api/control-client.ts';
+import type { AppliedRuleTemplate } from '../lib/rule-templates.ts';
+
+export interface LiveImportDiagnostics { normalized: number; retained: number }
+
+function invalidPreview(): ControlCallError {
+  return new ControlCallError('protocol', 'Invalid LIVE import preview.');
+}
+
+/** Uses the native policy only for fresh, local graphs before opening review. */
+export async function previewLiveImport(
+  control: ControlClient, entries: AppliedRuleTemplate[],
+): Promise<{ entries: AppliedRuleTemplate[]; diagnostics?: LiveImportDiagnostics }> {
+  if (!entries.some(({ event }) => EVENT_CATALOG.some(item => item.v1 && item.legacyId === event.trigger))) {
+    return { entries };
+  }
+  const preview = await control.call<{
+    version: number; entries: AppliedRuleTemplate[]; statuses: unknown[];
+  }>('automation.library.preview_live_import', { version: 1, entries });
+  if (preview?.version !== 1 || !Array.isArray(preview.entries) || preview.entries.length !== entries.length
+      || !Array.isArray(preview.statuses) || preview.statuses.length !== entries.length) throw invalidPreview();
+  const diagnostics = { normalized: 0, retained: 0 };
+  for (const [index, status] of preview.statuses.entries()) {
+    if (preview.entries[index]?.event?.id !== entries[index]?.event.id) throw invalidPreview();
+    if (status === 'canonical-tiktok-scoped') diagnostics.normalized += 1;
+    else if (status === 'legacy-review-required') diagnostics.retained += 1;
+    else if (status !== 'unchanged') throw invalidPreview();
+  }
+  return { entries: preview.entries, diagnostics };
+}

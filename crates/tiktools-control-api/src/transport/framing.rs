@@ -17,6 +17,7 @@ fn has_document_input(method: &str) -> bool {
         method,
         "automation.library.submit"
             | "automation.library.enqueue"
+            | "automation.library.preview_live_import"
             | "cloud.backup.createNamed"
             | "cloud.backup.preview"
             | "cloud.backup.restore"

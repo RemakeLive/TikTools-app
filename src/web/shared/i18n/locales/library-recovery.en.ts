@@ -1,4 +1,6 @@
 export default {
+  liveImportNormalized: "Rules converted to canonical LIVE triggers with TikTok-only scope: {count}.",
+  liveImportRetained: "Legacy LIVE rules kept for review: {count}. Their existing trigger and scope still apply.",
   loading: 'Loading saved profiles and templates…',
   retryLoading: 'Retry loading',
   expansionTooLarge: 'The expanded rules are too large. Reduce repeated parameter values and try again.',

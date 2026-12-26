@@ -1,4 +1,6 @@
 export default {
+  liveImportNormalized: "TikTok 限定の標準 LIVE トリガーに変換したルール: {count} 件。",
+  liveImportRetained: "確認が必要な旧 LIVE ルール: {count} 件。既存のトリガーと適用範囲を維持しています。",
   loading: "保存済みのプロファイルとテンプレートを読み込み中…",
   retryLoading: "読み込みを再試行",
   expansionTooLarge: "展開したルールが大きすぎます。繰り返しのパラメーター値を減らしてお試しください。",
