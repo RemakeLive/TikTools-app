@@ -6,7 +6,7 @@ const t = translator();
 const title = t('manager.title');
 
 test('the pinned Manager bundle browses the demo using only loopback services', async ({ page }, testInfo) => {
-  test.skip(!testInfo.config.configFile?.endsWith('playwright.manager-package.config.ts'), 'Uses the pinned loopback package server.');
+  test.skip(!testInfo.config.configFile?.match(/playwright\.(manager-package|backend)\.config\.ts$/), 'Uses the pinned loopback package server.');
   const externalRequests: string[] = [];
   const packageRequests: Request[] = [];
   const browserErrors: string[] = [];
@@ -48,7 +48,6 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
   await frame.getByRole('searchbox', { name: 'Search catalog' }).fill('scene');
   await expect(plugins).toContainText('Scene Alerts');
   await expect(plugins).not.toContainText('Overlay Preview');
-  await page.screenshot({ path: testInfo.outputPath('manager-desktop.png') });
 
   const search = frame.getByRole('searchbox', { name: 'Search catalog' });
   await search.evaluate(element => {
@@ -64,7 +63,6 @@ test('the pinned Manager bundle browses the demo using only loopback services', 
   await expect(actions).toContainText('Gift to webhook');
   expect(await frame.locator('body').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect(await frame.locator('body').evaluate(() => Boolean(window.ipc))).toBe(false);
-  await page.screenshot({ path: testInfo.outputPath('manager-mobile.png') });
   expect(externalRequests).toEqual([]);
   expect(browserErrors).toEqual([]);
   expect(packageRequests.length).toBeGreaterThan(0);

@@ -1,5 +1,6 @@
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import type { LiveChannel } from '@/types.ts';
+import { relayOrigin } from './relay-origin.ts';
 import { DemoRpcError } from './transport.ts';
 
 const OPEN_TIMEOUT_MS = 15_000;
@@ -10,7 +11,7 @@ export interface LiveDiscoveryPage {
 }
 
 /**
- * Read-only browse of currently-live rooms through the public relay worker.
+ * Read-only browse of currently-live rooms through the local relay.
  * The worker proxies TikTok's unsigned live search; pagination is a server
  * continuation (`nextCursor`) because plain repeated offsets are answered
  * with empty pages.
@@ -20,14 +21,14 @@ export async function fetchLiveDiscoveryPage(
   keyword: string,
   cursor: string | null,
 ): Promise<LiveDiscoveryPage> {
-  const url = new URL('/v1/discovery/channels', apiBase);
+  const url = new URL('/v1/discovery/channels', relayOrigin(apiBase));
   if (keyword) url.searchParams.set('keyword', keyword);
   if (cursor) url.searchParams.set('cursor', cursor);
   let response: Response;
   try {
-    response = await fetch(url.toString(), { signal: AbortSignal.timeout(OPEN_TIMEOUT_MS) });
+    response = await fetch(url.toString(), { signal: AbortSignal.timeout(OPEN_TIMEOUT_MS), credentials: 'omit', redirect: 'error' });
   } catch {
-    throw new DemoRpcError('network_unavailable', 'The public LIVE relay could not be reached.');
+    throw new DemoRpcError('network_unavailable', 'The local LIVE relay could not be reached.');
   }
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {

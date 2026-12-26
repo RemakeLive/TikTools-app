@@ -1,4 +1,21 @@
-# Two-workspace sync E2E (agent-driven)
+# Local backend tests
+
+Use [`bun run e2e:backend`](../../manual/manager.md#automated-backend-checks) with the current RemakeBackend `minimal-cloud` service. It handles startup, temporary identities and cleanup.
+
+## Manual guest feed smoke test
+
+Build the CLI with `bun scripts/task.ts rust build -p tiktools-cli`. Set `TT_BIN` to select another trusted build. Use the absolute directory containing a trusted provider executable and its `provider.json`.
+
+```sh
+bun run e2e:guest /path/to/provider sample_channel
+bun run e2e:guest /path/to/provider --random-public
+```
+
+This opt-in check uses live public traffic. Use a channel you are permitted to test. Random selection requires a provider with public guest discovery. The script links the provider in a disposable home, starts a headless host, checks the provider ID on a chat entry in feed history and waits for the session to disappear after disconnect. It reports counts and timings, discards the temporary profile and never prints chat content. A silent room can reach the 30-second observation limit. Choose an active channel to repeat the check. This command runs separately from the offline browser tests and CI.
+
+## Legacy two-workspace sync E2E (agent-driven)
+
+The following CLI scripts require the earlier Cloud authentication and workspace sync API. The current minimal document server has a different protocol.
 
 Goal: an agent (or a person) creates its own TikTools workspace on this machine,
 signs it in to Cloud, changes data, syncs, and checks that a second workspace

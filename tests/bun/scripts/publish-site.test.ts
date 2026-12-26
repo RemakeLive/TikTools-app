@@ -339,8 +339,7 @@ test('site publication is manual, branch-bound and coordinated with the release 
   expect(workflow).toContain("RELEASE_REPO: ${{ github.repository }}");
   expect(workflow).toContain('bun scripts/build/generate-site-artifacts.ts');
   expect(workflow).toContain('bun scripts/task.ts demo build');
-  expect(workflow).toContain('TIKTOOLS_DEMO_RELAY_ORIGIN: ${{ vars.TIKTOOLS_DEMO_RELAY_ORIGIN }}');
-  expect(workflow).toContain('unset TIKTOOLS_DEMO_RELAY_ORIGIN');
+  expect(workflow).not.toContain('TIKTOOLS_DEMO_RELAY_ORIGIN');
   expect(workflow).toContain('--owner app');
   expect(workflow).not.toMatch(/\bcargo(?:-with-linker\.mjs)?\s/u);
   const release = await readFile(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');
@@ -473,4 +472,17 @@ describe('multi-owner manifests on a shared gh-pages branch', () => {
     const app = ownedArtifact('app', { 'demo/index.html': 'demo v2' });
     await expect(planSiteUpdate(current, app, undefined, { owner: 'app' })).rejects.toThrow('foreign path');
   });
+});
+
+test('only the authorized manual alpha opts out of updates and is published as a prerelease', async () => {
+  const release = await readFile(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');
+  expect(release).toContain("if [[ \"$RELEASE_TAG\" == 'v4.8.0-alpha.3' ]]; then");
+  expect(release).toContain("echo 'manual_download=false'");
+  for (const setting of ['PUBLIC_KEY', 'FEED_ENABLED', 'INSTALL_ENABLED', 'NSIS_ENABLED']) {
+    expect(release).toContain("TIKTOOLS_APP_UPDATE_" + setting + ": ${{ needs.version.outputs.manual_download != 'true'");
+  }
+  expect(release).toContain("UPDATE_FEED: ${{ needs.version.outputs.manual_download != 'true'");
+  expect(release).toContain('test "$PRERELEASE" = "true"');
+  expect(release).toContain('--latest=false --notes "Unsigned manual alpha');
+  expect(release).toContain('sha256sum --check SHA256SUMS.txt');
 });
