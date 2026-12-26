@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -31,6 +31,13 @@ test('runner contracts accept equivalent hosted and act-mapped labels only', () 
     assert.match(runnerLabel(job(ci, lane)), nobleRunner, lane);
   }
   assert.match(runnerLabel(job(ci, 'desktop')), windowsRunner);
+});
+
+test('repository workflows use GitHub-hosted runners to avoid paid runner consumption', () => {
+  for (const file of readdirSync('.github/workflows').filter(name => /\.ya?ml$/u.test(name))) {
+    const source = readFileSync(join('.github/workflows', file), 'utf8');
+    assert.doesNotMatch(source, /blacksmith-\d+vcpu-/iu, file);
+  }
 });
 
 test('metadata jobs reuse compatible Cargo and fall back to the pinned toolchain', { skip: process.platform !== 'linux' }, (t) => {

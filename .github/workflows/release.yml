@@ -20,7 +20,7 @@ jobs:
   version:
     timeout-minutes: 20
     name: validate release version
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     outputs:
       prerelease: ${{ steps.tag.outputs.prerelease }}
       manual_download: ${{ steps.tag.outputs.manual_download }}
@@ -77,10 +77,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: blacksmith-4vcpu-ubuntu-2404
+          - os: ubuntu-24.04
             platform: linux-x86_64
             container: '{"image":"ubuntu:22.04"}'
-          - os: blacksmith-4vcpu-windows-2025
+          - os: windows-2025
             platform: windows-x86_64
             container: '{"image":null}'
     # Job-wide so every cargo invocation (build and package) embeds the same
@@ -332,7 +332,7 @@ jobs:
     needs: [version, build, backend]
     outputs:
       release_promoted: ${{ steps.promote.outputs.published }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       pages: write
@@ -477,7 +477,7 @@ jobs:
     needs: [version, publish]
     # Publish crates only for verified stable releases of this repository.
     if: ${{ !cancelled() && needs.version.result == 'success' && needs.publish.outputs.release_promoted == 'true' && github.repository == 'RemakeLive/TikTools-app' && vars.PUBLISH_RUST_CRATES == 'true' && needs.version.outputs.prerelease == 'false' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       RELEASE_TAG: ${{ github.ref_name }}

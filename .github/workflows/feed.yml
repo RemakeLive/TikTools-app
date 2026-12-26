@@ -30,7 +30,7 @@ jobs:
       pages: write
     timeout-minutes: 20
     name: publish signed update feed
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     env:
       RELEASE_TAG: ${{ inputs.tag }}
       RELEASE_REPO: ${{ github.repository }}

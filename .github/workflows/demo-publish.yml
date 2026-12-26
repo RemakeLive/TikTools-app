@@ -49,7 +49,7 @@ env:
 jobs:
   build:
     name: Generate artifacts and build demo
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out source
@@ -92,7 +92,7 @@ jobs:
     needs: build
     timeout-minutes: 20
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/remake' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       pages: write
@@ -215,7 +215,7 @@ jobs:
   notify-site:
     name: Notify TikTools-site to validate new api artifacts
     needs: publish
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Dispatch site validation without publication

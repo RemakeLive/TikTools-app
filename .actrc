@@ -1,3 +1,2 @@
 # act maps hosted labels to Linux containers; it cannot emulate native Windows.
 -P ubuntu-24.04=ghcr.io/catthehacker/ubuntu:act-24.04
--P blacksmith-4vcpu-ubuntu-2404=ghcr.io/catthehacker/ubuntu:act-24.04
