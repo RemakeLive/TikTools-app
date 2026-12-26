@@ -133,7 +133,12 @@ pub fn legacy_live_trigger(canonical: &str) -> Option<&'static str> {
 }
 
 pub fn is_published_live_trigger(trigger: &str) -> bool {
-    canonical_live_trigger(trigger).is_some() || legacy_live_trigger(trigger).is_some()
+    EVENTS.iter().any(|entry| {
+        entry.v1
+            && entry
+                .legacy_id
+                .is_some_and(|legacy| trigger == entry.id || trigger == legacy)
+    })
 }
 
 #[cfg(test)]
