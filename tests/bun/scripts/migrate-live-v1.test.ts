@@ -154,3 +154,35 @@ test('profile parameters cannot hide match captures from action review', () => {
   expect(result.report.review).toHaveLength(1);
   expect(result.definitions).toEqual(profile);
 });
+
+test('offline conversion keeps ambiguous reads and approval-bound actions in their original scope', () => {
+  const messages = ['{{type}}', '{{ data.comment || type }}', '{{event}}', '{{event.data..name}}', '{{ data.x'];
+  const actions = [
+    ...messages.map((message, index) => ({ id: String(index), config: { message } })),
+    { id: 'bound', persistedRevision: '3', config: { message: 'fixed' } },
+    { id: 'safe', config: { message: '{{ event.user.nickname }} says {{data.comment}}' } },
+  ];
+  const events = actions.map(({ id }) => ({ ...chat, id, actionIds: [id] }));
+  const result = migrateDefinitions({ actions, events });
+  expect(result.report.changed).toEqual(['safe']);
+  expect(result.definitions.events.slice(0, -1)).toEqual(events.slice(0, -1));
+  expect(result.definitions.actions).toEqual(actions);
+  expect(migrateDefinitions(result.definitions).definitions).toEqual(result.definitions);
+});
+
+test('a profile cannot assemble a type read from parameters or hide it behind a fallback', () => {
+  const event = { trigger: chat.trigger };
+  const entry = (message: string) => ({
+    template: { templateVersion: 1, id: chat.id, actions: [{ config: { message } }], event },
+  });
+  const templates = [
+    entry('{{type}}'),
+    entry('{{event.data.id || type}}'),
+    entry('{{\nparams.left }}{{\nparams.right }}'),
+    entry('{{ user.nickname }}'),
+  ];
+  const params = { left: '{{ ty', right: 'pe }}' };
+  const result = migrateDocument({ profileVersion: 1, templates, params });
+  expect(result.report.changed).toEqual(['3/' + chat.id]);
+  expect(result.report.review).toHaveLength(3);
+});

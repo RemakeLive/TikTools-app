@@ -29,13 +29,36 @@ function safeFilters(value: unknown): value is (Row & { path: string })[] {
     isRow(item) && typeof item.path === 'string' && item.path.trim() && item.path.length <= 200);
 }
 
+const authorityKey = /approval|authority|signature|persistedRevision/i;
+const ambiguous = /tiktok\.|\b(?:event\.(?:type|platform)|match\b)/;
+const payloadPath = /^(?:event\.)?(?:user|data)(?:\.[A-Za-z0-9_]+)+$/;
+
+// Check each string separately. Adjacent parameter substitutions can assemble
+// a new expression even if neither parameter contains a complete reference.
+function unsafeReads(value: unknown, mode: 'definition' | 'template' | 'parameter', depth = 0): boolean {
+  if (depth > 64) return true;
+  if (typeof value === 'string') {
+    if (ambiguous.test(value)) return true;
+    if (mode === 'parameter') return /[{}]/.test(value);
+    const rest = value.replace(/\{\{([^{}]*)\}\}/g, (span, expression: string) => {
+      const path = expression.trim();
+      const parameter = mode === 'template' && /^params\.[A-Za-z0-9_]+$/.test(path);
+      return parameter || payloadPath.test(path) ? '' : span;
+    });
+    return /[{}]/.test(rest);
+  }
+  if (Array.isArray(value)) return value.some(item => unsafeReads(item, mode, depth + 1));
+  return isRow(value) && Object.entries(value).some(([key, item]) =>
+    unsafeReads(key, mode) || unsafeReads(item, mode, depth + 1));
+}
+
 function scope(record: Row, trigger: string): Row | undefined {
   const filters = record.filters === undefined ? [] : record.filters;
   const groups = record.anyOf === undefined ? [] : record.anyOf;
   if (!safeFilters(filters) || !Array.isArray(groups) || groups.length > 4
     || !groups.every(group => safeFilters(group) && group.length > 0)) return;
-  const paths = [...filters, ...groups.flat()].map(filter => filter.path.trim().replace(/[{}\s]/g, ''));
-  if (paths.some(path => /^(event\.)?(type|platform)$/.test(path))) return;
+  if ('condition' in record || 'conditions' in record
+    || [...filters, ...groups.flat()].some(filter => !payloadPath.test(filter.path))) return;
   // Keep capture indices intact. A guard in an OR list would grant an
   // unrelated provider access whenever any of the original filters matched.
   // Root captures take precedence over group captures at the same index.
@@ -56,11 +79,10 @@ export function migrateDefinitions(input: unknown) {
   const events = records(input.events);
   const review: { family: string; id: unknown; reason: string }[] = [];
   const changed: unknown[] = [];
-  const ambiguous = /tiktok\.|\b(?:event\.type|match\b)/;
   const actionIds = new Set(actions.map(action => action.id));
   const sensitive = new Set<unknown>();
   for (const action of actions) {
-    if (ambiguous.test(JSON.stringify(action.config ?? {}))) {
+    if (Object.keys(action).some(key => authorityKey.test(key)) || unsafeReads(action.config, 'definition')) {
       review.push({ family: 'action', id: action.id, reason: 'review-template-or-source-reference' });
       sensitive.add(action.id);
     }
@@ -71,8 +93,8 @@ export function migrateDefinitions(input: unknown) {
     const trigger = destinations.get(original);
     const ids = record.actionIds === undefined ? [] : record.actionIds;
     const needsReview = !Array.isArray(ids) || ids.some(id => !actionIds.has(id) || sensitive.has(id))
-      || ambiguous.test(JSON.stringify([record.filters, record.anyOf]))
-      || Object.keys(record).some(key => /approval|authority|signature|persistedRevision/i.test(key));
+      || unsafeReads([record.filters, record.anyOf], 'definition')
+      || Object.keys(record).some(key => authorityKey.test(key));
     const converted = trigger && !needsReview ? scope(record, trigger) : undefined;
     if (!converted) {
       review.push({ family: 'event', id: record.id, reason: trigger ? 'review-scope-or-actions' : 'inactive-trigger' });
@@ -108,16 +130,13 @@ export function migrateDocument(input: unknown) {
     const id = index === undefined ? template.id : index + '/' + template.id;
     const trigger = destinations.get(event.trigger);
     const filters = event.filters ?? [];
-    const references = JSON.stringify([template.actions, template.params, event.filters]);
-    const ambiguous = /tiktok\.|\b(?:event\.(?:type|platform)|match\b)/;
-    // Import substitutes profile parameters into both filters and actions.
-    // A dynamic path may even assemble an event field from several spans.
-    const indirect = /\{\{\s*params\./.test(references) && ambiguous.test(JSON.stringify(params));
+    const references = [template.actions, event.filters];
+    // Unsafe substitutions only disqualify templates that use parameters.
+    const allowParameters = !unsafeReads([params, template.params], 'parameter');
     const converted = trigger && safeFilters(filters) && filters.length < 12
       && !('anyOf' in event) && !('actionIds' in event)
       && (event.matchMode === undefined || event.matchMode === 'and')
-      && !filters.some(filter => filter.path.includes('{{'))
-      && !ambiguous.test(references) && !indirect
+      && !unsafeReads(references, allowParameters ? 'template' : 'definition')
       ? scope(event, trigger) : undefined;
     if (!converted) {
       report.review.push({ family: 'template', id, reason: trigger ? 'review-scope-or-actions' : 'inactive-trigger' });
