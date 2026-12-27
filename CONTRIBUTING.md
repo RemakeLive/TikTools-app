@@ -355,6 +355,7 @@ port configuration live in TikTools-site.
 | Test, Rust runner | `TIKTOOLS_RUST_TEST_FILTER`, `TIKTOOLS_RUST_TEST_PARALLEL` | Comma-separated filters and additional parallel targets. By default run all selected targets with the built-in parallel list. |
 | Test, Rust runner | `TIKTOOLS_RUST_TEST_POOL`, `TIKTOOLS_RUST_TEST_SHARDS`, `TIKTOOLS_RUST_TEST_SHARD_THRESHOLD` | Worker pool and shard count default to 8 each (1–16), sharding threshold to 200 tests. |
 | Test, browser | `TIKTOOLS_E2E_BUILT_APP`, `TIKTOOLS_E2E_OWN_SERVER`, `TIKTOOLS_E2E_WORKERS` | Select built preview, force a fresh server or override two workers. Defaults to development with server reuse. |
+| Test, demo browser | `TIKTOOLS_DEMO_WORKERS`, `TIKTOOLS_DEMO_FORCE_BUILD` | Override the demo Playwright worker count (default 2 locally; CI uses 3). Set the second flag to 1 to rebuild `dist/demo` even when provenance matches a clean HEAD. Dirty trees never reuse a previous demo bundle. |
 | Test, CLI | `TIKTOOLS_BIN`, `TIKTOOLS_VERIFY_UPDATE_BIN` | Override the Termux smoke CLI or use an existing update verifier executable. |
 | Release, providers | `TIKTOOLS_BUNDLED_PROVIDERS`, `TIKTOOLS_NO_BUNDLED_PROVIDERS` | Defaults to `defaultBundle` in `providers.lock`. Select comma-separated IDs or set the second flag to 1 for an empty bundle. |
 | Release, providers | `TIKTOOLS_BUILD_PROVIDERS_FROM_SOURCE`, `TIKTOOLS_TIKTOK_PROVIDER_SOURCE` | Opt into source builds or specify a local TikTok checkout instead of downloading locked binaries. |

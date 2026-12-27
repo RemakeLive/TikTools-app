@@ -20,11 +20,14 @@ function fresh(): boolean {
     };
     const expected = buildProvenance('demo');
     readFileSync(indexPath);
+    // Dirty trees share one HEAD commit across successive edits, so a dirty
+    // provenance bit cannot distinguish builds. Only reuse clean trees.
     return info.version === 1
       && info.kind === 'demo'
       && info.sourceCommit === expected.sourceCommit
       && info.base === expected.base
-      && info.dirty === expected.dirty;
+      && info.dirty === false
+      && expected.dirty === false;
   } catch {
     return false;
   }
