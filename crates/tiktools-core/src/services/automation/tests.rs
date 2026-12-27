@@ -9,7 +9,7 @@ fn enriched_intel_paths_match_generic_filters() {
     let record = json!({
         "id": "event",
         "enabled": true,
-        "trigger": "tiktok.chat",
+        "trigger": "live.chat",
         "filters": [
             {"path": "event.intel.comment.composition.emojiOnly", "operator": "is-true"},
             {"path": "event.intel.comment.spam.score", "operator": "lt", "value": "0.70"},
@@ -17,7 +17,7 @@ fn enriched_intel_paths_match_generic_filters() {
         ],
     });
     let matching = json!({
-        "type": "tiktok.chat",
+        "type": "live.chat",
         "user": {"uniqueId": "alice"},
         "data": {"comment": "😂😂😂"},
         "intel": {"comment": {
@@ -29,14 +29,14 @@ fn enriched_intel_paths_match_generic_filters() {
     assert!(service.event_record_matches(&record, &matching));
     // Raw events without enrichment never match intel filters.
     let raw = json!({
-        "type": "tiktok.chat",
+        "type": "live.chat",
         "user": {"uniqueId": "alice"},
         "data": {"comment": "😂😂😂"},
     });
     assert!(!service.event_record_matches(&record, &raw));
     // Score above the threshold fails the numeric filter.
     let spammy = json!({
-        "type": "tiktok.chat",
+        "type": "live.chat",
         "user": {"uniqueId": "alice"},
         "data": {"comment": "buy now"},
         "intel": {"comment": {
@@ -54,7 +54,7 @@ fn not_starts_with_excludes_prefixed_messages_and_lists_mean_none_of() {
     let record = json!({
         "id": "event",
         "enabled": true,
-        "trigger": "tiktok.chat",
+        "trigger": "live.chat",
         "filters": [{
             "path": "event.data.comment",
             "operator": "not-starts-with",
@@ -63,7 +63,7 @@ fn not_starts_with_excludes_prefixed_messages_and_lists_mean_none_of() {
     });
     let event = |comment: &str| {
         json!({
-            "type": "tiktok.chat",
+            "type": "live.chat",
             "user": {"uniqueId": "alice"},
             "data": {"comment": comment},
         })
@@ -77,7 +77,7 @@ fn not_starts_with_excludes_prefixed_messages_and_lists_mean_none_of() {
     let single = json!({
         "id": "event",
         "enabled": true,
-        "trigger": "tiktok.chat",
+        "trigger": "live.chat",
         "filters": [{"path": "event.data.comment", "operator": "not-starts-with", "value": "!"}],
     });
     assert!(!service.event_record_matches(&single, &event("!cualquier cosa")));
@@ -90,13 +90,13 @@ fn matches_filters_and_enforces_user_cooldowns() {
     service.replace_snapshot(&json!({
         "actions": [{"id":"action","enabled":true}],
         "events": [{
-            "id":"event","enabled":true,"trigger":"tiktok.chat",
+            "id":"event","enabled":true,"trigger":"live.chat",
             "filters":[{"path":"event.data.comment","operator":"contains","value":"hello"}],
             "cooldownMs":1000,"cooldownScope":"user","actionIds":["action"]
         }]
     }));
     let event =
-        json!({"type":"tiktok.chat","user":{"uniqueId":"alice"},"data":{"comment":"Hello there"}});
+        json!({"type":"live.chat","user":{"uniqueId":"alice"},"data":{"comment":"Hello there"}});
     let record = service
         .matching_events(&event)
         .pop()
@@ -134,11 +134,12 @@ fn gift_name_filter_and_user_cooldown_respect_projected_live_events() {
     assert!(service.claim_projected_event(&record, &alice, 1100, || true));
 }
 #[test]
-fn trigger_dispatch_index_tracks_upserts_and_removals() {
+fn native_dispatch_index_tracks_historical_rule_edits_and_removals() {
     let service = AutomationService::default();
     let record = |trigger: &str| json!({"id":"event","enabled":true,"trigger":trigger,"filters":[],"actionIds":[]});
-    let chat = json!({"type":"tiktok.chat","user":{"uniqueId":"alice"}});
-    let gift = json!({"type":"tiktok.gift","user":{"uniqueId":"alice"}});
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    let chat = json!({"type":"live.chat","platform":native,"user":{"uniqueId":"alice"}});
+    let gift = json!({"type":"live.gift","platform":native,"user":{"uniqueId":"alice"}});
 
     service.upsert_event(record("tiktok.chat"));
     assert_eq!(service.matching_events(&chat).len(), 1);
@@ -151,7 +152,7 @@ fn trigger_dispatch_index_tracks_upserts_and_removals() {
     assert_eq!(service.matching_events(&gift).len(), 1);
     {
         let index = recover_rwlock_read(&service.index, "automation index");
-        assert!(!index.events_by_trigger.contains_key("tiktok.chat"));
+        assert!(!index.events_by_trigger.contains_key("live.chat"));
         assert_eq!(index.events_by_trigger["live.gift"].native, ["event"]);
     }
 
@@ -380,7 +381,7 @@ fn plugin_triggers_match_only_while_their_plugin_is_active() {
         "actions": [{"id":"action","enabled":true}],
         "events": [
             {"id":"event","enabled":true,"trigger":"hotkey.pressed","filters":[],"actionIds":["action"]},
-            {"id":"builtin","enabled":true,"trigger":"tiktok.chat","filters":[],"actionIds":["action"]}
+            {"id":"builtin","enabled":true,"trigger":"live.chat","filters":[],"actionIds":["action"]}
         ],
         "eventTypes": [{
             "type":"hotkey.pressed","title":{"default":"Hotkey pressed"},
@@ -391,7 +392,7 @@ fn plugin_triggers_match_only_while_their_plugin_is_active() {
         }]
     }));
     assert!(service.matching_events(&event).is_empty());
-    let chat = json!({"type":"tiktok.chat","user":{"uniqueId":"alice"},"data":{}});
+    let chat = json!({"type":"live.chat","user":{"uniqueId":"alice"},"data":{}});
     assert_eq!(service.matching_events(&chat).len(), 1);
 }
 
@@ -401,6 +402,7 @@ fn poll_responses_keep_only_declared_typed_events() {
     let response = tiktools_plugin_sdk::decode_plugin_result(json!({"events": [
         {"type": "hotkey.pressed", "data": {"key": "ctrl+k"}},
         {"type": "tiktok.chat", "data": {}},
+        {"type": "live.chat", "data": {}},
         {"type": "hotkey.pressed", "data": "nope"},
         {"type": "other.thing", "data": {}},
     ]}))
@@ -409,7 +411,7 @@ fn poll_responses_keep_only_declared_typed_events() {
     assert_eq!(parsed.events.len(), 1);
     assert_eq!(parsed.events[0].0, "hotkey.pressed");
     assert_eq!(parsed.events[0].1, json!({"key": "ctrl+k"}));
-    assert_eq!(parsed.undeclared, 2);
+    assert_eq!(parsed.undeclared, 3);
     assert_eq!(parsed.invalid, 1);
     assert_eq!(parsed.truncated, 0);
 
@@ -428,13 +430,13 @@ fn poll_responses_keep_only_declared_typed_events() {
 fn cooldown_tracking_stays_bounded_without_changing_decisions() {
     let service = AutomationService::default();
     let record = json!({
-        "id": "event", "enabled": true, "trigger": "tiktok.chat",
+        "id": "event", "enabled": true, "trigger": "live.chat",
         "filters": [], "cooldownMs": 1_000, "cooldownScope": "user",
         "actionIds": [],
     });
     // One claim per distinct viewer: attacker-controlled cardinality.
     for id in 0..9_000 {
-        let event = json!({"type": "tiktok.chat", "user": {"uniqueId": format!("viewer-{id}")}});
+        let event = json!({"type": "live.chat", "user": {"uniqueId": format!("viewer-{id}")}});
         assert!(service.claim_event(&record, &event, 1_000));
     }
     let retained = service
@@ -447,7 +449,7 @@ fn cooldown_tracking_stays_bounded_without_changing_decisions() {
         "cooldown map must stay bounded, got {retained}"
     );
     // Recent keys still decide correctly after the amortized sweeps.
-    let recent = json!({"type": "tiktok.chat", "user": {"uniqueId": "viewer-8999"}});
+    let recent = json!({"type": "live.chat", "user": {"uniqueId": "viewer-8999"}});
     assert!(!service.claim_event(&record, &recent, 1_500));
     assert!(service.claim_event(&record, &recent, 2_001));
 }
@@ -459,13 +461,13 @@ fn stale_records_are_not_live_after_disable_or_remove() {
         json!({
             "actions": [{"id": "action", "enabled": true}],
             "events": [{
-                "id": "event", "enabled": enabled, "trigger": "tiktok.chat",
+                "id": "event", "enabled": enabled, "trigger": "live.chat",
                 "filters": [], "actionIds": ["action"],
             }],
         })
     };
     service.replace_snapshot(&snapshot(true));
-    let event = json!({"type": "tiktok.chat", "user": {"uniqueId": "alice"}});
+    let event = json!({"type": "live.chat", "user": {"uniqueId": "alice"}});
     let record = service
         .matching_events(&event)
         .pop()
@@ -484,8 +486,8 @@ fn stale_records_are_not_live_after_disable_or_remove() {
 #[test]
 fn queued_matches_bind_exact_dependencies_and_reject_identical_delete_recreate() {
     let service = AutomationService::default();
-    let snapshot = json!({"actions":[{"id":"action","enabled":true,"typeId":"core.log","config":{"message":"original"}}],"events":[{"id":"event","enabled":true,"trigger":"tiktok.chat","filters":[],"actionIds":["action"]}]});
-    let input = json!({"type":"tiktok.chat"});
+    let snapshot = json!({"actions":[{"id":"action","enabled":true,"typeId":"core.log","config":{"message":"original"}}],"events":[{"id":"event","enabled":true,"trigger":"live.chat","filters":[],"actionIds":["action"]}]});
+    let input = json!({"type":"live.chat"});
     service.replace_snapshot(&snapshot);
     let original = service.matching_records(&input).pop().unwrap();
     assert!(service.is_match_live(&original));
@@ -517,7 +519,7 @@ fn queued_matches_bind_exact_dependencies_and_reject_identical_delete_recreate()
 fn persisted_revision_changes_cancel_tokens_even_when_the_body_is_identical() {
     use crate::collaboration::{ResourceKind, ResourceVersion};
     let service = AutomationService::default();
-    let snapshot = json!({"actions":[{"id":"same","enabled":true,"typeId":"core.log"}],"events":[{"id":"same","enabled":true,"trigger":"tiktok.chat","filters":[],"actionIds":["same"]}]});
+    let snapshot = json!({"actions":[{"id":"same","enabled":true,"typeId":"core.log"}],"events":[{"id":"same","enabled":true,"trigger":"live.chat","filters":[],"actionIds":["same"]}]});
     let mut versions = vec![
         ResourceVersion {
             kind: ResourceKind::Automation,
@@ -534,27 +536,27 @@ fn persisted_revision_changes_cancel_tokens_even_when_the_body_is_identical() {
     ];
     service.replace_snapshot_versioned(&snapshot, &versions);
     let token = service
-        .matching_records(&json!({"type":"tiktok.chat"}))
+        .matching_records(&json!({"type":"live.chat"}))
         .pop()
         .unwrap();
     versions[0].revision = "2".into();
     service.replace_snapshot_versioned(&snapshot, &versions);
     assert!(!service.is_match_live(&token));
     let token = service
-        .matching_records(&json!({"type":"tiktok.chat"}))
+        .matching_records(&json!({"type":"live.chat"}))
         .pop()
         .unwrap();
     versions[1].revision = "2".into();
     service.replace_snapshot_versioned(&snapshot, &versions);
     assert!(!service.is_match_live(&token));
     let token = service
-        .matching_records(&json!({"type":"tiktok.chat"}))
+        .matching_records(&json!({"type":"live.chat"}))
         .pop()
         .unwrap();
     service.index.write().unwrap().sequence = u64::MAX;
     service.upsert_action(snapshot["actions"][0].clone());
     assert!(!service.is_match_live(&token));
     assert!(service
-        .matching_records(&json!({"type":"tiktok.chat"}))
+        .matching_records(&json!({"type":"live.chat"}))
         .is_empty());
 }
