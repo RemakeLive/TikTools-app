@@ -1,3 +1,5 @@
+import { recordOutcome } from '@automation/behavior/filter-simulation.ts';
+import { TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
 import { behaviorRun } from '@tests/unit/support/automation.ts';
 import EventConditionsSection from '@/features/edit-automation-event/ui/EventConditionsSection.vue';
 import { DOMWrapper, enableAutoUnmount, type VueWrapper } from '@vue/test-utils';
@@ -349,4 +351,49 @@ it('keeps matching native samples in a generic rule and excludes other events an
     event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns,
   } });
   expect(wrapper.getComponent(EventConditionsSection).props('samples')).toEqual([{ count: 3 }]);
+});
+
+const provider: EventFilter = { path: 'event.platform', operator: 'eq', value: TIKTOK_PROVIDER_ID };
+const comment: EventFilter = { path: 'event.data.comment', operator: 'eq', value: 'hello' };
+
+function mountScoped(record: Partial<LiveEvent>) {
+  const event = { ...createEvent('Scoped'), trigger: EVENT_KIND.liveChat, ...record };
+  const wrapper = mountWithPlugins(EventEditor, { attachTo: document.body, props: {
+    event, baseline: event, actions: [], eventTypes: [], gifts: [], viewers: [], testRuns: [],
+  } });
+  const changed = () => defined(wrapper.emitted<[LiveEvent]>('change')?.at(-1))[0];
+  return { event, wrapper, changed };
+}
+
+it('keeps the mandatory provider outside an edited OR list', async () => {
+  const { wrapper, changed } = mountScoped({
+    filters: [comment, { ...comment, value: 'second' }], matchMode: 'or', anyOf: [[provider]],
+  });
+  await wrapper.get('.condition-builder__value input').setValue('edited');
+  const draft = changed();
+  expect(draft.anyOf).toEqual([[provider]]);
+  expect(draft.matchMode).toBe('or');
+  const data = { comment: 'edited' };
+  expect(recordOutcome(draft, { data, platform: TIKTOK_PROVIDER_ID }).matched).toBe(true);
+  expect(recordOutcome(draft, { data, platform: 'other' }).matched).toBe(false);
+  expect(recordOutcome(draft, { data }).matched).toBe(false);
+});
+
+it('preserves every alternative and capture when editing one scoped group', async () => {
+  const { wrapper, changed, event } = mountScoped({
+    filters: [comment],
+    anyOf: [
+      [{ ...comment, operator: 'starts-with', value: 'h', as: 'command' }, provider],
+      [{ ...comment, values: ['abc', 'xyz'], quantifier: 'all' }, provider],
+    ],
+  });
+  await defined(wrapper.findAll('.condition-builder__value input')[1]).setValue('he');
+  const draft = changed();
+  expect(draft.filters).toEqual([comment]);
+  expect(draft.anyOf).toEqual([
+    [{ ...comment, operator: 'starts-with', value: 'he', as: 'command' }, provider],
+    event.anyOf?.[1],
+  ]);
+  expect(recordOutcome(draft, { data: { comment: 'hello' }, platform: 'other' }).matched).toBe(false);
+  expect(wrapper.emitted('save')).toBeUndefined();
 });

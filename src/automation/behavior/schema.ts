@@ -11,6 +11,8 @@ import type {
 /** Events an event record can listen to. Kept explicit so the picker cannot offer a type the host never publishes. */
 export const BEHAVIOR_TRIGGERS = BUILTIN_EVENT_TYPES;
 
+export const MAX_EVENT_FILTERS = 12;
+
 export const FILTER_OPERATORS: readonly FilterOperator[] = [
   'gte',
   'gt',
@@ -57,7 +59,7 @@ export function normalizeEvent(value: unknown, extraTriggers: string[] = []): Li
 
   const rawFilters = Array.isArray(raw.filters) ? raw.filters : [];
   const filters: EventFilter[] = [];
-  for (const entry of rawFilters.slice(0, 12)) {
+  for (const entry of rawFilters.slice(0, MAX_EVENT_FILTERS)) {
     const filter = normalizeFilter(entry);
     if (filter) filters.push(filter);
   }
@@ -69,7 +71,7 @@ export function normalizeEvent(value: unknown, extraTriggers: string[] = []): Li
     for (const group of raw.anyOf.slice(0, 4)) {
       if (!Array.isArray(group)) continue;
       const normalized = group
-        .slice(0, 12)
+        .slice(0, MAX_EVENT_FILTERS)
         .map((entry) => normalizeFilter(entry))
         .filter((entry): entry is EventFilter => entry !== null);
       if (normalized.length > 0) anyOf.push(normalized);
