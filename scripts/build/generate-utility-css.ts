@@ -7,7 +7,7 @@ import {
   APP_RECIPE_MODULES,
   GUIDED_HELP_RECIPE_MODULES,
   PLUGIN_RECIPE_MODULES,
-  UTILITY_CSS_NON_MODULE_STYLESHEETS,
+  DEMO_STYLESHEETS,
 } from '../lib/utility-css-bundles.ts';
 
 import { pluginUiSource } from '../lib/plugin-web-sdk.ts';
@@ -180,7 +180,7 @@ async function main(): Promise<void> {
     ...APP_RECIPE_MODULES,
     ...PLUGIN_RECIPE_MODULES,
     ...GUIDED_HELP_RECIPE_MODULES,
-    ...UTILITY_CSS_NON_MODULE_STYLESHEETS,
+    ...DEMO_STYLESHEETS,
   ]);
   await assertModulesRegistered('app', registeredModules, [...APP_SCAN_ROOTS, 'src/web/app/layout', 'src/web/app/design-devtools']);
   await assertModulesRegistered('plugin', registeredModules, PLUGIN_SCAN_ROOTS);
@@ -232,8 +232,8 @@ async function main(): Promise<void> {
     const demoCss = await compile(
       join(temporary, 'demo.css'),
       ['src/web/demo/main.ts'],
-      'src/web/demo/demo.css',
-      ['src/web/demo/alerts/card.css', 'src/web/demo/alerts/TemplateEditor.css', 'src/web/demo/showcase/showcase.css'],
+      DEMO_STYLESHEETS[0],
+      DEMO_STYLESHEETS.slice(1),
     );
     await writeChecked(hostPluginStylesheet, hostPluginSource(hostPluginCss));
     await writeChecked(guidedHelpStylesheet, hostPluginSource(guidedHelpCss));

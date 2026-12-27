@@ -13,9 +13,8 @@
  */
 
 /** Non-module authored stylesheets that live under a scan root but ship in their own bundle. */
-export const UTILITY_CSS_NON_MODULE_STYLESHEETS = [
+export const DEMO_STYLESHEETS = [
   'src/web/demo/demo.css',
-  'src/web/demo/alerts/card.css',
   'src/web/demo/alerts/TemplateEditor.css',
   'src/web/demo/showcase/showcase.css',
 ] as const;

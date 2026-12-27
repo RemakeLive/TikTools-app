@@ -7,7 +7,8 @@ import type { DemoLocale } from '../scenarios.ts';
 import { alertCopy } from './copy.ts';
 import { guideCopy } from './guide.ts';
 import type { AlertSettings } from './settings.ts';
-import { sample, project } from './template.ts';
+import { sampleAlert } from '@tiktools/stage-alerts';
+import { project } from './template.ts';
 
 const props = defineProps<{ locale: DemoLocale; settings: AlertSettings }>();
 const t = computed(() => guideCopy[props.locale]);
@@ -30,7 +31,7 @@ function stop() {
 }
 function run() {
   stop();
-  const alert = sample(props.settings, 'gift');
+  const alert = sampleAlert(props.settings, 'gift');
   if (!alert) {
     error.value = labels.value.failed;
     return;

@@ -1,38 +1,41 @@
 <script setup lang="ts">
-import { shallowRef, useTemplateRef } from 'vue';
+import { shallowRef, useTemplateRef, watchPostEffect } from 'vue';
+import { alertStyles, createDisplay } from '@tiktools/stage-alerts/visual';
 import type { DemoLocale } from '../scenarios.ts';
 import type { StyledAlert } from './settings.ts';
-import AlertCard from './AlertCard.vue';
-import styles from './card.css?inline';
+import { alertCopy } from './copy.ts';
 
-defineProps<{ alert: StyledAlert; locale: DemoLocale; title: string }>();
+const props = defineProps<{ alert: StyledAlert; locale: DemoLocale; title: string }>();
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
+const fallback = useTemplateRef<HTMLDivElement>('fallback');
 const output = shallowRef<HTMLElement>();
-// A nested sandbox inherits the opaque origin of its ancestors. In that case
-// render the same Vue component locally without opening up the sandbox.
+// Nested opaque frames cannot reach a child document. Keep the sandbox intact.
 const inline = shallowRef(window.origin === 'null');
-// A script-free display document. Vue sends only DOM nodes to its body.
-const html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><body class="demo-output"></body>`;
+const html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><body></body>`;
 function attach() {
   const doc = frame.value?.contentDocument;
-  if (!doc) {
-    inline.value = true;
-    return;
-  }
-  const sheet = doc.createElement('style');
-  sheet.textContent = styles;
-  doc.head.append(sheet);
-  output.value = doc.body;
+  if (!doc) inline.value = true;
+  else output.value = doc.body;
 }
+watchPostEffect(cleanup => {
+  const node = inline.value ? fallback.value : output.value;
+  if (!node) return;
+  const sheet = node.ownerDocument.createElement('style');
+  sheet.textContent = alertStyles;
+  node.ownerDocument.head.append(sheet);
+  const display = createDisplay(node);
+  display.show(props.alert, alertCopy[props.locale][props.alert.kind]);
+  cleanup(() => {
+    display.clear();
+    sheet.remove();
+  });
+});
 </script>
 
 <template>
-  <AlertCard v-if="inline" :alert="alert" :locale="locale" />
+  <div v-if="inline" ref="fallback" />
   <iframe
     v-else ref="frame" :title="title" class="demo-stage-output" sandbox="allow-same-origin"
     :srcdoc="html" @load="attach"
   />
-  <Teleport v-if="output" :to="output">
-    <AlertCard :alert="alert" :locale="locale" />
-  </Teleport>
 </template>

@@ -1,14 +1,13 @@
-import { h, render } from 'vue';
+import { alertStyles, createDisplay } from '@tiktools/stage-alerts/visual';
 import { fromAction } from '@tiktools/stage-alerts';
 import { appearance, previewSettings } from './stage-appearance.ts';
-import AlertCard from '@demo/alerts/AlertCard.vue';
-import styles from '@demo/alerts/card.css?inline';
+import { alertCopy } from '@demo/alerts/copy.ts';
 import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
 
 const locale = normalizeLocale(new URLSearchParams(location.hash.slice(1)).get('locale')) ?? 'en';
 document.documentElement.lang = locale;
 const sheet = document.createElement('style');
-sheet.textContent = styles;
+sheet.textContent = alertStyles;
 document.head.append(sheet);
 
 // Only the embedding parent can change the local preview preference.
@@ -28,11 +27,11 @@ export function stagePreview(node: HTMLElement, text: string, kind: unknown = 'g
   });
   if (!alert) return () => undefined;
   const still = document.documentElement.hasAttribute('data-reduced-motion');
-  render(h(AlertCard, { alert, locale, still }), node);
-  const hide = () => render(null, node);
-  const timer = window.setTimeout(hide, alert.durationMs);
+  const display = createDisplay(node);
+  display.show(alert, alertCopy[locale][alert.kind], still);
+  const timer = window.setTimeout(display.clear, alert.durationMs);
   return () => {
     clearTimeout(timer);
-    hide();
+    display.clear();
   };
 }
