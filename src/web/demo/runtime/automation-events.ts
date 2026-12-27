@@ -1,4 +1,3 @@
-import { isBuiltinEventInput } from '@automation/contracts/events.ts';
 import { recordOutcome } from '@automation/behavior/filter-simulation.ts';
 import type { LiveEvent } from '@automation/behavior/types.ts';
 import type { AutomationEvent } from '@automation/types.ts';
@@ -20,6 +19,7 @@ export function matchDemoRule(rule: LiveEvent, input: AutomationEvent) {
   if (outcome.matched) return { event, captures: outcome.captures };
 }
 
+/** The demo host resolves the trigger against the active snapshot before building any input. */
 export function customInput(trigger: string, input: unknown, id: string, timestamp: number): AutomationEvent {
   if (!isJsonObject(input) || input.data === undefined || new TextEncoder().encode(JSON.stringify(input)).length > 8192) {
     throw new DemoRpcError('invalid_params', 'Expected a bounded custom event with data.');
@@ -29,7 +29,6 @@ export function customInput(trigger: string, input: unknown, id: string, timesta
     user[key] != null && typeof user[key] !== 'string'))) {
     throw new DemoRpcError('invalid_params', 'Invalid custom viewer.');
   }
-  if (!isBuiltinEventInput(trigger)) throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
   const event = canonicalPreviewInput({ ...input, id, timestamp, type: trigger, data: input.data });
   if (!event) throw new DemoRpcError('invalid_params', 'A historical trigger cannot represent another provider.');
   return event;

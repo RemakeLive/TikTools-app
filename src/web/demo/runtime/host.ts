@@ -176,24 +176,24 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   function manualInput(trigger: string, custom: unknown, rule?: LiveEvent): { event: AutomationEvent; source: EventSource } {
     const id = `demo-test-${++manualSequence}`;
     const timestamp = DEMO_AT + ticks * demoTiming.tickMs;
-    if (custom !== undefined) return { event: customInput(trigger, custom, id, timestamp), source: 'custom' };
     const topic = liveTopic(trigger);
     const type = topic?.id ?? trigger;
+    const extension = snapshot.eventTypes?.find(item => item.type === type);
+    if (!extension && !EVENT_CATALOG.some(entry => entry.v1 && entry.id === type)) {
+      throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
+    }
+    if (custom !== undefined) return { event: customInput(trigger, custom, id, timestamp), source: 'custom' };
     const previous = lastActivity.get(type);
     if (previous && (!rule || matchDemoRule(rule, previous))) {
       return { event: { ...previous, id, timestamp }, source: 'live' };
     }
     if (type === winnerType) return { event: { ...winnerEvent('Luna', 42), id }, source: 'sample' };
-    const extension = snapshot.eventTypes?.find(item => item.type === type);
-    if (!extension && !EVENT_CATALOG.some(entry => entry.v1 && entry.id === type)) {
-      throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
-    }
     const sample = sampleEventForType(type);
     const data = firstActivityData(type, locale);
     const event: AutomationEvent = {
       id, timestamp, type: sample.type,
       user: sample.user ? { ...sample.user, uniqueId: 'luna', nickname: 'Luna' } : null,
-      data: data ? { ...data, msgId: id } : extension?.sample ?? sample.data,
+      data: data ? { ...data, msgId: id } : clone(extension?.sample ?? sample.data),
       creator: creatorIdentity(), connectionId: syntheticConnection ? state.liveStatus.connectionId : null,
       ...(topic ? { platform: TIKTOK_PROVIDER_ID } : {}),
     };

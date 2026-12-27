@@ -348,8 +348,10 @@ describe('public demo host', () => {
     const pluginId = stageManifest.id;
     const declared = defined(stageManifest.eventTypes[0], 'Stage event');
     const snapshot = () => client.call<BehaviorSnapshot>(RPC.automationSnapshot, {});
-    const testEvent = () => client.call(RPC.automationTest, {
+    const custom = { data: { ...declared.sample, text: 'Custom alert' } };
+    const testEvent = (event?: typeof custom) => client.call(RPC.automationTest, {
       kind: 'action', trigger: declared.type,
+      ...(event ? { event } : {}),
       record: {
         schemaVersion: 1, id: 'extension-test', name: 'Log alert', enabled: true,
         typeId: ACTION_TYPE.coreLog, config: { message: '{{ event.data.text }}' },
@@ -358,6 +360,7 @@ describe('public demo host', () => {
     try {
       const before = await snapshot();
       expect(before.eventTypes).toEqual([]);
+      await expect(testEvent(custom)).rejects.toMatchObject({ code: 'demo_unsupported' });
       const spec = { kind: 'registry', id: pluginId };
       const review = await client.call<{ consentToken: string }>(RPC.pluginsPackagesInspect, { spec });
       expect(review).toMatchObject({ capabilities: stageManifest.capabilities });
@@ -371,6 +374,9 @@ describe('public demo host', () => {
       const label = defined(active.translations.es?.[declared.title.i18key], 'translated event name');
       const choices = triggerOptions(active.eventTypes ?? [], String, () => label);
       expect(choices).toContainEqual({ value: declared.type, plugin: pluginId, label });
+      await expect(testEvent(custom)).resolves.toMatchObject({
+        status: 'ok', eventName: declared.type, eventData: custom.data, summary: custom.data.text,
+      });
       await expect(testEvent()).resolves.toMatchObject({
         status: 'ok', eventName: declared.type, eventData: declared.sample, summary: declared.sample.text,
       });
@@ -379,6 +385,14 @@ describe('public demo host', () => {
         trigger: declared.type, filters: [], actionIds: [], cooldownMs: 0, cooldownScope: 'global', runMode: 'all',
       };
       await client.call(RPC.automationCreate, { kind: 'event', record: rule });
+
+      // Pinning a test value must not modify the installed package's sample.
+      const filters = [{ path: 'event.data.text', operator: 'eq', value: 'Pinned text' }];
+      await expect(client.call(RPC.automationTest, {
+        kind: 'event', record: { ...rule, filters },
+      })).resolves.toMatchObject({ eventData: { text: 'Pinned text' } });
+      expect((await snapshot()).eventTypes).toEqual(active.eventTypes);
+      await expect(testEvent()).resolves.toMatchObject({ eventData: declared.sample });
 
       // A fresh host cannot inherit the active owner's catalog.
       const other = createDemoFixture();
@@ -396,6 +410,7 @@ describe('public demo host', () => {
       expect(withdrawn.translations).toEqual(before.translations);
       expect(withdrawn.events).toContainEqual(rule);
       await expect(testEvent()).rejects.toMatchObject({ code: 'demo_unsupported' });
+      await expect(testEvent(custom)).rejects.toMatchObject({ code: 'demo_unsupported' });
       await client.call(RPC.pluginsToggle, { pluginId, enabled: true });
       expect((await snapshot()).eventTypes).toEqual(active.eventTypes);
     } finally {

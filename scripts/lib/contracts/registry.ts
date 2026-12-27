@@ -360,8 +360,15 @@ export function registrySources(schema: JsonRecord, profiles: readonly V1EventPr
     `const ENVELOPE_FIELDS = ${emit(envelopeFields)} as const;`,
     'const OPTIONAL_USER_FIELDS = ENVELOPE_FIELDS.map((field) => ({ ...field, optional: true } as const));',
   ];
+  const historicalFields: string[] = [];
   for (const [tableName, fields] of dataFields) {
-    constants.push(`const ${tableName} = ${emit(fields)} as const;`);
+    const definition = `const ${tableName} = ${emit(fields)} as const;`;
+    if (publicTables.has(tableName)) {
+      constants.push(definition);
+    } else {
+      historicalFields.push(definition);
+      historicalTables.delete(tableName);
+    }
   }
   for (const [scope, fields] of Object.entries(intelFields)) {
     constants.push(`const ${constantName('INTEL_FIELDS', scope)} = ${emit(fields)} as const;`);
@@ -387,6 +394,7 @@ export function registrySources(schema: JsonRecord, profiles: readonly V1EventPr
       + `export const GENERATED_EVENT_REGISTRY = ${registry} as const satisfies Record<string, unknown>;\n`,
     historical: header
       + `import {\n  ${[...historicalTables].join(',\n  ')},\n} from '../../generated/event-fields.generated.ts';\n\n`
+      + historicalFields.map(field => field + '\n\n').join('')
       + `export const V1_INPUT_REGISTRY = ${emit(legacyInputs)} as const satisfies Record<string, unknown>;\n`,
   };
 }
