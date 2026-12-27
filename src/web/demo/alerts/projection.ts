@@ -14,11 +14,14 @@ export function createProjection() {
     frame = undefined;
     last = undefined;
   }
-  function send(scene: StageDocument, cue: Cue) {
+  // Load the isolated compiler while the visitor chooses a template. A
+  // prepared output has neither a document nor a cue until the first play.
+  function prepare() {
     if (!frame) {
       const output = document.createElement('iframe');
       output.title = 'Stage output';
       output.className = 'stage-projection';
+      output.hidden = true;
       output.tabIndex = -1;
       output.inert = true;
       output.sandbox.add('allow-scripts');
@@ -31,9 +34,13 @@ export function createProjection() {
       frame = output;
       document.body.append(output);
     }
+    return frame;
+  }
+  function send(scene: StageDocument, cue: Cue) {
+    prepare().hidden = false;
     if (scene !== last) port?.postMessage({ type: 'project', document: scene });
     last = scene;
     port?.postMessage(cue);
   }
-  return { send, close };
+  return { prepare, send, close };
 }

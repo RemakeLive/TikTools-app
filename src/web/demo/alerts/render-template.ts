@@ -36,7 +36,15 @@ function receive(event: MessageEvent) {
   const port = event.ports[0];
   if (window.origin !== 'null' || event.source !== parent || !port) return;
   if (event.data?.type === 'stage:once') void render(port, event.data.scene);
-  else if (event.data?.type === 'stage:output') listen(port);
+  else if (event.data?.type === 'stage:output') {
+    listen(port);
+    compiler ??= createCompiler();
+    const preparing = compiler;
+    void preparing.catch(error => {
+      if (compiler === preparing) compiler = undefined;
+      console.warn('Stage compiler preparation failed', error);
+    });
+  }
 }
 window.addEventListener('message', receive);
 

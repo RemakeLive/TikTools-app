@@ -276,6 +276,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   // The shell validates plugin routes against the refreshed manifest snapshot.
   // Wait for that snapshot before navigating away from the installation job.
   const stopInstallListener = watch(() => automation.pluginUis.some(ui => ui.pluginId === overlayPreviewId), enabled => {
+    if (enabled && landing) projection.prepare();
     if (enabled && workspaceRouter?.currentRoute.value.path === demoRoute.plugins) openEditor();
     if (!enabled) { projects.stop(); projection.close(); }
   });
