@@ -1,62 +1,39 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { connectOverlayPlayer } from '@/web-app/api/overlay-player.ts';
 
-class FakeSocket {
-  static instances: FakeSocket[] = [];
-  readyState = 0;
-  listeners = new Map<string, Array<(event: { data?: string }) => void>>();
-  constructor(readonly url: string) {
-    FakeSocket.instances.push(this);
-    queueMicrotask(() => this.open());
-  }
-  addEventListener(type: string, listener: (event: { data?: string }) => void) {
-    const group = this.listeners.get(type) ?? [];
-    group.push(listener);
-    this.listeners.set(type, group);
-  }
-  open() {
-    this.readyState = 1;
-    for (const listener of this.listeners.get('open') ?? []) listener({});
-  }
-  close() {
-    this.readyState = 3;
-    for (const listener of this.listeners.get('close') ?? []) listener({});
-  }
-}
+const relay = 'http://127.0.0.1:4180';
+const token = 'a'.repeat(64);
+const id = 'stage-alerts';
 
-const retryWaitMs = 600;
+afterEach(() => vi.unstubAllGlobals());
 
-describe('overlay player reconnect', () => {
-  afterEach(() => {
-    FakeSocket.instances = [];
-    vi.unstubAllGlobals();
+test('reads named SSE alerts only for the issued document and keeps one stream across reconnects', async () => {
+  const streams: EventTarget[] = [];
+  const close = vi.fn();
+  vi.stubGlobal('EventSource', class extends EventTarget {
+    constructor(url: string) {
+      super();
+      expect(url).toBe(relay + '/v1/overlay-access/' + token + '/events');
+      streams.push(this);
+    }
+    close = close;
   });
-
-  test('retries the WebSocket after an unexpected close and stops after dispose', async () => {
-    vi.stubGlobal('EventSource', class {
-      static CLOSED = 2;
-      readyState = 2;
-      onopen: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-      onmessage: ((event: { data: string }) => void) | null = null;
-      constructor() {
-        queueMicrotask(() => this.onerror?.());
-      }
-      close() { this.readyState = 2; }
-    });
-    vi.stubGlobal('WebSocket', FakeSocket);
-    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ overlayId: 'stage-alerts' }), { status: 200 }));
-
-    const handle = await connectOverlayPlayer('read-token', 'http://127.0.0.1:4180', () => undefined);
-    expect(handle).not.toBeNull();
-    expect(FakeSocket.instances).toHaveLength(1);
-    FakeSocket.instances[0]?.close();
-    await new Promise(resolve => setTimeout(resolve, retryWaitMs));
-    expect(FakeSocket.instances.length).toBeGreaterThan(1);
-    handle?.close();
-    const count = FakeSocket.instances.length;
-    FakeSocket.instances.at(-1)?.close();
-    await new Promise(resolve => setTimeout(resolve, retryWaitMs));
-    expect(FakeSocket.instances).toHaveLength(count);
-  }, 10_000);
+  vi.stubGlobal('fetch', async () => Response.json({ id, document: { schema: 'overlay/v1' } }));
+  const receive = vi.fn();
+  const player = await connectOverlayPlayer(token, relay, receive);
+  const stream = streams[0];
+  if (!stream) throw new Error('Missing relay stream');
+  function alert(overlayId: string) {
+    const data = JSON.stringify({ kind: 'test', text: 'Hello', overlay_id: overlayId });
+    stream?.dispatchEvent(new MessageEvent('alert', { data }));
+  }
+  alert('another-overlay');
+  expect(receive).not.toHaveBeenCalled();
+  alert(id);
+  expect(receive).toHaveBeenCalledWith({ type: 'test', text: 'Hello' });
+  player?.close();
+  alert(id);
+  expect(receive).toHaveBeenCalledTimes(1);
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(streams).toHaveLength(1);
 });

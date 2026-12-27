@@ -8,7 +8,7 @@ import { detectLocale } from '@/shared/i18n/locale-preference.ts';
 import { isLocale, type Locale } from '@/shared/i18n/supported-locales.ts';
 import { webAppCopy } from './copy.ts';
 import { DESKTOP_DOWNLOAD_URL, overlayRelayOrigin } from './origins.ts';
-import { overlayPlayerUrl, WebBackendClient, type CloudRecord } from './api/backend-client.ts';
+import { overlayPlayerUrl, WebBackendClient, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
 import { copyText } from './clipboard.ts';
 import { createLiveSessionController } from './live-session.ts';
@@ -43,7 +43,8 @@ const liveEvents = ref<string[]>([]);
 const liveBusy = ref(false);
 const catalog = ref<WebPluginListing[]>([...WEB_PLUGIN_CATALOG]);
 const installed = reactive(new Set<string>());
-const overlayToken = ref('');
+const overlayToken = ref<OverlayToken>();
+const overlayBusy = ref(false);
 const overlayUrl = ref('');
 const copied = ref(false);
 const pluginReady = ref(false);
@@ -89,6 +90,8 @@ async function signIn(): Promise<void> {
     status.value = '';
   } catch (error) {
     signedIn.value = false;
+    sessionStorage.removeItem(sessionKey);
+    client.setSession(undefined);
     status.value = error instanceof Error && error.message.includes('reached')
       ? t.value.backendUnavailable
       : t.value.loginFailed;
@@ -111,10 +114,11 @@ async function signOut(): Promise<void> {
   sessionStorage.removeItem(sessionKey);
   signedIn.value = false;
   documents.value = [];
-  overlayToken.value = '';
+  overlayToken.value = undefined;
   overlayUrl.value = '';
   copied.value = false;
   installed.clear();
+  pluginReady.value = false;
 }
 
 async function savePreferences(): Promise<void> {
@@ -162,28 +166,41 @@ function disconnectLive(): void {
   liveEvents.value = [];
 }
 
-async function ensureOverlayToken(): Promise<string> {
-  if (overlayToken.value) return overlayToken.value;
-  const issued = await client.issueOverlayToken(overlayId);
-  overlayToken.value = issued.token;
-  overlayUrl.value = overlayPlayerUrl(issued.token, overlayRelayOrigin());
-  return issued.token;
+function setOverlayToken(value?: OverlayToken): void {
+  overlayToken.value = value;
+  overlayUrl.value = value ? overlayPlayerUrl(value.token, overlayRelayOrigin()) : '';
+  copied.value = false;
+}
+
+async function withOverlay(task: () => Promise<void>): Promise<void> {
+  if (overlayBusy.value || !signedIn.value) return;
+  overlayBusy.value = true;
+  status.value = '';
+  try {
+    await task();
+  } catch {
+    status.value = t.value.overlayFailed;
+  } finally {
+    overlayBusy.value = false;
+  }
+}
+
+async function ensureOverlayToken(): Promise<void> {
+  if (!overlayToken.value) setOverlayToken(await client.issueOverlayToken(overlayId));
 }
 
 async function installPlugin(listing: WebPluginListing): Promise<void> {
   if (!pluginInstallable(listing)) return;
-  installed.add(listing.id);
-  if (listing.id === STAGE_ALERTS_PLUGIN_ID) await ensureOverlayToken();
+  await withOverlay(async () => {
+    if (listing.id === STAGE_ALERTS_PLUGIN_ID) await ensureOverlayToken();
+    installed.add(listing.id);
+  });
 }
 
 async function copyOverlay(): Promise<void> {
-  const token = await ensureOverlayToken();
-  overlayUrl.value = overlayPlayerUrl(token, overlayRelayOrigin());
-  copied.value = false;
-  if (await copyText(overlayUrl.value)) {
-    copied.value = true;
-    return;
-  }
+  await ensureOverlayToken();
+  copied.value = await copyText(overlayUrl.value);
+  if (copied.value) return;
   status.value = t.value.copyFailed;
   overlayUrlField.value?.focus();
   overlayUrlField.value?.select();
@@ -191,28 +208,28 @@ async function copyOverlay(): Promise<void> {
 
 async function sendTest(): Promise<void> {
   await ensureOverlayToken();
-  await client.publishOverlaySignal(overlayId, { type: 'test', text: 'Test alert' });
+  await client.publishOverlaySignal(overlayId, { kind: 'test', text: 'Test alert' });
   const frame = document.querySelector<HTMLIFrameElement>('iframe[data-plugin-frame]');
   frame?.contentWindow?.postMessage({ type: 'stage-alerts:preview', text: 'Test alert' }, '*');
 }
 
 async function rotateToken(): Promise<void> {
-  const issued = await client.rotateOverlayToken(overlayId);
-  overlayToken.value = issued.token;
-  overlayUrl.value = overlayPlayerUrl(issued.token, overlayRelayOrigin());
+  if (!overlayToken.value) return;
+  setOverlayToken(await client.rotateOverlayToken(overlayToken.value));
   status.value = t.value.overlayRotated;
 }
 
 async function revokeToken(): Promise<void> {
-  await client.revokeOverlayToken(overlayId);
-  overlayToken.value = '';
-  overlayUrl.value = '';
+  if (!overlayToken.value) return;
+  await client.revokeOverlayToken(overlayToken.value);
+  setOverlayToken();
   status.value = t.value.overlayRevoked;
 }
 
 function onPluginMessage(event: MessageEvent): void {
   if (event.origin !== 'null' || !event.data || event.data.type !== 'stage-alerts:ready') return;
-  pluginReady.value = true;
+  const frame = document.querySelector<HTMLIFrameElement>('iframe[data-plugin-frame]');
+  if (frame && event.source === frame.contentWindow) pluginReady.value = true;
 }
 
 window.addEventListener('message', onPluginMessage);
@@ -263,7 +280,7 @@ onBeforeUnmount(() => {
       <section class="web-panel">
         <div class="web-row">
           <h2>{{ t.preferences }}</h2>
-          <BaseButton @click="signOut">{{ t.signOut }}</BaseButton>
+          <BaseButton :disabled="overlayBusy" @click="signOut">{{ t.signOut }}</BaseButton>
         </div>
         <div class="web-row">
           <div class="web-field">{{ t.theme }}
@@ -313,7 +330,7 @@ onBeforeUnmount(() => {
           <strong>{{ plugin.title }}</strong>
           <p>{{ plugin.summary }}</p>
           <template v-if="pluginInstallable(plugin)">
-            <BaseButton :disabled="installed.has(plugin.id)" @click="installPlugin(plugin)">
+            <BaseButton :disabled="overlayBusy || installed.has(plugin.id)" @click="installPlugin(plugin)">
               {{ installed.has(plugin.id) ? t.installed : t.install }}
             </BaseButton>
           </template>
@@ -333,12 +350,12 @@ onBeforeUnmount(() => {
         <h2>{{ t.stageAlerts }}</h2>
         <p>{{ t.overlayHint }}</p>
         <div class="web-row">
-          <span data-overlay-test="true"><BaseButton variant="primary" @click="sendTest">{{ t.test }}</BaseButton></span>
+          <span data-overlay-test="true"><BaseButton variant="primary" :disabled="overlayBusy" @click="withOverlay(sendTest)">{{ t.test }}</BaseButton></span>
           <span data-overlay-copy="true">
-            <BaseButton @click="copyOverlay">{{ copied ? t.copied : t.copyOverlay }}</BaseButton>
+            <BaseButton :disabled="overlayBusy" @click="withOverlay(copyOverlay)">{{ copied ? t.copied : t.copyOverlay }}</BaseButton>
           </span>
-          <span data-overlay-rotate="true"><BaseButton @click="rotateToken">{{ t.rotateToken }}</BaseButton></span>
-          <span data-overlay-revoke="true"><BaseButton @click="revokeToken">{{ t.revokeToken }}</BaseButton></span>
+          <span data-overlay-rotate="true"><BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(rotateToken)">{{ t.rotateToken }}</BaseButton></span>
+          <span data-overlay-revoke="true"><BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(revokeToken)">{{ t.revokeToken }}</BaseButton></span>
         </div>
         <div v-if="overlayUrl" data-overlay-url="true">
           <BaseTextField
@@ -358,10 +375,10 @@ onBeforeUnmount(() => {
         />
         <iframe
           v-if="overlayUrl"
+          :key="overlayUrl"
           data-overlay-preview="true"
           class="web-frame"
           :title="t.overlayPreview"
-          sandbox="allow-scripts"
           referrerpolicy="no-referrer"
           :src="overlayUrl"
         />

@@ -21,15 +21,9 @@ export interface CloudRecord {
 }
 
 export interface OverlayToken {
+  readonly id: string;
   readonly overlayId: string;
   readonly token: string;
-}
-
-export interface OverlaySignalPayload {
-  readonly type: 'test' | 'signal' | 'stop';
-  readonly name?: string;
-  readonly text?: string;
-  readonly data?: Record<string, string | number>;
 }
 
 const DOCUMENT_ID = /^[a-z][a-z0-9-]{0,63}$/;
@@ -102,8 +96,11 @@ export class WebBackendClient {
 
   async logout(): Promise<void> {
     if (!this.#token) return;
-    await this.#request('/v1/session', { method: 'DELETE' }, 204);
-    this.#token = undefined;
+    try {
+      await this.#request('/v1/session', { method: 'DELETE' }, 204);
+    } finally {
+      this.#token = undefined;
+    }
   }
 
   async listDocuments(): Promise<CloudRecord[]> {
@@ -126,19 +123,37 @@ export class WebBackendClient {
   }
 
   async issueOverlayToken(overlayId: string): Promise<OverlayToken> {
-    return parseOverlayToken(await this.#request(`/v1/overlays/${overlayId}/token`, { method: 'POST' }, 200));
+    if (!DOCUMENT_ID.test(overlayId)) throw new WebBackendError(400, 'Invalid overlay ID.');
+    // Creation is conditional on revision zero. Never replace an existing project.
+    try {
+      await this.putDocument(overlayId, 0, {
+        schema: 'overlay/v1',
+        local_id: overlayId,
+        stage: {
+          version: 1, width: 640, height: 180,
+          scenes: [{ id: 'live', layers: [{ id: 'message', component: 'label', text: '' }] }],
+        },
+      });
+    } catch (error) {
+      if (!(error instanceof WebBackendError && error.status === 409)) throw error;
+      const current = await this.getDocument(overlayId);
+      if (current.document.schema !== 'overlay/v1') throw error;
+    }
+    const raw = await this.#request(`/v1/overlays/${overlayId}/tokens`, { method: 'POST', body: '{}' }, 200);
+    return parseOverlayToken(raw, overlayId);
   }
 
-  async rotateOverlayToken(overlayId: string): Promise<OverlayToken> {
-    return parseOverlayToken(await this.#request(`/v1/overlays/${overlayId}/token/rotate`, { method: 'POST' }, 200));
+  async rotateOverlayToken(current: OverlayToken): Promise<OverlayToken> {
+    const path = `/v1/overlays/${current.overlayId}/tokens/${current.id}/rotate`;
+    return parseOverlayToken(await this.#request(path, { method: 'POST' }, 200), current.overlayId);
   }
 
-  async revokeOverlayToken(overlayId: string): Promise<void> {
-    await this.#request(`/v1/overlays/${overlayId}/token/revoke`, { method: 'POST' }, 204);
+  async revokeOverlayToken(current: OverlayToken): Promise<void> {
+    await this.#request(`/v1/overlays/${current.overlayId}/tokens/${current.id}`, { method: 'DELETE' }, 204);
   }
 
-  async publishOverlaySignal(overlayId: string, signal: OverlaySignalPayload): Promise<void> {
-    await this.#request(`/v1/overlays/${overlayId}/signals`, {
+  async publishOverlaySignal(overlayId: string, signal: { kind: 'test' | 'alert'; text: string }): Promise<void> {
+    await this.#request(`/v1/overlays/${overlayId}/events`, {
       method: 'POST',
       body: JSON.stringify(signal),
     }, 204);
@@ -146,14 +161,15 @@ export class WebBackendClient {
 
   async listWebPlugins(): Promise<Array<{ id: string; targets?: string[] }>> {
     try {
-      const payload = await this.#request('/v1/web-plugins', { method: 'GET' }, 200);
+      const payload = await this.#request('/v1/catalog', { method: 'GET' }, 200);
       if (!Array.isArray(payload)) return [];
       return payload.flatMap((item) => {
-        if (!isPlainRecord(item) || typeof item.id !== 'string') return [];
+        if (!isPlainRecord(item) || !isPlainRecord(item.review) || !isPlainRecord(item.review.release)
+          || typeof item.review.release.plugin !== 'string') return [];
         const targets = Array.isArray(item.targets)
           ? item.targets.filter((target): target is string => typeof target === 'string')
           : undefined;
-        return [{ id: item.id, targets }];
+        return [{ id: item.review.release.plugin, targets }];
       });
     } catch (error) {
       if (error instanceof WebBackendError && (error.status === 404 || error.status === 0)) return [];
@@ -170,16 +186,16 @@ function parseRecord(value: unknown): CloudRecord {
   return { id: value.id, revision: value.revision, document: value.document };
 }
 
-function parseOverlayToken(value: unknown): OverlayToken {
-  if (!isPlainRecord(value) || typeof value.overlayId !== 'string' || typeof value.token !== 'string' || !value.token) {
+function parseOverlayToken(value: unknown, overlayId: string): OverlayToken {
+  if (!isPlainRecord(value) || value.overlay_id !== overlayId || typeof value.id !== 'string'
+    || !/^[0-9a-f]{64}$/.test(value.id) || typeof value.token !== 'string' || !/^[0-9a-f]{64}$/.test(value.token)) {
     throw new WebBackendError(200, 'RemakeBackend returned an invalid overlay token.');
   }
-  return { overlayId: value.overlayId, token: value.token };
+  return { id: value.id, overlayId, token: value.token };
 }
 
 export function overlayPlayerUrl(token: string, relay: string, base = document.baseURI): string {
   const url = new URL('overlay.html', base);
-  url.searchParams.set('token', token);
-  url.searchParams.set('relay', relay);
+  url.hash = new URLSearchParams({ token, relay }).toString();
   return url.href;
 }

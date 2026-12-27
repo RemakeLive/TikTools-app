@@ -1,39 +1,36 @@
 import { connectOverlayPlayer } from './api/overlay-player.ts';
-import { overlayRelayOrigin } from './origins.ts';
+import { stagePreview } from './stage-preview.ts';
 
-const params = new URLSearchParams(location.search);
+const params = new URLSearchParams(location.hash.slice(1));
 const token = params.get('token') ?? '';
 const relay = params.get('relay') ?? '';
-
-function render(text: string): void {
-  document.body.replaceChildren();
-  const node = document.createElement('div');
-  node.className = 'overlay-alert';
-  node.setAttribute('role', 'status');
-  node.dataset.overlayAlert = 'true';
-  node.textContent = text;
-  document.body.append(node);
-}
+let clear: (() => void) | undefined;
+let stopped = false;
 
 async function boot(): Promise<void> {
-  document.body.replaceChildren();
   if (!token || !relay) return;
-  let origin: string;
-  try {
-    origin = overlayRelayOrigin(relay);
-  } catch {
-    return;
-  }
-  const handle = await connectOverlayPlayer(token, origin, (alert) => {
-    if (alert.type === 'stop') {
-      document.body.replaceChildren();
+  const handle = await connectOverlayPlayer(token, relay, (alert) => {
+    if (stopped) return;
+    if (alert.type === 'ready') {
+      document.body.dataset.ready = 'true';
       return;
     }
-    if (alert.type === 'ready') return;
-    render(alert.text || 'Test alert');
+    clear?.();
+    document.body.replaceChildren();
+    if (alert.type === 'stop' || !alert.text) return;
+    const node = document.createElement('div');
+    node.className = 'overlay-alert';
+    node.setAttribute('role', 'status');
+    node.dataset.overlayAlert = 'true';
+    document.body.append(node);
+    clear = stagePreview(node, alert.text);
   });
-  if (!handle) document.body.replaceChildren();
-  window.addEventListener('pagehide', () => handle?.close());
+  if (stopped) handle?.close();
+  else window.addEventListener('pagehide', () => handle?.close(), { once: true });
 }
 
-void boot();
+window.addEventListener('pagehide', () => {
+  stopped = true;
+  clear?.();
+}, { once: true });
+void boot().catch(() => document.body.replaceChildren());
