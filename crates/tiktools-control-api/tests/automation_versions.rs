@@ -26,7 +26,7 @@ async fn owner_automation_metadata_preserves_shapes_tracks_legacy_writers_and_fe
 ) {
     let f = Fixture::new();
     let action = json!({"id":"same","name":"Action","enabled":true,"typeId":"core.log","config":{"message":"local"}});
-    let event = json!({"id":"same","name":"Event","enabled":true,"trigger":"tiktok.chat","actionIds":["same"]});
+    let event = json!({"id":"same","name":"Event","enabled":true,"trigger":"live.chat","actionIds":["same"]});
     for (kind, record) in [("action", action.clone()), ("event", event)] {
         let result = f
             .call(
@@ -309,7 +309,7 @@ async fn remote_summaries_and_event_commands_are_family_scoped_recoverable_and_r
         (AutomationKind::Event, "event"),
     ] {
         for id in ["same", "private"] {
-            f.core.automation_create(kind,json!({"id":id,"name":label,"enabled":true,"trigger":"tiktok.chat","actionIds":["private-action"],"config":{"secret":"owner-only"},"source":"secret-script"})).unwrap();
+            f.core.automation_create(kind,json!({"id":id,"name":label,"enabled":true,"trigger":"live.chat","actionIds":["private-action"],"config":{"secret":"owner-only"},"source":"secret-script"})).unwrap();
         }
     }
     let grant = Grant {
@@ -362,7 +362,7 @@ async fn remote_summaries_and_event_commands_are_family_scoped_recoverable_and_r
             json!({"id":"same","record":{"name":"forged"}}),
         ),
         ("automation.enable", json!({"id":"same"})),
-        ("automation.fire", json!({"trigger":"tiktok.chat"})),
+        ("automation.fire", json!({"trigger":"live.chat"})),
     ] {
         let response = f
             .remote(

@@ -183,12 +183,7 @@ fn fanout_cache_matches_registry_and_tracks_revisions() {
         let cache = FanoutCache::current(&core);
         // Every cached match is statically eligible and genuinely
         // subscribed; the gap broadcast reaches every entry.
-        for topic in [
-            "live.event",
-            "points.changed",
-            "tiktok.chat",
-            "plugin.event",
-        ] {
+        for topic in ["live.event", "points.changed", "live.chat", "plugin.event"] {
             let matched = cache.matching(topic, false);
             let forced = cache.matching(topic, true);
             for index in &matched {

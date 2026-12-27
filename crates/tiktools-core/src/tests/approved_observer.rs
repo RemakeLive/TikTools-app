@@ -113,7 +113,7 @@ async fn approved_points_and_run_outcomes_never_invoke_plugins_but_owner_events_
         let outcome = core
             .execute_action(
                 &body,
-                &json!({"type":"tiktok.chat","user":{"uniqueId":"alice"}}),
+                &json!({"type":"live.chat","user":{"uniqueId":"alice"}}),
                 None,
                 false,
             )
@@ -141,7 +141,7 @@ async fn approved_points_and_run_outcomes_never_invoke_plugins_but_owner_events_
     let owner_outcome = core
         .execute_action(
             &json!({"id":"owner-inline-log","typeId":"core.log","config":{"message":"Owner positive control"}}),
-            &json!({"type":"tiktok.chat"}),
+            &json!({"type":"live.chat"}),
             None,
             false,
         )

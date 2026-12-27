@@ -141,7 +141,7 @@ fn entry(action: &str, event: &str) -> OwnerLibraryEntry {
     }
 }
 fn template(id: &str) -> Value {
-    json!({"templateVersion":1,"id":id,"title":"Template","actions":[{"name":"Log","typeId":"core.log","config":{"message":"private-template-source"}}],"event":{"name":"Gift","trigger":"tiktok.gift"}})
+    json!({"templateVersion":1,"id":id,"title":"Template","actions":[{"name":"Log","typeId":"core.log","config":{"message":"private-template-source"}}],"event":{"name":"Gift","trigger":"live.gift"}})
 }
 fn profile(id: &str) -> OwnerLibraryMutation {
     OwnerLibraryMutation::CreateProfile {

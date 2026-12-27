@@ -70,7 +70,7 @@ impl Fixture {
 }
 
 fn draft(kind: &str) -> Value {
-    json!({"id":"draft","name":format!("{kind} proposal"),"enabled":false,"trigger":"tiktok.chat","actionIds":["draft"],"typeId":"core.log","source":SOURCE,"bodyScript":SCRIPT,"config":{"message":SOURCE},"provenance":{"authority":{"kind":"owner"},"generation":"999"}})
+    json!({"id":"draft","name":format!("{kind} proposal"),"enabled":false,"trigger":"live.chat","actionIds":["draft"],"typeId":"core.log","source":SOURCE,"bodyScript":SCRIPT,"config":{"message":SOURCE},"provenance":{"authority":{"kind":"owner"},"generation":"999"}})
 }
 fn no_source(value: &Value) {
     let encoded = value.to_string();

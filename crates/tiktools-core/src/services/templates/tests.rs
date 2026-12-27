@@ -7,7 +7,7 @@ fn minimal_doc() -> Value {
         "id": "gift-log",
         "title": "Gift log",
         "actions": [{"name": "Log", "typeId": "core.log", "config": {"message": "hi"}}],
-        "event": {"name": "Gift", "trigger": "tiktok.gift"},
+        "event": {"name": "Gift", "trigger": "live.gift"},
     })
 }
 
@@ -106,7 +106,7 @@ fn instantiate_assigns_fresh_ids_and_keeps_runtime_spans() {
         "title": "Points",
         "actions": [{"name": "P {{ params.delta }}", "typeId": "core.points",
             "config": {"delta": "{{ params.delta }}", "note": "{{ event.type }}"}}],
-        "event": {"name": "Chat", "trigger": "tiktok.chat"},
+        "event": {"name": "Chat", "trigger": "live.chat"},
     }))
     .expect("valid");
     let mut params = Map::new();
@@ -180,12 +180,12 @@ fn requirements_dedupe_action_types() {
             {"name": "A", "typeId": "core.log", "config": {}},
             {"name": "B", "typeId": "core.log", "config": {}},
         ],
-        "event": {"name": "E", "trigger": "tiktok.chat"},
+        "event": {"name": "E", "trigger": "live.chat"},
     }))
     .expect("valid");
     assert_eq!(
         template_requirements(&template),
-        (vec!["core.log".to_owned()], "tiktok.chat".to_owned())
+        (vec!["core.log".to_owned()], "live.chat".to_owned())
     );
 }
 

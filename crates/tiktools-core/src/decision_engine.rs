@@ -744,7 +744,7 @@ mod tests {
             DecisionStatus::Provisional,
         )
         .unwrap();
-        let mut event = json!({"type":"tiktok.chat"});
+        let mut event = json!({"type":"live.chat"});
         write_event_decisions(&mut event, std::slice::from_ref(&decision));
         assert_eq!(read_event_decisions(&event), vec![decision]);
     }

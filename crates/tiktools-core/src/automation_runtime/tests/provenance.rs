@@ -132,10 +132,10 @@ fn penalty(id: &str) -> Value {
     json!({"id":id,"name":"Penalty","enabled":true,"typeId":"core.points.subtract","config":{"uniqueId":"fenced-viewer","amount":2}})
 }
 fn event(id: &str, ids: &[&str]) -> Value {
-    json!({"id":id,"name":"Event","enabled":true,"trigger":"tiktok.chat","actionIds":ids})
+    json!({"id":id,"name":"Event","enabled":true,"trigger":"live.chat","actionIds":ids})
 }
 fn input() -> Value {
-    json!({"type":"tiktok.chat","user":{"uniqueId":"fenced-viewer"},"data":{}})
+    json!({"type":"live.chat","user":{"uniqueId":"fenced-viewer"},"data":{}})
 }
 fn points(core: &AppCore) -> Value {
     core.points.viewer("fenced-viewer").unwrap()["points"].clone()
@@ -184,7 +184,7 @@ async fn delegated_event_stays_quarantined_through_owner_writes_until_explicit_a
     assert!(core.automation.manual_record(&record).is_none());
     core.run_automation_event(AutomationEvent::owner(input()))
         .await;
-    core.fire_synthetic_event("tiktok.chat", Some(&input()), Some(&record))
+    core.fire_synthetic_event("live.chat", Some(&input()), Some(&record))
         .await;
     let direct = core
         .execute_action(&penalty("penalty"), &input(), Some(&record), false)
@@ -256,7 +256,7 @@ async fn delegated_action_blocks_direct_manual_and_every_owner_event_reference_i
         assert!(core.automation.manual_record(&record).is_none());
         core.run_automation_event(AutomationEvent::owner(input()))
             .await;
-        core.fire_synthetic_event("tiktok.chat", Some(&input()), Some(&record))
+        core.fire_synthetic_event("live.chat", Some(&input()), Some(&record))
             .await;
     }
     let step = penalty("remote-step");
@@ -297,7 +297,7 @@ async fn delegated_tombstones_block_same_id_inline_work_and_owner_recreation_wit
         assert_eq!(authority(&core, kind, "retained"), original);
         if kind == AutomationKind::Event {
             assert!(core.automation.manual_record(&body).is_none());
-            core.fire_synthetic_event("tiktok.chat", Some(&input()), Some(&body))
+            core.fire_synthetic_event("live.chat", Some(&input()), Some(&body))
                 .await;
         } else {
             assert_eq!(
@@ -341,7 +341,7 @@ async fn failed_trusted_snapshot_quarantines_saved_and_inline_work_until_an_expl
             .await["error"],
         "authority_required"
     );
-    core.fire_synthetic_event("tiktok.chat", Some(&input()), Some(&inline))
+    core.fire_synthetic_event("live.chat", Some(&input()), Some(&inline))
         .await;
     assert_eq!(points(&core), 10.0);
     assert!(core.automation.recent_runs().is_empty());
@@ -430,7 +430,7 @@ async fn assert_corrupt_runtime_quarantined(core: &Arc<AppCore>, record: &Value,
     assert!(core.automation.manual_record(record).is_none());
     assert!(core.automation.actions_for_event(record).is_empty());
     assert_eq!(
-        core.fire_synthetic_event("tiktok.chat", Some(&input()), Some(record))
+        core.fire_synthetic_event("live.chat", Some(&input()), Some(record))
             .await["error"],
         "authority_required"
     );

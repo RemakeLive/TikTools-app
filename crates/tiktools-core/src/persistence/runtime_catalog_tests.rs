@@ -31,7 +31,7 @@ fn full_manifest(id: &str) -> Value {
             "id": "greet",
             "title": {"default": "Greet"},
             "actions": [{"name": "Say hi", "typeId": "core.log", "config": {"message": "hi"}}],
-            "event": {"name": "On chat", "trigger": "tiktok.chat"}
+            "event": {"name": "On chat", "trigger": "live.chat"}
         }],
         "cliCommands": [{
             "id": "run",
@@ -165,7 +165,7 @@ fn available_plugin_contributes_to_every_catalog_section() {
                     ],
                     "event": {
                         "name": "On chat",
-                        "trigger": "tiktok.chat"
+                        "trigger": "live.chat"
                     },
                     "id": "demo/greet",
                     "pluginId": "demo",

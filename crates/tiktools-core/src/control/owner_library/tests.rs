@@ -63,7 +63,7 @@ fn action(id: &str) -> Value {
     json!({"id":id,"name":id,"enabled":false,"typeId":"core.log","config":{"message":SOURCE}})
 }
 fn event(id: &str, ids: &[&str]) -> Value {
-    json!({"id":id,"name":id,"enabled":false,"trigger":"tiktok.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all","actionIds":ids})
+    json!({"id":id,"name":id,"enabled":false,"trigger":"live.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all","actionIds":ids})
 }
 fn entry(action_id: &str, event_id: &str) -> OwnerLibraryEntry {
     OwnerLibraryEntry {
@@ -72,7 +72,7 @@ fn entry(action_id: &str, event_id: &str) -> OwnerLibraryEntry {
     }
 }
 fn template(id: &str) -> Value {
-    json!({"templateVersion":1,"id":id,"title":"Saved template","description":"","icon":"plugin","actions":[{"name":"Action","typeId":"core.log","enabled":false,"config":{"message":SOURCE}}],"event":{"name":"Event","enabled":false,"trigger":"tiktok.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all"}})
+    json!({"templateVersion":1,"id":id,"title":"Saved template","description":"","icon":"plugin","actions":[{"name":"Action","typeId":"core.log","enabled":false,"config":{"message":SOURCE}}],"event":{"name":"Event","enabled":false,"trigger":"live.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all"}})
 }
 fn input(core: &AppCore, mutation: OwnerLibraryMutation) -> OwnerLibrarySubmit {
     let snapshot = core.owner_library_snapshot().unwrap();
@@ -888,7 +888,7 @@ fn snapshot_merges_plugin_templates_as_unpersisted_gallery_entries() {
                 "id": "greet",
                 "title": {"default": "Greet"},
                 "actions": [{"name": "Say hi", "typeId": "core.log", "config": {"message": "hi"}}],
-                "event": {"name": "On chat", "trigger": "tiktok.chat"}
+                "event": {"name": "On chat", "trigger": "live.chat"}
             }]
         })
         .to_string(),

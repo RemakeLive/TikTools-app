@@ -349,7 +349,7 @@ fn action_delete_recovers_more_than_513_real_cascaded_event_versions_in_order() 
     for index in 0..600 {
         let id = format!("event-{index:04}");
         let value =
-            json!({"id":id,"name":id,"enabled":false,"trigger":"tiktok.chat","actionIds":["a"]});
+            json!({"id":id,"name":id,"enabled":false,"trigger":"live.chat","actionIds":["a"]});
         tx.execute("INSERT INTO behavior_events(id,name,enabled,payload_json,created_at,updated_at) VALUES (?1,?1,0,?2,1,1)",params![id,value.to_string()]).unwrap();
         tx.execute("INSERT INTO control_resource_versions(kind,scope,resource_id,revision,deleted) VALUES ('automation','event',?1,1,0)",[&id]).unwrap();
         tx.execute("INSERT INTO behavior_provenance(scope,resource_id,authority,generation) VALUES ('event',?1,'owner',1)",[&id]).unwrap();

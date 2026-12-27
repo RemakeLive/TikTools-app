@@ -114,7 +114,7 @@ async fn native_event_runner_executes_saved_behavior() {
             "id": "chat-event",
             "name": "Chat event",
             "enabled": true,
-            "trigger": "tiktok.chat",
+            "trigger": "live.chat",
             "filters": [],
             "cooldownMs": 0,
             "cooldownScope": "user",
@@ -125,7 +125,8 @@ async fn native_event_runner_executes_saved_behavior() {
 
     core.publish_automation_event(AutomationEvent::owner(json!({
         "id": "chat-1",
-        "type": "tiktok.chat",
+        "type": "live.chat",
+        "platform": crate::live_platforms::TIKTOK_PROVIDER_ID,
         "timestamp": 1,
         "user": {"uniqueId": "alice"},
         "data": {"comment": "hello"}
@@ -610,7 +611,7 @@ async fn test_event_names_sample_data_on_mismatch() {
                 "id": "evt-1",
                 "name": "Mismatch",
                 "enabled": true,
-                "trigger": "tiktok.chat",
+                "trigger": "live.chat",
                 // Ranges are never pinned, so the generic sample genuinely fails
                 // and the summary still has to name the fired sample data.
                 "filters": [{"path": "event.data.msgId", "operator": "gte", "value": "99999"}],
@@ -637,7 +638,7 @@ async fn test_event_uses_custom_event_override() {
         "id": "evt-custom",
         "name": "Custom",
         "enabled": true,
-        "trigger": "tiktok.chat",
+        "trigger": "live.chat",
         "filters": [{"path": "event.data.comment", "operator": "starts-with", "value": "!play"}],
         "cooldownMs": 0,
         "cooldownScope": "user",
@@ -646,14 +647,14 @@ async fn test_event_uses_custom_event_override() {
     });
     let custom = serde_json::json!({
         "id": "pasted",
-        "type": "tiktok.gift",
+        "type": "live.gift",
         "data": {"comment": "!play vaundy", "method": "WebcastChatMessage", "msgId": "1", "isHistory": false}
     });
     let result = core.test_event(&record, Some(&custom)).await;
     assert_eq!(result["eventSource"], "custom");
     assert_eq!(result["eventData"]["comment"], "!play vaundy");
     // The trigger under test wins over the type pasted in the custom envelope.
-    assert_eq!(result["eventName"], "tiktok.chat");
+    assert_eq!(result["eventName"], "live.chat");
 }
 
 #[tokio::test]
@@ -699,7 +700,8 @@ async fn test_event_replays_last_live_event_of_its_trigger() {
     // gift test replays the real gift instead of the newer chat or a sample.
     core.remember_automation_event(&AutomationEvent::owner(serde_json::json!({
         "id": "live-gift-1",
-        "type": "tiktok.gift",
+        "type": "live.gift",
+        "platform": crate::live_platforms::TIKTOK_PROVIDER_ID,
         "timestamp": 1,
         "user": {"uniqueId": "luna_dev", "nickname": "Luna", "secUid": "sec-1", "userId": "7"},
         "data": {
@@ -712,13 +714,14 @@ async fn test_event_replays_last_live_event_of_its_trigger() {
     })));
     core.remember_automation_event(&AutomationEvent::owner(serde_json::json!({
         "id": "live-chat-1",
-        "type": "tiktok.chat",
+        "type": "live.chat",
+        "platform": crate::live_platforms::TIKTOK_PROVIDER_ID,
         "timestamp": 2,
         "user": {"uniqueId": "other", "nickname": "Other", "secUid": "sec-2", "userId": "8"},
         "data": {"comment": "hi", "method": "WebcastChatMessage", "msgId": "10", "isHistory": false}
     })));
     assert_eq!(
-        core.last_event_for("tiktok.gift")
+        core.last_event_for("live.gift")
             .as_ref()
             .and_then(|event| event.get("id")),
         Some(&serde_json::Value::String("live-gift-1".to_owned())),
@@ -729,7 +732,7 @@ async fn test_event_replays_last_live_event_of_its_trigger() {
                 "id": "evt-gift",
                 "name": "Galaxy gate",
                 "enabled": true,
-                "trigger": "tiktok.gift",
+                "trigger": "live.gift",
                 "filters": [{"path": "event.data.giftName", "operator": "eq", "value": "Galaxy"}],
                 "cooldownMs": 0,
                 "cooldownScope": "user",
@@ -771,14 +774,14 @@ async fn fire_synthetic_event_executes_actions_for_real() {
         "id": "evt-fire",
         "name": "Fire chat",
         "enabled": true,
-        "trigger": "tiktok.chat",
+        "trigger": "live.chat",
         "filters": [],
         "cooldownMs": 0,
         "actionIds": ["act-fire"],
         "runMode": "all"
     }));
 
-    let result = core.fire_synthetic_event("tiktok.chat", None, None).await;
+    let result = core.fire_synthetic_event("live.chat", None, None).await;
     assert_eq!(result["status"], "ok");
     assert_eq!(result["matched"], 1);
     assert_eq!(result["eventSource"], "sample");
@@ -810,7 +813,7 @@ async fn fire_synthetic_event_executes_actions_for_real() {
 async fn fire_synthetic_event_reports_zero_matches() {
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));
-    let result = core.fire_synthetic_event("tiktok.gift", None, None).await;
+    let result = core.fire_synthetic_event("live.gift", None, None).await;
     assert_eq!(result["status"], "error");
     assert_eq!(result["matched"], 0);
     let summary = result["summary"].as_str().unwrap_or_default();
@@ -847,7 +850,7 @@ async fn fire_synthetic_event_runs_disabled_draft_once() {
         "id": "evt-draft",
         "name": "Draft saved",
         "enabled": true,
-        "trigger": "tiktok.chat",
+        "trigger": "live.chat",
         "filters": [],
         "cooldownMs": 0,
         "actionIds": ["act-draft"],
@@ -858,14 +861,14 @@ async fn fire_synthetic_event_runs_disabled_draft_once() {
         "id": "evt-draft",
         "name": "Draft edited",
         "enabled": false,
-        "trigger": "tiktok.chat",
+        "trigger": "live.chat",
         "filters": [],
         "cooldownMs": 0,
         "actionIds": ["act-draft"],
         "runMode": "all"
     });
     let result = core
-        .fire_synthetic_event("tiktok.chat", None, Some(&draft))
+        .fire_synthetic_event("live.chat", None, Some(&draft))
         .await;
     assert_eq!(result["status"], "ok");
     assert_eq!(result["matched"], 1);
@@ -957,14 +960,14 @@ async fn fire_synthetic_event_pins_sample_to_draft_filters() {
         "id": "evt-rose-gate",
         "name": "Rose gate",
         "enabled": false,
-        "trigger": "tiktok.gift",
+        "trigger": "live.gift",
         "filters": [{"path": "event.data.giftName", "operator": "eq", "value": "Galaxy"}],
         "cooldownMs": 0,
         "actionIds": [],
         "runMode": "all"
     });
     let result = core
-        .fire_synthetic_event("tiktok.gift", None, Some(&draft))
+        .fire_synthetic_event("live.gift", None, Some(&draft))
         .await;
     assert_eq!(result["status"], "ok");
     assert_eq!(result["matched"], 1);
@@ -991,7 +994,7 @@ async fn fire_synthetic_event_pins_string_operator_filters() {
         "id": "evt-play-vaundy",
         "name": "!play vaundy",
         "enabled": true,
-        "trigger": "tiktok.chat",
+        "trigger": "live.chat",
         "filters": [{"path": "event.data.comment", "operator": "starts-with", "value": "!play"}],
         "cooldownMs": 0,
         "cooldownScope": "user",
@@ -999,7 +1002,7 @@ async fn fire_synthetic_event_pins_string_operator_filters() {
         "runMode": "all"
     });
     let result = core
-        .fire_synthetic_event("tiktok.chat", None, Some(&draft))
+        .fire_synthetic_event("live.chat", None, Some(&draft))
         .await;
     assert_eq!(result["status"], "ok", "{result}");
     assert_eq!(result["matched"], 1);
@@ -1024,14 +1027,14 @@ async fn fire_synthetic_event_names_draft_mismatch() {
         "id": "evt-whale-gate",
         "name": "Whale gate",
         "enabled": false,
-        "trigger": "tiktok.gift",
+        "trigger": "live.gift",
         "filters": [{"path": "event.data.diamondCount", "operator": "gte", "value": "99999"}],
         "cooldownMs": 0,
         "actionIds": [],
         "runMode": "all"
     });
     let result = core
-        .fire_synthetic_event("tiktok.gift", None, Some(&draft))
+        .fire_synthetic_event("live.gift", None, Some(&draft))
         .await;
     assert_eq!(result["status"], "error");
     assert_eq!(result["matched"], 0);
@@ -1082,7 +1085,8 @@ async fn fire_prefers_compatible_live_but_falls_back_to_pinned_sample() {
     let core = Arc::new(AppCore::new(emitter));
     core.remember_automation_event(&AutomationEvent::owner(serde_json::json!({
         "id": "live-gift-galaxy",
-        "type": "tiktok.gift",
+        "type": "live.gift",
+        "platform": crate::live_platforms::TIKTOK_PROVIDER_ID,
         "timestamp": 1,
         "user": {"uniqueId": "luna_dev", "nickname": "Luna", "secUid": "sec-1", "userId": "7"},
         "data": {"giftId": "9999", "giftName": "Galaxy", "diamondCount": 1000}
@@ -1090,12 +1094,12 @@ async fn fire_prefers_compatible_live_but_falls_back_to_pinned_sample() {
     // Compatible draft replays the real Galaxy, unpinned.
     let galaxy = serde_json::json!({
         "id": "evt-galaxy", "name": "Galaxy gate", "enabled": false,
-        "trigger": "tiktok.gift",
+        "trigger": "live.gift",
         "filters": [{"path": "event.data.giftName", "operator": "eq", "value": "Galaxy"}],
         "cooldownMs": 0, "actionIds": [], "runMode": "all"
     });
     let result = core
-        .fire_synthetic_event("tiktok.gift", None, Some(&galaxy))
+        .fire_synthetic_event("live.gift", None, Some(&galaxy))
         .await;
     assert_eq!(result["eventSource"], "live");
     assert_eq!(result["draftMatched"], true);
@@ -1107,12 +1111,12 @@ async fn fire_prefers_compatible_live_but_falls_back_to_pinned_sample() {
     // replaying the remembered Galaxy forever.
     let rose = serde_json::json!({
         "id": "evt-rose", "name": "Rose gate", "enabled": false,
-        "trigger": "tiktok.gift",
+        "trigger": "live.gift",
         "filters": [{"path": "event.data.giftName", "operator": "eq", "value": "Rose"}],
         "cooldownMs": 0, "actionIds": [], "runMode": "all"
     });
     let result = core
-        .fire_synthetic_event("tiktok.gift", None, Some(&rose))
+        .fire_synthetic_event("live.gift", None, Some(&rose))
         .await;
     assert_eq!(result["eventSource"], "sample");
     assert_eq!(result["draftMatched"], true);
@@ -1128,25 +1132,25 @@ async fn fired_events_never_become_live_truth() {
     let core = Arc::new(AppCore::new(emitter));
     let rose = serde_json::json!({
         "id": "evt-rose", "name": "Rose gate", "enabled": false,
-        "trigger": "tiktok.gift",
+        "trigger": "live.gift",
         "filters": [{"path": "event.data.giftName", "operator": "eq", "value": "Rose"}],
         "cooldownMs": 0, "actionIds": [], "runMode": "all"
     });
     let first = core
-        .fire_synthetic_event("tiktok.gift", None, Some(&rose))
+        .fire_synthetic_event("live.gift", None, Some(&rose))
         .await;
     assert_eq!(first["eventSource"], "sample");
-    assert!(core.last_event_for("tiktok.gift").is_none());
+    assert!(core.last_event_for("live.gift").is_none());
     // The second probe resolves fresh data for its own draft instead of
     // replaying the first fire's Rose as fake "live" data.
     let galaxy = serde_json::json!({
         "id": "evt-galaxy", "name": "Galaxy gate", "enabled": false,
-        "trigger": "tiktok.gift",
+        "trigger": "live.gift",
         "filters": [{"path": "event.data.giftName", "operator": "eq", "value": "Galaxy"}],
         "cooldownMs": 0, "actionIds": [], "runMode": "all"
     });
     let second = core
-        .fire_synthetic_event("tiktok.gift", None, Some(&galaxy))
+        .fire_synthetic_event("live.gift", None, Some(&galaxy))
         .await;
     assert_eq!(second["eventSource"], "sample");
     assert_eq!(second["draftMatched"], true);

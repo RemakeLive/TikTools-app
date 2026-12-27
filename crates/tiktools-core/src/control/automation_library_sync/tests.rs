@@ -27,7 +27,7 @@ fn core() -> Arc<AppCore> {
 
 /// An event record; `name` is the only content that varies between versions.
 fn event(id: &str, name: &str) -> Value {
-    json!({"id": id, "name": name, "enabled": false, "trigger": "tiktok.chat",
+    json!({"id": id, "name": name, "enabled": false, "trigger": "live.chat",
         "actionIds": [], "filters": [], "cooldownMs": 0, "cooldownScope": "global",
         "runMode": "all", "schemaVersion": 1})
 }

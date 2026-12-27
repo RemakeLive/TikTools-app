@@ -112,7 +112,7 @@ describe('useAutomation fire event', () => {
     id: 'evt-1',
     name: 'Galaxy gate',
     enabled: true,
-    trigger: EVENT_KIND.tiktokGift,
+    trigger: EVENT_KIND.liveGift,
     filters: [],
     cooldownMs: 0,
     cooldownScope: 'user' as const,
@@ -149,20 +149,20 @@ describe('useAutomation fire event', () => {
 
   test('fires the trigger and surfaces the outcome as a test-panel entry', async () => {
     const { client, calls } = fired({
-      trigger: EVENT_KIND.tiktokGift,
+      trigger: EVENT_KIND.liveGift,
       eventSource: 'live',
       pinned: [],
       matched: 2,
       draftMatched: true,
       status: 'ok',
-      summary: 'Fired tiktok.gift: 2 events matched, actions executed.',
+      summary: `Fired ${event.trigger}: 2 events matched, actions executed.`,
       durationMs: 3,
     });
     const automation = useAutomation(client);
     automation.handleFireEvent(event);
     await flushPromises();
     expect(calls).toEqual([
-      { method: RPC.automationFire, params: { trigger: EVENT_KIND.tiktokGift, record: event } },
+      { method: RPC.automationFire, params: { trigger: EVENT_KIND.liveGift, record: event } },
     ]);
     expect(automation.behaviorError.value).toBe('');
     expect(automation.behaviorTestRuns.value).toHaveLength(1);
@@ -171,20 +171,20 @@ describe('useAutomation fire event', () => {
       eventId: event.id,
       eventName: event.trigger,
       actionName: 'Galaxy gate',
-      summary: 'Fired tiktok.gift: 2 events matched, actions executed.',
+      summary: `Fired ${event.trigger}: 2 events matched, actions executed.`,
       eventSource: 'live',
     });
   });
 
   test('zero-match fire surfaces as an error entry without touching the error bar', async () => {
     const { client } = fired({
-      trigger: EVENT_KIND.tiktokGift,
+      trigger: EVENT_KIND.liveGift,
       eventSource: 'sample',
       pinned: [],
       matched: 0,
       draftMatched: false,
       status: 'error',
-      summary: 'Fired tiktok.gift: no enabled event matched.',
+      summary: `Fired ${event.trigger}: no enabled event matched.`,
       durationMs: 1,
     });
     const automation = useAutomation(client);
@@ -193,7 +193,7 @@ describe('useAutomation fire event', () => {
     expect(automation.behaviorError.value).toBe('');
     expect(automation.behaviorTestRuns.value[0]).toMatchObject({
       status: 'error',
-      error: 'Fired tiktok.gift: no enabled event matched.',
+      error: `Fired ${event.trigger}: no enabled event matched.`,
     });
   });
 

@@ -211,7 +211,7 @@ fn intersections_require_one_service_and_revalidate_retained_subjects_after_revo
 async fn forged_payload_fields_do_not_authorize_restricted_actions_or_reset_an_envelope() {
     let f = Fixture::new();
     let context = f.context().child().unwrap();
-    let forged = json!({"id":"fake","type":"tiktok.chat","authority":"owner","executionAuthorized":true,"source":{"kind":"owner"},"data":{"depth":0},"event":{"context":"owner"}});
+    let forged = json!({"id":"fake","type":"live.chat","authority":"owner","executionAuthorized":true,"source":{"kind":"owner"},"data":{"depth":0},"event":{"context":"owner"}});
     let envelope = AutomationEvent::new(forged.clone(), context.clone());
     assert!(!envelope.context().is_owner());
     assert_eq!(envelope.context().depth(), 1);
@@ -224,7 +224,7 @@ async fn forged_payload_fields_do_not_authorize_restricted_actions_or_reset_an_e
     assert!(f.core().automation_runs().is_empty());
     f.core().publish_automation_event(envelope).await;
     assert!(f.core().automation_runs().is_empty());
-    assert!(f.core().last_event_for("tiktok.chat").is_none());
+    assert!(f.core().last_event_for("live.chat").is_none());
 }
 
 #[tokio::test]
@@ -242,7 +242,7 @@ async fn every_effect_transport_rejects_restricted_context_before_templates_plug
         core.automation_globals(&ExecutionContext::owner()).unwrap()["privateContextValue"],
         "private-context-secret"
     );
-    let event = json!({"type":"tiktok.chat","user":{"uniqueId":"viewer"}});
+    let event = json!({"type":"live.chat","user":{"uniqueId":"viewer"}});
     let globals =
         std::collections::BTreeMap::from([("secret".into(), "private-context-secret".into())]);
     let mut logs = Vec::new();

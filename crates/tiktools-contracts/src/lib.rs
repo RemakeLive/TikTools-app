@@ -394,7 +394,7 @@ mod tests {
     fn public_contracts_serialize_with_the_frontend_names() {
         let event = serde_json::to_value(AutomationEvent {
             id: "event-1".to_owned(),
-            event_type: "tiktok.chat".to_owned(),
+            event_type: "live.chat".to_owned(),
             timestamp: 1,
             connection_id: None,
             creator: None,
@@ -413,7 +413,7 @@ mod tests {
             intel: None,
         })
         .expect("automation event should serialize");
-        assert_eq!(event["type"], "tiktok.chat");
+        assert_eq!(event["type"], "live.chat");
         assert_eq!(event["user"]["userId"], "42");
         assert_eq!(event["user"]["avatarUrl"], "https://cdn.example/a.png");
         assert_eq!(event["user"]["isSubscriber"], true);

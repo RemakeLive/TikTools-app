@@ -109,7 +109,7 @@ fn metadata(instance: &str, id: &str, revision: &str) -> Value {
     json!({"commandId":id,"hostInstanceId":instance,"expectedRevision":revision})
 }
 fn draft(kind: &str, id: &str) -> Value {
-    json!({"id":id,"name":format!("{kind} proposal"),"enabled":false,"trigger":"tiktok.chat","actionIds":["draft"],"typeId":"core.log","config":{"message":"author-only-source-marker"},"source":"private-script-marker","authority":{"kind":"owner"},"provenance":{"authority":{"kind":"owner"},"generation":"999"}})
+    json!({"id":id,"name":format!("{kind} proposal"),"enabled":false,"trigger":"live.chat","actionIds":["draft"],"typeId":"core.log","config":{"message":"author-only-source-marker"},"source":"private-script-marker","authority":{"kind":"owner"},"provenance":{"authority":{"kind":"owner"},"generation":"999"}})
 }
 fn assert_delegated(value: &Value, c: &Controller, kind: &str, id: &str) {
     assert_eq!(value["id"], id);
@@ -519,7 +519,7 @@ async fn owner_adoption_requires_ack_and_cas_disables_records_and_keeps_old_rece
         assert_delegated(&f.authority(kind, id).await, &author, kind, id);
     }
     for record in [Value::Null, event.clone()] {
-        let mut params = json!({"trigger":"tiktok.chat","event":{"type":"tiktok.chat","user":{"uniqueId":"provenance-viewer"},"data":{}}});
+        let mut params = json!({"trigger":"live.chat","event":{"type":"live.chat","user":{"uniqueId":"provenance-viewer"},"data":{}}});
         if !record.is_null() {
             params["record"] = record;
         }
@@ -646,7 +646,7 @@ async fn owner_adoption_requires_ack_and_cas_disables_records_and_keeps_old_rece
         f.core.points_viewer("provenance-viewer").unwrap()["points"],
         10.0
     );
-    let fired=f.owner("automation.fire",json!({"trigger":"tiktok.chat","event":{"type":"tiktok.chat","user":{"uniqueId":"provenance-viewer"},"data":{}}}),Value::Null).await;
+    let fired=f.owner("automation.fire",json!({"trigger":"live.chat","event":{"type":"live.chat","user":{"uniqueId":"provenance-viewer"},"data":{}}}),Value::Null).await;
     assert!(fired.is_ok(), "{fired:?}");
     assert_eq!(
         f.core.points_viewer("provenance-viewer").unwrap()["points"],
@@ -1095,7 +1095,7 @@ async fn remote_draft_defaults_keep_owner_projection_well_formed_and_invalid_wri
         minimal[key] = if kind == "action" {
             "future.plugin.action"
         } else {
-            "tiktok.chat"
+            "live.chat"
         }
         .into();
         let created = f
@@ -1138,7 +1138,7 @@ async fn remote_draft_defaults_keep_owner_projection_well_formed_and_invalid_wri
         let before = f.core.automation_get_versioned(parsed, "valid").unwrap();
         let authority = f.authority(kind, "valid").await;
         let mut malformed = Vec::new();
-        let base = json!({"id":"bad","name":"Malformed","enabled":false,"typeId":"core.log","trigger":"tiktok.chat"});
+        let base = json!({"id":"bad","name":"Malformed","enabled":false,"typeId":"core.log","trigger":"live.chat"});
         let mut missing = base.clone();
         missing.as_object_mut().unwrap().remove(key);
         malformed.push(missing);

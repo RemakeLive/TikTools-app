@@ -5,7 +5,7 @@ use crate::collaboration::{AutomationFamily, ResourceKind, ResourceVersion};
 use serde_json::json;
 
 fn snapshot() -> Value {
-    json!({"actions":[{"id":"same","enabled":true,"typeId":"core.log","authority":"owner","provenance":{"authority":{"kind":"owner"}}}],"events":[{"id":"same","enabled":true,"trigger":"tiktok.chat","actionIds":["same"]}],"plugins":[],"eventTypes":[]})
+    json!({"actions":[{"id":"same","enabled":true,"typeId":"core.log","authority":"owner","provenance":{"authority":{"kind":"owner"}}}],"events":[{"id":"same","enabled":true,"trigger":"live.chat","actionIds":["same"]}],"plugins":[],"eventTypes":[]})
 }
 fn versions() -> Vec<ResourceVersion> {
     ["action", "event"]
@@ -53,7 +53,7 @@ fn authorities() -> RuntimeAuthorities {
     .into()
 }
 fn input() -> Value {
-    json!({"type":"tiktok.chat","user":{"uniqueId":"viewer"},"data":{}})
+    json!({"type":"live.chat","user":{"uniqueId":"viewer"},"data":{}})
 }
 
 #[test]

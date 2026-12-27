@@ -175,7 +175,7 @@ mod tests {
     }
 
     #[test]
-    fn canonicalize_inserts_parse_fields() {
+    fn canonicalize_inserts_parse_fields_for_imported_chat() {
         let mut event = json!({
             "type": "tiktok.chat",
             "data": {"comment": "!play vaundy", "msgId": "1"}
@@ -189,7 +189,7 @@ mod tests {
     #[test]
     fn canonicalize_strips_forged_fields_from_plain_chat() {
         let mut event = json!({
-            "type": "tiktok.chat",
+            "type": "live.chat",
             "data": {"comment": "hola", "command": "play", "args": "x", "prefix": "!"}
         });
         canonicalize_chat_event(&mut event);
@@ -201,7 +201,7 @@ mod tests {
     #[test]
     fn canonicalize_overwrites_stale_parse_results() {
         let mut event = json!({
-            "type": "tiktok.chat",
+            "type": "live.chat",
             "data": {"comment": "!skip", "command": "play", "args": "forged"}
         });
         canonicalize_chat_event(&mut event);
@@ -212,7 +212,7 @@ mod tests {
     #[test]
     fn canonicalize_ignores_other_event_types() {
         let mut event = json!({
-            "type": "tiktok.gift",
+            "type": "live.gift",
             "data": {"comment": "!play", "giftName": "Rose"}
         });
         canonicalize_chat_event(&mut event);

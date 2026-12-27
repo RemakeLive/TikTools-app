@@ -45,12 +45,12 @@ async fn automation_execution_records_outcomes() {
             "config": {"uniqueId": "{{ event.user.uniqueId }}", "amount": 1.0},
         }],
         "events": [{
-            "id": "event", "enabled": true, "trigger": "tiktok.chat",
+            "id": "event", "enabled": true, "trigger": "live.chat",
             "filters": [], "actionIds": ["act"],
         }],
     }));
     let event_for =
-        |user: &str| json!({"type": "tiktok.chat", "user": {"uniqueId": user}, "data": {}});
+        |user: &str| json!({"type": "live.chat", "user": {"uniqueId": user}, "data": {}});
     let (completed, ok, failed, _) = automation_counters(&core);
     core.run_automation_event(AutomationEvent::owner(event_for("metrics-viewer")))
         .await;
@@ -77,13 +77,13 @@ fn fast_decision_lane_records_outcomes_and_health_latency() {
             "config": {"action": "suppress", "targets": "feed", "reason": "bad-term"},
         }],
         "events": [{
-            "id": "decision-rule", "enabled": true, "trigger": "tiktok.chat",
+            "id": "decision-rule", "enabled": true, "trigger": "live.chat",
             "filters": [{"path": "event.data.comment", "operator": "contains", "value": "bad"}],
             "actionIds": ["decide"],
         }],
     }));
     let bad = json!({
-        "type": "tiktok.chat",
+        "type": "live.chat",
         "user": {"uniqueId": "alice"},
         "data": {"comment": "very bad"},
     });
@@ -111,7 +111,7 @@ fn fast_decision_lane_records_outcomes_and_health_latency() {
     );
 
     let clean = json!({
-        "type": "tiktok.chat",
+        "type": "live.chat",
         "user": {"uniqueId": "alice"},
         "data": {"comment": "hello"},
     });
@@ -151,12 +151,12 @@ async fn automation_plane_decision_suppresses_entire_dispatch() {
             "config": {"uniqueId": "{{ event.user.uniqueId }}", "amount": 1.0},
         }],
         "events": [{
-            "id": "event", "enabled": true, "trigger": "tiktok.chat",
+            "id": "event", "enabled": true, "trigger": "live.chat",
             "filters": [], "actionIds": ["penalty"],
         }],
     }));
     let mut event = json!({
-        "type": "tiktok.chat",
+        "type": "live.chat",
         "user": {"uniqueId": "decision-viewer"},
         "data": {"comment": "hello"},
     });
@@ -195,12 +195,12 @@ async fn points_target_decision_skips_only_points_effects() {
             "config": {"uniqueId": "{{ event.user.uniqueId }}", "amount": 1.0},
         }],
         "events": [{
-            "id": "event", "enabled": true, "trigger": "tiktok.chat",
+            "id": "event", "enabled": true, "trigger": "live.chat",
             "filters": [], "actionIds": ["penalty"],
         }],
     }));
     let mut event = json!({
-        "type": "tiktok.chat",
+        "type": "live.chat",
         "user": {"uniqueId": "target-viewer"},
         "data": {"comment": "hello"},
     });

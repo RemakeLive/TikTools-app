@@ -598,7 +598,7 @@ fn preference(theme: &str) -> Value {
     json!({"schemaVersion":1,"theme":theme})
 }
 fn template() -> Value {
-    json!({"templateVersion":1,"id":"gift-rule","title":"Gift rule","actions":[{"name":"Log","typeId":"core.log","enabled":false,"config":{"message":"Private local template"}}],"event":{"name":"Chat","enabled":false,"trigger":"tiktok.chat"}})
+    json!({"templateVersion":1,"id":"gift-rule","title":"Gift rule","actions":[{"name":"Log","typeId":"core.log","enabled":false,"config":{"message":"Private local template"}}],"event":{"name":"Chat","enabled":false,"trigger":"live.chat"}})
 }
 fn selection() -> PluginSelection {
     PluginSelection {

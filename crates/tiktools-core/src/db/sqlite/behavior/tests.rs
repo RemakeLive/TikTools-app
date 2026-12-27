@@ -58,7 +58,7 @@ fn action(id: &str) -> Value {
     json!({"id":id,"name":"Action","enabled":true,"typeId":"core.log","config":{"message":"one"}})
 }
 fn event(id: &str) -> Value {
-    json!({"id":id,"name":"Event","enabled":true,"trigger":"tiktok.chat","actionIds":["same","same","other"]})
+    json!({"id":id,"name":"Event","enabled":true,"trigger":"live.chat","actionIds":["same","same","other"]})
 }
 
 #[test]
