@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
       <BaseButton v-if="signedIn" :disabled="overlayBusy" @click="signOut">{{ t.signOut }}</BaseButton>
       <a v-else :href="demoHref()">{{ t.demoLink }}</a>
     </header>
-    <p class="web-status" role="status">{{ status }}</p>
+    <p class="web-status" role="status" :aria-label="t.title">{{ status }}</p>
 
     <section v-if="!signedIn" class="web-login">
       <h2>{{ t.signIn }}</h2>

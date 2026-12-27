@@ -22,7 +22,7 @@ test('signed-in preferences persist and LIVE shows an honest empty state', async
   await expect(page.locator('[data-live-empty]')).toHaveText('No LIVE channel is connected.');
   await page.getByRole('radio', { name: 'Dark' }).click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
-  await expect(page.getByRole('status')).toHaveText('Preferences saved to RemakeBackend.');
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText('Preferences saved to RemakeBackend.');
   await page.reload();
   await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
   await expect(page.getByText('preferences · r')).toBeVisible();

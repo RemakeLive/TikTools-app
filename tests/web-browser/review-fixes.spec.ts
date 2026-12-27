@@ -27,7 +27,7 @@ test('clipboard failure keeps the overlay URL available for manual copy', async 
   await signIn(page);
   await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: 'Install' }).click();
   await page.locator('[data-overlay-copy]').getByRole('button').click();
-  await expect(page.getByRole('status')).toHaveText(
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText(
     'The overlay URL could not be copied. Select the URL and copy it manually.',
   );
   await expect(page.getByRole('button', { name: 'Copied' })).toHaveCount(0);
@@ -52,7 +52,7 @@ test('reduced motion applies to the workspace and both Stage previews', async ({
   await expect(overlay.locator('html')).not.toHaveAttribute('data-reduced-motion', '');
   await toggle.click();
   await page.getByRole('button', { name: 'Save preferences' }).click();
-  await expect(page.getByRole('status')).toHaveText('Preferences saved to RemakeBackend.');
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toHaveText('Preferences saved to RemakeBackend.');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', '');
@@ -95,6 +95,6 @@ test('sign-out clears preferences and ignores a delayed save response', async ({
   const response = page.waitForResponse('**/v1/documents/preferences');
   release.resolve();
   await response;
-  await expect(page.getByRole('status')).toBeEmpty();
+  await expect(page.getByRole('status', { name: 'TikTools web' })).toBeEmpty();
   await expect(page.getByText('preferences · r999')).toHaveCount(0);
 });
