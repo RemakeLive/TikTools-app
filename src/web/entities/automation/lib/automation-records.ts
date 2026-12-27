@@ -1,4 +1,4 @@
-import { EVENT_CATALOG } from '@automation/contracts/events.ts';
+import { liveTopic } from '@automation/live-topics.ts';
 import { defaultActionConfig } from '@automation/behavior/action-config.ts';
 import { BEHAVIOR_TRIGGERS, createActionId, createEventId, readString } from '@automation/behavior/schema.ts';
 import type {
@@ -125,26 +125,14 @@ export function isBuiltinTrigger(trigger: string): boolean {
   return (BEHAVIOR_TRIGGERS as readonly string[]).includes(trigger);
 }
 
-// Only active generic triggers can consume native inputs. Keep legacy
-// values for saved rules, and leave future types out of the V1 picker.
-export const GENERIC_TRIGGER_ALIASES: Readonly<Record<string, string>> = Object.freeze(
-  Object.fromEntries(EVENT_CATALOG.flatMap((entry) =>
-    entry.v1 && entry.legacyId ? [[entry.legacyId, entry.id]] : [])),
-);
-
+// Run history has no provider stamp. A historical name implies its native
+// provider, but a generic name alone cannot match a native-only rule.
 export function automationTriggerMatches(ruleTrigger: string, eventType: string | undefined): boolean {
   if (!eventType) return false;
-  return ruleTrigger === eventType || GENERIC_TRIGGER_ALIASES[eventType] === ruleTrigger;
+  return ruleTrigger === eventType || liveTopic(eventType)?.id === ruleTrigger;
 }
 
-const behaviorTriggerList: readonly string[] = BEHAVIOR_TRIGGERS;
-
-function pickerTriggers(): readonly string[] {
-  return behaviorTriggerList.filter((trigger) => {
-    const generic = GENERIC_TRIGGER_ALIASES[trigger];
-    return !generic || !behaviorTriggerList.includes(generic);
-  });
-}
+const pickerTriggers = BEHAVIOR_TRIGGERS.filter(trigger => liveTopic(trigger)?.legacyId !== trigger);
 
 export interface TriggerOption {
   value: string;
@@ -158,7 +146,7 @@ export function triggerOptions(
   localize: Localize,
 ): TriggerOption[] {
   return [
-    ...pickerTriggers().map((trigger) => ({ value: trigger, label: builtinLabel(trigger) })),
+    ...pickerTriggers.map((trigger) => ({ value: trigger, label: builtinLabel(trigger) })),
     ...eventTypes.map((entry) => ({
       value: entry.type,
       label: localize(entry.title),

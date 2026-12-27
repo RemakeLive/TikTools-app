@@ -136,6 +136,7 @@ function runTest(entry: ProcessorStatusEntry): void {
           {{ currentTest.error }}
         </p>
         <BaseJsonView
+          v-if="currentTest.result"
           :value="currentTest.result"
           max-height="280px"
         />

@@ -153,7 +153,9 @@ const pushes = {
     ? string(v.id) && string(v.version) && boolean(v.replaced)
     : v.success === false && oneOf('already-installed', 'invalid-package', 'incompatible', 'io-error', 'unknown')(v.code) && string(v.error)),
   'plugin-uninstall-result': (v) => isPlainRecord(v) && string(v.id) && (v.success === true || v.success === false && string(v.error)),
-  'processor-test-result': shape({ pluginId: string, processorId: string, ok: boolean, durationMs: number, result: isPlainRecord, error: text }),
+  'processor-test-result': v => isPlainRecord(v) && string(v.pluginId) && string(v.processorId) &&
+    boolean(v.ok) && number(v.durationMs) && text(v.error) &&
+    (isPlainRecord(v.result) || (v.ok === false && v.result === null && string(v.error))),
   'processor-status': shape({ processors: list(shape({
     pluginId: string, processorId: string, eventTypes: strings, timeoutMs: number, priority: number,
     status: oneOf('ready', 'disabled', 'unavailable', 'degraded', 'circuit-open'),

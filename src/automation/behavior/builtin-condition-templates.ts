@@ -1,7 +1,7 @@
 import type { ConditionTemplate, ConditionTemplateParam, ConditionTemplateRow } from './condition-templates.ts';
 import type { Localized } from './types.ts';
 import { liveGoalTemplates } from './live-goal-templates.ts';
-import { EVENT_CATALOG } from '../contracts/generated/event-catalog.generated.ts';
+import { liveTopic } from '../live-topics.ts';
 import { fieldsForTrigger } from './fields.ts';
 
 const copy = (key: string, fallback: string): Localized => ({ default: fallback, i18key: `automations.conditionPresets.${key}` });
@@ -52,9 +52,9 @@ export function builtinConditionTemplates(): ConditionTemplate[] {
 }
 
 export function builtinConditionTemplatesFor(trigger: string): ConditionTemplate[] {
-  const replacement = EVENT_CATALOG.find(entry => entry.v1 && entry.legacyId === trigger);
+  const replacement = liveTopic(trigger);
   const templates = builtinConditionTemplates().filter(template => template.triggers.includes(replacement?.id ?? trigger));
-  if (!replacement) return templates;
+  if (replacement?.legacyId !== trigger) return templates;
 
   // An existing rule may still use an older payload shape. Offer only presets
   // whose fields exist in that rule's trigger contract.

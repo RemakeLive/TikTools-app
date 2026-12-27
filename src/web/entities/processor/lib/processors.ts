@@ -1,5 +1,6 @@
 import type { AutomationEvent } from '@automation/types.ts';
 import { emulateEventForType } from '@automation/event-emulation.ts';
+import { liveTopic } from '@automation/live-topics.ts';
 import type {
   ProcessorStatusEntry,
   ProcessorStatusMetrics,
@@ -33,6 +34,9 @@ export function processorPreviewEvent(
   entry: ProcessorStatusEntry,
   lastEvent?: AutomationEvent | null,
 ): AutomationEvent {
-  const [first] = entry.eventTypes;
-  return emulateEventForType(first ?? 'live.chat', lastEvent).event;
+  const [first = 'live.chat'] = entry.eventTypes;
+  const topic = liveTopic(first);
+  // An explicit canonical subscription wins regardless of declaration order.
+  const trigger = topic && entry.eventTypes.includes(topic.id) ? topic.id : first;
+  return emulateEventForType(trigger, lastEvent).event;
 }

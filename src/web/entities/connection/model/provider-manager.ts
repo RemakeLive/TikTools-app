@@ -1,3 +1,4 @@
+import { TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
 import { computed, inject, onScopeDispose, provide, ref, watch, type InjectionKey, type Ref } from 'vue';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { errorMessage } from '@/shared/api/control-contracts.ts';
@@ -12,7 +13,7 @@ const CONNECT = 'live.provider.connect';
 const DISCONNECT = 'live.provider.disconnect';
 const PLATFORM_PREFIX = 'provider:';
 
-export const TIKTOK_PROVIDER_ID = 'org.remakelive.tiktok';
+export { TIKTOK_PROVIDER_ID };
 
 export function providerDisplayName(id: string): string {
   if (id === TIKTOK_PROVIDER_ID) return 'TikTok LIVE';

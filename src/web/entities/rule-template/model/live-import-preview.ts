@@ -1,4 +1,4 @@
-import { EVENT_CATALOG } from '@automation/contracts/generated/event-catalog.generated.ts';
+import { liveTopic } from '@automation/live-topics.ts';
 import { ControlCallError, type ControlClient } from '@/shared/api/control-client.ts';
 import type { AppliedRuleTemplate } from '../lib/rule-templates.ts';
 
@@ -12,7 +12,7 @@ function invalidPreview(): ControlCallError {
 export async function previewLiveImport(
   control: ControlClient, entries: AppliedRuleTemplate[],
 ): Promise<{ entries: AppliedRuleTemplate[]; diagnostics?: LiveImportDiagnostics }> {
-  if (!entries.some(({ event }) => EVENT_CATALOG.some(item => item.v1 && item.legacyId === event.trigger))) {
+  if (!entries.some(({ event }) => liveTopic(event.trigger)?.legacyId === event.trigger)) {
     return { entries };
   }
   const preview = await control.call<{

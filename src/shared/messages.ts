@@ -358,7 +358,7 @@ export type HostMessage =
       processorId: string;
       ok: boolean;
       durationMs: number;
-      result: JsonObject;
+      result: JsonObject | null;
       error?: string;
     }
   | { type: 'processor-status'; processors: ProcessorStatusEntry[] }

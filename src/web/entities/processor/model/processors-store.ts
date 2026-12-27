@@ -1,18 +1,12 @@
 import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
-import type { AutomationEvent, JsonObject } from '@automation/types.ts';
-import type { ProcessorStatusEntry } from '@shared/messages.ts';
+import type { AutomationEvent } from '@automation/types.ts';
+import type { HostMessage, ProcessorStatusEntry } from '@shared/messages.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 
-export interface ProcessorTestOutcome {
-  pluginId: string;
-  processorId: string;
-  ok: boolean;
-  durationMs: number;
-  result: JsonObject;
-  error?: string;
-}
+export type ProcessorTestOutcome = Omit<Extract<HostMessage, { type: 'processor-test-result' }>, 'type'>;
+type ProcessorTestResponse = Omit<ProcessorTestOutcome, 'error'> & { error?: string | null };
 
 export const useProcessorsStore = defineStore('processors', () => {
   const client = useControlClient();
@@ -35,7 +29,7 @@ export const useProcessorsStore = defineStore('processors', () => {
     test.value = null;
     testing.value = `${pluginId}/${processorId}`;
     try {
-      const result = await client.call<ProcessorTestOutcome & { error?: string | null }>('processors.test', {
+      const result = await client.call<ProcessorTestResponse>('processors.test', {
         pluginId,
         processorId,
         event,
@@ -43,7 +37,7 @@ export const useProcessorsStore = defineStore('processors', () => {
       test.value = { ...result, error: result.error ?? undefined };
       void refresh();
     } catch (failure) {
-      test.value = { pluginId, processorId, ok: false, durationMs: 0, result: {}, error: errorMessage(failure) };
+      test.value = { pluginId, processorId, ok: false, durationMs: 0, result: null, error: errorMessage(failure) };
     } finally {
       testing.value = null;
     }

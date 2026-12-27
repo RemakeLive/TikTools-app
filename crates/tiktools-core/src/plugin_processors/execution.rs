@@ -291,6 +291,51 @@ pub(crate) struct ProcessorTestRequest<'a> {
     pub(crate) event: Value,
 }
 
+/// A manual probe bypasses the live index, but a LIVE sample must still
+/// respect the signed subscription. Leave custom diagnostic payloads alone.
+fn prepare_preview(
+    descriptor: &PluginProcessorDescriptor,
+    event: &mut Value,
+) -> Result<(), &'static str> {
+    use crate::automation_runtime::{
+        normalize_manual_live_input, samples::sample_automation_event,
+    };
+    use crate::services::AutomationService;
+    use tiktools_contracts::event_catalog::{is_published_live_trigger, payload_topic};
+
+    let topics = &descriptor.event_types;
+    // The CLI uses an empty object when the operator omits the sample.
+    if event.as_object().is_some_and(|object| object.is_empty()) {
+        let first = topics.first().map_or("live.chat", String::as_str);
+        if is_published_live_trigger(first) {
+            let canonical = payload_topic(first);
+            let generic = topics.iter().any(|name| name == canonical);
+            *event = sample_automation_event(if generic { canonical } else { first });
+        }
+    }
+    normalize_manual_live_input(event)?;
+    let Some(topic) = event.get("type").and_then(Value::as_str) else {
+        return Ok(());
+    };
+    if !is_published_live_trigger(topic) {
+        return Ok(());
+    }
+    if !topics.is_empty()
+        && !topics.iter().any(|saved| {
+            AutomationService::trigger_matches_input(saved, topic, event.get("platform"))
+        })
+    {
+        return Err("The LIVE event or provider does not match this processor's subscriptions.");
+    }
+    // Evidence runs on raw input. Decision processors can inspect the
+    // evidence supplied by the operator, just as they do after enrichment.
+    if descriptor.stage.is_evidence() {
+        crate::decision_engine::strip_host_intel(event);
+    }
+    crate::contracts::canonicalize_chat_event(event);
+    Ok(())
+}
+
 /// Runs one processor against a caller-supplied event for preview and
 /// diagnostics. The circuit gate and the global slot bound are bypassed so an
 /// operator can probe recovery, but the outcome still feeds health and metrics.
@@ -306,7 +351,7 @@ pub(crate) async fn run_single_processor(
     let ProcessorTestRequest {
         plugin_id,
         processor_id,
-        event,
+        mut event,
     } = request;
     let started = Instant::now();
     let plugin = invoker.plugins().get(plugin_id);
@@ -341,6 +386,15 @@ pub(crate) async fn run_single_processor(
                             Err(ProcessorError::InvalidResponse(
                                 "test event must be a JSON object".to_owned(),
                             ))
+                        } else if let Err(reason) = prepare_preview(&descriptor, &mut event) {
+                            // Invalid probes did not invoke the plugin. Do not
+                            // count them as a failure or open its circuit.
+                            return ProcessorTestOutcome {
+                                ok: false,
+                                duration_ms: 0,
+                                result: Value::Null,
+                                error: Some(reason.to_owned()),
+                            };
                         } else {
                             let deadline = descriptor.timeout();
                             let processor = EligibleProcessor {
@@ -392,5 +446,56 @@ pub(crate) async fn run_single_processor(
         duration_ms,
         result,
         error,
+    }
+}
+
+#[cfg(test)]
+mod preview_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn default_probes_follow_the_first_subscription_and_the_live_index_scope() {
+        for topic in tiktools_contracts::event_catalog::EVENTS {
+            let Some(old) = topic.legacy_id else { continue };
+            for (names, native_only) in [
+                (vec![old], true),
+                (vec![old, topic.id], false),
+                (vec![topic.id, old], false),
+            ] {
+                let descriptor = serde_json::from_value(json!({
+                    "id":"sample.preview", "title":{"default":"Sample"}, "eventTypes":names
+                }))
+                .unwrap();
+                let mut event = json!({});
+                prepare_preview(&descriptor, &mut event).unwrap();
+                assert_eq!(event["type"], topic.id);
+                assert_eq!(event.get("platform").is_some(), native_only);
+                assert!(event["data"].is_object());
+            }
+        }
+    }
+
+    #[test]
+    fn manual_live_probes_recompute_commands_and_keep_evidence_only_for_decisions() {
+        for stage in ["evidence", "decision"] {
+            let descriptor = serde_json::from_value(json!({
+                "id":"sample.preview", "title":{"default":"Sample"}, "stage":stage
+            }))
+            .unwrap();
+            let mut event = json!({
+                "type":"live.chat", "data":{"comment":"!Play Orion", "command":"stale"},
+                "intel":{"comment":{"language":"en"}}
+            });
+            prepare_preview(&descriptor, &mut event).unwrap();
+            assert_eq!(event["data"]["command"], "play");
+            assert_eq!(event["data"]["args"], "Orion");
+            assert_eq!(event.get("intel").is_some(), stage == "decision");
+
+            let original = json!({"type":"sample.custom", "data":{"command":"custom"}, "intel":{}});
+            let mut custom = original.clone();
+            prepare_preview(&descriptor, &mut custom).unwrap();
+            assert_eq!(custom, original);
+        }
     }
 }
