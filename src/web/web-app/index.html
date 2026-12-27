@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; font-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <title>TikTools web</title>
+    <style>
+      :root { color-scheme: dark; font-family: "Noto Sans", sans-serif; background: #1b1d23; color: #e8eaf0; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; background: #1b1d23; }
+      button, input, select { font: inherit; }
+      a { color: #9ebcff; }
+      .web-app { max-width: 1080px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+      .web-app header, .web-panel { background: #25272f; border: 1px solid #3f4350; border-radius: 12px; padding: 16px; }
+      .web-app h1, .web-app h2 { margin: 0 0 8px; }
+      .web-app p { margin: 0 0 12px; color: #c5c9d6; }
+      .web-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .web-field { display: grid; gap: 4px; min-width: 220px; }
+      .web-field input, .web-field select { background: #2b2e37; color: inherit; border: 1px solid #3f4350; border-radius: 8px; padding: 8px 10px; }
+      .web-app button { background: #3a3d48; color: inherit; border: 1px solid #555a6a; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+      .web-app button.primary { background: #2a4ab4; border-color: #5677e0; }
+      .web-app button:disabled { opacity: 0.55; cursor: not-allowed; }
+      .web-plugin { display: grid; gap: 8px; padding: 12px; border: 1px solid #3f4350; border-radius: 10px; margin-bottom: 8px; }
+      .web-plugin[data-locked="true"] { opacity: 0.8; }
+      .web-empty { padding: 12px; border: 1px dashed #555a6a; border-radius: 8px; }
+      .web-status { min-height: 1.4em; }
+      iframe.web-frame { width: 100%; min-height: 220px; border: 1px solid #3f4350; border-radius: 8px; background: #111318; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

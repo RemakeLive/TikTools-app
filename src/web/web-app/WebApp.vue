@@ -1,0 +1,333 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
+import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import { detectLocale } from '@/shared/i18n/locale-preference.ts';
+import { isLocale, type Locale } from '@/shared/i18n/supported-locales.ts';
+import { webAppCopy } from './copy.ts';
+import { DESKTOP_DOWNLOAD_URL, overlayRelayOrigin } from './origins.ts';
+import { overlayPlayerUrl, WebBackendClient, type CloudRecord } from './api/backend-client.ts';
+import { connectWebLive } from './api/live-client.ts';
+import type { LiveRelaySession } from '@demo/runtime/live-relay.ts';
+import {
+  mergeCatalogTargets,
+  pluginSupportsWeb,
+  STAGE_ALERTS_PLUGIN_ID,
+  WEB_PLUGIN_CATALOG,
+  type WebPluginListing,
+} from './plugins.ts';
+
+const locale = computed<Locale>(() => {
+  const requested = new URLSearchParams(location.search).get('locale');
+  return isLocale(requested) ? requested : detectLocale();
+});
+const t = computed(() => webAppCopy[locale.value]);
+const client = new WebBackendClient();
+const email = ref('');
+const password = ref('');
+const signedIn = ref(false);
+const busy = ref(false);
+const status = ref('');
+const theme = ref<'light' | 'dark' | 'system'>('system');
+const reducedMotion = ref(false);
+const preferenceRevision = ref(0);
+const documents = ref<CloudRecord[]>([]);
+const liveHandle = ref('');
+const liveConnected = ref(false);
+const liveEvents = ref<string[]>([]);
+const liveBusy = ref(false);
+const catalog = ref<WebPluginListing[]>([...WEB_PLUGIN_CATALOG]);
+const installed = reactive(new Set<string>());
+const overlayToken = ref('');
+const overlayUrl = ref('');
+const copied = ref(false);
+const pluginReady = ref(false);
+let liveSession: LiveRelaySession | undefined;
+const overlayId = 'stage-alerts';
+const sessionKey = 'tiktools-web-session';
+const pluginSrc = new URL('plugin.html', document.baseURI).href;
+const themeOptions = computed(() => [
+  { value: 'light', label: t.value.themeLight },
+  { value: 'dark', label: t.value.themeDark },
+  { value: 'system', label: t.value.themeSystem },
+]);
+
+function demoHref(): string {
+  return new URL('../demo/', document.baseURI).href;
+}
+
+async function refreshDocuments(): Promise<void> {
+  documents.value = await client.listDocuments();
+  const preferences = documents.value.find((record) => record.id === 'preferences');
+  if (preferences?.document.schema === 'preferences/v1') {
+    preferenceRevision.value = preferences.revision;
+    if (preferences.document.theme === 'light' || preferences.document.theme === 'dark' || preferences.document.theme === 'system') {
+      theme.value = preferences.document.theme;
+    }
+    reducedMotion.value = preferences.document.reduced_motion === true;
+  } else {
+    preferenceRevision.value = 0;
+  }
+}
+
+async function signIn(): Promise<void> {
+  busy.value = true;
+  status.value = t.value.signingIn;
+  try {
+    const session = await client.login(email.value, password.value);
+    signedIn.value = true;
+    password.value = '';
+    sessionStorage.setItem(sessionKey, session.token);
+    await refreshDocuments();
+    catalog.value = mergeCatalogTargets(WEB_PLUGIN_CATALOG, await client.listWebPlugins());
+    status.value = '';
+  } catch (error) {
+    signedIn.value = false;
+    status.value = error instanceof Error && error.message.includes('reached')
+      ? t.value.backendUnavailable
+      : t.value.loginFailed;
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function signOut(): Promise<void> {
+  await client.logout().catch(() => undefined);
+  sessionStorage.removeItem(sessionKey);
+  signedIn.value = false;
+  documents.value = [];
+  overlayToken.value = '';
+  overlayUrl.value = '';
+  installed.clear();
+}
+
+async function savePreferences(): Promise<void> {
+  try {
+    const record = await client.putDocument('preferences', preferenceRevision.value, {
+      schema: 'preferences/v1',
+      theme: theme.value,
+      reduced_motion: reducedMotion.value,
+    });
+    preferenceRevision.value = record.revision;
+    status.value = t.value.preferencesSaved;
+    await refreshDocuments();
+  } catch {
+    status.value = t.value.preferencesFailed;
+  }
+}
+
+async function connectLive(): Promise<void> {
+  liveBusy.value = true;
+  status.value = t.value.liveConnecting;
+  try {
+    liveSession?.close();
+    liveSession = await connectWebLive(liveHandle.value.trim(), (events) => {
+      liveEvents.value = [...events.map((event) => event.text || event.kind), ...liveEvents.value].slice(0, 40);
+    });
+    liveConnected.value = true;
+    status.value = '';
+  } catch {
+    liveConnected.value = false;
+    status.value = t.value.liveFailed;
+  } finally {
+    liveBusy.value = false;
+  }
+}
+
+function disconnectLive(): void {
+  liveSession?.close();
+  liveSession = undefined;
+  liveConnected.value = false;
+}
+
+async function ensureOverlayToken(): Promise<string> {
+  if (overlayToken.value) return overlayToken.value;
+  const issued = await client.issueOverlayToken(overlayId);
+  overlayToken.value = issued.token;
+  overlayUrl.value = overlayPlayerUrl(issued.token, overlayRelayOrigin());
+  return issued.token;
+}
+
+async function installPlugin(listing: WebPluginListing): Promise<void> {
+  if (!pluginSupportsWeb(listing)) return;
+  installed.add(listing.id);
+  if (listing.id === STAGE_ALERTS_PLUGIN_ID) await ensureOverlayToken();
+}
+
+async function copyOverlay(): Promise<void> {
+  const token = await ensureOverlayToken();
+  overlayUrl.value = overlayPlayerUrl(token, overlayRelayOrigin());
+  await navigator.clipboard.writeText(overlayUrl.value).catch(() => undefined);
+  copied.value = true;
+}
+
+async function sendTest(): Promise<void> {
+  await ensureOverlayToken();
+  await client.publishOverlaySignal(overlayId, { type: 'test', text: 'Test alert' });
+  const frame = document.querySelector<HTMLIFrameElement>('iframe[data-plugin-frame]');
+  frame?.contentWindow?.postMessage({ type: 'stage-alerts:preview', text: 'Test alert' }, '*');
+}
+
+async function rotateToken(): Promise<void> {
+  const issued = await client.rotateOverlayToken(overlayId);
+  overlayToken.value = issued.token;
+  overlayUrl.value = overlayPlayerUrl(issued.token, overlayRelayOrigin());
+  status.value = t.value.overlayRotated;
+}
+
+async function revokeToken(): Promise<void> {
+  await client.revokeOverlayToken(overlayId);
+  overlayToken.value = '';
+  overlayUrl.value = '';
+  status.value = t.value.overlayRevoked;
+}
+
+function onPluginMessage(event: MessageEvent): void {
+  if (event.origin !== 'null' || !event.data || event.data.type !== 'stage-alerts:ready') return;
+  pluginReady.value = true;
+}
+
+window.addEventListener('message', onPluginMessage);
+onMounted(() => {
+  const saved = sessionStorage.getItem(sessionKey);
+  if (!saved) return;
+  client.setSession(saved);
+  signedIn.value = true;
+  void refreshDocuments().then(async () => {
+    catalog.value = mergeCatalogTargets(WEB_PLUGIN_CATALOG, await client.listWebPlugins());
+  }).catch(() => {
+    sessionStorage.removeItem(sessionKey);
+    client.setSession(undefined);
+    signedIn.value = false;
+  });
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('message', onPluginMessage);
+  liveSession?.close();
+});
+</script>
+
+<template>
+  <div class="web-app" data-web-app="true">
+    <header>
+      <h1>{{ t.title }}</h1>
+      <p>{{ t.subtitle }}</p>
+      <p><a :href="demoHref()">{{ t.demoLink }}</a></p>
+      <p class="web-status" role="status">{{ status }}</p>
+    </header>
+
+    <section v-if="!signedIn" class="web-panel">
+      <h2>{{ t.signIn }}</h2>
+      <form class="web-row" @submit.prevent="signIn">
+        <label class="web-field">{{ t.email }}
+          <BaseTextField v-model="email" type="email" :aria-label="t.email" />
+        </label>
+        <label class="web-field">{{ t.password }}
+          <BaseTextField v-model="password" type="password" :aria-label="t.password" />
+        </label>
+        <BaseButton variant="primary" type="submit" :disabled="busy">{{ t.signIn }}</BaseButton>
+      </form>
+    </section>
+
+    <template v-else>
+      <section class="web-panel">
+        <div class="web-row">
+          <h2>{{ t.preferences }}</h2>
+          <BaseButton @click="signOut">{{ t.signOut }}</BaseButton>
+        </div>
+        <div class="web-row">
+          <div class="web-field">{{ t.theme }}
+            <BaseSegmented v-model="theme" :options="themeOptions" />
+          </div>
+          <BaseCheckbox v-model="reducedMotion">{{ t.reducedMotion }}</BaseCheckbox>
+          <BaseButton variant="primary" @click="savePreferences">{{ t.savePreferences }}</BaseButton>
+        </div>
+      </section>
+
+      <section class="web-panel">
+        <h2>{{ t.documents }}</h2>
+        <p v-if="!documents.length" class="web-empty">{{ t.documentsEmpty }}</p>
+        <ul v-else>
+          <li v-for="record in documents" :key="record.id">{{ record.id }} · r{{ record.revision }}</li>
+        </ul>
+      </section>
+
+      <section class="web-panel">
+        <h2>{{ t.live }}</h2>
+        <p v-if="!liveConnected" class="web-empty" data-live-empty="true">{{ t.liveEmpty }}</p>
+        <div class="web-row">
+          <label class="web-field">{{ t.liveHandle }}
+            <BaseTextField v-model="liveHandle" :aria-label="t.liveHandle" />
+          </label>
+          <BaseButton variant="primary" :disabled="liveBusy || !liveHandle.trim()" @click="connectLive">
+            {{ t.liveConnect }}
+          </BaseButton>
+          <BaseButton :disabled="!liveConnected" @click="disconnectLive">{{ t.liveDisconnect }}</BaseButton>
+        </div>
+        <p v-if="liveConnected && !liveEvents.length" class="web-empty">{{ t.liveEventsEmpty }}</p>
+        <ul v-else-if="liveEvents.length">
+          <li v-for="(event, index) in liveEvents" :key="index">{{ event }}</li>
+        </ul>
+      </section>
+
+      <section class="web-panel">
+        <h2>{{ t.plugins }}</h2>
+        <p>{{ t.openDesktop }}</p>
+        <article
+          v-for="plugin in catalog"
+          :key="plugin.id"
+          class="web-plugin"
+          :data-plugin-id="plugin.id"
+          :data-locked="pluginSupportsWeb(plugin) ? 'false' : 'true'"
+        >
+          <strong>{{ plugin.title }}</strong>
+          <p>{{ plugin.summary }}</p>
+          <template v-if="pluginSupportsWeb(plugin)">
+            <BaseButton :disabled="installed.has(plugin.id)" @click="installPlugin(plugin)">
+              {{ installed.has(plugin.id) ? t.installed : t.install }}
+            </BaseButton>
+          </template>
+          <template v-else>
+            <p>{{ t.desktopOnly }}</p>
+            <a :href="DESKTOP_DOWNLOAD_URL">{{ t.downloadDesktop }}</a>
+            <BaseButton disabled>{{ t.install }}</BaseButton>
+          </template>
+        </article>
+      </section>
+
+      <section v-if="installed.has(STAGE_ALERTS_PLUGIN_ID)" class="web-panel" data-stage-alerts="true">
+        <h2>{{ t.stageAlerts }}</h2>
+        <p>{{ t.overlayHint }}</p>
+        <div class="web-row">
+          <span data-overlay-test="true"><BaseButton variant="primary" @click="sendTest">{{ t.test }}</BaseButton></span>
+          <span data-overlay-copy="true">
+            <BaseButton @click="copyOverlay">{{ copied ? t.copied : t.copyOverlay }}</BaseButton>
+          </span>
+          <span data-overlay-rotate="true"><BaseButton @click="rotateToken">{{ t.rotateToken }}</BaseButton></span>
+          <span data-overlay-revoke="true"><BaseButton @click="revokeToken">{{ t.revokeToken }}</BaseButton></span>
+        </div>
+        <p v-if="overlayUrl" data-overlay-url="true">{{ overlayUrl }}</p>
+        <iframe
+          data-plugin-frame="true"
+          class="web-frame"
+          :title="t.pluginFrame"
+          sandbox="allow-scripts"
+          referrerpolicy="no-referrer"
+          :src="pluginSrc"
+        />
+        <iframe
+          v-if="overlayUrl"
+          data-overlay-preview="true"
+          class="web-frame"
+          :title="t.overlayPreview"
+          sandbox="allow-scripts"
+          referrerpolicy="no-referrer"
+          :src="overlayUrl"
+        />
+        <small v-if="pluginReady">{{ t.installed }}</small>
+      </section>
+    </template>
+  </div>
+</template>

@@ -46,6 +46,8 @@
     "vitest.config.ts",
     "playwright.config.ts",
     "playwright.backend.config.ts",
+    "playwright.web.config.ts",
+    "src/web/web-app/vite.config.ts",
     "tests/**/*.ts",
     "tests/fixtures/remake-ui/models.mts",
     "tests/fixtures/remake-ui/Compact.vue",

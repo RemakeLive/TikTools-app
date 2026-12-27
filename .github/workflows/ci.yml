@@ -210,6 +210,12 @@ jobs:
           bun x --no-install playwright test -c playwright.demo.config.ts
           --workers=2 --update-snapshots=none --output="$RUNNER_TEMP/demo-results"
 
+      - name: Test the built web app in Chromium
+        if: matrix.shard == 3 && needs.changes.outputs.checkDemo == 'true'
+        run: >-
+          bun x --no-install playwright test -c playwright.web.config.ts
+          --workers=1 --update-snapshots=none --output="$RUNNER_TEMP/web-app-results"
+
       - name: Upload connection flow evidence
         id: frames
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.visual_evidence && hashFiles('test-results/connection-flow/*.png') != '' }}

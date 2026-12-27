@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { runDemoTask, type DemoTaskRunner } from '@repo/scripts/lib/site-tasks.ts';
+import { runDemoTask, runWebAppTask, type DemoTaskRunner } from '@repo/scripts/lib/site-tasks.ts';
 
 function recorder() {
   const calls: string[][] = [];
@@ -32,4 +32,13 @@ test('unknown demo actions and extra arguments are rejected', async () => {
   const { runner } = recorder();
   await expect(runDemoTask(['preview'], runner)).rejects.toThrow('Expected demo dev|build.');
   await expect(runDemoTask(['dev', 'extra'], runner)).rejects.toThrow('takes no extra arguments');
+});
+
+test('web-app build uses the real web vite config', async () => {
+  const { calls, runner } = recorder();
+  await runWebAppTask(['build'], runner);
+  expect(calls).toEqual([
+    ['tool', 'vite', 'build', '--config', 'src/web/web-app/vite.config.ts'],
+  ]);
+  await expect(runWebAppTask(['preview'], runner)).rejects.toThrow('Expected web-app dev|build.');
 });
