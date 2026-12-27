@@ -67,8 +67,13 @@ export async function connectOverlayPlayer(
   if (!isPlainRecord(record) || typeof record.id !== 'string' || !isPlainRecord(record.document)
     || record.document.schema !== 'overlay/v1') return null;
 
-  const source = new EventSource(path + '/events');
+  const source = new EventSource(path + '/events?live=1');
   let closed = false;
+  let reconnecting = false;
+  source.onopen = () => {
+    if (!closed && reconnecting) onAlert({ type: 'ready' });
+    reconnecting = false;
+  };
   source.addEventListener('hello', () => {
     if (!closed) onAlert({ type: 'ready' });
   });
@@ -82,9 +87,11 @@ export async function connectOverlayPlayer(
     }
     if (!isPlainRecord(data) || data.overlay_id !== record.id || typeof data.text !== 'string'
       || (data.kind !== 'alert' && data.kind !== 'test')) return;
-    onAlert({ type: data.kind === 'alert' ? 'signal' : 'test', text: data.text });
+    if (data.signal !== undefined && typeof data.signal !== 'string') return;
+    onAlert({ type: data.kind === 'alert' ? 'signal' : 'test', text: data.text, name: data.signal });
   });
   source.onerror = () => {
+    reconnecting = true;
     if (!closed) onAlert({ type: 'stop' });
   };
   return {

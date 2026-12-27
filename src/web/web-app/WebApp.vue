@@ -16,6 +16,8 @@ import DesktopDownloadLink from './DesktopDownloadLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
+import { messageLimit } from '@tiktools/stage-alerts';
+import { useStageAlerts } from './useStageAlerts.ts';
 import { copyText } from './clipboard.ts';
 import { createLiveSessionController } from './live-session.ts';
 import { applyWebTheme, isWebThemePreference } from './theme.ts';
@@ -60,7 +62,13 @@ const live = createLiveSessionController();
 const overlayUrlField = ref<{ focus(): void; select(): void }>();
 const overlayId = 'stage-alerts';
 const sessionKey = 'tiktools-web-session';
-const pluginSrc = new URL('plugin.html', document.baseURI).href;
+const pluginSrc = new URL('plugin.html#locale=' + locale.value, document.baseURI).href;
+const outputReady = ref(false);
+const { trigger, choices, message, variables, listening, preview, show, observe, reset } = useStageAlerts(
+  locale, liveConnected,
+  (value, abort) => client.publishOverlaySignal(overlayId, value, abort),
+  () => { status.value = t.value.overlayFailed; },
+);
 const themeOptions = computed(() => [
   { value: 'light', label: t.value.themeLight },
   { value: 'dark', label: t.value.themeDark },
@@ -130,6 +138,8 @@ function clearLiveState(): void {
 function resetWorkspace(): void {
   account += 1;
   clearLiveState();
+  reset();
+  outputReady.value = false;
   client.setSession(undefined);
   saving.value = false;
   preferenceRevision.value = 0;
@@ -188,6 +198,8 @@ async function connectLive(): Promise<void> {
       isCurrent => connectWebLive(liveHandle.value.trim(), (events) => {
         if (!isCurrent()) return;
         liveEvents.value = [...events.map((event) => event.text || event.kind), ...liveEvents.value].slice(0, 40);
+      }, (room, event) => {
+        if (isCurrent()) observe(room, event);
       }),
       () => {
         liveConnected.value = false;
@@ -213,8 +225,10 @@ function disconnectLive(): void {
 }
 
 function setOverlayToken(value?: OverlayToken): void {
+  listening.value = false;
+  outputReady.value = false;
   overlayToken.value = value;
-  overlayUrl.value = value ? overlayPlayerUrl(value.token, overlayRelayOrigin()) : '';
+  overlayUrl.value = value ? overlayPlayerUrl(value.token, overlayRelayOrigin(), document.baseURI, locale.value) : '';
   copied.value = false;
 }
 
@@ -253,10 +267,10 @@ async function copyOverlay(): Promise<void> {
 }
 
 async function sendTest(): Promise<void> {
-  await ensureOverlayToken();
-  await client.publishOverlaySignal(overlayId, { kind: 'test', text: 'Test alert' });
-  const frame = document.querySelector<HTMLIFrameElement>('iframe[data-plugin-frame]');
-  frame?.contentWindow?.postMessage({ type: 'stage-alerts:preview', text: 'Test alert' }, '*');
+  const value = preview.value;
+  if (!value || !outputReady.value || !overlayToken.value) return;
+  await client.publishOverlaySignal(overlayId, value);
+  show(value);
 }
 
 async function rotateToken(): Promise<void> {
@@ -273,9 +287,20 @@ async function revokeToken(): Promise<void> {
 }
 
 function onPluginMessage(event: MessageEvent): void {
+  if (event.origin === location.origin && event.data?.type === 'stage-alerts:output') {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe[data-overlay-preview]');
+    if (frame && event.source === frame.contentWindow) {
+      outputReady.value = event.data.ready === true;
+      if (!outputReady.value) listening.value = false;
+    }
+    return;
+  }
   if (event.origin !== 'null' || !event.data || event.data.type !== 'stage-alerts:ready') return;
   const frame = document.querySelector<HTMLIFrameElement>('iframe[data-plugin-frame]');
-  if (frame && event.source === frame.contentWindow) pluginReady.value = true;
+  if (frame && event.source === frame.contentWindow) {
+    pluginReady.value = true;
+    show(preview.value);
+  }
 }
 
 const workspace = ref<HTMLElement>();
@@ -438,43 +463,61 @@ onBeforeUnmount(() => {
       </BasePanel>
 
       <BasePanel v-if="installed.has(STAGE_ALERTS_PLUGIN_ID)" :title="t.stageAlerts" data-stage-alerts="true">
-        <p>{{ t.overlayHint }}</p>
-        <div class="web-row">
-          <span data-overlay-test="true"><BaseButton variant="primary" :disabled="overlayBusy" @click="withOverlay(sendTest)">{{ t.test }}</BaseButton></span>
-          <span data-overlay-copy="true">
-            <BaseButton :disabled="overlayBusy" @click="withOverlay(copyOverlay)">{{ copied ? t.copied : t.copyOverlay }}</BaseButton>
-          </span>
-          <span data-overlay-rotate="true"><BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(rotateToken)">{{ t.rotateToken }}</BaseButton></span>
-          <span data-overlay-revoke="true"><BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(revokeToken)">{{ t.revokeToken }}</BaseButton></span>
+        <div class="web-stage">
+          <div class="web-row">
+            <BaseSegmented v-model="trigger" :options="choices" :disabled="overlayBusy" />
+            <label class="web-field">{{ t.alertMessage }}
+              <BaseTextField
+                v-model="message" :maxlength="messageLimit" :aria-label="t.alertMessage"
+                :invalid="!preview" :disabled="overlayBusy"
+              />
+              <small>{{ variables }}</small>
+            </label>
+            <span data-overlay-test>
+              <BaseButton
+                variant="primary" :disabled="overlayBusy || !outputReady || !preview || !pluginReady"
+                @click="withOverlay(sendTest)"
+              >{{ t.test }}</BaseButton>
+            </span>
+          </div>
+          <div class="web-stage__players">
+            <figure>
+              <figcaption>{{ t.preview }}</figcaption>
+              <iframe
+                data-plugin-frame class="web-frame" :title="t.pluginFrame"
+                sandbox="allow-scripts" referrerpolicy="no-referrer" :src="pluginSrc" @load="syncMotion"
+              />
+            </figure>
+            <figure v-if="overlayUrl">
+              <figcaption>{{ t.obsOutput }}</figcaption>
+              <iframe
+                :key="overlayUrl" data-overlay-preview class="web-frame" :title="t.overlayPreview"
+                referrerpolicy="no-referrer" :src="overlayUrl" @load="syncMotion"
+              />
+            </figure>
+          </div>
+          <div>
+            <BaseCheckbox v-model="listening" :disabled="!liveConnected || !outputReady || !preview || overlayBusy">
+              {{ t.listen }}
+            </BaseCheckbox>
+            <p>{{ liveConnected ? t.sendHint : t.connectForAlerts }}</p>
+          </div>
+          <div v-if="overlayUrl" data-overlay-url>
+            <BaseTextField ref="overlayUrlField" :model-value="overlayUrl" readonly :aria-label="t.copyOverlay" />
+          </div>
+          <div class="web-row">
+            <span data-overlay-copy>
+              <BaseButton :disabled="overlayBusy" @click="withOverlay(copyOverlay)">{{ copied ? t.copied : t.copyOverlay }}</BaseButton>
+            </span>
+            <span data-overlay-rotate>
+              <BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(rotateToken)">{{ t.rotateToken }}</BaseButton>
+            </span>
+            <span data-overlay-revoke>
+              <BaseButton :disabled="overlayBusy || !overlayToken" @click="withOverlay(revokeToken)">{{ t.revokeToken }}</BaseButton>
+            </span>
+          </div>
+          <p>{{ t.overlayHint }}</p>
         </div>
-        <div v-if="overlayUrl" data-overlay-url="true">
-          <BaseTextField
-            ref="overlayUrlField"
-            :model-value="overlayUrl"
-            readonly
-            :aria-label="t.copyOverlay"
-          />
-        </div>
-        <iframe
-          data-plugin-frame="true"
-          class="web-frame"
-          @load="syncMotion"
-          :title="t.pluginFrame"
-          sandbox="allow-scripts"
-          referrerpolicy="no-referrer"
-          :src="pluginSrc"
-        />
-        <iframe
-          v-if="overlayUrl"
-          :key="overlayUrl"
-          data-overlay-preview="true"
-          class="web-frame"
-          @load="syncMotion"
-          :title="t.overlayPreview"
-          referrerpolicy="no-referrer"
-          :src="overlayUrl"
-        />
-        <small v-if="pluginReady">{{ t.installed }}</small>
       </BasePanel>
     </template>
   </div>

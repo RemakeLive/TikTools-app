@@ -16,7 +16,7 @@ test('reads named SSE alerts only for the issued document and keeps one stream a
   vi.stubGlobal('EventSource', class extends EventTarget {
     constructor(url: string) {
       super();
-      expect(url).toBe(relay + '/v1/overlay-access/' + token + '/events');
+      expect(url).toBe(relay + '/v1/overlay-access/' + token + '/events?live=1');
       streams.push(this);
     }
     close = close;

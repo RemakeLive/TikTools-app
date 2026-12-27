@@ -215,7 +215,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: RemakeLive/RemakeBackend
-          ref: 3fcc9709ab95e3d50e96cadbb652e2ffc0ac8239
+          ref: c7c9264e1ec7a9409df128eb27daf9d3818f4abd
           path: .backend-e2e
           sparse-checkout: minimal
           persist-credentials: false

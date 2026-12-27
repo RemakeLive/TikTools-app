@@ -46,8 +46,8 @@ test('reduced motion applies to the workspace and both Stage previews', async ({
   await expect(plugin.locator('html')).toHaveAttribute('data-reduced-motion', '');
   await expect(overlay.locator('html')).toHaveAttribute('data-reduced-motion', '');
   await page.locator('[data-overlay-test]').getByRole('button').click();
-  await expect(plugin.locator('#plugin-alert')).toHaveText('Test alert');
-  await expect(plugin.locator('#plugin-alert')).toHaveCSS('transform', 'none');
+  await expect(plugin.locator('#plugin-alert strong')).toHaveText('Luna sent Rose!');
+  await expect(plugin.locator('#plugin-alert [data-stage]')).toHaveCSS('transform', 'none');
   await toggle.click();
   await expect(overlay.locator('html')).not.toHaveAttribute('data-reduced-motion', '');
   await toggle.click();

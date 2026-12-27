@@ -8,7 +8,7 @@ window.addEventListener('message', (event) => {
   if (!data || typeof data !== 'object' || data.type !== 'stage-alerts:preview') return;
   if (!alertNode) return;
   clearPreview?.();
-  clearPreview = stagePreview(alertNode, typeof data.text === 'string' ? data.text : 'Test alert');
+  if (typeof data.text === 'string') clearPreview = stagePreview(alertNode, data.text, data.signal);
 });
 
 parent.postMessage({ type: 'stage-alerts:ready' }, '*');

@@ -152,10 +152,10 @@ export class WebBackendClient {
     await this.#request(`/v1/overlays/${current.overlayId}/tokens/${current.id}`, { method: 'DELETE' }, 204);
   }
 
-  async publishOverlaySignal(overlayId: string, signal: { kind: 'test' | 'alert'; text: string }): Promise<void> {
+  async publishOverlaySignal(overlayId: string, signal: { kind: 'test' | 'alert'; text: string; signal?: string }, abort?: AbortSignal): Promise<void> {
     await this.#request(`/v1/overlays/${overlayId}/events`, {
       method: 'POST',
-      body: JSON.stringify(signal),
+      body: JSON.stringify(signal), signal: abort,
     }, 204);
   }
 
@@ -194,8 +194,8 @@ function parseOverlayToken(value: unknown, overlayId: string): OverlayToken {
   return { id: value.id, overlayId, token: value.token };
 }
 
-export function overlayPlayerUrl(token: string, relay: string, base = document.baseURI): string {
+export function overlayPlayerUrl(token: string, relay: string, base = document.baseURI, locale?: string): string {
   const url = new URL('overlay.html', base);
-  url.hash = new URLSearchParams({ token, relay }).toString();
+  url.hash = new URLSearchParams({ token, relay, ...(locale ? { locale } : {}) }).toString();
   return url.href;
 }

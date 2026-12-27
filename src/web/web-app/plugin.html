@@ -4,12 +4,15 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <title>Stage Alerts</title>
+    <style>
+      body{margin:0;padding:12px;color:white;font:14px system-ui}
+      h1{font-size:14px;margin:0 0 12px}
+    </style>
   </head>
   <body>
     <main id="plugin-root">
       <h1>Stage Alerts</h1>
-      <p>This plugin runs in an opaque sandbox and never receives the host session.</p>
-      <p id="plugin-alert" hidden></p>
+      <div id="plugin-alert"></div>
     </main>
     <script type="module" src="./plugin-main.ts"></script>
   </body>
