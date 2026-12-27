@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "7049cf622b1728a78b120227a17c533ad7c7ac69",
+  "sourceCommit": "63c4ef408efced32f25e740db5e0119d9402e9a0",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "ca1a50380a33ef67a07f54cdce1481025b285d9519d9d88e75e24d1dd16d288b",
   "cliHelpSha256": "0c05be6ca0f8c4dbb94530b70c77cea649eb3c6b5f6d3943dee101f35045ea5b",
@@ -98,7 +98,7 @@
     "crates/tiktools-client/src/automation_approval.rs": "5426245ddb05333862aa470e25bd73f0c263dc158d8104eb213abefa316469e8",
     "crates/tiktools-client/src/automation_approval/native.rs": "1a2f8137b5bb793d320e8d864f5924fa8cc20d4f7982c9df66c7a71908d486d5",
     "crates/tiktools-client/src/automation_approval/native/review.rs": "6896c5e08f1a5895037552d5a3a5fe78ff77c31fb2520dd6b28a57d28c3eece1",
-    "crates/tiktools-client/src/automation_approval/native/review/tests.rs": "8df0189a742c6474a5be2980a7bbf7549d42265780942835a621b8ec31d445b7",
+    "crates/tiktools-client/src/automation_approval/native/review/tests.rs": "b5ff6405fc55f8a892611f1e1243669082ef056d972148123ffb0334fbe24004",
     "crates/tiktools-client/src/automation_approval/native/tests.rs": "9ea7666d8dd7643dd9b2e0456360c3ab97c163b1a05121b94cc06d6ebd84be93",
     "crates/tiktools-client/src/automation_definition.rs": "56a3d877bfe116409009016c31d68220a9021df359e62f5472c03860948330a4",
     "crates/tiktools-client/src/automation_definition/tests.rs": "510b9957a13aefc0fb79d84318dc466e6aaa9a194fae53d5e63e7f156dc51dfb",
