@@ -343,8 +343,13 @@ fn borrowed_candidate_checks_keep_runtime_catalog_approval_and_full_closure_fenc
 fn approved_filters_only_see_the_public_scalar_event_projection() {
     let mut f = Fixture::new();
     // Rebuild the bound digest to represent a trusted saved filter definition.
-    f.snapshot["events"][0]["filters"] =
-        json!([{ "path":"event.private","operator":"eq","value":"secret"}]);
+    f.snapshot["events"][0]["filters"]
+        .as_array_mut()
+        .unwrap()
+        .insert(
+            0,
+            json!({"path":"event.private","operator":"eq","value":"secret"}),
+        );
     let mut index = recover_rwlock_write(&f.service.index, "automation index");
     index.events.get_mut("e").unwrap().definition = f.event().clone();
     let fence = capture(&index, AutomationFamily::Event, "e").unwrap();

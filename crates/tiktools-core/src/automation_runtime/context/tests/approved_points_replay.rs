@@ -540,8 +540,15 @@ async fn pasted_native_stamp_cannot_dispatch_approved_points() {
     let payload = observed.payload().clone();
     let core = f.core();
     assert_eq!(core.automation.matching_records(&payload).len(), 1);
-    core.fire_synthetic_event("live.chat", Some(&payload), None)
+    let fired = core
+        .fire_synthetic_event("live.chat", Some(&payload), None)
         .await;
+    assert_eq!(fired["status"], "suppressed");
+    assert_eq!(fired["matched"], 1);
+    assert!(fired["summary"]
+        .as_str()
+        .unwrap()
+        .contains("trusted LIVE input"));
     assert_eq!(balance(&f, "alice"), 0.0);
     core.run_automation_event(AutomationEvent::owner_without_delegation(payload))
         .await;

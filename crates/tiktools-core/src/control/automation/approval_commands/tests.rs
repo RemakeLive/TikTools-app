@@ -2177,7 +2177,10 @@ fn owner_action_edit_rejects_unscoped_or_unsupported_dependent_events() {
         let mut rule = event("owner-dependent", &ids);
         rule["enabled"] = true.into();
         if case == 2 {
-            rule["filters"] = json!([{"path":"event.data.private","operator":"exists"}]);
+            rule["filters"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({"path":"event.data.private","operator":"exists"}));
         }
         f.core()
             .automation_create(AutomationKind::Event, rule)

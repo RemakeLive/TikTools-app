@@ -489,7 +489,6 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'crates/tiktools-core/src/tests/migrations/v1/live.rs': 8,
   'src/automation/contracts/migrations/v1/catalog.generated.ts': 21,
   'src/automation/contracts/migrations/v1/registry.generated.ts': 42,
-  'tests/fixtures/migrations/v1/automation-filters/filter-corpus.json': 52,
   'tests/fixtures/migrations/v1/profiles/minecraft-gifts.tikprofile.json': 6,
   'tests/fixtures/migrations/v1/profiles/minecraft-giftwall.tikprofile.json': 16,
   'tests/fixtures/migrations/v1/profiles/peak-giftwall.tikprofile.json': 12,

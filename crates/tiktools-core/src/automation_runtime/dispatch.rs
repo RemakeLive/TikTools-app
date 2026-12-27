@@ -77,6 +77,7 @@ fn validate_manual_input(
 pub(super) struct DispatchCounts {
     succeeded: usize,
     failed: usize,
+    unauthorized_rules: usize,
 }
 
 impl AppCore {
@@ -271,6 +272,7 @@ impl AppCore {
                     .await;
                 counts.succeeded += draft.succeeded;
                 counts.failed += draft.failed;
+                counts.unauthorized_rules += draft.unauthorized_rules;
             }
         }
         let mut summary = format!(
@@ -282,6 +284,12 @@ impl AppCore {
         if draft_matched {
             summary.push_str(&format!(" Including '{draft_name}' (editor draft)."));
         }
+        if counts.unauthorized_rules != 0 {
+            summary.push_str(&format!(
+                " Rules blocked by input or approval requirements: {}. A manual event cannot replace trusted LIVE input.",
+                counts.unauthorized_rules
+            ));
+        }
         if !pinned.is_empty() {
             summary.push_str(&format!(" (pinned from filters: {})", pinned.join(", ")));
         }
@@ -291,7 +299,7 @@ impl AppCore {
             "pinned": pinned,
             "matched": matched,
             "draftMatched": draft_matched,
-            "status": if counts.failed == 0 { "ok" } else { "error" },
+            "status": if counts.failed != 0 { "error" } else if counts.unauthorized_rules == matched { "suppressed" } else { "ok" },
             "summary": summary,
             "eventData": event_data_snapshot(enriched),
             "durationMs": now_millis().saturating_sub(started),
@@ -629,6 +637,7 @@ impl AppCore {
                 continue;
             }
             let Ok(context) = self.record_execution_context(&record, incoming).await else {
+                counts.unauthorized_rules += 1;
                 continue;
             };
             // Inherited subjects must be allowed to observe this saved child
