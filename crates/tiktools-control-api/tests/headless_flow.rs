@@ -113,7 +113,7 @@ async fn headless_control_flow() {
             "record": {
                 "name": "Welcome",
                 "enabled": true,
-                "trigger": "tiktok.chat",
+                "trigger": "live.chat",
                 "filters": [
                     { "path": "event.data.comment", "operator": "contains", "value": "hello" }
                 ],

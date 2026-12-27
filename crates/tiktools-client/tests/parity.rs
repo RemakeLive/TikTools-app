@@ -107,7 +107,7 @@ fn validate_accepts_well_formed_params() {
     );
     assert!(tiktools_client::validate_params(
         "automation.fire",
-        &serde_json::json!({"trigger": "tiktok.gift"})
+        &serde_json::json!({"trigger": "live.gift"})
     )
     .is_ok());
     assert!(tiktools_client::validate_params(

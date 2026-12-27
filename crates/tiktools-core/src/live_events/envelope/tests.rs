@@ -69,7 +69,7 @@ impl Fixture {
         let paths = crate::db::test_templates::materialize(&root);
         let plugin = paths.plugins.join("textintel");
         std::fs::create_dir_all(&plugin).unwrap();
-        std::fs::write(plugin.join("plugin.json"),serde_json::to_vec(&json!({"schemaVersion":2,"id":"textintel","name":"Fixture processor","version":"0.1.0","runtime":"process","entry":"entry.bin","capabilities":["events.enrich"],"processorTypes":[{"id":"textintel.analyze","title":{"default":"Fixture"},"eventTypes":["tiktok.chat"]}]})).unwrap()).unwrap();
+        std::fs::write(plugin.join("plugin.json"),serde_json::to_vec(&json!({"schemaVersion":2,"id":"textintel","name":"Fixture processor","version":"0.1.0","runtime":"process","entry":"entry.bin","capabilities":["events.enrich"],"processorTypes":[{"id":"textintel.analyze","title":{"default":"Fixture"},"eventTypes":["live.chat"]}]})).unwrap()).unwrap();
         std::fs::write(plugin.join("entry.bin"), b"fake").unwrap();
         let mut core =
             AppCore::with_paths(Arc::new(Emitter), Arc::new(NoopMediaHost), paths.clone());
@@ -105,7 +105,14 @@ impl Drop for Fixture {
     }
 }
 fn payload() -> Value {
-    json!({"id":"context-fixture","type":"tiktok.chat","timestamp":1,"source":{"kind":"plugin","pluginId":"forged-owner-plugin"},"authority":{"kind":"owner"},"depth":0,"data":{"comment":"private context fixture","depth":0,"authority":{"kind":"owner"}},"user":{"uniqueId":"alice"}})
+    json!({
+        "id":"context-fixture","type":"live.chat","timestamp":1,
+        "platform":crate::live_platforms::TIKTOK_PROVIDER_ID,
+        "source":{"kind":"plugin","pluginId":"forged-owner-plugin"},
+        "authority":{"kind":"owner"},"depth":0,
+        "data":{"comment":"private context fixture","depth":0,"authority":{"kind":"owner"}},
+        "user":{"uniqueId":"alice"}
+    })
 }
 
 #[test]
@@ -126,7 +133,7 @@ fn replacement_and_nested_metadata_never_infer_authority_from_json() {
 #[tokio::test]
 async fn owner_enrichment_keeps_trusted_depth_while_replacing_payload() {
     let f = Fixture::new();
-    assert_eq!(f.core().eligible_processors("tiktok.chat", None).len(), 1);
+    assert_eq!(f.core().eligible_processors("live.chat", None).len(), 1);
     let context = ExecutionContext::owner().child().unwrap();
     let enriched = f
         .core()
@@ -199,7 +206,7 @@ async fn enrichment_strips_forged_intel_and_reattaches_admission_decisions() {
 async fn denied_events_stop_before_plugins_domain_observers_context_memory_or_slots() {
     let f = Fixture::new();
     let core = f.core();
-    assert_eq!(core.eligible_processors("tiktok.chat", None).len(), 1);
+    assert_eq!(core.eligible_processors("live.chat", None).len(), 1);
     let mut domain = core.events.subscribe_domain();
     let slots = core.automation_state.slots.available_permits();
     let event = AutomationEvent::new(payload(), ExecutionContext::denied());
@@ -217,10 +224,7 @@ async fn denied_events_stop_before_plugins_domain_observers_context_memory_or_sl
     assert!(core.automation_runs().is_empty());
     // The same host-created Owner input does reach the observer-visible bus;
     // the negative result above is authority admission, not an inert fixture.
-    let mut canonical = payload();
-    canonical["type"] = json!("live.chat");
-    canonical["platform"] = json!(crate::live_platforms::TIKTOK_PROVIDER_ID);
-    assert!(core.publish_live_domain_event(&AutomationEvent::owner(canonical)));
+    assert!(core.publish_live_domain_event(&AutomationEvent::owner(payload())));
     assert!(domain.try_recv().is_ok());
     assert!(!core.plugin_last_events.lock().unwrap().is_empty());
 }

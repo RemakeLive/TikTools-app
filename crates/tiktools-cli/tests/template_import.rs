@@ -458,7 +458,7 @@ fn oversized_string_expansion_fails_before_materializing_graph_gallery_or_native
     let template = serde_json::json!({"templateVersion":1,"id":"expansion-template","title":"Expansion fixture","description":"","icon":"plugin",
         "params":{"type":"object","properties":{"p":{"type":"string","default":"private-expansion-source".repeat(500)}}},
         "actions":[{"name":"Expanded action","typeId":"core.log","enabled":false,"config":{"message":"{{params.p}}".repeat(2000)}}],
-        "event":{"name":"Expanded event","enabled":false,"trigger":"tiktok.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all"}});
+        "event":{"name":"Expanded event","enabled":false,"trigger":"live.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all"}});
     let template_file = home.join("expansion.tiktemplate.json");
     std::fs::write(&template_file, serde_json::to_vec(&template).unwrap()).unwrap();
     let profile = serde_json::json!({"profileVersion":1,"id":"expansion-profile","name":"Expansion profile","description":"","params":{},"templates":[{"template":template,"params":{}}]});
@@ -486,7 +486,7 @@ fn profile_expansion_shares_one_aggregate_budget_across_actual_and_dry_run_entri
     let home = isolated_home("profile-aggregate-expansion");
     let actions:Vec<_>=(0..8).map(|index|serde_json::json!({"name":format!("Action {index}"),"typeId":"core.log","enabled":false,"config":{"message":"{{params.p}}".repeat(7)}})).collect();
     let template = serde_json::json!({"templateVersion":1,"id":"aggregate-template","title":"Aggregate fixture","description":"","icon":"plugin","actions":actions,
-        "event":{"name":"Aggregate event","enabled":false,"trigger":"tiktok.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all"}});
+        "event":{"name":"Aggregate event","enabled":false,"trigger":"live.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all"}});
     let profile = serde_json::json!({"profileVersion":1,"id":"aggregate-profile","name":"Aggregate profile","description":"","params":{"p":"s".repeat(32_000)},
         "templates":vec![serde_json::json!({"template":template,"params":{}});5]});
     let file = home.join("aggregate.tikprofile.json");
@@ -627,7 +627,7 @@ fn plugin_templates_merge_into_gallery_and_cannot_be_deleted() {
                 "id": "greet",
                 "title": {"default": "Greet"},
                 "actions": [{"name": "Say hi", "typeId": "core.log", "config": {"message": "hi"}}],
-                "event": {"name": "On chat", "trigger": "tiktok.chat"}
+                "event": {"name": "On chat", "trigger": "live.chat"}
             }]
         })
         .to_string(),

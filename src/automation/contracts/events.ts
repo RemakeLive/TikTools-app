@@ -1,4 +1,5 @@
-import { BUILTIN_EVENT_TYPES, EVENT_CATALOG } from './generated/event-catalog.generated.ts';
+import { V1_LIVE_INPUTS } from './migrations/v1/catalog.generated.ts';
+import { BUILTIN_EVENT_TYPES } from './generated/event-catalog.generated.ts';
 
 /** Canonical metadata and the V1 built-in automation API. */
 export {
@@ -13,7 +14,7 @@ export type BuiltinEventType = typeof BUILTIN_EVENT_TYPES[number];
 /** Stored rules and replays can use an older name. Never offer these as new triggers. */
 export const V1_EVENT_INPUT_TYPES = [
   ...BUILTIN_EVENT_TYPES,
-  ...EVENT_CATALOG.flatMap(entry => entry.legacyId ? [entry.legacyId] : []),
+  ...V1_LIVE_INPUTS.map(entry => entry.legacyId),
 ] as const;
 export type AutomationEventType = typeof V1_EVENT_INPUT_TYPES[number];
 

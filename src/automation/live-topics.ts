@@ -1,11 +1,11 @@
-import { EVENT_CATALOG } from './contracts/events.ts';
+import { V1_LIVE_INPUTS } from './contracts/migrations/v1/catalog.generated.ts';
 import type { AutomationEvent } from './types.ts';
 
 export const TIKTOK_PROVIDER_ID = 'org.remakelive.tiktok';
 
-const topics = new Map<string, typeof EVENT_CATALOG[number]>();
-for (const entry of EVENT_CATALOG) {
-  if (!entry.v1 || !entry.legacyId) continue;
+const topics = new Map<string, typeof V1_LIVE_INPUTS[number]>();
+for (const entry of V1_LIVE_INPUTS) {
+  if (!entry.v1) continue;
   topics.set(entry.id, entry);
   topics.set(entry.legacyId, entry);
 }

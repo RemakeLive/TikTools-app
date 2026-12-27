@@ -82,7 +82,7 @@ impl Drop for Fixture {
     }
 }
 fn draft(id: &str) -> Value {
-    json!({"id":id,"name":"Draft","enabled":false,"typeId":"core.log","trigger":"tiktok.chat","actionIds":["same"],"provenance":{"kind":"owner"},"authority":"owner"})
+    json!({"id":id,"name":"Draft","enabled":false,"typeId":"core.log","trigger":"live.chat","actionIds":["same"],"provenance":{"kind":"owner"},"authority":"owner"})
 }
 
 #[test]
@@ -1689,7 +1689,7 @@ fn malformed_fresh_remote_drafts_never_change_body_authority_versions_or_any_out
         (AutomationKind::Action, "behavior_actions", "typeId"),
         (AutomationKind::Event, "behavior_events", "trigger"),
     ] {
-        let valid = json!({"id":"candidate","name":"Draft","enabled":false,"typeId":"core.log","trigger":"tiktok.chat"});
+        let valid = json!({"id":"candidate","name":"Draft","enabled":false,"typeId":"core.log","trigger":"live.chat"});
         let command = draft_command(&f, &auth, &format!("valid-{key}"), "0");
         f.db.execute_behavior_command(
             &AutomationMutation::Create {

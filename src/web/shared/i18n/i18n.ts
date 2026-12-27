@@ -1,7 +1,7 @@
 import { createI18n } from 'vue-i18n';
 import type { TranslationCatalog } from '../../../shared/localized.ts';
 import en from './locales/en.ts';
-import { isLocale, type Locale } from './supported-locales.ts';
+import { supportedLocales, type Locale } from './supported-locales.ts';
 export { supportedLocales, isLocale, normalizeLocale, type Locale } from './supported-locales.ts';
 
 export type MessageSchema = typeof en;
@@ -38,28 +38,44 @@ export const i18n = createI18n<[MessageSchema], Locale, false>({
   messages: { en } as Record<Locale, MessageSchema>,
 });
 
-const loaded = new Set<Locale>();
+type MessageTree = { [key: string]: string | MessageTree };
+const baseMessages = new Map<Locale, MessageTree>([[fallbackLocale, en]]);
+const pluginMessages = new Map<Locale, Record<string, string>>();
 
+// Keep imported catalogs immutable. Only copy branches shared by both
+// sources, and never let a contribution replace an app or host message.
+function withMessages(base: MessageTree, extra: MessageTree): MessageTree {
+  const messages = { ...base };
+  for (const [key, value] of Object.entries(extra)) {
+    const existing = base[key];
+    if (existing === undefined) messages[key] = value;
+    else if (typeof existing === 'object' && typeof value === 'object') messages[key] = withMessages(existing, value);
+  }
+  return messages;
+}
+
+function refreshMessages(locale: Locale): void {
+  const base = baseMessages.get(locale) ?? {};
+  const extra = pluginMessages.get(locale);
+  i18n.global.setLocaleMessage<MessageTree>(locale, extra ? withMessages(base, nestMessages(extra)) : base);
+}
 
 export async function activateLocale(locale: Locale): Promise<void> {
-  if (locale !== fallbackLocale && !loaded.has(locale)) {
+  if (locale !== fallbackLocale && !baseMessages.has(locale)) {
     const [messages, host] = await Promise.all([loaders[locale](), hostLoaders[locale]?.()]);
-    i18n.global.setLocaleMessage(locale, messages.default);
-    if (host) i18n.global.mergeLocaleMessage(locale, nestMessages(host.default));
-    loaded.add(locale);
+    baseMessages.set(locale, host ? withMessages(messages.default, nestMessages(host.default)) : messages.default);
+    refreshMessages(locale);
   }
   i18n.global.locale.value = locale;
   document.documentElement.lang = locale;
 }
-
-type MessageTree = { [key: string]: string | MessageTree };
 
 export function nestMessages(flat: Record<string, string>): MessageTree {
   const tree: MessageTree = {};
   for (const [key, value] of Object.entries(flat)) {
     const path = key.split('.');
     const leaf = path.pop();
-    if (leaf === undefined) continue;
+    if (leaf === undefined || path.some(part => Object.hasOwn(Object.prototype, part))) continue;
     let node = tree;
     let blocked = false;
     for (const segment of path) {
@@ -75,9 +91,19 @@ export function nestMessages(flat: Record<string, string>): MessageTree {
   return tree;
 }
 
+/** Each behavior snapshot supplies the complete set of active contributions. */
 export function mergePluginMessages(catalog: TranslationCatalog): void {
-  for (const [locale, messages] of Object.entries(catalog)) {
-    if (isLocale(locale)) i18n.global.mergeLocaleMessage(locale, nestMessages(messages));
+  for (const locale of supportedLocales) {
+    const messages = catalog[locale];
+    if (messages) {
+      // Saving a rule also refreshes the snapshot. Avoid invalidating every
+      // translated component when only the rule changed.
+      const previous = pluginMessages.get(locale);
+      const keys = Object.keys(messages);
+      if (previous && keys.length === Object.keys(previous).length && keys.every(key => previous[key] === messages[key])) continue;
+      pluginMessages.set(locale, { ...messages });
+    } else if (!pluginMessages.delete(locale)) continue;
+    refreshMessages(locale);
   }
 }
 

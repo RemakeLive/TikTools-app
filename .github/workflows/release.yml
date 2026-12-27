@@ -449,7 +449,7 @@ jobs:
 
           - The plugin loader now uses the desktop app version for compatibility checks. Upgrade TikTools before installing TextIntel 0.5.0 or Moderation 0.3.0. These optional chat processors can receive LIVE chat from multiple providers. Review your provider filters before upgrading.
           - This build includes the signed TikTok LIVE provider 1.0.7. Kick remains outside the default bundle.
-          - Try [Stage Alerts in the demo](https://remakelive.github.io/TikTools-app/demo/?locale=en#/plugins) or install the [separate unsigned desktop plugin](https://github.com/RemakeLive/plugins-example-tiktools/releases/tag/stage-alerts-v0.7.1).")
+          - Try [Stage Alerts in the demo](https://remakelive.github.io/TikTools-app/demo/?locale=en#/plugins) or install the [separate unsigned desktop plugin](https://github.com/RemakeLive/plugins-example-tiktools/releases/tag/stage-alerts-v0.7.2).")
           fi
           # Creating an existing release must fail: never overwrite historical assets.
           gh release create "$RELEASE_TAG" -R "$RELEASE_REPO" release-assets/* "${args[@]}"

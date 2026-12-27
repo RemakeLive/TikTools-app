@@ -531,10 +531,10 @@ mod tests {
     }
     #[test]
     fn projection_is_closed_and_scalar_even_for_public_named_objects() {
-        let event = json!({"id":"e","type":"tiktok.chat","user":{"uniqueId":"alice","token":"secret"},"data":{"comment":{"secret":"no"},"count":2,"plugin":{"token":"no"}},"globals":{"secret":"no"},"authority":{"kind":"owner"}});
+        let event = json!({"id":"e","type":"live.chat","user":{"uniqueId":"alice","token":"secret"},"data":{"comment":{"secret":"no"},"count":2,"plugin":{"token":"no"}},"globals":{"secret":"no"},"authority":{"kind":"owner"}});
         assert_eq!(
             project_event(&event),
-            json!({"id":"e","type":"tiktok.chat","user":{"uniqueId":"alice"},"data":{"count":2}})
+            json!({"id":"e","type":"live.chat","user":{"uniqueId":"alice"},"data":{"count":2}})
         );
         assert!(project_event(&json!({"data":{"comment":"x".repeat(4097)}}))["data"].is_null());
     }

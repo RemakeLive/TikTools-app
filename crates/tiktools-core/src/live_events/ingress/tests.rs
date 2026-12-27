@@ -1158,7 +1158,7 @@ fn decision_snapshot(action: &str, targets: &str) -> Value {
         "events": [{
             "id": "decision-rule",
             "enabled": true,
-            "trigger": "tiktok.chat",
+            "trigger": "live.chat",
             "filters": [{"path": "event.data.comment", "operator": "contains", "value": "bad"}],
             "actionIds": ["decide"]
         }]

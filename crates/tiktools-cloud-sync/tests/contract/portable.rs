@@ -4,7 +4,7 @@ use cloud_contracts::portable::{
 use serde_json::{json, Value};
 
 pub fn template() -> Value {
-    json!({"templateVersion":1,"id":"gift-rule","title":"Gift rule","actions":[{"name":"Notify","typeId":"core.notify","config":{}}],"event":{"name":"Gift","trigger":"tiktok.gift"}})
+    json!({"templateVersion":1,"id":"gift-rule","title":"Gift rule","actions":[{"name":"Notify","typeId":"core.notify","config":{}}],"event":{"name":"Gift","trigger":"live.gift"}})
 }
 #[test]
 fn desktop_v1_interchange_fixture_is_accepted() {

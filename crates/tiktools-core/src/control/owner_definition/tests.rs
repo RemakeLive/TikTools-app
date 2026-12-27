@@ -52,7 +52,7 @@ fn source(kind: AutomationKind, name: &str) -> Value {
             json!({"id":"target","name":name,"enabled":false,"typeId":"core.log","config":{"message":SOURCE}})
         }
         AutomationKind::Event => {
-            json!({"id":"target","name":name,"enabled":false,"trigger":"tiktok.chat","actionIds":[]})
+            json!({"id":"target","name":name,"enabled":false,"trigger":"live.chat","actionIds":[]})
         }
     }
 }
@@ -308,7 +308,7 @@ fn action_deletion_acknowledges_all_cascades_and_recovery_never_reinstalls_old_s
     let f = Fixture::new();
     f.seed(AutomationKind::Action);
     for id in ["a-rule", "z-rule"] {
-        f.core().automation_create_versioned(AutomationKind::Event,json!({"id":id,"name":id,"enabled":false,"trigger":"tiktok.chat","actionIds":["target"]}),Some("0")).unwrap();
+        f.core().automation_create_versioned(AutomationKind::Event,json!({"id":id,"name":id,"enabled":false,"trigger":"live.chat","actionIds":["target"]}),Some("0")).unwrap();
     }
     let deleted = f
         .core()
@@ -538,7 +538,7 @@ async fn native_owner_edits_and_enablement_preserve_delegated_provenance_and_qua
         .unwrap();
     assert_eq!(action["enabled"], true);
     let run = core
-        .execute_action(&action, &json!({"type":"tiktok.chat"}), None, false)
+        .execute_action(&action, &json!({"type":"live.chat"}), None, false)
         .await;
     assert_eq!(run["error"], "authority_required");
     core.shutdown().await;

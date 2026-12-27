@@ -25,9 +25,11 @@ pub struct EventDescriptor {
     /// Name of the payload definition in the automation JSON Schema.
     pub data_interface: &'static str,
     pub scope: EventScope,
-    /// Existing platform-prefixed ID accepted by V1 consumers.
+    /// Historical import metadata, excluded from public discovery.
+    #[serde(skip)]
     pub legacy_id: Option<&'static str>,
     /// V1 payload definition when it differs from the canonical definition.
+    #[serde(skip)]
     pub legacy_data_interface: Option<&'static str>,
     /// Whether V1 hosts already publish and accept the canonical ID.
     pub v1: bool,
@@ -221,6 +223,10 @@ mod tests {
             serde_json::to_value(EVENTS).unwrap()
         );
         assert_eq!(schema["x-event-catalog"]["events"][0]["scope"], "chat");
+        for row in schema["x-event-catalog"]["events"].as_array().unwrap() {
+            assert!(row.get("legacyId").is_none());
+            assert!(row.get("legacyDataInterface").is_none());
+        }
         let definitions = schema["$defs"].as_object().unwrap();
         for entry in EVENTS {
             assert!(

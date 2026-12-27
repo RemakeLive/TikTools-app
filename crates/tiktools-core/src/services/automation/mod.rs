@@ -72,6 +72,7 @@ impl Default for AutomationService {
 
 #[derive(Clone)]
 struct IndexedRecord {
+    input: matching::RuleInput,
     definition: Value,
     persisted_revision: Option<String>,
     generation: Option<u64>,
@@ -136,6 +137,7 @@ pub(crate) struct MatchedAction {
     generation: u64,
 }
 pub(crate) struct MatchedRecord {
+    input: matching::RuleInput,
     pub definition: Value,
     generation: Option<u64>,
     catalog_epoch: u64,

@@ -7,7 +7,7 @@ import { version } from '@repo/package.json';
 import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/behavior/types.ts';
 import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts';
 import type { AutomationEvent } from '../../../automation/types.ts';
-import { EVENT_CATALOG } from '@automation/contracts/events.ts';
+import { EVENT_CATALOG, isBuiltinEventInput } from '@automation/contracts/events.ts';
 import { sampleEventForType } from '@automation/event-registry.ts';
 import { MAX_ANYOF_GROUP_FILTERS, MAX_ANYOF_GROUPS } from '@automation/behavior/filter-simulation.ts';
 import { customInput, matchDemoRule, pinSample } from './automation-events.ts';
@@ -176,23 +176,24 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   function manualInput(trigger: string, custom: unknown, rule?: LiveEvent): { event: AutomationEvent; source: EventSource } {
     const id = `demo-test-${++manualSequence}`;
     const timestamp = DEMO_AT + ticks * demoTiming.tickMs;
-    if (custom !== undefined) return { event: customInput(trigger, custom, id, timestamp), source: 'custom' };
     const topic = liveTopic(trigger);
     const type = topic?.id ?? trigger;
+    const extension = snapshot.eventTypes?.find(item => item.type === type);
+    if (!extension && !EVENT_CATALOG.some(entry => entry.v1 && entry.id === type)) {
+      throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
+    }
+    if (custom !== undefined) return { event: customInput(sampleEventForType(trigger).type, custom, id, timestamp), source: 'custom' };
     const previous = lastActivity.get(type);
     if (previous && (!rule || matchDemoRule(rule, previous))) {
       return { event: { ...previous, id, timestamp }, source: 'live' };
     }
     if (type === winnerType) return { event: { ...winnerEvent('Luna', 42), id }, source: 'sample' };
-    if (!EVENT_CATALOG.some(entry => entry.v1 && entry.id === type) && !snapshot.eventTypes?.some(item => item.type === type)) {
-      throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
-    }
     const sample = sampleEventForType(type);
     const data = firstActivityData(type, locale);
     const event: AutomationEvent = {
       id, timestamp, type: sample.type,
       user: sample.user ? { ...sample.user, uniqueId: 'luna', nickname: 'Luna' } : null,
-      data: data ? { ...data, msgId: id } : sample.data,
+      data: data ? { ...data, msgId: id } : clone(extension?.sample ?? sample.data),
       creator: creatorIdentity(), connectionId: syntheticConnection ? state.liveStatus.connectionId : null,
       ...(topic ? { platform: TIKTOK_PROVIDER_ID } : {}),
     };
@@ -636,16 +637,32 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (!entry) throw new DemoRpcError('not_found', 'The demo catalog only publishes its fixture plugins.');
     return catalogPreview(entry);
   });
+  const baseTranslations = snapshot.translations;
+  function contributes(pluginId: string) {
+    if (pluginId === overlayPreviewId) return overlayInstalled();
+    return snapshot.plugins.some(plugin => plugin.descriptor.id === pluginId
+      && plugin.installed && plugin.enabled && plugin.available);
+  }
   function syncContributions(pluginId: string) {
-    // Plugin-owned automation contributions land in the same snapshot arrays
-    // the real host stamps from the manifest: action types, namespaced
-    // templates and per-locale translations.
     const entry = catalogEntry(pluginId);
     if (entry?.contributions) {
       const idOf = (value: unknown): unknown =>
         typeof value === 'object' && value !== null && 'id' in value ? value.id : undefined;
-      const active = snapshot.plugins.some(plugin => plugin.descriptor.id === pluginId
-        && plugin.installed && plugin.enabled && plugin.available);
+      const active = contributes(pluginId);
+      // Rebuild from the host catalog so disabled owners leave no messages
+      // behind and a second demo never inherits this one's translations.
+      snapshot.translations = clone(baseTranslations);
+      for (const owner of demoCatalogPlugins) {
+        if (!owner.contributions || !contributes(owner.id)) continue;
+        for (const [locale, keys] of Object.entries(owner.contributions.translations)) {
+          const target = (snapshot.translations[locale] ??= {});
+          for (const [key, value] of Object.entries(keys)) {
+            if (key.startsWith(owner.id + '.')) target[key] ??= value;
+          }
+        }
+      }
+      snapshot.eventTypes = snapshot.eventTypes?.filter(event =>
+        event.source.kind !== 'plugin' || event.source.pluginId !== pluginId) ?? [];
       if (pluginId === overlayPreviewId) {
         const ui = normalizeUiDescriptor({ ...stageManifest.ui, pluginId });
         snapshot.pluginUis = (snapshot.pluginUis ?? []).filter(item => item.pluginId !== pluginId);
@@ -657,16 +674,19 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
         snapshot.actionTypes = snapshot.actionTypes.filter(action => action.source.kind !== 'plugin' || action.source.pluginId !== pluginId);
         return;
       }
+      if (entry.capabilities.includes('events.publish')) {
+        for (const event of entry.contributions.eventTypes) {
+          if (!isBuiltinEventInput(event.type) && !snapshot.eventTypes.some(existing => existing.type === event.type)) {
+            snapshot.eventTypes.push(clone(event));
+          }
+        }
+      }
       for (const actionType of entry.contributions.actionTypes) {
         if (!snapshot.actionTypes.some((existing) => existing.id === actionType.id)) snapshot.actionTypes.push(clone(actionType));
       }
       const pluginTemplates = (snapshot.pluginTemplates ??= []);
       for (const template of entry.contributions.templates) {
         if (!pluginTemplates.some((existing) => idOf(existing) === idOf(template))) pluginTemplates.push(clone(template));
-      }
-      for (const [locale, keys] of Object.entries(entry.contributions.translations)) {
-        const target = (snapshot.translations[locale] ??= {});
-        Object.assign(target, keys);
       }
     }
   }

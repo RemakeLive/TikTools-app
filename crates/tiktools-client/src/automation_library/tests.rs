@@ -7,7 +7,7 @@ fn plain(result: Value) -> CallResult<Value> {
     }
 }
 fn entry() -> Value {
-    json!({"actions":[{"id":"action","name":"Private action","enabled":false,"typeId":"core.log","config":{"message":"private-library-source","large":u64::MAX}}],"event":{"id":"event","name":"Private event","enabled":false,"trigger":"tiktok.chat","actionIds":["action"]}})
+    json!({"actions":[{"id":"action","name":"Private action","enabled":false,"typeId":"core.log","config":{"message":"private-library-source","large":u64::MAX}}],"event":{"id":"event","name":"Private event","enabled":false,"trigger":"live.chat","actionIds":["action"]}})
 }
 fn mutations() -> Vec<Value> {
     let record = entry()["actions"][0].clone();

@@ -50,13 +50,17 @@ fn merge_captures(into: &mut BTreeMap<String, String>, from: BTreeMap<String, St
     }
 }
 
+/// Drafts and isolated filter evaluations have no snapshot binding.
+pub(crate) fn event_record_outcome(record: &Value, event: &Value) -> FilterOutcome {
+    let input = super::matching::RuleInput::compile(record);
+    filters_for_view(record, &input.view(record, event))
+}
+
 /// AND over the record's `filters`, then `anyOf`: a flat list of alternative
 /// groups where every group must internally AND. The first group whose
 /// filters all pass contributes its captures; `anyOf` absent or empty is
 /// `true`. Malformed groups simply never win.
-pub(crate) fn event_record_outcome(record: &Value, event: &Value) -> FilterOutcome {
-    let event = super::AutomationService::event_for_saved_rule(record, event);
-    let event = event.as_ref();
+pub(super) fn filters_for_view(record: &Value, event: &Value) -> FilterOutcome {
     let mut outcome = FilterOutcome {
         matched: true,
         captures: BTreeMap::new(),

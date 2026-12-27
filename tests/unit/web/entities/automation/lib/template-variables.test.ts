@@ -17,10 +17,10 @@ describe('template variables', () => {
   });
 
   it('offers registry paths, filtered by scope, plus globals', () => {
-    const all = templateVariables({ trigger: EVENT_KIND.tiktokGift, scope: 'all', locale: 'en', globals: { score: '1' } });
+    const all = templateVariables({ trigger: EVENT_KIND.liveGift, scope: 'all', locale: 'en', globals: { score: '1' } });
     expect(all.some((variable) => variable.value === 'event.data.giftName')).toBe(true);
     expect(all.at(-1)).toEqual({ value: 'globals.score', label: 'score', detail: 'globals.score' });
-    const identity = templateVariables({ trigger: EVENT_KIND.tiktokGift, scope: 'identity', locale: 'es' });
+    const identity = templateVariables({ trigger: EVENT_KIND.liveGift, scope: 'identity', locale: 'es' });
     expect(identity.length).toBeGreaterThan(0);
     expect(identity.every((variable) => /(uniqueId|userId|nickname|username|roomId|creator|user)$/i.test(variable.value))).toBe(true);
   });
@@ -44,7 +44,7 @@ describe('template variables', () => {
 
   for (const locale of ['zh', 'ja'] as const) it(`localizes ${locale} field labels while preserving machine paths and globals`, async () => {
     await activateLocale(locale);
-    const values = templateVariables({ trigger: EVENT_KIND.tiktokGift, scope: 'all', locale, globals: { score: '1' } });
+    const values = templateVariables({ trigger: EVENT_KIND.liveGift, scope: 'all', locale, globals: { score: '1' } });
     const nickname = values.find((item) => item.value === 'event.user.nickname');
     expect(nickname?.label).toBe(testMessage(locale, 'automation.event.field.event.user.nickname.label'));
     expect(nickname?.detail).toBe('event.user.nickname');
@@ -54,7 +54,7 @@ describe('template variables', () => {
 
 describe('schema completion metadata', () => {
   afterEach(resetAutocompleteRegistry);
-  const options = { scope: 'all', locale: 'en', triggers: [EVENT_KIND.tiktokGift] } as const;
+  const options = { scope: 'all', locale: 'en', triggers: [EVENT_KIND.liveGift] } as const;
 
   it('keeps late global and capture matches and never copies secret values', () => {
     const globals = Object.fromEntries(Array.from({ length: 75 }, (_, i) => ['key' + i, 'private']));
@@ -69,12 +69,12 @@ describe('schema completion metadata', () => {
   it('limits contributions to active plugins and linked triggers', () => {
     const path = 'event.data.customMetric';
     registerAutocompleteContribution({
-      id: 'demo/metrics', pluginId: 'demo', triggers: [EVENT_KIND.tiktokGift],
+      id: 'demo/metrics', pluginId: 'demo', triggers: [EVENT_KIND.liveGift],
       fields: [{ path, kind: 'number', label: { default: 'Metric', i18key: '' } }],
     });
     setAutocompletePluginState('demo', { installed: true, enabled: true });
     expect(templateVariables(options).some(item => item.value === path)).toBe(true);
-    expect(templateVariables({ ...options, triggers: [EVENT_KIND.tiktokChat] }).some(item => item.value === path)).toBe(false);
+    expect(templateVariables({ ...options, triggers: [EVENT_KIND.liveChat] }).some(item => item.value === path)).toBe(false);
     setAutocompletePluginState('demo', { installed: true, enabled: false });
     expect(templateVariables(options).some(item => item.value === path)).toBe(false);
   });
@@ -85,6 +85,6 @@ describe('schema completion metadata', () => {
     const result = templateVariables({ ...options, liveData });
     expect(result.find(counter)).toMatchObject({ sample: 0, sampleAllowed: true });
     expect(JSON.stringify(result)).not.toContain('private gift');
-    expect(templateVariables({ ...options, triggers: [...options.triggers, EVENT_KIND.tiktokChat], liveData }).find(counter)?.sample).toBeUndefined();
+    expect(templateVariables({ ...options, triggers: [...options.triggers, EVENT_KIND.liveChat], liveData }).find(counter)?.sample).toBeUndefined();
   });
 });

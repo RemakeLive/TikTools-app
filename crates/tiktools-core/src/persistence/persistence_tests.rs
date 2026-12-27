@@ -33,7 +33,7 @@ fn stamps_valid_autocomplete_entries_with_host_identity() {
                 "kind": "boolean",
                 "label": {"default": "Spam calibrated"}
             }],
-            "triggers": ["tiktok.chat"]
+            "triggers": ["live.chat"]
         }),
     )
     .expect("valid entry should stamp");

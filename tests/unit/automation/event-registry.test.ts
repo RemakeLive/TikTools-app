@@ -22,6 +22,7 @@ import {
   EVENT_CATALOG_VERSION,
   V1_EVENT_INPUT_TYPES,
 } from '../../../src/automation/contracts/events.ts';
+import { V1_LIVE_INPUTS } from '@automation/contracts/migrations/v1/catalog.generated.ts';
 import { normalizeEvent } from '../../../src/automation/behavior/schema.ts';
 import type { PluginEventType } from '../../../src/automation/behavior/types.ts';
 import { EVENT_KIND } from '../../shared/index.ts';
@@ -136,12 +137,16 @@ describe('event registry', () => {
     expect(ids.size).toBe(31);
     expect([...ids].filter((id) => id.startsWith('live.'))).toHaveLength(21);
     const published = new Set<string>();
+    expect(V1_LIVE_INPUTS).toHaveLength(21);
+    for (const entry of V1_LIVE_INPUTS) {
+      expect(ids.has(entry.id)).toBe(true);
+      expect(Object.hasOwn(BUILTIN_EVENT_CONTRACTS, entry.legacyId)).toBe(false);
+      expect(registryEntryFor(entry.legacyId)?.dataInterface).toBe(entry.dataInterface);
+      expect(normalizeEvent(liveEvent(entry.legacyId)).trigger).toBe(entry.legacyId);
+    }
     for (const entry of EVENT_CATALOG) {
-      if (entry.legacyId) {
-        expect(Object.hasOwn(BUILTIN_EVENT_CONTRACTS, entry.legacyId)).toBe(false);
-        expect(registryEntryFor(entry.legacyId)?.dataInterface).toBe(entry.legacyDataInterface ?? entry.dataInterface);
-        expect(normalizeEvent(liveEvent(entry.legacyId)).trigger).toBe(entry.legacyId);
-      }
+      expect(entry).not.toHaveProperty('legacyId');
+      expect(entry).not.toHaveProperty('legacyDataInterface');
       if (entry.v1) {
         published.add(entry.id);
         expect(BUILTIN_EVENT_CONTRACTS[entry.id]).toBe(entry.dataInterface);
@@ -190,7 +195,7 @@ describe('event registry', () => {
   });
 
   test('registry version tracks the canonical data profiles', () => {
-    expect(EVENT_REGISTRY_VERSION).toBe(11);
+    expect(EVENT_REGISTRY_VERSION).toBe(12);
   });
 
   test('chat comment traces back to the vendor content field', () => {

@@ -3,7 +3,7 @@ use super::*;
 use serde_json::json;
 
 fn template(config: Value) -> RuleTemplate {
-    parse_rule_template(&json!({"templateVersion":1,"id":"bounded-template","title":"Bounded","actions":[{"name":"A {{ params.number }}","typeId":"core.log","config":config}],"event":{"name":"Event {{ params.number }}","trigger":"tiktok.chat","filters":[{"path":"event.name","operator":"eq","value":"{{ params.filter }}","values":["{{ params.number }}","runtime {{ event.type }}"]}]}})).unwrap()
+    parse_rule_template(&json!({"templateVersion":1,"id":"bounded-template","title":"Bounded","actions":[{"name":"A {{ params.number }}","typeId":"core.log","config":config}],"event":{"name":"Event {{ params.number }}","trigger":"live.chat","filters":[{"path":"event.name","operator":"eq","value":"{{ params.filter }}","values":["{{ params.number }}","runtime {{ event.type }}"]}]}})).unwrap()
 }
 fn serialized_entry(result: &InstantiatedRule) -> usize {
     serde_json::to_vec(&json!({"actions":result.actions,"event":result.event}))

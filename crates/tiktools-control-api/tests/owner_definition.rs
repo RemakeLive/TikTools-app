@@ -57,7 +57,7 @@ fn record(kind: &str, id: &str) -> Value {
     if kind == "action" {
         json!({"id":id,"name":"Owner action","enabled":false,"typeId":"core.log","config":{"message":SOURCE}})
     } else {
-        json!({"id":id,"name":SOURCE,"enabled":false,"trigger":"tiktok.chat","filters":[],"actionIds":[]})
+        json!({"id":id,"name":SOURCE,"enabled":false,"trigger":"live.chat","filters":[],"actionIds":[]})
     }
 }
 fn state(response: RpcResponse) -> Value {

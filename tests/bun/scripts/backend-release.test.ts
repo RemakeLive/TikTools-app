@@ -82,14 +82,20 @@ test('staged SDK includes byte-exact pinned plugin distributions and generated c
       JSON.parse(await readFile(join(destination, 'release-provenance.json'), 'utf8'));
     expect(manifest.applicationVersion).toBe(version);
     expect(manifest.sourceCommit).toBe(sourceCommit);
-    expect(await readdir(join(destination, 'src/automation/contracts/generated'))).toHaveLength(6);
+    const contracts = join(destination, 'src/automation/contracts');
+    expect(await readdir(contracts)).toEqual(['generated']);
+    expect(await readdir(join(contracts, 'generated'))).toHaveLength(7);
+    const { GENERATED_EVENT_REGISTRY } = await import(join(contracts, 'generated/event-registry.generated.ts'));
+    const { BUILTIN_EVENT_TYPES } = await import(join(contracts, 'generated/event-catalog.generated.ts'));
+    expect(Object.keys(GENERATED_EVENT_REGISTRY.events)).toEqual(BUILTIN_EVENT_TYPES);
+    expect(GENERATED_EVENT_REGISTRY).not.toHaveProperty('legacyInputs');
     const generatedJson = join(destination, 'src/automation/contracts/generated/json-value.ts');
     const sharedJson = '../../../shared/json.ts';
     expect(await readFile(generatedJson, 'utf8')).toContain(sharedJson);
     expect(await readFile(resolve(dirname(generatedJson), sharedJson), 'utf8'))
       .toBe(await readFile(repositoryPath('src/shared/json.ts'), 'utf8'));
     expect((await readdir(join(destination, 'control-api'))).sort()).toEqual(['cli-help.json', 'control-api.json', 'provenance.json']);
-    expect(Object.keys(manifest.sha256)).toHaveLength(16);
+    expect(Object.keys(manifest.sha256)).toHaveLength(17);
     for (const [file, hash] of Object.entries(manifest.sha256)) {
       expect(await sha256Artifact(join(destination, file)), file).toBe(hash);
     }

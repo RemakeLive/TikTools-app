@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { computed } from 'vue';
 import { activateLocale, i18n, isLocale, localizedText, mergePluginMessages, nestMessages, supportedLocales } from '@/shared/i18n/i18n.ts';
 
 afterEach(async () => {
+  mergePluginMessages({});
   await activateLocale('en');
 });
 
@@ -53,6 +55,53 @@ describe('nestMessages', () => {
 });
 
 describe('mergePluginMessages', () => {
+  it('withdraws a disabled trigger across locales and restores the current label on reinstall', async () => {
+    const key = 'sample.alert.title';
+    const other = 'sample.audio.title';
+    const label = computed(() => localizedText({ i18key: key, default: 'Unavailable' }));
+    mergePluginMessages({
+      en: { [key]: 'Alert', [other]: 'Audio' },
+      fr: { [key]: 'Alerte' },
+    });
+    expect(label.value).toBe('Alert');
+    await activateLocale('fr');
+    expect(label.value).toBe('Alerte');
+
+    mergePluginMessages({ en: { [other]: 'Audio' } });
+    expect(label.value).toBe('Unavailable');
+    expect(i18n.global.te(key, 'fr')).toBe(false);
+    expect(i18n.global.te('automation.event.field.event.data.action.label')).toBe(true);
+    await activateLocale('en');
+    expect(i18n.global.te(key)).toBe(false);
+    expect(i18n.global.t(other)).toBe('Audio');
+
+    mergePluginMessages({ en: { [key]: 'New alert' } });
+    expect(label.value).toBe('New alert');
+    expect(i18n.global.te(other)).toBe(false);
+  });
+
+  it('keeps app and host labels when a plugin adds and removes sibling messages', async () => {
+    await activateLocale('es');
+    const app = 'common.cancel';
+    const host = 'automation.event.field.event.data.action.label';
+    const sibling = 'automation.event.field.event.data.action.extra';
+    const originals = [i18n.global.t(app), i18n.global.t(host)];
+    mergePluginMessages({ es: { [app]: 'Override', [host]: 'Override', [sibling]: 'Extra' } });
+    expect([i18n.global.t(app), i18n.global.t(host)]).toEqual(originals);
+    expect(i18n.global.t(sibling)).toBe('Extra');
+    mergePluginMessages({});
+    expect([i18n.global.t(app), i18n.global.t(host)]).toEqual(originals);
+    expect(i18n.global.te(sibling)).toBe(false);
+  });
+
+  it('leaves the locale tree in place when a snapshot has the same labels', () => {
+    const messages = { 'sample.audio.title': 'Audio', 'sample.alert.title': 'Alert' };
+    mergePluginMessages({ en: messages });
+    const initial = i18n.global.getLocaleMessage('en');
+    mergePluginMessages({ en: { ...messages } });
+    expect(i18n.global.getLocaleMessage('en')).toBe(initial);
+  });
+
   it('merges plugin catalogs into supported locales with interpolation', () => {
     mergePluginMessages({ en: { 'sample.greeting': 'Hello {name}' }, xx: { 'sample.greeting': 'ignored' } });
     expect(i18n.global.t('sample.greeting', { name: 'Ana' })).toBe('Hello Ana');

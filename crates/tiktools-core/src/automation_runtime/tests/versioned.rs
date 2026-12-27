@@ -38,10 +38,10 @@ async fn changed_definitions_case(change: &'static str) {
         let penalty = json!({"id":"penalty","name":"Penalty","enabled":true,"typeId":"core.points.subtract","config":{"uniqueId":"fenced-viewer","amount":2}});
         core.automation_create(AutomationKind::Action, penalty.clone())
             .unwrap();
-        let event = json!({"id":"event","name":"Event","enabled":true,"trigger":"tiktok.chat","actionIds":["delay","penalty"]});
+        let event = json!({"id":"event","name":"Event","enabled":true,"trigger":"live.chat","actionIds":["delay","penalty"]});
         core.automation_create(AutomationKind::Event, event.clone())
             .unwrap();
-        let input = json!({"type":"tiktok.chat","user":{"uniqueId":"fenced-viewer"},"data":{}});
+        let input = json!({"type":"live.chat","user":{"uniqueId":"fenced-viewer"},"data":{}});
         let records = core.automation.matching_records(&input);
         assert_eq!(records.len(), 1);
         let incoming = crate::automation_runtime::context::ExecutionContext::owner();
@@ -184,8 +184,8 @@ async fn admission_yields_during_a_definition_write_and_does_not_block_on_audit_
         json!({"id":"action","name":"Action","enabled":true,"typeId":"core.log"}),
     )
     .unwrap();
-    core.automation_create(AutomationKind::Event,json!({"id":"event","name":"Event","enabled":true,"trigger":"tiktok.chat","actionIds":["action"]})).unwrap();
-    let input = json!({"type":"tiktok.chat"});
+    core.automation_create(AutomationKind::Event,json!({"id":"event","name":"Event","enabled":true,"trigger":"live.chat","actionIds":["action"]})).unwrap();
+    let input = json!({"type":"live.chat"});
     let records = core.automation.matching_records(&input);
     let (entered, ready) = std::sync::mpsc::channel();
     let (release, wait) = std::sync::mpsc::channel();
@@ -256,8 +256,8 @@ async fn shutdown_wakes_admission_waiting_for_a_definition_write() {
         json!({"id":"action","name":"Action","enabled":true,"typeId":"core.log"}),
     )
     .unwrap();
-    core.automation_create(AutomationKind::Event,json!({"id":"event","name":"Event","enabled":true,"trigger":"tiktok.chat","actionIds":["action"]})).unwrap();
-    let input = json!({"type":"tiktok.chat"});
+    core.automation_create(AutomationKind::Event,json!({"id":"event","name":"Event","enabled":true,"trigger":"live.chat","actionIds":["action"]})).unwrap();
+    let input = json!({"type":"live.chat"});
     let record = core.automation.matching_records(&input).pop().unwrap();
     let (entered, ready) = std::sync::mpsc::channel();
     let (release, wait) = std::sync::mpsc::channel();
@@ -293,7 +293,7 @@ async fn behavior_metadata_delivery_imports_audit_once_without_dispatching_live_
     use crate::collaboration::{AuditQuery, CoordinationEvent, ResourceKind};
     let (core, root) = fixture();
     core.automation_create(AutomationKind::Action, json!({"id":"effect","name":"Effect","enabled":true,"typeId":"core.points.add","config":{"uniqueId":"never-awarded","amount":100}})).unwrap();
-    core.automation_create(AutomationKind::Event, json!({"id":"event","name":"Event","enabled":true,"trigger":"tiktok.chat","actionIds":["effect"]})).unwrap();
+    core.automation_create(AutomationKind::Event, json!({"id":"event","name":"Event","enabled":true,"trigger":"live.chat","actionIds":["effect"]})).unwrap();
     core.automation_set_enabled(AutomationKind::Event, "event", false)
         .unwrap();
     core.automation_set_enabled(AutomationKind::Event, "event", true)
@@ -358,8 +358,8 @@ async fn exhausted_or_panicked_definition_writers_reject_admission_and_further_m
             json!({"id":"action","name":"Action","enabled":true,"typeId":"core.log"}),
         )
         .unwrap();
-        core.automation_create(AutomationKind::Event, json!({"id":"event","name":"Event","enabled":true,"trigger":"tiktok.chat","actionIds":["action"]})).unwrap();
-        let input = json!({"type":"tiktok.chat"});
+        core.automation_create(AutomationKind::Event, json!({"id":"event","name":"Event","enabled":true,"trigger":"live.chat","actionIds":["action"]})).unwrap();
+        let input = json!({"type":"live.chat"});
         let record = core.automation.matching_records(&input).pop().unwrap();
         if panic_writer {
             let writer = core.clone();

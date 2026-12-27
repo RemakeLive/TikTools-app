@@ -78,10 +78,10 @@ fn failure(response: RpcResponse, code: &str) {
 }
 fn entry(prefix: &str, large: bool) -> Value {
     let actions:Vec<_> = (0..if large { 8 } else { 1 }).map(|index| json!({"id":format!("{prefix}-action-{index}"),"name":"Library action","enabled":false,"typeId":"core.log","config":{"message":if large { "x".repeat(180_000) } else { SOURCE.into() }}})).collect();
-    json!({"actions":actions,"event":{"id":format!("{prefix}-event"),"name":"Library event","enabled":false,"trigger":"tiktok.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all","actionIds":actions.iter().map(|a|a["id"].clone()).collect::<Vec<_>>()}})
+    json!({"actions":actions,"event":{"id":format!("{prefix}-event"),"name":"Library event","enabled":false,"trigger":"live.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all","actionIds":actions.iter().map(|a|a["id"].clone()).collect::<Vec<_>>()}})
 }
 fn template() -> Value {
-    json!({"templateVersion":1,"id":"api-template","title":{"default":"API template"},"description":{"default":""},"icon":"plugin","actions":[{"name":"Action","typeId":"core.log","enabled":false,"config":{"message":SOURCE}}],"event":{"name":"Event","enabled":false,"trigger":"tiktok.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all"},"custom":true})
+    json!({"templateVersion":1,"id":"api-template","title":{"default":"API template"},"description":{"default":""},"icon":"plugin","actions":[{"name":"Action","typeId":"core.log","enabled":false,"config":{"message":SOURCE}}],"event":{"name":"Event","enabled":false,"trigger":"live.chat","filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all"},"custom":true})
 }
 fn original(submission: &Value) -> &Value {
     assert!(submission["state"]["pending"].is_null());

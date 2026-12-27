@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ProcessorStatusEntry, ProcessorStatusMetrics } from '@shared/messages.ts';
-import { EVENT_CATALOG } from '@automation/contracts/events.ts';
+import { V1_LIVE_INPUTS } from '@automation/contracts/migrations/v1/catalog.generated.ts';
 import { TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
 import { sampleEventForType } from '@automation/event-registry.ts';
 import { processorMetricRows, processorPreviewEvent, processorStatusTone } from '@/entities/processor/lib/processors.ts';
@@ -73,8 +73,7 @@ describe('processor panel helpers', () => {
   });
 
   it('projects all historical subscriptions to native LIVE samples without changing the manifest', () => {
-    for (const { id, legacyId } of EVENT_CATALOG) {
-      if (!legacyId) continue;
+    for (const { id, legacyId } of V1_LIVE_INPUTS) {
       const processor = entry([legacyId]);
       const sample = processorPreviewEvent(processor);
       expect(sample).toMatchObject({ type: id, platform: TIKTOK_PROVIDER_ID });

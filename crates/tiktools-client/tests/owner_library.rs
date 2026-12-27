@@ -119,7 +119,7 @@ async fn assert_large_transaction(client: &TikToolsClient, core: &AppCore) {
         "actions": actions,
         "event": {
             "id": EVENT_ID, "name": "SDK event", "enabled": false,
-            "trigger": "tiktok.chat", "filters": [], "actionIds": action_ids,
+            "trigger": "live.chat", "filters": [], "actionIds": action_ids,
         },
     });
     let request = input(

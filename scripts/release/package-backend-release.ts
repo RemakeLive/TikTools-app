@@ -12,7 +12,7 @@ const root = resolve(import.meta.dirname, '../..');
 const generated = 'src/automation/contracts/generated';
 const automationFiles = [
   'automation-events.schema.json', 'automation-events.ts', 'event-catalog.generated.ts',
-  'event-registry.generated.ts', 'index.ts', 'json-value.ts',
+  'event-fields.generated.ts', 'event-registry.generated.ts', 'index.ts', 'json-value.ts',
 ];
 const contractFiles = ['control-api.json', 'cli-help.json', 'provenance.json'];
 

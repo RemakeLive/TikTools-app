@@ -5,8 +5,8 @@ use super::approval;
 #[cfg(not(feature = "persistence"))]
 use super::recover_rwlock_read;
 use super::{
-    authority, recover_mutex, recover_rwlock_write, AutomationService, BTreeMap, BehaviorIndex,
-    IndexedRecord, RuntimeAuthorities, RuntimeAuthority, Value,
+    authority, matching::RuleInput, recover_mutex, recover_rwlock_write, AutomationService,
+    BTreeMap, BehaviorIndex, IndexedRecord, RuntimeAuthorities, RuntimeAuthority, Value,
 };
 
 impl AutomationService {
@@ -130,6 +130,7 @@ impl AutomationService {
             index.actions.insert(
                 id.clone(),
                 IndexedRecord {
+                    input: RuleInput::default(),
                     definition: action,
                     persisted_revision: None,
                     generation,
@@ -188,6 +189,7 @@ impl AutomationService {
             index.events.insert(
                 id,
                 IndexedRecord {
+                    input: RuleInput::compile(&event),
                     definition: event,
                     persisted_revision: None,
                     generation,
@@ -272,6 +274,11 @@ fn index_records(
             (
                 id,
                 IndexedRecord {
+                    input: if scope == "event" {
+                        RuleInput::compile(&definition)
+                    } else {
+                        RuleInput::default()
+                    },
                     definition,
                     persisted_revision,
                     generation,
@@ -361,7 +368,7 @@ fn events_by_trigger(
         let Some(trigger) = record.definition.get("trigger").and_then(Value::as_str) else {
             continue;
         };
-        let topic = tiktools_contracts::event_catalog::payload_topic(trigger);
+        let topic = record.input.native_target.unwrap_or(trigger);
         let rules = grouped.entry(topic.to_owned()).or_default();
         if topic == trigger {
             rules.direct.push(id.clone());
