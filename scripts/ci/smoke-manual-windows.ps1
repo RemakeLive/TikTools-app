@@ -1,8 +1,10 @@
 # Only run on a disposable GitHub runner. NSIS registers a per-user uninstall entry.
+param([switch]$BaselineOnly)
+
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$IsWindows) { throw 'Requires a hosted Windows runner' }
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Unexpected release tag' }
+if (!$BaselineOnly -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Unexpected release tag' }
 $work = Join-Path $env:RUNNER_TEMP 'installer-smoke'
 New-Item $work -ItemType Directory | Out-Null
 $previous = Join-Path $work 'previous.exe'
@@ -48,8 +50,38 @@ function Install-Desktop([string]$installer, [string]$path, [string]$expected) {
     Write-Host "Validated $expected in $path"
 }
 
-$candidate = (Resolve-Path "release\TikTools-$version-windows-x86_64-installer.exe").Path
+# The release fixture is an unsigned local plugin. Only install the exact
+# reviewed archive, and use a separate data directory per installation.
+$plugin = Join-Path $work 'stage-alerts.plugin'
+$pluginBase = 'https://github.com/RemakeLive/plugins-example-tiktools/releases/download/stage-alerts-v0.4.0'
+Invoke-WebRequest "$pluginBase/tiktools.stage-alerts-0.4.0.plugin" -OutFile $plugin
+if ((Get-FileHash $plugin).Hash -ne '16b25d1077b58c44d6c814fd701ff163a558cecfad7ccc61ee6807d904164ffc') {
+    throw 'Unexpected Stage Alerts digest'
+}
+
+function Test-StageAlerts([string]$install, [switch]$Existing) {
+    $env:TIKTOOLS_HOME = "$install-profile"
+    $env:TIKTOOLS_DATA_DIR = Join-Path $env:TIKTOOLS_HOME 'data'
+    $env:TIKTOOLS_CLOUD_ORIGIN = ''
+    if (!$Existing) {
+        $exe = Join-Path $install 'tiktools-desktop.exe'
+        $installProcess = Start-Process $exe -ArgumentList "--install-plugin ""$plugin"" --allow-unsigned" -PassThru
+        if (!$installProcess.WaitForExit(60000) -or $installProcess.ExitCode -ne 0) { throw 'Stage Alerts install failed' }
+    }
+    $manifest = Join-Path $env:TIKTOOLS_HOME 'plugins\tiktools.stage-alerts\plugin.json'
+    $installed = Get-Content $manifest -Raw | ConvertFrom-Json
+    if ($installed.id -ne 'tiktools.stage-alerts' -or $installed.version -ne '0.4.0') { throw 'Wrong Stage Alerts installation' }
+    Write-Host "Verified Stage Alerts 0.4.0 in $install profile"
+}
+
 $upgrade = Join-Path $work 'upgrade'
 Install-Desktop $previous $upgrade '4.8.0-alpha.4'
+Test-StageAlerts $upgrade
+if ($BaselineOnly) { return }
+
+$candidate = (Resolve-Path "release\TikTools-$version-windows-x86_64-installer.exe").Path
 Install-Desktop $candidate $upgrade $version
-Install-Desktop $candidate (Join-Path $work 'fresh') $version
+Test-StageAlerts $upgrade -Existing
+$fresh = Join-Path $work 'fresh'
+Install-Desktop $candidate $fresh $version
+Test-StageAlerts $fresh
