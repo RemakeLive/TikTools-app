@@ -288,10 +288,29 @@ jobs:
         with:
           arch: x64
 
+      # Historical release tags may predate the mold installer.
+      - name: Check out mold installer at the workflow revision
+        if: runner.os == 'Windows'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: recovery-mold-tools
+          sparse-checkout: scripts/ci/install-windows-mold.ps1
+          sparse-checkout-cone-mode: false
+
       - name: Install mold Windows linker
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/ci/install-windows-mold.ps1
+        env:
+          TOOLING_SHA: ${{ github.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $actual = git -C recovery-mold-tools rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:TOOLING_SHA) { throw 'Unexpected mold installer revision' }
+          $tooling = Join-Path $env:RUNNER_TEMP 'tiktools-recovery-mold'
+          Move-Item recovery-mold-tools $tooling
+          & (Join-Path $tooling 'scripts/ci/install-windows-mold.ps1')
 
       - name: Install native Perl for vendored OpenSSL
         if: runner.os == 'Windows'

@@ -284,6 +284,26 @@ test('desktop jobs use strict Forge while the MSRV stays native', () => {
   assert.match(mold, /rui314\/mold\/releases\/download\/v\$Version/u);
 });
 
+test('Windows recovery installs mold from the workflow revision for historical tags', () => {
+  const recovery = job(workflow('release-recover'), 'build');
+  const checkout = recovery.split('      - name: Check out mold installer at the workflow revision\n')[1]
+    ?.split('\n      - name:')[0];
+  assert.ok(checkout, 'recovery must check out the current mold installer');
+  assert.match(checkout, /ref: \$\{\{ github\.sha \}\}/u);
+  assert.match(checkout, /path: recovery-mold-tools/u);
+  assert.match(checkout, /sparse-checkout: scripts\/ci\/install-windows-mold\.ps1/u);
+  const install = recovery.split('      - name: Install mold Windows linker\n')[1]
+    ?.split('\n      - name:')[0];
+  assert.ok(install, 'recovery must install mold');
+  assert.match(install, /Move-Item recovery-mold-tools \$tooling/u);
+  assert.match(install, /Join-Path \$tooling 'scripts\/ci\/install-windows-mold\.ps1'/u);
+  assert.doesNotMatch(install, /\.\/scripts\/ci\/install-windows-mold\.ps1/u);
+  assert.ok(recovery.indexOf('Check out mold installer') < recovery.indexOf('Install mold Windows linker'));
+  assert.ok(recovery.indexOf('Install mold Windows linker') < recovery.indexOf('Build release desktop binary'));
+  const cargo = readFileSync('.cargo/config.toml', 'utf8');
+  assert.match(cargo, /\[target\.x86_64-pc-windows-msvc\]\s+linker = "mold-link"/u);
+});
+
 test('Windows pilots can run exact parity and matched workspace controls', () => {
   const pilot = job(workflow('forge-windows-pilot'), 'compare');
   assert.match(pilot, /inputs\.suite == 'parity' && '\["Parity"\]'/u);

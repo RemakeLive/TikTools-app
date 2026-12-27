@@ -82,13 +82,24 @@ export function resolveCargoEnvironment({
   );
   const x64Configured = configuredTargets.includes(WINDOWS_X64_LINKER);
 
-  // Prefer mold-link for Windows x86-64. Leave ARM64 to the MSVC default or an
-  // explicit caller override — mold's PE/COFF frontend is x86-64 only.
-  if (!x64Configured && hasCommand(WINDOWS_MOLD_LINKER_COMMAND, platform, cargoEnvironment)) {
+  // Windows x86-64 always uses mold-link. ARM64 keeps its own toolchain because
+  // mold's PE/COFF frontend supports x86-64 only.
+  if (!x64Configured) {
+    let available = hasCommand(WINDOWS_MOLD_LINKER_COMMAND, platform, cargoEnvironment);
     cargoEnvironment[WINDOWS_X64_LINKER] = WINDOWS_MOLD_LINKER;
+    if (!available) {
+      const localAppData = environmentValue(cargoEnvironment, 'LOCALAPPDATA');
+      const localBin = localAppData ? win32.join(localAppData, 'TikTools', 'mold-3.1.0', 'bin') : undefined;
+      if (localBin && existsSync(win32.join(localBin, WINDOWS_MOLD_LINKER_COMMAND))) {
+        const pathKey = Object.keys(cargoEnvironment).find((key) => key.toLowerCase() === 'path') ?? 'PATH';
+        cargoEnvironment[pathKey] = [localBin, cargoEnvironment[pathKey]].filter(Boolean).join(';');
+        available = true;
+      }
+    }
     return {
       environment: cargoEnvironment,
       linker: WINDOWS_MOLD_LINKER,
+      ...(available ? {} : { linkerMissing: true }),
       configuredTargets,
       kache,
     };
@@ -318,12 +329,12 @@ async function main() {
     const preserved = resolved.configuredTargets.length > 0
       ? `; preserved ${resolved.configuredTargets.join(', ')}`
       : '';
-    if (resolved.linker === WINDOWS_MOLD_LINKER) {
+    if (resolved.linkerMissing) {
+      console.error('[cargo-with-linker] mold-link is required for Windows x86-64; install it with scripts/ci/install-windows-mold.ps1');
+    } else if (resolved.linker === WINDOWS_MOLD_LINKER) {
       console.error(`[cargo-with-linker] using mold-link${preserved}`);
     } else if (resolved.configuredTargets.length > 0) {
       console.error(`[cargo-with-linker] preserving user linker configuration${preserved}`);
-    } else {
-      console.error('[cargo-with-linker] mold-link unavailable; using default MSVC linker');
     }
   }
 

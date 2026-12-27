@@ -1,7 +1,7 @@
 # Install mold 3.1.0 Windows x86-64 PE/COFF tools (mold-link.exe, mold-lib.exe).
 # Verifies the GitHub Release archive digest before extracting onto PATH.
 param(
-    [string]$Destination = $(if ($env:RUNNER_TEMP) { Join-Path $env:RUNNER_TEMP 'mold-3.1.0' } else { Join-Path $env:TEMP 'mold-3.1.0' })
+    [string]$Destination = $(if ($env:RUNNER_TEMP) { Join-Path $env:RUNNER_TEMP 'mold-3.1.0' } elseif ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'TikTools\mold-3.1.0' } else { Join-Path $env:TEMP 'mold-3.1.0' })
 )
 
 $ErrorActionPreference = 'Stop'

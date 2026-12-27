@@ -61,17 +61,18 @@ test('uses mold-link for unconfigured Windows x86-64 MSVC targets when available
   assert.equal(resolved.kache, 'enabled');
 });
 
-test('leaves Windows MSVC targets unset when mold-link is unavailable', () => {
+test('requires mold-link for Windows x86-64 when it is unavailable', () => {
   const resolved = resolveCargoEnvironment({
     environment: { PATH: 'test' },
     platform: 'win32',
     hasCommand: () => false,
   });
 
-  assert.equal(Object.hasOwn(resolved.environment, X64_LINKER), false);
+  assert.equal(resolved.environment[X64_LINKER], 'mold-link');
   assert.equal(Object.hasOwn(resolved.environment, ARM64_LINKER), false);
   assert.equal(Object.hasOwn(resolved.environment, 'RUSTC_WRAPPER'), false);
-  assert.equal(resolved.linker, 'default');
+  assert.equal(resolved.linker, 'mold-link');
+  assert.equal(resolved.linkerMissing, true);
   assert.equal(resolved.kache, 'unavailable');
 });
 
