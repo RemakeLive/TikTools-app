@@ -226,9 +226,9 @@ function intelSampleFor(schema: JsonRecord, curated: boolean): unknown {
   return curated ? deepMergeSample(generated, INTEL_SAMPLE_EVENT) : generated;
 }
 
-const EVENT_REGISTRY_VERSION = 11;
+const EVENT_REGISTRY_VERSION = 12;
 
-export function registrySource(schema: JsonRecord, profiles: readonly V1EventProfile[]): string {
+export function registrySources(schema: JsonRecord, profiles: readonly V1EventProfile[]) {
   const defs = isRecord(schema.$defs) ? schema.$defs : {};
   const user = schemaObject(defs.AutomationUser);
 
@@ -260,6 +260,8 @@ export function registrySource(schema: JsonRecord, profiles: readonly V1EventPro
 
   const events: JsonRecord = {};
   const legacyInputs: JsonRecord = {};
+  const publicTables = new Set<string>();
+  const historicalTables = new Set<string>();
   for (const profile of profiles) {
     const { id: eventType, dataInterface: contractName, scope: intelScope, legacy } = profile;
     const definition = schemaObject(defs[contractName]);
@@ -327,10 +329,15 @@ export function registrySource(schema: JsonRecord, profiles: readonly V1EventPro
     for (const [key, value] of Object.entries(properties)) {
       sampleData[key] = sampleForField(key, value, schema, profile);
     }
+    const tables = legacy ? historicalTables : publicTables;
+    function table(name: string): string {
+      tables.add(name);
+      return name;
+    }
     const fieldReferences = [
-      ...(hasUser ? [legacy ? '...ENVELOPE_FIELDS' : '...OPTIONAL_USER_FIELDS'] : []),
-      `...${dataTable}`,
-      `...${constantName('INTEL_FIELDS', intelScope)}`,
+      ...(hasUser ? [`...${table(legacy ? 'ENVELOPE_FIELDS' : 'OPTIONAL_USER_FIELDS')}`] : []),
+      `...${table(dataTable)}`,
+      `...${table(constantName('INTEL_FIELDS', intelScope))}`,
     ];
     const destination = legacy ? legacyInputs : events;
     destination[eventType] = {
@@ -340,9 +347,9 @@ export function registrySource(schema: JsonRecord, profiles: readonly V1EventPro
         id: 'sample-event',
         type: eventType,
         timestamp: 0,
-        ...(hasUser ? { user: ref('USER_SAMPLE') } : {}),
+        ...(hasUser ? { user: ref(table('USER_SAMPLE')) } : {}),
         data: sampleData,
-        intel: ref(intelScope === 'chat' ? 'INTEL_SAMPLE_CHAT' : 'INTEL_SAMPLE_DEFAULT'),
+        intel: ref(table(intelScope === 'chat' ? 'INTEL_SAMPLE_CHAT' : 'INTEL_SAMPLE_DEFAULT')),
       },
       fields: ref(`[${fieldReferences.join(', ')}]`),
     };
@@ -369,9 +376,17 @@ export function registrySource(schema: JsonRecord, profiles: readonly V1EventPro
       'crates/tiktools-contracts/src',
       'src/automation/contracts/generated/automation-events.schema.json',
     ],
-    legacyInputs,
     events,
   });
-  const constantBlock = constants.map((constant) => `${constant}\n`).join('\n');
-  return `// THIS FILE IS GENERATED. Run bun scripts/task.ts contracts.\n\nexport const EVENT_REGISTRY_VERSION = ${EVENT_REGISTRY_VERSION} as const;\n\n${constantBlock}\nexport const GENERATED_EVENT_REGISTRY = ${registry} as const satisfies Record<string, unknown>;\n`;
+  const header = '// THIS FILE IS GENERATED. Run bun scripts/task.ts contracts.\n\n';
+  return {
+    fields: header + constants.map(constant => 'export ' + constant + '\n').join('\n'),
+    registry: header
+      + `import {\n  ${[...publicTables].join(',\n  ')},\n} from './event-fields.generated.ts';\n\n`
+      + `export const EVENT_REGISTRY_VERSION = ${EVENT_REGISTRY_VERSION} as const;\n\n`
+      + `export const GENERATED_EVENT_REGISTRY = ${registry} as const satisfies Record<string, unknown>;\n`,
+    historical: header
+      + `import {\n  ${[...historicalTables].join(',\n  ')},\n} from '../../generated/event-fields.generated.ts';\n\n`
+      + `export const V1_INPUT_REGISTRY = ${emit(legacyInputs)} as const satisfies Record<string, unknown>;\n`,
+  };
 }

@@ -37,7 +37,7 @@ import {
   GUIDED_HELP_RECIPE_MODULES,
   PLUGIN_RECIPE_MODULES,
 } from '../lib/utility-css-bundles.ts';
-import { EVENT_CATALOG } from '../../src/automation/contracts/events.ts';
+import { V1_LIVE_INPUTS } from '../../src/automation/contracts/migrations/v1/catalog.generated.ts';
 import * as sharedTokens from '../../tests/shared/index.ts';
 import { deepImportOffsets } from '../lib/import-aliases.ts';
 
@@ -481,7 +481,7 @@ for (const scope of ['src']) {
 // canonical `live.*` vocabulary; the host-stamped provider id preserves
 // source-specific behavior. Ratchet: shrink when a transitional input retires,
 // never raise.
-const legacyTopics = new Set<string>(EVENT_CATALOG.flatMap(entry => entry.legacyId ? [entry.legacyId] : []));
+const legacyTopics = new Set<string>(V1_LIVE_INPUTS.map(entry => entry.legacyId));
 const LEGACY_EVENT_IDENTIFIER = new RegExp(String.raw`(?<![\w.])(?:${[...legacyTopics].map(RegExp.escape).join('|')})\b`, 'g');
 const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'crates/tiktools-cli/src/commands/template.rs': 2,
@@ -545,8 +545,8 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'crates/tiktools-core/src/tests.rs': 36,
   'crates/tiktools-core/src/tests/approved_observer.rs': 2,
   'crates/tiktools-core/tests/condition_template_goals.rs': 2,
-  'src/automation/contracts/generated/event-catalog.generated.ts': 21,
-  'src/automation/contracts/generated/event-registry.generated.ts': 42,
+  'src/automation/contracts/migrations/v1/catalog.generated.ts': 21,
+  'src/automation/contracts/migrations/v1/registry.generated.ts': 42,
   'tests/shared/events.ts': 10,
   'tests/unit/automation/event-registry.test.ts': 3,
   'tests/unit/web/entities/automation/lib/automation-records.test.ts': 2,
@@ -554,7 +554,7 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
 };
 for (const scope of ['src', 'crates', 'tests', 'scripts']) {
   for (const file of walk(join(root, scope))) {
-    if (!/\.(?:ts|vue|tsx|rs|mjs|js)$/.test(file)) continue;
+    if (!/\.(?:ts|vue|tsx|rs|mjs|js)$/.test(file) && !file.endsWith('automation-events.schema.json')) continue;
     const relative = file.slice(root.length + 1);
     const count = [...readFileSync(file, 'utf8').matchAll(LEGACY_EVENT_IDENTIFIER)].length;
     const allowed = LEGACY_EVENT_BASELINE[relative] ?? 0;

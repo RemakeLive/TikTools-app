@@ -1,6 +1,6 @@
 import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
-import { EVENT_CATALOG } from '@automation/contracts/events.ts';
+import { V1_LIVE_INPUTS } from '@automation/contracts/migrations/v1/catalog.generated.ts';
 import type { LiveAction } from '@automation/behavior/types.ts';
 import {
   actionNames,
@@ -114,8 +114,7 @@ describe('automation records', () => {
     const options = triggerOptions(collisions, trigger => trigger, localize);
     const offered = new Set(options.map(option => option.value));
     expect(options).toHaveLength(offered.size);
-    for (const entry of EVENT_CATALOG) {
-      if (!entry.legacyId) continue;
+    for (const entry of V1_LIVE_INPUTS) {
       expect(offered.has(entry.id)).toBe(true);
       expect(offered.has(entry.legacyId)).toBe(false);
       expect(isBuiltinTrigger(entry.legacyId)).toBe(true);

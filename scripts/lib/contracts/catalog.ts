@@ -34,20 +34,31 @@ function isOptionalName(value: unknown): value is string | null | undefined {
   return value === undefined || value === null || (typeof value === 'string' && value !== '');
 }
 
-export function readEventCatalog(schema: JsonRecord): EventCatalog {
+export function readEventCatalog(schema: JsonRecord, historical: unknown): EventCatalog {
   const catalog = schema['x-event-catalog'];
   if (!isRecord(catalog) || catalog.version !== 1 || !Array.isArray(catalog.events) || catalog.events.length === 0) {
     throw new Error('Missing or unsupported Rust automation event catalog');
   }
   const defs = isRecord(schema.$defs) ? schema.$defs : {};
+  if (!Array.isArray(historical)) throw new Error('Missing V1 event migrations');
+  const inputs = new Map<string, { legacyId: string; legacyDataInterface?: string | null }>();
+  for (const row of historical) {
+    if (!isRecord(row) || typeof row.id !== 'string' || !row.id
+      || typeof row.legacyId !== 'string' || !row.legacyId || !isOptionalName(row.legacyDataInterface)) {
+      throw new Error('Invalid V1 migration binding');
+    }
+    if (inputs.has(row.id)) throw new Error('Duplicate V1 migration target ' + row.id);
+    inputs.set(row.id, { legacyId: row.legacyId, legacyDataInterface: row.legacyDataInterface });
+  }
   const canonicalIds = new Set<string>();
   const events = catalog.events.map((value: unknown): CatalogEvent => {
     if (!isRecord(value)) throw new Error('Invalid Rust automation event catalog entry');
-    const { id, dataInterface, scope, legacyId, legacyDataInterface, v1 } = value;
+    const { id, dataInterface, scope, v1 } = value;
     if (typeof id !== 'string' || !id || typeof dataInterface !== 'string' || !dataInterface || !isScope(scope)
-      || typeof v1 !== 'boolean' || !isOptionalName(legacyId) || !isOptionalName(legacyDataInterface)) {
+      || typeof v1 !== 'boolean' || 'legacyId' in value || 'legacyDataInterface' in value) {
       throw new Error(`Invalid Rust automation event catalog entry ${String(id)}`);
     }
+    const { legacyId, legacyDataInterface } = inputs.get(id) ?? {};
     if (!isRecord(defs[dataInterface]) || (legacyDataInterface && (!legacyId || !isRecord(defs[legacyDataInterface])))) {
       throw new Error(`Missing JSON Schema definition for automation event ${id}`);
     }
@@ -62,6 +73,9 @@ export function readEventCatalog(schema: JsonRecord): EventCatalog {
       v1,
     };
   });
+  for (const id of inputs.keys()) {
+    if (!canonicalIds.has(id)) throw new Error('Unknown V1 migration target ' + id);
+  }
   for (const { legacyId } of events) {
     if (legacyId && canonicalIds.has(legacyId)) {
       throw new Error(`Legacy automation ID shadows canonical event ${legacyId}`);
@@ -95,6 +109,7 @@ export function v1EventProfiles(catalog: EventCatalog): V1EventProfile[] {
 }
 
 export function eventCatalogSource(catalog: EventCatalog, profiles: readonly V1EventProfile[]): string {
+  const events = catalog.events.map(({ id, dataInterface, scope, v1 }) => ({ id, dataInterface, scope, v1 }));
   const published = profiles.filter(profile => !profile.legacy);
   const ids = published.map(({ id }) => id);
   const contracts = Object.fromEntries(published.map(({ id, dataInterface }) => [id, dataInterface]));
@@ -102,13 +117,25 @@ export function eventCatalogSource(catalog: EventCatalog, profiles: readonly V1E
     '// THIS FILE IS GENERATED. Run bun scripts/task.ts contracts.',
     '',
     `export const EVENT_CATALOG_VERSION = ${catalog.version} as const;`,
-    `export const EVENT_CATALOG = ${JSON.stringify(catalog.events, null, 2)} as const;`,
+    `export const EVENT_CATALOG = ${JSON.stringify(events, null, 2)} as const;`,
     '',
     '/** V1 event types published by the host automation boundary. */',
     `export const BUILTIN_EVENT_TYPES = ${JSON.stringify(ids, null, 2)} as const;`,
     '',
     '/** Data contract selected for each V1 built-in event envelope. */',
     `export const BUILTIN_EVENT_CONTRACTS: Record<(typeof BUILTIN_EVENT_TYPES)[number], string> = ${JSON.stringify(contracts, null, 2)};`,
+    '',
+  ].join('\n');
+}
+
+export function migrationCatalogSource(catalog: EventCatalog): string {
+  const inputs = catalog.events.flatMap(({ id, legacyId, legacyDataInterface, dataInterface, v1 }) =>
+    legacyId ? [{ id, legacyId, dataInterface: legacyDataInterface ?? dataInterface, v1 }] : []);
+  return [
+    '// THIS FILE IS GENERATED. Run bun scripts/task.ts contracts.',
+    '',
+    '/** Historical LIVE inputs only. Never register these as new triggers. */',
+    'export const V1_LIVE_INPUTS = ' + JSON.stringify(inputs, null, 2) + ' as const;',
     '',
   ].join('\n');
 }

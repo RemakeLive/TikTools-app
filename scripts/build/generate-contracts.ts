@@ -1,8 +1,8 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { eventCatalogSource, readEventCatalog, v1EventProfiles } from '../lib/contracts/catalog.ts';
-import { registrySource } from '../lib/contracts/registry.ts';
+import { eventCatalogSource, migrationCatalogSource, readEventCatalog, v1EventProfiles } from '../lib/contracts/catalog.ts';
+import { registrySources } from '../lib/contracts/registry.ts';
 import {
   generatedIndexSource,
   generatedJsonValueSource,
@@ -16,11 +16,11 @@ const generatedDirectory = resolve(repositoryRoot, 'src/automation/contracts/gen
 const schemaPath = join(generatedDirectory, 'automation-events.schema.json');
 const checkMode = process.argv.includes('--check');
 
-async function runSchemaGenerator(output: string): Promise<void> {
+async function runSchemaGenerator(output: string): Promise<unknown> {
   const child = Bun.spawn([
     'node', resolve(repositoryRoot, 'scripts', 'build', 'cargo-with-linker.mjs'),
     ...(process.env.TIKTOOLS_CI_FORGE === '1' ? ['--forge'] : []),
-    'run', '-q', '-p', 'tiktools-contracts', '--bin', 'generate-contracts', '--locked', '--', output,
+    'run', '-q', '-p', 'tiktools-contracts', '--bin', 'generate-contracts', '--locked', '--', output, '--v1-inputs',
   ], { cwd: repositoryRoot, stdout: 'pipe', stderr: 'pipe' });
   const [exitCode, stdout, stderr] = await Promise.all([
     child.exited,
@@ -29,6 +29,7 @@ async function runSchemaGenerator(output: string): Promise<void> {
   ]);
   if (exitCode !== 0) throw new Error(`Rust contract generation failed.\n${stdout}\n${stderr}`);
   if (stderr.trim()) console.error(stderr.trim());
+  return JSON.parse(stdout);
 }
 
 async function main(): Promise<void> {
@@ -37,19 +38,23 @@ async function main(): Promise<void> {
   const outputSchemaPath = checkMode
     ? (temporaryDirectory = await mkdtemp(join(tmpdir(), 'tiktools-contracts-')), join(temporaryDirectory, 'automation-events.schema.json'))
     : schemaPath;
-  await runSchemaGenerator(outputSchemaPath);
+  const historical = await runSchemaGenerator(outputSchemaPath);
   const schema = JSON.parse(await readFile(outputSchemaPath, 'utf8')) as JsonRecord;
   const defs = isRecord(schema.$defs) ? schema.$defs : {};
   const names = Object.keys(defs).sort();
-  const catalog = readEventCatalog(schema);
+  const catalog = readEventCatalog(schema, historical);
   const profiles = v1EventProfiles(catalog);
+  const registry = registrySources(schema, profiles);
   const outputs = new Map<string, string>([
     ['automation-events.schema.json', `${JSON.stringify(schema, null, 2)}\n`],
     ['json-value.ts', generatedJsonValueSource()],
     ['automation-events.ts', generatedTypeSource(schema)],
     ['index.ts', generatedIndexSource(names)],
     ['event-catalog.generated.ts', eventCatalogSource(catalog, profiles)],
-    ['event-registry.generated.ts', registrySource(schema, profiles)],
+    ['event-fields.generated.ts', registry.fields],
+    ['event-registry.generated.ts', registry.registry],
+    ['../migrations/v1/catalog.generated.ts', migrationCatalogSource(catalog)],
+    ['../migrations/v1/registry.generated.ts', registry.historical],
   ]);
 
   const mismatches: string[] = [];

@@ -2,13 +2,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { link, mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { EVENT_CATALOG, EVENT_CATALOG_VERSION } from '../../src/automation/contracts/events.ts';
+import { V1_LIVE_INPUTS } from '../../src/automation/contracts/migrations/v1/catalog.generated.ts';
+import { EVENT_CATALOG_VERSION } from '../../src/automation/contracts/events.ts';
 
 const nativePlatform = 'org.remakelive.tiktok';
 const guard = { path: 'event.platform', operator: 'eq', value: nativePlatform };
 const destinations = new Map<string, string>();
-for (const entry of EVENT_CATALOG) {
-  if (entry.v1 && entry.legacyId && entry.id.startsWith('live.')) destinations.set(entry.legacyId, entry.id);
+for (const entry of V1_LIVE_INPUTS) {
+  if (entry.v1) destinations.set(entry.legacyId, entry.id);
 }
 
 type Row = Record<string, unknown>;

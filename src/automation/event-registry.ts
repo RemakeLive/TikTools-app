@@ -2,6 +2,7 @@ import {
   EVENT_REGISTRY_VERSION as GENERATED_EVENT_REGISTRY_VERSION,
   GENERATED_EVENT_REGISTRY,
 } from './contracts/generated/event-registry.generated.ts';
+import { V1_INPUT_REGISTRY } from './contracts/migrations/v1/registry.generated.ts';
 import { isBuiltinEventInput } from './contracts/events.ts';
 import { isAutocompletePathAvailable } from './autocomplete-registry.ts';
 import { isJsonObject, isJsonValue } from '../shared/json.ts';
@@ -57,7 +58,7 @@ export interface RegistryEventEntry {
 
 // The generated literal is deeply readonly. Check sample JSON before
 // exposing it through the mutable automation API, and copy field arrays.
-type GeneratedEntries = typeof GENERATED_EVENT_REGISTRY.events & typeof GENERATED_EVENT_REGISTRY.legacyInputs;
+type GeneratedEntries = typeof GENERATED_EVENT_REGISTRY.events & typeof V1_INPUT_REGISTRY;
 type GeneratedSample = GeneratedEntries[keyof GeneratedEntries]['sampleEvent'];
 function isGeneratedSample(sample: GeneratedSample, key: string): sample is GeneratedSample & AutomationEvent {
   return sample.type === key && typeof sample.id === 'string' && Number.isFinite(sample.timestamp) && isJsonValue(sample);
@@ -73,7 +74,7 @@ function readEntries(entries: Record<string, GeneratedEntries[keyof GeneratedEnt
   return events;
 }
 const REGISTRY = readEntries(GENERATED_EVENT_REGISTRY.events);
-const LEGACY_INPUTS = readEntries(GENERATED_EVENT_REGISTRY.legacyInputs);
+const LEGACY_INPUTS = readEntries(V1_INPUT_REGISTRY);
 
 export const EVENT_REGISTRY_VERSION = GENERATED_EVENT_REGISTRY_VERSION;
 
