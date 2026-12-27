@@ -8,6 +8,7 @@ import {
   verifyAppImageAppRun,
   verifyAppImageGlibcBaseline,
   verifyAppImageWebKit,
+  verifyAppImageKeyring,
   verifyDebDependencies,
   verifyInstaller,
   verifyLinuxDesktop,
@@ -46,7 +47,7 @@ test.skipIf(process.platform !== 'linux')('DEB verifies the bundled provider and
       '[Desktop Entry]\nType=Application\nExec=tiktools-desktop\nIcon=tiktools-desktop\n',
     );
     await copyFile(repositoryPath('assets/tiktools-icon.png'), join(data, 'usr/share/icons/hicolor/256x256/apps/tiktools-desktop.png'));
-    await writeFile(join(control, 'control'), 'Depends: libgtk-3-0, libwebkit2gtk-4.1-0, libxkbcommon-x11-0\n');
+    await writeFile(join(control, 'control'), 'Depends: libgtk-3-0, libwebkit2gtk-4.1-0, libxkbcommon-x11-0, libsecret-1-0\n');
     await writeFile(join(root, 'debian-binary'), '2.0\n');
     const pack = () => {
       run('tar', '-czf', 'control.tar.gz', '-C', control, 'control');
@@ -112,8 +113,10 @@ describe('Linux installer metadata', () => {
   test('requires GTK, WebKitGTK and the dynamically loaded X11 keyboard library', () => {
     const web = 'libgtk-3-0 | libgtk-3-0t64, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.1-0t64';
     const keyboard = 'libxkbcommon-x11-0';
-    expect(() => verifyDebDependencies(web + ', ' + keyboard)).not.toThrow();
+    const secret = 'libsecret-1-0';
+    expect(() => verifyDebDependencies(web + ', ' + keyboard + ', ' + secret)).not.toThrow();
     expect(() => verifyDebDependencies(web)).toThrow(keyboard);
+    expect(() => verifyDebDependencies(web + ', ' + keyboard)).toThrow(secret);
     expect(() => verifyDebDependencies(web + ', libxkbcommon-x11-dev')).toThrow(keyboard);
     expect(() => verifyDebDependencies('libgtk-3-0, ' + keyboard)).toThrow('libwebkit2gtk-4.1-0');
     expect(() => verifyDebDependencies('not-libgtk-3-0, libwebkit2gtk-4.1-0, ' + keyboard)).toThrow('libgtk-3-0');
@@ -189,4 +192,23 @@ test('recovery only requires the toolchain for packages that ship it', () => {
   expect(declaresToolchain({ binaries: [desktop] })).toBe(false);
   expect(declaresToolchain({ binaries: [desktop, { path: 'tiktools-toolchain' }] })).toBe(true);
   expect(() => declaresToolchain({})).toThrow('missing desktop package declaration');
+});
+
+test.skipIf(process.platform !== 'linux' || !Bun.which('cc') || !Bun.which('readelf'))('AppImage validates the bundled native keyring library', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'tiktools-keyring-package-'));
+  try {
+    const libDir = join(root, 'usr/lib');
+    await mkdir(libDir, { recursive: true });
+    const library = join(libDir, 'libsecret-1.so.0');
+    await expect(verifyAppImageKeyring(root)).rejects.toThrow('missing bundled libsecret');
+    const compile = (rpath: boolean) => {
+      const result = Bun.spawnSync(['cc', '-shared', '-nostdlib', '-x', 'c', '/dev/null', '-o', library,
+        ...(rpath ? ['-Wl,-rpath,$ORIGIN'] : [])], { stdout: 'pipe', stderr: 'pipe' });
+      if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+    };
+    compile(false);
+    await expect(verifyAppImageKeyring(root)).rejects.toThrow('no sibling-library RPATH');
+    compile(true);
+    await expect(verifyAppImageKeyring(root)).resolves.toBeUndefined();
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

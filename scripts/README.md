@@ -192,6 +192,22 @@ Run with Node from the checkout root.
 
 `termux/web-smoke.mjs` is a separate JavaScript check for the local web pairing page.
 
+## Local Forge store trial
+
+Run `bun scripts/ci/forge-store-trial.ts` on Linux x86-64 from a trusted checkout
+after fetching the locked Cargo dependencies. Use the verified Forge distribution
+in `~/.forge` or set `TIKTOOLS_FORGE_DIST`. The trial checks the application pins,
+then runs the aggregation tests in five fresh target directories. Only the warm
+offline build shares a local store with the writer.
+
+A temporary loopback endpoint accepts up to 32 MiB of object data. The reader
+has no write access. The last run closes the endpoint to check that the build
+still succeeds. Objects, test credentials and build output are ephemeral.
+Each JSON line reports wall seconds, test count, reused and compiled units,
+object counts and payload bytes. GET hits and misses measure object requests.
+They differ from compiler unit reuse. Compare only matched runs on the same
+host. This experiment leaves Actions credentials and the offline adapter unchanged.
+
 ## Linux shell entry points
 
 - `ci/check-rust-dependencies.sh` verifies pinned cargo-deny and cargo-machete tools and checks the Rust workspace on Linux x86-64.

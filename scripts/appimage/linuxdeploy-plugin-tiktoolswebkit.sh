@@ -182,6 +182,19 @@ if [ ! -x "$tiktools_linuxdeploy" ]; then
 fi
 "$tiktools_linuxdeploy" --appdir "$APPDIR" --deploy-deps-only "$gst_target" --deploy-deps-only "$scanner_target" --deploy-deps-only "$xkb_library"
 
+# The desktop directly links the stable libsecret SONAME. linuxdeploy normally
+# packs it in its first pass; explicitly deploy if the host tool excluded it.
+secret_library="$APPDIR/usr/lib/libsecret-1.so.0"
+if [[ -f "$APPDIR/usr/bin/tiktools-desktop" ]] && readelf -d "$APPDIR/usr/bin/tiktools-desktop" | grep -F "Shared library: [libsecret-1.so.0]" >/dev/null && [ ! -f "$secret_library" ]; then
+  host_secret="$(ldconfig -p | awk '/libsecret-1\.so\.0 .*x86-64/{if (!seen++) print $NF}')"
+  if [ -z "$host_secret" ] || [ ! -f "$host_secret" ]; then
+    echo "linuxdeploy-plugin-tiktoolswebkit: missing libsecret-1.so.0" >&2
+    exit 1
+  fi
+  install -m 0755 "$host_secret" "$secret_library"
+  "$tiktools_linuxdeploy" --appdir "$APPDIR" --deploy-deps-only "$secret_library"
+fi
+
 restore_provider_executables "$APPDIR"
 
 # Keep the host's Wayland client stack (see the header). Mixed versions make
