@@ -260,7 +260,8 @@ fn migrated_live_filters_preserve_the_original_provider_and_or_conditions() {
         "id":"scoped","enabled":true,"trigger":"live.chat","matchMode":"or",
         "filters":[{"path":"data.comment","operator":"eq","value":"yes"},
                    {"path":"data.comment","operator":"eq","value":"ok"}],
-        "anyOf":[[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}]],
+        "anyOf":[[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID},
+                  {"path":"event.type","operator":"eq","value":"live.chat"}]],
         "actionIds":[]
     }));
     let matching = |kind: &str, provider: &str, text: &str| {
@@ -270,6 +271,14 @@ fn migrated_live_filters_preserve_the_original_provider_and_or_conditions() {
     };
     let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
     assert_eq!(matching(crate::tests::v1::CHAT, native, "yes"), 1);
+    assert_eq!(matching(crate::tests::v1::CHAT, "acme.twitch", "yes"), 0);
+    let historical =
+        json!({"type":crate::tests::v1::CHAT,"platform":native,"data":{"comment":"yes"}});
+    let matched = service.matching_records(&historical).pop().unwrap();
+    assert_eq!(
+        matched.render_input(&historical)["type"],
+        crate::tests::v1::CHAT
+    );
     assert_eq!(matching("live.chat", native, "ok"), 1);
     assert_eq!(matching("live.chat", native, "no"), 0);
     assert_eq!(matching("live.chat", "acme.twitch", "yes"), 0);

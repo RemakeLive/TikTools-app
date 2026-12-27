@@ -2,6 +2,7 @@ import { recordOutcome } from '@automation/behavior/filter-simulation.ts';
 import { TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
 import { behaviorRun } from '@tests/unit/support/automation.ts';
 import EventConditionsSection from '@/features/edit-automation-event/ui/EventConditionsSection.vue';
+import ConditionsEditor from '@/features/edit-automation-event/ui/ConditionsEditor.vue';
 import { DOMWrapper, enableAutoUnmount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
@@ -377,6 +378,16 @@ it('keeps the mandatory provider outside an edited OR list', async () => {
   expect(recordOutcome(draft, { data, platform: TIKTOK_PROVIDER_ID }).matched).toBe(true);
   expect(recordOutcome(draft, { data, platform: 'other' }).matched).toBe(false);
   expect(recordOutcome(draft, { data }).matched).toBe(false);
+});
+
+it('retains the surviving group capture order when the first scoped alternative is removed', async () => {
+  const first = [provider, { ...comment, value: 'first' }];
+  const second = [comment, provider];
+  const { wrapper, changed } = mountScoped({ filters: [], anyOf: [first, second] });
+  const groups = wrapper.findAllComponents(ConditionsEditor).filter(editor => editor.props('group'));
+  defined(groups[0]).vm.$emit('change', { filters: [], matchMode: 'and' });
+  await nextTick();
+  expect(changed().anyOf).toEqual([second]);
 });
 
 it('preserves every alternative and capture when editing one scoped group', async () => {

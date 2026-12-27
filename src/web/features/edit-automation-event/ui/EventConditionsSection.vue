@@ -43,6 +43,12 @@ function apply(next: RuleConditions): void {
 function editGroup(index: number, filters: EventFilter[]): void {
   const anyOf = [...(groups.value ?? [])];
   if (!anyOf[index]) return;
+  // Removing a branch shifts every following index. Keep each surviving
+  // branch's own guard position instead of borrowing its former neighbor's.
+  if (!filters.length && groupedScope.value && anyOf.length > 1) {
+    emit('change', { ...conditions.value, anyOf: props.event.anyOf?.filter((_, slot) => slot !== index) });
+    return;
+  }
   if (filters.length) anyOf[index] = filters;
   else anyOf.splice(index, 1);
   apply({ ...conditions.value, anyOf: anyOf.length ? anyOf : undefined });
