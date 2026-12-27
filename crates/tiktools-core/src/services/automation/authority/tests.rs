@@ -29,6 +29,8 @@ fn saved(
         generation: Some(generation),
         revision: Some(revision.into()),
         deleted,
+        #[cfg(feature = "persistence")]
+        retired_approval_generation: None,
     }
 }
 fn owner() -> RuntimeAuthority {

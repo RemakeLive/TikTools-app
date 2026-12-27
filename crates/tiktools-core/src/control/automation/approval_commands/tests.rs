@@ -1602,6 +1602,68 @@ async fn native_ingress_drives_reusable_internal_event_chain_until_topic_revoked
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn revoked_native_approval_cannot_fall_back_to_reusable_grants_after_restart() {
+    let mut f = Fixture::new();
+    let mut permitted = grant();
+    permitted.capabilities.insert(Capability::AutomationToggle);
+    permitted.max_points_delta = Some(5.0);
+    permitted.automation_delegation = Some(delegated([DelegatedAutomationEffect::Points]));
+    let auth = f.pair(permitted);
+    f.draft(
+        &auth,
+        AutomationKind::Action,
+        points("points", "alice", 2.0),
+    );
+    f.draft(&auth, AutomationKind::Event, event("event", &["points"]));
+    drop(auth);
+    let first = f.approve(
+        AutomationKind::Event,
+        "event",
+        vec![
+            enable(AutomationKind::Event, "event"),
+            enable(AutomationKind::Action, "points"),
+        ],
+    );
+    f.core()
+        .automation_approval_revoke(
+            f.request(&first.resource_versions[0].revision),
+            ApprovalRevokeParams {
+                kind: AutomationKind::Event,
+                id: "event".into(),
+                acknowledge_revocation: true,
+            },
+        )
+        .unwrap();
+    for restart in [false, true] {
+        if restart {
+            f.reopen();
+        }
+        let core = f.core();
+        assert_eq!(f.body(AutomationKind::Event, "event")["enabled"], true);
+        let preview = core
+            .automation_delegation_preflight(AutomationKind::Event, "event")
+            .unwrap();
+        assert_eq!(preview.value["eligible"], false);
+        assert!(core
+            .automation
+            .matching_reusable_candidates(&input("alice"), false)
+            .is_empty());
+        core.run_automation_event(AutomationEvent::owner(input("alice")))
+            .await;
+        assert_eq!(f.points("alice"), 0.0);
+    }
+    f.approve(
+        AutomationKind::Event,
+        "event",
+        vec![enable(AutomationKind::Event, "event")],
+    );
+    f.core()
+        .run_automation_event(AutomationEvent::owner(input("alice")))
+        .await;
+    assert_eq!(f.points("alice"), 2.0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn reusable_grant_runs_saved_live_event_and_revocation_stops_it() {
     let f = Fixture::new();
     let mut permitted = grant();

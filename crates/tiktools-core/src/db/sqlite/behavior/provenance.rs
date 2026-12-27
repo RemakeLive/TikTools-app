@@ -34,6 +34,7 @@ pub(crate) struct BehaviorRuntimeAuthority {
     pub generation: i64,
     pub revision: i64,
     pub deleted: bool,
+    pub retired_approval_generation: Option<u64>,
 }
 fn valid_identity(id: &str) -> bool {
     !id.is_empty()
@@ -125,7 +126,17 @@ pub(super) fn validate_runtime_catalog(db: &Connection) -> Result<(), DatabaseEr
 pub(super) fn rows(
     db: &Connection,
 ) -> Result<Vec<(String, String, BehaviorRuntimeAuthority)>, DatabaseError> {
-    let mut stmt=db.prepare("SELECT p.scope,p.resource_id,p.authority,p.principal_id,p.session_id,p.generation,v.deleted,v.revision FROM behavior_provenance p LEFT JOIN control_resource_versions v ON v.kind='automation' AND v.scope=p.scope AND v.resource_id=p.resource_id ORDER BY p.scope,p.resource_id")?;
+    let mut stmt = db.prepare(
+        "SELECT p.scope,p.resource_id,p.authority,p.principal_id,p.session_id,p.generation,
+                v.deleted,v.revision,a.generation
+         FROM behavior_provenance p
+         LEFT JOIN control_resource_versions v
+           ON v.kind='automation' AND v.scope=p.scope AND v.resource_id=p.resource_id
+         LEFT JOIN behavior_execution_approvals a
+           ON p.scope='event' AND a.scope=p.scope AND a.resource_id=p.resource_id
+          AND a.state IN ('invalidated','revoked')
+         ORDER BY p.scope,p.resource_id",
+    )?;
     let mut query = stmt.query([])?;
     let mut result = Vec::new();
     while let Some(row) = query.next()? {
@@ -146,6 +157,12 @@ pub(super) fn rows(
             .filter(|revision| *revision > 0)
             .ok_or_else(|| DatabaseError::Invalid("behavior version history is invalid".into()))?;
         let provenance = decode(row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?)?;
+        let retired_approval_generation: Option<u64> = row.get(8)?;
+        if retired_approval_generation == Some(0) {
+            return Err(DatabaseError::Invalid(
+                "invalid retired approval generation".into(),
+            ));
+        }
         if deleted == Some(0) || matches!(provenance.authority, BehaviorAuthority::Delegated { .. })
         {
             result.push((
@@ -156,6 +173,7 @@ pub(super) fn rows(
                     generation: provenance.generation,
                     revision,
                     deleted: deleted == Some(1),
+                    retired_approval_generation,
                 },
             ));
         }

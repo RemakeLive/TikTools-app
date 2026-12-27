@@ -66,13 +66,8 @@ impl AutomationService {
         if !index.authority_available || index.catalog_epoch.is_none() {
             return false;
         }
-        let family = expected.primary.kind;
-        let primary = match family {
-            AutomationFamily::Action => index.actions.get(&expected.primary.id),
-            AutomationFamily::Event => index.events.get(&expected.primary.id),
-        };
-        let Some((review, _)) =
-            primary.and_then(|record| capture_review(&index, family, &record.definition))
+        let Some(candidate) =
+            reusable_candidate_for_primary(&index, expected.primary.kind, &expected.primary.id)
         else {
             return false;
         };
@@ -87,7 +82,7 @@ impl AutomationService {
             })
             .collect();
         manifest::build(
-            &review,
+            &candidate.review,
             manifest::ManifestSubjects {
                 host_id: &expected.host_id,
                 subjects: &subjects,

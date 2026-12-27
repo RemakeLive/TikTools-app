@@ -23,6 +23,16 @@ pub(in crate::services::automation) fn install(
     index: &mut BehaviorIndex,
     approvals: Vec<crate::db::BehaviorApprovalSnapshot>,
 ) {
+    // A cold start must enforce the same revocations as a running host.
+    // Only the generation comes from the retained row, never its old permit.
+    if let Some(authorities) = &index.authorities {
+        for (key, authority) in authorities {
+            if let Some(generation) = authority.retired_approval_generation {
+                let retired = index.retired_approvals.entry(key.clone()).or_default();
+                *retired = (*retired).max(generation);
+            }
+        }
+    }
     let mut active = BTreeMap::new();
     for approval in approvals {
         let key = (approval.scope.clone(), approval.id.clone());

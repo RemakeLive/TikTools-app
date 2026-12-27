@@ -44,6 +44,7 @@ impl Fixture {
                     generation: 9,
                     revision: 7,
                     deleted: false,
+                    retired_approval_generation: None,
                 }
                 .into(),
             )
@@ -237,6 +238,7 @@ fn borrowed_definition_fence_rejects_stale_body_generation_revision_and_authorit
             generation: 9,
             revision: 7,
             deleted: false,
+            retired_approval_generation: None,
         };
         match change {
             "body" => {
