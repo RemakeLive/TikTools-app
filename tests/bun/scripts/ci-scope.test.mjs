@@ -119,7 +119,9 @@ test('core changes include every transitive workspace dependent', () => {
 test('TLS changes include both native applications and local dependents', () => {
   const scope = scopeForPaths(['crates/tiktools-tls/src/lib.rs']);
   assert.equal(scope.rustCrates, [
-    'tiktools-cli', 'tiktools-client', 'tiktools-control-api', 'tiktools-desktop', 'tiktools-minimal-cloud', 'tiktools-tls',
+    'tiktools-app-update', 'tiktools-cli', 'tiktools-client', 'tiktools-cloud-auth', 'tiktools-cloud-sync',
+    'tiktools-control-api', 'tiktools-core', 'tiktools-desktop', 'tiktools-minimal-cloud',
+    'tiktools-provider-mock', 'tiktools-tls',
   ].join(','));
   assert.equal(scope.desktop, true);
 });
