@@ -20,6 +20,7 @@ import type { ConnectionStatus } from '@/types.ts';
 
 const props = defineProps<{
   options?: ReturnType<ProviderManager['connectionOptions']>;
+  cookieAvailable?: boolean;
   packageError?: string;
   platform?: { name: string; manage?: () => void };
   status: ConnectionStatus;
@@ -133,12 +134,12 @@ useGuideTaskState(() => ({ 'connection.connected': props.status === 'connected' 
       <BaseSwitch
         v-if="!options || options.authentication"
         v-model="useCookie"
-        :disabled="locked"
+        :disabled="locked || !cookieAvailable"
       >
-        {{ t('connections.live.useCookie') }}
+        {{ cookieAvailable ? t('connections.live.useCookie') : t('connections.live.cookieDesktop') }}
       </BaseSwitch>
       <BasePasswordField
-        v-if="useCookie && (!options || options.authentication)"
+        v-if="cookieAvailable && useCookie && (!options || options.authentication)"
         id="live-cookie"
         v-model="cookie"
         :placeholder="t('connections.live.cookiePlaceholder')"

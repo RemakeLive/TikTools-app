@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
 
 import type { ControlClient, RpcParams } from '@/shared/api/control-client.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
@@ -28,6 +29,75 @@ function channel(uniqueId: string, roomId: string, viewers = 1): LiveChannel {
 }
 
 describe('createDiscoveryState', () => {
+  it('requires owner IPC before including a session in any discovery page', async () => {
+    const session = ref('synthetic-page-session');
+    const reply = () => page([channel('test', '1')], 1);
+    const browser = stubControl(reply);
+    const guest = createDiscoveryState(browser.control, () => session.value);
+    guest.setOpen(true);
+    await flushPromises();
+    expect(browser.calls[0]?.params).not.toHaveProperty('sessionCookie');
+
+    const { control, calls } = stubControl(reply);
+    const discovery = createDiscoveryState(Object.assign(control, { desktopOwner: true }), () => session.value);
+    discovery.setOpen(true);
+    await flushPromises();
+    discovery.loadMore();
+    await flushPromises();
+    expect(calls[1]?.params).toMatchObject({ offset: 1, sessionCookie: session.value });
+    discovery.pickRandom('');
+    expect(discovery.randomCandidate.value).not.toBeNull();
+
+    session.value = '';
+    expect(discovery.rooms.value).toEqual([]);
+    expect(discovery.nextOffset.value).toBeNull();
+    expect(discovery.randomCandidate.value).toBeNull();
+    expect(discovery.isStale()).toBe(true);
+    discovery.loadMore();
+    expect(calls).toHaveLength(2);
+    discovery.setOpen(true);
+    await flushPromises();
+    expect(calls[2]?.params).not.toHaveProperty('sessionCookie');
+    discovery.dispose();
+    guest.dispose();
+  });
+
+  it('discards late responses and queued searches on a session change', async () => {
+    const session = ref('first-search-session');
+    const previous = Promise.withResolvers<unknown>();
+    const current = Promise.withResolvers<unknown>();
+    const signals: Array<AbortSignal | undefined> = [];
+    const { client, calls } = createFakeControlClient((_method, _params, options) => {
+      signals.push(options?.signal);
+      return signals.length === 1 ? previous.promise : current.promise;
+    });
+    const discovery = createDiscoveryState(Object.assign(client, { desktopOwner: true }), () => session.value);
+    discovery.setOpen(true);
+    vi.useFakeTimers();
+    try {
+      discovery.setKeyword('pending');
+      session.value = 'second-search-session';
+      expect(signals[0]?.aborted).toBe(true);
+      expect(discovery.status.value).toBe('idle');
+      expect(discovery.keyword.value).toBe('');
+      await vi.runOnlyPendingTimersAsync();
+      expect(calls).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+    discovery.setOpen(true);
+    previous.resolve(page([channel('old', '1')], 1));
+    await flushPromises();
+    expect(discovery.rooms.value).toHaveLength(0);
+    discovery.refresh();
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.params).toMatchObject({ sessionCookie: session.value });
+    current.reject(new Error(`refused ${session.value}`));
+    await flushPromises();
+    expect(discovery.error.value).not.toContain(session.value);
+    discovery.dispose();
+  });
+
   it('performs no request until the explorer is opened', async () => {
     const { control, calls } = stubControl(() => page([]));
     const discovery = createDiscoveryState(control);

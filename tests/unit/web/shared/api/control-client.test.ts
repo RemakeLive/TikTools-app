@@ -9,7 +9,7 @@ type MockIpc = {
 
 type HostWindow = Pick<
   Window,
-  'ipc' | '__webview_on_message__' | '__tiktools_receive_batch__' | '__tiktools_host_message_queue__'
+  'ipc' | '__tiktoolsOwnerIpc' | '__webview_on_message__' | '__tiktools_receive_batch__' | '__tiktools_host_message_queue__'
 >;
 
 let stubbedWindow: HostWindow | undefined;
@@ -68,6 +68,18 @@ afterEach(() => {
 });
 
 describe('createControlClient', () => {
+  it('allows desktop credentials only on the guarded owner transport', () => {
+    const ipc = installMockIpc();
+    const desktop = createControlClient();
+    expect(desktop.desktopOwner).toBe(false);
+    hostWindow().__tiktoolsOwnerIpc = ipc;
+    expect(desktop.desktopOwner).toBe(true);
+    const transport = { send() {}, attach() {}, detach() {} };
+    expect(createControlClient({ transport }).desktopOwner).toBe(false);
+    desktop.detach();
+    expect(desktop.desktopOwner).toBe(false);
+  });
+
   describe('call', () => {
     it('resolves with the result of the matching rpc-response', async () => {
       const ipc = installMockIpc();

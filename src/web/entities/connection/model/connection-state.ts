@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
@@ -34,6 +34,15 @@ const MAX_RECONNECT_ATTEMPTS = 5;
 export function useConnection(control: ControlClient, callbacks: ConnectionCallbacks) {
   const uniqueId = ref(getSavedUsername());
   const cookie = ref('');
+  const consent = ref(false);
+  const useCookie = computed({
+    get: () => control.desktopOwner === true && consent.value,
+    set: (value: boolean) => {
+      consent.value = control.desktopOwner === true && value;
+      if (!consent.value) cookie.value = '';
+    },
+  });
+  const sessionCookie = computed(() => useCookie.value ? cookie.value.trim() : '');
   const activeCreator = ref(getSavedUsername());
   const activeCreatorRef = ref(getSavedUsername());
   const recents = ref<string[]>(getRecentUsernames());
@@ -159,13 +168,13 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     return target;
   };
 
-  const handleConnect = (userToConnect?: string, roomId?: string, sessionCookie = cookie.value): void => {
+  const handleConnect = (userToConnect?: string, roomId?: string): void => {
     const target = resolveTarget(userToConnect);
     if (!target) return;
     prepareConnection(target);
     status.value = 'connecting';
     clearReconnect();
-    void requestConnect(target, sessionCookie.trim(), roomId);
+    void requestConnect(target, sessionCookie.value, roomId);
   };
 
   /** Persists the creator and applies the feed preference before live.monitor.start. */
@@ -191,7 +200,7 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     const previousCreator = activeCreatorRef.value;
     activeCreator.value = callbacks.translate('connection.searchingRooms');
     void control
-      .call<LiveStatusResult>('live.pick', { sessionCookie: cookie.value.trim() })
+      .call<LiveStatusResult>('live.pick', { sessionCookie: sessionCookie.value })
       .then((result) => {
         if (requestRevision !== revision || pending?.revision !== requestRevision) return;
         const picked = normalizeUsername(result.uniqueId ?? '');
@@ -240,7 +249,7 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     if (normalizeUsername(value) && error.value === callbacks.translate('connection.handleRequired')) error.value = '';
   };
   const setCookie = (value: string): void => {
-    cookie.value = value;
+    cookie.value = useCookie.value ? value : '';
   };
 
   const refreshStatus = async (onActive?: (session: { uniqueId: string; roomId: string }) => void): Promise<void> => {
@@ -266,6 +275,9 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
   return {
     uniqueId,
     cookie,
+    useCookie,
+    sessionCookie,
+    cookieAvailable: control.desktopOwner === true,
     activeCreator,
     recents,
     status,
@@ -287,6 +299,10 @@ export function useConnection(control: ControlClient, callbacks: ConnectionCallb
     setUniqueId,
     setCookie,
     refreshStatus,
-    dispose: () => { revision += 1; while (unsubscribers.length > 0) unsubscribers.pop()?.(); },
+    dispose: () => {
+      revision += 1;
+      useCookie.value = false;
+      while (unsubscribers.length > 0) unsubscribers.pop()?.();
+    },
   };
 }
