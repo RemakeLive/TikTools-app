@@ -1,4 +1,4 @@
-import { BUILTIN_EVENT_TYPES } from '@automation/contracts/events.ts';
+import { isBuiltinEventInput } from '@automation/contracts/events.ts';
 import { recordOutcome } from '@automation/behavior/filter-simulation.ts';
 import type { LiveEvent } from '@automation/behavior/types.ts';
 import type { AutomationEvent } from '@automation/types.ts';
@@ -29,9 +29,8 @@ export function customInput(trigger: string, input: unknown, id: string, timesta
     user[key] != null && typeof user[key] !== 'string'))) {
     throw new DemoRpcError('invalid_params', 'Invalid custom viewer.');
   }
-  const type = BUILTIN_EVENT_TYPES.find(name => name === trigger);
-  if (!type) throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
-  const event = canonicalPreviewInput({ ...input, id, timestamp, type, data: input.data });
+  if (!isBuiltinEventInput(trigger)) throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
+  const event = canonicalPreviewInput({ ...input, id, timestamp, type: trigger, data: input.data });
   if (!event) throw new DemoRpcError('invalid_params', 'A historical trigger cannot represent another provider.');
   return event;
 }

@@ -545,7 +545,7 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'crates/tiktools-core/src/tests.rs': 36,
   'crates/tiktools-core/src/tests/approved_observer.rs': 2,
   'crates/tiktools-core/tests/condition_template_goals.rs': 2,
-  'src/automation/contracts/generated/event-catalog.generated.ts': 63,
+  'src/automation/contracts/generated/event-catalog.generated.ts': 21,
   'src/automation/contracts/generated/event-registry.generated.ts': 42,
   'tests/shared/events.ts': 10,
   'tests/unit/automation/event-registry.test.ts': 3,

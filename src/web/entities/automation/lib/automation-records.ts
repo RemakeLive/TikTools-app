@@ -1,6 +1,7 @@
 import { liveTopic } from '@automation/live-topics.ts';
 import { defaultActionConfig } from '@automation/behavior/action-config.ts';
 import { BEHAVIOR_TRIGGERS, createActionId, createEventId, readString } from '@automation/behavior/schema.ts';
+import { isBuiltinEventInput } from '@automation/contracts/events.ts';
 import type {
   ActionTypeDefinition,
   BehaviorRun,
@@ -121,9 +122,7 @@ export function triggerMessageKey(trigger: string): string {
   return `automations.triggers.${trigger.replace(/\./g, '-')}`;
 }
 
-export function isBuiltinTrigger(trigger: string): boolean {
-  return (BEHAVIOR_TRIGGERS as readonly string[]).includes(trigger);
-}
+export const isBuiltinTrigger = isBuiltinEventInput;
 
 // Run history has no provider stamp. A historical name implies its native
 // provider, but a generic name alone cannot match a native-only rule.
@@ -131,8 +130,6 @@ export function automationTriggerMatches(ruleTrigger: string, eventType: string 
   if (!eventType) return false;
   return ruleTrigger === eventType || liveTopic(eventType)?.id === ruleTrigger;
 }
-
-const pickerTriggers = BEHAVIOR_TRIGGERS.filter(trigger => liveTopic(trigger)?.legacyId !== trigger);
 
 export interface TriggerOption {
   value: string;
@@ -146,8 +143,8 @@ export function triggerOptions(
   localize: Localize,
 ): TriggerOption[] {
   return [
-    ...pickerTriggers.map((trigger) => ({ value: trigger, label: builtinLabel(trigger) })),
-    ...eventTypes.map((entry) => ({
+    ...BEHAVIOR_TRIGGERS.map((trigger) => ({ value: trigger, label: builtinLabel(trigger) })),
+    ...eventTypes.filter(entry => !isBuiltinTrigger(entry.type)).map((entry) => ({
       value: entry.type,
       label: localize(entry.title),
       plugin: entry.source.kind === 'plugin' ? entry.source.pluginId : undefined,

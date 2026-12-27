@@ -13,6 +13,45 @@ const chat = {
 };
 const country = { path: 'user.country', operator: 'eq', value: 'PE' };
 const provider = 'org.remakelive.tiktok';
+const guard = { path: 'event.platform', operator: 'eq', value: provider };
+
+test('already scoped rules and full templates keep the original filter positions', () => {
+  const filters = [...Array(11).fill(country), guard];
+  const event = { trigger: chat.trigger, filters };
+  const alternative = { ...chat, anyOf: [[country, guard], filters] };
+  const { definitions, report } = migrateDefinitions({ events: [alternative], actions: [] });
+  expect(report.changed).toEqual([chat.id]);
+  expect(definitions.events).toEqual([{ ...alternative, trigger: EVENT_KIND.liveChat }]);
+  const saved = normalizeEvent(definitions.events[0]);
+  const data = { data: { comment: 'yes' }, user: { country: 'PE' } };
+  expect(recordOutcome(saved, { ...data, platform: provider }).matched).toBe(true);
+  expect(recordOutcome(saved, { ...data, platform: 'other' }).matched).toBe(false);
+  expect(migrateDefinitions(definitions).report.changed).toEqual([]);
+
+  const template = { templateVersion: 1, id: chat.id, actions: [], event };
+  const result = migrateDocument(template);
+  expect(result.definitions).toEqual({ ...template, event: { trigger: EVENT_KIND.liveChat, filters } });
+  expect(migrateDocument(result.definitions).report.changed).toEqual([]);
+});
+
+test('a partial or ambiguous platform filter never qualifies as a mandatory guard', () => {
+  const cases = [
+    { filters: [country, guard], matchMode: 'or' },
+    { filters: [guard, country] },
+    { filters: [{ ...guard, as: 'origin' }] },
+    { filters: [{ ...guard, values: ['other'] }] },
+    { filters: [{ ...guard, value: 'other' }] },
+    { filters: [{ ...country, value: '{{event.type}}' }, guard] },
+    { filters: [guard], authority: 'owner' },
+    { anyOf: [[country, guard], [country]] },
+    { anyOf: [[guard], []] },
+  ];
+  const events = cases.map((fields, index) => ({ trigger: chat.trigger, id: String(index), ...fields }));
+  const { definitions, report } = migrateDefinitions({ events, actions: [] });
+  expect(definitions.events).toEqual(events);
+  expect(report.changed).toEqual([]);
+  expect(report.review).toHaveLength(events.length);
+});
 
 test('migration keeps provider scope across OR branches and editor normalization', () => {
   const events = [{ ...chat, anyOf: [[country], [{ ...country, value: 'AR' }]] }];
@@ -126,6 +165,37 @@ test('v1 profile conversion preserves parameters and leaves unsafe flat rules fo
   expect(migrateDocument(template).definitions).toEqual(converted);
   expect(() => migrateDocument({ ...profile, signature: 'signed' })).toThrow('unsigned');
   expect(() => migrateDocument({ ...template, templateVersion: 2 })).toThrow('v1');
+});
+
+test('group-aware template import restricts each alternative without changing captures', () => {
+  const full = Array(12).fill(country);
+  const options = { templateGroups: true };
+  const template = { templateVersion: 1, id: chat.id, actions: [] };
+  const base = { trigger: chat.trigger, matchMode: chat.matchMode, filters: chat.filters };
+  const cases = [
+    { event: base, groups: [[guard]] },
+    { event: { ...base, anyOf: [[country], [country]] }, groups: [[country, guard], [country, guard]] },
+    { event: { ...base, anyOf: [[country, guard]] }, groups: [[country, guard]] },
+    { event: { trigger: chat.trigger, filters: full }, groups: [[guard]] },
+  ];
+  for (const { event, groups } of cases) {
+    const input = { ...template, event };
+    const result = migrateDocument(input, options);
+    const converted = { ...event, trigger: EVENT_KIND.liveChat, anyOf: groups };
+    expect(result.definitions).toEqual({ ...template, event: converted });
+    expect(migrateDocument(result.definitions, options).report.changed).toEqual([]);
+    const saved = normalizeEvent({ ...chat, matchMode: 'and', ...converted });
+    const data = { data: { comment: 'yes' }, user: { country: 'PE' } };
+    expect(recordOutcome(saved, { ...data, platform: provider }).matched).toBe(true);
+    expect(recordOutcome(saved, { ...data, platform: 'other' }).matched).toBe(false);
+  }
+  const blocked = [[full], [[]], [[guard], [country]], [[{ ...country, value: '{{event.type}}' }]]];
+  for (const anyOf of blocked) {
+    const input = { ...template, event: { ...base, anyOf } };
+    const result = migrateDocument(input, options);
+    expect(result.definitions).toEqual(input);
+    expect(result.report.review).toHaveLength(1);
+  }
 });
 
 test('profile migration reviews indirect provider references and honors entry overrides', () => {

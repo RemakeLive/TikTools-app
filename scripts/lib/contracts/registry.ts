@@ -226,7 +226,7 @@ function intelSampleFor(schema: JsonRecord, curated: boolean): unknown {
   return curated ? deepMergeSample(generated, INTEL_SAMPLE_EVENT) : generated;
 }
 
-const EVENT_REGISTRY_VERSION = 10;
+const EVENT_REGISTRY_VERSION = 11;
 
 export function registrySource(schema: JsonRecord, profiles: readonly V1EventProfile[]): string {
   const defs = isRecord(schema.$defs) ? schema.$defs : {};
@@ -259,6 +259,7 @@ export function registrySource(schema: JsonRecord, profiles: readonly V1EventPro
   const intelSampleDefault = intelSampleFor(schema, false);
 
   const events: JsonRecord = {};
+  const legacyInputs: JsonRecord = {};
   for (const profile of profiles) {
     const { id: eventType, dataInterface: contractName, scope: intelScope, legacy } = profile;
     const definition = schemaObject(defs[contractName]);
@@ -331,7 +332,8 @@ export function registrySource(schema: JsonRecord, profiles: readonly V1EventPro
       `...${dataTable}`,
       `...${constantName('INTEL_FIELDS', intelScope)}`,
     ];
-    events[eventType] = {
+    const destination = legacy ? legacyInputs : events;
+    destination[eventType] = {
       dataInterface: contractName,
       sourceInterface: nativeMethod ?? contractName,
       sampleEvent: {
@@ -367,6 +369,7 @@ export function registrySource(schema: JsonRecord, profiles: readonly V1EventPro
       'crates/tiktools-contracts/src',
       'src/automation/contracts/generated/automation-events.schema.json',
     ],
+    legacyInputs,
     events,
   });
   const constantBlock = constants.map((constant) => `${constant}\n`).join('\n');

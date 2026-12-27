@@ -52,9 +52,15 @@ pub(super) fn migrate(db: &mut Connection) -> Result<(), DatabaseError> {
                 needs_review += 1;
                 continue;
             };
-            let Some(ids) = document.get("actionIds").and_then(Value::as_array) else {
-                needs_review += 1;
-                continue;
+            // Older standalone rules omitted the list. As in live_v1,
+            // absence means no dependencies. An explicit null is malformed.
+            let ids: &[Value] = match document.get("actionIds") {
+                None => &[],
+                Some(Value::Array(ids)) => ids,
+                Some(_) => {
+                    needs_review += 1;
+                    continue;
+                }
             };
             let mut safe_actions = true;
             for id in ids {

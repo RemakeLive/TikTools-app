@@ -371,7 +371,10 @@ mod tests {
                 "value":crate::live_platforms::TIKTOK_PROVIDER_ID,
             }]]
         });
-        assert!(migrate_behavior_event(&restricted).is_none());
+        let migrated = migrate_behavior_event(&restricted).unwrap();
+        assert_eq!(migrated["trigger"], "live.share");
+        assert_eq!(migrated["anyOf"], restricted["anyOf"]);
+        assert!(migrate_behavior_event(&migrated).is_none());
     }
 
     #[test]

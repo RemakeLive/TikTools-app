@@ -110,7 +110,10 @@ describe('automation records', () => {
   });
 
   it('offers canonical LIVE choices and still reads saved legacy triggers', () => {
-    const offered = new Set(triggerOptions([], (trigger) => trigger, localize).map((option) => option.value));
+    const collisions = [EVENT_KIND.liveChat, EVENT_KIND.tiktokChat].map(type => pluginEventType({ type }));
+    const options = triggerOptions(collisions, trigger => trigger, localize);
+    const offered = new Set(options.map(option => option.value));
+    expect(options).toHaveLength(offered.size);
     for (const entry of EVENT_CATALOG) {
       if (!entry.legacyId) continue;
       expect(offered.has(entry.id)).toBe(true);

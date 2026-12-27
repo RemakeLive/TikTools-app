@@ -5,7 +5,7 @@ import { Badge } from '@remakelive/ui';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { BEHAVIOR_TRIGGERS } from '@automation/behavior/schema.ts';
+import { V1_EVENT_INPUT_TYPES } from '@automation/contracts/events.ts';
 import type { BehaviorSnapshot } from '@automation/behavior/types.ts';
 import { availableActionTypeIds, matchesQuery } from '@/entities/automation/lib/automation-records.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
@@ -21,7 +21,7 @@ const { t } = useI18n();
 const { triggerName } = useAutomationText();
 const templates = computed(() => [...snapshotRuleTemplates(props.snapshot), ...props.customTemplates]);
 const availableTypes = computed(() => availableActionTypeIds(props.snapshot.plugins, props.snapshot.actionTypes));
-const knownTriggers = computed(() => [...BEHAVIOR_TRIGGERS, ...(props.snapshot.eventTypes ?? []).map((entry) => entry.type)]);
+const knownTriggers = computed(() => [...V1_EVENT_INPUT_TYPES, ...(props.snapshot.eventTypes ?? []).map((entry) => entry.type)]);
 const entries = computed(() =>
   templates.value
     .filter((template) =>

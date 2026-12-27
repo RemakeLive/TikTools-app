@@ -95,8 +95,9 @@ export function v1EventProfiles(catalog: EventCatalog): V1EventProfile[] {
 }
 
 export function eventCatalogSource(catalog: EventCatalog, profiles: readonly V1EventProfile[]): string {
-  const ids = profiles.map(({ id }) => id);
-  const contracts = Object.fromEntries(profiles.map(({ id, dataInterface }) => [id, dataInterface]));
+  const published = profiles.filter(profile => !profile.legacy);
+  const ids = published.map(({ id }) => id);
+  const contracts = Object.fromEntries(published.map(({ id, dataInterface }) => [id, dataInterface]));
   return [
     '// THIS FILE IS GENERATED. Run bun scripts/task.ts contracts.',
     '',

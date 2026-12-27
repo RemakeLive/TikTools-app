@@ -1537,6 +1537,26 @@ const FAKE_HOTKEY_MANIFEST: &str = r#"{
     ]
 }"#;
 
+#[test]
+fn plugin_catalog_and_declarations_preserve_host_event_ownership() {
+    let mut manifest =
+        tiktools_plugin_api::PluginManifest::from_json_str(FAKE_HOTKEY_MANIFEST).unwrap();
+    for entry in tiktools_contracts::event_catalog::EVENTS {
+        for id in std::iter::once(entry.id).chain(entry.legacy_id) {
+            let descriptor = json!({"type": id, "title": {"default": "Event"}});
+            assert!(
+                crate::persistence::stamp_plugin_event_type("hotkeys", descriptor.clone())
+                    .is_none()
+            );
+            manifest.event_types.push(descriptor);
+        }
+    }
+    assert_eq!(
+        crate::declared_event_types(&manifest),
+        ["hotkey.pressed", "hotkey.status"]
+    );
+}
+
 #[derive(Default)]
 struct FakePluginState {
     poll_batches: Mutex<VecDeque<Vec<Value>>>,

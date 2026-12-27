@@ -1938,6 +1938,11 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
 
     let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
     let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    let guard = json!({"path":"event.platform","operator":"eq","value":native});
+    let scoped = json!([
+        [{"path":"event.data.comment","operator":"eq","value":"hola"},guard],
+        [{"path":"event.data.comment","operator":"eq","value":"salut"},guard]
+    ]);
     let source = Fixture::new();
     for (id, message) in [
         (
@@ -1952,19 +1957,37 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
     }
     for (id, action) in [
         ("plain", "payload"),
+        ("scoped", "payload"),
         ("bound", "payload"),
         ("dependent", "payload"),
         ("old-type", "ambiguous"),
     ] {
+        let groups = if id == "plain" {
+            json!([[{"path":"event.data.comment","operator":"eq","value":"hello"}]])
+        } else {
+            scoped.clone()
+        };
         source
             .core()
             .automation_create(
                 AutomationKind::Event,
                 json!({
-                    "id":id,"name":id,"enabled":id=="plain","trigger":legacy,"actionIds":[action],
-                    "anyOf":[[{"path":"event.data.comment","operator":"eq","value":"hello"}]]
+                    "id":id,"name":id,"enabled":matches!(id,"plain"|"scoped"),
+                    "trigger":legacy,"actionIds":[action],"anyOf":groups
                 }),
             )
+            .unwrap();
+    }
+    for id in ["standalone", "bound-standalone", "invalid-actions"] {
+        let mut event = json!({
+            "id":id,"name":id,"enabled":false,"trigger":legacy,"filters":[guard]
+        });
+        if id == "invalid-actions" {
+            event["actionIds"] = serde_json::Value::Null;
+        }
+        source
+            .core()
+            .automation_create(AutomationKind::Event, event)
             .unwrap();
     }
     source.core().shutdown().await;
@@ -1973,11 +1996,12 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
         "INSERT INTO behavior_execution_approvals VALUES
          ('event','bound',1,'revoked',1,'digest','{}','owner','session',1,1);
          INSERT INTO behavior_execution_approval_dependencies VALUES
-         ('event','bound',0,'event','dependent',1,1,1,'digest');",
+         ('event','bound',0,'event','dependent',1,1,1,'digest'),
+         ('event','bound',1,'event','bound-standalone',1,1,1,'digest');",
     )
     .unwrap();
 
-    for epoch in [6, 7, 8] {
+    for epoch in [6, 7, 8, 9, 10] {
         let mut restored = Fixture::new();
         restored.core().shutdown().await;
         drop(restored.core.take());
@@ -1992,7 +2016,23 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
             let trigger =
                 |id| core.automation_get(AutomationKind::Event, id).unwrap()["trigger"].clone();
             assert_eq!(trigger("plain"), "live.chat");
-            for id in ["bound", "dependent", "old-type"] {
+            let converted = core
+                .automation_get(AutomationKind::Event, "scoped")
+                .unwrap();
+            assert_eq!(converted["trigger"], "live.chat");
+            assert_eq!(converted["anyOf"], scoped);
+            let standalone = core
+                .automation_get(AutomationKind::Event, "standalone")
+                .unwrap();
+            assert_eq!(standalone["trigger"], "live.chat");
+            assert_eq!(standalone["filters"], json!([guard]));
+            assert!(standalone.get("actionIds").is_none());
+            let malformed = core
+                .automation_get(AutomationKind::Event, "invalid-actions")
+                .unwrap();
+            assert_eq!(malformed["trigger"], legacy);
+            assert_eq!(malformed.get("actionIds"), Some(&serde_json::Value::Null));
+            for id in ["bound", "dependent", "bound-standalone", "old-type"] {
                 assert_eq!(trigger(id), legacy);
             }
             let connection =
@@ -2004,20 +2044,29 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
                     |row| row.get(0),
                 )
                 .unwrap();
-            assert_eq!(migrations, 1);
-            let input = |platform: &str| {
+            assert_eq!(migrations, 3);
+            let input = |platform: &str, comment: &str| {
                 AutomationEvent::owner(json!({
-                    "id":format!("{platform}/message"),"type":"live.chat","platform":platform,
-                    "user":{"nickname":"Luna"},"data":{"comment":"hello"}
+                    "id":format!("{platform}/{comment}"),"type":"live.chat","platform":platform,
+                    "user":{"nickname":"Luna"},"data":{"comment":comment}
                 }))
             };
             assert!(core.automation_runs().is_empty());
-            core.publish_automation_event(input("acme.external")).await;
+            for comment in ["hello", "hola", "salut"] {
+                core.publish_automation_event(input("acme.external", comment))
+                    .await;
+            }
             assert!(core.automation_runs().is_empty());
-            core.publish_automation_event(input(native)).await;
+            for comment in ["hello", "hola", "salut"] {
+                core.publish_automation_event(input(native, comment)).await;
+            }
             let runs = core.automation_runs();
-            assert_eq!(runs.len(), 1);
-            assert_eq!(runs[0]["logs"], json!(["Luna says hello"]));
+            assert_eq!(runs.len(), 3);
+            for comment in ["hello", "hola", "salut"] {
+                assert!(runs
+                    .iter()
+                    .any(|run| run["logs"] == json!([format!("Luna says {comment}")])));
+            }
             core.shutdown().await;
         }
     }

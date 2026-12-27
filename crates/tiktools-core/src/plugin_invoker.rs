@@ -111,8 +111,7 @@ impl PluginInvoker {
         let events_allowed = tiktools_plugin_api::capabilities::declares_capability(
             manifest,
             tiktools_plugin_api::capabilities::EVENTS_PUBLISH,
-        ) && !tiktools_plugin_api::manifest::declared_event_types(manifest)
-            .is_empty();
+        ) && !crate::declared_event_types(manifest).is_empty();
         let progress_allowed = tiktools_plugin_api::capabilities::declares_capability(
             manifest,
             crate::helpers::PLUGIN_PROGRESS_CAPABILITY,
