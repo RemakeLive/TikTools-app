@@ -364,6 +364,25 @@ describe('createControlClient', () => {
       control.detach();
     });
 
+    it('delivers rejected processor previews with no result and drops malformed success messages', () => {
+      installMockIpc();
+      const control = createControlClient();
+      control.attach();
+      const seen: unknown[] = [];
+      const type = MESSAGE_TYPE.processorTestResult;
+      control.onPush(type, message => seen.push(message));
+      const probe = { type, pluginId: 'deck', processorId: 'enrich', durationMs: 0 };
+      const rejected = { ...probe, ok: false, result: null, error: 'Wrong provider' };
+      const accepted = { ...probe, ok: true, result: {} };
+      const receive = hostMessage();
+      receive(JSON.stringify(rejected));
+      receive(JSON.stringify({ ...probe, ok: true, result: null }));
+      receive(JSON.stringify({ ...rejected, result: [] }));
+      receive(JSON.stringify(accepted));
+      expect(seen).toEqual([rejected, accepted]);
+      control.detach();
+    });
+
     it('accepts the native null origin and error on a successful run', () => {
       installMockIpc();
       const control = createControlClient();

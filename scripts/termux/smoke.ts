@@ -135,15 +135,33 @@ async function main(): Promise<void> {
 
   const portable = join(root, 'PLUGINS', 'portable-smoke');
   mkdirSync(portable, { recursive: true });
+  const processor = 'portable-smoke.chat';
   writeFileSync(join(portable, 'plugin.json'), JSON.stringify({
     schemaVersion: 3, apiVersion: 1, id: 'portable-smoke', name: 'PortableSmoke', version: '1.0.0', runtime: 'napi-vm', entry: 'index.js',
+    capabilities: ['events.enrich'],
+    processorTypes: [{ id: processor, title: { default: 'Chat probe' }, eventTypes: ['live.chat'] }],
   }));
-  writeFileSync(join(portable, 'index.js'), 'export default {call(request, context) { return {summary: "Android", logs: [], intents: [], events: []}; }};');
+  writeFileSync(join(portable, 'index.js'), `export default {
+    async call(request) {
+      if (request.type !== 'enrich') return { summary: 'Android', logs: [], intents: [], events: [] };
+      const event = await Promise.resolve(request.request.event);
+      return { annotations: { probe: { type: event.type, command: event.data.command, args: event.data.args } } };
+    }
+  };`);
   await start();
   const second = host!;
   assert(cliJson('globals', 'get', 'termuxSmoke').value === 'Unicode 😀', 'globals did not persist');
   cliJson('plugin', 'enable', 'portable-smoke');
   cliJson('plugin', 'health', 'portable-smoke');
+  const probe = ['processor', 'test', 'portable-smoke', processor];
+  const sample = cliJson(...probe);
+  assert(sample.ok && sample.result.annotations.probe.type === 'live.chat', 'missing default LIVE chat sample');
+  const custom = { type: 'live.chat', data: { comment: '!Play canción 🎤', command: 'stale' } };
+  const parsed = cliJson(...probe, JSON.stringify(custom));
+  assert(parsed.ok && parsed.result.annotations.probe.command === 'play', 'VM received a stale command');
+  assert(parsed.result.annotations.probe.args === 'canción 🎤', 'VM lost Unicode command arguments');
+  const rejected = cliJson(...probe, JSON.stringify({ type: 'live.gift', data: {} }));
+  assert(rejected.ok === false && rejected.result === null, 'VM accepted an unsubscribed LIVE topic');
   cliJson('plugin', 'disable', 'portable-smoke');
   second.kill('SIGINT');
   assert((await waitExit(second, 35_000)) === 0, 'SIGINT shutdown failed');
@@ -213,7 +231,8 @@ async function main(): Promise<void> {
 
   const report = cliJson('api', 'verify', '--sandbox');
   assert(report.ok === true, JSON.stringify(report));
-  console.log('PASS: standalone, IPC, same owner, JSON discovery, SQLite restart, SIGINT/SIGTERM, stale socket, CLI/stdio events, portable VM lifecycle, unsupported native errors, sandbox');
+  console.log('PASS: standalone, IPC, same owner, JSON discovery, SQLite restart, SIGINT/SIGTERM, stale socket, CLI/stdio events, portable VM lifecycle and LIVE previews, sandbox');
+  console.log(android ? 'PASS: unsupported Android native plugin rejection' : 'SKIPPED: Android device checks');
   console.log('SKIPPED: authenticated LIVE, external/native plugins, frontend, desktop');
 }
 

@@ -1471,10 +1471,11 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
         handler: scripted(move |bytes| {
             let call: tiktools_plugin_sdk::PluginCall = serde_json::from_slice(bytes).unwrap();
             if let tiktools_plugin_sdk::PluginCall::Enrich { request } = call {
-                received
-                    .lock()
-                    .unwrap()
-                    .push((request.processor_id, request.event["type"].clone()));
+                received.lock().unwrap().push((
+                    request.processor_id,
+                    request.event["type"].clone(),
+                    request.event["platform"].clone(),
+                ));
             }
             Ok(enrich_response(json!({}), json!({})))
         }),
@@ -1554,12 +1555,62 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
         assert!(installed.receipt.signature.is_verified());
     }
 
+    // The processor panel and CLI probe the installed descriptor directly.
+    // A native-only subscription must see the same canonical event as dispatch.
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    let foreign = "provider:fixture.external";
+    let probe = |event| core.processor_test("acme.dual", "acme.dual.native", event);
+    let totals = core.processor_totals();
+    for input in [
+        json!({"type":legacy, "platform":foreign}),
+        json!({"type":canonical, "platform":foreign}),
+        json!({"type":canonical}),
+        json!({"type":"live.gift", "platform":native}),
+    ] {
+        assert!(!probe(input).await.unwrap().ok);
+    }
+    assert!(calls.lock().unwrap().is_empty());
+    assert_eq!(core.processor_totals(), totals);
+    for input in [
+        json!({}),
+        json!({"type":legacy}),
+        json!({"type":canonical, "platform":native}),
+    ] {
+        assert!(probe(input).await.unwrap().ok);
+        assert_eq!(
+            std::mem::take(&mut *calls.lock().unwrap()),
+            [(
+                "acme.dual.native".to_owned(),
+                json!(canonical),
+                json!(native)
+            )]
+        );
+    }
+    assert!(
+        core.processor_test(
+            "acme.dual",
+            "acme.dual.both",
+            json!({"type":canonical, "platform":foreign})
+        )
+        .await
+        .unwrap()
+        .ok
+    );
+    assert_eq!(
+        std::mem::take(&mut *calls.lock().unwrap()),
+        [(
+            "acme.dual.both".to_owned(),
+            json!(canonical),
+            json!(foreign)
+        )]
+    );
+
     let verify_selection = |platform, expected: &[&str]| {
         let core = Arc::clone(&core);
         let calls = Arc::clone(&calls);
         let expected = expected
             .iter()
-            .map(|id| ((*id).to_owned(), json!(canonical)))
+            .map(|id| ((*id).to_owned(), json!(canonical), json!(platform)))
             .collect::<Vec<_>>();
         async move {
             let mut event = chat_event();
@@ -1573,7 +1624,6 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
             assert_eq!(actual, expected);
         }
     };
-    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
     let mut denied = chat_event();
     denied["type"] = json!(canonical);
     denied["platform"] = json!(native);

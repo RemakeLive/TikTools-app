@@ -37,6 +37,7 @@ import {
   GUIDED_HELP_RECIPE_MODULES,
   PLUGIN_RECIPE_MODULES,
 } from '../lib/utility-css-bundles.ts';
+import { EVENT_CATALOG } from '../../src/automation/contracts/events.ts';
 import * as sharedTokens from '../../tests/shared/index.ts';
 import { deepImportOffsets } from '../lib/import-aliases.ts';
 
@@ -480,7 +481,8 @@ for (const scope of ['src']) {
 // canonical `live.*` vocabulary; the host-stamped provider id preserves
 // source-specific behavior. Ratchet: shrink when a transitional input retires,
 // never raise.
-const LEGACY_EVENT_IDENTIFIER = /(?<![\w.])tiktok\.(?:banner|chat|connected|control|disconnected|emote_chat|envelope|follow|gift|goal_update|join|like|link_mic|question|repost|room_notice|room_pin|room_stats|share|social|subscribe)\b/g;
+const legacyTopics = new Set<string>(EVENT_CATALOG.flatMap(entry => entry.legacyId ? [entry.legacyId] : []));
+const LEGACY_EVENT_IDENTIFIER = new RegExp(String.raw`(?<![\w.])(?:${[...legacyTopics].map(RegExp.escape).join('|')})\b`, 'g');
 const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'crates/tiktools-cli/src/commands/template.rs': 2,
   'crates/tiktools-cli/tests/template_import.rs': 4,
@@ -523,20 +525,20 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'crates/tiktools-core/src/db/sqlite/behavior/provenance/tests.rs': 2,
   'crates/tiktools-core/src/db/sqlite/behavior/tests.rs': 1,
   'crates/tiktools-core/src/db/sqlite/owner_definition/tests.rs': 1,
-  'crates/tiktools-core/src/db/sqlite/schema/live_v1.rs': 41,
+  'crates/tiktools-core/src/db/sqlite/schema/live_v1.rs': 38,
   'crates/tiktools-core/src/db/sqlite/tests.rs': 2,
   'crates/tiktools-core/src/decision_engine.rs': 1,
   'crates/tiktools-core/src/live_events/dedup.rs': 1,
   'crates/tiktools-core/src/live_events/envelope/tests.rs': 4,
   'crates/tiktools-core/src/live_events/ingress/tests.rs': 1,
-  'crates/tiktools-core/src/live_events/mapping.rs': 25,
+  'crates/tiktools-core/src/live_events/mapping.rs': 3,
   'crates/tiktools-core/src/persistence/persistence_tests.rs': 2,
   'crates/tiktools-core/src/persistence/runtime_catalog_tests.rs': 3,
   'crates/tiktools-core/src/plugin_events/tests.rs': 1,
   'crates/tiktools-core/src/services/automation/approval/tests.rs': 2,
   'crates/tiktools-core/src/services/automation/authority/tests.rs': 2,
   'crates/tiktools-core/src/services/automation/manifest/tests.rs': 5,
-  'crates/tiktools-core/src/services/automation/tests.rs': 42,
+  'crates/tiktools-core/src/services/automation/tests.rs': 35,
   'crates/tiktools-core/src/services/automation_approval_policy.rs': 2,
   'crates/tiktools-core/src/services/templates/bounded/tests.rs': 1,
   'crates/tiktools-core/src/services/templates/tests.rs': 7,
@@ -569,7 +571,7 @@ for (const file of tracked.stdout.toString().split('\0')) {
   const manifest = JSON.parse(readFileSync(join(root, file), 'utf8'));
   for (const processor of manifest.processorTypes ?? []) {
     for (const topic of processor.eventTypes ?? []) {
-      if (typeof topic === 'string' && topic.match(LEGACY_EVENT_IDENTIFIER)?.[0] === topic) {
+      if (typeof topic === 'string' && legacyTopics.has(topic)) {
         problems.push(`${file}: processor ${processor.id} declares ${topic}; use the canonical LIVE subscription`);
       }
     }

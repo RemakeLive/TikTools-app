@@ -1,22 +1,11 @@
-import { EVENT_CATALOG } from '@automation/contracts/events.ts';
+import { BUILTIN_EVENT_TYPES } from '@automation/contracts/events.ts';
 import { recordOutcome } from '@automation/behavior/filter-simulation.ts';
 import type { LiveEvent } from '@automation/behavior/types.ts';
 import type { AutomationEvent } from '@automation/types.ts';
 import { isJsonObject } from '@shared/json.ts';
-import { TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
+import { canonicalPreviewInput, liveTopic, TIKTOK_PROVIDER_ID } from '@automation/live-topics.ts';
 import { demoGifts } from '../fixtures/audience.ts';
 import { DemoRpcError } from './transport.ts';
-
-const liveTopics = new Map<string, typeof EVENT_CATALOG[number]>();
-for (const entry of EVENT_CATALOG) {
-  if (!entry.v1 || !entry.legacyId) continue;
-  liveTopics.set(entry.id, entry);
-  liveTopics.set(entry.legacyId, entry);
-}
-
-export function liveTopic(trigger: string) {
-  return liveTopics.get(trigger);
-}
 
 // One canonical observation can match several rules. Only a historical rule
 // sees its old type, and only for an explicitly native provider.
@@ -35,19 +24,16 @@ export function customInput(trigger: string, input: unknown, id: string, timesta
   if (!isJsonObject(input) || input.data === undefined || new TextEncoder().encode(JSON.stringify(input)).length > 8192) {
     throw new DemoRpcError('invalid_params', 'Expected a bounded custom event with data.');
   }
-  const topic = liveTopic(trigger);
-  const legacy = topic?.legacyId === trigger;
-  if (legacy && input.platform != null && input.platform !== TIKTOK_PROVIDER_ID) {
-    throw new DemoRpcError('invalid_params', 'A historical trigger cannot represent another provider.');
-  }
   const { user } = input;
   if (user != null && (!isJsonObject(user) || ['uniqueId', 'nickname'].some(key =>
     user[key] != null && typeof user[key] !== 'string'))) {
     throw new DemoRpcError('invalid_params', 'Invalid custom viewer.');
   }
-  const type = EVENT_CATALOG.find(entry => entry.id === trigger)?.id ?? topic?.id;
+  const type = BUILTIN_EVENT_TYPES.find(name => name === trigger);
   if (!type) throw new DemoRpcError('demo_unsupported', 'This trigger has no simulated event.');
-  return { ...input, id, timestamp, type, data: input.data, ...(legacy ? { platform: TIKTOK_PROVIDER_ID } : {}) };
+  const event = canonicalPreviewInput({ ...input, id, timestamp, type, data: input.data });
+  if (!event) throw new DemoRpcError('invalid_params', 'A historical trigger cannot represent another provider.');
+  return event;
 }
 
 // Only shape fictional samples, never a replay or a custom event. Restrict
