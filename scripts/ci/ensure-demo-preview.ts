@@ -8,18 +8,32 @@ const root = resolve(import.meta.dirname, '../..');
 const infoPath = resolve(root, 'dist/demo/.build-info.json');
 const indexPath = resolve(root, 'dist/demo/index.html');
 
-function fresh(): boolean {
-  if (process.env.TIKTOOLS_DEMO_FORCE_BUILD === '1') return false;
+export function isDemoPreviewFresh({
+  force = process.env.TIKTOOLS_DEMO_FORCE_BUILD === '1',
+  readText = (path: string) => readFileSync(path, 'utf8'),
+  provenance = () => buildProvenance('demo'),
+}: {
+  force?: boolean;
+  readText?: (path: string) => string;
+  provenance?: () => {
+    version: number;
+    kind: string;
+    sourceCommit: string;
+    dirty: boolean;
+    base: string;
+  };
+} = {}): boolean {
+  if (force) return false;
   try {
-    const info = JSON.parse(readFileSync(infoPath, 'utf8')) as {
+    const info = JSON.parse(readText(infoPath)) as {
       version?: number;
       kind?: string;
       sourceCommit?: string;
       dirty?: boolean;
       base?: string;
     };
-    const expected = buildProvenance('demo');
-    readFileSync(indexPath);
+    const expected = provenance();
+    readText(indexPath);
     // Dirty trees share one HEAD commit across successive edits, so a dirty
     // provenance bit cannot distinguish builds. Only reuse clean trees.
     return info.version === 1
@@ -33,13 +47,15 @@ function fresh(): boolean {
   }
 }
 
-if (fresh()) {
-  console.log('Reusing fresh dist/demo for Playwright preview.');
-  process.exit(0);
-}
+if (import.meta.main) {
+  if (isDemoPreviewFresh()) {
+    console.log('Reusing fresh dist/demo for Playwright preview.');
+    process.exit(0);
+  }
 
-const result = spawnSync(process.execPath, ['scripts/task.ts', 'demo', 'build'], {
-  cwd: root,
-  stdio: 'inherit',
-});
-process.exit(result.status === null ? 1 : result.status);
+  const result = spawnSync(process.execPath, ['scripts/task.ts', 'demo', 'build'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  process.exit(result.status === null ? 1 : result.status);
+}

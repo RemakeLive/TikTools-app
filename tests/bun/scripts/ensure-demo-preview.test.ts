@@ -1,34 +1,64 @@
 import { expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { isDemoPreviewFresh } from '../../../scripts/ci/ensure-demo-preview.ts';
 
-const root = join(import.meta.dir, '../../..');
-const script = join(root, 'scripts/ci/ensure-demo-preview.ts');
+const clean = {
+  version: 1,
+  kind: 'demo',
+  sourceCommit: 'abc123',
+  dirty: false,
+  base: '/TikTools-app/',
+};
 
-function run(env: NodeJS.ProcessEnv = {}) {
-  return spawnSync(process.execPath, [script], {
-    cwd: root,
-    env: { ...process.env, ...env },
-    encoding: 'utf8',
-  });
-}
+test('ensure-demo-preview reuses a clean matching demo bundle', () => {
+  expect(isDemoPreviewFresh({
+    force: false,
+    provenance: () => clean,
+    readText: (path) => path.endsWith('.build-info.json')
+      ? JSON.stringify(clean)
+      : '<html></html>',
+  })).toBe(true);
+});
 
-test('ensure-demo-preview rebuilds when forced and reuses only a clean matching tree', () => {
-  const dirty = spawnSync('git', ['status', '--porcelain', '--', '.'], {
-    cwd: root,
-    encoding: 'utf8',
-  });
-  expect(dirty.status).toBe(0);
-  const treeDirty = dirty.stdout.trim() !== '';
+test('ensure-demo-preview rebuilds when forced', () => {
+  expect(isDemoPreviewFresh({
+    force: true,
+    provenance: () => clean,
+    readText: () => JSON.stringify(clean),
+  })).toBe(false);
+});
 
-  const force = run({ TIKTOOLS_DEMO_FORCE_BUILD: '1' });
-  expect(force.status).toBe(0);
+test('ensure-demo-preview rejects dirty provenance for reuse', () => {
+  expect(isDemoPreviewFresh({
+    force: false,
+    provenance: () => ({ ...clean, dirty: true }),
+    readText: (path) => path.endsWith('.build-info.json')
+      ? JSON.stringify({ ...clean, dirty: true })
+      : '<html></html>',
+  })).toBe(false);
 
-  const second = run({ TIKTOOLS_DEMO_FORCE_BUILD: undefined });
-  expect(second.status).toBe(0);
-  if (treeDirty) {
-    expect(second.stdout).not.toContain('Reusing fresh dist/demo');
-  } else {
-    expect(second.stdout).toContain('Reusing fresh dist/demo');
-  }
-}, { timeout: 60_000 });
+  expect(isDemoPreviewFresh({
+    force: false,
+    provenance: () => clean,
+    readText: (path) => path.endsWith('.build-info.json')
+      ? JSON.stringify({ ...clean, dirty: true })
+      : '<html></html>',
+  })).toBe(false);
+});
+
+test('ensure-demo-preview rebuilds when commit or base drifts', () => {
+  expect(isDemoPreviewFresh({
+    force: false,
+    provenance: () => ({ ...clean, sourceCommit: 'other' }),
+    readText: (path) => path.endsWith('.build-info.json')
+      ? JSON.stringify(clean)
+      : '<html></html>',
+  })).toBe(false);
+
+  expect(isDemoPreviewFresh({
+    force: false,
+    provenance: () => ({ ...clean, base: '/other/' }),
+    readText: (path) => path.endsWith('.build-info.json')
+      ? JSON.stringify(clean)
+      : '<html></html>',
+  })).toBe(false);
+});
