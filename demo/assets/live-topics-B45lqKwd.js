@@ -1,0 +1,1 @@
+import{v as e}from"./control-client-9oX0tPbY.js";var t=`org.remakelive.tiktok`,n=new Map;for(let t of e)t.v1&&(n.set(t.id,t),n.set(t.legacyId,t));function r(e){return n.get(e)}function i(e){let n=r(e.type);if(!n||n.id===e.type)return e;if(e.platform==null||e.platform===`org.remakelive.tiktok`)return{...e,type:n.id,platform:t}}export{i as n,r,t};
