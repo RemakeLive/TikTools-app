@@ -34,7 +34,7 @@ export interface LiveRelaySession {
 
 export interface LiveRelayHandlers {
   /** Decoded room events in wire order; roomUser carries viewer statistics. */
-  onEvents?: (events: LiveEvent[]) => void;
+  onEvents?: (events: LiveEvent[], roomId: string) => void;
 }
 
 type LiveEventsModule = typeof import('./live-events.ts');
@@ -242,7 +242,7 @@ export async function openLiveRelay(uniqueId: string, apiBase = LIVE_RELAY_API_U
         internalExt = batch.internalExt;
         needAck = batch.needAck;
         if (batch.heartbeatMs > 0) heartbeatMs = batch.heartbeatMs;
-        if (batch.events.length > 0) handlers.onEvents?.(batch.events);
+        if (batch.events.length > 0) handlers.onEvents?.(batch.events, roomId);
       } else {
         const batch = decodeBatchHint(batchPayload);
         internalExt = batch.internalExt;

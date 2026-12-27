@@ -11,19 +11,20 @@ async function boot(): Promise<void> {
   if (!token || !relay) return;
   const handle = await connectOverlayPlayer(token, relay, (alert) => {
     if (lifecycle.signal.aborted) return;
-    if (alert.type === 'ready') {
-      document.body.dataset.ready = 'true';
-      return;
+    if (alert.type === 'ready' || alert.type === 'stop') {
+      const ready = alert.type === 'ready';
+      if (parent !== window) parent.postMessage({ type: 'stage-alerts:output', ready }, location.origin);
+      document.body.dataset.ready = String(ready);
+      if (ready) return;
     }
     clear?.();
     document.body.replaceChildren();
     if (alert.type === 'stop' || !alert.text) return;
     const node = document.createElement('div');
     node.className = 'overlay-alert';
-    node.setAttribute('role', 'status');
-    node.dataset.overlayAlert = 'true';
     document.body.append(node);
-    clear = stagePreview(node, alert.text);
+    clear = stagePreview(node, alert.text, alert.name);
+    node.firstElementChild?.setAttribute('data-overlay-alert', 'true');
   }, lifecycle.signal);
   if (lifecycle.signal.aborted) handle?.close();
   else window.addEventListener('pagehide', () => handle?.close(), { once: true });
