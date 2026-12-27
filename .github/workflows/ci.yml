@@ -726,16 +726,20 @@ jobs:
         timeout-minutes: 1
         run: node --test tests/bun/scripts/bounded-build.test.mjs
 
+      # Cache only compressed crate archives and git object DBs. Unpacked
+      # registry/src and git/checkouts dominate Windows tar/zstd time and are
+      # rebuilt cheaply from those inputs under --locked/--offline.
       - name: Restore Windows Cargo dependency inputs
         id: windows-cargo-inputs
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            C:/c/registry
-            C:/c/git
-          key: cargo-inputs-windows-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+            C:/c/registry/index
+            C:/c/registry/cache
+            C:/c/git/db
+          key: cargo-inputs-windows-v2-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            cargo-inputs-windows-v1-${{ runner.arch }}-
+            cargo-inputs-windows-v2-${{ runner.arch }}-
 
       # A new input-cache lineage can bootstrap from the old source/target
       # archive. The old target directory is not a Forge build input.
@@ -744,8 +748,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            C:/c/registry
-            C:/c/git
+            C:/c/registry/index
+            C:/c/registry/cache
+            C:/c/git/db
             target
           key: cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
@@ -786,12 +791,14 @@ jobs:
         run: ./scripts/ci/forge-windows-pilot.ps1 -Mode WebView
 
       - name: Save Windows Cargo dependency inputs
+        # Exact hits skip the multi-minute archive; PRs and non-remake branches never upload.
         if: github.event_name == 'push' && github.ref == 'refs/heads/remake' && steps.windows-cargo-inputs.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            C:/c/registry
-            C:/c/git
+            C:/c/registry/index
+            C:/c/registry/cache
+            C:/c/git/db
           key: ${{ steps.windows-cargo-inputs.outputs.cache-primary-key }}
 
       - name: Finalize the Forge store

@@ -192,11 +192,13 @@ test('Forge cache keys preserve Linux paths and require a valid Windows image', 
   assert.equal(settings('Linux'), `snapshot=day-20261231\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
   assert.equal(settings('Linux', '', '', '20261231', '43'), `snapshot=day-20261231\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
   assert.equal(settings('Linux', '', '', '20270101'), `snapshot=day-20270101\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
-  const windows = `home=C:/fw-forge-home\nprefix=${prefix}msvc-X64-win25-1.0-`;
+  const windows = `home=C:/fw-forge-home\nprefix=${prefix}msvc-X64-win25-1.0-mold3.1.0-`;
   const initial = settings('Windows', 'win25', '1.0');
   assert.equal(initial, `snapshot=day-20261231\n${windows}`);
   assert.equal(settings('Windows', 'win25', '1.0', '20261231', '43'), initial);
   assert.equal(settings('Windows', 'win25', '1.0', '20270101'), `snapshot=day-20270101\n${windows}`);
+  assert.match(storeAction, /platform="msvc-\$RUNNER_ARCH-\$ImageOS-\$ImageVersion-mold3\.1\.0"/u);
+  assert.doesNotMatch(storeAction, /platform="msvc-\$RUNNER_ARCH-\$ImageOS-\$ImageVersion"$/mu);
   assert.equal(settings('Windows'), '');
   assert.equal(settings('Windows', 'win25', 'bad\nversion'), '');
 });
@@ -325,10 +327,18 @@ test('required Windows Forge builds share a host-image-specific store', () => {
     return [name, body.join('\n')];
   }));
   assert.match(desktop.split('\n    steps:')[0], /TIKTOOLS_FORGE_STORE: '1'/u);
-  assert.match(steps['Restore Windows Cargo dependency inputs'], /C:\/c\/registry\s+C:\/c\/git/u);
-  assert.doesNotMatch(steps['Restore Windows Cargo dependency inputs'], /^\s+target\s*$/mu);
+  const restoreInputs = steps['Restore Windows Cargo dependency inputs'];
+  assert.match(restoreInputs, /C:\/c\/registry\/index\s+C:\/c\/registry\/cache\s+C:\/c\/git\/db/u);
+  assert.doesNotMatch(restoreInputs, /C:\/c\/registry\/src|C:\/c\/git\/checkouts/u);
+  assert.doesNotMatch(restoreInputs, /^\s+target\s*$/mu);
+  assert.match(restoreInputs, /cargo-inputs-windows-v2-\$\{\{ runner\.arch \}\}-\$\{\{ hashFiles\('Cargo\.lock'\) \}\}/u);
+  assert.doesNotMatch(restoreInputs, /cargo-inputs-windows-v1-/u);
+  const saveInputs = steps['Save Windows Cargo dependency inputs'];
   const trusted = "github.event_name == 'push' && github.ref == 'refs/heads/remake'";
-  assert.ok(steps['Save Windows Cargo dependency inputs'].includes(trusted));
+  assert.ok(saveInputs.includes(trusted));
+  assert.ok(saveInputs.includes("steps.windows-cargo-inputs.outputs.cache-hit != 'true'"));
+  assert.match(saveInputs, /C:\/c\/registry\/index\s+C:\/c\/registry\/cache\s+C:\/c\/git\/db/u);
+  assert.doesNotMatch(saveInputs, /C:\/c\/registry\/src|C:\/c\/git\/checkouts/u);
   const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /\$useStore = \$env:TIKTOOLS_FORGE_STORE -eq '1' -and \$Mode -in @\('Desktop', 'WebView'\)/u);
   assert.match(windows, /\$env:FORGE_HOME = if \(\$useStore\) \{ 'C:\\fw-forge-home' \}/u);
@@ -370,8 +380,9 @@ test('Windows release packaging uses verified Forge output instead of restored s
   const windowsCache = release.split('      - name: Cache Cargo dependency inputs (Windows)\n')[1]
     ?.split('\n      - name:')[0];
   assert.ok(windowsCache, 'Windows dependency-input cache must exist');
-  assert.match(windowsCache, /C:\/c\/registry/u);
-  assert.match(windowsCache, /C:\/c\/git/u);
+  assert.match(windowsCache, /C:\/c\/registry\/index\s+C:\/c\/registry\/cache\s+C:\/c\/git\/db/u);
+  assert.match(windowsCache, /cargo-release-v3-/u);
+  assert.doesNotMatch(windowsCache, /C:\/c\/registry\/src|C:\/c\/git\/checkouts/u);
   assert.doesNotMatch(windowsCache, /^\s+target\s*$/mu);
 
   const script = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
