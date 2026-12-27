@@ -50,6 +50,33 @@ test('reduced motion applies to the workspace and both Stage previews', async ({
   await expect(plugin.locator('#plugin-alert')).toHaveCSS('transform', 'none');
   await toggle.click();
   await expect(overlay.locator('html')).not.toHaveAttribute('data-reduced-motion', '');
+  await toggle.click();
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(page.getByRole('status')).toHaveText('Preferences saved to RemakeBackend.');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', '');
+});
+
+test('a delayed document list stays hidden until the current session finishes loading', async ({ page }) => {
+  await signIn(page);
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route('**/v1/documents', async route => {
+    if (route.request().method() !== 'GET') {
+      await route.continue();
+      return;
+    }
+    pending.resolve();
+    await release.promise;
+    await route.continue();
+  });
+  await page.reload();
+  await pending.promise;
+  await expect(page.getByRole('heading', { name: 'Preferences' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  release.resolve();
+  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible();
 });
 
 test('sign-out clears preferences and ignores a delayed save response', async ({ page }) => {

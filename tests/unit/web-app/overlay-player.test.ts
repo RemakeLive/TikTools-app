@@ -64,6 +64,20 @@ test('never retries a revoked token', async () => {
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+test('never retries an unauthorized overlay token', async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 401 }));
+  vi.stubGlobal('fetch', fetch);
+  expect(await connectOverlayPlayer(token, relay, vi.fn())).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test('never retries a missing overlay token', async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+  vi.stubGlobal('fetch', fetch);
+  expect(await connectOverlayPlayer(token, relay, vi.fn())).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
 test('closing the source during startup cancels pending retries', async () => {
   vi.useFakeTimers();
   const controller = new AbortController();
