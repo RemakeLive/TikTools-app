@@ -969,19 +969,19 @@ mod regression_tests {
             ],
             "events": [
                 {"id": "goal-global", "name": "First 150 global", "enabled": true,
-                 "trigger": "tiktok.like", "cooldownMs": 0, "actionIds": ["log-global"],
+                 "trigger": crate::tests::v1::LIKE, "cooldownMs": 0, "actionIds": ["log-global"],
                  "filters": [
                     {"path": "event.data.aggregation.global.previous", "operator": "lt", "value": "150"},
                     {"path": "event.data.aggregation.global.total", "operator": "gte", "value": "150"}
                  ]},
                 {"id": "goal-user", "name": "First 150 viewer", "enabled": true,
-                 "trigger": "tiktok.like", "cooldownMs": 0, "actionIds": ["log-user"],
+                 "trigger": crate::tests::v1::LIKE, "cooldownMs": 0, "actionIds": ["log-user"],
                  "filters": [
                     {"path": "event.data.aggregation.user.previous", "operator": "lt", "value": "150"},
                     {"path": "event.data.aggregation.user.total", "operator": "gte", "value": "150"}
                  ]},
                 {"id": "legacy-count", "name": "Original packet count", "enabled": true,
-                 "trigger": "tiktok.like", "cooldownMs": 0, "actionIds": ["log-packet"],
+                 "trigger": crate::tests::v1::LIKE, "cooldownMs": 0, "actionIds": ["log-packet"],
                  "filters": [
                     {"path": "event.data.count", "operator": "gte", "value": "150"}
                  ]}

@@ -511,6 +511,7 @@ fn template_export_writes_reimportable_template() {
     let home = isolated_home("template-export-roundtrip");
     let template =
         repo_path("tests/fixtures/migrations/v1/templates/minecraft-gift-command.tiktemplate.json");
+    let original: Value = serde_json::from_slice(&std::fs::read(&template).unwrap()).unwrap();
     let imported = run_json(
         &home,
         &["template", "import", template.to_str().expect("utf8 path")],
@@ -542,7 +543,8 @@ fn template_export_writes_reimportable_template() {
     assert_eq!(document["templateVersion"], 1);
     assert_eq!(document["id"], "exported-gift-command");
     assert_eq!(document["title"]["default"], "Exported gift command");
-    assert_eq!(document["event"]["trigger"], "tiktok.gift");
+    let original_trigger = original["event"]["trigger"].as_str().unwrap();
+    assert_eq!(document["event"]["trigger"], original_trigger);
     assert_eq!(document["actions"].as_array().unwrap().len(), 1);
     assert_eq!(document["actions"][0]["typeId"], "core.fetch");
     assert_eq!(

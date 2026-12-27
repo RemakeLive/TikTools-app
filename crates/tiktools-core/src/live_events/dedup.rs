@@ -348,7 +348,7 @@ mod tests {
         assert_eq!(rows.events.len(), 1);
         assert_eq!(rows.events[0].event["isHistory"], true);
         assert_eq!(rows.events[0].event["text"], "missed chat");
-        assert!(core.last_event_for("tiktok.chat").is_none());
+        assert!(core.last_event_for(crate::tests::v1::CHAT).is_none());
         event.metadata.msg_id += 1;
         assert!(core.prepare_live_event(event).is_some());
         core.shutdown().await;

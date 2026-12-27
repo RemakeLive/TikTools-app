@@ -8,6 +8,8 @@ use super::*;
 #[cfg(feature = "persistence")]
 mod approved_observer;
 mod runtime_variables;
+#[path = "tests/migrations/v1/live.rs"]
+pub(crate) mod v1;
 #[cfg(all(
     feature = "cloud-sync",
     feature = "persistence",
@@ -1047,7 +1049,7 @@ async fn fire_synthetic_event_names_draft_mismatch() {
 #[tokio::test]
 async fn fire_replays_native_subscription_for_generic_draft_only_when_compatible() {
     let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
-    for trigger in ["tiktok.subscribe", "live.subscription"] {
+    for trigger in [v1::SUBSCRIBE, "live.subscription"] {
         let mut event = sample_automation_event(trigger);
         assert_eq!(event["data"]["action"], 3);
         assert_eq!(event["data"]["memberCount"], 0);
@@ -1063,14 +1065,14 @@ async fn fire_replays_native_subscription_for_generic_draft_only_when_compatible
         "filters":[{"path":"event.data.months","operator":"gte","value":"6"}]
     });
     let fire = core
-        .fire_synthetic_event("tiktok.subscribe", None, Some(&draft))
+        .fire_synthetic_event(v1::SUBSCRIBE, None, Some(&draft))
         .await;
     assert_eq!(fire["eventSource"], "live", "{fire}");
     assert_eq!(fire["draftMatched"], true);
     assert_eq!(fire["eventData"]["months"], 9);
     // The harness mirrors live matching in both directions: a legacy draft
     // consumes the native-stamped canonical replacement too.
-    draft["trigger"] = serde_json::json!("tiktok.subscribe");
+    draft["trigger"] = serde_json::json!(v1::SUBSCRIBE);
     let reverse = core
         .fire_synthetic_event("live.subscription", None, Some(&draft))
         .await;
@@ -1227,7 +1229,7 @@ fn normalized_live_event_publishes_domain_event_before_automation() {
     // Historical input and unrelated automation must not appear in the LIVE
     // observation stream.
     core.publish_live_domain_event(&AutomationEvent::owner(serde_json::json!({
-        "type": "tiktok.chat",
+        "type": v1::CHAT,
         "data": {"comment": "historical"},
     })));
     assert!(events.try_recv().is_err());

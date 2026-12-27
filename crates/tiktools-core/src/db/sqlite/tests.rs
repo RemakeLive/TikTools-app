@@ -1635,11 +1635,8 @@ fn legacy_ranking_backup_reopens_with_the_same_scope_and_checkpoint() {
     let backup = paths.root.join("pre-upgrade.sqlite");
     {
         let conn = db.open(&db.automation_path()).unwrap();
-        conn.execute_batch(
-            "UPDATE aggregation_definitions SET definition_json = replace(definition_json,'live.gift','tiktok.gift');
-             UPDATE aggregation_session_checkpoints SET checkpoint_json = replace(checkpoint_json,'live.gift','tiktok.gift');
-             PRAGMA application_id=4;",
-        ).unwrap();
+        conn.execute_batch(include_str!("schema/migrations/v1/ranking_backup_v4.sql"))
+            .unwrap();
         conn.execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
             .unwrap();
     }
@@ -1777,7 +1774,9 @@ fn legacy_competition_backup_preserves_results_and_rejects_replayed_receipts() {
         // Write the old wire keys after seeding the rows through the current
         // admission API so the fixture uses the real SQLite schema and keys.
         connection
-            .execute_batch(include_str!("schema/live_v1/competition_backup_v5.sql"))
+            .execute_batch(include_str!(
+                "schema/migrations/v1/competition_backup_v5.sql"
+            ))
             .unwrap();
         connection
             .execute("VACUUM INTO ?1", [backup.to_str().unwrap()])

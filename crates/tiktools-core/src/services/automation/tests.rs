@@ -111,7 +111,7 @@ fn matches_filters_and_enforces_user_cooldowns() {
 #[test]
 fn gift_name_filter_and_user_cooldown_respect_projected_live_events() {
     let service = AutomationService::default();
-    let record = json!({"id":"gift-event","enabled":true,"trigger":"tiktok.gift",
+    let record = json!({"id":"gift-event","enabled":true,"trigger":crate::tests::v1::GIFT,
         "filters":[{"path":"event.data.giftName","operator":"contains","value":"rose"}],
         "cooldownMs":1000,"cooldownScope":"user","actionIds":[]});
     let event = |viewer: &str, name: Option<&str>| {
@@ -120,7 +120,7 @@ fn gift_name_filter_and_user_cooldown_respect_projected_live_events() {
             data.insert("giftName".into(), json!(name));
         }
         crate::services::automation_approval_policy::project_event(&json!({
-            "type":"tiktok.gift","user":{"uniqueId":viewer},"data":data,
+            "type":crate::tests::v1::GIFT,"user":{"uniqueId":viewer},"data":data,
         }))
     };
     let alice = event("alice", Some("ROSE bouquet"));
@@ -141,11 +141,11 @@ fn native_dispatch_index_tracks_historical_rule_edits_and_removals() {
     let chat = json!({"type":"live.chat","platform":native,"user":{"uniqueId":"alice"}});
     let gift = json!({"type":"live.gift","platform":native,"user":{"uniqueId":"alice"}});
 
-    service.upsert_event(record("tiktok.chat"));
+    service.upsert_event(record(crate::tests::v1::CHAT));
     assert_eq!(service.matching_events(&chat).len(), 1);
     assert!(service.matching_events(&gift).is_empty());
 
-    let mut changed = record("tiktok.gift");
+    let mut changed = record(crate::tests::v1::GIFT);
     changed["persistedRevision"] = json!("2");
     service.upsert_event(changed);
     assert!(service.matching_events(&chat).is_empty());
@@ -269,7 +269,7 @@ fn migrated_live_filters_preserve_the_original_provider_and_or_conditions() {
             .len()
     };
     let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
-    assert_eq!(matching("tiktok.chat", native, "yes"), 1);
+    assert_eq!(matching(crate::tests::v1::CHAT, native, "yes"), 1);
     assert_eq!(matching("live.chat", native, "ok"), 1);
     assert_eq!(matching("live.chat", native, "no"), 0);
     assert_eq!(matching("live.chat", "acme.twitch", "yes"), 0);
@@ -283,11 +283,10 @@ fn canonical_live_trigger_aliases_never_cross_providers() {
         "id":"generic-chat","enabled":true,"trigger":"live.chat","filters":[],"actionIds":[]
     }));
     service.upsert_event(json!({
-        "id":"native-chat","enabled":true,"trigger":"tiktok.chat","filters":[],"actionIds":[]
+        "id":"native-chat","enabled":true,"trigger":crate::tests::v1::CHAT,"filters":[],"actionIds":[]
     }));
 
-    let tiktok =
-        json!({"type":"tiktok.chat","user":{"uniqueId":"alice"},"data":{"comment":"hello"}});
+    let tiktok = json!({"type":crate::tests::v1::CHAT,"user":{"uniqueId":"alice"},"data":{"comment":"hello"}});
     let generic = json!({"type":"live.chat","platform":"acme.twitch","user":{"uniqueId":"alice"},"data":{"comment":"hello"}});
     let tiktok_matches: Vec<_> = service
         .matching_events(&tiktok)
@@ -323,7 +322,7 @@ fn canonical_live_trigger_aliases_never_cross_providers() {
         }));
         assert_eq!(service.matching_events(&tiktok).len(), 1);
         assert!(service.matching_events(&generic).is_empty());
-        let follow = json!({"type":"tiktok.follow","data":{}});
+        let follow = json!({"type":crate::tests::v1::FOLLOW,"data":{}});
         assert_eq!(service.matching_events(&follow).len(), 1);
     }
 }
@@ -401,7 +400,7 @@ fn poll_responses_keep_only_declared_typed_events() {
     let declared = vec!["hotkey.pressed".to_owned()];
     let response = tiktools_plugin_sdk::decode_plugin_result(json!({"events": [
         {"type": "hotkey.pressed", "data": {"key": "ctrl+k"}},
-        {"type": "tiktok.chat", "data": {}},
+        {"type": crate::tests::v1::CHAT, "data": {}},
         {"type": "live.chat", "data": {}},
         {"type": "hotkey.pressed", "data": "nope"},
         {"type": "other.thing", "data": {}},

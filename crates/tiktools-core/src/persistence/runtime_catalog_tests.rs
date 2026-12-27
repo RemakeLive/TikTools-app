@@ -401,7 +401,7 @@ fn invalid_contributions_are_skipped_without_breaking_the_snapshot() {
     manifest["eventTypes"] = json!([
         {"type": "demo.ping", "title": {"default": "Ping"}},
         {"type": "demo.untitled"},
-        {"type": "tiktok.chat", "title": {"default": "Reserved"}}
+        {"type": crate::tests::v1::CHAT, "title": {"default": "Reserved"}}
     ]);
     manifest["autocomplete"] = json!([
         {"id": "views", "prefixes": ["event.intel.comment."]},

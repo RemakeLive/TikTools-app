@@ -6,6 +6,9 @@
 
 use serde::Serialize;
 
+#[path = "event_catalog/migrations/v1/live.rs"]
+mod v1;
+
 pub const VERSION: u32 = 1;
 
 /// User and intelligence fields exposed by the event's automation contract.
@@ -36,14 +39,14 @@ pub struct EventDescriptor {
 }
 
 macro_rules! live {
-    ($id:literal, $data:ident, $scope:ident, $v1:literal) => {
+    ($id:literal, $data:ident, $scope:ident, $legacy:path) => {
         EventDescriptor {
-            id: concat!("live.", $id),
+            id: $id,
             data_interface: stringify!($data),
             scope: EventScope::$scope,
-            legacy_id: Some(concat!("tiktok.", $id)),
+            legacy_id: Some($legacy),
             legacy_data_interface: None,
-            v1: $v1,
+            v1: true,
         }
     };
 }
@@ -60,37 +63,82 @@ const fn host(id: &'static str, data_interface: &'static str) -> EventDescriptor
 }
 
 pub const EVENTS: &[EventDescriptor] = &[
-    live!("chat", ChatAutomationData, Chat, true),
-    live!("emote_chat", EmoteChatAutomationData, User, true),
+    live!("live.chat", ChatAutomationData, Chat, v1::CHAT),
+    live!(
+        "live.emote_chat",
+        EmoteChatAutomationData,
+        User,
+        v1::EMOTE_CHAT
+    ),
     EventDescriptor {
         legacy_data_interface: Some(stringify!(GiftAutomationData)),
-        ..live!("gift", LiveGiftAutomationData, User, true)
+        ..live!("live.gift", LiveGiftAutomationData, User, v1::GIFT)
     },
-    live!("like", LikeAutomationData, User, true),
-    live!("follow", SocialAutomationData, User, true),
-    live!("share", SocialAutomationData, User, true),
-    live!("repost", SocialAutomationData, User, true),
-    live!("join", MemberAutomationData, User, true),
-    live!("social", SocialAutomationData, User, true),
-    live!("room_stats", RoomStatsAutomationData, Processing, true),
-    live!("connected", ConnectionAutomationData, Processing, true),
-    live!("disconnected", ConnectionAutomationData, Processing, true),
+    live!("live.like", LikeAutomationData, User, v1::LIKE),
+    live!("live.follow", SocialAutomationData, User, v1::FOLLOW),
+    live!("live.share", SocialAutomationData, User, v1::SHARE),
+    live!("live.repost", SocialAutomationData, User, v1::REPOST),
+    live!("live.join", MemberAutomationData, User, v1::JOIN),
+    live!("live.social", SocialAutomationData, User, v1::SOCIAL),
+    live!(
+        "live.room_stats",
+        RoomStatsAutomationData,
+        Processing,
+        v1::ROOM_STATS
+    ),
+    live!(
+        "live.connected",
+        ConnectionAutomationData,
+        Processing,
+        v1::CONNECTED
+    ),
+    live!(
+        "live.disconnected",
+        ConnectionAutomationData,
+        Processing,
+        v1::DISCONNECTED
+    ),
     EventDescriptor {
         id: "live.subscription",
         data_interface: stringify!(SubscriptionAutomationData),
         scope: EventScope::User,
-        legacy_id: Some("tiktok.subscribe"),
+        legacy_id: Some(v1::SUBSCRIBE),
         legacy_data_interface: Some(stringify!(SubscribeAutomationData)),
         v1: true,
     },
-    live!("envelope", EnvelopeAutomationData, Processing, true),
-    live!("control", ControlAutomationData, Processing, true),
-    live!("question", QuestionAutomationData, User, true),
-    live!("room_pin", RoomPinAutomationData, User, true),
-    live!("room_notice", RoomAutomationData, Processing, true),
-    live!("banner", BannerAutomationData, Processing, true),
-    live!("goal_update", GoalUpdateAutomationData, Processing, true),
-    live!("link_mic", LinkMicAutomationData, Processing, true),
+    live!(
+        "live.envelope",
+        EnvelopeAutomationData,
+        Processing,
+        v1::ENVELOPE
+    ),
+    live!(
+        "live.control",
+        ControlAutomationData,
+        Processing,
+        v1::CONTROL
+    ),
+    live!("live.question", QuestionAutomationData, User, v1::QUESTION),
+    live!("live.room_pin", RoomPinAutomationData, User, v1::ROOM_PIN),
+    live!(
+        "live.room_notice",
+        RoomAutomationData,
+        Processing,
+        v1::ROOM_NOTICE
+    ),
+    live!("live.banner", BannerAutomationData, Processing, v1::BANNER),
+    live!(
+        "live.goal_update",
+        GoalUpdateAutomationData,
+        Processing,
+        v1::GOAL_UPDATE
+    ),
+    live!(
+        "live.link_mic",
+        LinkMicAutomationData,
+        Processing,
+        v1::LINK_MIC
+    ),
     host("points.awarded", stringify!(PointsAwardedAutomationData)),
     host("plugin.emit", stringify!(PluginEmitAutomationData)),
     host("competition.started", stringify!(CompetitionAutomationData)),
@@ -271,7 +319,7 @@ mod tests {
             .iter()
             .find(|entry| entry.id == "live.subscription")
             .unwrap();
-        assert_eq!(entry.legacy_id, Some("tiktok.subscribe"));
+        assert_eq!(entry.legacy_id, Some(v1::SUBSCRIBE));
         assert_eq!(entry.legacy_data_interface, Some("SubscribeAutomationData"));
     }
 }

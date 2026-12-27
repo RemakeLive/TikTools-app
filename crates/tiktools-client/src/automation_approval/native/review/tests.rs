@@ -7,7 +7,9 @@ fn params() -> OwnerApprovalReviewParams {
 fn fixture() -> CallResult<Value> {
     let delegated = |principal: &str| json!({"authority":{"kind":"delegated","principalId":principal,"sessionId":format!("session-{principal}")},"generation":"1"});
     let owner = json!({"authority":{"kind":"owner"},"generation":"1"});
-    let event = json!({"id":"draft","name":"Reviewed event","enabled":false,"trigger":"tiktok.chat","actionIds":["action-b","action-owner"]});
+    let legacy_chat =
+        tiktools_core::contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let event = json!({"id":"draft","name":"Reviewed event","enabled":false,"trigger":legacy_chat,"actionIds":["action-b","action-owner"]});
     let first = json!({"id":"action-b","name":"Delegated log","enabled":false,"typeId":"core.log","config":{"message":"reviewed source"}});
     let second = json!({"id":"action-owner","name":"Owner log","enabled":false,"typeId":"core.log","config":{"message":"owner source"}});
     let source = json!({"kind":"event","id":"draft","record":event,"provenance":delegated("a"),"dependencies":[

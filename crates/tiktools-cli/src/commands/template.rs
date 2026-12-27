@@ -922,6 +922,7 @@ async fn export_profile(
 #[cfg(test)]
 mod tests {
     use super::{check_requirements, known_triggers, parse, Command};
+    use tiktools_core::contracts::event_catalog::legacy_live_trigger;
     use tiktools_core::services::templates::parse_rule_template;
 
     fn args(words: &[&str]) -> Vec<String> {
@@ -954,8 +955,8 @@ mod tests {
         for trigger in [
             "live.link_mic",
             "live.goal_update",
-            "tiktok.link_mic",
-            "tiktok.goal_update",
+            legacy_live_trigger("live.link_mic").unwrap(),
+            legacy_live_trigger("live.goal_update").unwrap(),
             "competition.started",
             "example.provider.event",
         ] {

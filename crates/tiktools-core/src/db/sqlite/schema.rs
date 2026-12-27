@@ -1,3 +1,4 @@
+#[path = "schema/migrations/v1/live.rs"]
 mod live_v1;
 mod live_v2;
 use rusqlite::Connection;

@@ -52,7 +52,7 @@ fn approved_points_rule(f: &Fixture, type_id: &str, config: serde_json::Value) {
         (
             AutomationKind::Event,
             "native-points-rule",
-            json!({"id":"native-points-rule","name":"Native points rule","enabled":false,"trigger":"tiktok.chat","cooldownMs":0,"filters":[],"actionIds":["direct-points"]}),
+            json!({"id":"native-points-rule","name":"Native points rule","enabled":false,"trigger":crate::tests::v1::CHAT,"cooldownMs":0,"filters":[],"actionIds":["direct-points"]}),
         ),
     ] {
         f.core()
@@ -118,7 +118,7 @@ fn native_input(msg_id: u64, connection: &str, payload_id: &str, viewer: &str) -
         creator_verified: true,
     };
     AutomationEvent::new(
-        json!({"id":payload_id,"type":"tiktok.chat","timestamp":123,"user":{"uniqueId":viewer},"data":{"comment":"native chat","depth":0},"authority":"owner","executionId":payload_id}),
+        json!({"id":payload_id,"type":crate::tests::v1::CHAT,"timestamp":123,"user":{"uniqueId":viewer},"data":{"comment":"native chat","depth":0},"authority":"owner","executionId":payload_id}),
         ExecutionContext::owner().with_execution(EffectExecution::native(&native, &live).unwrap()),
     )
 }
