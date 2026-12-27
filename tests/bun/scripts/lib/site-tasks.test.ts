@@ -40,5 +40,12 @@ test('web-app build uses the real web vite config', async () => {
   expect(calls).toEqual([
     ['tool', 'vite', 'build', '--config', 'src/web/web-app/vite.config.ts'],
   ]);
-  await expect(runWebAppTask(['preview'], runner)).rejects.toThrow('Expected web-app dev|build.');
+  await expect(runWebAppTask(['preview'], runner)).rejects.toThrow('Expected web-app dev|build|local.');
+});
+
+test('local web launches the disposable stack without accepting external service overrides', async () => {
+  const { calls, runner } = recorder();
+  await runWebAppTask(['local'], runner);
+  expect(calls).toEqual([['script', 'dev/local-web-app.ts']]);
+  await expect(runWebAppTask(['local', 'extra'], runner)).rejects.toThrow('takes no extra arguments');
 });

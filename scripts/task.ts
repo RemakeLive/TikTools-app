@@ -20,7 +20,7 @@ const USAGE =
   'Internal steps used by CI and guides: frontend-lint, frontend-typecheck:vize, frontend-test, frontend-build,\n' +
   'rust-lint, rust <cargo args>, rust-forge <build|test|run|check|clippy>, rust-test-sharded, pairing:check, utility-css, utility-css:check, plugins <args>, plugin-tour-testbed [--build] [--port=N], plugin-ui-lab [--mode=both|iframe|integrated] [--headed], tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
   'version [check|bump <v>], release [cut <v>|watch [run-id]], contracts [args], serve [args], packaged, prepare-plugins, sync-web [target-web-directory].\n' +
-  'Demo tasks: demo dev|build. Real web app: web-app dev|build. Documentation lives in RemakeLive/TikTools-site.';
+  'Demo tasks: demo dev|build. Real web app: web-app dev|build|local. Documentation lives in RemakeLive/TikTools-site.';
 
 // Every spawned child is tracked by the shared runner so SIGINT/SIGTERM stop
 // the whole launcher tree (Vite, the desktop host, cargo) instead of orphaning

@@ -25,6 +25,18 @@ Production build and release scripts, native integration and cross-platform
 tooling test exceptions, shared lockfiles and unknown paths retain the full
 fallback. See [#428](https://github.com/RemakeLive/TikTools-app/issues/428).
 
+## Run the Web app, Stage and RemakeBackend locally
+
+Run `bun scripts/task.ts web-app local` after `bun ci`. The launcher uses the trusted checkout at `~/Documentos/GitHub/RemakeBackend`. On other machines set `REMAKE_BACKEND_DIR` to its root. Use revision `c7c9264e1ec7a9409df128eb27daf9d3818f4abd` or a compatible successor. The first build requires Cargo and the dependencies for the hosted profile.
+
+1. Open the printed demo URL and click **Go to app**, or open the printed app URL directly. The local site and backend use loopback ports 4175 and 4180. Stop the launcher before running browser tests on the same ports.
+2. Use only the disposable Playwright fixture account `creator@example.test` with the synthetic password `web-test-password`. Each start creates a new temporary database.
+3. Connect to `local-test`. This is the only supported channel. A local WebSocket cycles through a gift, a follow and a chat message every two seconds.
+4. Install Stage Alerts, select a trigger and edit the message. **Test** sends one example. Copy the overlay URL to a separate browser profile or OBS and enable **Send new events to the overlay** to watch matching events. Reloading the player skips earlier messages.
+5. Stop with Ctrl+C. This stops the local services and removes the temporary build and database. Overlay URLs expire with the database.
+
+For automated coverage, run `bun x --no-install playwright test -c playwright.web.config.ts --workers=1` with Chromium installed. The suite starts its own temporary backend.
+
 ## Cohort scripts
 
 | Script | Runtime | Purpose |

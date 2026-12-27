@@ -20,5 +20,6 @@ export async function runWebAppTask(args: string[], runner: DemoTaskRunner): Pro
   if (extra.length) throw new Error(`web-app ${action ?? ''} takes no extra arguments.`);
   if (action === 'dev') await runner.tool('vite', '--config', 'src/web/web-app/vite.config.ts');
   else if (action === 'build') await runner.tool('vite', 'build', '--config', 'src/web/web-app/vite.config.ts');
-  else throw new Error('Expected web-app dev|build.');
+  else if (action === 'local') await runner.script('dev/local-web-app.ts');
+  else throw new Error('Expected web-app dev|build|local.');
 }
