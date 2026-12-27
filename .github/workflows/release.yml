@@ -57,7 +57,7 @@ jobs:
         run: |
           bun -e 'const version = process.env.RELEASE_TAG.slice(1).split("+")[0]; console.log(`prerelease=${version.includes("-")}`)' >> "$GITHUB_OUTPUT"
           # Owner-approved manual alpha. Every other tag retains normal signing policy.
-          if [[ "$RELEASE_TAG" == 'v4.8.0-alpha.4' ]]; then
+          if [[ "$RELEASE_TAG" == 'v4.8.0-alpha.5' ]]; then
             echo 'manual_download=true' >> "$GITHUB_OUTPUT"
           else
             echo 'manual_download=false' >> "$GITHUB_OUTPUT"
@@ -285,6 +285,14 @@ jobs:
           RELEASE_PLATFORM: ${{ matrix.platform }}
         run: bun scripts/release/package-installers.ts
 
+      - name: Test clean Windows install and upgrade from alpha.4
+        if: runner.os == 'Windows' && needs.version.outputs.manual_download == 'true'
+        shell: pwsh
+        timeout-minutes: 8
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: ./scripts/ci/smoke-manual-windows.ps1
+
       - name: Start the packaged Linux AppImage with an isolated profile
         if: runner.os == 'Linux'
         timeout-minutes: 2
@@ -431,7 +439,7 @@ jobs:
           fi
           if [ "$MANUAL_DOWNLOAD" = "true" ]; then
             test "$PRERELEASE" = "true"
-            args+=(--latest=false --notes "Unsigned manual alpha for testing. Back up your profile and verify SHA256SUMS.txt before installing. Automatic updates are disabled in this build. Includes LIVE automation migration and Linux packaging fixes. Stage Alerts 0.2.0 is an optional unsigned plugin. Try it at https://remakelive.github.io/TikTools-app/demo/?locale=en#/plugins or download it from https://github.com/RemakeLive/plugins-example-tiktools/releases/tag/stage-alerts-v0.2.0. Shared X11 startup remains under investigation in #517.")
+            args+=(--latest=false --notes "Unsigned manual alpha for testing. Back up your profile and verify SHA256SUMS.txt before installing. Automatic updates are disabled in this build. The guided demo now uses the Stage Engine workspace, independent alert projects and portable 3D gifts. Stage Alerts 0.4.0 is a separate unsigned plugin for desktop. Try it at https://remakelive.github.io/TikTools-app/demo/?locale=en#/plugins or download it from https://github.com/RemakeLive/plugins-example-tiktools/releases/tag/stage-alerts-v0.4.0. Shared X11 startup remains under investigation in #517.")
           fi
           # Creating an existing release must fail: never overwrite historical assets.
           gh release create "$RELEASE_TAG" -R "$RELEASE_REPO" release-assets/* "${args[@]}"
@@ -446,7 +454,15 @@ jobs:
           diff -u <(cd release-assets && find . -maxdepth 1 -type f -printf '%f\n' | sort) \
                   <(cd uploaded-assets && find . -maxdepth 1 -type f -printf '%f\n' | sort)
 
+      - name: Hold verified manual prerelease for installer checks
+        if: needs.version.outputs.manual_download == 'true'
+        run: |
+          gh release view "$RELEASE_TAG" -R "$RELEASE_REPO" --json isDraft,isPrerelease,tagName \
+            | jq -e --arg tag "$RELEASE_TAG" '.isDraft and .isPrerelease and .tagName == $tag'
+          echo "Manual alpha remains a draft until installer checks pass. Keep latest and update feeds unchanged."
+
       - name: Publish verified draft
+        if: needs.version.outputs.manual_download == 'false'
         id: promote
         run: |
           set -euo pipefail

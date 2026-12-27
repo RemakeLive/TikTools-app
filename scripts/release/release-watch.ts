@@ -200,6 +200,13 @@ async function main(): Promise<void> {
   console.log(`release pipeline ${runId} on ${meta.head_branch} — Ctrl+C detaches safely, CI continues`);
 
   const { run: releaseRun, jobs: releaseJobs } = await watchRun(runId, actionsRepo, 'release', 'build + publish', 45, meta.head_branch);
+  const manualDraft = releaseJobs.some((job) => job.name === 'publish GitHub release' && job.conclusion === 'success' &&
+    job.steps.some((step) => step.name === 'Hold verified manual prerelease for installer checks' && step.conclusion === 'success'));
+  if (manualDraft) {
+    if (explicitSiteRun || replacementSiteRun) throw new Error('Manual drafts have no documentation run');
+    console.log('Manual prerelease ' + meta.head_branch + ' prepared as a verified draft. Check installers before publishing.');
+    return;
+  }
   console.log('  ✓ build + publish green');
 
   // Check the live feed independently of the workflow's own check.
