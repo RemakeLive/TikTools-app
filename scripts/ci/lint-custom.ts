@@ -43,6 +43,8 @@ import * as sharedTokens from '../../tests/shared/index.ts';
 import { deepImportOffsets } from '../lib/import-aliases.ts';
 
 const root = process.cwd();
+// Baselines use repository paths on both Windows and Unix.
+const baselinePath = (file: string) => file.slice(root.length + 1).replaceAll(sep, '/');
 const problems: string[] = [];
 
 const tracked = Bun.spawnSync(['git', 'ls-files', '-z']);
@@ -283,7 +285,7 @@ const UNKNOWN_ASSERTION = /as\s+unknown\s+as\b/g;
 for (const scope of ['src']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
-    const relative = file.slice(root.length + 1);
+    const relative = baselinePath(file);
     const count = [...readFileSync(file, 'utf8').matchAll(UNKNOWN_ASSERTION)].length;
     const allowed = UNKNOWN_ASSERTION_BASELINE[relative] ?? 0;
     if (count > allowed) {
@@ -308,7 +310,7 @@ const SCRIPT_BLOCK = /<[sS][cC][rR][iI][pP][tT][^>]*>([\s\S]*?)<\/[sS][cC][rR][i
 for (const scope of ['src']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
-    const relative = file.slice(root.length + 1);
+    const relative = baselinePath(file);
     let source = readFileSync(file, 'utf8');
     if (file.endsWith('.vue')) source = [...source.matchAll(SCRIPT_BLOCK)].map((m) => m[1]).join('\n');
     const count = source.split('\n').reduce((total, line) => total + [...stripLiterals(line).matchAll(NON_NULL_ASSERTION)].length, 0);
@@ -464,7 +466,7 @@ const VUE_SCRIPT = /<[sS][cC][rR][iI][pP][tT][^>]*>([\s\S]*?)<\/[sS][cC][rR][iI]
 for (const scope of ['src']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
-    const relative = file.slice(root.length + 1);
+    const relative = baselinePath(file);
     let source = readFileSync(file, 'utf8');
     if (file.endsWith('.vue')) source = [...source.matchAll(VUE_SCRIPT)].map((m) => m[1]).join('\n');
     const count = [...stripCommentsAndStrings(source).matchAll(TYPE_ASSERTION)].length;
@@ -531,7 +533,7 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
 for (const scope of ['src', 'crates', 'tests', 'scripts', 'manual', 'contracts', 'providers']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx|rs|mjs|js|json)$/.test(file)) continue;
-    const relative = file.slice(root.length + 1);
+    const relative = baselinePath(file);
     const count = [...readFileSync(file, 'utf8').matchAll(LEGACY_EVENT_IDENTIFIER)].length;
     const allowed = LEGACY_EVENT_BASELINE[relative] ?? 0;
     if (count > allowed) {
