@@ -96,7 +96,7 @@ it.each([EVENT_KIND.liveGift, EVENT_KIND.tiktokGift])('routes matching %s gifts 
     expect(onOverlayAlert).toHaveBeenCalledTimes(2);
     expect(onOverlayAlert).toHaveBeenCalledWith(expect.objectContaining({
       kind: 'gift', document: 'prizes', text: 'Rose × 4',
-    }));
+    }), true);
     expect(new Set(onOverlayAlert.mock.calls.map(([alert]) => alert.eventId)).size).toBe(2);
   } finally {
     client.detach();

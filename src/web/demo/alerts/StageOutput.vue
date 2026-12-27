@@ -25,7 +25,10 @@ watchPostEffect(cleanup => {
   node.ownerDocument.head.append(sheet);
   const display = createDisplay(node);
   display.show(props.alert, alertCopy[props.locale][props.alert.kind]);
+  // Still cards have no animation clock to hide them at the end of the action.
+  const expiry = setTimeout(() => display.clear(), props.alert.durationMs);
   cleanup(() => {
+    clearTimeout(expiry);
     display.clear();
     sheet.remove();
   });

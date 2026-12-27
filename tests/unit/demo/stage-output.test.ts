@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { createProjects, type ProjectFrame } from '@demo/alerts/projects.ts';
 import { stageOutput } from '@demo/alerts/output.ts';
 import { defaults, type StyledAlert } from '@tiktools/stage-alerts';
 
@@ -32,4 +33,37 @@ it('only suppresses the delivered event even if another document follows in the 
   output.action({ ...playback, document: 'other' }, 'main');
   await Promise.resolve();
   expect(messages).toEqual(['action', 'next']);
+});
+
+it('keeps manual tests separate from opt-in playback and routes a rule to its own document', async () => {
+  const frames: ProjectFrame[] = [];
+  const projects = createProjects(frame => frames.push(frame));
+  projects.add(defaults('Hello {name}'), 'English', 'gift');
+  projects.add(defaults('Hola {name}'), 'Spanish', 'gift');
+  const signal = { id: playback.eventId, name: 'gift', data: { name: 'Milo', gift: 'Rose', count: 1, message: '' } };
+
+  // Closed listeners ignore automatic signals and saved rules, even when the action has a known target.
+  projects.signal(signal);
+  expect(projects.action(playback)).toBe(true);
+  await Promise.resolve();
+  expect(frames).toHaveLength(0);
+  expect(projects.action({ ...playback, document: 'missing' }, true)).toBe(false);
+  expect(projects.action(playback, true)).toBe(true);
+  expect(frames.map(frame => frame.id)).toEqual(['main']);
+
+  // Only the matching project's own rule replaces its pending signal.
+  frames.length = 0;
+  for (const entry of projects.list) entry.item.listening = true;
+  projects.signal(signal);
+  projects.action({ ...playback, text: 'Custom action' });
+  await Promise.resolve();
+  expect(frames.map(frame => [frame.id, frame.alert?.text])).toEqual([
+    ['main', 'Custom action'], ['overlay-2', 'Hola Milo'],
+  ]);
+  expect(frames[0]?.cue).toMatchObject({ data: { name: 'Milo', text: 'Custom action' } });
+
+  projects.stop();
+  projects.signal(signal);
+  await Promise.resolve();
+  expect(frames).toHaveLength(2);
 });

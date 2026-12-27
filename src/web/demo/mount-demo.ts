@@ -1,4 +1,4 @@
-import { createAlertAudio, displayMessage, type WebAlert } from '@tiktools/overlay-sdk';
+import { createAlertAudio, displayMessage } from '@tiktools/overlay-sdk';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { guideAction, guideScope } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { runGuideAction } from '@/features/guided-help/model/guide-actions.ts';
@@ -11,7 +11,7 @@ import { stageManifest } from '@tiktools/stage-alerts';
 import { pluginPageRouteName } from '@/app/router/tab-routes.ts';
 import { guideCopy } from './alerts/guide.ts';
 import { createProjection } from './alerts/projection.ts';
-import { createProjects } from './alerts/projects.ts';
+import { createProjects, type ProjectFrame } from './alerts/projects.ts';
 import StageWorkspace from './alerts/StageWorkspace.vue';
 import TemplateEditor from './alerts/TemplateEditor.vue';
 import { pluginPreviewKey, pluginWorkspaceKey, automationPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
@@ -22,7 +22,7 @@ import { providerGuideKey } from '@/entities/connection/lib/provider-guide.ts';
 import DemoProviderGuide from './DemoProviderGuide.vue';
 import { loginCopy } from './login-copy.ts';
 import DemoPluginPreview from './DemoPluginPreview.vue';
-import { createApp, h, defineComponent, reactive, ref, watch } from 'vue';
+import { createApp, h, defineComponent, reactive, shallowReactive, ref, watch } from 'vue';
 import { alertEditorKey, type StyledAlert } from './alerts/settings.ts';
 import { overlayPreviewId } from './fixtures/catalog.ts';
 import type { Router } from 'vue-router';
@@ -68,17 +68,20 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const entry = !!preferences && !options.tour && !query.has(demoParam.scenario) && !query.has(demoParam.route)
     && (!location.hash || location.hash === '#' + demoRoute.connections);
 
-  const overlayPreview = reactive<{ installed: boolean; blocked: boolean; received: StyledAlert | null; reveal: number; alert: DemoOverlayAlert | null; playback: StyledAlert | null }>({
-    installed: false, blocked: false, received: null, reveal: 0, alert: null, playback: null,
-  });
+  // Keep Stage documents outside Vue's deep proxies so the sandbox can clone them.
+  const overlayPreview = shallowReactive<{
+    installed: boolean; blocked: boolean; output?: ProjectFrame | DemoOverlayAlert;
+  }>({ installed: false, blocked: false });
   const welcome = options.showcase && !options.record && !options.live && options.route === demoRoute.connections;
   const landing = options.showcase && options.framed && window.parent !== window;
   const projection = createProjection();
-  const projects = createProjects(landing ? (scene, cue, alert) => {
+  let monitorTarget = '';
+  const projects = createProjects(frame => {
     if (!host.overlayInstalled()) return;
-    projection.send(scene, cue);
-    if (alert) display(alert);
-  } : undefined);
+    if (landing) projection.send(frame.scene, frame.cue);
+    else if (!monitorTarget || frame.id === monitorTarget) overlayPreview.output = frame;
+    if (frame.alert) display(frame.alert);
+  });
   const audio = createAlertAudio();
   let sequence = 0;
   function display(alert: StyledAlert) {
@@ -96,37 +99,25 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     }
     return true;
   }
-  function preview(alert: WebAlert) {
-    if (!host.overlayInstalled()) return;
-    const sample: StyledAlert = { ...alert, image: '', imageSize: 48, position: 'left' };
-    overlayPreview.received = sample;
-    showOverlayAlert(sample, true);
-  }
   function replay() {
-    if (!overlayPreview.received) return;
-    if (!landing) overlayPreview.reveal++;
-    showOverlayAlert({ ...overlayPreview.received }, true);
+    const output = overlayPreview.output;
+    if (!output || !host.overlayInstalled()) return;
+    overlayPreview.output = { ...output };
+    const alert = 'cue' in output ? output.alert : output;
+    if (alert) display(alert);
   }
-  let playbackTimer: ReturnType<typeof setTimeout> | undefined;
-  function onPlaybackAlert(alert: StyledAlert) {
-    clearTimeout(playbackTimer);
-    overlayPreview.playback = alert;
-
-    playbackTimer = setTimeout(() => { overlayPreview.playback = null; }, alert.durationMs);
-  }
-  let alertTimer: ReturnType<typeof setTimeout> | undefined;
   function showOverlayAlert(alert: DemoOverlayAlert, manual = false) {
-    if (manual) display(alert);
-    else projects.action(alert);
-    clearTimeout(alertTimer);
-    overlayPreview.alert = alert;
-    alertTimer = setTimeout(() => { overlayPreview.alert = null; }, alert.durationMs);
+    // A known project owns its output, including the decision to stay silent.
+    // Keep the plugin's stock card for actions without a Studio project.
+    if (!projects.action(alert, manual) && !landing && (!monitorTarget || alert.document === monitorTarget)) {
+      overlayPreview.output = alert;
+    }
   }
   const host = createDemoHost(welcome ? 'connection' : options.scenario, options.locale, {
     // Explicit examples such as Cloud and Account need their seeded fixture.
     // The standalone welcome never provisions or signs in a visitor.
     startSignedOut: !!preferences && !options.tour && !query.has(demoParam.scenario),
-    liveRelay: options.live, onOverlayAlert: showOverlayAlert, onPlaybackAlert, onSignal: projects.signal,
+    liveRelay: options.live, onOverlayAlert: showOverlayAlert, onSignal: projects.signal,
   });
   if (welcome) host.state.recentCreators = [];
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);
@@ -181,9 +172,14 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const controls = () => h(DemoToolbar, {
     onConfigureAlerts: openEditor,
     onReplay: replay,
+    onOverlayTarget: (target: string) => {
+      monitorTarget = target;
+      overlayPreview.output = undefined;
+    },
     onEnableSound: () => {
       audio.unlock();
-      const current = overlayPreview.alert ?? overlayPreview.playback;
+      const output = overlayPreview.output;
+      const current = output && 'cue' in output ? output.alert : output;
       overlayPreview.blocked = !!current?.sound && !audio.play(current.volume);
     },
     ...toolbarState, locale: options.locale, embed: options.embed, liveMode: liveToggleMode, overlayPreview,
@@ -234,7 +230,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     }
     if (alertsAvailable) {
       const studio = defineComponent({ setup: () => () => h(StageWorkspace, {
-        locale: options.locale, projects, settings: host.stageSettings(), onPreview: preview,
+        locale: options.locale, projects, settings: host.stageSettings(),
         onListen: () => { if (host.paused) void playback.play(); },
       }) });
       app.provide(pluginWorkspaceKey, (id, page) => id === overlayPreviewId && page === pageId ? studio : undefined);
@@ -284,7 +280,12 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const stopInstallListener = watch(() => automation.pluginUis.some(ui => ui.pluginId === overlayPreviewId), enabled => {
     if (enabled && landing) projection.prepare();
     if (enabled && workspaceRouter?.currentRoute.value.path === demoRoute.plugins) openEditor();
-    if (!enabled) { projects.stop(); projection.close(); }
+    if (!enabled) {
+      projects.stop();
+      projection.close();
+      overlayPreview.output = undefined;
+      audio.stop();
+    }
   });
   const connection = app.runWithContext(() => useConnectionStore());
   const catalog = app.runWithContext(() => useCatalogStore());
@@ -535,11 +536,9 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (projects.list.length && !host.stagePresent()) projects.reset();
     overlayPreview.installed = host.overlayInstalled();
     if (!overlayPreview.installed) {
-      overlayPreview.alert = null;
-      overlayPreview.received = null;
+      overlayPreview.output = undefined;
       overlayPreview.blocked = false;
       audio.stop();
-      overlayPreview.playback = null;
     }
     // Sample layout only for opt-in fit frames, never on each playback mutation.
     if (options.fit && !options.showcase && !options.preview && window.parent !== window) height = measureFrameHeight();
@@ -551,7 +550,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   publishMetrics();
   const metricsTimer = setInterval(publishMetrics, demoTiming.metricsMs);
   let disposed = false;
-  function cleanup() { if (disposed) return; disposed = true; appearance.dispose(); guide?.dispose(); projection.close(); audio.dispose(); stopInstallListener(); projects.reset(); clearTimeout(playbackTimer); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp?.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
+  function cleanup() { if (disposed) return; disposed = true; appearance.dispose(); guide?.dispose(); projection.close(); audio.dispose(); stopInstallListener(); projects.reset(); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp?.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
   function dispose() { if (disposed) return; cleanup(); app.unmount(); }
   function resetDemo() {
     // Stop pending preference writes before clearing this instance's storage.

@@ -9,7 +9,8 @@ import { stageOutput } from './output.ts';
 export type Example = 'overlay' | 'animation' | 'webgl';
 export type Cue = { type: 'signal'; name: string; data: Record<string, string | number> } | { type: 'preview'; scene: string; data: Json };
 
-type ProjectOutput = (scene: StageDocument, cue: Cue, alert?: StyledAlert) => void;
+export type ProjectFrame = { id: string; scene: StageDocument; cue: Cue; alert?: StyledAlert };
+type ProjectOutput = (frame: ProjectFrame) => void;
 function createProject(projectOutput: ProjectOutput | undefined, id: string, settings: AlertSettings, label: string, kind?: AlertKind, example?: Example) {
   const alert = kind && sampleAlert(settings, kind);
   const scene = kind && alertProject(settings, kind, label);
@@ -27,7 +28,7 @@ function createProject(projectOutput: ProjectOutput | undefined, id: string, set
     channel?.postMessage(cue);
     if (item.document && (cue.type === 'preview' || item.document.scenes.some(scene =>
       typeof scene.start === 'object' && scene.start?.signal === cue.name))) {
-      projectOutput?.(item.document, cue, value);
+      projectOutput?.({ id, scene: item.document, cue, alert: value });
     }
   }
   const pending = new Map<string, OverlaySignal>();
@@ -83,8 +84,9 @@ function createProject(projectOutput: ProjectOutput | undefined, id: string, set
         port?.postMessage({ type: 'test', mirror: true });
         return;
       }
-      send({ type: 'signal', name: alert.kind, data: { name: 'Luna', gift: 'Rose', count: 1, message: 'Hello!', text: alert.text } });
-      return { ...alert, sound: window !== parent, document: id };
+      send({ type: 'signal', name: alert.kind, data: {
+        name: 'Luna', gift: 'Rose', count: 1, message: 'Hello!', text: alert.text,
+      } }, { ...alert, sound: window !== parent, document: id });
     },
     url() {
       if (!channel) {
@@ -108,7 +110,10 @@ function createProject(projectOutput: ProjectOutput | undefined, id: string, set
       output.playback({ ...value, document: id });
       queueMicrotask(() => pending.delete(signal.id));
     },
-    action(value: StyledAlert) { output.action(value, id); },
+    action(value: StyledAlert, manual: boolean) {
+      if (manual) send({ type: 'signal', name: value.kind, data: { text: value.text } }, value);
+      else output.action(value, id);
+    },
     stop() {
       item.listening = false;
       channel?.postMessage({ type: 'stop' });
@@ -129,7 +134,12 @@ export function createProjects(projectOutput?: ProjectOutput) {
       state.selected = list.length - 1;
     },
     signal(signal: OverlaySignal) { for (const entry of list) entry.signal(signal); },
-    action(alert: StyledAlert) { for (const entry of list) entry.action(alert); },
+    action(alert: StyledAlert, manual = false) {
+      const entry = list.find(project => project.item.id === alert.document);
+      if (!entry) return false;
+      entry.action(alert, manual);
+      return true;
+    },
     stop() {
       for (const entry of list) entry.stop();
     },

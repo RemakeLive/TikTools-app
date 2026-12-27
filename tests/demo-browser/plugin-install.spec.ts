@@ -98,6 +98,50 @@ test.describe('Stage Alerts package installation', () => {
     await expect(title).toHaveValue('My overlay', { timeout: 15000 });
   });
 
+  test('the standalone preview uses the selected Studio scene and respects the document filter', async ({ page }) => {
+    await installStage(page);
+    await page.setViewportSize({ width: 1780, height: 960 });
+    const preview = page.getByRole('region', { name: 'Simulated overlay preview' });
+    const player = preview.frameLocator('iframe').frameLocator('iframe');
+    const target = preview.getByRole('textbox');
+    const studio = page.frameLocator('iframe[title="Stage Engine"]');
+    const trigger = page.getByRole('button', { name: 'Test', exact: true });
+    const ready = { timeout: 15000 };
+
+    await test.step('Start a custom project with listening off', async () => {
+      await page.getByRole('button', { name: 'Open overlay preview' }).click();
+      await page.locator('.stage-picker summary').click();
+      await page.getByRole('button', { name: 'Scoreboard', exact: true }).click();
+      await expect(trigger).toBeEnabled(ready);
+      await expect(page.getByRole('button', { name: 'Listen', exact: true })).toHaveAttribute('aria-pressed', 'false');
+      await expect(preview.locator('iframe')).toHaveCount(0);
+      await studio.locator('.scene .pick[aria-label="gift"]').click(ready);
+      await trigger.click();
+      await expect(player.getByText('de Mateo Ríos')).toBeVisible(ready);
+      expect(await preview.frameLocator('iframe').locator('body').evaluate(() => window.origin)).toBe('null');
+    });
+
+    await test.step('Replay the same cue and exclude mismatched documents', async () => {
+      await expect(player.getByText('de Mateo Ríos')).toBeHidden(ready);
+      await preview.getByRole('button', { name: 'Replay alert' }).click();
+      await expect(player.getByText('de Mateo Ríos')).toBeVisible();
+      await target.fill('overlay-2');
+      await expect(preview.locator('iframe')).toHaveCount(0);
+      await trigger.click();
+      await expect(studio.frameLocator('iframe').getByText('de Mateo Ríos')).toBeVisible(ready);
+      await expect(preview.locator('iframe')).toHaveCount(0);
+      await target.fill('main');
+      await trigger.click();
+      await expect(player.getByText('de Mateo Ríos')).toBeVisible(ready);
+      await page.getByRole('button', { name: 'Hide overlay preview' }).click();
+      await expect(page.locator('.demo-stage-output')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Close demo controls' }).click();
+      const workspace = page.locator('#app');
+      await expect.poll(() => workspace.evaluate(node => node.clientWidth === innerWidth)).toBe(true);
+      await expect(studio.locator('.scene.chosen .pick')).toHaveAttribute('aria-label', 'gift');
+    });
+  });
+
   test('two output tabs mirror the selected scene without restarting the first player', async ({ page, context }) => {
     await installStage(page);
     await interceptClipboard(page);
