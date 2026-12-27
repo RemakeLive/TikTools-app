@@ -210,3 +210,24 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
   .stage-message { margin-block: 10px; }
   .stage-play { width: 100%; }
 }
+
+/* Transparent 16:9 Stage output floats over the timeline without reserving
+   space, intercepting input, or covering the editor canvas on large screens. */
+.stage-projection {
+  position: fixed;
+  z-index: 10020;
+  inset: auto auto max(-5vw, -68px) 0;
+  width: min(64vw, 720px);
+  aspect-ratio: 16 / 9;
+  height: auto;
+  color-scheme: normal;
+  background: transparent;
+  pointer-events: none;
+  border: 0;
+}
+@media (max-width: 760px) {
+  .stage-projection {
+    width: 100vw;
+    bottom: 0;
+  }
+}

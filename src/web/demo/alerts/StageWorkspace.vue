@@ -162,7 +162,7 @@ async function copyText(value: string, type: string) {
     </div>
     <template v-else>
       <div class="stage-controls">
-        <BaseButton size="sm" variant="primary" :disabled="!current.item.ready" @click="test"><template #icon><IconPlay /></template>{{ t.test }}</BaseButton>
+        <BaseButton class="stage-test" size="sm" variant="primary" :disabled="!current.item.ready" @click="test"><template #icon><IconPlay /></template>{{ t.test }}</BaseButton>
         <BaseButton size="sm" :pressed="current.item.listening" :disabled="!current.item.ready" @click="listen">
           <i v-if="current.item.listening" />{{ t.listen }}
         </BaseButton>

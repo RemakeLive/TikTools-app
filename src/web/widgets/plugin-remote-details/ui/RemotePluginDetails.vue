@@ -87,6 +87,8 @@ watch(key, load);
     <template #actions>
       <BaseButton
         variant="primary"
+        data-guide="package-review"
+        :data-package-id="pluginId"
         :disabled="!latest || !canInstall(latest)"
         @click="install(latest)"
       >

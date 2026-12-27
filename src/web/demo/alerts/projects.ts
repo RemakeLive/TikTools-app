@@ -8,9 +8,10 @@ import { stageOutput } from './output.ts';
 export type Example = 'overlay' | 'animation' | 'webgl';
 export type Cue = { type: 'signal'; name: string; data: Record<string, string | number> } | { type: 'test' };
 
-function createProject(id: string, settings: AlertSettings, label: string, kind?: AlertKind, example?: Example) {
+type ProjectOutput = (scene: StageDocument, cue: Cue, alert?: StyledAlert) => void;
+function createProject(projectOutput: ProjectOutput | undefined, id: string, settings: AlertSettings, label: string, kind?: AlertKind, example?: Example) {
   const alert = kind && sample(settings, kind);
-  const scene: StageDocument | undefined = alert && project(starter, alert, label);
+  const scene: StageDocument | undefined = alert && project(starter(alert.kind), alert, label);
   if (scene && alert) {
     scene.name = label;
     const first = scene.scenes[0];
@@ -25,15 +26,19 @@ function createProject(id: string, settings: AlertSettings, label: string, kind?
     id, label, example, kind, document: scene,
     listening: false, component: '', ready: false, error: '',
   });
-  function send(cue: Cue) {
+  function send(cue: Cue, value?: StyledAlert) {
     port?.postMessage(cue);
     channel?.postMessage(cue);
+    if (item.document && (cue.type === 'test' || item.document.scenes.some(scene =>
+      typeof scene.start === 'object' && scene.start?.signal === cue.name))) {
+      projectOutput?.(item.document, cue, value);
+    }
   }
   const pending = new Map<string, OverlaySignal>();
   const output = stageOutput(alert => {
     if (!item.listening) return false;
     const data = pending.get(alert.eventId)?.data;
-    send({ type: 'signal', name: alert.kind, data: { ...data, text: alert.text } });
+    send({ type: 'signal', name: alert.kind, data: { ...data, text: alert.text } }, alert);
     return true;
   });
   function snapshot() {
@@ -105,14 +110,14 @@ function createProject(id: string, settings: AlertSettings, label: string, kind?
   };
 }
 
-export function createProjects() {
+export function createProjects(projectOutput?: ProjectOutput) {
   const list = shallowReactive<ReturnType<typeof createProject>[]>([]);
   const state = shallowReactive({ selected: -1 });
   return {
     list, state,
     add(settings: AlertSettings, label: string, kind?: AlertKind, example?: Example) {
       const id = list.length ? 'overlay-' + (list.length + 1) : 'main';
-      list.push(createProject(id, settings, label, kind, example));
+      list.push(createProject(projectOutput, id, settings, label, kind, example));
       state.selected = list.length - 1;
     },
     signal(signal: OverlaySignal) { for (const entry of list) entry.signal(signal); },

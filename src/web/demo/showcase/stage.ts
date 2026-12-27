@@ -91,6 +91,7 @@ export function createShowcaseStage(options: StageOptions): ShowcaseStage & { di
       await settle(spotlightSettleMs);
     },
     async pointAt(element) {
+      clearTimeout(hideTimer);
       const rect = element.getBoundingClientRect();
       await travel(rect.left + Math.min(rect.width * 0.5, 90), rect.top + rect.height * 0.55);
     },

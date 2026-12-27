@@ -34,15 +34,14 @@ async function render(port: MessagePort, scene: unknown) {
 }
 function receive(event: MessageEvent) {
   const port = event.ports[0];
-  if (window.origin !== 'null' || event.source !== parent || !port || event.data?.type !== 'stage:once') return;
-  void render(port, event.data.scene);
+  if (window.origin !== 'null' || event.source !== parent || !port) return;
+  if (event.data?.type === 'stage:once') void render(port, event.data.scene);
+  else if (event.data?.type === 'stage:output') listen(port);
 }
 window.addEventListener('message', receive);
 
-// Standalone output URLs are ephemeral. The fragment identifies a same-origin
-// browser channel. Neither the project source nor live data enters the URL.
-if (window === parent && /^#stage-[0-9a-f-]{36}$/.test(location.hash)) {
-  const channel = new BroadcastChannel(location.hash.slice(1));
+// One player protocol for the in-page projection and local browser sources.
+function listen(channel: MessagePort | BroadcastChannel) {
   let revision = 0;
   let first = '';
   let ready = Promise.resolve();
@@ -75,5 +74,11 @@ if (window === parent && /^#stage-[0-9a-f-]{36}$/.test(location.hash)) {
     revision++;
     channel.close();
   });
+}
+
+// Standalone output URLs are ephemeral. Neither source nor data enters the URL.
+if (window === parent && /^#stage-[0-9a-f-]{36}$/.test(location.hash)) {
+  const channel = new BroadcastChannel(location.hash.slice(1));
+  listen(channel);
   channel.postMessage('ready');
 }
