@@ -37,6 +37,18 @@ Run `bun scripts/task.ts web-app local` after `bun ci`. The launcher uses the tr
 
 For automated coverage, run `bun x --no-install playwright test -c playwright.web.config.ts --workers=1` with Chromium installed. The suite starts its own temporary backend.
 
+### Check browser access before signing in
+
+While the local workspace is running, use a second terminal.
+
+```sh
+bun scripts/dev/web-app-preflight.ts --backend http://127.0.0.1:4180 --site http://127.0.0.1:4175
+```
+
+To check the published Pages origin against the official backend manually, run `bun scripts/dev/web-app-preflight.ts --public`.
+The command sends only `OPTIONS` requests, without credentials or request bodies. It checks CORS for sign-in, document and catalog reads, and sign-out. It also expects the server to reject an unlisted origin with HTTP 403. The check stops at the first failure.
+Use the local browser suite above to verify authentication and workspace behavior. Run `bun test ./tests/bun/scripts/web-app-preflight.test.ts` for the offline checks with simulated responses.
+
 ## Cohort scripts
 
 | Script | Runtime | Purpose |
