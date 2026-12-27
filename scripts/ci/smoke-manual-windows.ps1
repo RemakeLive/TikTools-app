@@ -8,10 +8,10 @@ if (!$BaselineOnly -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Unexpecte
 $work = Join-Path $env:RUNNER_TEMP 'installer-smoke'
 New-Item $work -ItemType Directory | Out-Null
 $previous = Join-Path $work 'previous.exe'
-$base = 'https://github.com/RemakeLive/TikTools-app/releases/download/v4.8.0-alpha.4'
-Invoke-WebRequest "$base/TikTools-4.8.0-alpha.4-windows-x86_64-installer.exe" -OutFile $previous
-if ((Get-FileHash $previous).Hash -ne '064cf5aab049cf9ce4e72588e62a3e8b0ad844bd893a9ddc1b55c63b59279086') {
-    throw 'Unexpected alpha.4 installer digest'
+$base = 'https://github.com/RemakeLive/TikTools-app/releases/download/v4.8.0-alpha.5'
+Invoke-WebRequest "$base/TikTools-4.8.0-alpha.5-windows-x86_64-installer.exe" -OutFile $previous
+if ((Get-FileHash $previous).Hash -ne 'bec8c55a7120b36634fcba333eb8f1c4d4326a088ce7802190a349b68102abe2') {
+    throw 'Unexpected alpha.5 installer digest'
 }
 
 function Test-WebViewRuntime {
@@ -75,7 +75,7 @@ function Test-StageAlerts([string]$install, [switch]$Existing) {
 }
 
 $upgrade = Join-Path $work 'upgrade'
-Install-Desktop $previous $upgrade '4.8.0-alpha.4'
+Install-Desktop $previous $upgrade '4.8.0-alpha.5'
 Test-StageAlerts $upgrade
 if ($BaselineOnly) { return }
 

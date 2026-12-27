@@ -76,6 +76,11 @@ jobs:
             test "$sha" = "$(git rev-parse --verify 'refs/tags/v4.8.0-alpha.5^{commit}')"
             test "$PUBLISH" = false
             echo "manual_download=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$RELEASE_TAG" == v4.8.0-alpha.6 || "$(jq -r .version package.json)" == 4.8.0-alpha.6 ]]; then
+            test "$RELEASE_TAG" = v4.8.0-alpha.6
+            test "$sha" = "$(git rev-parse --verify 'refs/tags/v4.8.0-alpha.6^{commit}')"
+            test "$PUBLISH" = false
+            echo "manual_download=true" >> "$GITHUB_OUTPUT"
           else
             echo "manual_download=false" >> "$GITHUB_OUTPUT"
           fi

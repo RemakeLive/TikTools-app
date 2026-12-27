@@ -665,7 +665,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate the previous installer and Stage Alerts before tagging
-        if: github.event_name == 'pull_request' && github.head_ref == 'release/v4.8.0-alpha.5'
+        if: github.event_name == 'pull_request' && github.head_ref == 'release/v4.8.0-alpha.6'
         timeout-minutes: 5
         shell: pwsh
         env:
