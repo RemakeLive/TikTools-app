@@ -21,6 +21,15 @@ use super::{
     RwLock, TransportHealthState,
 };
 
+/// Installation and discovery both evaluate engine ranges against the base
+/// application release, even when the loader has its own release cycle.
+pub(crate) fn plugin_host_version() -> semver::Version {
+    let mut version =
+        semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo package version");
+    version.pre = semver::Prerelease::EMPTY;
+    version
+}
+
 impl AppCore {
     pub fn new(emitter: Arc<dyn HostEmitter>) -> Self {
         Self::with_media_host(emitter, Arc::new(NoopMediaHost))
@@ -91,7 +100,7 @@ impl AppCore {
         }
 
         let roots = runtime_plugin_roots(&paths, optional_default_builtin);
-        let plugins = Arc::new(PluginManager::new(roots));
+        let plugins = Arc::new(PluginManager::for_host(roots, plugin_host_version()));
         match plugins.scan() {
             Ok(entries) => tracing::info!(count = entries.len(), "runtime plugin scan complete"),
             Err(error) => tracing::warn!(%error, "runtime plugin scan failed"),
