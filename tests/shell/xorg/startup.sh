@@ -20,10 +20,31 @@ export GIO_USE_VFS=local TIKTOOLS_CLOUD_ORIGIN=""
 XDG_RUNTIME_DIR=$(mktemp -d)
 export XDG_RUNTIME_DIR
 openbox >/tmp/openbox.log 2>&1 &
-echo 'Xft/DPI 98304' > "$HOME/.xsettingsd"
+# Load an Xcursor theme so first gtk_widget_realize walks XGetDefault/Xrm —
+# the #517 crash site that empty Xresources never hit under Xvfb.
+theme=
+for candidate in whiteglass redglass handhelds Adwaita; do
+  if [[ -d /usr/share/icons/$candidate/cursors ]]; then
+    theme=$candidate
+    break
+  fi
+done
+{
+  echo 'Xft/DPI 98304'
+  if [[ -n $theme ]]; then
+    echo "Gtk/CursorThemeName \"$theme\""
+    echo 'Gtk/CursorThemeSize 24'
+  fi
+} >"$HOME/.xsettingsd"
 xsettingsd >/tmp/settings 2>&1 &
 settings=$!
-echo 'Xft.dpi: 96' | xrdb -merge
+{
+  echo 'Xft.dpi: 96'
+  if [[ -n $theme ]]; then
+    echo "Xcursor.theme: $theme"
+    echo 'Xcursor.size: 24'
+  fi
+} | xrdb -merge
 for _ in {1..50}; do
   if xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id' && grep -q 'Took ownership' /tmp/settings; then break; fi
   sleep .2
@@ -31,6 +52,7 @@ done
 xprop -root _NET_SUPPORTING_WM_CHECK | grep 'window id'
 grep 'Took ownership' /tmp/settings
 xdpyinfo | grep 'X.Org version'
+xrdb -query | grep -E '^Xcursor\.' || true
 
 export PATH="/opt/TikTools:$PATH"
 bash /test/shared-x11.sh "$(command -v tiktools-desktop)"

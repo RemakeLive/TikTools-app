@@ -86,14 +86,24 @@ The provider export integration test runs separately after the parallel Bun suit
 Run `bash tests/shell/xorg-deb.sh /path/to/tiktools.deb` with a trusted local
 amd64 build and Docker. The image build downloads Ubuntu packages. The test
 then runs offline in its own container with Xorg 21, a dummy video driver,
-Openbox, XSettings and Xft resources. It checks three independent starts as
-a regular user, including frontend readiness and window visibility. The
-host display and home are never mounted. This covers dynamic dependencies
-and shared X11 startup. A physical display with GPU drivers can still differ.
+Openbox, XSettings, Xft resources and an Xcursor theme. It checks three
+independent starts as a regular user, including frontend readiness and window
+visibility. The host display and home are never mounted. This covers dynamic
+dependencies and shared X11 startup, including the cursor/Xrm path from #517.
+A physical display with GPU drivers can still differ.
 
 CI runs the same check against the newly built binary and frontend with
 `bash tests/shell/xorg-deb.sh /path/to/tiktools-desktop dist/web`. The
 container has an isolated X server and no network at runtime.
+
+### X11 realize probe (#517)
+
+On any X11 `DISPLAY` (including `xvfb-run -a`), run
+`bash tests/shell/x11-realize-probe.sh`. It builds
+`gtk_x11_realize_probe`, merges Xcursor/Xft resources, starts XSETTINGS when
+available, and realizes a GTK window from inside a Winit X11 event loop. A
+pass prints `X11_REALIZE_PROBE_OK`. This is the minimal dual-toolkit path that
+segfaulted before `XInitThreads` ran ahead of GTK.
 
 ### Shared X11 desktop
 

@@ -27,17 +27,11 @@ const GTK_PUMP_INTERVAL: Duration = Duration::from_millis(16);
 pub fn initialize() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "linux")]
     {
-        // Winit calls XInitThreads when opening its X display, after GTK has
-        // already read X resources. Initialize before either toolkit can open
-        // the shared desktop display, including XWayland child windows.
-        if std::env::var_os("DISPLAY").is_some_and(|name| !name.is_empty()) {
-            let xlib = x11_dl::xlib::Xlib::open()?;
-            // SAFETY: startup owns the GUI thread and has not entered GTK or
-            // constructed the Winit event loop. XInitThreads takes no pointers.
-            if unsafe { (xlib.XInitThreads)() } == 0 {
-                return Err("Xlib could not initialize thread support".into());
-            }
-        }
+        // #517: GDK 3 on Ubuntu 24.04 opens Xlib without calling XInitThreads.
+        // Winit only calls it when it later opens its own display, which is too
+        // late once GTK has already touched X resources. First window show then
+        // dies in Xcursor → XGetDefault → XrmQGetResource → pthread_mutex_lock.
+        ensure_xlib_threaded()?;
 
         // WebKitGTK/GLX can emit GLXBadWindow while Winit is processing a
         // focus transition. Winit otherwise reports that queued Xlib error at
@@ -68,6 +62,36 @@ pub fn initialize() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     Ok(())
+}
+
+/// Enable Xlib locking before GTK or Winit open a display.
+///
+/// Must be the first Xlib entry point in the process. Skips pure Wayland
+/// sessions that never set `DISPLAY`. Safe to call again after success.
+#[cfg(target_os = "linux")]
+pub(crate) fn ensure_xlib_threaded() -> Result<(), Box<dyn std::error::Error>> {
+    if !x11_display_is_configured(std::env::var_os("DISPLAY").as_deref()) {
+        return Ok(());
+    }
+    let xlib = x11_dl::xlib::Xlib::open()?;
+    // SAFETY: caller has not entered GTK or constructed the Winit event loop.
+    // XInitThreads / XrmInitialize take no pointers and only touch Xlib globals.
+    unsafe {
+        if (xlib.XInitThreads)() == 0 {
+            return Err("Xlib could not initialize thread support".into());
+        }
+        // The #517 crash locks the Xrm database while loading the cursor theme.
+        // Initialize the resource manager under the threaded locks we just armed.
+        (xlib.XrmInitialize)();
+    }
+    Ok(())
+}
+
+/// Whether `DISPLAY` names a usable X11 server. Empty and unset values mean a
+/// Wayland-only (or headless) session that must not load Xlib yet.
+#[cfg(target_os = "linux")]
+fn x11_display_is_configured(display: Option<&std::ffi::OsStr>) -> bool {
+    display.is_some_and(|name| !name.is_empty())
 }
 
 /// WebKitGTK renderer policy. WebKitGTK 2.54 composes through DMA-BUF
@@ -338,5 +362,14 @@ mod tests {
         // The teardown paths call this unconditionally; headless test runs
         // never initialize GTK, so this must be a silent no-op there.
         sync_gtk_display();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn x11_display_config_rejects_missing_or_empty_names() {
+        assert!(!x11_display_is_configured(None));
+        assert!(!x11_display_is_configured(Some(std::ffi::OsStr::new(""))));
+        assert!(x11_display_is_configured(Some(std::ffi::OsStr::new(":0"))));
+        assert!(x11_display_is_configured(Some(std::ffi::OsStr::new(":1"))));
     }
 }
