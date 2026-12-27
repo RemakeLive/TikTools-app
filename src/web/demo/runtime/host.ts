@@ -1,8 +1,8 @@
 import { normalizeUiDescriptor } from '@plugin-ui/index.ts';
-import { stageManifest } from '@tiktools/stage-alerts';
+import { projectStageAction, stageManifest } from '@tiktools/stage-alerts';
 import { stageAsset } from '../alerts/release.ts';
 import { alertFromSignal, defaultAlerts, fromAction, parseSettings, styledAlert, winnerType, type AlertSettings, type StyledAlert } from '../alerts/settings.ts';
-import { type OverlaySignal, connectOverlay, overlayAction, overlayEvent, parseAlert, webViewSource } from '@tiktools/overlay-sdk';
+import { type OverlaySignal, connectOverlay, overlayAction, overlayEvent, webViewSource } from '@tiktools/overlay-sdk';
 import { version } from '@repo/package.json';
 import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/behavior/types.ts';
 import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts';
@@ -206,30 +206,29 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     const overlay = overlayInstalled() && action.typeId === overlayAction;
     const renderDemoText = (template: string) => template.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (placeholder, rawPath: string) => {
       const path = rawPath.trim();
-      if (overlay && path === 'event.user.nickname') return event.user?.nickname?.trim() || event.user?.uniqueId || '';
       if (!path.startsWith('globals.')) return renderTemplate(placeholder, event, captures);
       const name = path.slice(8); const value = Object.hasOwn(state.typedGlobals, name) ? state.typedGlobals[name] : undefined;
       return value ? value.type === 'secret' ? '••••••••' : variableText(value) : '';
     });
-    const text = overlay && typeof action.config.text === 'string' ? renderDemoText(action.config.text).trim() : '';
-    const document = overlay && typeof action.config.document === 'string' ? action.config.document.trim() : '';
-    const rawDuration = action.config.durationMs;
-    const durationMs = rawDuration === undefined ? 5000
-      : typeof rawDuration === 'string' && /^\d+$/.test(rawDuration.trim()) ? Number(rawDuration) : rawDuration;
-    const alert = overlay && !logError && options.onOverlayAlert
-      && (action.config.document === undefined || typeof action.config.document === 'string')
-      ? parseAlert({ document, text, durationMs, eventId: event.id }) : undefined;
-    // The demo monitor can display any selected document, including legacy
-    // broadcasts. It never opens an external target or invokes the guest.
-    const settings = savedAlerts ?? initialAlerts;
-    const topic = liveTopic(event.type)?.id ?? event.type;
-    const kind = topic === winnerType ? 'winner' : topic === 'live.gift' ? 'gift' : topic === 'live.follow' ? 'follow' : 'chat';
-    const styled = alert && fromAction({ ...settings, document }, { ...alert, kind });
-    const overlayOk = styled !== undefined;
-    if (styled) options.onOverlayAlert?.(styled);
-    const ok = (action.typeId === 'core.log' && !logError) || overlayOk;
+    let styled: StyledAlert | undefined;
+    let projectionError: string | undefined;
+    if (overlay && !logError && options.onOverlayAlert) {
+      try {
+        // Use the released guest's pure display adapter without invoking the guest.
+        const alert = projectStageAction(action.config, { ...event, match: captures });
+        const settings = savedAlerts ?? initialAlerts;
+        styled = fromAction({ ...settings, document: alert.document }, alert);
+      } catch (error) {
+        projectionError = error instanceof Error ? error.message : 'Invalid Stage alert.';
+      }
+      if (styled) options.onOverlayAlert(styled);
+    }
+    const log = action.typeId === 'core.log';
+    const ok = (log && !logError) || styled !== undefined;
     const summary = action.typeId === overlayAction && !overlay ? 'Enable Stage Alerts in Plugins to run this action.'
-      : overlayOk ? text : ok ? renderDemoText(bounded(action.config.message ?? 'Demo log', 'message', 2000)) : logError && action.typeId === 'core.log' ? 'Demo: simulated action failure. Disable the failure simulation to retry.' : 'Demo: external effects and scripts are unavailable.';
+      : log && logError ? 'Demo: simulated action failure. Disable the failure simulation to retry.'
+      : log ? renderDemoText(bounded(action.config.message ?? 'Demo log', 'message', 2000))
+      : styled?.text ?? projectionError ?? 'Demo: external effects and scripts are unavailable.';
     const run: BehaviorRun = { id: `demo-run-${++runSequence}`, at: DEMO_AT + ticks * demoTiming.tickMs, status: ok ? 'ok' : 'error', actionId: action.id, actionName: action.name, eventId, summary, durationMs: 1, test, logs: [summary], ...(ok ? {} : { error: summary }), eventSource: source, eventName: event.type, eventData: event.data };
     state.automationRuns.push({ ...run }); if (state.automationRuns.length > 60) state.automationRuns.shift(); return run;
   }
