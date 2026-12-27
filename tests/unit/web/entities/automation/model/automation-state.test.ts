@@ -101,7 +101,7 @@ describe('useAutomation fire event', () => {
     }> = [];
     const { client } = createFakeControlClient((method, params) => {
       calls.push({ method, params });
-      if (method === 'automation.fire') return Promise.resolve(result);
+      if (method === RPC.automationFire) return Promise.resolve(result);
       return Promise.reject(new Error(`unexpected call ${method}`));
     });
     return { client, calls };
@@ -124,7 +124,7 @@ describe('useAutomation fire event', () => {
     let finish!: (value: unknown) => void;
     const pending = new Promise(resolve => { finish = resolve; });
     const run = { eventName: event.trigger, eventSource: 'live', eventData: { repeatCount: 0 } };
-    const { client } = createFakeControlClient(method => method === 'automation.test' ? pending : { ...run, trigger: event.trigger, draftMatched: true });
+    const { client } = createFakeControlClient(method => method === RPC.automationTest ? pending : { ...run, trigger: event.trigger, draftMatched: true });
     const automation = useAutomation(client);
     automation.handleTestEvent({ ...event, id: 'old' });
     automation.handleFireEvent(event);
@@ -162,7 +162,7 @@ describe('useAutomation fire event', () => {
     automation.handleFireEvent(event);
     await flushPromises();
     expect(calls).toEqual([
-      { method: 'automation.fire', params: { trigger: EVENT_KIND.tiktokGift, record: event } },
+      { method: RPC.automationFire, params: { trigger: EVENT_KIND.tiktokGift, record: event } },
     ]);
     expect(automation.behaviorError.value).toBe('');
     expect(automation.behaviorTestRuns.value).toHaveLength(1);

@@ -61,6 +61,11 @@ const activity: readonly Activity[] = [
   { viewer: 'luna', type: 'chat', message: 6 },
 ];
 export const DEMO_ACTIVITY_LENGTH = activity.length;
+
+export function firstActivityData(type: string, locale: DemoLocale): JsonObject | undefined {
+  const index = activity.findIndex(entry => 'live.' + entry.type === type);
+  return index < 0 ? undefined : demoActivity(index + 1, locale).data;
+}
 const comments: Record<DemoLocale, readonly string[]> = {
   en: ['Hello TikTools!', '!hello', 'Hello from Lima 👋', 'How do I set up audience points?', 'Great stream ✨', 'Let’s reach the goal!', 'Thanks for joining us 🌹'],
   es: ['Hello TikTools!', '!hello', 'Saludos desde Lima 👋', '¿Cómo configuro los puntos?', 'Qué buen directo ✨', '¡Vamos por la meta!', 'Gracias por acompañarnos 🌹'],
