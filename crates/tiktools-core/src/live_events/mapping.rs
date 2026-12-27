@@ -943,9 +943,10 @@ mod regression_tests {
 
     /// Full native path: TikTok LikeEvent -> dedup -> packet delta totals ->
     /// normalized live.like -> filter/cooldown -> REAL core.log action.
+    /// Existing packet-count templates still read event.data.count after trigger conversion.
     /// No browser mock and no LIVE network connection required.
     #[tokio::test]
-    async fn e2e_batched_likes_trigger_saved_150_goals_and_packet_templates() {
+    async fn e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates() {
         use tiktools_provider_host::events::{
             CanonicalLiveEvent, EventMetadata, EventUser, LikeEvent,
         };
