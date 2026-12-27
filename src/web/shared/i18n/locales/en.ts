@@ -924,6 +924,8 @@ export default {
       retained: "The original trigger is unchanged. Review the conditions and linked actions before changing providers.",
       widen: "Allow other providers",
       widenHint: "Other providers could also trigger this rule with {trigger}. Check the conditions and actions before saving.",
+      changeTrigger: "Change trigger",
+      leaveLiveHint: "Switching to “{trigger}” removes the TikTok restriction. Review the remaining conditions and actions before saving.",
       groupsHint: "At least one group must also match. Every condition in that group must pass.",
       group: "Group {number}",
       conditionsHint: 'Every condition must pass. Any comparison can take a list of values; pick “all” when every value must match.',

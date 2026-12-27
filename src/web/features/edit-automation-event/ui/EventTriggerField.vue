@@ -29,6 +29,13 @@ const checking = ref(false);
 const retained = ref(false);
 const confirmOpen = ref(false);
 const requested = ref('');
+const leavingLive = computed(() => !!requested.value && !liveTopic(requested.value));
+const confirmationLabel = computed(() => leavingLive.value
+  ? t('automations.event.changeTrigger')
+  : t('automations.event.widen'));
+const confirmationMessage = computed(() => leavingLive.value
+  ? t('automations.event.leaveLiveHint', { trigger: triggerName(requested.value, props.eventTypes) })
+  : t('automations.event.widenHint', { trigger: requested.value }));
 let generation = 0;
 
 const triggerOptions = computed(() => {
@@ -93,7 +100,7 @@ function askToWiden(trigger: string): void {
 
 function select(trigger: string): void {
   if (!trigger || trigger === props.event.trigger || checking.value) return;
-  if (scope.value === 'legacy' && liveTopic(trigger)) {
+  if (scope.value === 'legacy' || (scope.value && !liveTopic(trigger))) {
     if (trigger === canonical.value) void review();
     else askToWiden(trigger);
     return;
@@ -139,9 +146,9 @@ function widen(): void {
   <BaseAlert v-if="retained" inline compact tone="warning" :title="t('automations.event.retained')" />
   <BaseConfirmDialog
     v-model:open="confirmOpen"
-    :title="t('automations.event.widen')"
-    :message="t('automations.event.widenHint', { trigger: requested })"
-    :confirm-label="t('automations.event.widen')"
+    :title="confirmationLabel"
+    :message="confirmationMessage"
+    :confirm-label="confirmationLabel"
     :busy="busy"
     @confirm="widen"
   />

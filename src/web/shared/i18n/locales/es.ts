@@ -926,6 +926,8 @@ export default {
       retained: "Se conserva el disparador original. Revisa las condiciones y las acciones vinculadas antes de cambiar de proveedor.",
       widen: "Permitir otros proveedores",
       widenHint: "Otros proveedores también podrían activar esta regla con {trigger}. Revisa las condiciones y las acciones antes de guardar.",
+      changeTrigger: "Cambiar evento",
+      leaveLiveHint: "Al cambiar a «{trigger}» se quitará la restricción de TikTok. Revisa las demás condiciones y acciones antes de guardar.",
       groupsHint: "Además, deben cumplirse todas las condiciones de al menos un grupo.",
       group: "Grupo {number}",
       conditionsHint: 'Todas las condiciones deben cumplirse. Cualquier comparación admite una lista de valores; elige «todos» si deben cumplirse todos.',
