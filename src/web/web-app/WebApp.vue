@@ -7,6 +7,7 @@ import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconLock from '@/shared/ui/icon/icons/IconLock.vue';
+import IconWarning from '@/shared/ui/icon/icons/IconWarning.vue';
 import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { useI18n } from 'vue-i18n';
@@ -14,7 +15,7 @@ import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { webAppCopy } from './copy.ts';
 import DesktopDownloadLink from './DesktopDownloadLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
-import { overlayPlayerUrl, WebBackendClient, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
+import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
 import { messageLimit } from '@tiktools/stage-alerts';
 import { useStageAlerts } from './useStageAlerts.ts';
@@ -43,6 +44,7 @@ const password = ref('');
 const signedIn = ref(false);
 const busy = ref(false);
 const status = ref('');
+const loginIssue = ref<'loginFailed' | 'loginLimited' | 'backendUnavailable'>();
 const theme = ref<'light' | 'dark' | 'system'>('system');
 const reducedMotion = ref(false);
 const preferenceRevision = ref(0);
@@ -111,6 +113,7 @@ async function signIn(): Promise<void> {
   if (busy.value || !email.value.trim() || !password.value) return;
   const owner = ++account;
   busy.value = true;
+  loginIssue.value = undefined;
   status.value = t.value.signingIn;
   try {
     const session = await client.login(email.value.trim(), password.value);
@@ -118,10 +121,12 @@ async function signIn(): Promise<void> {
     sessionStorage.setItem(sessionKey, session.token);
     await loadWorkspace(owner);
   } catch (error) {
+    // A failed workspace request after authentication is not a password rejection.
+    const rejected = !client.sessionToken && error instanceof WebBackendError && error.status === 401;
     resetWorkspace();
-    status.value = error instanceof Error && error.message.includes('reached')
-      ? t.value.backendUnavailable
-      : t.value.loginFailed;
+    if (rejected) loginIssue.value = 'loginFailed';
+    else if (error instanceof WebBackendError && error.status === 429) loginIssue.value = 'loginLimited';
+    else loginIssue.value = 'backendUnavailable';
   } finally {
     busy.value = false;
   }
@@ -323,7 +328,10 @@ onMounted(() => {
   if (!saved) return;
   busy.value = true;
   client.setSession(saved);
-  void loadWorkspace(++account).catch(resetWorkspace).finally(() => {
+  void loadWorkspace(++account).catch(error => {
+    resetWorkspace();
+    if (!(error instanceof WebBackendError && error.status === 401)) loginIssue.value = 'backendUnavailable';
+  }).finally(() => {
     busy.value = false;
   });
 });
@@ -378,7 +386,12 @@ onBeforeUnmount(() => {
             <template #prefix><IconLock aria-hidden="true" /></template>
           </BaseTextField>
         </div>
-        <p class="web-status" role="status" :aria-label="t.title">{{ busy ? '' : status }}</p>
+        <p class="web-status" role="status" :aria-label="t.title" aria-atomic="true">
+          <template v-if="loginIssue">
+            <IconWarning aria-hidden="true" />
+            <span>{{ t[loginIssue] }}</span>
+          </template>
+        </p>
         <BaseButton block variant="primary" type="submit" :disabled="busy">
           {{ busy && status ? t.signingIn : t.signIn }}
         </BaseButton>

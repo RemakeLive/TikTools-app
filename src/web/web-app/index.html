@@ -128,7 +128,22 @@
         margin-right: calc(-1 * var(--control-padding-x));
       }
       .web-login .base-button { margin-top: var(--space-2); }
-      .web-login .web-status { color: var(--color-text-danger); }
+      .web-login .web-status:not(:empty) {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-4);
+        padding: var(--space-5);
+        border-radius: var(--radius-md);
+        color: var(--color-text);
+        background: color-mix(in srgb, var(--color-text-warning) 10%, var(--color-bg-panel));
+      }
+      .web-login .web-status svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin-top: var(--space-1);
+        color: var(--color-text-warning);
+      }
       .web-login__desktop {
         text-align: center;
         background: color-mix(in srgb, var(--color-bg-app) 55%, var(--color-bg-panel));
@@ -140,12 +155,18 @@
         align-items: center;
         justify-content: center;
         gap: var(--space-4);
+        width: 100%;
+        margin-top: var(--space-4);
+        padding: var(--space-3) var(--space-4);
         min-height: var(--control-height-touch);
+        background: var(--color-bg-panel);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-md);
         font-weight: var(--font-weight-semibold);
         color: var(--color-text);
         text-decoration: none;
       }
-      .web-login__desktop a:hover { text-decoration: underline; }
+      .web-login__desktop a:hover { background: var(--color-bg-hover); border-color: var(--color-text-muted); }
       .web-login__desktop svg { flex: none; width: 18px; height: 18px; color: var(--color-text-accent); }
     </style>
   </head>
