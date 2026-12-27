@@ -26,3 +26,63 @@ test('the real login replaces the standalone demo in the same tab and keeps the 
   await expect(page.locator('[data-live-empty]')).toBeVisible();
   expect(await page.locator('#app').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
+
+for (const { width, height, scheme } of [
+  { width: 360, height: 700, scheme: 'light' },
+  { width: 1440, height: 900, scheme: 'dark' },
+] as const) {
+  test(`web access shows legible controls and the desktop alternative at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto(demo);
+    const entry = page.getByRole('button', { name: 'Ir a la app' });
+    await entry.click();
+    const access = page.frameLocator('iframe.demo-app-access');
+    const form = access.locator('.web-login');
+    const download = form.getByRole('link', { name: 'Descargar la app de escritorio' });
+    await expect(form).toContainText('Necesitas una cuenta');
+    await expect(form).toContainText('sin iniciar sesión');
+    await expect(download).toHaveAttribute('href', 'https://github.com/RemakeLive/TikTools-app/releases');
+    await expect(download).toHaveAttribute('target', '_blank');
+    await expect(download).toBeInViewport({ ratio: 1 });
+    await expect(access.locator('html')).toHaveAttribute('data-theme', scheme);
+    await expect(form.locator('input:required')).toHaveCount(2);
+    await expect(form.locator('button[type=submit]')).toHaveCSS('background-color', 'rgb(216, 27, 60)');
+
+    const sizes = await form.evaluate(panel => {
+      const luminance = (color: string) => {
+        const channels = color.match(/[\d.]+/g)?.map(channel => {
+          const value = Number(channel) / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        }) ?? [];
+        const [red = 0, green = 0, blue = 0] = channels;
+        return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+      };
+      return Array.from(panel.querySelectorAll('.base-text-field, button[type=submit]'), el => {
+        const style = getComputedStyle(el);
+        const text = luminance(style.color);
+        const fill = luminance(style.backgroundColor);
+        return {
+          height: el.getBoundingClientRect().height,
+          fill: style.backgroundColor,
+          contrast: (Math.max(text, fill) + 0.05) / (Math.min(text, fill) + 0.05),
+        };
+      });
+    });
+    expect(sizes).toHaveLength(3);
+    for (const control of sizes) {
+      expect(control.height).toBeGreaterThanOrEqual(44);
+      expect(control.fill).not.toBe('rgba(0, 0, 0, 0)');
+      expect(control.contrast).toBeGreaterThanOrEqual(4.5);
+    }
+    await expect.poll(() => form.evaluate(panel =>
+      panel.scrollWidth <= panel.clientWidth && Math.round(panel.getBoundingClientRect().height) === window.innerHeight,
+    )).toBe(true);
+    const password = form.locator('input[autocomplete=current-password]');
+    await form.locator('button[aria-pressed]').click();
+    await expect(password).toHaveAttribute('type', 'text');
+    await password.press('Escape');
+    await expect(page.locator('iframe.demo-app-access')).toHaveCount(0);
+    await expect(entry).toBeFocused();
+  });
+}

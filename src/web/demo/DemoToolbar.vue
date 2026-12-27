@@ -7,6 +7,7 @@ import type { StyledAlert } from './alerts/settings.ts';
 import type { DemoOverlayAlert } from './runtime/host.ts';
 import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import { useI18n } from 'vue-i18n';
+import { currentAppTheme } from '@/shared/lib/app-theme.ts';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { tutorialCard } from '@/features/guided-help/model/tutorial-catalog.ts';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
@@ -95,19 +96,36 @@ const standalone = document.documentElement.dataset.demoStandalone === 'true';
 const canOpenApp = standalone && window === window.top;
 const accessOpen = ref(false);
 const accessFrame = ref<HTMLIFrameElement>();
+const loginHeight = ref(440);
+const accessButton = shallowRef<HTMLElement | null>(null);
+const loginTheme = ref(currentAppTheme());
+
+function openLogin(event: MouseEvent) {
+  accessButton.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  loginTheme.value = currentAppTheme();
+  accessOpen.value = true;
+}
 const appUrl = computed(() => new URL(`../app/?locale=${props.locale}`, document.baseURI).href);
 
-function enterWorkspace(event: MessageEvent) {
+function onLoginMessage(event: MessageEvent) {
   if (!accessOpen.value || !accessFrame.value || event.source !== accessFrame.value.contentWindow
-    || event.origin !== location.origin || event.data !== 'tiktools:workspace-ready') return;
+    || event.origin !== location.origin) return;
+  if (event.data === 'tiktools:login-close') accessOpen.value = false;
+  if (event.data?.type === 'tiktools:login-size' && Number.isFinite(event.data.height)) {
+    loginHeight.value = Math.max(240, Math.min(1200, event.data.height));
+  }
+  if (event.data !== 'tiktools:workspace-ready') return;
   // The authenticated page restores its own session. No credentials cross the bridge.
   location.assign(appUrl.value);
 }
 watch(accessOpen, open => {
-  if (open) window.addEventListener('message', enterWorkspace);
-  else window.removeEventListener('message', enterWorkspace);
+  if (open) window.addEventListener('message', onLoginMessage);
+  else {
+    window.removeEventListener('message', onLoginMessage);
+    void nextTick(() => accessButton.value?.focus());
+  }
 });
-onBeforeUnmount(() => window.removeEventListener('message', enterWorkspace));
+onBeforeUnmount(() => window.removeEventListener('message', onLoginMessage));
 
 const compactStandalone = computed(() => compact.value && standalone);
 const controlsOpen = ref(!compact.value);
@@ -237,16 +255,17 @@ function demoPreviewUrl(id: string): string {
         size="sm"
         variant="primary"
         aria-haspopup="dialog"
-        @click="accessOpen = true"
+        @click="openLogin"
       >{{ t.openApp }}</BaseButton>
     </div>
 
-    <BaseDialog v-if="accessOpen" v-model:open="accessOpen" :title="t.openApp" :width="410">
+    <BaseDialog v-if="accessOpen" v-model:open="accessOpen" :title="t.webTitle" :width="432">
       <iframe
         ref="accessFrame"
         class="demo-app-access"
-        :src="appUrl + '&entry=login'"
-        :title="t.openApp"
+        :height="loginHeight"
+        :src="appUrl + '&entry=login&theme=' + loginTheme"
+        :title="t.webTitle"
         referrerpolicy="no-referrer"
       />
     </BaseDialog>

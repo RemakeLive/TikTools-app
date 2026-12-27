@@ -1,3 +1,5 @@
+import { applyAppAppearance } from '@/shared/lib/app-theme.ts';
+
 export type WebThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedWebTheme = 'light' | 'dark';
 
@@ -14,9 +16,7 @@ export function resolveWebTheme(preference: WebThemePreference): ResolvedWebThem
 }
 
 function paint(theme: ResolvedWebTheme): void {
-  const root = document.documentElement;
-  root.dataset.theme = theme;
-  root.style.colorScheme = theme;
+  applyAppAppearance({ preset: theme === 'light' ? 'tiktoolsLight' : 'tiktoolsDark', accent: 'default' });
 }
 
 /** Apply light, dark or system appearance and follow OS changes while system is selected. */

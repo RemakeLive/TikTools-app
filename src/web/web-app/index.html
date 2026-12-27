@@ -6,13 +6,12 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; font-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
     <title>TikTools web</title>
     <style>
-      :root {
-        color-scheme: dark;
-        font-family: "Noto Sans", sans-serif;
-        background: var(--color-bg-app, #1b1d23);
-        color: var(--color-text, #e8eaf0);
+      @font-face {
+        font-family: 'Public Sans';
+        src: url('../demo/assets/PublicSans.woff2') format('woff2');
+        font-weight: 100 900;
+        font-display: swap;
       }
-      :root[data-theme='light'] { color-scheme: light; }
       :root[data-reduced-motion] *,
       :root[data-reduced-motion] *::before,
       :root[data-reduced-motion] *::after {
@@ -20,11 +19,9 @@
         animation: none !important;
         scroll-behavior: auto !important;
       }
-      * { box-sizing: border-box; }
-      body { margin: 0; min-height: 100vh; background: var(--color-bg-app, #1b1d23); color: var(--color-text, #e8eaf0); }
-      button, input, select { font: inherit; }
-      a { color: var(--color-text-link, #9ebcff); }
       body #app { overflow: auto; }
+      .web-app a { color: var(--color-text-accent); text-underline-offset: 3px; }
+      .web-app a:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 4px; }
       .web-app {
         max-width: 72rem;
         margin: auto;
@@ -36,12 +33,10 @@
       .web-app > :is(header, .web-status, .web-live, .web-plugins, [data-stage-alerts]) { grid-column: 1 / -1; }
       .web-app > .base-panel { min-height: min-content; }
       .web-app > .base-panel > .base-panel__body { flex: auto; padding: var(--space-6); }
-      .web-app--login { max-width: 28rem; grid-template-columns: minmax(0, 1fr); padding-top: 8dvh; }
-      .web-app--embedded { padding: var(--space-3); }
-      .web-login, .web-login__form { display: grid; gap: var(--space-5); }
       .web-app .web-heading { justify-content: space-between; }
       .web-heading h1 { font-size: 1rem; margin: 0; }
-      .web-login h2 { font-size: 1.4rem; margin: 0; }
+      .web-heading h1 { display: flex; align-items: center; gap: var(--space-4); }
+      .web-heading h1::before { content: ''; width: 26px; height: 26px; background: url('../icon.svg') center/contain no-repeat; }
       .web-app p { margin: 0; color: var(--color-text-muted); line-height: 1.5; }
       .web-row { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; }
       .web-live .web-row { align-items: end; }
@@ -75,6 +70,78 @@
         background: var(--color-bg-raised, #111318);
       }
       .web-overlay-url { width: 100%; }
+      .web-app--login {
+        --login-inset: clamp(18px, 6vw, 28px);
+        max-width: 29rem;
+        min-height: 100%;
+        align-content: center;
+        grid-template-columns: minmax(0, 1fr);
+        padding: var(--space-6);
+        gap: var(--space-6);
+      }
+      .web-app--embedded { padding: 0; min-height: auto; max-width: none; }
+      .web-app--login .web-heading { gap: var(--space-4); }
+      .web-app--login .web-heading a { color: var(--color-text-muted); }
+      .web-login {
+        --control-height-md: 46px;
+        --control-padding-x: 12px;
+        --font-size-md: 16px;
+        background: var(--color-bg-panel);
+        font-size: 14px;
+        line-height: var(--line-height-normal);
+        overflow-wrap: anywhere;
+      }
+      .web-app--login:not(.web-app--embedded) .web-login {
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+      .web-login__form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-6);
+        padding: var(--login-inset);
+      }
+      .web-login h2 {
+        font-size: 1.55rem;
+        line-height: var(--line-height-tight);
+        margin: 0 0 var(--space-3);
+        letter-spacing: -.025em;
+      }
+      .web-login label, .web-login .base-button { font-weight: var(--font-weight-semibold); }
+      .web-login .base-text-field {
+        gap: var(--space-4);
+        border-color: color-mix(in srgb, var(--color-text) 38%, var(--color-bg-field));
+      }
+      .web-login .base-text-field:hover { border-color: var(--color-text-muted); }
+      .web-login .base-text-field:focus-within { border-color: var(--color-border-focus); }
+      .web-login .base-text-field__reveal {
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        margin-right: calc(-1 * var(--control-padding-x));
+      }
+      .web-login .base-button { margin-top: var(--space-2); }
+      .web-login .web-status { color: var(--color-text-danger); }
+      .web-login__desktop {
+        text-align: center;
+        background: color-mix(in srgb, var(--color-bg-app) 55%, var(--color-bg-panel));
+        border-top: 1px solid var(--color-border-subtle);
+        padding: var(--space-6) var(--login-inset) var(--space-4);
+      }
+      .web-login__desktop a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-4);
+        min-height: var(--control-height-touch);
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text);
+        text-decoration: none;
+      }
+      .web-login__desktop a:hover { text-decoration: underline; }
+      .web-login__desktop svg { flex: none; width: 18px; height: 18px; color: var(--color-text-accent); }
     </style>
   </head>
   <body>
