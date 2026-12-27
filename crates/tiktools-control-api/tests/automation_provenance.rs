@@ -1308,11 +1308,9 @@ async fn reusable_grant_accepts_scoped_internal_event_chain_and_rejects_other_to
         "action",
         json!({"id":"send","name":"Emit","enabled":true,"typeId":"core.emit","config":{"type":"overlay.alert","data":{"user":"{{event.user.uniqueId}}"}},"schemaVersion":2}),
     );
-    let legacy_chat =
-        tiktools_core::contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
     let root = create(
         "event",
-        json!({"id":"root","name":"Root","enabled":true,"trigger":legacy_chat,"actionIds":["send"],"filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all","schemaVersion":1}),
+        json!({"id":"root","name":"Root","enabled":true,"trigger":"live.chat","filters":support::native_chat_filters(),"actionIds":["send"],"cooldownMs":0,"cooldownScope":"global","runMode":"all","schemaVersion":1}),
     );
     let child = create(
         "event",
@@ -1389,9 +1387,7 @@ async fn reusable_owner_grant_allows_disabled_edit_without_per_change_approval()
         )
         .await;
     assert_eq!(rejected.error.unwrap().code, "forbidden");
-    let legacy_chat =
-        tiktools_core::contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
-    f.core.automation_create(AutomationKind::Event, json!({"id":"dependent","name":"Dependent","enabled":true,"trigger":legacy_chat,"actionIds":["owned"]})).unwrap();
+    f.core.automation_create(AutomationKind::Event, json!({"id":"dependent","name":"Dependent","enabled":true,"trigger":"live.chat","filters":support::native_chat_filters(),"actionIds":["owned"]})).unwrap();
     let rejected = f
         .remote(
             &author,

@@ -117,9 +117,7 @@ async fn ipc_keeps_a_complete_owner_approval_review_larger_than_one_request_fram
         core.automation_create(AutomationKind::Action,json!({"id":id,"name":"Large saved log","enabled":false,"typeId":"core.log","config":{"message":source}})).unwrap();
         action_ids.push(id);
     }
-    let legacy_chat =
-        tiktools_core::contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
-    core.automation_create(AutomationKind::Event,json!({"id":"large-owner-event","name":"Large saved review","enabled":false,"trigger":legacy_chat,"actionIds":action_ids})).unwrap();
+    core.automation_create(AutomationKind::Event,json!({"id":"large-owner-event","name":"Large saved review","enabled":false,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":"org.remakelive.tiktok"}],"actionIds":action_ids})).unwrap();
     let server = tokio::spawn({
         let api = Arc::new(ControlApi::new(core.clone()));
         async move { tiktools_control_api::run_ipc_shared(api).await }
