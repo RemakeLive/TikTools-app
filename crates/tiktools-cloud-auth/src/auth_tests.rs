@@ -315,6 +315,7 @@ async fn deliver_callback(browser_url: &str, code: &str) {
 }
 
 fn manager(dir: &TempDir, origin: Option<String>, store: Arc<dyn TokenStore>) -> CloudAuth {
+    tiktools_tls::ensure_default_crypto_provider();
     CloudAuth::new(origin, dir.join("cloud-account.json"), store)
 }
 

@@ -14,9 +14,8 @@ name = "tiktools"
 path = "src/main.rs"
 
 [features]
-default = ["cloud-auth", "tls-aws-lc"]
-# TLS provider for this binary; see tiktools-desktop for the selection rule.
-tls-aws-lc = ["tiktools-tls/aws-lc-rs"]
+default = ["cloud-auth", "tls-ring"]
+# Ring is the sole TLS provider installed at startup.
 tls-ring = ["tiktools-tls/ring"]
 local-web = ["dep:axum", "dep:futures-util", "dep:remakelive-host", "dep:rand", "dep:tokio-tungstenite"]
 # `cloud-auth` enables account, sync and relay support. Remote control itself
@@ -47,7 +46,7 @@ rand = { version = "0.10.4", optional = true }
 
 [dev-dependencies]
 # In-process tests also need a provider when application defaults are off.
-tiktools-tls = { path = "../tiktools-tls", features = ["aws-lc-rs"] }
+tiktools-tls = { path = "../tiktools-tls", features = ["ring"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["process"] }
 

@@ -87,6 +87,8 @@ impl AppCore {
         optional_default_builtin: bool,
         #[cfg(feature = "cloud-auth")] auth: Option<tiktools_cloud_auth::CloudAuth>,
     ) -> Self {
+        #[cfg(feature = "test-support")]
+        tiktools_tls::ensure_default_crypto_provider();
         if let Err(error) = paths.ensure_directories() {
             tracing::warn!(%error, "could not create all Rust host directories");
         }

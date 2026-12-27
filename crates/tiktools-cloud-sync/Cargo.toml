@@ -29,7 +29,8 @@ cloud-contracts.workspace = true
 tiktools-route-stub.workspace = true
 
 tokio = { workspace = true }
-reqwest = { workspace = true, features = ["rustls"] }
+reqwest.workspace = true
+tiktools-tls = { path = "../tiktools-tls", features = ["ring"] }
 url = { workspace = true }
 
 [[test]]

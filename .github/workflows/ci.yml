@@ -21,7 +21,7 @@ on:
         options: [docs, frontend, native, full, forge-pilot]
         default: full
       verify_tls:
-        description: 'Check Linux CLI and desktop TLS configurations and loopback HTTPS'
+        description: 'Check Linux CLI and desktop Ring configurations and loopback HTTPS'
         type: boolean
         default: false
       visual_evidence:
@@ -325,6 +325,9 @@ jobs:
           fi
           test "$(command -v udevadm)" != ''
           echo "TMPDIR=$(mktemp -d /tmp/tf.XXXXXXXX)" >> "$GITHUB_ENV"
+      - name: Verify Ring-only production and test graphs
+        if: needs.changes.outputs.rust == 'true'
+        run: CARGO_NET_OFFLINE=true node scripts/ci/verify-tls-providers.mjs --graphs-only
       - name: Verify the plugin compiler before Forge
         if: needs.changes.outputs.rust == 'true'
         run: bun scripts/build/install-tools.ts --toolchain-path
@@ -501,7 +504,7 @@ jobs:
 
   tls-providers:
     if: github.event_name == 'workflow_dispatch' && inputs.verify_tls
-    name: Linux TLS providers (CLI and desktop)
+    name: Linux Ring TLS (CLI and desktop)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

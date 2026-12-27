@@ -39,8 +39,6 @@ debug = 1
 opt-level = 3
 [profile.test.package.ring]
 opt-level = 3
-[profile.test.package.aws-lc-sys]
-opt-level = 3
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

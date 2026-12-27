@@ -16,7 +16,7 @@ try {
 }
 
 const pluginRoot = await developmentPluginRoot();
-await runInherited(['node', 'scripts/build/cargo-with-linker.mjs', 'build', '-p', 'tiktools-cli', '--no-default-features', '--features', 'local-web,cloud-auth,tls-aws-lc', '--locked'], { cwd: repositoryRoot });
+await runInherited(['node', 'scripts/build/cargo-with-linker.mjs', 'build', '-p', 'tiktools-cli', '--no-default-features', '--features', 'local-web,cloud-auth,tls-ring', '--locked'], { cwd: repositoryRoot });
 if (await isControlHostRunning()) throw new Error('A TikTools control host started during the build. Stop it and retry.');
 
 const binary = join(repositoryRoot, 'target', 'debug', process.platform === 'win32' ? 'tiktools.exe' : 'tiktools');

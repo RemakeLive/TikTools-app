@@ -37,8 +37,8 @@ libc.workspace = true
 
 [dev-dependencies]
 tiktools-route-stub.workspace = true
-# Tests build real clients; rustls gets its aws-lc-rs provider in test builds only.
-reqwest = { workspace = true, features = ["rustls"] }
+reqwest.workspace = true
+tiktools-tls = { path = "../tiktools-tls", features = ["ring"] }
 
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util"] }
 
