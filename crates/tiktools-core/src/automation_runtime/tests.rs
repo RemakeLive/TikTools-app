@@ -312,14 +312,26 @@ async fn historical_owner_overrides_parse_chat_without_changing_the_saved_rule_v
     assert_eq!(fire["draftMatched"], true, "{fire}");
     assert_eq!(fire["eventData"]["command"], "play");
     assert_eq!(fire["eventData"]["args"], "Orion");
-    let crate::events::DomainEvent::LiveEvent { event_type, event } = raw.try_recv().unwrap()
-    else {
-        panic!("expected the raw observation before enrichment");
-    };
-    assert_eq!(event_type, "live.chat");
-    assert_eq!(event["platform"], native);
-    assert_eq!(event["data"]["command"], "play");
-    assert_eq!(event["data"]["args"], "Orion");
+    // The domain bus also carries unrelated host notifications.
+    let mut stages = Vec::new();
+    loop {
+        use crate::events::{DomainEvent, DomainTryRecvError};
+        let (stage, event_type, event) = match raw.try_recv() {
+            Ok(DomainEvent::LiveEvent { event_type, event }) => ("raw", event_type, event),
+            Ok(DomainEvent::LiveEnrichedEvent { event_type, event }) => {
+                ("enriched", event_type, event)
+            }
+            Ok(_) => continue,
+            Err(DomainTryRecvError::Empty) => break,
+            Err(error) => panic!("event subscriber failed: {error:?}"),
+        };
+        stages.push(stage);
+        assert_eq!(event_type, "live.chat");
+        assert_eq!(event["platform"], native);
+        assert_eq!(event["data"]["command"], "play");
+        assert_eq!(event["data"]["args"], "Orion");
+    }
+    assert_eq!(stages, ["raw", "enriched"]);
 
     for stamp in [json!("acme.external"), json!(false), json!({"id":native})] {
         pasted["platform"] = stamp;
