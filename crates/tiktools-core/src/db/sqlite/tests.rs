@@ -2022,3 +2022,131 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
         }
     }
 }
+
+#[tokio::test]
+async fn restored_points_rules_keep_shared_actions_and_run_only_for_native_observations() {
+    use crate::control::{approval_test_support::Fixture, AutomationKind};
+    use crate::AutomationEvent;
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    let source = Fixture::new();
+    for (id, kind, config) in [
+        ("pause", "core.delay", json!({"ms":1})),
+        (
+            "reward",
+            "core.points",
+            json!({"uniqueId":"{{user.uniqueId}}","delta":7}),
+        ),
+        (
+            "charge",
+            "core.points.subtract",
+            json!({"uniqueId":"{{event.user.uniqueId}}","amount":2}),
+        ),
+        ("delegated", "core.delay", json!({"ms":1})),
+        (
+            "script",
+            "core.code",
+            json!({"source":"return event['type']"}),
+        ),
+    ] {
+        source
+            .core()
+            .automation_create(
+                AutomationKind::Action,
+                json!({
+                    "id":id,"name":id,"typeId":kind,"enabled":true,"config":config
+                }),
+            )
+            .unwrap();
+    }
+    for (id, actions) in [
+        ("safe", json!(["pause", "reward", "charge"])),
+        ("bound", json!(["reward"])),
+        ("review", json!(["reward", "script"])),
+        ("foreign", json!(["delegated"])),
+        ("non-owner", json!([])),
+    ] {
+        source
+            .core()
+            .automation_create(
+                AutomationKind::Event,
+                json!({
+                    "id":id,"name":id,"trigger":legacy,"enabled":id=="safe","actionIds":actions
+                }),
+            )
+            .unwrap();
+    }
+    let reward = source
+        .core()
+        .automation_get(AutomationKind::Action, "reward")
+        .unwrap();
+    source.core().shutdown().await;
+    let db = rusqlite::Connection::open(source.paths.automation_database()).unwrap();
+    db.execute_batch(
+        "INSERT INTO behavior_execution_approvals VALUES
+         ('event','bound',1,'revoked',1,'digest','{}','owner','session',1,1);
+         UPDATE behavior_provenance SET authority='delegated', principal_id='p', session_id='s'
+         WHERE resource_id IN ('delegated','non-owner');",
+    )
+    .unwrap();
+    for epoch in [6, 9] {
+        let mut restored = Fixture::new();
+        restored.core().shutdown().await;
+        drop(restored.core.take());
+        let backup = source.paths.root.join(format!("points-{epoch}.sqlite"));
+        db.pragma_update(None, "application_id", epoch).unwrap();
+        db.execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
+            .unwrap();
+        std::fs::copy(backup, restored.paths.automation_database()).unwrap();
+        for previous in [0.0, 5.0] {
+            restored.reopen();
+            let core = restored.core();
+            let total = || core.points.adjust("alice", 0.0).unwrap().total_points;
+            assert_eq!(total(), previous);
+            assert!(core.automation_runs().is_empty());
+            assert_eq!(
+                core.automation_get(AutomationKind::Action, "reward")
+                    .unwrap(),
+                reward
+            );
+            let connection =
+                rusqlite::Connection::open(restored.paths.automation_database()).unwrap();
+            for id in ["safe", "bound", "review", "foreign", "non-owner"] {
+                let raw: String = connection
+                    .query_row(
+                        "SELECT payload_json FROM behavior_events WHERE id=?1",
+                        [id],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                let rule: serde_json::Value = serde_json::from_str(&raw).unwrap();
+                assert_eq!(
+                    rule["trigger"],
+                    if id == "safe" { "live.chat" } else { legacy },
+                    "{epoch}/{id}"
+                );
+            }
+            let changes: i64 = connection
+                .query_row(
+                    "SELECT COUNT(*) FROM control_resource_outbox WHERE change='schema-migrated'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(changes, 1);
+            let event = |platform: &str| {
+                AutomationEvent::owner(json!({
+                    "id":format!("{platform}/{previous}"),"type":"live.chat","platform":platform,
+                    "user":{"uniqueId":"alice"},"data":{"comment":"hello"}
+                }))
+            };
+            core.publish_automation_event(event("acme.external")).await;
+            assert_eq!(total(), previous);
+            assert!(core.automation_runs().is_empty());
+            core.publish_automation_event(event(native)).await;
+            assert_eq!(total(), previous + 5.0);
+            assert_eq!(core.automation_runs().len(), 3);
+            core.shutdown().await;
+        }
+    }
+}

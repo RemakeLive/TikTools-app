@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { migrateDefinitions, migrateDocument, migrateFile, restoreFile } from '../../../scripts/tools/migrate-live-v1.ts';
 import { recordOutcome } from '../../../src/automation/behavior/filter-simulation.ts';
 import { normalizeEvent } from '../../../src/automation/behavior/schema.ts';
-import { EVENT_KIND } from '../../shared/index.ts';
+import { ACTION_TYPE, EVENT_KIND } from '../../shared/index.ts';
 
 const chat = {
   id: 'scoped', trigger: EVENT_KIND.tiktokChat, enabled: true, name: 'Chat', actionIds: [],
@@ -33,7 +33,7 @@ test('migration keeps provider scope across OR branches and editor normalization
 });
 
 test('migrates question rules while retaining full filter groups, authority and ambiguous actions', () => {
-  const actions = [{ id: 'shared', config: { text: '{{ event.type }}' } }];
+  const actions = [{ id: 'shared', typeId: ACTION_TYPE.coreLog, config: { message: '{{ event.type }}' } }];
   const events = [
     { ...chat, id: 'question', trigger: EVENT_KIND.tiktokQuestion },
     { ...chat, id: 'full', anyOf: [Array(12).fill(country)] },
@@ -90,7 +90,7 @@ test('a platform guard never replaces a positional capture from an alternative g
 });
 
 test('fallback capture templates keep the original rule pending review', () => {
-  const actions = [{ id: 'fallback', config: { text: '{{ user.nickname || match.0 }}' } }];
+  const actions = [{ id: 'fallback', typeId: ACTION_TYPE.coreLog, config: { message: '{{ user.nickname || match.0 }}' } }];
   const events = [{ ...chat, actionIds: ['fallback'] }];
   const { definitions, report } = migrateDefinitions({ events, actions });
   expect(definitions.events).toEqual(events);
@@ -99,7 +99,7 @@ test('fallback capture templates keep the original rule pending review', () => {
 });
 
 test('whole capture objects and fallback expressions require owner review', () => {
-  const actions = [{ id: 'all', config: { text: "{{ match || 'none' }}" } }];
+  const actions = [{ id: 'all', typeId: ACTION_TYPE.coreLog, config: { message: "{{ match || 'none' }}" } }];
   const events = [{ ...chat, filters: [], actionIds: ['all'] }];
   const { definitions, report } = migrateDefinitions({ events, actions });
   expect(definitions.events).toEqual(events);
@@ -146,7 +146,7 @@ test('profile migration reviews indirect provider references and honors entry ov
 });
 
 test('profile parameters cannot hide match captures from action review', () => {
-  const actions = [{ config: { message: '{{ params.text }}' } }];
+  const actions = [{ typeId: ACTION_TYPE.coreLog, config: { message: '{{ params.text }}' } }];
   const template = { templateVersion: 1, id: chat.id, actions, event: { trigger: chat.trigger } };
   const profile = { profileVersion: 1, params: { text: '{{ match }}' }, templates: [{ template }] };
   const result = migrateDocument(profile);
@@ -158,9 +158,9 @@ test('profile parameters cannot hide match captures from action review', () => {
 test('offline conversion keeps ambiguous reads and approval-bound actions in their original scope', () => {
   const messages = ['{{type}}', '{{ data.comment || type }}', '{{event}}', '{{event.data..name}}', '{{ data.x'];
   const actions = [
-    ...messages.map((message, index) => ({ id: String(index), config: { message } })),
-    { id: 'bound', persistedRevision: '3', config: { message: 'fixed' } },
-    { id: 'safe', config: { message: '{{ event.user.nickname }} says {{data.comment}}' } },
+    ...messages.map((message, index) => ({ id: String(index), typeId: ACTION_TYPE.coreLog, config: { message } })),
+    { id: 'bound', persistedRevision: '3', typeId: ACTION_TYPE.coreLog, config: { message: 'fixed' } },
+    { id: 'safe', typeId: ACTION_TYPE.coreLog, config: { message: '{{ event.user.nickname }} says {{data.comment}}' } },
   ];
   const events = actions.map(({ id }) => ({ ...chat, id, actionIds: [id] }));
   const result = migrateDefinitions({ actions, events });
@@ -172,9 +172,10 @@ test('offline conversion keeps ambiguous reads and approval-bound actions in the
 
 test('a profile cannot assemble a type read from parameters or hide it behind a fallback', () => {
   const event = { trigger: chat.trigger };
-  const entry = (message: string) => ({
-    template: { templateVersion: 1, id: chat.id, actions: [{ config: { message } }], event },
-  });
+  const entry = (message: string) => {
+    const actions = [{ typeId: ACTION_TYPE.coreLog, config: { message } }];
+    return { template: { templateVersion: 1, id: chat.id, actions, event } };
+  };
   const templates = [
     entry('{{type}}'),
     entry('{{event.data.id || type}}'),
@@ -185,4 +186,38 @@ test('a profile cannot assemble a type read from parameters or hide it behind a 
   const result = migrateDocument({ profileVersion: 1, templates, params });
   expect(result.report.changed).toEqual(['3/' + chat.id]);
   expect(result.report.review).toHaveLength(3);
+});
+
+test('offline migration scopes shared owner actions and retains unknown or dynamic configurations', () => {
+  const uniqueId = '{{event.user.uniqueId}}';
+  const safe = [
+    { id: 'pause', typeId: ACTION_TYPE.coreDelay, config: { ms: '50' } },
+    { id: 'reward', typeId: ACTION_TYPE.corePoints, config: { uniqueId, delta: 7 } },
+    { id: 'charge', typeId: ACTION_TYPE.corePointsSubtract, config: { uniqueId, amount: '2' } },
+  ];
+  const review = [
+    { id: 'script', typeId: ACTION_TYPE.coreCode, config: { source: "return event['type']" } },
+    { id: 'plugin', typeId: ACTION_TYPE.deckScene, config: {} },
+    { id: 'untyped', config: { message: 'literal' } },
+    { id: 'dynamic', typeId: ACTION_TYPE.corePoints, config: { uniqueId, delta: '{{data.count}}' } },
+    { id: 'invalid', typeId: ACTION_TYPE.coreDelay, config: { ms: '0x10' } },
+    { id: 'extra', typeId: ACTION_TYPE.coreDelay, config: { ms: 5, extra: true } },
+    { id: 'fallback', typeId: ACTION_TYPE.corePoints, config: { uniqueId: '{{user.id || type}}', delta: 5 } },
+  ];
+  const actions = [...safe, ...review];
+  const events = [
+    { ...chat, actionIds: safe.map(action => action.id) },
+    ...review.map(({ id }) => ({ ...chat, id, actionIds: ['pause', id] })),
+  ];
+  const result = migrateDefinitions({ actions, events });
+  expect(result.report.changed).toEqual([chat.id]);
+  expect(result.definitions.events.slice(1)).toEqual(events.slice(1));
+  expect(result.definitions.actions).toEqual(actions);
+  expect(migrateDefinitions(result.definitions).definitions).toEqual(result.definitions);
+
+  const template = { templateVersion: 1, id: chat.id, actions: safe, event: { trigger: chat.trigger } };
+  const templates = [{ template }, ...review.map(action => ({ template: { ...template, actions: [action] } }))];
+  const profile = migrateDocument({ profileVersion: 1, templates });
+  expect(profile.report.changed).toEqual(['0/' + chat.id]);
+  expect(profile.report.review).toHaveLength(review.length);
 });

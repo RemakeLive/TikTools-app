@@ -70,7 +70,9 @@ pub fn preview_owner_live_import(
                 .is_some_and(|ids| {
                     ids.len() == entry.actions.len()
                         && ids.iter().zip(&entry.actions).all(|(id, action)| {
-                            id.is_string() && action.get("id") == Some(id) && importable_log(action)
+                            id.is_string()
+                                && action.get("id") == Some(id)
+                                && importable_action(action)
                         })
                 });
             if exact_actions {
@@ -112,7 +114,7 @@ pub(crate) fn record_has_authority_key(document: &Value) -> bool {
     })
 }
 
-pub(crate) fn valid_filters(value: Option<&Value>) -> Option<&[Value]> {
+fn valid_filters(value: Option<&Value>) -> Option<&[Value]> {
     let filters = match value {
         None => return Some(&[]),
         Some(Value::Array(filters)) if filters.len() <= 12 => filters,
@@ -129,7 +131,7 @@ pub(crate) fn valid_filters(value: Option<&Value>) -> Option<&[Value]> {
         .then_some(filters)
 }
 
-pub(crate) fn scoped_behavior_event(
+fn scoped_behavior_event(
     document: &Value,
     canonical: &str,
     filters: &[Value],
@@ -164,24 +166,39 @@ pub(crate) fn scoped_behavior_event(
     Some(migrated)
 }
 
-fn log_message(action: &Value) -> Option<&str> {
-    if action.get("typeId")?.as_str()? != "core.log" || record_has_authority_key(action) {
-        return None;
+/// Migrating changes the event type and adds a filter capture. Only accept
+/// known action configurations whose output cannot depend on either change.
+/// The stored action and its identity remain intact, even when shared.
+pub(crate) fn importable_action(action: &Value) -> bool {
+    if record_has_authority_key(action) {
+        return false;
     }
-    let config = action.get("config")?.as_object()?;
-    if config.len() != 1 {
-        return None;
-    }
-    config.get("message")?.as_str()
-}
-
-// Owner rules can retain simple payload reads verbatim. A canonical trigger
-// changes the type projection and adds a guard, so captures, fallbacks and
-// expressions outside the unchanged payload still require owner review.
-pub(crate) fn importable_log(action: &Value) -> bool {
-    let Some(mut rest) = log_message(action) else {
+    let Some(config) = action.get("config").and_then(Value::as_object) else {
         return false;
     };
+    let number =
+        |field: &str| crate::helpers::number_value(config.get(field)).filter(|n| n.is_finite());
+    let text = |field: &str| config.get(field).and_then(Value::as_str);
+    match action.get("typeId").and_then(Value::as_str) {
+        Some("core.log") => config.len() == 1 && text("message").is_some_and(payload_template),
+        Some("core.delay") => {
+            config.len() == 1 && number("ms").is_some_and(|ms| (0.0..=60_000.0).contains(&ms))
+        }
+        Some(kind @ ("core.points" | "core.points.subtract")) => {
+            let field = if kind == "core.points" {
+                "delta"
+            } else {
+                "amount"
+            };
+            config.len() == 2
+                && text("uniqueId").is_some_and(|id| !id.trim().is_empty() && payload_template(id))
+                && number(field).is_some_and(|value| value != 0.0)
+        }
+        _ => false,
+    }
+}
+
+fn payload_template(mut rest: &str) -> bool {
     while let Some((_, expression)) = rest.split_once("{{") {
         let Some((path, tail)) = expression.split_once("}}") else {
             return false;
@@ -290,6 +307,71 @@ mod tests {
                 "{message}"
             );
             assert_eq!(result.entries[0], graph);
+        }
+    }
+
+    #[test]
+    fn preview_scopes_only_static_delays_and_payload_only_points() {
+        let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.gift").unwrap();
+        let graph = |action: Value| OwnerLibraryEntry {
+            event: json!({"id":"gift","trigger":legacy,"actionIds":["step"]}),
+            actions: vec![action],
+        };
+        for (kind, config, safe) in [
+            ("core.delay", json!({"ms":"50"}), true),
+            (
+                "core.points",
+                json!({"uniqueId":"{{event.user.uniqueId}}","delta":5}),
+                true,
+            ),
+            (
+                "core.points.subtract",
+                json!({"uniqueId":"{{user.uniqueId}}","amount":"2"}),
+                true,
+            ),
+            (
+                "core.points",
+                json!({"uniqueId":"{{user.id || type}}","delta":5}),
+                false,
+            ),
+            (
+                "core.points",
+                json!({"uniqueId":"{{match.0}}","delta":5}),
+                false,
+            ),
+            (
+                "core.points",
+                json!({"uniqueId":"Luna","delta":"NaN"}),
+                false,
+            ),
+            (
+                "core.points.subtract",
+                json!({"uniqueId":"Luna","amount":"{{data.count}}"}),
+                false,
+            ),
+            ("core.delay", json!({"ms":10,"extra":"{{type}}"}), false),
+            ("core.delay", json!({"ms":-1}), false),
+            ("core.points", json!({"uniqueId":" ","delta":1}), false),
+            ("core.code", json!({"source":"return event['type']"}), false),
+        ] {
+            let entry = graph(json!({"id":"step","typeId":kind,"config":config}));
+            let preview = preview_owner_live_import(OwnerLiveImportPreviewRequest {
+                version: LIVE_IMPORT_PREVIEW_VERSION,
+                entries: vec![entry.clone()],
+            })
+            .unwrap();
+            assert_eq!(preview.entries[0].actions, entry.actions);
+            if safe {
+                assert_eq!(preview.statuses, [LiveImportStatus::CanonicalTikTokScoped]);
+                assert_eq!(preview.entries[0].event["trigger"], "live.gift");
+                assert_eq!(
+                    preview.entries[0].event["filters"],
+                    json!([native_platform_filter()])
+                );
+            } else {
+                assert_eq!(preview.statuses, [LiveImportStatus::LegacyReviewRequired]);
+                assert_eq!(preview.entries, [entry]);
+            }
         }
     }
 

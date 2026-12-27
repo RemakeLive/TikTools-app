@@ -33,7 +33,7 @@ test('host templates parse, stay available on installed types, and round-trip', 
   // never hardcodes its own copy anymore.
   const templates = snapshotRuleTemplates({ hostTemplates: builtinDocuments });
   expect(templates.length).toBeGreaterThanOrEqual(4);
-  const available = new Set([ACTION_TYPE.coreFetch, 'core.points', 'core.points.subtract', 'audio.play', ACTION_TYPE.coreLog]);
+  const available = new Set([ACTION_TYPE.coreFetch, ACTION_TYPE.corePoints, ACTION_TYPE.corePointsSubtract, 'audio.play', ACTION_TYPE.coreLog]);
   for (const template of templates) {
     const requirements = missingRuleTemplateRequirements(
       template,
@@ -119,7 +119,7 @@ test('params substitute raw for sole spans and text otherwise, event spans survi
 test('apply assigns fresh ids, links the event, and keeps runtime spans', () => {
   const parsed = parseRuleTemplate({
     ...MINIMAL,
-    actions: [{ name: 'P {{ params.delta }}', typeId: 'core.points', config: { delta: '{{ params.delta }}', note: '{{ event.type }}' } }],
+    actions: [{ name: 'P {{ params.delta }}', typeId: ACTION_TYPE.corePoints, config: { delta: '{{ params.delta }}', note: '{{ event.type }}' } }],
   });
   expect(parsed.ok).toBe(true);
   if (!parsed.ok) return;

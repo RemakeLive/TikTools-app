@@ -1,6 +1,10 @@
 /** Automation action type ids. */
 export const ACTION_TYPE = {
   coreLog: 'core.log',
+  coreDelay: 'core.delay',
+  corePoints: 'core.points',
+  corePointsSubtract: 'core.points.subtract',
+  coreCode: 'core.code',
   coreFetch: 'core.fetch',
   deckScene: 'deck.scene',
   demoTts: 'demo.tts',
