@@ -199,7 +199,10 @@ fn retired_rules_and_incoming_topics_never_participate_in_dispatch() {
             assert!(!service.event_record_matches(&retired, &previous));
             assert!(!service.event_record_matches(&retired, &event));
             assert!(!service.event_record_matches(&current, &previous));
-            assert_eq!(service.matching_events(&event), [current.clone()]);
+            assert_eq!(
+                service.matching_events(&event).as_slice(),
+                std::slice::from_ref(&current)
+            );
             let decisions = service.matching_decision_records(&event);
             assert_eq!(decisions.len(), 1);
             assert_eq!(decisions[0].definition, current);
