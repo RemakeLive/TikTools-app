@@ -356,6 +356,7 @@ async fn start_server() -> Server {
     }
 }
 async fn connect(server: &Server, token: &str) -> Session {
+    tiktools_tls::ensure_default_crypto_provider();
     Session::connect(&server.origin, token.into())
         .await
         .unwrap()

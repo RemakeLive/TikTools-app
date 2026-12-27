@@ -146,6 +146,7 @@ async fn fixture_server(
         serde_json::to_vec(&json!({"origin": origin, "account_id": "alice"})).unwrap(),
     )
     .unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(Some(origin.clone()), sidecar, Arc::new(Store));
     auth.restore().await.unwrap();
     Arc::get_mut(&mut core).unwrap().cloud = Arc::new(
@@ -739,6 +740,7 @@ async fn workspace_reads_never_return_another_origins_cached_values() {
 async fn workspace_reads_never_restore_saved_credentials_implicitly() {
     let (mut core, log, root) = fixture(true).await;
     let origin = core.cloud.auth().session().await.unwrap().instance_origin();
+    tiktools_tls::ensure_default_crypto_provider();
     let saved_auth = CloudAuth::new(
         Some(origin),
         core.db.paths().data.join("variables-account.json"),

@@ -21,7 +21,7 @@ echo "::group::Install native build dependencies"
 time sudo DEBIAN_FRONTEND=noninteractive apt-get "${apt_opts[@]}" install --no-install-recommends -y \
   libasound2-dev \
   libappindicator3-dev \
-  libgtk-3-dev \
+  libgtk-3-dev libsecret-1-0 \
   libwebkit2gtk-4.1-dev \
   libxdo-dev \
   libxkbcommon-x11-0 \

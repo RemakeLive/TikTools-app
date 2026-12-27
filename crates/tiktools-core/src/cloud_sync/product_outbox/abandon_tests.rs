@@ -282,6 +282,7 @@ async fn sqlite_coordinator_abandon_recovers_crashes_and_retains_newer_conflict(
         serde_json::to_vec(&serde_json::json!({"origin":origin,"account_id":"alice"})).unwrap(),
     )
     .unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(Some(origin.clone()), sidecar, Arc::new(Store));
     auth.restore().await.unwrap();
     let sync = SyncCoordinator::new(auth.clone(), paths.data.join("cloud-sync")).unwrap();
@@ -408,7 +409,9 @@ async fn sqlite_coordinator_abandon_preserves_another_accounts_candidate() {
         serde_json::to_vec(&serde_json::json!({"origin":origin,"account_id":"bob"})).unwrap(),
     )
     .unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let alice_auth = CloudAuth::new(Some(origin.clone()), alice_sidecar, Arc::new(Store));
+    tiktools_tls::ensure_default_crypto_provider();
     let bob_auth = CloudAuth::new(Some(origin.clone()), bob_sidecar, Arc::new(BobStore));
     alice_auth.restore().await.unwrap();
     bob_auth.restore().await.unwrap();
@@ -540,6 +543,7 @@ async fn sqlite_previous_consent_abandon_survives_account_switch_and_sqlite_fail
         serde_json::to_vec(&serde_json::json!({"origin":origin,"account_id":"alice"})).unwrap(),
     )
     .unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(
         Some(origin.clone()),
         sidecar.clone(),

@@ -3503,6 +3503,7 @@ fn enable_cloud_sync_as_alice(core: &mut Arc<AppCore>, sidecar: &str) {
         br#"{"origin":"https://cloud.example","account_id":"alice"}"#,
     )
     .unwrap();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(
         Some("https://cloud.example".into()),
         sidecar,
@@ -3786,6 +3787,7 @@ async fn cloud_sync_defers_remote_selection_and_preserves_local_conflict_choices
     )
     .unwrap();
     let events = core.events.clone();
+    tiktools_tls::ensure_default_crypto_provider();
     let auth = CloudAuth::new(Some(origin), sidecar, Arc::new(Store)).with_context_observer(
         Arc::new(move || {
             events

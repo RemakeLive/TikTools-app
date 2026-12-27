@@ -475,6 +475,7 @@ mod tests {
         };
         let temp = TestDir::new();
         let sidecar = temp.0.join("account.json");
+        tiktools_tls::ensure_default_crypto_provider();
         let auth = CloudAuth::new(Some(origin.clone()), sidecar.clone(), Arc::new(TestStore));
         let coordinator = Arc::new(
             tiktools_cloud_sync::SyncCoordinator::new(auth.clone(), temp.0.join("sync")).unwrap(),
