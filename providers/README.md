@@ -1,13 +1,13 @@
 # LIVE providers
 
-The desktop and headless CLI can ship with any subset of the locked providers. With no selection, the build includes all entries in providers.lock (TikTok and Twitch). Each stream or discovery query runs in its own executable. TikTools can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page switches between installed platforms. Choose **+** to add another platform. The existing TikTok controls continue to use the selected TikTok package.
+The desktop and headless CLI can ship with any subset of the locked providers. The `defaultBundle` list in `providers.lock` selects TikTok and Twitch for default builds. Additional signed catalog entries stay available through Connections without being installed automatically. Leave an opt-in provider out of this list. Each stream or discovery query runs in its own executable. TikTools can start without that executable, and adding or replacing a provider does not require relinking the host. The **Connections** page switches between installed platforms. Choose **+** to add another platform. The existing TikTok controls continue to use the selected TikTok package.
 
 ## Select a build
 
 | Goal | Command from the TikTools checkout |
 | --- | --- |
 | Build only the host | `cargo build --locked -p tiktools-cli` |
-| Stage all locked providers next to a debug host | `bun scripts/release/stage-bundled-providers.ts` |
+| Stage the default providers next to a debug host | `bun scripts/release/stage-bundled-providers.ts` |
 | Run with Twitch alone | `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.twitch bun run start` |
 | Stage TikTok alone | `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.tiktok bun scripts/release/stage-bundled-providers.ts` |
 | Stage a build with no bundled providers | `TIKTOOLS_NO_BUNDLED_PROVIDERS=1 bun scripts/release/stage-bundled-providers.ts` |

@@ -1,5 +1,9 @@
 {
   "schemaVersion": 2,
+  "defaultBundle": [
+    "org.remakelive.tiktok",
+    "org.remakelive.twitch"
+  ],
   "providers": [
     {
       "id": "org.remakelive.tiktok",
