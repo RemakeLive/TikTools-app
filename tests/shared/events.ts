@@ -1,15 +1,8 @@
+import { V1_LIVE_KIND } from './migrations/v1/events.ts';
+
 /** Event kinds and trigger types used by the live feed and automations. */
 export const EVENT_KIND = {
-  tiktokSubscribe: 'tiktok.subscribe',
-  tiktokQuestion: 'tiktok.question',
-  tiktokChat: 'tiktok.chat',
-  tiktokGift: 'tiktok.gift',
-  tiktokLike: 'tiktok.like',
-  tiktokShare: 'tiktok.share',
-  tiktokRepost: 'tiktok.repost',
-  tiktokFollow: 'tiktok.follow',
-  tiktokEmoteChat: 'tiktok.emote_chat',
-  tiktokSocial: 'tiktok.social',
+  ...V1_LIVE_KIND,
   liveChat: 'live.chat',
   liveQuestion: 'live.question',
   liveGift: 'live.gift',

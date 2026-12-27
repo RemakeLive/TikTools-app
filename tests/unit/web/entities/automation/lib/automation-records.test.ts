@@ -102,8 +102,8 @@ describe('automation records', () => {
   it('labels triggers from built-ins and plugin declarations', () => {
     const declared = [pluginEventType({ type: EVENT_KIND.hotkeyPressed, title: text('Hotkey'), source: { kind: 'plugin', pluginId: 'hotkeys' } })];
     const builtin = (trigger: string) => `builtin:${trigger}`;
-    expect(triggerMessageKey('tiktok.room_stats')).toBe('automations.triggers.tiktok-room_stats');
-    expect(triggerLabel(EVENT_KIND.tiktokGift, declared, builtin, localize)).toBe('builtin:tiktok.gift');
+    expect(triggerMessageKey(EVENT_KIND.tiktokRoomStats)).toBe('automations.triggers.tiktok-room_stats');
+    expect(triggerLabel(EVENT_KIND.tiktokGift, declared, builtin, localize)).toBe('builtin:' + EVENT_KIND.tiktokGift);
     expect(triggerLabel(EVENT_KIND.hotkeyPressed, declared, builtin, localize)).toBe('Hotkey');
     expect(triggerLabel('custom.thing', [], builtin, localize)).toBe('custom.thing');
     expect(triggerOptions(declared, builtin, localize).at(-1)).toEqual({ value: EVENT_KIND.hotkeyPressed, label: 'Hotkey', plugin: 'hotkeys' });

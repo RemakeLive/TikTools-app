@@ -851,7 +851,7 @@ mod tests {
         assert!(text.chars().count() <= 2048 + 14);
         // Missing data still yields an inspectable (empty) object.
         assert_eq!(
-            event_data_snapshot(&json!({"type": "tiktok.like"})),
+            event_data_snapshot(&json!({"type": "live.like"})),
             json!({})
         );
     }

@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import type { LiveEvent } from '@automation/behavior/types.ts';
+import { winnerType } from '@demo/alerts/settings.ts';
 import { overlayPreviewId } from '@demo/fixtures/catalog.ts';
+import { indexDemoRules } from '@demo/runtime/automation-events.ts';
 import { createDemoHost } from '@demo/runtime/host.ts';
 import { TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
 import { createControlClient } from '@/shared/api/control-client.ts';
@@ -18,6 +20,83 @@ const gift: LiveEvent = {
 const platform = { path: 'event.platform', operator: 'eq', value: TIKTOK_PROVIDER_ID } as const;
 const rose = { path: 'event.data.giftName', operator: 'eq', value: 'Rose', as: 'gift' } as const;
 const firstGiftTick = 3;
+
+it('indexes only enabled rules by canonical topic and leaves plugin topics separate', () => {
+  const historical = { ...gift, id: 'historical', trigger: EVENT_KIND.tiktokGift };
+  const winner = { ...gift, id: 'winner', trigger: winnerType };
+  const disabled = { ...gift, id: 'disabled', trigger: EVENT_KIND.liveChat, enabled: false };
+  const index = indexDemoRules([historical, winner, disabled, gift]);
+  expect([...index.keys()]).toEqual([EVENT_KIND.liveGift, winnerType]);
+  expect(index.get(EVENT_KIND.liveGift)?.map(item => item.rule)).toEqual([historical, gift]);
+  expect(index.get(winnerType)?.map(item => item.rule)).toEqual([winner]);
+});
+
+it('keeps saved rule order across edits and enablement changes, then fires the draft last', async () => {
+  const { host, client, dispose } = createDemoFixture('feed');
+  try {
+    const draft = { ...gift, id: 'draft', enabled: false };
+    const first = { ...gift, id: 'first', trigger: EVENT_KIND.liveChat };
+    const second = { ...gift, id: 'second', trigger: EVENT_KIND.tiktokGift };
+    const fire = async () => {
+      const start = host.state.automationRuns.length;
+      await client.call(RPC.automationFire, { record: draft, event: { platform: TIKTOK_PROVIDER_ID, data: {} } });
+      return host.state.automationRuns.slice(start).map(run => run.eventId);
+    };
+
+    // Warm the index before creating the saved rules, then move a rule into the same topic.
+    await client.call(RPC.automationCreate, { kind: 'action', record: action });
+    expect(await fire()).toEqual([draft.id]);
+    for (const record of [first, second, gift]) {
+      await client.call(RPC.automationCreate, { kind: 'event', record });
+    }
+    expect(await fire()).toEqual([second.id, gift.id, draft.id]);
+    await client.call(RPC.automationUpdate, { kind: 'event', record: { ...first, trigger: gift.trigger } });
+    expect(await fire()).toEqual([first.id, second.id, gift.id, draft.id]);
+
+    // Individual and batch writes must invalidate the same index.
+    const target = { kind: 'event', id: second.id };
+    await client.call(RPC.automationDisable, target);
+    expect(await fire()).toEqual([first.id, gift.id, draft.id]);
+    await client.call(RPC.automationEnable, target);
+    expect(await fire()).toEqual([first.id, second.id, gift.id, draft.id]);
+    await client.call(RPC.automationSetEnablement, { updates: [{ ...target, enabled: false }] });
+    expect(await fire()).toEqual([first.id, gift.id, draft.id]);
+    await client.call(RPC.automationSetEnablement, { updates: [{ ...target, enabled: true }] });
+    expect(await fire()).toEqual([first.id, second.id, gift.id, draft.id]);
+    await client.call(RPC.automationDelete, { kind: 'event', id: first.id });
+    expect(await fire()).toEqual([second.id, gift.id, draft.id]);
+  } finally {
+    dispose();
+  }
+});
+
+it('limits historical filters and template names to the native rule on a shared topic', async () => {
+  const { host, client, dispose } = createDemoFixture('feed');
+  try {
+    const trigger = EVENT_KIND.tiktokGift;
+    const spelling = { path: 'event.type', operator: 'eq', value: trigger } as const;
+    const historical = { ...gift, id: 'historical', trigger, filters: [spelling, rose] };
+    const current = { ...gift, filters: [{ ...spelling, value: gift.trigger }, rose] };
+    const draft = { ...gift, id: 'draft', actionIds: [] };
+    await client.call(RPC.automationCreate, { kind: 'action', record: action });
+    for (const record of [historical, current]) {
+      await client.call(RPC.automationCreate, { kind: 'event', record });
+    }
+
+    const event = { data: { giftName: 'Rose' }, user: { nickname: 'Luna' } };
+    const fire = async (source?: string) => {
+      const start = host.state.automationRuns.length;
+      await client.call(RPC.automationFire, { record: draft, event: { ...event, platform: source } });
+      return host.state.automationRuns.slice(start).map(run => run.summary);
+    };
+    const canonical = EVENT_KIND.liveGift + ' Rose Luna';
+    expect(await fire()).toEqual([canonical]);
+    expect(await fire('other')).toEqual([canonical]);
+    expect(await fire(TIKTOK_PROVIDER_ID)).toEqual([trigger + ' Rose Luna', canonical]);
+  } finally {
+    dispose();
+  }
+});
 
 it('evaluates OR filters and grouped provider guards before dispatching each fictional gift', async () => {
   const { host, client, dispose } = createDemoFixture('feed');

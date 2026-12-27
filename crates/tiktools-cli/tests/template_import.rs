@@ -152,7 +152,8 @@ fn run_json(home: &std::path::Path, args: &[&str]) -> Value {
 #[test]
 fn template_import_creates_records_and_gallery_entry() {
     let home = isolated_home("template-import");
-    let template = repo_path("tests/fixtures/templates/minecraft-gift-command.tiktemplate.json");
+    let template =
+        repo_path("tests/fixtures/migrations/v1/templates/minecraft-gift-command.tiktemplate.json");
     assert!(template.is_file(), "example template ships with the repo");
 
     let imported = run_json(
@@ -241,7 +242,8 @@ fn template_import_creates_records_and_gallery_entry() {
 #[test]
 fn profile_dry_run_plans_every_rule_offline() {
     let home = isolated_home("profile-dryrun");
-    let profile = repo_path("tests/fixtures/profiles/minecraft-gifts.tikprofile.json");
+    let profile =
+        repo_path("tests/fixtures/migrations/v1/profiles/minecraft-gifts.tikprofile.json");
     assert!(profile.is_file(), "example profile ships with the repo");
 
     // No host needed: dry-run never connects.
@@ -299,7 +301,8 @@ fn profile_dry_run_plans_every_rule_offline() {
 #[test]
 fn profile_import_creates_all_rules_then_exports() {
     let home = isolated_home("profile-roundtrip");
-    let profile = repo_path("tests/fixtures/profiles/minecraft-gifts.tikprofile.json");
+    let profile =
+        repo_path("tests/fixtures/migrations/v1/profiles/minecraft-gifts.tikprofile.json");
 
     let imported = run_json(
         &home,
@@ -367,7 +370,7 @@ fn multi_template_import_is_one_native_transaction_and_no_save_keeps_gallery_emp
     let home = isolated_home("template-native-batch");
     let original: Value = serde_json::from_str(
         &std::fs::read_to_string(repo_path(
-            "tests/fixtures/templates/minecraft-gift-command.tiktemplate.json",
+            "tests/fixtures/migrations/v1/templates/minecraft-gift-command.tiktemplate.json",
         ))
         .unwrap(),
     )
@@ -420,7 +423,7 @@ fn reusable_profile_template_creates_each_graph_but_upserts_one_gallery_copy() {
     let home = isolated_home("profile-reused-template");
     let mut profile: Value = serde_json::from_str(
         &std::fs::read_to_string(repo_path(
-            "tests/fixtures/profiles/minecraft-gifts.tikprofile.json",
+            "tests/fixtures/migrations/v1/profiles/minecraft-gifts.tikprofile.json",
         ))
         .unwrap(),
     )
@@ -506,7 +509,8 @@ fn profile_expansion_shares_one_aggregate_budget_across_actual_and_dry_run_entri
 #[test]
 fn template_export_writes_reimportable_template() {
     let home = isolated_home("template-export-roundtrip");
-    let template = repo_path("tests/fixtures/templates/minecraft-gift-command.tiktemplate.json");
+    let template =
+        repo_path("tests/fixtures/migrations/v1/templates/minecraft-gift-command.tiktemplate.json");
     let imported = run_json(
         &home,
         &["template", "import", template.to_str().expect("utf8 path")],
@@ -565,7 +569,8 @@ fn template_export_writes_reimportable_template() {
 #[test]
 fn template_delete_removes_only_the_gallery_entry() {
     let home = isolated_home("template-delete");
-    let template = repo_path("tests/fixtures/templates/minecraft-gift-command.tiktemplate.json");
+    let template =
+        repo_path("tests/fixtures/migrations/v1/templates/minecraft-gift-command.tiktemplate.json");
     run_json(
         &home,
         &["template", "import", template.to_str().expect("utf8 path")],

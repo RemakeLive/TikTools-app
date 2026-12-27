@@ -1174,6 +1174,39 @@ fn bad_chat() -> NativeLiveEvent {
 }
 
 #[tokio::test]
+async fn historical_chat_decision_stays_native_in_both_decision_stages() {
+    use tiktools_plugin_api::{DecisionStatus, DecisionTarget};
+
+    let core = isolated_core(Arc::new(NoopEmitter));
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let mut snapshot = decision_snapshot("suppress", "feed");
+    let rule = &mut snapshot["events"][0];
+    rule["trigger"] = json!(legacy);
+    rule["anyOf"] = json!([[{"path":"event.type","operator":"eq","value":legacy}]]);
+    core.automation.replace_snapshot(&snapshot);
+
+    let mut event = core
+        .normalize_native_event_with_context(&bad_chat(), None)
+        .unwrap();
+    assert_eq!(event["type"], "live.chat");
+    for status in [DecisionStatus::Provisional, DecisionStatus::Final] {
+        let decisions = core.evaluate_core_decision_rules(&event, status);
+        assert_eq!(decisions.len(), 1);
+        assert!(decisions[0].blocks_target(DecisionTarget::Feed));
+    }
+
+    // Identical chat without a valid native stamp cannot inherit this moderation rule.
+    for stamp in [json!("acme.twitch"), Value::Null, json!(false)] {
+        event["platform"] = stamp;
+        assert!(core.evaluate_fast_lane_decision_rules(&event).is_empty());
+        assert!(core
+            .evaluate_core_decision_rules(&event, DecisionStatus::Final)
+            .is_empty());
+    }
+    core.shutdown().await;
+}
+
+#[tokio::test]
 async fn fast_decision_lane_redacts_native_feed_text_without_hiding_shell() {
     let core = isolated_core(Arc::new(NoopEmitter));
     core.automation

@@ -338,8 +338,10 @@ on the same v2 snapshot, including v1 preferences, additive plugin settings
 and unsupported versions. Preserve local extensions outside the wire data.
 The workspace test also round-trips the shared v1 template with the optional
 variables collection. To verify both consumers, use a clean backend worktree
-at the pinned revision. Compare the two copies of
-`tests/fixtures/templates/minecraft-gift-command.tiktemplate.json` with `cmp`.
+at the pinned revision. Compare the app fixture in
+`tests/fixtures/migrations/v1/templates/minecraft-gift-command.tiktemplate.json`
+with the backend copy in `tests/fixtures/templates/` using `cmp`. Stage the
+matching fixture at the app-relative path in that temporary checkout.
 Copy `crates/tiktools-cloud-sync/tests/contract/workspace.rs` into that worktree
 at `crates/cloud-contracts/tests/contract/workspace.rs`, add
 `include!("contract/workspace.rs");` to a temporary `tests/desktop.rs` in

@@ -6,15 +6,39 @@ import { canonicalPreviewInput, liveTopic, TIKTOK_PROVIDER_ID } from '@automatio
 import { demoGifts } from '../fixtures/audience.ts';
 import { DemoRpcError } from './transport.ts';
 
-// One canonical observation can match several rules. Only a historical rule
-// sees its old type, and only for an explicitly native provider.
-export function matchDemoRule(rule: LiveEvent, input: AutomationEvent) {
-  let event = input;
-  if (rule.trigger !== input.type) {
-    const topic = liveTopic(rule.trigger);
-    if (topic?.legacyId !== rule.trigger || topic.id !== input.type || input.platform !== TIKTOK_PROVIDER_ID) return;
-    event = { ...input, type: topic.legacyId };
+export function compileDemoTrigger(trigger: string) {
+  const topic = liveTopic(trigger);
+  return {
+    type: topic?.id ?? trigger,
+    live: !!topic,
+    nativeType: topic?.legacyId === trigger ? topic.legacyId : undefined,
+  };
+}
+
+export function compileDemoRule(rule: LiveEvent) {
+  return { rule, ...compileDemoTrigger(rule.trigger) };
+}
+
+export type DemoRule = ReturnType<typeof compileDemoRule>;
+
+// Keep a single bucket per canonical type so interleaved historical and
+// provider-independent rules still run in their original snapshot order.
+export function indexDemoRules(rules: readonly LiveEvent[]) {
+  const index = new Map<string, DemoRule[]>();
+  for (const rule of rules) {
+    if (!rule.enabled) continue;
+    const candidate = compileDemoRule(rule);
+    const bucket = index.get(candidate.type);
+    if (bucket) bucket.push(candidate);
+    else index.set(candidate.type, [candidate]);
   }
+  return index;
+}
+
+export function matchDemoRule({ rule, type, nativeType }: DemoRule, input: AutomationEvent) {
+  if (type !== input.type || (nativeType && input.platform !== TIKTOK_PROVIDER_ID)) return;
+  // The historical spelling belongs only to this rule's filters and templates.
+  const event = nativeType ? { ...input, type: nativeType } : input;
   const outcome = recordOutcome(rule, event);
   if (outcome.matched) return { event, captures: outcome.captures };
 }

@@ -25,8 +25,9 @@
  * 7. Imports spanning four or more parent directories use the shared aliases.
  * 8. Legacy `tiktok.*` event identifiers are a ratchet for the canonical `live.*`
  *    migration (TikTools-app#276): the survivors are the permanent compatibility
- *    and migration layer plus its tests. Counts may shrink but never grow, and
- *    new files must use the canonical vocabulary — host-stamped provider identity
+ *    and migration layer plus its tests. JSON fixtures belong in migrations/v1.
+ *    Counts may shrink but never grow.
+ *    New files must use the canonical vocabulary — host-stamped provider identity
  *    (`org.remakelive.tiktok`) replaces source-specific event types.
 
  */
@@ -42,6 +43,8 @@ import * as sharedTokens from '../../tests/shared/index.ts';
 import { deepImportOffsets } from '../lib/import-aliases.ts';
 
 const root = process.cwd();
+// Baselines use repository paths on both Windows and Unix.
+const baselinePath = (file: string) => file.slice(root.length + 1).replaceAll(sep, '/');
 const problems: string[] = [];
 
 const tracked = Bun.spawnSync(['git', 'ls-files', '-z']);
@@ -282,7 +285,7 @@ const UNKNOWN_ASSERTION = /as\s+unknown\s+as\b/g;
 for (const scope of ['src']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
-    const relative = file.slice(root.length + 1);
+    const relative = baselinePath(file);
     const count = [...readFileSync(file, 'utf8').matchAll(UNKNOWN_ASSERTION)].length;
     const allowed = UNKNOWN_ASSERTION_BASELINE[relative] ?? 0;
     if (count > allowed) {
@@ -307,7 +310,7 @@ const SCRIPT_BLOCK = /<[sS][cC][rR][iI][pP][tT][^>]*>([\s\S]*?)<\/[sS][cC][rR][i
 for (const scope of ['src']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
-    const relative = file.slice(root.length + 1);
+    const relative = baselinePath(file);
     let source = readFileSync(file, 'utf8');
     if (file.endsWith('.vue')) source = [...source.matchAll(SCRIPT_BLOCK)].map((m) => m[1]).join('\n');
     const count = source.split('\n').reduce((total, line) => total + [...stripLiterals(line).matchAll(NON_NULL_ASSERTION)].length, 0);
@@ -463,7 +466,7 @@ const VUE_SCRIPT = /<[sS][cC][rR][iI][pP][tT][^>]*>([\s\S]*?)<\/[sS][cC][rR][iI]
 for (const scope of ['src']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
-    const relative = file.slice(root.length + 1);
+    const relative = baselinePath(file);
     let source = readFileSync(file, 'utf8');
     if (file.endsWith('.vue')) source = [...source.matchAll(VUE_SCRIPT)].map((m) => m[1]).join('\n');
     const count = [...stripCommentsAndStrings(source).matchAll(TYPE_ASSERTION)].length;
@@ -494,7 +497,6 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'crates/tiktools-control-api/tests/ipc.rs': 1,
   'crates/tiktools-control-api/tests/owner_approval.rs': 1,
   'crates/tiktools-core/src/automation_runtime/context/tests/approved_points_replay.rs': 2,
-  'crates/tiktools-core/src/automation_runtime/dispatch.rs': 1,
   'crates/tiktools-core/src/control/automation/approval_commands/tests.rs': 3,
   'crates/tiktools-core/src/control/automation/approval_commands/tests/external.rs': 1,
   'crates/tiktools-core/src/control/automation/approval_commands/tests/scoped_flow.rs': 1,
@@ -511,20 +513,27 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'crates/tiktools-core/src/persistence/runtime_catalog_tests.rs': 1,
   'crates/tiktools-core/src/services/automation/approval/tests.rs': 2,
   'crates/tiktools-core/src/services/automation/manifest/tests.rs': 5,
-  'crates/tiktools-core/src/services/automation/tests.rs': 35,
+  'crates/tiktools-core/src/services/automation/tests.rs': 9,
   'crates/tiktools-core/src/services/templates/tests.rs': 3,
   'crates/tiktools-core/src/tests.rs': 4,
   'crates/tiktools-core/tests/condition_template_goals.rs': 2,
   'src/automation/contracts/migrations/v1/catalog.generated.ts': 21,
   'src/automation/contracts/migrations/v1/registry.generated.ts': 42,
-  'tests/shared/events.ts': 10,
-  'tests/unit/automation/event-registry.test.ts': 3,
-  'tests/unit/web/entities/automation/lib/automation-records.test.ts': 2,
+  'tests/fixtures/migrations/v1/automation-filters/filter-corpus.json': 52,
+  'tests/fixtures/migrations/v1/profiles/minecraft-gifts.tikprofile.json': 6,
+  'tests/fixtures/migrations/v1/profiles/minecraft-giftwall.tikprofile.json': 16,
+  'tests/fixtures/migrations/v1/profiles/peak-giftwall.tikprofile.json': 12,
+  'tests/fixtures/migrations/v1/profiles/repo-giftwall.tikprofile.json': 8,
+  'tests/fixtures/migrations/v1/templates/invalid-operator.json': 1,
+  'tests/fixtures/migrations/v1/templates/invalid-version.json': 1,
+  'tests/fixtures/migrations/v1/templates/minecraft-gift-command.tiktemplate.json': 1,
+  'tests/fixtures/migrations/v1/templates/valid-minimal.json': 1,
+  'tests/shared/migrations/v1/events.ts': 13,
 };
-for (const scope of ['src', 'crates', 'tests', 'scripts']) {
+for (const scope of ['src', 'crates', 'tests', 'scripts', 'manual', 'contracts', 'providers']) {
   for (const file of walk(join(root, scope))) {
-    if (!/\.(?:ts|vue|tsx|rs|mjs|js)$/.test(file) && !file.endsWith('automation-events.schema.json')) continue;
-    const relative = file.slice(root.length + 1);
+    if (!/\.(?:ts|vue|tsx|rs|mjs|js|json)$/.test(file)) continue;
+    const relative = baselinePath(file);
     const count = [...readFileSync(file, 'utf8').matchAll(LEGACY_EVENT_IDENTIFIER)].length;
     const allowed = LEGACY_EVENT_BASELINE[relative] ?? 0;
     if (count > allowed) {

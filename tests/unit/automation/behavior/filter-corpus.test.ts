@@ -34,7 +34,7 @@ interface Corpus {
 }
 
 const corpus: Corpus = JSON.parse(
-  readFileSync(repositoryPath('tests/fixtures/automation-filters/filter-corpus.json'), 'utf8'),
+  readFileSync(repositoryPath('tests/fixtures/migrations/v1/automation-filters/filter-corpus.json'), 'utf8'),
 );
 
 function filterOf(entry: CorpusCase): object {

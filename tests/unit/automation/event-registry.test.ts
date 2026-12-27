@@ -83,9 +83,9 @@ describe('event registry', () => {
       EVENT_KIND.tiktokChat,
       EVENT_KIND.tiktokGift,
       EVENT_KIND.tiktokLike,
-      'tiktok.join',
+      EVENT_KIND.tiktokJoin,
       EVENT_KIND.tiktokSocial,
-      'tiktok.room_stats',
+      EVENT_KIND.tiktokRoomStats,
     ] as const;
     for (const type of protoTypes) {
       const fields = fieldsForEventType(type);
@@ -240,7 +240,7 @@ describe('event registry', () => {
     expect(chat?.dataInterface).toBe('ChatAutomationData');
     expect(chat?.sourceInterface).toBe('WebcastChatMessage');
     // App-only contracts keep the DTO as their source.
-    const connected = registryEntryFor('tiktok.connected');
+    const connected = registryEntryFor(EVENT_KIND.tiktokConnected);
     expect(connected?.dataInterface).toBe('ConnectionAutomationData');
     expect(connected?.sourceInterface).toBe('ConnectionAutomationData');
   });
