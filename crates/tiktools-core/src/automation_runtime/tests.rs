@@ -276,3 +276,22 @@ async fn manual_legacy_chat_replays_only_native_canonical_observations() {
         }
     }
 }
+
+#[tokio::test]
+async fn standalone_action_tests_use_the_same_native_topic_for_sample_and_replay() {
+    let core = Arc::new(AppCore::new(Arc::new(NoopEmitter)));
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    let action = json!({
+        "id":"log-topic","name":"Topic","typeId":"core.log",
+        "config":{"message":"{{event.type}} {{event.platform}}"}
+    });
+    for source in ["sample", "live"] {
+        let result = core.test_action(&action, Some(legacy)).await;
+        assert_eq!(result["eventSource"], source, "{result}");
+        assert_eq!(result["summary"], format!("live.chat {native}"), "{result}");
+        core.remember_automation_event(&AutomationEvent::owner(json!({
+            "type":"live.chat", "platform":native, "data":{"comment":"hello"}
+        })));
+    }
+}

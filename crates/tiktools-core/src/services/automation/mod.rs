@@ -76,15 +76,21 @@ struct IndexedRecord {
     persisted_revision: Option<String>,
     generation: Option<u64>,
 }
+/// Each rule occupies exactly one slot. Legacy names are preserved only on
+/// the saved definition so signed bindings and rule-local templates survive.
+#[derive(Default)]
+struct TriggerRules {
+    direct: Vec<String>,
+    native: Vec<String>,
+}
+
 struct BehaviorIndex {
     #[cfg(feature = "persistence")]
     identity: std::sync::Arc<()>,
     actions: BTreeMap<String, IndexedRecord>,
     events: BTreeMap<String, IndexedRecord>,
-    /// Candidate IDs by input trigger, direct rules before generic rules,
-    /// sorted by ID within each group. Rebuilt on catalog changes so dispatch does
-    /// not scan unrelated rules for every incoming event.
-    events_by_trigger: BTreeMap<String, Vec<String>>,
+    /// Canonical topic to rule IDs, ordered by ID within each scope.
+    events_by_trigger: BTreeMap<String, TriggerRules>,
     trigger_owners: BTreeMap<String, String>,
     enabled_plugins: std::collections::BTreeSet<String>,
     sequence: u64,
