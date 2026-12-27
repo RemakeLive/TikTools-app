@@ -84,5 +84,7 @@ test('the desktop workspace no longer resolves either legacy UI wrapper', () => 
 
 test('the desktop uses only the native OS credential adapter', () => {
   expect(unique('cloud-client').dependencies).toContain('remakelive-keyring');
-  expect(lock.package.filter(pkg => /^(keyring-core|dbus-secret-service-keyring-store|apple-native-keyring-store|windows-native-keyring-store)$/.test(pkg.name))).toEqual([]);
+  const legacy = ['keyring-core', 'dbus-secret-service-keyring-store',
+    'apple-native-keyring-store', 'windows-native-keyring-store'];
+  expect(lock.package.filter(pkg => legacy.includes(pkg.name))).toEqual([]);
 });
