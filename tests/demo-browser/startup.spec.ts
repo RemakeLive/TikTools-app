@@ -84,3 +84,10 @@ for (const width of [390, 1440]) {
     await expect(page.locator('.app-status-bar')).toContainText('@milo');
   });
 }
+
+test('the explicit account example keeps its fictional plan without opening web access', async ({ page }) => {
+  await page.goto(entry + '&scenario=settings');
+  await page.getByRole('tab', { name: 'Account & Cloud', exact: true }).click();
+  await expect(page.locator('[data-guide="account-plan"]')).toBeVisible();
+  await expect(page.locator('.demo-app-access')).toHaveCount(0);
+});

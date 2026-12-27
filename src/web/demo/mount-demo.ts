@@ -123,7 +123,9 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     alertTimer = setTimeout(() => { overlayPreview.alert = null; }, alert.durationMs);
   }
   const host = createDemoHost(welcome ? 'connection' : options.scenario, options.locale, {
-    startSignedOut: !!preferences,
+    // Explicit examples such as Cloud and Account need their seeded fixture.
+    // The standalone welcome never provisions or signs in a visitor.
+    startSignedOut: !!preferences && !options.tour && !query.has(demoParam.scenario),
     liveRelay: options.live, onOverlayAlert: showOverlayAlert, onPlaybackAlert, onSignal: projects.signal,
   });
   if (welcome) host.state.recentCreators = [];
