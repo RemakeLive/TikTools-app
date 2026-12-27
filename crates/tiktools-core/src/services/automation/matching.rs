@@ -7,23 +7,19 @@ use super::{
     Value,
 };
 
-use tiktools_contracts::event_catalog::{canonical_live_trigger, payload_topic};
+use crate::live_events::DispatchTopic;
+use tiktools_contracts::event_catalog::payload_topic;
 
 impl BehaviorIndex {
     /// Resolve a historical input once, before either dispatch lane evaluates
     /// filters. Keep exact rules first without duplicating IDs in the index.
     fn candidates(&self, event: &Value) -> Option<impl Iterator<Item = &String>> {
         let trigger = event.get("type")?.as_str()?;
-        let topic = payload_topic(trigger);
-        let rules = self.events_by_trigger.get(topic)?;
-        let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
-        let platform = &event["platform"];
-        let (first, second) = if topic != trigger {
-            if !platform.is_null() && platform != native {
-                return None;
-            }
+        let topic = DispatchTopic::resolve(trigger, event.get("platform"))?;
+        let rules = self.events_by_trigger.get(topic.key)?;
+        let (first, second) = if topic.legacy {
             (&rules.native[..], &rules.direct[..])
-        } else if platform == native {
+        } else if topic.native {
             (&rules.direct[..], &rules.native[..])
         } else {
             (&rules.direct[..], &[][..])
@@ -38,14 +34,12 @@ impl AutomationService {
     pub(crate) fn trigger_matches_input(
         saved: &str,
         incoming: &str,
-        platform: Option<&str>,
+        platform: Option<&Value>,
     ) -> bool {
-        let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
-        if let Some(topic) = canonical_live_trigger(incoming) {
-            return platform.is_none_or(|id| id == native) && (saved == incoming || saved == topic);
-        }
-        saved == incoming
-            || (platform == Some(native) && canonical_live_trigger(saved) == Some(incoming))
+        let Some(topic) = DispatchTopic::resolve(incoming, platform) else {
+            return false;
+        };
+        saved == topic.key || (topic.native && payload_topic(saved) == topic.key)
     }
 
     /// A saved legacy rule can read its former type in filters and templates.

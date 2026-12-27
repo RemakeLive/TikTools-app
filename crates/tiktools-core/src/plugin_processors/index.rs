@@ -3,12 +3,13 @@
 //! Scanning every manifest and hitting the database per event does not scale
 //! with live chat rates. Instead the host rebuilds this index only when
 //! plugin availability or activation changes (install, uninstall, enable,
-//! disable), and the enrich hot path filters the cached list by event type.
+//! disable), and enrichment looks up one topic in the cached catalog.
 
 use super::EligibleProcessor;
+use crate::live_events::DispatchTopic;
 use crate::services::CapabilityBroker;
-use std::collections::BTreeSet;
-use tiktools_contracts::event_catalog::{canonical_live_trigger, legacy_live_trigger};
+use std::collections::BTreeMap;
+use tiktools_contracts::event_catalog::payload_topic;
 use tiktools_plugin_api::{
     capabilities::{EVENTS_DECIDE, EVENTS_ENRICH},
     manifest::{validate_processor_type, PluginManifest, PluginProcessorDescriptor},
@@ -93,7 +94,7 @@ pub(crate) fn collect_eligible_processors(
     capabilities: &CapabilityBroker,
     ready: impl Fn(&str) -> bool,
     event_type: &str,
-    platform: Option<&str>,
+    platform: Option<&serde_json::Value>,
 ) -> Vec<EligibleProcessor> {
     ContributionIndex::build(plugins, capabilities, ready).eligible_for(event_type, platform)
 }
@@ -110,70 +111,21 @@ fn sort_selection_order(eligible: &mut [EligibleProcessor]) {
     });
 }
 
-/// Compile compatibility from the validated manifest, without modifying the
-/// signed descriptor or rewriting the observation delivered to a processor.
+/// Position in the priority-ordered catalog. Both spellings of one LIVE
+/// topic occupy a single slot. Explicit canonical declarations win.
 #[derive(Debug, Clone)]
-enum Subscriptions {
-    All,
-    Topics {
-        unscoped: BTreeSet<String>,
-        native_only: BTreeSet<&'static str>,
-    },
+struct Subscription {
+    position: usize,
+    native_only: bool,
 }
 
-impl Subscriptions {
-    fn from_manifest(event_types: &[String]) -> Self {
-        if event_types.is_empty() {
-            return Self::All;
-        }
-        let mut unscoped = BTreeSet::new();
-        let mut native_only = BTreeSet::new();
-        for topic in event_types {
-            unscoped.insert(topic.clone());
-            if let Some(canonical) = canonical_live_trigger(topic) {
-                // An installed legacy declaration selects native observations
-                // only. An explicit canonical subscription is provider-neutral.
-                native_only.insert(canonical);
-            }
-            if let Some(legacy) = legacy_live_trigger(topic) {
-                // Historical and manual inputs may still use legacy topics.
-                // Preserve their existing matching with canonical subscribers.
-                unscoped.insert(legacy.to_owned());
-            }
-        }
-        native_only.retain(|topic| !unscoped.contains(*topic));
-        Self::Topics {
-            unscoped,
-            native_only,
-        }
-    }
-
-    fn matches(&self, topic: &str, platform: Option<&str>) -> bool {
-        match self {
-            Self::All => true,
-            Self::Topics {
-                unscoped,
-                native_only,
-            } => {
-                unscoped.contains(topic)
-                    || (platform == Some(crate::live_platforms::TIKTOK_PROVIDER_ID)
-                        && native_only.contains(topic))
-            }
-        }
-    }
-}
-
-#[derive(Debug, Clone)]
-struct IndexedProcessor {
-    processor: EligibleProcessor,
-    subscriptions: Subscriptions,
-}
-
-/// Cached processor catalog in selection order. Rebuilt on lifecycle changes;
-/// [`eligible_for`](Self::eligible_for) is the only hot-path query.
+/// Keep each descriptor once, exactly as validated. The two ordered lists
+/// for a lookup are disjoint because an empty eventTypes means all topics.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ContributionIndex {
-    processors: Vec<IndexedProcessor>,
+    processors: Vec<EligibleProcessor>,
+    all_topics: Vec<usize>,
+    by_topic: BTreeMap<String, Vec<Subscription>>,
 }
 
 impl ContributionIndex {
@@ -182,30 +134,65 @@ impl ContributionIndex {
         capabilities: &CapabilityBroker,
         ready: impl Fn(&str) -> bool,
     ) -> Self {
+        Self::from_ordered(collect_indexed_processors(plugins, capabilities, ready))
+    }
+
+    fn from_ordered(processors: Vec<EligibleProcessor>) -> Self {
+        let mut all_topics = Vec::new();
+        let mut by_topic = BTreeMap::<String, Vec<Subscription>>::new();
+        for (position, processor) in processors.iter().enumerate() {
+            let declared = &processor.descriptor.event_types;
+            if declared.is_empty() {
+                all_topics.push(position);
+            }
+            for name in declared {
+                let topic = payload_topic(name);
+                let native_only = topic != name;
+                let slots = by_topic.entry(topic.to_owned()).or_default();
+                // A processor's declarations are visited together, even if
+                // other topic names separate the two forms in the manifest.
+                if let Some(last) = slots.last_mut().filter(|slot| slot.position == position) {
+                    last.native_only &= native_only;
+                } else {
+                    slots.push(Subscription {
+                        position,
+                        native_only,
+                    });
+                }
+            }
+        }
         Self {
-            processors: collect_indexed_processors(plugins, capabilities, ready)
-                .into_iter()
-                .map(|processor| IndexedProcessor {
-                    subscriptions: Subscriptions::from_manifest(&processor.descriptor.event_types),
-                    processor,
-                })
-                .collect(),
+            processors,
+            all_topics,
+            by_topic,
         }
     }
 
-    /// Processors subscribed to `event_type`, in selection order. An empty
-    /// `eventTypes` subscription matches every event type. `platform` is the
-    /// host-stamped provider of the observation, when the envelope carries it.
+    /// Merge only the matching positions and catch-alls in selection order.
+    /// Invalid historical envelopes must not reach either list.
     pub(crate) fn eligible_for(
         &self,
         event_type: &str,
-        platform: Option<&str>,
+        platform: Option<&serde_json::Value>,
     ) -> Vec<EligibleProcessor> {
-        self.processors
-            .iter()
-            .filter(|processor| processor.subscriptions.matches(event_type, platform))
-            .map(|processor| processor.processor.clone())
-            .collect()
+        let Some(topic) = DispatchTopic::resolve(event_type, platform) else {
+            return Vec::new();
+        };
+        let mut selected = Vec::new();
+        let mut all = self.all_topics.iter().copied().peekable();
+        if let Some(subscriptions) = self.by_topic.get(topic.key) {
+            for slot in subscriptions {
+                if slot.native_only && !topic.native {
+                    continue;
+                }
+                while let Some(position) = all.next_if(|&pos| pos < slot.position) {
+                    selected.push(self.processors[position].clone());
+                }
+                selected.push(self.processors[slot.position].clone());
+            }
+        }
+        selected.extend(all.map(|position| self.processors[position].clone()));
+        selected
     }
 
     #[cfg(test)]
@@ -216,5 +203,72 @@ impl ContributionIndex {
     #[cfg(test)]
     pub(crate) fn is_empty(&self) -> bool {
         self.processors.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{json, Value};
+
+    fn processor(id: &str, names: &[&str]) -> EligibleProcessor {
+        EligibleProcessor {
+            plugin_id: "acme".into(),
+            processor_id: id.into(),
+            descriptor: serde_json::from_value(json!({
+                "id":id, "title":{"default":id}, "eventTypes":names
+            }))
+            .unwrap(),
+        }
+    }
+
+    #[test]
+    fn one_slot_per_processor_per_live_topic_preserves_selection_order_and_scope() {
+        let native = json!(crate::live_platforms::TIKTOK_PROVIDER_ID);
+        let other = json!("acme.external");
+        for entry in tiktools_contracts::event_catalog::EVENTS
+            .iter()
+            .filter(|row| row.v1)
+        {
+            let Some(old) = entry.legacy_id else { continue };
+            let current = entry.id;
+            let index = ContributionIndex::from_ordered(vec![
+                processor("first", &[]),
+                processor("native", &[old]),
+                processor("both", &[old, "acme.extra", current]),
+                processor("middle", &[]),
+                processor("reverse", &[current, old]),
+                processor("direct", &[current]),
+                processor("last", &[]),
+            ]);
+            assert_eq!(index.by_topic.len(), 2);
+            assert_eq!(index.by_topic[current].len(), 4);
+            assert!(!index.by_topic.contains_key(old));
+            let ids = |name: &str, platform: Option<&Value>| {
+                index
+                    .eligible_for(name, platform)
+                    .into_iter()
+                    .map(|p| p.processor_id)
+                    .collect::<Vec<_>>()
+            };
+            let all = [
+                "first", "native", "both", "middle", "reverse", "direct", "last",
+            ];
+            let generic = ["first", "both", "middle", "reverse", "direct", "last"];
+            assert_eq!(ids(old, None), all);
+            assert_eq!(ids(old, Some(&Value::Null)), all);
+            assert_eq!(ids(old, Some(&native)), all);
+            assert_eq!(ids(current, Some(&native)), all);
+            assert_eq!(ids(current, None), generic);
+            assert_eq!(ids(current, Some(&other)), generic);
+            for invalid in [&other, &json!(""), &json!(false), &json!({"id":native})] {
+                assert!(ids(old, Some(invalid)).is_empty());
+            }
+            assert_eq!(
+                ids("acme.extra", Some(&other)),
+                ["first", "both", "middle", "last"]
+            );
+            assert_eq!(ids("acme.unknown", None), ["first", "middle", "last"]);
+        }
     }
 }
