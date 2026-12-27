@@ -1174,7 +1174,7 @@ fn bad_chat() -> NativeLiveEvent {
 }
 
 #[tokio::test]
-async fn historical_chat_decision_stays_native_in_both_decision_stages() {
+async fn retired_chat_cannot_moderate_either_stage_until_explicitly_migrated() {
     use tiktools_plugin_api::{DecisionStatus, DecisionTarget};
 
     let core = isolated_core(Arc::new(NoopEmitter));
@@ -1189,6 +1189,15 @@ async fn historical_chat_decision_stays_native_in_both_decision_stages() {
         .normalize_native_event_with_context(&bad_chat(), None)
         .unwrap();
     assert_eq!(event["type"], "live.chat");
+    for status in [DecisionStatus::Provisional, DecisionStatus::Final] {
+        assert!(core.evaluate_core_decision_rules(&event, status).is_empty());
+    }
+    snapshot["events"][0]["trigger"] = json!("live.chat");
+    snapshot["events"][0]["anyOf"] = json!([[
+        {"path":"event.type","operator":"eq","value":"live.chat"},
+        {"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}
+    ]]);
+    core.automation.replace_snapshot(&snapshot);
     for status in [DecisionStatus::Provisional, DecisionStatus::Final] {
         let decisions = core.evaluate_core_decision_rules(&event, status);
         assert_eq!(decisions.len(), 1);

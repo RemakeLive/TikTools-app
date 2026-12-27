@@ -142,6 +142,10 @@ pub(crate) struct ManifestEffect {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ExecutionManifest {
+    /// Bind the new input policy even for an otherwise identical cached
+    /// scoped preview. Unrelated manifests keep their existing digest.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trigger_policy: Option<&'static str>,
     pub policy_version: u32,
     pub digest_algorithm: &'static str,
     pub host_id: String,
@@ -495,6 +499,8 @@ pub(super) fn build_with_inherited_subjects(
     subject_bindings
         .sort_by(|a, b| (&a.principal_id, &a.session_id).cmp(&(&b.principal_id, &b.session_id)));
     let mut reasons = BTreeSet::from([ManifestReason::ApprovalRequired]);
+    let native_live_input = entries[0].binding.kind == AutomationFamily::Event
+        && entries[0].record.is_some_and(super::native_approval_input);
     if entries[0].binding.kind == AutomationFamily::Event {
         match entries[0]
             .record
@@ -527,7 +533,9 @@ pub(super) fn build_with_inherited_subjects(
                     {
                         reasons.insert(ManifestReason::MissingCapability);
                     }
-                } else if !super::native_approval_input(trigger) {
+                } else if tiktools_contracts::event_catalog::is_retired_live_trigger(trigger) {
+                    reasons.insert(ManifestReason::InvalidConfiguration);
+                } else if !native_live_input {
                     if subjects.subjects.is_empty() {
                         reasons.insert(ManifestReason::PluginBindingUnavailable);
                     } else if !crate::collaboration::valid_emit_topic(trigger) {
@@ -589,6 +597,8 @@ pub(super) fn build_with_inherited_subjects(
     let mut bindings = entries.into_iter().map(|entry| entry.binding);
     let primary = bindings.next().ok_or(ManifestError::InvalidReview)?;
     let mut manifest = ExecutionManifest {
+        trigger_policy: native_live_input
+            .then_some(crate::services::automation_approval_policy::NATIVE_TRIGGER_POLICY),
         policy_version: POLICY_VERSION,
         digest_algorithm: DIGEST_ALGORITHM,
         host_id: subjects.host_id.into(),

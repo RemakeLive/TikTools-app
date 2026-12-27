@@ -3,6 +3,7 @@
 use super::automation_manifest::{EffectKind, ExecutionManifest, ManifestReason};
 use serde_json::{json, Map, Value};
 
+pub(crate) const NATIVE_TRIGGER_POLICY: &str = "canonical-live-exact-host-provider-v2";
 const PUBLIC_FIELDS: &[&str] = crate::collaboration::PUBLIC_EFFECT_RENDER_FIELDS;
 
 /// Read-only preflight for reusable grants. This does not produce a runtime
@@ -150,6 +151,11 @@ pub(crate) fn bindings(
         })
         .collect();
     let script_limits = crate::services::SCOPED_SCRIPT_LIMITS;
+    // A guarded canonical rule could previously have had a scoped emit
+    // approval. Never reinterpret that persisted grant as native input.
+    let trigger_policy = manifest
+        .trigger_policy
+        .unwrap_or("tiktok-or-approved-scoped-input-v1");
     Ok(json!({
         "policyVersion":1,
         "effectPolicy":"core-log-delay-points-http-audio-emit-script-v3",
@@ -163,7 +169,7 @@ pub(crate) fn bindings(
         },
         "emitPolicy":"current-all-subjects-exact-normalized-topic-v1",
         "derivedAuthorityPolicy":"private-context-preserved-v1",
-        "triggerPolicy":"tiktok-or-approved-scoped-input-v1",
+        "triggerPolicy":trigger_policy,
         "customTriggerAdmission":"approved-incoming-context-only-v1",
         "scriptPolicy":"exact-source-public-input-empty-globals-per-intent-v1",
         "scriptHttpFlowPolicy":"all-public-input-fields-v1",
@@ -354,6 +360,7 @@ mod tests {
     fn manifest(kind: EffectKind) -> ExecutionManifest {
         let script = kind == EffectKind::Script;
         ExecutionManifest {
+            trigger_policy: None,
             policy_version: 1,
             digest_algorithm: "sha256-canonical-json-v1",
             host_id: "host".into(),

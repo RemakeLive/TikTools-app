@@ -20,9 +20,8 @@ pub(crate) fn subscription_fields(mut value: serde_json::Value) -> serde_json::V
 
 /// Keep the native fields for saved rules. Only project facts available
 /// on the native notice, without inferring a tier or gifted status.
-pub(crate) fn subscription_data(
-    data: crate::contracts::SubscribeAutomationData,
-) -> serde_json::Value {
+#[cfg(feature = "provider-runtime")]
+fn subscription_data(data: crate::contracts::SubscribeAutomationData) -> serde_json::Value {
     let months = data.sub_month;
     let mut value = serde_json::to_value(data).expect("subscribe automation data must serialize");
     value["months"] = json!(months);
@@ -946,7 +945,7 @@ mod regression_tests {
     /// normalized live.like -> filter/cooldown -> REAL core.log action.
     /// No browser mock and no LIVE network connection required.
     #[tokio::test]
-    async fn e2e_batched_likes_trigger_saved_150_goals_without_breaking_old_templates() {
+    async fn e2e_batched_likes_trigger_saved_150_goals_and_packet_templates() {
         use tiktools_provider_host::events::{
             CanonicalLiveEvent, EventMetadata, EventUser, LikeEvent,
         };
@@ -969,19 +968,19 @@ mod regression_tests {
             ],
             "events": [
                 {"id": "goal-global", "name": "First 150 global", "enabled": true,
-                 "trigger": crate::tests::v1::LIKE, "cooldownMs": 0, "actionIds": ["log-global"],
+                 "trigger": "live.like", "cooldownMs": 0, "actionIds": ["log-global"],
                  "filters": [
                     {"path": "event.data.aggregation.global.previous", "operator": "lt", "value": "150"},
                     {"path": "event.data.aggregation.global.total", "operator": "gte", "value": "150"}
                  ]},
                 {"id": "goal-user", "name": "First 150 viewer", "enabled": true,
-                 "trigger": crate::tests::v1::LIKE, "cooldownMs": 0, "actionIds": ["log-user"],
+                 "trigger": "live.like", "cooldownMs": 0, "actionIds": ["log-user"],
                  "filters": [
                     {"path": "event.data.aggregation.user.previous", "operator": "lt", "value": "150"},
                     {"path": "event.data.aggregation.user.total", "operator": "gte", "value": "150"}
                  ]},
                 {"id": "legacy-count", "name": "Original packet count", "enabled": true,
-                 "trigger": crate::tests::v1::LIKE, "cooldownMs": 0, "actionIds": ["log-packet"],
+                 "trigger": "live.like", "cooldownMs": 0, "actionIds": ["log-packet"],
                  "filters": [
                     {"path": "event.data.count", "operator": "gte", "value": "150"}
                  ]}
@@ -1055,7 +1054,7 @@ mod regression_tests {
             }
         })
         .await
-        .expect("native like batches must execute the three legacy actions");
+        .expect("native like batches must execute the three saved actions");
 
         let count_runs = |id: &str| {
             runs.iter()
@@ -1568,22 +1567,17 @@ mod regression_tests {
         let runs = tokio::time::timeout(std::time::Duration::from_secs(5), async {
             loop {
                 let runs = core.automation.recent_runs();
-                if runs.len() == 2 {
+                if !runs.is_empty() {
                     break runs;
                 }
                 tokio::task::yield_now().await;
             }
         })
         .await
-        .expect("both independently saved question rules must run once");
-        assert!(runs
-            .iter()
-            .any(|run| run["eventId"] == "legacy-question" && run["summary"] == legacy_question));
-        assert!(
-            runs.iter()
-                .any(|run| run["eventId"] == "canonical-question"
-                    && run["summary"] == "live.question")
-        );
+        .expect("the canonical question must run once");
+        assert_eq!(runs.len(), 1);
+        assert_eq!(runs[0]["eventId"], "canonical-question");
+        assert_eq!(runs[0]["summary"], "live.question");
 
         let repost = wrap(
             CanonicalLiveEvent::Social(SocialEvent {

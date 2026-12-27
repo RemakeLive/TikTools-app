@@ -5,112 +5,21 @@ use super::filters::{
 };
 use super::snapshot::trigger_allowed;
 use super::{
-    recover_rwlock_read, AutomationService, BTreeMap, BehaviorIndex, MatchedAction, MatchedRecord,
-    Value,
+    recover_rwlock_read, AutomationService, BTreeMap, BehaviorIndex, IndexedRecord, MatchedAction,
+    MatchedRecord, Value,
 };
 
-use super::IndexedRecord;
-use crate::live_events::DispatchTopic;
-use std::borrow::Cow;
-
-/// Resolve the spelling when loading a saved definition. The dispatch index,
-/// filter evaluation and rendering all use the same immutable binding.
-#[derive(Clone, Copy, Default)]
-pub(super) struct RuleInput {
-    pub(super) native_target: Option<&'static str>,
-    historical_source: Option<&'static str>,
-}
-
-impl RuleInput {
-    pub(super) fn compile(record: &Value) -> Self {
-        let trigger = record.get("trigger").and_then(Value::as_str);
-        Self {
-            native_target: trigger
-                .and_then(tiktools_contracts::event_catalog::canonical_live_trigger),
-            historical_source: trigger
-                .and_then(tiktools_contracts::event_catalog::legacy_live_trigger),
-        }
-    }
-
-    /// A migrated equality predicate reads the canonical type even when an
-    /// older native envelope arrives. Keep the original for action rendering,
-    /// approval checks, and any delegated projection.
-    pub(super) fn owner_filter_view<'a>(self, record: &Value, event: &'a Value) -> Cow<'a, Value> {
-        if let Some(source) = self.historical_source {
-            if event["type"] == source && DispatchTopic::has_native_stamp(event.get("platform")) {
-                let mut view = event.clone();
-                view["type"] = record["trigger"].clone();
-                return Cow::Owned(view);
-            }
-        }
-        self.view(record, event)
-    }
-
-    pub(super) fn view<'a>(self, record: &Value, event: &'a Value) -> Cow<'a, Value> {
-        if let Some(target) = self.native_target {
-            if event["type"] == target
-                && event["platform"] == crate::live_platforms::TIKTOK_PROVIDER_ID
-            {
-                let mut view = event.clone();
-                view["type"] = record["trigger"].clone();
-                return Cow::Owned(view);
-            }
-        }
-        Cow::Borrowed(event)
-    }
-}
-
-impl MatchedRecord {
-    /// Only action rendering sees the historical name. Authority, cooldown
-    /// claims and effect identity keep the original observation.
-    pub(crate) fn render_input<'a>(&self, event: &'a Value) -> Cow<'a, Value> {
-        self.input.view(&self.definition, event)
-    }
-}
-
-#[cfg(feature = "persistence")]
-impl IndexedRecord {
-    fn filter_outcome(&self, event: &Value) -> FilterOutcome {
-        filters_for_view(&self.definition, &self.input.view(&self.definition, event))
-    }
-}
-
 impl BehaviorIndex {
-    /// The index contains only direct keys. Only a miss can be a historical
-    /// envelope, in which case native rules take precedence over direct ones.
     fn candidates(&self, event: &Value) -> Option<impl Iterator<Item = &String>> {
-        let trigger = event.get("type")?.as_str()?;
-        let platform = event.get("platform");
-        let (first, second) = if let Some(rules) = self.events_by_trigger.get(trigger) {
-            let native = if DispatchTopic::has_native_stamp(platform) {
-                &rules.native[..]
-            } else {
-                &[]
-            };
-            (&rules.direct[..], native)
-        } else {
-            let topic = DispatchTopic::resolve(trigger, platform).filter(|topic| topic.legacy)?;
-            let rules = self.events_by_trigger.get(topic.key)?;
-            (&rules.native[..], &rules.direct[..])
-        };
-        Some(first.iter().chain(second))
+        Some(
+            self.events_by_trigger
+                .get(event.get("type")?.as_str()?)?
+                .iter(),
+        )
     }
 }
 
 impl AutomationService {
-    /// Manual drafts have no index. Apply the same native-only restriction
-    /// as compiled rules, including on historical envelopes.
-    pub(crate) fn trigger_matches_input(
-        saved: &str,
-        incoming: &str,
-        platform: Option<&Value>,
-    ) -> bool {
-        let Some(topic) = DispatchTopic::resolve(incoming, platform) else {
-            return false;
-        };
-        topic.matches(saved)
-    }
-
     pub fn matching_events(&self, event: &Value) -> Vec<Value> {
         self.matching_records(event)
             .into_iter()
@@ -159,7 +68,7 @@ impl AutomationService {
                         &index.trigger_owners,
                         &index.enabled_plugins,
                     )
-                    || !input_source_allowed(&index, &r.definition, scoped)
+                    || !input_source_allowed(&index, &r.definition, event, scoped)
                     || (scoped && !public_filter_paths(&r.definition))
                     || (decision_only && !record_has_decision_action(&index, &r.definition))
                 {
@@ -197,7 +106,6 @@ impl AutomationService {
                     return None;
                 }
                 Some(MatchedRecord {
-                    input: r.input,
                     definition: r.definition.clone(),
                     generation: r.generation,
                     catalog_epoch,
@@ -236,11 +144,12 @@ impl AutomationService {
                         &index.enabled_plugins,
                     )
                     || record_authorized(&index, &r.definition)
+                    || !provider_allowed(&r.definition, event, scoped)
                     || !public_filter_paths(&r.definition)
                 {
                     return None;
                 }
-                let outcome = r.filter_outcome(&projected);
+                let outcome = filters_for_view(&r.definition, &projected);
                 if !outcome.matched {
                     return None;
                 }
@@ -253,7 +162,6 @@ impl AutomationService {
                     return None;
                 }
                 Some(MatchedRecord {
-                    input: r.input,
                     definition: r.definition.clone(),
                     generation: r.generation,
                     catalog_epoch,
@@ -275,7 +183,6 @@ impl AutomationService {
             Some(index.events.get(record.get("id")?.as_str()?)?.generation?)
         };
         Some(MatchedRecord {
-            input: RuleInput::compile(record),
             definition: record.clone(),
             generation,
             catalog_epoch: index.catalog_epoch?,
@@ -321,6 +228,10 @@ impl AutomationService {
     ) -> Option<std::borrow::Cow<'a, Value>> {
         let index = recover_rwlock_read(&self.index, "automation index");
         if !record_authorized(&index, record) {
+            return None;
+        }
+        #[cfg(feature = "persistence")]
+        if !provider_allowed(record, event, false) {
             return None;
         }
         if owner_record_allowed(&index, record) {
@@ -444,13 +355,28 @@ impl AutomationService {
     }
 }
 
-fn input_source_allowed(index: &BehaviorIndex, record: &Value, scoped: bool) -> bool {
+/// Check the literal host stamp before evaluating projected predicates.
+/// In particular, textual equality filters may fold case or trim values.
+#[cfg(feature = "persistence")]
+fn provider_allowed(record: &Value, event: &Value, scoped: bool) -> bool {
+    !super::native_approval_input(record)
+        || (!scoped && event["platform"] == crate::live_platforms::TIKTOK_PROVIDER_ID)
+}
+
+fn input_source_allowed(
+    index: &BehaviorIndex,
+    record: &Value,
+    event: &Value,
+    scoped: bool,
+) -> bool {
     #[cfg(feature = "persistence")]
-    return scoped
-        || record_approval(index, record).is_none_or(|approval| !approval.requires_scoped_input());
+    return provider_allowed(record, event, scoped)
+        && (scoped
+            || record_approval(index, record)
+                .is_none_or(|approval| !approval.requires_scoped_input()));
     #[cfg(not(feature = "persistence"))]
     {
-        let _ = (index, record);
+        let _ = (index, record, event);
         !scoped
     }
 }
@@ -543,6 +469,9 @@ fn record_approval_current(index: &BehaviorIndex, record: &MatchedRecord) -> boo
     }
 }
 fn record_authorized(index: &BehaviorIndex, record: &Value) -> bool {
+    if super::retired_input(record) {
+        return false;
+    }
     #[cfg(feature = "persistence")]
     return owner_record_allowed(index, record)
         || super::approval::candidate_for_primary(
@@ -578,13 +507,11 @@ fn record_event_outcome_cached(
     projected_input: &mut Option<Value>,
 ) -> FilterOutcome {
     if owner_record_allowed(index, &record.definition) {
-        return filters_for_view(
-            &record.definition,
-            &record.input.owner_filter_view(&record.definition, event),
-        );
+        return filters_for_view(&record.definition, event);
     }
     #[cfg(feature = "persistence")]
-    return record.filter_outcome(
+    return filters_for_view(
+        &record.definition,
         projected_input.get_or_insert_with(|| {
             crate::services::automation_approval_policy::project_event(event)
         }),

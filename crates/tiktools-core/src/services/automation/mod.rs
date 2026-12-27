@@ -38,13 +38,34 @@ use tiktools_plugin_api::sync::{recover_mutex, recover_rwlock_read, recover_rwlo
 
 use super::ScriptService;
 
-/// Only exact native catalog inputs qualify for the existing native approval
-/// policy. Canonical LIVE triggers can also originate from external providers.
+fn retired_input(record: &Value) -> bool {
+    record
+        .get("trigger")
+        .and_then(Value::as_str)
+        .is_some_and(tiktools_contracts::event_catalog::is_retired_live_trigger)
+}
+
+/// A canonical LIVE trigger alone covers every provider. Only a mandatory,
+/// exact native guard can qualify for host-origin approval. Runtime checks
+/// the actual provider and private execution context separately.
 #[cfg(feature = "persistence")]
-fn native_approval_input(trigger: &str) -> bool {
-    tiktools_contracts::event_catalog::EVENTS
-        .iter()
-        .any(|event| event.legacy_id == Some(trigger))
+fn native_approval_input(record: &Value) -> bool {
+    record
+        .get("trigger")
+        .and_then(Value::as_str)
+        .is_some_and(tiktools_contracts::event_catalog::is_canonical_live_trigger)
+        && record.get("matchMode").is_none_or(|mode| mode == "and")
+        && record
+            .get("filters")
+            .and_then(Value::as_array)
+            .is_some_and(|filters| {
+                filters.iter().any(|filter| {
+                    filter.as_object().is_some_and(|fields| fields.len() == 3)
+                        && filter["path"] == "event.platform"
+                        && filter["operator"] == "eq"
+                        && filter["value"] == crate::live_platforms::TIKTOK_PROVIDER_ID
+                })
+            })
 }
 
 /// Automation orchestration boundary. The workflow persistence and event
@@ -72,26 +93,17 @@ impl Default for AutomationService {
 
 #[derive(Clone)]
 struct IndexedRecord {
-    input: matching::RuleInput,
     definition: Value,
     persisted_revision: Option<String>,
     generation: Option<u64>,
 }
-/// Each rule occupies exactly one slot. Legacy names are preserved only on
-/// the saved definition so signed bindings and rule-local templates survive.
-#[derive(Default)]
-struct TriggerRules {
-    direct: Vec<String>,
-    native: Vec<String>,
-}
-
 struct BehaviorIndex {
     #[cfg(feature = "persistence")]
     identity: std::sync::Arc<()>,
     actions: BTreeMap<String, IndexedRecord>,
     events: BTreeMap<String, IndexedRecord>,
-    /// Canonical topic to rule IDs, ordered by ID within each scope.
-    events_by_trigger: BTreeMap<String, TriggerRules>,
+    /// Exact trigger to rule IDs in deterministic order. Retired rules stay editable only.
+    events_by_trigger: BTreeMap<String, Vec<String>>,
     trigger_owners: BTreeMap<String, String>,
     enabled_plugins: std::collections::BTreeSet<String>,
     sequence: u64,
@@ -137,7 +149,6 @@ pub(crate) struct MatchedAction {
     generation: u64,
 }
 pub(crate) struct MatchedRecord {
-    input: matching::RuleInput,
     pub definition: Value,
     generation: Option<u64>,
     catalog_epoch: u64,

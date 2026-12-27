@@ -10,14 +10,17 @@ impl ApprovalCandidate {
         self.approval.is_none()
     }
 
+    pub(crate) fn requires_native_input(&self) -> bool {
+        self.definitions.iter().any(|fence| {
+            fence.family == AutomationFamily::Event
+                && super::super::native_approval_input(&fence.definition)
+        })
+    }
+
     pub(crate) fn requires_scoped_input(&self) -> bool {
         self.definitions.iter().any(|fence| {
             fence.family == AutomationFamily::Event
-                && fence
-                    .definition
-                    .get("trigger")
-                    .and_then(Value::as_str)
-                    .is_none_or(|trigger| !super::super::native_approval_input(trigger))
+                && !super::super::native_approval_input(&fence.definition)
         })
     }
 }
@@ -205,6 +208,29 @@ pub(in crate::services::automation) fn candidate_for_primary(
     family: AutomationFamily,
     primary: &Value,
 ) -> Option<ApprovalCandidate> {
+    let candidate = bound_candidate(index, family, primary)?;
+    if family == AutomationFamily::Event {
+        let binding = &candidate.approval.as_ref()?.binding;
+        let native_policy = crate::services::automation_approval_policy::NATIVE_TRIGGER_POLICY;
+        if super::super::retired_input(primary)
+            || (super::super::native_approval_input(primary)
+                && (binding["bindings"]["triggerPolicy"] != native_policy
+                    || binding["manifest"]["triggerPolicy"] != native_policy))
+        {
+            return None;
+        }
+    }
+    Some(candidate)
+}
+
+/// Validate stored definitions independently of current input eligibility.
+/// A retired approval can stay on disk without poisoning unrelated approvals
+/// on repeated snapshot loads. It is never an execution candidate.
+pub(super) fn bound_candidate(
+    index: &BehaviorIndex,
+    family: AutomationFamily,
+    primary: &Value,
+) -> Option<ApprovalCandidate> {
     let id = primary.get("id")?.as_str()?;
     let approval = index.approvals.get(&(family.scope().into(), id.into()))?;
     if approval.policy_version != manifest::POLICY_VERSION {
@@ -239,6 +265,18 @@ pub(in crate::services::automation) fn reusable_candidate_for_primary(
         AutomationFamily::Action => index.actions.get(id),
         AutomationFamily::Event => index.events.get(id),
     }?;
+    // A stale or mismatched native approval must go back through review,
+    // never through the fallback for records without a saved approval.
+    if family == AutomationFamily::Event {
+        let key = (family.scope().into(), id.into());
+        if super::super::retired_input(&primary.definition)
+            || (super::super::native_approval_input(&primary.definition)
+                && (index.approvals.contains_key(&key)
+                    || index.retired_approvals.contains_key(&key)))
+        {
+            return None;
+        }
+    }
     let (review, definitions) = capture_review(index, family, &primary.definition)?;
     if manifest::required_subjects(&review).ok()?.is_empty() {
         return None;
@@ -270,6 +308,15 @@ pub(in crate::services::automation) fn candidate_current(
         {
             return false;
         }
+    }
+    if candidate.is_reusable()
+        && candidate.requires_native_input()
+        && (index.approvals.contains_key(&candidate.approval_key)
+            || index
+                .retired_approvals
+                .contains_key(&candidate.approval_key))
+    {
+        return false;
     }
     candidate
         .definitions

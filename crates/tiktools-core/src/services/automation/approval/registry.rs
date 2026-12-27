@@ -1,5 +1,5 @@
 //! Monotonic approval generations, retirement and snapshot installation.
-use super::{candidate_for_primary, AutomationFamily, BTreeMap, BehaviorIndex};
+use super::{candidates::bound_candidate, AutomationFamily, BTreeMap, BehaviorIndex};
 
 fn approval_generation(approval: &crate::db::BehaviorApprovalSnapshot) -> Option<u64> {
     let generation = approval.generation.parse::<u64>().ok()?;
@@ -64,7 +64,7 @@ pub(in crate::services::automation) fn install(
                     AutomationFamily::Event => index.events.get(&approval.id),
                 };
                 primary.is_some_and(|primary| {
-                    candidate_for_primary(index, family, &primary.definition).is_some()
+                    bound_candidate(index, family, &primary.definition).is_some()
                 })
             });
             (!valid).then_some(key.clone())
