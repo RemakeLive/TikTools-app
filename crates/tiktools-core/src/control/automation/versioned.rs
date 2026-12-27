@@ -10,6 +10,22 @@ use crate::AppCore;
 use serde_json::json;
 use serde_json::Value;
 
+#[cfg(not(feature = "persistence"))]
+fn check_activation(kind: AutomationKind, record: &Value) -> Result<(), OperationError> {
+    if kind == AutomationKind::Event
+        && record["enabled"].as_bool() == Some(true)
+        && record["trigger"]
+            .as_str()
+            .map(str::trim)
+            .is_some_and(tiktools_contracts::event_catalog::is_retired_live_trigger)
+    {
+        return Err(OperationError::invalid(
+            "convert the retired LIVE trigger before enabling this event",
+        ));
+    }
+    Ok(())
+}
+
 impl AppCore {
     pub fn automation_list_versioned(
         &self,
@@ -170,6 +186,7 @@ impl AppCore {
                     "automation record does not exist",
                 ));
             }
+            check_activation(kind, &record)?;
             match kind {
                 AutomationKind::Event => self.automation.upsert_event(record.clone()),
                 AutomationKind::Action => self.automation.upsert_action(record.clone()),
@@ -229,6 +246,7 @@ impl AppCore {
         let result = {
             let mut record = self.automation_get(kind, &id)?;
             record["enabled"] = enabled.into();
+            check_activation(kind, &record)?;
             match kind {
                 AutomationKind::Event => self.automation.upsert_event(record.clone()),
                 AutomationKind::Action => self.automation.upsert_action(record.clone()),
@@ -284,19 +302,24 @@ impl AppCore {
         #[cfg(not(feature = "persistence"))]
         let (missing, versions) = {
             let mut missing = Vec::new();
+            let mut pending = Vec::with_capacity(updates.len());
             for (kind, id, enabled) in &updates {
                 match self.automation_get(*kind, id) {
                     Ok(mut record) => {
                         record["enabled"] = (*enabled).into();
-                        match kind {
-                            AutomationKind::Event => self.automation.upsert_event(record),
-                            AutomationKind::Action => self.automation.upsert_action(record),
-                        }
+                        check_activation(*kind, &record)?;
+                        pending.push((*kind, record));
                     }
                     Err(_) => missing.push(AutomationEnablementMiss {
                         kind: kind.label().into(),
                         id: id.clone(),
                     }),
+                }
+            }
+            for (kind, record) in pending {
+                match kind {
+                    AutomationKind::Event => self.automation.upsert_event(record),
+                    AutomationKind::Action => self.automation.upsert_action(record),
                 }
             }
             (missing, Vec::new())
@@ -398,5 +421,119 @@ pub(super) fn automation_error(error: crate::db::DatabaseError) -> OperationErro
             OperationError::invalid("invalid automation record or version")
         }
         other => OperationError::internal(other.to_string()),
+    }
+}
+
+#[cfg(all(test, feature = "persistence"))]
+mod tests {
+    use super::*;
+    use crate::collaboration::{Capability, DelegatedAutomationEffect};
+    use crate::control::{
+        approval_test_support::{delegated, grant, Fixture},
+        AutomationMutation, CommandCaller,
+    };
+
+    fn retired_event(enabled: bool) -> Value {
+        json!({
+            "id":"chat", "name":"Chat", "trigger":crate::tests::v1::CHAT,
+            "enabled":enabled, "actionIds":[]
+        })
+    }
+
+    #[test]
+    fn retired_live_events_require_conversion_before_desktop_activation() {
+        let fixture = Fixture::new();
+        let core = fixture.core();
+        let kind = AutomationKind::Event;
+        assert_eq!(
+            core.automation_create(kind, retired_event(true))
+                .unwrap_err()
+                .code,
+            "invalid_params"
+        );
+        let draft = core.automation_create(kind, retired_event(false)).unwrap();
+        assert_eq!(draft, retired_event(false));
+        let mut action = json!({"id":"chat","name":"Log","typeId":"core.log","enabled":true});
+        action["trigger"] = draft["trigger"].clone();
+        core.automation_create(AutomationKind::Action, action)
+            .unwrap();
+        let before = core.automation_list_versioned(None).unwrap();
+        for result in [
+            core.automation_update(kind, "chat", retired_event(true)),
+            core.automation_save(kind, &retired_event(true)),
+            core.automation_set_enabled(kind, "chat", true),
+        ] {
+            assert_eq!(result.unwrap_err().code, "invalid_params");
+        }
+        let batch = [
+            (AutomationKind::Action, "chat".into(), false),
+            (kind, "chat".into(), true),
+        ];
+        assert_eq!(
+            core.automation_set_enablement_bulk(&batch)
+                .unwrap_err()
+                .code,
+            "invalid_params"
+        );
+        assert_eq!(core.automation_list_versioned(None).unwrap(), before);
+
+        let mut converted = core.automation_set_enabled(kind, "chat", false).unwrap();
+        assert_eq!(converted, draft);
+        converted["trigger"] = json!("live.chat");
+        converted["filters"] = json!([{
+            "path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID
+        }]);
+        core.automation_update(kind, "chat", converted).unwrap();
+        assert_eq!(
+            core.automation_set_enablement_bulk(&batch).unwrap().updated,
+            2
+        );
+        assert_eq!(core.automation_get(kind, "chat").unwrap()["enabled"], true);
+    }
+
+    #[test]
+    fn reusable_remote_writes_cannot_activate_a_retired_event_or_replace_its_draft() {
+        let fixture = Fixture::new();
+        let core = fixture.core();
+        let mut access = grant();
+        access.capabilities.insert(Capability::AutomationToggle);
+        access.automation_delegation = Some(delegated([DelegatedAutomationEffect::Log]));
+        let auth = fixture.pair(access);
+        let kind = AutomationKind::Event;
+        let invoke = |revision: &str, operation| {
+            core.automation_command(
+                CommandCaller::Remote(auth.clone()),
+                fixture.request(revision),
+                operation,
+            )
+        };
+        let create = AutomationMutation::Create {
+            kind,
+            record: retired_event(true),
+        };
+        assert_eq!(invoke("0", create).unwrap_err().code, "invalid_params");
+        fixture.draft(&auth, kind, retired_event(false));
+        let before = core.automation_get_versioned(kind, "chat").unwrap();
+        let revision = &before.resource_versions[0].revision;
+        let mut changed = retired_event(true);
+        changed["name"] = json!("Replacement");
+        for operation in [
+            AutomationMutation::Update {
+                kind,
+                id: "chat".into(),
+                record: changed,
+            },
+            AutomationMutation::SetEnabled {
+                kind,
+                id: "chat".into(),
+                enabled: true,
+            },
+        ] {
+            assert_eq!(
+                invoke(revision, operation).unwrap_err().code,
+                "invalid_params"
+            );
+        }
+        assert_eq!(core.automation_get_versioned(kind, "chat").unwrap(), before);
     }
 }

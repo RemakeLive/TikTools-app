@@ -489,6 +489,23 @@ fn remove_action_references(
     Ok(metadata)
 }
 
+// Check fresh writes inside the transaction, after command replay. Historical
+// definitions can still be read, disabled and edited as drafts.
+fn check_activation(table: &str, value: &Value, enabled: bool) -> Result<(), DatabaseError> {
+    if enabled
+        && table == "behavior_events"
+        && value["trigger"]
+            .as_str()
+            .map(str::trim)
+            .is_some_and(tiktools_contracts::event_catalog::is_retired_live_trigger)
+    {
+        return Err(DatabaseError::Invalid(
+            "convert the retired LIVE trigger before enabling this event".into(),
+        ));
+    }
+    Ok(())
+}
+
 fn toggle(
     db: &Connection,
     table: &str,
@@ -498,6 +515,7 @@ fn toggle(
     let Some(mut value) = versions::row(db, table, id)? else {
         return Ok(None);
     };
+    check_activation(table, &value, enabled)?;
     value["enabled"] = enabled.into();
     db.execute(
         &format!("UPDATE {table} SET enabled=?1,payload_json=?2,updated_at=?3 WHERE id=?4"),
@@ -619,6 +637,7 @@ fn save_record(
     if matches!(mode, BehaviorSave::Update) && created.is_none() {
         return Err(DatabaseError::NotFound);
     }
+    check_activation(table, value, enabled)?;
     let at = now();
     tx.execute(
         &format!(

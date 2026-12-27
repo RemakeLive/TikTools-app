@@ -1843,6 +1843,19 @@ fn legacy_competition_backup_preserves_results_and_rejects_replayed_receipts() {
     fs::remove_dir_all(paths.root).unwrap();
 }
 
+// Reproduce pre-migration storage only after shutting down the current host.
+// The current API must never activate an event using a retired identifier.
+fn restore_historical_trigger(db: &rusqlite::Connection, id: &str, trigger: &str) {
+    let changed = db
+        .execute(
+            "UPDATE behavior_events SET payload_json=json_set(payload_json, '$.trigger', ?1)
+             WHERE id=?2",
+            [trigger, id],
+        )
+        .unwrap();
+    assert_eq!(changed, 1);
+}
+
 #[tokio::test]
 async fn restored_like_goal_preserves_threshold_and_provider_scope() {
     use crate::control::{approval_test_support::Fixture, AutomationKind};
@@ -1873,7 +1886,7 @@ async fn restored_like_goal_preserves_threshold_and_provider_scope() {
         .core()
         .automation_create(
             AutomationKind::Event,
-            json!({"id":"like-goal","name":"150 observed likes","enabled":true,"trigger":legacy,
+            json!({"id":"like-goal","name":"150 observed likes","enabled":true,"trigger":"live.like",
                 "actionIds":["goal-log"],"filters":[
                     {"path":"event.data.aggregation.global.previous","operator":"lt","value":"150"},
                     {"path":"event.data.aggregation.global.total","operator":"gte","value":"150"}
@@ -1890,6 +1903,7 @@ async fn restored_like_goal_preserves_threshold_and_provider_scope() {
 
     let backup = source.paths.root.join("before-goal-migration.sqlite");
     let connection = rusqlite::Connection::open(source.paths.automation_database()).unwrap();
+    restore_historical_trigger(&connection, "like-goal", legacy);
     connection
         .execute_batch("PRAGMA application_id=7;")
         .unwrap();
@@ -1972,7 +1986,7 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
                 AutomationKind::Event,
                 json!({
                     "id":id,"name":id,"enabled":matches!(id,"plain"|"scoped"),
-                    "trigger":legacy,"actionIds":[action],"anyOf":groups
+                    "trigger":"live.chat","actionIds":[action],"anyOf":groups
                 }),
             )
             .unwrap();
@@ -1980,7 +1994,7 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
     let own_type = json!({"path":"event.type","operator":"eq","value":legacy});
     let payload = json!({"path":"data.comment","operator":"eq","value":"welcome","as":"text"});
     source.core().automation_create(AutomationKind::Event, json!({
-        "id":"indexed","name":"indexed","enabled":true,"trigger":legacy,"actionIds":["payload"],
+        "id":"indexed","name":"indexed","enabled":true,"trigger":"live.chat","actionIds":["payload"],
         "filters":[own_type],"anyOf":[[guard,payload,own_type]]
     })).unwrap();
     for id in ["standalone", "bound-standalone", "invalid-actions"] {
@@ -1997,6 +2011,16 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
     }
     source.core().shutdown().await;
     let db = rusqlite::Connection::open(source.paths.automation_database()).unwrap();
+    for id in [
+        "plain",
+        "scoped",
+        "bound",
+        "dependent",
+        "old-type",
+        "indexed",
+    ] {
+        restore_historical_trigger(&db, id, legacy);
+    }
     db.execute_batch(
         "INSERT INTO behavior_execution_approvals VALUES
          ('event','bound',1,'revoked',1,'digest','{}','owner','session',1,1);
@@ -2133,7 +2157,7 @@ async fn restored_points_rules_keep_shared_actions_and_run_only_for_native_obser
             .automation_create(
                 AutomationKind::Event,
                 json!({
-                    "id":id,"name":id,"trigger":legacy,"enabled":id=="safe","actionIds":actions
+                    "id":id,"name":id,"trigger":"live.chat","enabled":id=="safe","actionIds":actions
                 }),
             )
             .unwrap();
@@ -2144,6 +2168,9 @@ async fn restored_points_rules_keep_shared_actions_and_run_only_for_native_obser
         .unwrap();
     source.core().shutdown().await;
     let db = rusqlite::Connection::open(source.paths.automation_database()).unwrap();
+    for id in ["safe", "bound", "review", "foreign", "non-owner"] {
+        restore_historical_trigger(&db, id, legacy);
+    }
     db.execute_batch(
         "INSERT INTO behavior_execution_approvals VALUES
          ('event','bound',1,'revoked',1,'digest','{}','owner','session',1,1);
