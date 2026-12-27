@@ -206,6 +206,11 @@ jobs:
         with:
           arch: x64
 
+      - name: Install mold Windows linker
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/ci/install-windows-mold.ps1
+
       - name: Install native Perl for vendored OpenSSL
         if: runner.os == 'Windows'
         run: choco install strawberryperl --no-progress -y

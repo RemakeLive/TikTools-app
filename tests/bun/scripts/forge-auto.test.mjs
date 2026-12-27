@@ -268,10 +268,20 @@ test('desktop jobs use strict Forge while the MSRV stays native', () => {
   assert.doesNotMatch(desktop, /WebKitGTK|--forge/u);
   assert.match(runnerLabel(desktop), windowsRunner);
   assert.match(desktop, /forge-windows-pilot\.ps1 -Mode Desktop/u);
+  assert.match(desktop, /Install mold Windows linker[\s\S]*install-windows-mold\.ps1/u);
+  assert.doesNotMatch(desktop, /choco install llvm|lld-link/u);
   const windows = readFileSync('scripts/ci/forge-windows-pilot.ps1', 'utf8');
   assert.match(windows, /Run-Native \$forge \(@\('build'\) \+ \$strict/u);
   assert.match(windows, /check-windows-pe\.ts.*CARGO_TARGET_DIR\/release\/tiktools-desktop\.exe/u);
+  assert.match(windows, /CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER = 'mold-link'/u);
   assert.doesNotMatch(job(ci, 'msrv'), /--forge|uses: \.\/\.github\/actions\/forge/u);
+  const mold = readFileSync('scripts/ci/install-windows-mold.ps1', 'utf8');
+  assert.match(mold, /\$Version = '3\.1\.0'/u);
+  assert.match(mold, /mold-\$Version-x86_64-windows\.zip/u);
+  assert.match(mold, /7809959a179e9d8f466e840656c92db50d6b7ad31fc02db66bb747d058c8ca82/u);
+  assert.match(mold, /mold-link\.exe/u);
+  assert.match(mold, /mold-lib\.exe/u);
+  assert.match(mold, /rui314\/mold\/releases\/download\/v\$Version/u);
 });
 
 test('Windows pilots can run exact parity and matched workspace controls', () => {
@@ -331,6 +341,7 @@ test('Ubuntu 22.04 is confined to release packaging with an isolated AppImage sm
 test('Windows release packaging uses verified Forge output instead of restored stock artifacts', () => {
   const release = job(workflow('release'), 'build');
   assert.match(release, /Build Windows release desktop binary with verified Forge/u);
+  assert.match(release, /Install mold Windows linker[\s\S]*install-windows-mold\.ps1/u);
   assert.match(release, /RUSTUP_TOOLCHAIN: 1\.100\.1-x86_64-pc-windows-msvc\s+run: \.\/scripts\/ci\/forge-windows-pilot\.ps1 -Mode Release/u);
   assert.match(release, /Build Linux release desktop binary\s+if: runner\.os != 'Windows'\s+run: node scripts\/build\/cargo-with-linker\.mjs build -p tiktools-desktop --release --locked/u);
   const windowsCache = release.split('      - name: Cache Cargo dependency inputs (Windows)\n')[1]

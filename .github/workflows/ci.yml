@@ -690,12 +690,10 @@ jobs:
         with:
           arch: x64
 
-      - name: Install optional LLVM linker
+      - name: Install mold Windows linker
         if: runner.os == 'Windows'
-        continue-on-error: true
-        run: |
-          choco install llvm --no-progress -y
-          echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
+        shell: pwsh
+        run: ./scripts/ci/install-windows-mold.ps1
 
       - name: Install native Perl for vendored OpenSSL
         if: runner.os == 'Windows'

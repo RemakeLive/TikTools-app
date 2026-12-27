@@ -7,6 +7,8 @@ function Run-Native([string]$Program, [string[]]$Arguments) {
 if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64') { throw 'Requires Windows x64' }
 if ($env:RUSTUP_TOOLCHAIN -ne '1.100.1-x86_64-pc-windows-msvc') { throw 'Wrong Rust toolchain' }
 if (-not $env:INCLUDE -or -not (Get-Command link.exe -ErrorAction SilentlyContinue)) { throw 'Missing MSVC environment' }
+if (-not (Get-Command mold-link.exe -ErrorAction SilentlyContinue)) { throw 'Missing mold-link.exe (install via scripts/ci/install-windows-mold.ps1)' }
+$env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER = 'mold-link'
 $perl = 'C:\Strawberry\perl\bin\perl.exe'
 if (-not (Test-Path $perl)) { throw 'Missing native Strawberry Perl' }
 $perlOs = Run-Native $perl @('-e', 'print $^O')

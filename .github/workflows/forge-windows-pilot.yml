@@ -13,6 +13,8 @@ on:
       - '.github/workflows/forge-windows-pilot.yml'
       - 'Cargo.lock'
       - 'scripts/ci/forge-windows-pilot.ps1'
+      - 'scripts/ci/install-windows-mold.ps1'
+      - 'scripts/build/cargo-with-linker.mjs'
       - 'crates/tiktools-cloud-sync/**'
       - 'crates/tiktools-desktop/examples/gtk_wayland_probe.rs'
       - 'crates/tiktools-core/src/services/token_import/discovery.rs'
@@ -43,10 +45,12 @@ jobs:
       - uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8
         with:
           arch: x64
-      - name: Install Rust and native Perl
+      - name: Install Rust, mold linker, and native Perl
         shell: pwsh
         run: |
           rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/ci/install-windows-mold.ps1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           choco install strawberryperl --no-progress -y
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

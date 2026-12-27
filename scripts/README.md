@@ -55,7 +55,8 @@ For automated coverage, run `bun x --no-install playwright test -c playwright.we
 | `dev/start-web-dev.ts` | Bun | Headless dev loop: a control host plus the Vite server for browser work |
 | `dev/start-packaged.ts` | Bun | Builds `dist/web` and launches the desktop host through the packaged-asset path |
 | `build/sync-web-assets.ts` | Bun | Replaces the `web/` directory a packaged host reads with a fresh copy of `dist/web` |
-| `build/cargo-with-linker.mjs` | Node/Bun | Cargo wrapper for platform linkers/caches and explicit `--forge` experiments |
+| `build/cargo-with-linker.mjs` | Node/Bun | Cargo wrapper for platform linkers/caches and explicit `--forge` experiments (Windows x86-64 prefers `mold-link`) |
+| `ci/install-windows-mold.ps1` | PowerShell | Downloads and verifies mold 3.1.0 (`mold-link.exe` / `mold-lib.exe`) for Windows CI and local builds |
 | `ci/rust-test-sharded.ts` | Bun | Builds once and runs Rust tests in parallel processes |
 | `ci/lint-custom.ts` | Bun | Project-specific lint rules (disclosure primitive, test tokens and readability, imports with four or more parent directories) |
 | `build/generate-contracts.ts` | Bun | Generates the TypeScript automation event contracts (`bun scripts/task.ts contracts`) |
