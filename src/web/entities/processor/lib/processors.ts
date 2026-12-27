@@ -1,6 +1,6 @@
 import type { AutomationEvent } from '@automation/types.ts';
 import { emulateEventForType } from '@automation/event-emulation.ts';
-import { liveTopic } from '@automation/live-topics.ts';
+import { isLegacyLiveTrigger } from '@automation/live-topics.ts';
 import type {
   ProcessorStatusEntry,
   ProcessorStatusMetrics,
@@ -30,13 +30,15 @@ export function processorMetricRows(metrics: ProcessorStatusMetrics): ProcessorM
   ];
 }
 
+export function processorPreviewTopic(entry: ProcessorStatusEntry): string | undefined {
+  // An explicit list of retired subscriptions is never a wildcard.
+  return entry.eventTypes.length ? entry.eventTypes.find(type => !isLegacyLiveTrigger(type)) : 'live.chat';
+}
+
 export function processorPreviewEvent(
   entry: ProcessorStatusEntry,
   lastEvent?: AutomationEvent | null,
-): AutomationEvent {
-  const [first = 'live.chat'] = entry.eventTypes;
-  const topic = liveTopic(first);
-  // An explicit canonical subscription wins regardless of declaration order.
-  const trigger = topic && entry.eventTypes.includes(topic.id) ? topic.id : first;
-  return emulateEventForType(trigger, lastEvent).event;
+): AutomationEvent | undefined {
+  const trigger = processorPreviewTopic(entry);
+  return trigger ? emulateEventForType(trigger, lastEvent).event : undefined;
 }

@@ -172,7 +172,7 @@ mod http {
             ),
             (
                 AutomationKind::Event,
-                json!({"id":"rule","name":"Chat","enabled":true,"trigger":crate::tests::v1::CHAT,"actionIds":["http"],"filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all","schemaVersion":1}),
+                json!({"id":"rule","name":"Chat","enabled":true,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"actionIds":["http"],"cooldownMs":0,"cooldownScope":"global","runMode":"all","schemaVersion":1}),
             ),
         ] {
             f.core()

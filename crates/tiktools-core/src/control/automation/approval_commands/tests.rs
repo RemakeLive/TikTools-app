@@ -681,10 +681,10 @@ fn points(id: &str, viewer: &str, delta: f64) -> Value {
     json!({"id":id,"name":"Points","enabled":false,"typeId":"core.points","config":{"uniqueId":viewer,"delta":delta}})
 }
 fn event(id: &str, actions: &[&str]) -> Value {
-    json!({"id":id,"name":"Live chat","enabled":false,"trigger":crate::tests::v1::CHAT,"actionIds":actions})
+    json!({"id":id,"name":"Live chat","enabled":false,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"actionIds":actions})
 }
 fn input(viewer: &str) -> Value {
-    json!({"id":format!("input-{}",fastrand::u64(..)),"type":crate::tests::v1::CHAT,"timestamp":123,"user":{"uniqueId":viewer,"nickname":"Public viewer","token":"private-user-token"},"data":{"comment":"hello","secret":"private-data-token"},"authority":{"kind":"owner"},"globals":{"secret":"private-global-token"}})
+    json!({"id":format!("input-{}",fastrand::u64(..)),"type":"live.chat","platform":crate::live_platforms::TIKTOK_PROVIDER_ID,"timestamp":123,"user":{"uniqueId":viewer,"nickname":"Public viewer","token":"private-user-token"},"data":{"comment":"hello","secret":"private-data-token"},"authority":{"kind":"owner"},"globals":{"secret":"private-global-token"}})
 }
 async fn execute(f: &Fixture, id: &str, event: &Value) -> Value {
     f.core()
@@ -1393,7 +1393,7 @@ fn emit_then_reward_chain() -> [(AutomationKind, Value); 4] {
         ),
         (
             AutomationKind::Event,
-            json!({"id":"root","name":"Root","enabled":true,"trigger":crate::tests::v1::CHAT,"actionIds":["send"]}),
+            json!({"id":"root","name":"Root","enabled":true,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"actionIds":["send"]}),
         ),
         (
             AutomationKind::Event,

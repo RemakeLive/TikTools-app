@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isLegacyLiveTrigger } from '@automation/live-topics.ts';
 import { computed, markRaw, ref, shallowRef, useId, watch } from 'vue';
 import type { BehaviorRun, LiveAction, LiveEvent, PluginEventType } from '@automation/behavior/types.ts';
 import type { HotkeyStatusData } from '@shared/messages.ts';
@@ -81,7 +82,8 @@ function onCustomValidation(result: { value?: Record<string, unknown>; error: st
 }
 const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.baseline ?? props.event));
 // A new record may be saved with its defaults, but it is not "unsaved" until edited.
-const canSave = computed(() => props.isNew || changed.value);
+const retired = computed(() => isLegacyLiveTrigger(draft.value.trigger));
+const canSave = computed(() => !retired.value && (props.isNew || changed.value));
 const conditionSamples = computed(() => props.testRuns
   .filter(run => run.eventId === draft.value.id && automationTriggerMatches(draft.value.trigger, run.eventName))
   .map(run => run.eventData));
@@ -97,7 +99,9 @@ watch(draft, (event) => emit('change', cloneRecord(event)), { deep: true, flush:
 watch(changed, (value) => (dirty.value = value), { immediate: true });
 
 function update(patch: Partial<LiveEvent>): void {
-  draft.value = { ...draft.value, ...patch };
+  // A reviewed conversion still needs a deliberate decision to activate it.
+  const converted = retired.value && patch.trigger && !isLegacyLiveTrigger(patch.trigger);
+  draft.value = { ...draft.value, ...patch, ...(converted ? { enabled: false } : {}) };
 }
 
 function confirmDelete(): void {
@@ -115,6 +119,7 @@ function openRunMenu(event: MouseEvent): void {
 }
 
 function pickRun(action: MenuAction): void {
+  if (retired.value) return;
   if (action.id === 'test') emit('test', cloneRecord(draft.value));
   else if (action.id === 'fire') emit('fire', cloneRecord(draft.value));
   else if (action.id === 'custom') {
@@ -134,7 +139,7 @@ function useLastTestData(): void {
 }
 
 function runCustom(kind: 'test' | 'fire'): void {
-  if (!customValue.value || customError.value) return;
+  if (retired.value || !customValue.value || customError.value) return;
   customOpen.value = false;
   if (kind === 'test') emit('test', cloneRecord(draft.value), customValue.value);
   else emit('fire', cloneRecord(draft.value), customValue.value);
@@ -168,6 +173,7 @@ function runCustom(kind: 'test' | 'fire'): void {
       >
         <BaseIconButton
           :label="t('automations.runMenu.label')"
+          :disabled="retired"
           :hint="t('automations.runMenu.hint')"
           variant="default"
           size="sm"
@@ -190,10 +196,11 @@ function runCustom(kind: 'test' | 'fire'): void {
               <BaseSwitch
                 :id="`${id}-enabled`"
                 class="event-editor__enable"
-                :model-value="draft.enabled"
+                :model-value="!retired && draft.enabled"
+                :disabled="retired"
                 @update:model-value="update({ enabled: $event })"
               >
-                {{ draft.enabled ? t('automations.editor.enabled') : t('automations.editor.disabled') }}
+                {{ !retired && draft.enabled ? t('automations.editor.enabled') : t('automations.editor.disabled') }}
               </BaseSwitch>
             </template>
             <BaseTextField

@@ -918,7 +918,7 @@ export default {
       general: "一般",
       trigger: "トリガー",
       conditions: "条件",
-      oldScope: "TikTok のみ · トリガーを確認",
+      oldScope: "無効 · 以前の TikTok トリガーを確認",
       nativeScope: "TikTok のみ",
       convertLive: "LIVE に変換",
       retained: "元のトリガーを維持しています。プロバイダーを変更する前に、条件と関連するアクションを確認してください。",

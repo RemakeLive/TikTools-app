@@ -40,7 +40,7 @@ impl Fixture {
         self.core().automation_command(CommandCaller::Remote(self.author.clone()),CommandRequest {
             command_id:format!("draft-{}-{id}",match kind {AutomationKind::Action=>"action",AutomationKind::Event=>"event"}),
             host_instance_id:self.core().collaboration().unwrap().instance_id().into(), expected_revision:"0".into(),
-        }, AutomationMutation::Create {kind,record:json!({"id":id,"name":"Delegated proposal","enabled":false,"source":SOURCE,"authority":{"kind":"owner"},"trigger":crate::tests::v1::CHAT,"actionIds":action_ids,"typeId":"core.log","config":{"message":SOURCE}})}).unwrap();
+        }, AutomationMutation::Create {kind,record:json!({"id":id,"name":"Delegated proposal","enabled":false,"source":SOURCE,"authority":{"kind":"owner"},"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"actionIds":action_ids,"typeId":"core.log","config":{"message":SOURCE}})}).unwrap();
     }
     fn graph(&self) {
         self.delegated(AutomationKind::Action, "action", &[]);

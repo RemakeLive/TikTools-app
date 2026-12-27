@@ -80,6 +80,11 @@ impl AppCore {
         }
         let event = envelope.payload();
         if let Some(event_type) = event.get("type").and_then(Value::as_str) {
+            // An import-only identifier must not reach presentation, a wildcard
+            // processor, preview memory or the automation queue.
+            if tiktools_contracts::event_catalog::is_retired_live_trigger(event_type) {
+                return false;
+            }
             if tiktools_contracts::event_catalog::is_canonical_live_trigger(event_type) {
                 // `live.event` is the raw admission stream. Fast-lane decisions
                 // travel on the automation envelope for enforcement, but host

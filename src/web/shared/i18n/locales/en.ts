@@ -918,7 +918,7 @@ export default {
       general: 'General',
       trigger: 'Trigger',
       conditions: 'Conditions',
-      oldScope: "TikTok only · Review trigger",
+      oldScope: "Inactive · Review the old TikTok trigger",
       nativeScope: "TikTok only",
       convertLive: "Convert to LIVE",
       retained: "The original trigger is unchanged. Review the conditions and linked actions before changing providers.",

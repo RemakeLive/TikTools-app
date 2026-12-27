@@ -125,7 +125,7 @@ describe('automation records', () => {
   });
 
   it('recognizes host-owned triggers only', () => {
-    expect(isBuiltinTrigger(EVENT_KIND.tiktokGift)).toBe(true);
+    expect(isBuiltinTrigger(EVENT_KIND.tiktokGift)).toBe(false);
     expect(isBuiltinTrigger('plugin.emit')).toBe(true);
     expect(isBuiltinTrigger(EVENT_KIND.hotkeyPressed)).toBe(false);
     expect(isBuiltinTrigger('')).toBe(false);
@@ -141,8 +141,8 @@ describe('automation records', () => {
   });
 });
 
-it('uses native samples only in the matching direction for a LIVE rule', () => {
-  expect(automationTriggerMatches(EVENT_KIND.liveSubscription, EVENT_KIND.tiktokSubscribe)).toBe(true);
+it('replays only matching active topics for a LIVE rule', () => {
+  expect(automationTriggerMatches(EVENT_KIND.liveSubscription, EVENT_KIND.tiktokSubscribe)).toBe(false);
   expect(automationTriggerMatches(EVENT_KIND.tiktokSubscribe, EVENT_KIND.liveSubscription)).toBe(false);
   expect(automationTriggerMatches(EVENT_KIND.liveGift, undefined)).toBe(false);
   expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.tiktokGift)).toBe(true);

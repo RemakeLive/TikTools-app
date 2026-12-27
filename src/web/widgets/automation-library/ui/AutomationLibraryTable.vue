@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="Row extends { id: string; name: string; enabled: boolean }">
+<script setup lang="ts" generic="Row extends { id: string; name: string; enabled: boolean; retired?: boolean }">
 import { computed, useSlots } from 'vue';
 import type { LibraryTableEmits } from '../model/table-events.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
@@ -47,6 +47,7 @@ const ownCells = computed(() => Object.keys(slots).filter((name) => name.startsW
         <BaseSwitch
           :key="checkboxKey(row.id)"
           :model-value="row.enabled"
+          :disabled="row.retired"
           :aria-label="t('automations.library.enable', { name: row.name })"
           @update:model-value="emit('setEnabled', row.id, $event)"
         />

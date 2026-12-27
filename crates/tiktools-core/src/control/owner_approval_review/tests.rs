@@ -24,7 +24,7 @@ fn points(id: &str, viewer: &str, delta: f64) -> Value {
     json!({"id":id,"name":"Points","enabled":false,"typeId":"core.points","config":{"uniqueId":viewer,"delta":delta}})
 }
 fn event(id: &str, actions: &[&str]) -> Value {
-    json!({"id":id,"name":"Live chat","enabled":false,"trigger":crate::tests::v1::CHAT,"runMode":"random","actionIds":actions})
+    json!({"id":id,"name":"Live chat","enabled":false,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"runMode":"random","actionIds":actions})
 }
 
 #[tokio::test]
@@ -124,7 +124,7 @@ async fn review_captures_saved_closure_current_grants_and_retained_approval_with
         false
     );
     f.assert_delegated(AutomationKind::Event, "event");
-    f.core().run_automation_event(AutomationEvent::owner(json!({"id":"live","type":crate::tests::v1::CHAT,"user":{"uniqueId":"alice"},"data":{"comment":"hello"}}))).await;
+    f.core().run_automation_event(AutomationEvent::owner(json!({"id":"live","type":"live.chat","platform":crate::live_platforms::TIKTOK_PROVIDER_ID,"user":{"uniqueId":"alice"},"data":{"comment":"hello"}}))).await;
     assert_eq!(f.points("alice"), 2.0);
     f.core()
         .automation_update(
