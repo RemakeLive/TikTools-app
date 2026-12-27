@@ -278,6 +278,79 @@ async fn manual_legacy_chat_replays_only_native_canonical_observations() {
 }
 
 #[tokio::test]
+#[cfg(feature = "persistence")]
+async fn historical_owner_overrides_parse_chat_without_changing_the_saved_rule_view() {
+    let fixture = crate::control::approval_test_support::Fixture::new();
+    let core = fixture.core();
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    core.automation.replace_snapshot(&json!({"actions":[{
+        "id":"log", "enabled":true, "typeId":"core.log",
+        "config":{"message":"{{event.type}} {{event.platform}} {{event.data.args}}"}
+    }]}));
+    let draft = json!({
+        "id":"draft","name":"Command","trigger":legacy,"actionIds":["log"],
+        "filters":[
+            {"path":"event.type","operator":"eq","value":legacy},
+            {"path":"event.data.command","operator":"eq","value":"play"}
+        ]
+    });
+    let mut pasted = json!({
+        "type":"live.gift","platform":null,
+        "data":{"comment":"!Play Orion","command":"stale","args":"forged"}
+    });
+    let dry = core.test_event(&draft, Some(&pasted)).await;
+    assert_eq!(dry["status"], "ok", "{dry}");
+    assert_eq!(
+        dry["actions"][0]["summary"],
+        format!("{legacy} {native} Orion")
+    );
+    let fire = core
+        .fire_synthetic_event(legacy, Some(&pasted), Some(&draft))
+        .await;
+    assert_eq!(fire["draftMatched"], true, "{fire}");
+    assert_eq!(fire["eventData"]["command"], "play");
+    assert_eq!(fire["eventData"]["args"], "Orion");
+
+    for stamp in [json!("acme.external"), json!(false), json!({"id":native})] {
+        pasted["platform"] = stamp;
+        let dry = core.test_event(&draft, Some(&pasted)).await;
+        assert_eq!(dry["error"], "invalid_params");
+        let fire = core
+            .fire_synthetic_event(legacy, Some(&pasted), Some(&draft))
+            .await;
+        assert_eq!(fire["error"], "invalid_params");
+    }
+}
+
+#[cfg(feature = "persistence")]
+#[tokio::test]
+async fn generic_sample_filters_cannot_activate_native_subscriptions() {
+    let fixture = crate::control::approval_test_support::Fixture::new();
+    let core = fixture.core();
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    core.automation.replace_snapshot(&json!({"events":[{
+        "id":"native","trigger":legacy,"enabled":true,"filters":[],"actionIds":[]
+    }]}));
+    for (path, value) in [
+        ("event.type", legacy),
+        ("{{ event.platform }}", native),
+        ("platform", native),
+    ] {
+        let draft = json!({
+            "id":"draft","name":"Draft","trigger":"live.chat","actionIds":[],
+            "anyOf":[[{"path":path,"operator":"eq","value":value}]]
+        });
+        let fired = core
+            .fire_synthetic_event("live.chat", None, Some(&draft))
+            .await;
+        assert_eq!(fired["pinned"], json!([]), "{fired}");
+        assert_eq!(fired["matched"], 0, "{fired}");
+    }
+}
+
+#[tokio::test]
 async fn standalone_action_tests_use_the_same_native_topic_for_sample_and_replay() {
     let core = Arc::new(AppCore::new(Arc::new(NoopEmitter)));
     let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();

@@ -1,4 +1,5 @@
 use super::*;
+use crate::live_events::DispatchTopic;
 use crate::{AppCore, HostEmitter, NoopMediaHost};
 use serde_json::json;
 use std::{
@@ -133,7 +134,12 @@ fn replacement_and_nested_metadata_never_infer_authority_from_json() {
 #[tokio::test]
 async fn owner_enrichment_keeps_trusted_depth_while_replacing_payload() {
     let f = Fixture::new();
-    assert_eq!(f.core().eligible_processors("live.chat", None).len(), 1);
+    assert_eq!(
+        f.core()
+            .eligible_processors(DispatchTopic::resolve("live.chat", None))
+            .len(),
+        1
+    );
     let context = ExecutionContext::owner().child().unwrap();
     let enriched = f
         .core()
@@ -206,7 +212,11 @@ async fn enrichment_strips_forged_intel_and_reattaches_admission_decisions() {
 async fn denied_events_stop_before_plugins_domain_observers_context_memory_or_slots() {
     let f = Fixture::new();
     let core = f.core();
-    assert_eq!(core.eligible_processors("live.chat", None).len(), 1);
+    assert_eq!(
+        core.eligible_processors(DispatchTopic::resolve("live.chat", None))
+            .len(),
+        1
+    );
     let mut domain = core.events.subscribe_domain();
     let slots = core.automation_state.slots.available_permits();
     let event = AutomationEvent::new(payload(), ExecutionContext::denied());

@@ -26,6 +26,7 @@ mod tests;
 mod types;
 
 use super::{recover_rwlock_read, recover_rwlock_write, AppCore, Arc, AutomationEvent, Value};
+use crate::live_events::DispatchTopic;
 
 #[cfg(test)]
 pub(crate) use execution::resolve_processor_inputs;
@@ -61,13 +62,7 @@ pub(crate) const MAX_PROCESSOR_EVENT_BYTES: usize = 256 * 1024;
 /// TextIntel can replace this fallback with a normalized spoken rendering; in
 /// its absence the candidate is explicitly raw, never silently absent.
 fn ensure_fallback_tts_candidate(event: &mut Value) {
-    if event
-        .get("type")
-        .and_then(Value::as_str)
-        .map(tiktools_contracts::event_catalog::payload_topic)
-        != Some("live.chat")
-        || event.pointer("/intel/comment/tts").is_some()
-    {
+    if event.pointer("/intel/comment/tts").is_some() {
         return;
     }
     let Some(text) = event
@@ -142,11 +137,9 @@ impl AppCore {
 
     pub(crate) fn eligible_processors(
         &self,
-        event_type: &str,
-        platform: Option<&Value>,
+        topic: Option<DispatchTopic<'_>>,
     ) -> Vec<EligibleProcessor> {
-        recover_rwlock_read(&self.processor_state.index, "processor index")
-            .eligible_for(event_type, platform)
+        recover_rwlock_read(&self.processor_state.index, "processor index").select(topic)
     }
 
     /// Runs the evidence enrichment pipeline over one canonical automation
@@ -171,7 +164,11 @@ impl AppCore {
         let Some(event_type) = event.get("type").and_then(Value::as_str) else {
             return Ok(envelope);
         };
-        let eligible = self.eligible_processors(event_type, event.get("platform"));
+        // Resolve a retained envelope once. Never rewrite the signed input
+        // just to select a processor or interpret a chat payload.
+        let topic = DispatchTopic::resolve(event_type, event.get("platform"));
+        let chat = topic.is_some_and(|topic| topic.key == "live.chat");
+        let eligible = self.eligible_processors(topic);
         let (evidence_eligible, decision_eligible): (Vec<_>, Vec<_>) = eligible
             .into_iter()
             .partition(|processor| processor.descriptor.stage.is_evidence());
@@ -189,7 +186,11 @@ impl AppCore {
         // plugin-emitted envelope carries. Live envelopes already carry the
         // same values from construction; this overwrite is a no-op for them
         // and the authoritative parse for fired or emitted ones.
-        crate::contracts::canonicalize_chat_event(&mut raw_event);
+        if chat {
+            if let Some(data) = raw_event.get_mut("data").and_then(Value::as_object_mut) {
+                crate::contracts::apply_chat_command_fields(data);
+            }
+        }
         let mut outcomes = execute_processors(
             &invoker,
             &self.processor_state.health,
@@ -209,7 +210,9 @@ impl AppCore {
         }
         envelope.context().require_owner()?;
         let mut enriched = merge_processor_outcomes(raw_event, &outcomes);
-        ensure_fallback_tts_candidate(&mut enriched);
+        if chat {
+            ensure_fallback_tts_candidate(&mut enriched);
+        }
 
         // Manual rules are the authoritative deterministic decision layer.
         // They evaluate after evidence merges, so filters may use stable

@@ -300,15 +300,15 @@ fn prepare_preview(
     use crate::automation_runtime::{
         normalize_owner_live_preview, samples::sample_automation_event,
     };
-    use crate::services::AutomationService;
-    use tiktools_contracts::event_catalog::{is_published_live_trigger, payload_topic};
+    use crate::live_events::DispatchTopic;
+    use tiktools_contracts::event_catalog::{is_canonical_live_trigger, payload_topic};
 
     let topics = &descriptor.event_types;
     // The CLI uses an empty object when the operator omits the sample.
     if event.as_object().is_some_and(|object| object.is_empty()) {
         let first = topics.first().map_or("live.chat", String::as_str);
-        if is_published_live_trigger(first) {
-            let canonical = payload_topic(first);
+        let canonical = payload_topic(first);
+        if is_canonical_live_trigger(canonical) {
             let generic = topics.iter().any(|name| name == canonical);
             *event = sample_automation_event(if generic { canonical } else { first });
         }
@@ -317,14 +317,11 @@ fn prepare_preview(
     let Some(topic) = event.get("type").and_then(Value::as_str) else {
         return Ok(());
     };
-    if !is_published_live_trigger(topic) {
+    if !is_canonical_live_trigger(topic) {
         return Ok(());
     }
-    if !topics.is_empty()
-        && !topics.iter().any(|saved| {
-            AutomationService::trigger_matches_input(saved, topic, event.get("platform"))
-        })
-    {
+    let input = DispatchTopic::current(topic, event.get("platform"));
+    if !topics.is_empty() && !topics.iter().any(|saved| input.matches(saved)) {
         return Err("The LIVE event or provider does not match this processor's subscriptions.");
     }
     // Evidence runs on raw input. Decision processors can inspect the
@@ -332,7 +329,7 @@ fn prepare_preview(
     if descriptor.stage.is_evidence() {
         crate::decision_engine::strip_host_intel(event);
     }
-    crate::contracts::canonicalize_chat_event(event);
+    crate::live_events::refresh_preview_chat(event);
     Ok(())
 }
 
@@ -469,6 +466,35 @@ mod preview_tests {
                 assert_eq!(event.get("platform").is_some(), native_only);
                 assert!(event["data"].is_object());
             }
+        }
+    }
+
+    #[test]
+    fn historical_probes_check_stamps_before_parsing_command_fields() {
+        let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+        let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+        let descriptor = serde_json::from_value(json!({
+            "id":"sample.preview", "title":{"default":"Sample"}, "eventTypes":[legacy]
+        }))
+        .unwrap();
+        let original = json!({
+            "type":legacy, "data":{"comment":"!Play Orion", "command":"stale"}, "intel":{}
+        });
+        for stamp in [json!(native), Value::Null] {
+            let mut event = original.clone();
+            event["platform"] = stamp;
+            prepare_preview(&descriptor, &mut event).unwrap();
+            assert_eq!(event["type"], "live.chat");
+            assert_eq!(event["platform"], native);
+            assert_eq!(event["data"]["command"], "play");
+            assert!(event.get("intel").is_none());
+        }
+        for stamp in [json!("other.provider"), json!(false), json!({"id":native})] {
+            let mut event = original.clone();
+            event["platform"] = stamp;
+            assert!(prepare_preview(&descriptor, &mut event).is_err());
+            assert_eq!(event["type"], legacy);
+            assert_eq!(event["data"]["command"], "stale");
         }
     }
 

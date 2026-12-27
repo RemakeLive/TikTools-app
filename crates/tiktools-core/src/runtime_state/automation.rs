@@ -3,7 +3,7 @@
 
 use crate::helpers::{now_millis, plugin_owner};
 use crate::ipc::messages::HostMessage;
-use crate::services::AutomationService;
+use crate::live_events::DispatchTopic;
 use crate::{recover_rwlock_read, recover_rwlock_write, AppCore, AutomationEvent};
 use serde_json::{json, Value};
 use std::{
@@ -50,11 +50,7 @@ impl Observations {
                 let capture = self.by_topic.get(key)?;
                 // A saved native rule must never replay a foreign or unstamped canonical event.
                 if key != name
-                    && !AutomationService::trigger_matches_input(
-                        name,
-                        key,
-                        capture.envelope.payload().get("platform"),
-                    )
+                    && !DispatchTopic::has_native_stamp(capture.envelope.payload().get("platform"))
                 {
                     return None;
                 }

@@ -283,7 +283,7 @@ impl AppCore {
         if let Err(summary) = crate::automation_runtime::normalize_owner_live_preview(&mut event) {
             return json!({"status":"error","error":"invalid_params","summary":summary,"matched":0,"events":[]});
         }
-        crate::contracts::canonicalize_chat_event(&mut event);
+        crate::live_events::refresh_preview_chat(&mut event);
         let Some(trigger) = event.get("type").and_then(Value::as_str) else {
             return json!({
                 "status": "error",

@@ -545,6 +545,11 @@ fn pin_event_value(event: &mut Value, path: &str, value: Value) -> bool {
     if parts.first() == Some(&"event") {
         parts.remove(0);
     }
+    // A filter cannot change the selected topic or manufacture a native
+    // observation. Keep reporting an exact pin that already holds.
+    if let Some(field @ ("type" | "platform" | "id" | "timestamp")) = parts.first().copied() {
+        return parts.len() == 1 && event.get(field) == Some(&value);
+    }
     let Some((leaf, parents)) = parts.split_last() else {
         return false;
     };
@@ -604,7 +609,7 @@ fn coerce_pin_value(existing: Option<&Value>, value: &str) -> Value {
 /// makes the sample survive the authoritative parse unchanged. No-op when
 /// nothing command-shaped was pinned or the comment already agrees.
 pub(crate) fn cohere_chat_command_pin(event: &mut Value) {
-    if event.get("type").and_then(Value::as_str).map(payload_topic) != Some("live.chat") {
+    if event.get("type").and_then(Value::as_str) != Some("live.chat") {
         return;
     }
     let Some(data) = event.get_mut("data").and_then(Value::as_object_mut) else {
@@ -653,7 +658,7 @@ pub(crate) fn cohere_chat_command_pin(event: &mut Value) {
 /// unpinned side is ever adjusted, and unknown names leave the sample id
 /// untouched instead of inventing one.
 pub(crate) fn cohere_gift_pair(event: &mut Value, pinned: &[String], catalog: &[Value]) -> bool {
-    if event.get("type").and_then(Value::as_str).map(payload_topic) != Some("live.gift") {
+    if event.get("type").and_then(Value::as_str) != Some("live.gift") {
         return false;
     }
     let Some(data) = event.get_mut("data").and_then(Value::as_object_mut) else {

@@ -12,7 +12,6 @@ use super::{
 use super::IndexedRecord;
 use crate::live_events::DispatchTopic;
 use std::borrow::Cow;
-use tiktools_contracts::event_catalog::payload_topic;
 
 /// Resolve the spelling when loading a saved definition. The dispatch index,
 /// filter evaluation and rendering all use the same immutable binding.
@@ -60,18 +59,22 @@ impl IndexedRecord {
 }
 
 impl BehaviorIndex {
-    /// Resolve a historical input once, before either dispatch lane evaluates
-    /// filters. Keep exact rules first without duplicating IDs in the index.
+    /// The index contains only direct keys. Only a miss can be a historical
+    /// envelope, in which case native rules take precedence over direct ones.
     fn candidates(&self, event: &Value) -> Option<impl Iterator<Item = &String>> {
         let trigger = event.get("type")?.as_str()?;
-        let topic = DispatchTopic::resolve(trigger, event.get("platform"))?;
-        let rules = self.events_by_trigger.get(topic.key)?;
-        let (first, second) = if topic.legacy {
-            (&rules.native[..], &rules.direct[..])
-        } else if topic.native {
-            (&rules.direct[..], &rules.native[..])
+        let platform = event.get("platform");
+        let (first, second) = if let Some(rules) = self.events_by_trigger.get(trigger) {
+            let native = if DispatchTopic::has_native_stamp(platform) {
+                &rules.native[..]
+            } else {
+                &[]
+            };
+            (&rules.direct[..], native)
         } else {
-            (&rules.direct[..], &[][..])
+            let topic = DispatchTopic::resolve(trigger, platform).filter(|topic| topic.legacy)?;
+            let rules = self.events_by_trigger.get(topic.key)?;
+            (&rules.native[..], &rules.direct[..])
         };
         Some(first.iter().chain(second))
     }
@@ -88,7 +91,7 @@ impl AutomationService {
         let Some(topic) = DispatchTopic::resolve(incoming, platform) else {
             return false;
         };
-        saved == topic.key || (topic.native && payload_topic(saved) == topic.key)
+        topic.matches(saved)
     }
 
     pub fn matching_events(&self, event: &Value) -> Vec<Value> {

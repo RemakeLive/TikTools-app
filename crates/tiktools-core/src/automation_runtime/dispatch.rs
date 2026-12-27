@@ -94,12 +94,6 @@ impl AppCore {
             Some(custom) if custom.is_object() => (custom.clone(), "custom"),
             _ => self.test_event_for(trigger, record),
         };
-        // A draft pins its own `eq` filters onto a sample envelope, so firing
-        // "giftName = Galaxy" fires a Galaxy with the catalog's id — never
-        // the generic Rose. Live and custom data are never reshaped.
-        let pinned = record.map_or_else(Vec::new, |record| {
-            self.pin_sample_to_record(&mut event, source, record)
-        });
         // A fired event is new work: fresh identity and timestamp, and the
         // fired trigger wins over whatever type a pasted envelope carried.
         event["id"] = Value::String(format!(
@@ -112,6 +106,10 @@ impl AppCore {
         if let Err(summary) = super::normalize_owner_live_preview(&mut event) {
             return json!({"status":"error","error":"invalid_params","summary":summary,"matched":0,"draftMatched":false});
         }
+        // Shape only samples, after the host has fixed the topic and provider.
+        let pinned = record.map_or_else(Vec::new, |record| {
+            self.pin_sample_to_record(&mut event, source, record)
+        });
         // Same order as the live pipeline: domain fan-out first (subscribers and
         // subscribers always see a fired event), then enrichment, then the
         // match that decides whether any action executes.
@@ -295,16 +293,15 @@ impl AppCore {
             event["timestamp"] = Value::from(now_millis());
             event["type"] = Value::String(trigger.to_owned());
         }
+        if let Err(summary) = super::normalize_owner_live_preview(&mut event) {
+            return json!({"status":"error","test":true,"error":"invalid_params","summary":summary});
+        }
         // Derive command fields before pinning: a pasted `!play xyz` comment
         // parses truthfully, while a sample pinned to `command = play` keeps
         // the pin — pinning shapes placeholders on purpose, parsing must not
         // undo it against the sample's non-command comment.
-        crate::contracts::canonicalize_chat_event(&mut event);
+        crate::live_events::refresh_preview_chat(&mut event);
         let pinned = self.pin_sample_to_record(&mut event, source, record);
-
-        if let Err(summary) = super::normalize_owner_live_preview(&mut event) {
-            return json!({"status":"error","test":true,"error":"invalid_params","summary":summary});
-        }
         if !self.automation.runtime_event_record_matches(record, &event) {
             // Name the replayed data so a mismatch against a plugin sample
             // (hotkey.pressed ships key "k") or a stale live event reads as
