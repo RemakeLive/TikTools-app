@@ -157,8 +157,8 @@ pub(super) fn rows(
             .filter(|revision| *revision > 0)
             .ok_or_else(|| DatabaseError::Invalid("behavior version history is invalid".into()))?;
         let provenance = decode(row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?)?;
-        let retired_approval_generation: Option<u64> = row.get(8)?;
-        if retired_approval_generation == Some(0) {
+        let retired_approval_generation: Option<i64> = row.get(8)?;
+        if retired_approval_generation.is_some_and(|generation| generation <= 0) {
             return Err(DatabaseError::Invalid(
                 "invalid retired approval generation".into(),
             ));
@@ -173,7 +173,8 @@ pub(super) fn rows(
                     generation: provenance.generation,
                     revision,
                     deleted: deleted == Some(1),
-                    retired_approval_generation,
+                    retired_approval_generation: retired_approval_generation
+                        .map(|value| value as u64),
                 },
             ));
         }
