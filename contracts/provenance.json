@@ -269,7 +269,7 @@
     "crates/tiktools-contracts/src/tiktok/tests.rs": "a12856b89bc11046662732228a849704bf75eb5c4479860906854b1978be5577",
     "crates/tiktools-contracts/src/tiktok/validation.rs": "0c264107daf66b161f92e41a85c6c0effc1f068fb2d1baea6e16278771826135",
     "crates/tiktools-control-api/Cargo.toml": "688f14f6e2eb42cddfc2f89ab2f1b607c2f5eac67676510fafdcb559932f097c",
-    "crates/tiktools-control-api/src/client.rs": "e82064eeffac2454695bdce09b072e86f62c1411e2cf5870230668b044647e67",
+    "crates/tiktools-control-api/src/client.rs": "6392f2245ab0d10364aa85906063b6600ce80aa58417a20457884da39f0ee603",
     "crates/tiktools-control-api/src/command_metadata.rs": "c9f0ef0e0fd38d9de29088afc9d54d4a1f4b8a84a6fd7fb0056b53c5c43f096b",
     "crates/tiktools-control-api/src/context.rs": "757e55ebe45fa100b970c0818f1eba6eda676af538d23d93fd22bafdd13c790c",
     "crates/tiktools-control-api/src/error.rs": "20bdc1b923264568c7a2129552e1150ca480f8db66e8a9630b0b8f845d7214e8",
