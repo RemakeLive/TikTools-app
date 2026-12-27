@@ -16,7 +16,7 @@ const provider = 'org.remakelive.tiktok';
 const guard = { path: 'event.platform', operator: 'eq', value: provider };
 
 test('already scoped rules and full templates keep the original filter positions', () => {
-  const filters = [...Array(11).fill(country), guard];
+  const filters = [...Array(5).fill(country), guard, ...Array(6).fill(country)];
   const event = { trigger: chat.trigger, filters };
   const alternative = { ...chat, anyOf: [[country, guard], filters] };
   const { definitions, report } = migrateDefinitions({ events: [alternative], actions: [] });
@@ -34,10 +34,39 @@ test('already scoped rules and full templates keep the original filter positions
   expect(migrateDocument(result.definitions).report.changed).toEqual([]);
 });
 
+test('nested exact type predicates keep their positions, captures and mandatory provider', () => {
+  const own = { path: 'event.type', operator: 'eq', value: chat.trigger };
+  const current = { ...own, value: EVENT_KIND.liveChat };
+  const captured = { ...country, as: 'region' };
+  const event = { name: chat.name, trigger: chat.trigger, filters: [guard, captured], anyOf: [[own], [country, own]] };
+  const expected = { ...event, trigger: EVENT_KIND.liveChat, anyOf: [[current], [country, current]] };
+  const input = { actions: [], events: [{ ...event, id: chat.id }] };
+  const { definitions, report } = migrateDefinitions(input);
+  expect(definitions.events).toEqual([{ ...expected, id: chat.id }]);
+  expect(report.review).toEqual([]);
+  expect(migrateDefinitions(definitions).definitions).toEqual(definitions);
+  const saved = normalizeEvent(definitions.events[0]);
+  const data = { type: EVENT_KIND.liveChat, user: { country: 'PE' } };
+  expect(recordOutcome(saved, { ...data, platform: provider }).matched).toBe(true);
+  expect(recordOutcome(saved, { ...data, platform: 'other' }).matched).toBe(false);
+
+  const template = { templateVersion: 1, id: chat.id, actions: [], event };
+  const result = migrateDocument(template, { templateGroups: true });
+  expect(result.definitions).toEqual({ ...template, event: expected });
+  expect(migrateDocument(template).report.review).toHaveLength(1);
+  expect(input.events[0]?.anyOf[0]?.[0]?.value).toBe(chat.trigger);
+});
+
 test('a partial or ambiguous platform filter never qualifies as a mandatory guard', () => {
   const cases = [
     { filters: [country, guard], matchMode: 'or' },
-    { filters: [guard, country] },
+    { filters: [guard, country], matchMode: 'invalid' },
+    { filters: [guard, country, guard] },
+    { filters: [guard], anyOf: [[guard, country]] },
+    { filters: [{ path: 'event.type', operator: 'eq', value: chat.trigger, as: 'old' }] },
+    { filters: [{ path: 'event.type', operator: 'eq', value: chat.trigger, values: ['other'] }] },
+    { filters: [{ path: 'event.type', operator: 'eq', value: EVENT_KIND.liveChat }] },
+    { filters: [{ path: 'event.type', operator: 'neq', value: chat.trigger }] },
     { filters: [{ ...guard, as: 'origin' }] },
     { filters: [{ ...guard, values: ['other'] }] },
     { filters: [{ ...guard, value: 'other' }] },
