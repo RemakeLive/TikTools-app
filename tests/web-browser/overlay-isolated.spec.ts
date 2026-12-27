@@ -3,12 +3,22 @@ import { chatFrame } from './live-frame.ts';
 
 const entry = '/TikTools-app/app/?locale=en';
 
+// The disposable backend allows ten sign-ins per minute. Share one real
+// sign-in across these tests, exclusively in the controller tab. Isolated
+// browser sources never receive the account session.
+let session: string | null = null;
 async function signInAndInstall(page: import('@playwright/test').Page) {
   await page.goto(entry);
-  await page.getByLabel('Email').fill('creator@example.test');
-  await page.getByLabel('Password').fill('web-test-password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  if (session) {
+    await page.evaluate(token => sessionStorage.setItem('tiktools-web-session', token), session);
+    await page.reload();
+  } else {
+    await page.getByLabel('Email').fill('creator@example.test');
+    await page.getByLabel('Password').fill('web-test-password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+  }
   await expect(page.getByRole('heading', { name: 'Plugins' })).toBeVisible();
+  session = await page.evaluate(() => sessionStorage.getItem('tiktools-web-session'));
   await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: 'Install' }).click();
   await expect(page.locator('[data-stage-alerts]')).toBeVisible();
   await expect(page.locator('[data-overlay-url]')).toBeVisible();

@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { computed, onScopeDispose, ref, watch, type Ref } from 'vue';
 import type { LiveEvent } from '@remakelive/ttl-live-events/types';
 import type { Locale } from '@/shared/i18n/supported-locales.ts';
 import { alertCopy } from '@demo/alerts/copy.ts';
@@ -86,6 +86,6 @@ export function useStageAlerts(
   watch(listening, enabled => { if (!enabled) stop(); }, { flush: 'sync' });
   watch([trigger, message, connected], () => { listening.value = false; }, { flush: 'sync' });
   watch(preview, value => show(value));
-  onBeforeUnmount(reset);
+  onScopeDispose(reset);
   return { trigger, choices, message, variables, listening, preview, show, observe, reset };
 }

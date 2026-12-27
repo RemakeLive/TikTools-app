@@ -1,4 +1,6 @@
 import { expect, test, vi } from 'vitest';
+import { effectScope, ref, type Ref } from 'vue';
+import { useStageAlerts } from '@/web-app/useStageAlerts.ts';
 import { defaults } from '@tiktools/stage-alerts';
 import type { OverlaySignal } from '@tiktools/overlay-sdk';
 import { createStageFeed, stageSignal } from '@/web-app/stage-live.ts';
@@ -53,4 +55,61 @@ test('test delivery uses the selected plugin template and rejects invalid settin
   expect(stageSignal(settings, 'follow')).toEqual({ kind: 'test', signal: 'follow', text: 'Hi Luna' });
   settings.follow.message = ' ';
   expect(stageSignal(settings, 'follow')).toBeUndefined();
+});
+
+function listener(connected: Ref<boolean>, publish: Parameters<typeof useStageAlerts>[2]) {
+  const scope = effectScope();
+  const failed = vi.fn();
+  const alerts = scope.run(() => useStageAlerts(ref('en' as const), connected, publish, failed));
+  if (!alerts) throw new Error('Missing stage listener');
+  alerts.trigger.value = 'chat';
+  return { alerts, failed, scope };
+}
+
+test('a burst keeps only the newest pending alert and disconnect cancels pending work', async () => {
+  vi.useFakeTimers();
+  const publish = vi.fn<Parameters<typeof useStageAlerts>[2]>().mockResolvedValue(undefined);
+  const connected = ref(true);
+  const { alerts, scope } = listener(connected, publish);
+  const duration = defaults().chat.seconds * 1000;
+  try {
+    alerts.observe('1', { ...chat, msgId: '1' });
+    expect(publish).not.toHaveBeenCalled();
+    alerts.listening.value = true;
+    alerts.observe('1', chat);
+    alerts.observe('1', { ...chat, comment: 'skip', msgId: '23' });
+    alerts.observe('1', { ...chat, comment: 'newest', msgId: '24' });
+    expect(publish).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(duration);
+    expect(publish).toHaveBeenCalledTimes(2);
+    expect(publish.mock.calls[1]?.[0].text).toBe('Ana: newest');
+    alerts.observe('1', { ...chat, msgId: '25' });
+    connected.value = false;
+    expect(alerts.listening.value).toBe(false);
+    expect(publish.mock.calls[1]?.[1].aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(duration);
+    expect(publish).toHaveBeenCalledTimes(2);
+  } finally {
+    scope.stop();
+    vi.useRealTimers();
+  }
+});
+
+test('failed delivery disables the listener and never retries uncertain events', async () => {
+  const publish = vi.fn().mockRejectedValue(new Error('offline'));
+  const { alerts, failed, scope } = listener(ref(true), publish);
+  try {
+    alerts.listening.value = true;
+    alerts.observe('1', chat);
+    await Promise.resolve();
+    expect(failed).toHaveBeenCalledOnce();
+    expect(alerts.listening.value).toBe(false);
+    alerts.listening.value = true;
+    alerts.observe('1', chat);
+    expect(publish).toHaveBeenCalledOnce();
+    alerts.message.value = 'Changed';
+    expect(alerts.listening.value).toBe(false);
+  } finally {
+    scope.stop();
+  }
 });
