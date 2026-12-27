@@ -51,7 +51,7 @@ impl DesktopApp {
                 .set_level(rfd::MessageLevel::Warning)
                 .set_buttons(rfd::MessageButtons::YesNo);
             let dialog = if let Some(window) = self.window.as_ref() {
-                dialog.set_parent(window.winit_window())
+                dialog.set_parent(window.native_window())
             } else {
                 dialog
             };

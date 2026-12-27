@@ -12,6 +12,12 @@ use crate::{
 };
 #[cfg(target_os = "linux")]
 use gtk::prelude::*;
+use remakelive_webview::windowing::event_loop::{ActiveEventLoop, EventLoopProxy};
+#[cfg(not(target_os = "linux"))]
+use remakelive_webview::windowing::{
+    dpi::LogicalSize,
+    window::{Icon as WindowIcon, Window},
+};
 use std::{
     path::PathBuf,
     sync::{atomic::AtomicBool, Arc},
@@ -20,12 +26,6 @@ use std::{
 use tiktools_control_api::ControlApi;
 use tiktools_core::{ipc::IpcRouter, AppCore};
 use tokio::runtime::Handle;
-use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
-#[cfg(not(target_os = "linux"))]
-use winit::{
-    dpi::LogicalSize,
-    window::{Icon as WindowIcon, Window},
-};
 
 const CORE_SHUTDOWN_POLL: Duration = Duration::from_millis(500);
 
@@ -60,7 +60,7 @@ impl DesktopApp {
         // what lets a user replace remote control with their own plugin: the
         // plugin owns its listener, the host keeps authorization and tokens.
         control.install_plugin_host_calls(runtime.clone());
-        // Winit constructs this host outside an entered Tokio context.
+        // native loop constructs this host outside an entered Tokio context.
         // Durable metadata delivery still belongs to the host lifecycle.
         core.start_coordination_worker_on(&runtime);
         #[cfg(feature = "cloud-auth")]
@@ -82,7 +82,7 @@ impl DesktopApp {
         }
         // Persistent local IPC shares the desktop's one AppCore: the CLI
         // and agents observe the same runtime the WebView drives. The
-        // server runs on Tokio without blocking Winit and exits on core
+        // server runs on Tokio without blocking native loop and exits on core
         // shutdown; a second desktop instance never gets here because the
         // single-instance guard exits it first. Failures are never silent:
         // the core health degrades, the UI thread is notified (startup
@@ -168,7 +168,11 @@ impl DesktopApp {
             #[cfg(all(test, feature = "live-benchmark"))]
             benchmark_context: std::env::var_os("TIKTOOLS_BENCH_CASE")
                 .and_then(|_| std::env::var_os("TIKTOOLS_HOME"))
-                .map(|home| wry::WebContext::new(Some(PathBuf::from(home).join("webview-data")))),
+                .map(|home| {
+                    remakelive_webview::WebContext::new(Some(
+                        PathBuf::from(home).join("webview-data"),
+                    ))
+                }),
             core,
             router,
             control,
@@ -202,7 +206,7 @@ impl DesktopApp {
         }
     }
 
-    fn finish_window_creation(&mut self, webview: wry::WebView) {
+    fn finish_window_creation(&mut self, webview: remakelive_webview::WebView) {
         self.webview = Some(webview);
         self.startup_state = StartupState::WebViewLoading;
         let now = Instant::now();
@@ -242,9 +246,9 @@ impl DesktopApp {
             .map_err(|error| format!("could not create window: {error}"))?;
 
         let webview = self.build_main_webview(&window)?;
-        tracing::info!("Wry WebView created successfully");
+        tracing::info!("Native WebView created successfully");
 
-        self.window = Some(crate::shell::ShellWindow::Winit(window));
+        self.window = Some(crate::shell::ShellWindow::Native(window));
         self.finish_window_creation(webview);
         #[cfg(target_os = "windows")]
         if let Some(model) = self.native_menu.model.clone() {
@@ -258,7 +262,7 @@ impl DesktopApp {
         tracing::debug!("creating desktop window (native GTK shell)");
         let (window, content, menubar) =
             crate::shell::create_gtk_shell_window("TikTools", 900, 680, self.emitter.clone());
-        // Close button replicates the Winit CloseRequested policy through
+        // Close button replicates the native loop CloseRequested policy through
         // the command channel: hide to tray when available, shut down else.
         {
             let proxy = self.proxy.clone();
@@ -272,7 +276,7 @@ impl DesktopApp {
             });
         }
         let webview = self.build_main_webview_gtk(&content)?;
-        tracing::info!("Wry WebView created successfully");
+        tracing::info!("Native WebView created successfully");
         for child in content.children() {
             child.set_hexpand(true);
             child.set_vexpand(true);

@@ -75,3 +75,9 @@ test('the application and plugins load the signed JS client without rebuilding t
   const engines = lock.package.filter(pkg => /^(?:rquickjs|libquickjs)(?:-|$)/.test(pkg.name));
   expect(engines.map(pkg => pkg.name)).toEqual([]);
 });
+
+test('the desktop workspace no longer resolves either legacy UI wrapper', () => {
+  expect(lock.package.filter(pkg => pkg.name === 'winit' || pkg.name === 'wry')).toEqual([]);
+  const desktop = unique('tiktools-desktop');
+  expect(desktop.dependencies).toContain('remakelive-webview');
+});

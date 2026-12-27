@@ -1,8 +1,7 @@
 use super::PluginUiWindows;
-#[cfg(any(not(target_os = "linux"), test))]
 use super::{
-    platform, DesktopCommand, DesktopEvent, EventLoopProxy, PluginWindowState, Rect, WindowEvent,
-    WindowId, WryPhysicalPosition, WryPhysicalSize,
+    platform, DesktopCommand, DesktopEvent, EventLoopProxy, NativePhysicalPosition,
+    NativePhysicalSize, PluginWindowState, Rect, WindowEvent, WindowId,
 };
 
 impl PluginUiWindows {
@@ -12,9 +11,8 @@ impl PluginUiWindows {
     /// `CloseRequested` never destroys handles re-entrantly: the entry is
     /// marked `Closing`, hidden for immediate feedback, and torn down by a
     /// deferred `ClosePluginUi` command outside window-event dispatch.
-    // Winit-era window event dispatch: dead on linux where pop-outs cannot
+    // native loop-era window event dispatch: dead on linux where pop-outs cannot
     // open until the GTK migration replaces this machinery wholesale.
-    #[cfg(any(not(target_os = "linux"), test))]
     pub fn on_window_event(
         &mut self,
         proxy: &EventLoopProxy<DesktopEvent>,
@@ -74,8 +72,8 @@ impl PluginUiWindows {
                 // Parent-focused shortcuts (the page-focused case is
                 // covered by the init script). Closing windows ignore
                 // keys: their WebView is about to be torn down.
-                use winit::event::ElementState;
-                use winit::keyboard::{KeyCode, PhysicalKey};
+                use remakelive_webview::windowing::event::ElementState;
+                use remakelive_webview::windowing::keyboard::{KeyCode, PhysicalKey};
                 if event.state == ElementState::Pressed && !event.repeat {
                     match event.physical_key {
                         PhysicalKey::Code(KeyCode::F12) => {
@@ -106,8 +104,8 @@ impl PluginUiWindows {
                     .filter(|entry| entry.state == PluginWindowState::Open)
                 {
                     let bounds = Rect {
-                        position: WryPhysicalPosition::new(0, 0).into(),
-                        size: WryPhysicalSize::new(size.width.max(1), size.height.max(1)).into(),
+                        position: NativePhysicalPosition::new(0, 0).into(),
+                        size: NativePhysicalSize::new(size.width.max(1), size.height.max(1)).into(),
                     };
                     if let Err(error) = window.view().set_bounds(bounds) {
                         tracing::debug!(%error, "could not resize plugin WebView");

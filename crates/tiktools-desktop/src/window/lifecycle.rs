@@ -16,14 +16,14 @@ use crate::{
     event::{CoalescedSignals, DesktopCommand, DesktopEvent},
     platform,
 };
-use std::{sync::atomic::Ordering, time::Instant};
-use tiktools_core::HostEmitter;
-use winit::{
+use remakelive_webview::windowing::{
     application::ApplicationHandler,
     event::WindowEvent,
     event_loop::{ActiveEventLoop, ControlFlow},
     window::WindowId,
 };
+use std::{sync::atomic::Ordering, time::Instant};
+use tiktools_core::HostEmitter;
 
 impl ApplicationHandler<DesktopEvent> for DesktopApp {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
@@ -45,13 +45,17 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
         window_id: WindowId,
         event: WindowEvent,
     ) {
-        // Linux owns no Winit windows (the shell is GTK), so no Winit window
+        // Linux owns no native loop windows (the shell is GTK), so no native loop window
         // events ever arrive here; close/resize/focus are GTK signals wired
         // at creation time.
         #[cfg(not(target_os = "linux"))]
         self.handle_window_event(event_loop, window_id, event);
         #[cfg(target_os = "linux")]
-        let _ = (event_loop, window_id, event);
+        {
+            let _ = event_loop;
+            self.plugin_ui
+                .on_window_event(&self.proxy, window_id, &event);
+        }
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: DesktopEvent) {
@@ -168,7 +172,7 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
                 }
             }
             DesktopEvent::Command(DesktopCommand::MainWindowCloseRequested) => {
-                // Same policy as the Winit CloseRequested arm: hide to the
+                // Same policy as the native loop CloseRequested arm: hide to the
                 // tray when one exists, shut the process down otherwise.
                 let tray_available = self
                     .tray

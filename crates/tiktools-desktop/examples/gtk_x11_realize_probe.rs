@@ -1,4 +1,4 @@
-//! Probe the #517 crash path: GTK window realize under a live Winit X11 loop
+//! Probe the #517 crash path: GTK window realize under a live native loop X11 loop
 //! after Xcursor/Xft resources are loaded. Exit 0 means the shell show path
 //! survived XrmQGetResource.
 //!
@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(target_os = "linux")]
 use gtk::prelude::*;
 #[cfg(target_os = "linux")]
-use winit::{
+use remakelive_webview::windowing::{
     application::ApplicationHandler,
     event::WindowEvent,
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
@@ -28,7 +28,7 @@ fn main() {
     window.set_default_size(640, 480);
     window.set_visible(false);
 
-    let event_loop = EventLoop::new().expect("winit event loop");
+    let event_loop = EventLoop::new().expect("native event loop");
     let mut app = ProbeApp {
         window: Some(window),
         shown: AtomicBool::new(false),
@@ -100,7 +100,7 @@ impl ProbeApp {
         let Some(window) = self.window.take() else {
             return;
         };
-        // #517 site: realize while Winit owns an X11 connection.
+        // #517 site: realize while native loop owns an X11 connection.
         window.set_visible(true);
         window.present();
         self.shown.store(true, Ordering::SeqCst);

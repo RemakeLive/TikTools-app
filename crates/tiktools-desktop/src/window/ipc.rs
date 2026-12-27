@@ -2,12 +2,12 @@
 
 use super::DesktopApp;
 use crate::event::{DesktopCommand, DesktopEvent};
+use remakelive_webview::windowing::event_loop::EventLoopProxy;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tiktools_control_api::ControlApi;
 use tiktools_core::ipc::IpcRouter;
-use winit::event_loop::EventLoopProxy;
 
 fn provider_error(
     error: tiktools_provider_registry::RegistryError,
@@ -126,7 +126,7 @@ pub(crate) fn is_probably_control_rpc(raw: &str) -> bool {
         .any(|part| part == b"\"method\"")
 }
 
-/// Allocation-free boot-handshake probe for the Winit thread: exact match
+/// Allocation-free boot-handshake probe for the native loop thread: exact match
 /// on the `notifyFrontendReady` payload (plus ASCII-whitespace tolerance).
 /// Anything else — including handshake whitespace variants — moves to
 /// Tokio, where the parsed classifier recognizes `frontend-ready`
@@ -141,7 +141,7 @@ pub(crate) fn is_frontend_ready_fast(raw: &str) -> bool {
 
 /// Allocation-free probe for the in-page devtools shortcut
 /// (`{"type":"open-devtools"}` plus ASCII-whitespace tolerance), posted by
-/// the main init script when the page holds keyboard focus and the Winit
+/// the main init script when the page holds keyboard focus and the native loop
 /// window never sees the key. Large payloads are rejected without parsing;
 /// classification still runs on the parsed value in Tokio.
 pub(crate) fn is_open_devtools_fast(raw: &str) -> bool {
@@ -169,7 +169,7 @@ pub(crate) enum InboundRoute {
     Control(serde_json::Value),
     /// Legacy `{"type": ...}` page message.
     Legacy(serde_json::Value),
-    /// Boot handshake in a shape the Winit fast path did not match
+    /// Boot handshake in a shape the native loop fast path did not match
     /// (whitespace variants): complete startup without touching routers.
     FrontendReady,
     /// Unparseable but control-shaped: answer with a correlated RPC error

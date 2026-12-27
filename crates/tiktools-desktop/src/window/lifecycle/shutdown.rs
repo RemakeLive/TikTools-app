@@ -6,9 +6,9 @@ use crate::{
     event::{CoalescedSignals, DesktopCommand, DesktopEvent},
     platform,
 };
+use remakelive_webview::windowing::event_loop::ActiveEventLoop;
 use std::sync::{atomic::Ordering, Arc};
 use tiktools_plugin_api::sync::recover_mutex;
-use winit::event_loop::ActiveEventLoop;
 
 impl DesktopApp {
     pub(super) fn shutdown(&mut self, _event_loop: &ActiveEventLoop) {

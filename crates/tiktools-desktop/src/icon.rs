@@ -1,6 +1,6 @@
 /// RGBA pixels shared by the native window and system tray icon.
 ///
-/// Winit and the native tray both accept raw RGBA data, while the WebView uses the
+/// native loop and the native tray both accept raw RGBA data, while the WebView uses the
 /// app mark in `src/web/icon.svg` as its favicon. Keeping the native pixels in
 /// one place prevents the title-bar/taskbar icon and tray icon from drifting
 /// apart.

@@ -1,19 +1,19 @@
-//! Opt-in actual Wry + compiled Vue synthetic LIVE benchmark, one process per case.
+//! Opt-in actual native WebView + compiled Vue synthetic LIVE benchmark, one process per case.
 //! Build assets with VITE_TIKTOOLS_DIAGNOSTICS=1. It never connects to TikTok.
 use super::DesktopApp;
 use crate::event::{DesktopCommand, DesktopEvent};
+use remakelive_webview::windowing::{
+    application::ApplicationHandler,
+    event::WindowEvent,
+    event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
+    window::WindowId,
+};
 use std::io::Write;
 use std::sync::{
     atomic::{AtomicU64, Ordering},
     Arc,
 };
 use std::time::{Duration, Instant};
-use winit::{
-    application::ApplicationHandler,
-    event::WindowEvent,
-    event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
-    window::WindowId,
-};
 
 struct Driver {
     app: DesktopApp,
@@ -270,12 +270,10 @@ fn native_live_matrix() {
     let mut builder = EventLoop::<DesktopEvent>::with_user_event();
     #[cfg(target_os = "linux")]
     {
-        use winit::platform::x11::EventLoopBuilderExtX11;
         builder.with_any_thread(true);
     }
     #[cfg(target_os = "windows")]
     {
-        use winit::platform::windows::EventLoopBuilderExtWindows;
         builder.with_any_thread(true);
     }
     crate::platform::configure_event_loop(&mut builder);

@@ -1,5 +1,5 @@
 //! Native smoke test for plugin windows: open/close cycles plus a broker
-//! round-trip against the real Wry/Winit/GTK stack.
+//! round-trip against the real native WebView/native loop/GTK stack.
 //!
 //! Gated on `TIKTOOLS_TEST_NATIVE_WINDOWS=1` and a display: headless runs
 //! skip silently. Run with:
@@ -20,11 +20,13 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use remakelive_webview::windowing::application::ApplicationHandler;
+use remakelive_webview::windowing::event::WindowEvent;
+use remakelive_webview::windowing::event_loop::{
+    ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy,
+};
 use tiktools_control_api::ControlApi;
 use tiktools_core::AppCore;
-use winit::application::ApplicationHandler;
-use winit::event::WindowEvent;
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 
 use super::{PluginUiHost, PluginUiWindows, PluginWindowState};
 use crate::event::{DesktopCommand, DesktopEvent};
@@ -158,7 +160,7 @@ impl Driver {
         event_loop.exit();
     }
 
-    fn window_id(&self) -> Option<winit::window::WindowId> {
+    fn window_id(&self) -> Option<remakelive_webview::windowing::window::WindowId> {
         self.windows
             .windows
             .values()
@@ -414,7 +416,7 @@ impl ApplicationHandler<DesktopEvent> for Driver {
     fn window_event(
         &mut self,
         _event_loop: &ActiveEventLoop,
-        window_id: winit::window::WindowId,
+        window_id: remakelive_webview::windowing::window::WindowId,
         event: WindowEvent,
     ) {
         // Real window-manager events for the probe window flow through the
@@ -505,14 +507,13 @@ fn native_open_close_cycles() {
         .enable_all()
         .build()
         .expect("smoke test tokio runtime");
-    // Test runners execute on a worker thread; Winit only allows that
+    // Test runners execute on a worker thread; native loop only allows that
     // through the explicit X11 opt-out (the `DISPLAY` gate above plus
     // `configure_event_loop` guarantee the X11 backend here, matching the
     // app's own Linux setup).
     let mut builder = EventLoop::<DesktopEvent>::with_user_event();
     #[cfg(target_os = "linux")]
     {
-        use winit::platform::x11::EventLoopBuilderExtX11;
         builder.with_any_thread(true);
     }
     crate::platform::configure_event_loop(&mut builder);

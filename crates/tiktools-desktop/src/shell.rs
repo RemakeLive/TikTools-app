@@ -1,19 +1,17 @@
 //! Platform window shell. On Linux the shell window is a native GTK window
 //! and the webview embeds as a regular GTK widget inside it, so input,
 //! focus, compositing and resizing follow GTK's own paths on both X11 and
-//! Wayland — no XWayland child-window translation. Windows keeps the Winit
+//! Wayland — no XWayland child-window translation. Windows keeps the native loop
 //! window with the native child embedding and receives the same frontend-owned
 //! menu model through a Win32 menu bar.
 //!
-//! The Winit event loop still drives application logic on every platform
+//! The native loop event loop still drives application logic on every platform
 //! (command delivery, batching ticks); only window ownership differs.
 
 #[cfg(target_os = "linux")]
 use gtk::prelude::*;
 #[cfg(target_os = "linux")]
 use tiktools_core::HostEmitter as _;
-#[cfg(target_os = "windows")]
-use winit::raw_window_handle::{HasWindowHandle as _, RawWindowHandle};
 
 pub(crate) const TOGGLE_SIDEBAR_MENU_ID: &str = "toggle-sidebar";
 
@@ -51,7 +49,7 @@ pub enum ShellWindow {
         menubar: gtk::MenuBar,
     },
     #[cfg(not(target_os = "linux"))]
-    Winit(winit::window::Window),
+    Native(remakelive_webview::windowing::window::Window),
 }
 
 impl ShellWindow {
@@ -60,7 +58,7 @@ impl ShellWindow {
             #[cfg(target_os = "linux")]
             ShellWindow::Gtk { window, .. } => window.set_visible(visible),
             #[cfg(not(target_os = "linux"))]
-            ShellWindow::Winit(window) => window.set_visible(visible),
+            ShellWindow::Native(window) => window.set_visible(visible),
         }
     }
 
@@ -75,7 +73,7 @@ impl ShellWindow {
                 }
             }
             #[cfg(not(target_os = "linux"))]
-            ShellWindow::Winit(window) => window.set_minimized(minimized),
+            ShellWindow::Native(window) => window.set_minimized(minimized),
         }
     }
 
@@ -108,29 +106,29 @@ impl ShellWindow {
             #[cfg(target_os = "linux")]
             ShellWindow::Gtk { window, .. } => window.present(),
             #[cfg(not(target_os = "linux"))]
-            ShellWindow::Winit(window) => window.focus_window(),
+            ShellWindow::Native(window) => window.focus_window(),
         }
     }
 
-    /// Non-Linux platforms keep the plain Winit window underneath the shell
+    /// Non-Linux platforms keep the plain native loop window underneath the shell
     /// abstraction; dialog parenting, identity checks and the child-webview
     /// builder all operate on it directly.
     #[cfg(not(target_os = "linux"))]
-    pub fn winit_window(&self) -> &winit::window::Window {
+    pub fn native_window(&self) -> &remakelive_webview::windowing::window::Window {
         match self {
-            ShellWindow::Winit(window) => window,
+            ShellWindow::Native(window) => window,
         }
     }
 
     #[cfg(not(target_os = "linux"))]
-    pub fn id(&self) -> winit::window::WindowId {
-        self.winit_window().id()
+    pub fn id(&self) -> remakelive_webview::windowing::window::WindowId {
+        self.native_window().id()
     }
 }
 
 /// Builds the Linux shell window: a GTK window whose single container fills
 /// the frame below a native header bar. The webview is added to the box by
-/// wry's `build_gtk`; making it expand lets GTK layout resize it with the
+/// native builder's `build_gtk`; making it expand lets GTK layout resize it with the
 /// window, so no manual bounds management exists on this platform.
 ///
 /// The header bar carries the native menu bar (populated later from the
@@ -281,7 +279,7 @@ fn append_native_items(
 /// Linux policy that window chrome must survive a broken menu model.
 #[cfg(target_os = "windows")]
 pub fn rebuild_native_menu(
-    window: &winit::window::Window,
+    window: &remakelive_webview::windowing::window::Window,
     model: &serde_json::Value,
     theme: muda::MenuTheme,
 ) -> Result<muda::Menu, String> {
@@ -316,7 +314,7 @@ pub fn rebuild_native_menu(
         }
     }
     let hwnd = windows_hwnd(window)?;
-    // SAFETY: the raw handle comes from the live Winit window owned by this
+    // SAFETY: the raw handle comes from the live native loop window owned by this
     // UI thread, and the menu is stored for the window's lifetime by the caller.
     unsafe { menu.init_for_hwnd_with_theme(hwnd, theme) }
         .map_err(|error| format!("could not attach Windows shell menu: {error}"))?;
@@ -325,24 +323,23 @@ pub fn rebuild_native_menu(
 
 #[cfg(target_os = "windows")]
 pub(crate) fn set_native_menu_theme(
-    window: &winit::window::Window,
+    window: &remakelive_webview::windowing::window::Window,
     menu: &muda::Menu,
     theme: muda::MenuTheme,
 ) -> Result<(), String> {
     let hwnd = windows_hwnd(window)?;
-    // SAFETY: the live Winit window and its attached menu are owned by this UI thread.
+    // SAFETY: the live native loop window and its attached menu are owned by this UI thread.
     unsafe { menu.set_theme_for_hwnd(hwnd, theme) }
         .map_err(|error| format!("could not repaint Windows shell menu: {error}"))
 }
 
 #[cfg(target_os = "windows")]
-fn windows_hwnd(window: &winit::window::Window) -> Result<isize, String> {
-    let handle = window
-        .window_handle()
-        .map_err(|error| format!("could not read Windows window handle: {error}"))?;
-    match handle.as_raw() {
-        RawWindowHandle::Win32(handle) => Ok(handle.hwnd.get()),
-        other => Err(format!("expected a Win32 window handle, got {other:?}")),
+fn windows_hwnd(window: &remakelive_webview::windowing::window::Window) -> Result<isize, String> {
+    let hwnd = window.hwnd();
+    if hwnd == 0 {
+        Err("native window handle unavailable".into())
+    } else {
+        Ok(hwnd)
     }
 }
 

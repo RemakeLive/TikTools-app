@@ -122,7 +122,7 @@ pub(crate) struct WebviewOutbox {
     pub(crate) dropped_while_failed: u64,
 }
 
-/// Bounds high-rate domain payloads before they enter Winit's proxy queue.
+/// Bounds high-rate domain payloads before they enter native loop's proxy queue.
 /// A single payload-free wake represents the whole mailbox.
 #[derive(Default)]
 pub(crate) struct ForwardMailbox {

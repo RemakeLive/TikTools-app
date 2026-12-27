@@ -8,9 +8,9 @@ use super::super::{
 use crate::platform;
 #[cfg(target_os = "linux")]
 use gtk::prelude::*;
+use remakelive_webview::windowing::event_loop::ActiveEventLoop;
 use std::{sync::atomic::Ordering, time::Instant};
 use tiktools_plugin_api::sync::recover_mutex;
-use winit::event_loop::ActiveEventLoop;
 
 impl DesktopApp {
     /// User-initiated reload on the UI thread: halt delivery to the current
@@ -150,7 +150,7 @@ impl DesktopApp {
         }
         platform::sync_gtk_display();
         #[cfg(not(target_os = "linux"))]
-        let result = self.build_main_webview(window.winit_window());
+        let result = self.build_main_webview(window.native_window());
         #[cfg(target_os = "linux")]
         let result = match window.gtk_content() {
             Some(content) => {

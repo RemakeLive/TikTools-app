@@ -5,14 +5,16 @@ use super::super::DesktopApp;
 use super::bridge::MainIpcBridge;
 #[cfg(not(target_os = "linux"))]
 use crate::platform;
+#[cfg(not(target_os = "linux"))]
+use remakelive_webview::dpi::{
+    PhysicalPosition as NativePhysicalPosition, PhysicalSize as NativePhysicalSize,
+};
+#[cfg(not(target_os = "linux"))]
+use remakelive_webview::windowing::{dpi::PhysicalSize, window::Window};
+#[cfg(not(target_os = "linux"))]
+use remakelive_webview::Rect;
+use remakelive_webview::{PageLoadEvent, WebViewBuilder};
 use std::sync::atomic::Ordering;
-#[cfg(not(target_os = "linux"))]
-use winit::{dpi::PhysicalSize, window::Window};
-#[cfg(not(target_os = "linux"))]
-use wry::dpi::{PhysicalPosition as WryPhysicalPosition, PhysicalSize as WryPhysicalSize};
-#[cfg(not(target_os = "linux"))]
-use wry::Rect;
-use wry::{PageLoadEvent, WebViewBuilder};
 
 const UPDATE_RELEASES_URL: &str = "https://github.com/RemakeLive/TikTools-app/releases";
 
@@ -29,7 +31,7 @@ impl DesktopApp {
     /// Shared frontend WebView configuration: bridge, navigation policy,
     /// asset protocols and URL are identical on every platform; only the
     /// terminal embedding differs (native child window vs GTK widget).
-    fn main_webview_builder(&mut self) -> Result<wry::WebViewBuilder<'_>, String> {
+    fn main_webview_builder(&mut self) -> Result<remakelive_webview::WebViewBuilder<'_>, String> {
         let bridge = MainIpcBridge::new(self);
         let owner_gate = crate::webview::OwnerIpcGate::new()?;
         let page_emitter = self.emitter.clone();
@@ -52,7 +54,7 @@ impl DesktopApp {
             .with_autoplay(true)
             // Page-focused shortcuts (F5/Ctrl+R reload, F12/Ctrl+Shift+I
             // inspector): on Linux the child WebView holds keyboard focus,
-            // so the Winit window never sees these keys. The script reloads
+            // so the native loop window never sees these keys. The script reloads
             // in-page and asks the host for the inspector.
             .with_initialization_script(owner_gate.initialization_script())
             .with_initialization_script(crate::webview::MAIN_INIT_SCRIPT)
@@ -79,11 +81,11 @@ impl DesktopApp {
             })
             .with_new_window_req_handler(move |url, _features| {
                 tracing::debug!(url = %url, "blocked WebView new-window request");
-                wry::NewWindowResponse::Deny
+                remakelive_webview::NewWindowResponse::Deny
             })
             // Anchor downloads (the rule-profile export, plugin asset
             // dumps) surface through WebKit's download signal, which
-            // wry only wires up when a handler is registered. Without
+            // the native engine only wires up when a handler is registered. Without
             // this, `download`-attribute clicks in the WebView fail
             // silently: the blob URL is never written anywhere.
             .with_download_started_handler(move |url, destination| {
@@ -161,28 +163,31 @@ impl DesktopApp {
     }
 
     /// Native-Wayland embedding: the webview is a regular GTK widget added to
-    /// the shell's container. No bounds are passed, so wry uses plain
+    /// the shell's container. No bounds are passed, so the native engine uses plain
     /// `container.add` and GTK layout resizes the widget with the window —
     /// there is no manual bounds management on this platform at all.
     #[cfg(target_os = "linux")]
     pub(super) fn build_main_webview_gtk(
         &mut self,
         container: &gtk::Box,
-    ) -> Result<wry::WebView, String> {
+    ) -> Result<remakelive_webview::WebView, String> {
         remakelive_webview::gtk(self.main_webview_builder()?, container)
-            .map_err(|error| format!("could not create Wry WebView: {error}"))
+            .map_err(|error| format!("could not create native WebView: {error}"))
     }
 
     #[cfg(not(target_os = "linux"))]
-    pub(super) fn build_main_webview(&mut self, window: &Window) -> Result<wry::WebView, String> {
+    pub(super) fn build_main_webview(
+        &mut self,
+        window: &Window,
+    ) -> Result<remakelive_webview::WebView, String> {
         let initial_size = window.inner_size();
         let builder = self.main_webview_builder()?.with_bounds(Rect {
-            position: WryPhysicalPosition::new(0, 0).into(),
-            size: WryPhysicalSize::new(initial_size.width.max(1), initial_size.height.max(1))
+            position: NativePhysicalPosition::new(0, 0).into(),
+            size: NativePhysicalSize::new(initial_size.width.max(1), initial_size.height.max(1))
                 .into(),
         });
         platform::build_webview(builder, window)
-            .map_err(|error| format!("could not create Wry WebView: {error}"))
+            .map_err(|error| format!("could not create native WebView: {error}"))
     }
 
     #[cfg(not(target_os = "linux"))]
@@ -191,8 +196,8 @@ impl DesktopApp {
             return;
         };
         let bounds = Rect {
-            position: WryPhysicalPosition::new(0, 0).into(),
-            size: WryPhysicalSize::new(size.width.max(1), size.height.max(1)).into(),
+            position: NativePhysicalPosition::new(0, 0).into(),
+            size: NativePhysicalSize::new(size.width.max(1), size.height.max(1)).into(),
         };
         if let Err(error) = webview.set_bounds(bounds) {
             tracing::debug!(%error, "could not resize WebView");

@@ -7,7 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Thin Winit/Wry desktop host for TikTools"
+description = "Native GTK/WebKitGTK and Win32/WebView2 desktop host for TikTools"
 
 [package.metadata.cargo-machete]
 # 0.10.1 misses build.rs, which embeds the Windows icon. Remove once the pin includes
@@ -22,7 +22,7 @@ default = ["persistence", "plugin-install", "http", "devtools", "cloud-auth", "o
 # keeps aws-lc-rs; `--no-default-features --features tls-ring` selects ring.
 tls-aws-lc = ["tiktools-tls/aws-lc-rs"]
 tls-ring = ["tiktools-tls/ring"]
-devtools = ["wry/devtools"]
+devtools = []
 live-benchmark = ["tiktools-core/live-benchmark"]
 plugin-install = ["tiktools-core/plugin-install"]
 persistence = ["tiktools-core/persistence"]
@@ -49,8 +49,6 @@ tracing.workspace = true
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
 percent-encoding = "2.3.2"
 url.workspace = true
-winit = "0.30.13"
-wry = { version = "0.57.3", features = ["tracing"] }
 remakelive-native.workspace = true
 rfd.workspace = true
 open.workspace = true

@@ -1,12 +1,12 @@
 //! Opt-in real main WebView transport regression. Run in its own test process
 //! (`--exact window::smoke::native_main_rpc_reload`) with an isolated TIKTOOLS_HOME.
-//! Do not combine with plugin native smoke: Winit allows one loop per process.
+//! Do not combine with plugin native smoke: native loop allows one loop per process.
+use remakelive_webview::windowing::application::ApplicationHandler;
+use remakelive_webview::windowing::event::WindowEvent;
+use remakelive_webview::windowing::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use remakelive_webview::windowing::window::WindowId;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use winit::application::ApplicationHandler;
-use winit::event::WindowEvent;
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::window::WindowId;
 
 use super::DesktopApp;
 use crate::event::{DesktopCommand, DesktopEvent};
@@ -146,7 +146,6 @@ fn native_main_rpc_reload() {
     let mut builder = EventLoop::<DesktopEvent>::with_user_event();
     #[cfg(target_os = "linux")]
     {
-        use winit::platform::x11::EventLoopBuilderExtX11;
         builder.with_any_thread(true);
     }
     crate::platform::configure_event_loop(&mut builder);

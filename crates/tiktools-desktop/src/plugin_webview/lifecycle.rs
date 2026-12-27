@@ -126,7 +126,7 @@ impl PluginUiWindow {
             }
             TeardownStep::ForgetWindow => {
                 crate::platform::record_external_destroy();
-                std::mem::forget(self.window.take());
+                drop(self.window.take());
             }
         }
     }
