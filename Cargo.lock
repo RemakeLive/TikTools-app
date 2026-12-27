@@ -3277,7 +3277,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 [[package]]
 name = "remakelive-host"
 version = "0.1.1"
-source = "git+https://github.com/RemakeLive/host-runtime?rev=a9ba94b95238c311369a152e364a7d6d06b1ad97#a9ba94b95238c311369a152e364a7d6d06b1ad97"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=e1afc3e587a6404df58ed0dd949e28cbc85ef4dc#e1afc3e587a6404df58ed0dd949e28cbc85ef4dc"
 dependencies = [
  "axum",
  "futures-util",
@@ -3291,7 +3291,7 @@ dependencies = [
 [[package]]
 name = "remakelive-native"
 version = "0.1.0"
-source = "git+https://github.com/RemakeLive/host-runtime?rev=a9ba94b95238c311369a152e364a7d6d06b1ad97#a9ba94b95238c311369a152e364a7d6d06b1ad97"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=e1afc3e587a6404df58ed0dd949e28cbc85ef4dc#e1afc3e587a6404df58ed0dd949e28cbc85ef4dc"
 dependencies = [
  "gio",
  "glib",
@@ -3300,7 +3300,7 @@ dependencies = [
 [[package]]
 name = "remakelive-webview"
 version = "0.1.1"
-source = "git+https://github.com/RemakeLive/host-runtime?rev=a9ba94b95238c311369a152e364a7d6d06b1ad97#a9ba94b95238c311369a152e364a7d6d06b1ad97"
+source = "git+https://github.com/RemakeLive/host-runtime?rev=e1afc3e587a6404df58ed0dd949e28cbc85ef4dc#e1afc3e587a6404df58ed0dd949e28cbc85ef4dc"
 dependencies = [
  "gtk",
  "raw-window-handle",

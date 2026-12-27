@@ -22,6 +22,7 @@ class Watcher(dbus.service.Object):
         self.name = dbus.service.BusName(WATCHER, bus=bus, do_not_queue=True)
         super().__init__(self.name, "/StatusNotifierWatcher")
         self.item = None
+        self.host_available = True
 
     @dbus.service.method(WATCHER, in_signature="s", out_signature="", sender_keyword="sender")
     def RegisterStatusNotifierItem(self, name, sender=None):
@@ -30,7 +31,7 @@ class Watcher(dbus.service.Object):
     @dbus.service.method(PROPERTIES, in_signature="ss", out_signature="v")
     def Get(self, interface, key):
         if interface == WATCHER and key == "IsStatusNotifierHostRegistered":
-            return dbus.Boolean(True)
+            return dbus.Boolean(self.host_available)
         raise dbus.exceptions.DBusException("Unknown property")
 
 
@@ -74,6 +75,15 @@ def exercise(bus, watcher, app):
         wait_for(lambda: not visible(), app, "hide to tray")
         restore()
         wait_for(visible, app, "tray activation")
+    # A watcher can retain its bus name after the actual panel disappears.
+    # The hidden window must return without requiring a tray click.
+    window = wait_for(visible, app, "visible window before host loss")[0]
+    subprocess.run(["xdotool", "windowactivate", "--sync", window, "key", "alt+F4"],
+                   timeout=5, check=True)
+    wait_for(lambda: not visible(), app, "hide before tray host loss")
+    watcher.host_available = False
+    wait_for(visible, app, "restore after tray host disappears")
+    watcher.host_available = True
     click("Quit")
     if app.wait(timeout=15) != 0:
         raise RuntimeError("Tray quit failed")
