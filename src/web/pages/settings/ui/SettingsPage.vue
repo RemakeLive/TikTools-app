@@ -8,6 +8,7 @@ import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
 import { startupLoginKey } from '@/features/cloud-account/model/startup-login.ts';
 import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 import CloudAccountEditor from '@/features/cloud-account/ui/CloudAccountEditor.vue';
+import DesktopWebAccount from '@/features/cloud-account/ui/DesktopWebAccount.vue';
 import AppUpdater from '@/features/app-updater/ui/AppUpdater.vue';
 import LanguageSelect from '@/features/change-language/ui/LanguageSelect.vue';
 import type { Locale } from '@/shared/i18n/i18n.ts';
@@ -38,6 +39,7 @@ const route = useRoute();
 const router = useRouter();
 const localeStore = useLocaleStore();
 const startupLogin = inject(startupLoginKey, null);
+const desktopAccount = window.__tiktoolsWebAccountAvailable === true;
 
 const tabs = computed(() => sections.map((entry) => ({ value: entry.id, label: t(`settingsLayout.labels.${entry.id}`), icon: entry.icon })));
 
@@ -150,7 +152,10 @@ function changeAccent(value: AppAccent | undefined): void {
           <AppUpdater data-guide="settings-updater" />
         </template>
         <template v-else-if="section === 'account'">
-          <CloudAccountEditor />
+          <DesktopWebAccount v-if="desktopAccount">
+            <CloudAccountEditor />
+          </DesktopWebAccount>
+          <CloudAccountEditor v-else />
         </template>
       </section>
     </BaseTabs>

@@ -6,14 +6,12 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
-import IconLock from '@/shared/ui/icon/icons/IconLock.vue';
-import IconWarning from '@/shared/ui/icon/icons/IconWarning.vue';
-import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { webAppCopy } from './copy.ts';
-import { validRegistrationPassword } from './password.ts';
+import AccountAccessForm from '@/features/cloud-account/ui/AccountAccessForm.vue';
+import type { AccessIssue } from '@/features/cloud-account/model/access-copy.ts';
 import DesktopDownloadLink from './DesktopDownloadLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
@@ -42,13 +40,10 @@ const t = computed(() => webAppCopy[locale.value]);
 const client = new WebBackendClient();
 let account = 0;
 const saving = ref(false);
-const email = ref('');
-const password = ref('');
 const signedIn = ref(false);
 const busy = ref(false);
 const status = ref('');
-const registering = ref(false);
-const loginIssue = ref<'passwordRule' | 'registrationDisabled' | 'registrationFailed' | 'registrationUnknown' | 'loginFailed' | 'loginLimited' | 'backendUnavailable'>();
+const loginIssue = ref<AccessIssue>();
 const theme = ref<'light' | 'dark' | 'system'>('system');
 const reducedMotion = ref(false);
 const preferenceRevision = ref(0);
@@ -117,46 +112,27 @@ async function loadWorkspace(owner: number): Promise<void> {
   status.value = '';
 }
 
-function switchAccess() {
-  if (busy.value) return;
-  registering.value = !registering.value;
-  loginIssue.value = undefined;
-  password.value = '';
-  document.getElementById('login-email')?.focus();
-}
-
-async function signIn(): Promise<void> {
-  if (busy.value || !email.value.trim() || !password.value) return;
-  if (registering.value && !validRegistrationPassword(password.value)) {
-    loginIssue.value = 'passwordRule';
-    document.getElementById('login-password')?.focus();
-    return;
-  }
+async function signIn(email: string, password: string, registering: boolean): Promise<AccessIssue | undefined> {
   const owner = ++account;
   busy.value = true;
-  loginIssue.value = undefined;
   status.value = t.value.signingIn;
   try {
-    const session = await client.login(email.value.trim(), password.value, registering.value ? 'register' : 'login');
-    registering.value = false;
-    password.value = '';
+    const session = await client.login(email, password, registering ? 'register' : 'login');
     sources.clear();
     sessionStorage.setItem(sessionKey, session.token);
     await loadWorkspace(owner);
+    return undefined;
   } catch (error) {
-    // A failed workspace request after authentication is not a password rejection.
-    const rejected = !client.sessionToken && error instanceof WebBackendError && error.status === 401;
+    const authenticated = Boolean(client.sessionToken);
     resetWorkspace();
-    if (rejected) loginIssue.value = 'loginFailed';
-    else if (error instanceof WebBackendError && error.status === 429) loginIssue.value = 'loginLimited';
-    else if (registering.value && error instanceof WebBackendError && error.status === 404) loginIssue.value = 'registrationDisabled';
-    else if (registering.value && error instanceof WebBackendError && error.status === 400) loginIssue.value = 'registrationFailed';
-    else if (registering.value) {
-      // A lost response may follow successful account creation. Do not replay registration.
-      registering.value = false;
-      password.value = '';
-      loginIssue.value = 'registrationUnknown';
-    } else loginIssue.value = 'backendUnavailable';
+    if (authenticated) return 'backendUnavailable';
+    if (error instanceof WebBackendError) {
+      if (error.status === 401) return 'loginFailed';
+      if (error.status === 429) return 'loginLimited';
+      if (registering && error.status === 404) return 'registrationDisabled';
+      if (registering && error.status === 400) return 'registrationFailed';
+    }
+    return registering ? 'registrationUnknown' : 'backendUnavailable';
   } finally {
     busy.value = false;
   }
@@ -439,47 +415,7 @@ onBeforeUnmount(() => {
     </header>
 
     <section v-if="!signedIn" class="web-login" aria-labelledby="sign-in-title">
-      <form class="web-login__form" :aria-busy="busy" @submit.prevent="signIn">
-        <div>
-          <h2 id="sign-in-title">{{ registering ? t.register : t.signIn }}</h2>
-          <p>{{ t.subtitle }}</p>
-        </div>
-        <div class="web-field">
-          <label for="login-email">{{ t.email }}</label>
-          <BaseTextField
-            id="login-email" v-model="email" name="email" type="email" autocomplete="username"
-            required :aria-label="t.email" :readonly="busy" autocapitalize="none" spellcheck="false"
-          >
-            <template #prefix><IconUser aria-hidden="true" /></template>
-          </BaseTextField>
-        </div>
-        <div class="web-field">
-          <label for="login-password">{{ t.password }}</label>
-          <BaseTextField
-            id="login-password" v-model="password" name="password" type="password" :autocomplete="registering ? 'new-password' : 'current-password'"
-            :aria-describedby="registering ? 'password-rule' : undefined"
-            required revealable :aria-label="t.password" :readonly="busy"
-          >
-            <template #prefix><IconLock aria-hidden="true" /></template>
-          </BaseTextField>
-          <p v-if="registering && loginIssue !== 'passwordRule'" id="password-rule">{{ t.passwordRule }}</p>
-        </div>
-        <p class="web-status" :id="loginIssue === 'passwordRule' ? 'password-rule' : undefined" role="status" :aria-label="t.title" aria-atomic="true">
-          <template v-if="loginIssue">
-            <IconWarning aria-hidden="true" />
-            <span>{{ t[loginIssue] }}</span>
-          </template>
-        </p>
-        <BaseButton block variant="primary" type="submit" :disabled="busy">
-          {{ registering ? (busy ? t.registering : t.register) : (busy && status ? t.signingIn : t.signIn) }}
-        </BaseButton>
-        <p class="web-login__switch">
-          {{ registering ? t.hasAccount : t.newAccount }}
-          <BaseButton variant="ghost" type="button" :disabled="busy" @click="switchAccess">
-            {{ registering ? t.signIn : t.register }}
-          </BaseButton>
-        </p>
-      </form>
+      <AccountAccessForm v-model:issue="loginIssue" :busy="busy" :authenticate="signIn" />
       <footer class="web-login__desktop">
         <p>{{ t.desktopAccess }}</p>
         <DesktopDownloadLink>

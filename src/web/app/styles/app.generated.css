@@ -7636,6 +7636,36 @@ body:has(.ui-tour-popover) .rm-spotlight {
   letter-spacing: 0.1em;
 }
 
+
+.desktop-account {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.desktop-account .web-login__form {
+  display: grid;
+  gap: var(--space-5);
+  width: min(100%, 26rem);
+  margin-inline: auto;
+  padding-block: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.desktop-account h2 { margin: 0 0 var(--space-2); font-size: var(--font-size-lg); }
+.desktop-account p { margin: 0; color: var(--color-text-muted); }
+.desktop-account .web-field { display: grid; gap: var(--space-2); min-width: 0; }
+.desktop-account .web-status:empty { display: none; }
+.desktop-account .web-status, .desktop-account .web-login__switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.desktop-account .web-status { color: var(--color-text-warning); }
+.desktop-account .web-status svg { flex: none; width: 1.1em; height: 1.1em; }
+.desktop-account .web-login__switch { justify-content: center; flex-wrap: wrap; }
+.desktop-account .web-login__switch .base-button { color: var(--color-text-accent); }
 /* src/web/features/cloud-account/ui/CloudAccountSummary.vue. */
 .account-summary {
   display: flex;

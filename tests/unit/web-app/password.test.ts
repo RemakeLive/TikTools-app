@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { validRegistrationPassword } from '@/web-app/password.ts';
+import { validRegistrationPassword } from '@/features/cloud-account/model/password.ts';
 
 test('registration counts Unicode code points and accepts both length limits', () => {
   expect(validRegistrationPassword('🔐'.repeat(7))).toBe(false);
