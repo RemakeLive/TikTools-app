@@ -18,7 +18,7 @@ import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
 import { archiveDigest, demoCatalogPlugins, catalogWireItem, matchesCatalogQuery, overlayPreviewId } from '../fixtures/catalog.ts';
 import { demoManagerProfile } from '../fixtures/manager-profile.ts';
-import { demoActivity, DEMO_ACTIVITY_LENGTH } from '../fixtures/audience.ts';
+import { demoActivity, demoRooms, DEMO_ACTIVITY_LENGTH } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
 import { openLiveRelay, LIVE_RELAY_API_URL, type LiveRelaySession } from './live-relay.ts';
 import { fetchLiveDiscoveryPage } from './live-discovery.ts';
@@ -397,9 +397,14 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   // echoes back, never an arithmetic position.
   const channelCursors = new Map<string, string>();
   addAsync('live.channels', async (p) => {
-    if (!options.liveRelay) return { rooms: [], nextOffset: null, fetchedAt: DEMO_AT, source: 'demo' };
     const keyword = typeof p.keyword === 'string' ? p.keyword.trim() : '';
     const offset = typeof p.offset === 'number' && Number.isInteger(p.offset) && p.offset > 0 ? p.offset : 0;
+    if (!options.liveRelay) {
+      const rooms = demoRooms(keyword);
+      const limit = typeof p.limit === 'number' && Number.isInteger(p.limit) && p.limit > 0 ? p.limit : rooms.length;
+      const nextOffset = offset + limit < rooms.length ? offset + limit : null;
+      return { rooms: rooms.slice(offset, offset + limit), nextOffset, fetchedAt: DEMO_AT, source: 'demo' };
+    }
     const cursor = offset === 0 ? null : channelCursors.get(`${keyword}::${offset}`) ?? null;
     if (offset > 0 && cursor === null) {
       // A continuation the host never issued — a reset landed mid-pagination,

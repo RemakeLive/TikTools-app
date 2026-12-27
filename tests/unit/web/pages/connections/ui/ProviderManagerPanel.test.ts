@@ -241,7 +241,7 @@ describe('ProviderManagerPanel', () => {
     await flushPromises();
     expect(wrapper.get<HTMLInputElement>('.provider-manager__connect input').element.value).toBe(session.channel.handle);
     expect(wrapper.find('nav').exists()).toBe(false);
-    expect(wrapper.get('.connections-page__platforms strong').text()).toBe('New platform');
+    expect(wrapper.get('.connections-page__live .base-panel__title').text()).toBe('New platform');
     expect(calls.some(call => call.method === RPC.liveProviderDisconnect)).toBe(false);
     await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
     await flushPromises();

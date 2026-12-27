@@ -1,6 +1,7 @@
 import type { DemoLocale } from "./scenarios.ts";
 export const toolbarCopy = {
   en: {
+    openApp: "Open app",
     openOverlayPreview: "Open overlay preview",
     hideOverlayPreview: "Hide overlay preview",
     overlayPreview: "Simulated overlay preview",
@@ -45,6 +46,7 @@ export const toolbarCopy = {
     closeControls: "Close demo controls",
   },
   es: {
+    openApp: "Ir a la app",
     openOverlayPreview: "Abrir vista previa de overlays",
     hideOverlayPreview: "Ocultar vista previa de overlays",
     overlayPreview: "Vista previa simulada del overlay",
@@ -90,6 +92,7 @@ export const toolbarCopy = {
     closeControls: "Cerrar controles de la demo",
   },
   pt: {
+    openApp: "Abrir app",
     openOverlayPreview: "Abrir prévia de overlays",
     hideOverlayPreview: "Ocultar prévia de overlays",
     overlayPreview: "Prévia simulada de overlay",
@@ -135,6 +138,7 @@ export const toolbarCopy = {
     closeControls: "Fechar controles da demo",
   },
   fr: {
+    openApp: "Ouvrir l’app",
     openOverlayPreview: "Ouvrir l’aperçu de l’overlay",
     hideOverlayPreview: "Masquer l’aperçu de l’overlay",
     overlayPreview: "Aperçu simulé de l’overlay",
@@ -180,6 +184,7 @@ export const toolbarCopy = {
     closeControls: "Fermer les commandes",
   },
   zh: {
+    openApp: "进入应用",
     openOverlayPreview: "打开叠加层预览",
     hideOverlayPreview: "隐藏叠加层预览",
     overlayPreview: "模拟叠加层预览",
@@ -223,6 +228,7 @@ export const toolbarCopy = {
     closeControls: "关闭演示控制",
   },
   ja: {
+    openApp: "アプリを開く",
     openOverlayPreview: "オーバーレイのプレビューを開く",
     hideOverlayPreview: "オーバーレイのプレビューを閉じる",
     overlayPreview: "オーバーレイのシミュレーションプレビュー",

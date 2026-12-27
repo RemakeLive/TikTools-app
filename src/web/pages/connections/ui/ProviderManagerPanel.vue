@@ -144,6 +144,12 @@ const visiblePlatforms = computed(() => platforms.value
   })
   .map(id => ({ id, name: platformName(id) })));
 
+const singlePlatform = computed(() => {
+  const platform = visiblePlatforms.value.length === 1 ? visiblePlatforms.value[0] : undefined;
+  if (!platform) return undefined;
+  return { name: platform.name, manage: props.manager.desktop || props.manager.available.value ? openManager : undefined };
+});
+
 function openManager(): void {
   managing.value = true;
   refresh();
@@ -244,12 +250,13 @@ function connect(id: string): void {
 
 <template>
   <div
-    class="connections-page__top grid grid-cols-1 gap-[var(--space-4)]"
+    class="connections-page__top grid shrink-0 grid-cols-1 gap-[var(--space-4)]"
     :class="visiblePlatforms.length > 1
       ? 'min-[1050px]:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_minmax(0,1fr)]'
       : 'min-[1050px]:grid-cols-2'"
   >
     <PlatformHeader
+      v-if="!singlePlatform"
       data-guide="connection-platforms"
       :platforms="visiblePlatforms"
       :selected="selected"
@@ -263,6 +270,7 @@ function connect(id: string): void {
       class="connections-page__live min-w-0"
       :status="current && (showSessionInField || (!current.sessions.length && manager.canConnect(current.id))) ? sessionStatus : undefined"
       :label="sessionLabel"
+      :platform="singlePlatform"
     >
       <BaseEmptyState
         v-if="!selected"
@@ -365,7 +373,7 @@ function connect(id: string): void {
         </BaseButton>
       </template>
     </LiveConnectionFrame>
-    <slot v-if="tiktok && hasControls" :package-error="current?.entry?.error" />
+    <slot v-if="tiktok && hasControls" :package-error="current?.entry?.error" :platform="singlePlatform" />
     <slot v-if="tiktok && $slots.discover" name="discover" />
     <ProviderDirectory
       v-else-if="selected && manager.canBrowse(selected)"

@@ -39,6 +39,13 @@ html[data-demo-showcase] #demo-controls { display:none; }
 .demo-toolbar__docs:hover { color:var(--color-text); }
 .demo-toolbar__language { min-width:128px; flex:none; }
 
+.demo-app-access { display:block; width:100%; height:min(21rem,65dvh); border:0; }
+.demo-toolbar__open-app { white-space:nowrap; flex:none; }
+@media (min-width:601px) and (max-width:850px) {
+  .demo-toolbar__brand > span, .demo-toolbar__docs { display:none; }
+  .demo-toolbar__heading { gap:var(--space-3); }
+}
+
 /* Floating controls keep the workspace free of toolbars and wrap-free on phones. */
 .demo-dock,.demo-dock__trigger { position:fixed; left:16px; bottom:52px; z-index:var(--z-floating,120); }
 .demo-dock { width:min(320px,calc(100vw - 24px)); max-height:calc(100dvh - 72px); overflow:auto; box-shadow:var(--shadow-popup); }
@@ -116,7 +123,7 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
 
 /* The standalone phone simulator uses one bar. Controls open above the app. */
 .demo-toolbar.demo-toolbar--phone {
-  grid-template-columns: minmax(0, 1fr) var(--control-height-touch);
+  grid-template-columns: minmax(0, 1fr) auto var(--control-height-touch);
   align-items: center;
   gap: 6px;
   padding: 2px 8px 2px 12px;
@@ -137,7 +144,7 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
 }
 .demo-toolbar--phone .demo-toolbar__badge > span { display: inline-block; margin-inline-end: 5px; vertical-align: 2px; }
 .demo-toolbar.demo-toolbar--phone .demo-dock__trigger {
-  grid-area: 1 / 2;
+  grid-area: 1 / 3;
   position: static;
   justify-self: stretch;
   min-width: var(--control-height-touch);
@@ -230,4 +237,10 @@ html[data-demo-panel="connection"] .demo-toolbar__status { display:none; }
     width: 100vw;
     bottom: 0;
   }
+}
+
+.demo-toolbar--phone .demo-toolbar__open-app { grid-area: 1 / 2; min-height: var(--control-height-lg); }
+@media (max-width: 380px) {
+  .demo-toolbar--phone .demo-toolbar__brand { display:none; }
+  .demo-toolbar--phone .demo-toolbar__badge { max-width:100%; justify-self:start; }
 }

@@ -57,10 +57,11 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
   <BasePanel
     class="live-explorer"
     :title="t('connections.explore.title')"
+    header-layout="inline"
     flush
   >
     <template #actions>
-      <template v-if="open">
+      <div v-if="open" class="live-explorer__tools">
         <BaseTextField
           :model-value="keyword"
           class="live-explorer__search"
@@ -89,11 +90,11 @@ const retryable = computed(() => status.value === 'error' || status.value === 'r
         >
           <IconDice />
         </BaseIconButton>
-      </template>
+      </div>
       <BaseButton
         v-if="open"
         size="sm"
-        pressed
+        variant="ghost"
         @click="store.setOpen(false)"
       >
         {{ t('connections.explore.hide') }}

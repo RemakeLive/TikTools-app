@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import StageOutput from './alerts/StageOutput.vue';
 import { guideCopy } from './alerts/guide.ts';
 import { alertCopy } from './alerts/copy.ts';
@@ -12,6 +12,7 @@ import { tutorialCard } from '@/features/guided-help/model/tutorial-catalog.ts';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
+import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
@@ -91,6 +92,23 @@ const guideLabel = computed(() => ({ preparing: t.value.preparingGuide, active: 
 const playbackDisabled = computed(() => !props.ready || props.busy || props.status === 'limit' || ['preparing', 'active'].includes(props.guideState));
 const compact = useMediaQuery('(max-width: 600px)');
 const standalone = document.documentElement.dataset.demoStandalone === 'true';
+const canOpenApp = standalone && window === window.top;
+const accessOpen = ref(false);
+const accessFrame = ref<HTMLIFrameElement>();
+const appUrl = computed(() => new URL(`../app/?locale=${props.locale}`, document.baseURI).href);
+
+function enterWorkspace(event: MessageEvent) {
+  if (!accessOpen.value || !accessFrame.value || event.source !== accessFrame.value.contentWindow
+    || event.origin !== location.origin || event.data !== 'tiktools:workspace-ready') return;
+  // The authenticated page restores its own session. No credentials cross the bridge.
+  location.assign(appUrl.value);
+}
+watch(accessOpen, open => {
+  if (open) window.addEventListener('message', enterWorkspace);
+  else window.removeEventListener('message', enterWorkspace);
+});
+onBeforeUnmount(() => window.removeEventListener('message', enterWorkspace));
+
 const compactStandalone = computed(() => compact.value && standalone);
 const controlsOpen = ref(!compact.value);
 watch(compact, (small) => {
@@ -213,7 +231,25 @@ function demoPreviewUrl(id: string): string {
           </BaseButton>
         </div>
       </Teleport>
+      <BaseButton
+        v-if="canOpenApp"
+        class="demo-toolbar__open-app"
+        size="sm"
+        variant="primary"
+        aria-haspopup="dialog"
+        @click="accessOpen = true"
+      >{{ t.openApp }}</BaseButton>
     </div>
+
+    <BaseDialog v-if="accessOpen" v-model:open="accessOpen" :title="t.openApp" :width="410">
+      <iframe
+        ref="accessFrame"
+        class="demo-app-access"
+        :src="appUrl + '&entry=login'"
+        :title="t.openApp"
+        referrerpolicy="no-referrer"
+      />
+    </BaseDialog>
 
     <BaseButton
       v-if="!controlsOpen || compactStandalone"

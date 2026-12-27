@@ -43,6 +43,7 @@ const sessions = computed<readonly LiveConnection[]>(() => {
   <StatusBar class="app-status-bar">
     <template #leading>
       <LiveConnectionSummary
+        v-if="!hideControls || sessions.length > 1 || sessions.some(session => session.status === 'connected' || isConnectionBusy(session.status))"
         :sessions="sessions"
         :reconnect-attempt="reconnectAttempt"
         :reconnect-delay-ms="reconnectDelayMs"

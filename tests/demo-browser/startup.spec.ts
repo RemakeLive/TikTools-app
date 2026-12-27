@@ -58,3 +58,28 @@ test('a guest starts without an installed overlay or unsolicited alerts', async 
   await expect(page.getByRole('button', { name: 'Open overlay preview' })).toHaveCount(0);
   await expect(page.getByTestId('demo-playback-alert')).toHaveCount(0);
 });
+
+for (const width of [390, 1440]) {
+  test(`one provider keeps the connection and fictional directory usable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 814 });
+    await page.goto(entry + '&scenario=connection');
+    const form = page.locator('.connections-page__live');
+    const explorer = page.locator('.connections-page__explorer');
+    await expect(form.getByRole('heading', { name: 'TikTok LIVE' })).toBeVisible();
+    await expect(form.getByRole('link', { name: 'View providers' })).toBeVisible();
+    await expect(page.locator('.app-status-bar [data-live-connection-summary]')).toHaveCount(0);
+    await expect(page.locator('.connections-page__top > .connections-page__platforms')).toHaveCount(0);
+    await explorer.getByRole('button', { name: 'Explore', exact: true }).click();
+    const search = explorer.getByRole('searchbox');
+    await expect(explorer.getByText('@luna', { exact: true })).toBeVisible();
+    await search.fill('@milo');
+    await expect(explorer.getByText('@luna', { exact: true })).toHaveCount(0);
+    await expect(explorer.getByText('@milo', { exact: true })).toBeVisible();
+    const pageRoot = page.locator('.connections-page');
+    expect(await pageRoot.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const toolbar = page.locator('.demo-toolbar');
+    expect(await toolbar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await explorer.getByRole('button', { name: 'Connect', exact: true }).click();
+    await expect(page.locator('.app-status-bar')).toContainText('@milo');
+  });
+}

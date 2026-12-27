@@ -18,15 +18,14 @@ export default defineConfig({
   webServer: [
     {
       command: [
-        `VITE_TIKTOOLS_WEB_BACKEND=${backend}`,
-        `VITE_TIKTOOLS_WEB_LIVE=${backend}`,
-        `VITE_TIKTOOLS_WEB_OVERLAY=${backend}`,
-        'bun x --no-install vite build --config src/web/web-app/vite.config.ts',
+        'bun x --no-install vite build --config src/web/demo/vite.config.ts --outDir ../../../dist/web-e2e/demo',
         '&&',
         `VITE_TIKTOOLS_WEB_BACKEND=${backend}`,
         `VITE_TIKTOOLS_WEB_LIVE=${backend}`,
         `VITE_TIKTOOLS_WEB_OVERLAY=${backend}`,
-        'bun x --no-install vite preview --config src/web/web-app/vite.config.ts --host 127.0.0.1 --port 4175 --strictPort',
+        'bun x --no-install vite build --config src/web/web-app/vite.config.ts --outDir ../../../dist/web-e2e/app',
+        '&&',
+        'bun scripts/e2e/web-app-site.ts',
       ].join(' '),
       url: 'http://127.0.0.1:4175/TikTools-app/app/',
       reuseExistingServer: false,

@@ -119,7 +119,7 @@ usePersistentViewState('connections', () => ({
       @select-platform="syncProvider"
       @open-feed="openProviderFeed"
     >
-      <template #default="{ packageError }">
+      <template #default="{ packageError, platform }">
         <LiveConnectPanel
           v-model:handle="handle"
           v-model:cookie="cookie"
@@ -129,6 +129,7 @@ usePersistentViewState('connections', () => ({
           data-guide="connection-form"
           class="connections-page__live"
           :package-error="packageError"
+          :platform="platform"
           :options="options"
           :status="connection.status"
           :monitor-enabled="connection.monitorStatus?.enabled"
@@ -159,7 +160,7 @@ usePersistentViewState('connections', () => ({
     <PluginServersPanel
       v-model:selected="selectedServer"
       data-guide="connection-plugins"
-      class="connections-page__servers min-h-[16rem] min-w-0 flex-1"
+      class="connections-page__servers min-w-0 shrink-0"
     />
   </div>
 </template>
