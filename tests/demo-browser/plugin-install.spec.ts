@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.describe('Stage Alerts package installation', () => {
   test.setTimeout(90_000);
 
-  test('installing a catalog plugin runs the review lifecycle into the installed list', async ({ page }) => {
+  async function installStage(page: Page) {
     // Arrange: open the demo plugins workspace in standalone mode.
     await page.goto('/TikTools-app/demo/?locale=en&scenario=plugins#/plugins');
     const heading = page.getByRole('heading', { name: 'Plugins', exact: true }).first();
@@ -32,7 +32,25 @@ test.describe('Stage Alerts package installation', () => {
     await expect(page).toHaveURL(/plugins\/tiktools.stage-alerts\/alerts$/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Listen', exact: true })).toHaveCount(0);
+  }
 
+  async function interceptClipboard(page: Page) {
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText(value: string) { document.body.dataset.copied = value; } },
+      });
+    });
+  }
+
+  async function localUrl(page: Page) {
+    await page.getByRole('button', { name: 'Copy local URL' }).click();
+    const local = await page.locator('body').getAttribute('data-copied');
+    if (!local || !local.includes('/stage.html#stage-')) throw new Error('Missing output URL');
+    return local;
+  }
+
+  test('installing a catalog plugin runs the review lifecycle into the installed list', async ({ page }) => {
+    await installStage(page);
     // Create the first project, test it and save from the full isolated editor.
     const studio = page.frameLocator('iframe[title="Stage Engine"]');
     const trigger = page.getByRole('button', { name: 'Test', exact: true });
@@ -57,16 +75,10 @@ test.describe('Stage Alerts package installation', () => {
     expect(scene.components.Alert.source).toContain('<template>');
 
     // The browser-only URL carries a random channel id, never source code or event data.
-    await page.evaluate(() => {
-      Object.defineProperty(navigator, 'clipboard', {
-        value: { writeText(value: string) { document.body.dataset.copied = value; } },
-      });
-    });
+    await interceptClipboard(page);
     await page.getByRole('button', { name: 'Copy component' }).click();
     await expect(page.locator('body')).toHaveAttribute('data-copied', scene.components.Alert.source);
-    await page.getByRole('button', { name: 'Copy local URL' }).click();
-    const local = await page.locator('body').getAttribute('data-copied');
-    if (!local || !local.includes('/stage.html#stage-')) throw new Error('Missing output URL');
+    const local = await localUrl(page);
     const output = await page.context().newPage();
     await output.goto(local);
     await expect(output.locator('iframe')).toHaveCount(1, { timeout: 15000 });
@@ -84,6 +96,44 @@ test.describe('Stage Alerts package installation', () => {
     await expect(studio.frameLocator('iframe').getByText('Welcome, Luna!')).toBeVisible();
     await page.getByRole('button', { name: 'My overlay · main' }).click();
     await expect(title).toHaveValue('My overlay', { timeout: 15000 });
+  });
+
+  test('two output tabs mirror the selected scene without restarting the first player', async ({ page, context }) => {
+    await installStage(page);
+    await interceptClipboard(page);
+    const studio = page.frameLocator('iframe[title="Stage Engine"]');
+    const selected = studio.locator('.scene.chosen .pick');
+    const trigger = page.getByRole('button', { name: 'Test', exact: true });
+    const first = await context.newPage();
+    const second = await context.newPage();
+    await page.setViewportSize({ width: 1024, height: 800 });
+    const ready = { timeout: 15000 };
+
+    await test.step('Choose a secondary scene and restore it after switching projects', async () => {
+      await page.locator('.stage-picker summary').click();
+      await page.getByRole('button', { name: 'Scoreboard', exact: true }).click();
+      await studio.getByRole('button', { name: 'Contents', exact: true }).click(ready);
+      await studio.locator('.scene .pick[aria-label="gift"]').click(ready);
+      await expect(selected).toHaveAttribute('aria-label', 'gift');
+      await page.getByRole('button', { name: 'Projects', exact: true }).click();
+      await page.getByRole('button', { name: 'Tribuna Sur · main' }).click();
+      await expect(selected).toHaveAttribute('aria-label', 'gift', ready);
+    });
+
+    await test.step('Join a second player and check both receive the selected gift', async () => {
+      const local = await localUrl(page);
+      await first.goto(local);
+      const player = first.locator('iframe');
+      await expect(player).toHaveCount(1, ready);
+      await player.evaluate(node => node.setAttribute('data-original', 'yes'));
+      await second.goto(local);
+      await expect(second.locator('iframe')).toHaveCount(1, ready);
+      await trigger.click();
+      for (const tab of [first, second]) {
+        await expect(tab.frameLocator('iframe').getByText('de Mateo Ríos')).toBeVisible();
+      }
+      await expect(player).toHaveAttribute('data-original', 'yes');
+    });
   });
 });
 

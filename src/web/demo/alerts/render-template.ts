@@ -51,10 +51,17 @@ window.addEventListener('message', receive);
 // One player protocol for the in-page projection and local browser sources.
 function listen(channel: MessagePort | BroadcastChannel) {
   let revision = 0;
-  let first = '';
+  let version: number | undefined;
+  let sequence: string[] = [];
   let ready = Promise.resolve();
   channel.onmessage = ({ data }) => {
     if (data?.type === 'project' || data?.type === 'stop') {
+      // A new browser source asks the host for a snapshot on the shared
+      // channel. Existing sources must keep playing that same revision.
+      if (data.type === 'project' && typeof data.version === 'number') {
+        if (data.version === version) return;
+        version = data.version;
+      }
       const mine = ++revision;
       player?.dispose();
       player = undefined;
@@ -64,17 +71,23 @@ function listen(channel: MessagePort | BroadcastChannel) {
         compiler ??= createCompiler();
         const bundle = await (await compiler).compile(data.document);
         if (mine !== revision) return;
-        first = bundle.document.scenes[0]?.id ?? '';
+        sequence = bundle.document.sequence?.scenes ?? [];
         const next = await createPlayer(document.body, bundle);
         if (mine === revision) player = next;
         else next.dispose();
-      }).catch(error => console.warn('Stage output failed', error));
+      }).catch(error => {
+        if (mine === revision) version = undefined;
+        console.warn('Stage output failed', error);
+      });
     } else {
       const mine = revision;
       void ready.then(() => {
         if (mine !== revision || !player) return;
         if (data?.type === 'signal') player.signal(data.name, data.data);
-        if (data?.type === 'test') player.show(first);
+        if (data?.type === 'preview') {
+          if (sequence.includes(data.scene)) player.goTo(data.scene);
+          else player.show(data.scene, data.data);
+        }
       });
     }
   };
