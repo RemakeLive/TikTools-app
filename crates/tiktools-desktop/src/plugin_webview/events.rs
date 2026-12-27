@@ -1,8 +1,10 @@
 use super::PluginUiWindows;
 use super::{
-    platform, DesktopCommand, DesktopEvent, EventLoopProxy, NativePhysicalPosition,
-    NativePhysicalSize, PluginWindowState, Rect, WindowEvent, WindowId,
+    platform, DesktopCommand, DesktopEvent, EventLoopProxy, PluginWindowState, WindowEvent,
+    WindowId,
 };
+#[cfg(not(target_os = "linux"))]
+use super::{NativePhysicalPosition, NativePhysicalSize, Rect};
 
 impl PluginUiWindows {
     /// Routes a window event to plugin windows. Returns true when a plugin
@@ -96,6 +98,9 @@ impl PluginUiWindows {
                 }
             }
             WindowEvent::Resized(size) => {
+                #[cfg(target_os = "linux")]
+                let _ = size;
+                #[cfg(not(target_os = "linux"))]
                 // Closing windows ignore resizes: their WebView is about
                 // to be torn down by the deferred close.
                 if let Some(window) = self

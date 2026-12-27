@@ -1,11 +1,12 @@
 use super::{
     allows_navigation, failure_reasons, init_script_available, is_valid_ui_id, platform,
     plugin_page_url, ActiveEventLoop, Arc, AtomicU64, DesktopCommand, DesktopEvent, HashSet,
-    NativePhysicalPosition, NativePhysicalSize, Ordering, PluginAssetServer, PluginPageSupervisor,
-    PluginUiBroker, PluginUiHost, PluginUiWindow, PluginUiWindows, PluginWindowState, Rect, Value,
-    WebViewBuilder, WebviewLifecycle, Window, INIT_SCRIPT, NEXT_PAGE_GENERATION, NEXT_WINDOW_OWNER,
-    PLUGIN_ASSET_SCHEME,
+    Ordering, PluginAssetServer, PluginPageSupervisor, PluginUiBroker, PluginUiHost,
+    PluginUiWindow, PluginUiWindows, PluginWindowState, Value, WebViewBuilder, WebviewLifecycle,
+    Window, INIT_SCRIPT, NEXT_PAGE_GENERATION, NEXT_WINDOW_OWNER, PLUGIN_ASSET_SCHEME,
 };
+#[cfg(not(target_os = "linux"))]
+use super::{NativePhysicalPosition, NativePhysicalSize, Rect};
 
 impl PluginUiWindows {
     /// Opens (or focuses, when already open) the isolated window for one
@@ -196,12 +197,18 @@ impl PluginUiWindows {
         // Physical bounds from the start (see the main window): some
         // XWayland/KDE sessions report zero screen dimensions, which breaks
         // the logical-default conversion before the WebView attaches.
-        let initial_size = window.inner_size();
-        builder = builder.with_bounds(Rect {
-            position: NativePhysicalPosition::new(0, 0).into(),
-            size: NativePhysicalSize::new(initial_size.width.max(1), initial_size.height.max(1))
+        #[cfg(not(target_os = "linux"))]
+        {
+            let initial_size = window.inner_size();
+            builder = builder.with_bounds(Rect {
+                position: NativePhysicalPosition::new(0, 0).into(),
+                size: NativePhysicalSize::new(
+                    initial_size.width.max(1),
+                    initial_size.height.max(1),
+                )
                 .into(),
-        });
+            });
+        }
         builder = builder
             .with_custom_protocol(PLUGIN_ASSET_SCHEME.to_owned(), move |_id, request| {
                 assets.respond(request)

@@ -42,13 +42,16 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+#[cfg(not(target_os = "linux"))]
 use remakelive_webview::dpi::{
     PhysicalPosition as NativePhysicalPosition, PhysicalSize as NativePhysicalSize,
 };
 use remakelive_webview::windowing::event::WindowEvent;
 use remakelive_webview::windowing::event_loop::{ActiveEventLoop, EventLoopProxy};
 use remakelive_webview::windowing::window::{Window, WindowId};
-use remakelive_webview::{Rect, WebView, WebViewBuilder};
+#[cfg(not(target_os = "linux"))]
+use remakelive_webview::Rect;
+use remakelive_webview::{WebView, WebViewBuilder};
 use serde_json::Value;
 use tiktools_control_api::ControlApi;
 use tiktools_core::AppCore;
