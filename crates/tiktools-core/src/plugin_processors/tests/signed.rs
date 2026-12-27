@@ -10,7 +10,7 @@ use tiktools_plugin_package::{
 
 // Only the guest execution is simulated. The package and installer
 // exercise the production signing, trust and activation paths.
-pub(super) fn host(paths: &AppPaths, handler: Handler) -> (Arc<AppCore>, SigningKey) {
+fn process_host(paths: &AppPaths, handler: Handler) -> Arc<AppCore> {
     let mut core = AppCore::with_paths(Arc::new(Emitter), Arc::new(NoopMediaHost), paths.clone());
     let mut runtimes = RuntimeRegistry::default();
     runtimes.register(Arc::new(FakeRuntime {
@@ -25,26 +25,45 @@ pub(super) fn host(paths: &AppPaths, handler: Handler) -> (Arc<AppCore>, Signing
         runtimes,
         crate::initialization::plugin_host_version(),
     ));
-    let core = Arc::new(core);
-    let key = SigningKey::generate(
+    Arc::new(core)
+}
+
+pub(super) fn fixture_signer() -> SigningKey {
+    SigningKey::generate(
         KeyId::parse("fixture-processor").unwrap(),
         Some("acme".into()),
     )
-    .unwrap();
+    .unwrap()
+}
+
+fn trust_fixture(core: &AppCore) -> SigningKey {
+    let key = fixture_signer();
     let installer = &core.plugin_packages().unwrap().installer;
     installer.trust().write().unwrap().insert(
         TrustedKey::new(key.public_key(), KeyRole::Publisher).publisher("acme"),
         "synthetic fixture",
     );
+    key
+}
+
+pub(super) fn host(paths: &AppPaths, handler: Handler) -> (Arc<AppCore>, SigningKey) {
+    let core = process_host(paths, handler);
+    let key = trust_fixture(&core);
     (core, key)
 }
 
 pub(super) type Calls = Arc<Mutex<Vec<(String, Value, Value)>>>;
 
 pub(super) fn recording_host(paths: &AppPaths) -> (Arc<AppCore>, SigningKey, Calls) {
+    let (core, calls) = recording_host_without_fixture(paths);
+    let key = trust_fixture(&core);
+    (core, key, calls)
+}
+
+pub(super) fn recording_host_without_fixture(paths: &AppPaths) -> (Arc<AppCore>, Calls) {
     let calls = Calls::default();
     let received = Arc::clone(&calls);
-    let (core, key) = host(
+    let core = process_host(
         paths,
         scripted(move |bytes| {
             let call: tiktools_plugin_sdk::PluginCall = serde_json::from_slice(bytes).unwrap();
@@ -58,7 +77,7 @@ pub(super) fn recording_host(paths: &AppPaths) -> (Arc<AppCore>, SigningKey, Cal
             Ok(enrich_response(json!({}), json!({})))
         }),
     );
-    (core, key, calls)
+    (core, calls)
 }
 
 pub(super) async fn check_delivery(
@@ -90,6 +109,18 @@ pub(super) fn archive(
     capabilities: &[&str],
     processors: Value,
 ) -> std::path::PathBuf {
+    let output = unsigned_archive(paths, id, version, capabilities, processors);
+    sign_archive(&output, key).unwrap();
+    output
+}
+
+pub(super) fn unsigned_archive(
+    paths: &AppPaths,
+    id: &str,
+    version: &str,
+    capabilities: &[&str],
+    processors: Value,
+) -> std::path::PathBuf {
     let root = paths.root.join(id).join(version);
     std::fs::create_dir_all(&root).unwrap();
     let manifest = root.join("plugin.json");
@@ -111,7 +142,6 @@ pub(super) fn archive(
         runtime_files: Vec::new(),
     })
     .unwrap();
-    sign_archive(&output, key).unwrap();
     output
 }
 

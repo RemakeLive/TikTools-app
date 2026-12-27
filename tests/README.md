@@ -46,18 +46,31 @@ host UI behavior remain covered in this repository.
 
 ## LIVE processor upgrades
 
-The core test `historical_live_processor_upgrade` installs a signed pair in a
-temporary host. It checks TikTok-only chat delivery, upgrades to a version
+By default, `historical_live_processor_upgrade` creates two test packages and
+a temporary signing key. It checks TikTok-only chat delivery, upgrades to a version
 subscribed to all LIVE providers and checks each processor receives exactly
 one call per message. It then uninstalls and reinstalls the older version.
+The built-in pair exercises signature verification with a synthetic publisher.
 
-To repeat the check on two unsigned release packages for your platform,
+To check two original release packages for your platform,
 verify their published SHA-256 checksums first. Set both paths to versions
 of the same process plugin with unchanged processor IDs, using the older
-TikTok-only version first. The test exercises the real installer and host
-dispatcher with a recording runtime. It never launches the packaged executables.
+TikTok-only version first. The test reviews both files before installing
+either, then uses the reviewed copies with the real installer and dispatcher
+in a temporary host. A recording runtime replaces the packaged executables.
+
+For signed releases, set `TIKTOOLS_CHAT_PUBLISHER_KEYS` to a public
+`tiktools_plugin_package::KeysDocument` JSON file obtained through an
+independent trusted channel. Use version 1 with exactly one `publisher` key,
+including its `keyId`, `algorithm` (`ed25519`), `publicKey`, `publisher` and
+applicable package scopes. Keep validity and revocation restrictions intact.
+Never supply private keys, derive trust from either package or re-sign releases.
+Both versions must verify with this key and publisher. A missing or invalid
+signature fails the check. For two unsigned archives, leave the variable unset.
 
 ```sh
+# Omit the first assignment for an unsigned pair
+TIKTOOLS_CHAT_PUBLISHER_KEYS=/absolute/path/to/publisher-keys.json \
 TIKTOOLS_LEGACY_CHAT_PLUGIN=/absolute/path/to/old.plugin \
 TIKTOOLS_LIVE_CHAT_PLUGIN=/absolute/path/to/new.plugin \
 bun scripts/task.ts rust test --locked -p tiktools-core --lib --features provider-runtime,plugin-install historical_live_processor_upgrade
