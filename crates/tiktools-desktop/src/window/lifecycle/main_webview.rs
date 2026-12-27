@@ -56,9 +56,9 @@ impl DesktopApp {
             // inspector): on Linux the child WebView holds keyboard focus,
             // so the native loop window never sees these keys. The script reloads
             // in-page and asks the host for the inspector.
-            .with_initialization_script(owner_gate.initialization_script())
-            .with_initialization_script(crate::webview::MAIN_INIT_SCRIPT)
-            .with_initialization_script("window.__tiktools_remote_client_available__ = false;")
+            .with_owner_initialization_script(owner_gate.initialization_script())
+            .with_owner_initialization_script(crate::webview::MAIN_INIT_SCRIPT)
+            .with_owner_initialization_script("window.__tiktools_remote_client_available__ = false;")
             .with_navigation_handler(move |url| {
                 #[cfg(target_os = "linux")]
                 if manager_available && url == crate::webview::MANAGER_FRAME_URL {
@@ -122,7 +122,7 @@ impl DesktopApp {
         #[cfg(target_os = "linux")]
         if let Some(manager) = manager_assets {
             builder = builder
-                .with_initialization_script(
+                .with_owner_initialization_script(
                     "if (window.top === window && window.origin === 'tiktools://app') window.__tiktoolsManagerAvailable = true;",
                 )
                 .with_custom_protocol(

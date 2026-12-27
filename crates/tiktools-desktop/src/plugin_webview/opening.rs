@@ -113,7 +113,7 @@ impl PluginUiWindows {
             })
             .with_devtools(cfg!(debug_assertions) || cfg!(feature = "devtools"))
             .with_autoplay(true)
-            .with_initialization_script(INIT_SCRIPT)
+            .with_owner_initialization_script(INIT_SCRIPT)
             .with_navigation_handler(move |url| {
                 let allowed = allows_navigation(&navigation_plugin, &url);
                 if !allowed {

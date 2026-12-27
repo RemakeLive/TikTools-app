@@ -59,9 +59,9 @@ homepage = "https://remakelive.github.io/TikTools-app/"
 [workspace.dependencies]
 cloud-client = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "1115a86ffeb24df5f86a5bed2b388c37d6372bff" }
 cloud-contracts = { git = "https://github.com/RemakeLive/RemakeBackend.git", rev = "1115a86ffeb24df5f86a5bed2b388c37d6372bff" }
-remakelive-host = { git = "https://github.com/RemakeLive/host-runtime", rev = "9a46b8879cf5426752670c8a1f8601fe5e284811", default-features = false }
-remakelive-native = { git = "https://github.com/RemakeLive/host-runtime", rev = "9a46b8879cf5426752670c8a1f8601fe5e284811" }
-remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev = "9a46b8879cf5426752670c8a1f8601fe5e284811" }
+remakelive-host = { git = "https://github.com/RemakeLive/host-runtime", rev = "74f1d39a5e4bb32f1063b498ecb3e2c90ff297ea", default-features = false }
+remakelive-native = { git = "https://github.com/RemakeLive/host-runtime", rev = "74f1d39a5e4bb32f1063b498ecb3e2c90ff297ea" }
+remakelive-webview = { git = "https://github.com/RemakeLive/host-runtime", rev = "74f1d39a5e4bb32f1063b498ecb3e2c90ff297ea" }
 tiktools-provider-sdk = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "ab00a48c420ff8dd180ccb7439a48d9add266afa" }
 tiktools-provider-api = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "ab00a48c420ff8dd180ccb7439a48d9add266afa" }
 tiktools-provider-testkit = { git = "https://github.com/RemakeLive/tiktools-provider-sdk", rev = "ab00a48c420ff8dd180ccb7439a48d9add266afa" }

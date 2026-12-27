@@ -187,14 +187,12 @@ impl DesktopApp {
                     drop(webview);
                 }
                 platform::sync_gtk_display();
-                // The server already destroyed this window: dropping the
-                // handle would queue a second destroy for a dead id (stale
-                // BadWindow filed where native loop's IME path panics on it).
-                // Leak the handle; the tray path below recreates on demand.
+                // Native host handles retire safely after external destruction.
+                // The tray path below recreates on demand.
                 self.emitter.advance_generation();
                 if let Some(window) = self.window.take() {
                     platform::record_external_destroy();
-                    std::mem::forget(window);
+                    drop(window);
                 }
                 if self.tray.is_none() {
                     self.shutdown(event_loop);
