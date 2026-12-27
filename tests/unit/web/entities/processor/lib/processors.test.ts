@@ -61,7 +61,7 @@ describe('processor panel helpers', () => {
 
   it('follows an explicit active subscription and falls back to chat only for a wildcard', () => {
     expect(processorPreviewEvent(entry([EVENT_KIND.liveGift]))).toMatchObject({
-      type: EVENT_KIND.liveGift, data: { giftName: 'Rose' },
+      type: EVENT_KIND.liveGift, data: { giftName: 'Demo gift' },
     });
     const fallback = defined(processorPreviewEvent(entry([])));
     expect(fallback.type).toBe(EVENT_KIND.liveChat);
@@ -92,6 +92,6 @@ describe('processor panel helpers', () => {
     const replay = defined(processorPreviewEvent(processor, gift));
     expect(propertyOf(replay.data, 'giftName')).toBe('Galaxy');
     const fallback = defined(processorPreviewEvent(processor, sampleEventForType(EVENT_KIND.liveChat)));
-    expect(propertyOf(fallback.data, 'giftName')).toBe('Rose');
+    expect(propertyOf(fallback.data, 'giftName')).toBe('Demo gift');
   });
 });

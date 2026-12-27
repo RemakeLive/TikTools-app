@@ -133,3 +133,14 @@ fn malformed_partial_or_authority_broadening_manifests_are_rejected() {
         );
     }
 }
+
+#[test]
+fn manifest_accepts_only_the_explicit_live_policy_on_event_previews() {
+    let (mut body, meta) = snapshot();
+    body["triggerPolicy"] = json!("canonical-live-exact-host-provider-v2");
+    validate(&response(body.clone(), meta.clone()), &params()).unwrap();
+    for unknown in [Value::Null, json!(true), json!("implicit-provider")] {
+        body["triggerPolicy"] = unknown;
+        assert!(validate(&response(body.clone(), meta.clone()), &params()).is_err());
+    }
+}

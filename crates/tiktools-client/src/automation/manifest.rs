@@ -231,21 +231,27 @@ pub(crate) fn validate(
     {
         return Err(protocol());
     }
-    let result = object(
-        &response.result,
-        &[
-            "policyVersion",
-            "digestAlgorithm",
-            "hostId",
-            "subjects",
-            "primary",
-            "dependencies",
-            "effects",
-            "reasons",
-            "executionAuthorized",
-            "manifestDigest",
-        ],
-    )?;
+    let kind = serde_json::to_value(params.kind).map_err(|_| protocol())?;
+    let scope = text(&kind)?;
+    let mut fields = vec![
+        "policyVersion",
+        "digestAlgorithm",
+        "hostId",
+        "subjects",
+        "primary",
+        "dependencies",
+        "effects",
+        "reasons",
+        "executionAuthorized",
+        "manifestDigest",
+    ];
+    if let Some(policy) = response.result.get("triggerPolicy") {
+        if scope != "event" || policy != "canonical-live-exact-host-provider-v2" {
+            return Err(protocol());
+        }
+        fields.push("triggerPolicy");
+    }
+    let result = object(&response.result, &fields)?;
     if result["policyVersion"] != 1
         || result["digestAlgorithm"] != "sha256-canonical-json-v1"
         || result["executionAuthorized"] != false
@@ -254,8 +260,6 @@ pub(crate) fn validate(
     {
         return Err(protocol());
     }
-    let kind = serde_json::to_value(params.kind).map_err(|_| protocol())?;
-    let scope = text(&kind)?;
     let id = params.id.trim();
     if !canonical(id, 128) {
         return Err(protocol());
