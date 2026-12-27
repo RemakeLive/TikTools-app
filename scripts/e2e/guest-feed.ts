@@ -33,6 +33,18 @@ const chatMs = 30_000;
 const pollMs = 500;
 const stream = 'guest-probe';
 
+interface FeedEntry {
+  event: {
+    platform: string;
+    kind: string;
+    sourceType: string;
+    isHistory: boolean;
+    correlationId: string;
+    roomId: string;
+    msgId?: string | null;
+  };
+}
+
 async function call(operation: string, ...args: string[]) {
   const child = Bun.spawn([cli, '--json', ...args], {
     cwd: home, env, stdout: 'pipe', stderr: 'ignore', timeout: startupMs,
@@ -60,6 +72,8 @@ async function run() {
       if (await call('Startup', 'system', 'info').then(() => true, () => false)) break;
       await Bun.sleep(pollMs);
     }
+    const rules = await call('Rules', 'automation', 'list');
+    if (rules.events?.length !== 0 || rules.actions?.length !== 0) throw Error('Expected an empty automation profile');
     let channel = target;
     if (channel === '--random-public') {
       const { rooms } = await call('Discovery', 'provider', 'channels', id);
@@ -71,18 +85,38 @@ async function run() {
     const start = performance.now();
     await call('Connect', 'provider', 'connect', id, stream, channel);
     try {
+      const platform = 'provider:' + id;
       const until = performance.now() + chatMs;
+      let observed = false;
       while (performance.now() < until) {
+        // Read the context before the next snapshot so a newer chat arriving
+        // between calls cannot make us compare two different latest entries.
+        const context = observed && await call('Context', 'automation', 'context', '--event-type', 'live.chat');
         const { events, gap } = await call('Feed', 'api', 'call', 'ui.feed.backfill', '{"version":1,"after":0}');
         if (gap) throw Error('Feed reported a gap');
-        const count = events.filter(({ event }: { event: { platform: string; kind: string } }) =>
-          event.platform === 'provider:' + id && event.kind === 'chat').length;
-        if (count) {
-          console.log('Chat entries:', count, 'Time to observation (ms):', Math.round(performance.now() - start));
+        const chats: FeedEntry[] = events.filter(({ event }: FeedEntry) =>
+          event.platform === platform && event.kind === 'chat' && event.isHistory === false);
+        const current = context?.event;
+        if (current?.id && chats.some(({ event }) => event.correlationId === current.id
+          && event.sourceType === 'live.chat' && event.roomId === current.creator?.roomId
+          && event.msgId === current.sourceEventId)) {
+          const sessions = await call('Sessions', 'provider', 'sessions');
+          const session = sessions[0];
+          if (sessions.length !== 1 || session?.platform !== platform || session.stream !== stream
+            || !session.channel?.roomId || session.channel.roomId !== current.creator?.roomId
+            || !session.connectionId || session.connectionId !== current.connectionId
+            || !session.sessionId || session.sessionId !== current.sessionId
+            || current.type !== 'live.chat' || current.platform !== platform) {
+            throw Error('Chat does not match the active guest session');
+          }
+          console.log('Live chat entries:', chats.length, 'Matched live.chat with session and feed');
+          console.log('Time to observation (ms):', Math.round(performance.now() - start));
           return;
         }
+        observed ||= chats.length > 0;
         await Bun.sleep(pollMs);
       }
+      if (observed) throw Error('No matching automation context for the live feed');
       throw Error('No guest chat observed within the test window');
     } finally {
       const closing = performance.now();

@@ -11,7 +11,7 @@ bun run e2e:guest /path/to/provider sample_channel
 bun run e2e:guest /path/to/provider --random-public
 ```
 
-This opt-in check uses live public traffic. Use a channel you are permitted to test. Random selection requires a provider with public guest discovery. The script links the provider in a disposable home, starts a headless host, checks the provider ID on a chat entry in feed history and waits for the session to disappear after disconnect. It reports counts and timings, discards the temporary profile and never prints chat content. A silent room can reach the 30-second observation limit. Choose an active channel to repeat the check. This command runs separately from the offline browser tests and CI.
+This opt-in check uses live public traffic. Use a channel you are permitted to test. Random selection requires a provider with public guest discovery. The script links the provider in a disposable home, starts a headless host, requires an empty automation profile and matches a new chat to the same host event in the feed and the live.chat automation context. It checks the provider, room, connection, session and source identity and waits for the session to disappear after disconnect. It reports counts and timings, discards the temporary profile and never prints chat content. A silent room can reach the 30-second observation limit. Choose an active channel to repeat the check. This command runs separately from the offline browser tests and CI.
 
 ## Legacy two-workspace sync E2E (agent-driven)
 
