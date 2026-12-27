@@ -30,10 +30,19 @@ test('packages signed cached assets without Cargo and rejects any modified input
     };
     const platform = { target, rustTarget: 'x86_64-unknown-linux-gnu' };
     const build = () => buildProviderPackages(root, platform, 'release', {});
-    await writeFile(join(root, 'providers.lock'), JSON.stringify({ schemaVersion: 2, providers: [pin] }));
+    const lock = join(root, 'providers.lock');
+    await writeFile(lock, JSON.stringify({ schemaVersion: 2, defaultBundle: [], providers: [pin] }));
+    expect(await build()).toEqual([]);
     for (const [name, bytes] of Object.entries(files)) await writeFile(join(cache, name), bytes);
 
     // No source checkout, build wrapper or toolchain is available in this fixture.
+    const selected = { TIKTOOLS_BUNDLED_PROVIDERS: id };
+    const optional = await buildProviderPackages(root, platform, 'release', selected);
+    expect(optional.map(pkg => pkg.id)).toEqual([id]);
+    await writeFile(join(cache, executable), Buffer.alloc(binary.length));
+    await expect(buildProviderPackages(root, platform, 'release', selected)).rejects.toThrow('digest mismatch');
+    await writeFile(join(cache, executable), binary);
+    await writeFile(lock, JSON.stringify({ schemaVersion: 2, defaultBundle: [id], providers: [pin] }));
     const staged = join(root, 'bundle');
     await stageProviderPackages(staged, await build());
     for (const [name, bytes] of Object.entries(files)) {

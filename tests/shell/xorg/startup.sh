@@ -32,26 +32,6 @@ xprop -root _NET_SUPPORTING_WM_CHECK | grep 'window id'
 grep 'Took ownership' /tmp/settings
 xdpyinfo | grep 'X.Org version'
 
-for run in 1 2 3; do
-  TIKTOOLS_HOME=$(mktemp -d)
-  export TIKTOOLS_HOME TIKTOOLS_DATA_DIR="$TIKTOOLS_HOME/data" TIKTOOLS_IPC_NAME="test-$run"
-  log="$TIKTOOLS_HOME/startup.log"
-  tiktools-desktop >"$log" 2>&1 &
-  app=$!
-  visible() {
-    kill -0 "$app" && xdotool search --onlyvisible --all --pid "$app" --name TikTools >/dev/null 2>&1
-  }
-  for _ in {1..100}; do
-    if ! kill -0 "$app" 2>/dev/null || visible; then break; fi
-    sleep .2
-  done
-  sleep 1
-  if ! visible || ! grep 'frontend-ready: page Ready' "$log"; then
-    tail -20 "$log"
-    exit 1
-  fi
-  kill -0 "$settings"
-  echo "Ubuntu Xorg startup $run passed"
-  kill "$app"
-  wait "$app" || :
-done
+export PATH="/opt/TikTools:$PATH"
+bash /test/shared-x11.sh "$(command -v tiktools-desktop)"
+kill -0 "$settings"

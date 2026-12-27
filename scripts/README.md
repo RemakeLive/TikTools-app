@@ -196,7 +196,7 @@ Run with Node from the checkout root.
 
 ## Bundle LIVE providers
 
-Portable packaging downloads all locked, signed provider binaries by default. Set `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.twitch` for a Twitch-only bundle or supply a comma-separated list of IDs. The launcher in
+Portable packaging downloads only the signed providers named in `providers.lock` under `defaultBundle` by default. Set `TIKTOOLS_BUNDLED_PROVIDERS=org.remakelive.twitch` for a Twitch-only bundle or supply a comma-separated list of IDs. The launcher in
 `providers/tiktok` pins a commit of [the standalone provider](https://github.com/RemakeLive/tiktools-provider-tiktok). The release pin in
 `providers.lock` fixes the manifest version, protocol and signer revision.
 Packaging verifies the manifest digest, Ed25519 signature and executable SHA-256 before staging. See [provider releases](../providers/README.md#signed-binary-distribution) for the release and cache policy.

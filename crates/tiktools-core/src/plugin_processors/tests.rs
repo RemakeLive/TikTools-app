@@ -1686,17 +1686,34 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
         }
     }
     let mut presentation = core.events.subscribe_projection();
+    let other = json!({"type": legacy, "platform": "acme.provider"});
+    let refused = core.fire_automation_event(legacy, Some(&other), None).await;
+    assert_eq!(refused["error"], "invalid_params");
+    assert_eq!(core.automation_match_explain(&other)["matched"], 0);
+    assert_eq!((run_count("generic"), run_count("native")), (0, 0));
+    assert!(calls.lock().unwrap().is_empty());
+    assert!(chat_topics(&mut presentation).is_empty());
+    let explained = core.automation_match_explain(&json!({"type": legacy}));
+    assert_eq!(explained["trigger"], "live.chat");
+    assert_eq!(explained["matched"], 2);
     let manual = core.fire_automation_event(legacy, None, None).await;
     assert_eq!(manual["status"], "ok", "{manual}");
     assert_eq!(manual["matched"], 2, "{manual}");
     assert_eq!((run_count("generic"), run_count("native")), (1, 1));
-    assert_eq!(*calls.lock().unwrap(), [json!(legacy)]);
-    assert!(chat_topics(&mut presentation).is_empty());
+    assert_eq!(*calls.lock().unwrap(), [json!("live.chat")]);
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    assert_eq!(
+        chat_topics(&mut presentation),
+        [
+            (false, "live.chat".into(), json!(native)),
+            (true, "live.chat".into(), json!(native))
+        ]
+    );
     let manual = core.fire_automation_event("live.chat", None, None).await;
     assert_eq!(manual["status"], "ok", "{manual}");
     assert_eq!(manual["matched"], 1, "{manual}");
     assert_eq!((run_count("generic"), run_count("native")), (2, 1));
-    let manual_calls = [json!(legacy), json!("live.chat")];
+    let manual_calls = [json!("live.chat"), json!("live.chat")];
     assert_eq!(*calls.lock().unwrap(), manual_calls);
     assert_eq!(
         chat_topics(&mut presentation),
@@ -1786,7 +1803,7 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
     );
     assert_eq!(
         *calls.lock().unwrap(),
-        [json!(legacy), json!("live.chat"), json!("live.chat")]
+        [json!("live.chat"), json!("live.chat"), json!("live.chat")]
     );
     assert_eq!(
         chat_topics(&mut presentation),

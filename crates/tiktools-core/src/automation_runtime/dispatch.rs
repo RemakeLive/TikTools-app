@@ -29,7 +29,14 @@ impl AppCore {
     /// would replay forever and a Galaxy draft could never match — every
     /// probe after the first would show the same stale gift.
     fn test_event_for(&self, trigger: &str, record: Option<&Value>) -> (Value, &'static str) {
-        if let Some(mut event) = self.last_event_for(trigger) {
+        // Legacy manual inputs may replay the new native stream, but must
+        // never borrow the last observation of a different provider.
+        let previous = self.last_event_for(trigger).or_else(|| {
+            let canonical = tiktools_contracts::event_catalog::canonical_live_trigger(trigger)?;
+            self.last_event_for(canonical)
+                .filter(|last| last["platform"] == crate::live_platforms::TIKTOK_PROVIDER_ID)
+        });
+        if let Some(mut event) = previous {
             let compatible = record.is_none_or(|record| {
                 record
                     .get("trigger")
@@ -37,7 +44,7 @@ impl AppCore {
                     .is_none_or(|saved| {
                         trigger_matches(
                             saved,
-                            trigger,
+                            event["type"].as_str().unwrap_or(trigger),
                             event.get("platform").and_then(Value::as_str),
                         )
                     })
@@ -102,6 +109,9 @@ impl AppCore {
         ));
         event["timestamp"] = Value::from(now_millis());
         event["type"] = Value::String(trigger.to_owned());
+        if let Err(summary) = super::normalize_manual_live_input(&mut event) {
+            return json!({"status":"error","error":"invalid_params","summary":summary,"matched":0,"draftMatched":false});
+        }
         // Same order as the live pipeline: domain fan-out first (subscribers and
         // subscribers always see a fired event), then enrichment, then the
         // match that decides whether any action executes.
@@ -162,13 +172,11 @@ impl AppCore {
             .unwrap_or("Event");
         let draft_matched = record.is_some_and(|record| {
             let record_trigger = record.get("trigger").and_then(Value::as_str);
-            // Same compatibility projection as live matching: a generic
-            // live.* draft consumes a native tiktok.* fire, and a legacy
-            // draft consumes the native platform's canonical replacement.
+            // Match the same canonical topic as the saved-rule index.
             record_trigger.is_some_and(|saved| {
                 trigger_matches(
                     saved,
-                    trigger,
+                    enriched["type"].as_str().unwrap_or(trigger),
                     enriched.get("platform").and_then(Value::as_str),
                 )
             }) && self
@@ -286,6 +294,9 @@ impl AppCore {
         crate::contracts::canonicalize_chat_event(&mut event);
         let pinned = self.pin_sample_to_record(&mut event, source, record);
 
+        if let Err(summary) = super::normalize_manual_live_input(&mut event) {
+            return json!({"status":"error","test":true,"error":"invalid_params","summary":summary});
+        }
         if !self.automation.runtime_event_record_matches(record, &event) {
             // Name the replayed data so a mismatch against a plugin sample
             // (hotkey.pressed ships key "k") or a stale live event reads as

@@ -249,3 +249,30 @@ fn error_reasons_prefer_server_messages_then_snippets() {
     assert_eq!(http_error_reason(&Value::Null), None);
     assert_eq!(http_error_reason(&json!(500)), None);
 }
+
+#[tokio::test]
+async fn manual_legacy_chat_replays_only_native_canonical_observations() {
+    let core = Arc::new(AppCore::new(Arc::new(NoopEmitter)));
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let draft = json!({
+        "id":"native-chat", "name":"Chat", "enabled":false,
+        "trigger":legacy, "filters":[], "actionIds":[]
+    });
+    for (platform, expected) in [
+        ("acme.provider", "sample"),
+        (crate::live_platforms::TIKTOK_PROVIDER_ID, "live"),
+    ] {
+        let event = json!({
+            "id":"sample", "type":"live.chat", "platform":platform,
+            "user":{"uniqueId":"sample"}, "data":{"comment":"seen"}
+        });
+        core.remember_automation_event(&AutomationEvent::owner(event.clone()));
+        let fired = core.fire_synthetic_event(legacy, None, Some(&draft)).await;
+        assert_eq!(fired["eventSource"], expected, "{fired}");
+        assert_eq!(fired["draftMatched"], true, "{fired}");
+        if expected == "sample" {
+            let dry = core.test_event(&draft, Some(&event)).await;
+            assert_eq!(dry["error"], "invalid_params");
+        }
+    }
+}

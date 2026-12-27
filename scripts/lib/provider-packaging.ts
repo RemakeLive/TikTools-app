@@ -59,13 +59,13 @@ function component(value: unknown, name: string): string {
   return text;
 }
 
-async function readPins(repository: string): Promise<ProviderPin[]> {
+async function readPins(repository: string) {
   const lock = record(await Bun.file(join(repository, 'providers.lock')).json());
   if (lock.schemaVersion !== 2 || !Array.isArray(lock.providers) || lock.providers.length === 0) {
     throw new Error('invalid providers.lock');
   }
   const ids = new Set<string>();
-  return lock.providers.map((value) => {
+  const providers = lock.providers.map((value): ProviderPin => {
     const pin = record(value);
     const id = component(pin.id, 'ID');
     const source = string(pin.source, 'source path');
@@ -87,6 +87,13 @@ async function readPins(repository: string): Promise<ProviderPin[]> {
       name, artifacts, repository: repositoryName, publicKey,
     };
   });
+  // Catalog membership allows installation. Only explicitly reviewed IDs ship.
+  if (!Array.isArray(lock.defaultBundle)) throw new Error('missing providers.lock defaultBundle');
+  const defaultBundle = lock.defaultBundle.map(value => component(value, 'default bundle ID'));
+  if (new Set(defaultBundle).size !== defaultBundle.length || defaultBundle.some(id => !ids.has(id))) {
+    throw new Error('invalid providers.lock defaultBundle');
+  }
+  return { providers, defaultBundle };
 }
 
 async function checkSignerPin(directory: string, expected: string): Promise<void> {
@@ -121,9 +128,9 @@ export async function buildProviderPackages(
   if (disabled && requested !== undefined) throw new Error('conflicting bundled provider settings');
   if (disabled) return [];
 
-  const inventory = await readPins(repository);
-  const candidates = new Map(inventory.map(pin => [pin.id, pin]));
-  const ids = requested === undefined ? [...candidates.keys()] : requested.split(',').map(id => id.trim());
+  const { providers, defaultBundle } = await readPins(repository);
+  const candidates = new Map(providers.map(pin => [pin.id, pin]));
+  const ids = requested === undefined ? defaultBundle : requested.split(',').map(id => id.trim());
   if (new Set(ids).size !== ids.length) throw new Error('duplicate bundled provider');
   const pins = ids.map(id => {
     const pin = candidates.get(id);

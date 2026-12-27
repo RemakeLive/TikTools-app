@@ -32,7 +32,7 @@ async function makeRepository(work: string): Promise<string> {
   await mkdir(directory, { recursive: true });
   await mkdir(join(work, 'scripts', 'build'), { recursive: true });
   await writeFile(join(work, 'providers.lock'), JSON.stringify({
-    schemaVersion: 2, providers: [{ ...metadata, id, version, protocol: 1, source, signerRevision: revision }],
+    schemaVersion: 2, defaultBundle: [id], providers: [{ ...metadata, id, version, protocol: 1, source, signerRevision: revision }],
   }));
   await writeFile(join(directory, 'Cargo.lock'), [
     'version = 4',
@@ -142,7 +142,9 @@ test('bundles a second provider without a signer pin and still requires the TikT
     const lock = join(work, 'providers.lock');
     // An excluded provider should not need a checkout, signer or compiler.
     const inventory = await Bun.file(lock).json();
-    await writeFile(lock, JSON.stringify({ schemaVersion: 2, providers: [...inventory.providers, pin] }));
+    await writeFile(lock, JSON.stringify({ schemaVersion: 2, defaultBundle: [id], providers: [...inventory.providers, pin] }));
+    const defaults = await buildProviderPackages(work, releaseTarget, 'release', fixtureEnv);
+    expect(defaults.map(pkg => pkg.id)).toEqual([id]);
     await rm(join(work, 'providers/tiktok'), { recursive: true });
     for (const selection of ['', 'missing', mockId + ',' + mockId]) {
       await expect(buildProviderPackages(work, releaseTarget, 'debug', {
@@ -156,9 +158,25 @@ test('bundles a second provider without a signer pin and still requires the TikT
       `providers/${mockId}/provider.json`, `providers/${mockId}/${mockExecutable}`,
     ]);
 
-    await writeFile(lock, JSON.stringify({ schemaVersion: 2, providers: [{ ...pin, id }] }));
+    await writeFile(lock, JSON.stringify({ schemaVersion: 2, defaultBundle: [id], providers: [{ ...pin, id }] }));
     await expect(buildProviderPackages(work, releaseTarget, 'release', { ...fixtureEnv }))
       .rejects.toThrow('invalid lock entry for provider');
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('rejects missing, duplicate or unknown bundle defaults before packaging', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'tiktools-provider-test-'));
+  try {
+    await makeRepository(work);
+    const path = join(work, 'providers.lock');
+    const lock = await Bun.file(path).json();
+    for (const defaultBundle of [undefined, [id, id], ['unknown']]) {
+      await writeFile(path, JSON.stringify({ ...lock, defaultBundle }));
+      await expect(buildProviderPackages(work, releaseTarget, 'release', fixtureEnv))
+        .rejects.toThrow('providers.lock defaultBundle');
+    }
   } finally {
     await rm(work, { recursive: true, force: true });
   }
