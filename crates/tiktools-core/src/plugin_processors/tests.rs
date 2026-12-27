@@ -81,7 +81,7 @@ fn enrich_response(annotations: Value, views: Value) -> Vec<u8> {
 fn chat_event() -> Value {
     json!({
         "id": "evt-1",
-        "type": "tiktok.chat",
+        "type": "live.chat",
         "timestamp": 1,
         "connectionId": "connection-1",
         "creator": {"uniqueId": "creator", "roomId": "1"},
@@ -165,7 +165,7 @@ async fn enrich(harness: &Harness, event: Value) -> Value {
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_owned();
-    let platform = event.get("platform").and_then(Value::as_str);
+    let platform = event.get("platform");
     let eligible = collect_eligible_processors(
         &harness.plugins,
         &harness.capabilities,
@@ -248,7 +248,7 @@ async fn eligible_processor_enriches_matching_event() {
         json!([{
             "id": "textintel.analyze",
             "title": {"default": "Text Intelligence"},
-            "eventTypes": ["tiktok.chat"],
+            "eventTypes": ["live.chat"],
         }]),
     );
     let harness = make_harness(
@@ -288,7 +288,7 @@ async fn provider_policy_view_merges_namespaced_with_muted_tts() {
         json!([{
             "id": "textintel.analyze",
             "title": {"default": "Text Intelligence"},
-            "eventTypes": ["tiktok.chat"],
+            "eventTypes": ["live.chat"],
         }]),
     );
     let harness = make_harness(
@@ -359,7 +359,7 @@ async fn enrich_requests_carry_plugin_settings() {
         &harness.plugins,
         &harness.capabilities,
         |_| true,
-        "tiktok.chat",
+        "live.chat",
         None,
     );
     assert_eq!(eligible.len(), 1);
@@ -386,7 +386,7 @@ async fn processor_not_matching_event_type_is_skipped() {
         json!([{
             "id": "gifts.describe",
             "title": {"default": "Gifts"},
-            "eventTypes": ["tiktok.gift"],
+            "eventTypes": ["live.gift"],
         }]),
     );
     let harness = make_harness(
@@ -415,7 +415,7 @@ async fn missing_capability_and_disabled_plugins_are_skipped() {
         &harness.plugins,
         &harness.capabilities,
         |_| true,
-        "tiktok.chat",
+        "live.chat",
         None,
     )
     .is_empty());
@@ -434,7 +434,7 @@ async fn missing_capability_and_disabled_plugins_are_skipped() {
         &harness.plugins,
         &harness.capabilities,
         |_| false,
-        "tiktok.chat",
+        "live.chat",
         None,
     )
     .is_empty());
@@ -692,7 +692,7 @@ async fn higher_priority_processor_owns_the_stable_key() {
         &harness.plugins,
         &harness.capabilities,
         |_| true,
-        "tiktok.chat",
+        "live.chat",
         None,
     );
     assert_eq!(eligible[0].plugin_id, "zzz");
@@ -927,7 +927,7 @@ async fn status_snapshot_reports_ready_and_degraded() {
         "demo",
         &["events.enrich"],
         json!([
-            {"id": "demo.analyze", "title": {"default": "Demo"}, "eventTypes": ["tiktok.chat"]},
+            {"id": "demo.analyze", "title": {"default": "Demo"}, "eventTypes": ["live.chat"]},
             {"id": "BAD ID", "title": {"default": "Bad"}},
         ]),
     );
@@ -1135,7 +1135,7 @@ fn contribution_index_caches_selection_order_off_the_hot_path() {
         json!([{
             "id": "chatty.analyze",
             "title": {"default": "Chatty"},
-            "eventTypes": ["tiktok.chat"],
+            "eventTypes": ["live.chat"],
             "priority": 1,
         }]),
     );
@@ -1158,13 +1158,13 @@ fn contribution_index_caches_selection_order_off_the_hot_path() {
 
     // Selection order is priority-first regardless of subscription: the
     // catch-all outranks the chat-only processor on chat events too.
-    let chat = index.eligible_for("tiktok.chat", None);
+    let chat = index.eligible_for("live.chat", None);
     assert_eq!(chat.len(), 2);
     assert_eq!(chat[0].processor_id, "aaa.analyze");
     assert_eq!(chat[1].processor_id, "chatty.analyze");
 
     // Other event types see only the catch-all subscription.
-    let gift = index.eligible_for("tiktok.gift", None);
+    let gift = index.eligible_for("live.gift", None);
     assert_eq!(gift.len(), 1);
     assert_eq!(gift[0].processor_id, "aaa.analyze");
 
@@ -1172,12 +1172,15 @@ fn contribution_index_caches_selection_order_off_the_hot_path() {
     let disabled =
         ContributionIndex::build(&harness.plugins, &harness.capabilities, |id| id != "aaa");
     assert_eq!(disabled.len(), 1);
-    assert_eq!(disabled.eligible_for("tiktok.gift", None).len(), 0);
+    assert_eq!(disabled.eligible_for("live.gift", None).len(), 0);
     drop_harness(harness);
 }
 
 #[test]
 fn live_subscriptions_cross_vocabularies_only_for_the_native_platform() {
+    use tiktools_contracts::event_catalog::legacy_live_trigger;
+    let old_chat = legacy_live_trigger("live.chat").unwrap();
+    let old_question = legacy_live_trigger("live.question").unwrap();
     let canonical = processor_manifest(
         "canonical",
         &["events.enrich"],
@@ -1193,7 +1196,7 @@ fn live_subscriptions_cross_vocabularies_only_for_the_native_platform() {
         json!([{
             "id": "legacy.analyze",
             "title": {"default": "Legacy"},
-            "eventTypes": ["tiktok.chat"],
+            "eventTypes": [old_chat],
         }]),
     );
     let question = processor_manifest(
@@ -1215,9 +1218,12 @@ fn live_subscriptions_cross_vocabularies_only_for_the_native_platform() {
     );
     let index = ContributionIndex::build(&harness.plugins, &harness.capabilities, |_| true);
 
-    // Native legacy input reaches the legacy subscriber directly and the
-    // canonical subscriber through the compatibility projection.
-    let native = index.eligible_for("tiktok.chat", None);
+    // Historical input without a stamp is native. A contradictory stamp must
+    // never select a processor, even for an exact historical subscription.
+    assert!(index
+        .eligible_for(old_chat, Some(&json!("kick")))
+        .is_empty());
+    let native = index.eligible_for(old_chat, None);
     assert_eq!(native.len(), 2);
     assert_eq!(native[0].processor_id, "canonical.analyze");
     assert_eq!(native[1].processor_id, "legacy.analyze");
@@ -1229,19 +1235,21 @@ fn live_subscriptions_cross_vocabularies_only_for_the_native_platform() {
     let unstamped = index.eligible_for("live.chat", None);
     assert_eq!(unstamped.len(), 1);
     assert_eq!(unstamped[0].processor_id, "canonical.analyze");
-    let native_platform =
-        index.eligible_for("live.chat", Some(crate::live_platforms::TIKTOK_PROVIDER_ID));
+    let native_platform = index.eligible_for(
+        "live.chat",
+        Some(&json!(crate::live_platforms::TIKTOK_PROVIDER_ID)),
+    );
     assert_eq!(native_platform.len(), 2);
 
     // Another provider's canonical observation never projects back onto the
     // legacy subscription: legacy means the native platform only.
-    let other_platform = index.eligible_for("live.chat", Some("kick"));
+    let other_platform = index.eligible_for("live.chat", Some(&json!("kick")));
     assert_eq!(other_platform.len(), 1);
     assert_eq!(other_platform[0].processor_id, "canonical.analyze");
 
     // Native-only payloads use the same app catalog projection.
     assert_eq!(
-        index.eligible_for("tiktok.question", None)[0].processor_id,
+        index.eligible_for(old_question, None)[0].processor_id,
         "question.analyze"
     );
 
@@ -1352,7 +1360,7 @@ async fn decision_processors_are_ordered_and_cannot_overwrite_stable_evidence() 
         json!([{
             "id": "aaa.decide",
             "title": {"default": "First"},
-            "eventTypes": ["tiktok.chat"],
+            "eventTypes": ["live.chat"],
             "stage": "decision",
         }]),
     );
@@ -1362,7 +1370,7 @@ async fn decision_processors_are_ordered_and_cannot_overwrite_stable_evidence() 
         json!([{
             "id": "zzz.decide",
             "title": {"default": "Second"},
-            "eventTypes": ["tiktok.chat"],
+            "eventTypes": ["live.chat"],
             "stage": "decision",
         }]),
     );
@@ -1400,7 +1408,7 @@ async fn decision_processors_are_ordered_and_cannot_overwrite_stable_evidence() 
         &harness.plugins,
         &harness.capabilities,
         |_| true,
-        "tiktok.chat",
+        "live.chat",
         None,
     );
     assert_eq!(eligible.len(), 2);
@@ -1577,6 +1585,20 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
         .await
         .is_err());
     assert!(calls.lock().unwrap().is_empty());
+    // Even signed processors cannot observe an old topic with a conflicting
+    // provider. Preserve the raw observation while declining plugin calls.
+    for stamp in [json!("provider:fixture.external"), json!(false)] {
+        let mut conflicting = chat_event();
+        conflicting["type"] = json!(legacy);
+        conflicting["platform"] = stamp.clone();
+        let result = core
+            .enrich_automation_event(AutomationEvent::owner(conflicting))
+            .await
+            .unwrap();
+        assert_eq!(result.payload()["type"], legacy);
+        assert_eq!(result.payload()["platform"], stamp);
+        assert!(calls.lock().unwrap().is_empty());
+    }
     let native_ids = [
         "acme.canonical.analyze",
         "acme.dual.both",

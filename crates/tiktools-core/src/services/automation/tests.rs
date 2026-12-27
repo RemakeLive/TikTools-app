@@ -188,6 +188,24 @@ fn live_matching_uses_catalog_destinations_and_retains_native_scope() {
             assert_eq!(bucket.direct, [entry.id]);
             assert_eq!(bucket.native, [legacy]);
         }
+        for stamp in [
+            Value::Null,
+            json!(crate::live_platforms::TIKTOK_PROVIDER_ID),
+            json!("acme.twitch"),
+            json!(false),
+        ] {
+            for incoming in [legacy, entry.id] {
+                let selected =
+                    service.matching_events(&json!({"type":incoming,"platform":stamp,"data":{}}));
+                for saved in [legacy, entry.id] {
+                    assert_eq!(
+                        AutomationService::trigger_matches_input(saved, incoming, Some(&stamp)),
+                        selected.iter().any(|rule| rule["id"] == saved),
+                        "draft mismatch for {saved}, {incoming}, {stamp}"
+                    );
+                }
+            }
+        }
         assert_eq!(matches(legacy, None), [legacy, entry.id]);
         assert!(matches(legacy, Some("acme.twitch")).is_empty());
         assert_eq!(matches(entry.id, None), [entry.id]);

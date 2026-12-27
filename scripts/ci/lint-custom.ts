@@ -533,7 +533,6 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'crates/tiktools-core/src/persistence/persistence_tests.rs': 2,
   'crates/tiktools-core/src/persistence/runtime_catalog_tests.rs': 3,
   'crates/tiktools-core/src/plugin_events/tests.rs': 1,
-  'crates/tiktools-core/src/plugin_processors/tests.rs': 19,
   'crates/tiktools-core/src/services/automation/approval/tests.rs': 2,
   'crates/tiktools-core/src/services/automation/authority/tests.rs': 2,
   'crates/tiktools-core/src/services/automation/manifest/tests.rs': 5,

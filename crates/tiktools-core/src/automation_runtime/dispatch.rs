@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
-fn trigger_matches(saved: &str, incoming: &str, platform: Option<&str>) -> bool {
+fn trigger_matches(saved: &str, incoming: &str, platform: Option<&Value>) -> bool {
     // Replayed live envelopes keep their ingress platform stamp, so the
     // reverse crossing stays accurate for captured native traffic; synthetic
     // unstamped input does not cross into legacy subscriptions.
@@ -45,7 +45,7 @@ impl AppCore {
                         trigger_matches(
                             saved,
                             event["type"].as_str().unwrap_or(trigger),
-                            event.get("platform").and_then(Value::as_str),
+                            event.get("platform"),
                         )
                     })
                     && self.automation.runtime_event_record_matches(record, &event)
@@ -177,7 +177,7 @@ impl AppCore {
                 trigger_matches(
                     saved,
                     enriched["type"].as_str().unwrap_or(trigger),
-                    enriched.get("platform").and_then(Value::as_str),
+                    enriched.get("platform"),
                 )
             }) && self
                 .automation
