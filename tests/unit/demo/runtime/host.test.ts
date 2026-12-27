@@ -435,7 +435,7 @@ describe('public demo host', () => {
       expect(onOverlayAlert).toHaveBeenCalledWith(expect.objectContaining({
         kind: 'chat', accent: 'pink', effect: 'rise', badge: true, sound: false,
         document: 'demo-overlay', text: 'luna followed!', durationMs: 5000, eventId: expect.any(String),
-      }));
+      }), true);
       const named = { ...record, config: { ...record.config, text: '{{ event.user.nickname }} followed!' } };
       await expect(client.call(RPC.automationTest, { kind: 'action', record: named })).resolves.toMatchObject({
         status: 'ok', summary: 'Luna followed!',
@@ -447,7 +447,7 @@ describe('public demo host', () => {
       });
       expect(onOverlayAlert).toHaveBeenLastCalledWith(expect.objectContaining({
         document: 'main', text: 'Welcome Luna', durationMs: 5000, eventId: expect.any(String),
-      }));
+      }), true);
 
       // The display adapter cannot look up arbitrary paths, even when core.log can.
       for (const invalid of [
@@ -463,7 +463,7 @@ describe('public demo host', () => {
       await expect(client.call(RPC.automationTest, {
         kind: 'action', record: chat, trigger: EVENT_KIND.liveChat, event: { data: { comment: literal } },
       })).resolves.toMatchObject({ status: 'ok', summary: literal });
-      expect(onOverlayAlert).toHaveBeenLastCalledWith(expect.objectContaining({ text: literal, document: 'main' }));
+      expect(onOverlayAlert).toHaveBeenLastCalledWith(expect.objectContaining({ text: literal, document: 'main' }), true);
       await client.call(RPC.pluginsToggle, { pluginId: overlayPreviewId, enabled: false });
       expect(host.overlayInstalled()).toBe(false);
       await expect(testAction()).resolves.toMatchObject({ status: 'error' });
@@ -493,7 +493,7 @@ describe('public demo host', () => {
       expect(onOverlayAlert).toHaveBeenCalledTimes(1);
       expect(onOverlayAlert).toHaveBeenCalledWith(expect.objectContaining({
         kind: 'winner', text: 'Luna · 10', document: 'demo-overlay',
-      }));
+      }), false);
       await client.call('plugins.uninstall', { pluginId: overlayPreviewId });
       expect(await templateIds()).toEqual([]);
     } finally {

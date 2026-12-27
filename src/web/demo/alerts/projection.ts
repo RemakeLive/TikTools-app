@@ -3,7 +3,7 @@ import type { Cue } from './projects.ts';
 
 // The projection is a second isolated Stage player. Keep the editor document
 // and event payload inside the demo, including any private changes to the SFC.
-export function createProjection() {
+export function createProjection(container?: HTMLElement) {
   let frame: HTMLIFrameElement | undefined;
   let port: MessagePort | undefined;
   let last: StageDocument | undefined;
@@ -20,7 +20,7 @@ export function createProjection() {
     if (!frame) {
       const output = document.createElement('iframe');
       output.title = 'Stage output';
-      output.className = 'stage-projection';
+      output.className = container ? 'demo-stage-output' : 'stage-projection';
       output.hidden = true;
       output.tabIndex = -1;
       output.inert = true;
@@ -32,7 +32,7 @@ export function createProjection() {
       };
       output.src = new URL('stage.html', document.baseURI).href;
       frame = output;
-      document.body.append(output);
+      (container ?? document.body).append(output);
     }
     return frame;
   }

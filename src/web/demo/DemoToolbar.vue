@@ -3,8 +3,8 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue
 import StageOutput from './alerts/StageOutput.vue';
 import { guideCopy } from './alerts/guide.ts';
 import { alertCopy } from './alerts/copy.ts';
-import type { StyledAlert } from './alerts/settings.ts';
-import type { DemoOverlayAlert } from './runtime/host.ts';
+import type { MonitorState } from './alerts/monitor.ts';
+import StageMonitor from './alerts/StageMonitor.vue';
 import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import { useI18n } from 'vue-i18n';
 import { currentAppTheme } from '@/shared/lib/app-theme.ts';
@@ -40,7 +40,7 @@ import { connectionCopy } from './connection-copy.ts';
 const relayAvailable = Boolean(import.meta.env.VITE_TIKTOOLS_DEMO_RELAY);
 const props = defineProps<{
   locale: DemoLocale;
-  overlayPreview?: { installed: boolean; blocked?: boolean; received?: StyledAlert | null; reveal?: number; alert: DemoOverlayAlert | null; playback?: StyledAlert | null };
+  overlayPreview?: MonitorState;
   welcome?: boolean;
   paused: boolean;
   busy: boolean;
@@ -79,6 +79,7 @@ const emit = defineEmits<{
   toggleLive: [];
   overlayTemplates: [];
   replay: [];
+  overlayTarget: [target: string];
   enableSound: [];
   configureAlerts: [launcher: EventTarget | null];
 }>();
@@ -171,16 +172,8 @@ function closePhoneControlsOnFocusLeave(event: FocusEvent) {
 }
 const overlayOpen = ref(false);
 const overlayTarget = ref('');
-watch(() => props.overlayPreview?.reveal, value => {
-  if (!value) return;
-  setControls(true);
-  overlayOpen.value = true;
-});
-const visibleAlert = computed(() => {
-  const target = overlayTarget.value.trim();
-  return [props.overlayPreview?.alert, props.overlayPreview?.playback]
-    .find(alert => alert && (!target || !alert.document || alert.document === target)) ?? null;
-});
+const visibleAlert = computed(() => props.overlayPreview?.output);
+watch(overlayTarget, value => emit('overlayTarget', value.trim()));
 watch(() => props.overlayPreview?.installed, installed => {
   if (!installed) {
     overlayOpen.value = false;
@@ -411,18 +404,19 @@ function demoPreviewUrl(id: string): string {
           </BaseButton>
         </div>
       </div>
-      <div v-if="overlayPreview?.installed && !liveMode && !embed" class="demo-overlay-preview">
+      <div v-if="controlsOpen && overlayPreview?.installed && !liveMode && !embed" class="demo-overlay-preview">
         <BaseButton v-if="liveMode === false" @click="emit('configureAlerts', $event.currentTarget)">{{ alertCopy[locale].title }}</BaseButton>
         <BaseButton v-if="overlayPreview.blocked" @click="emit('enableSound')">{{ guideCopy[locale].enable }}</BaseButton>
         <BaseButton :pressed="overlayOpen" @click="overlayOpen = !overlayOpen">{{ overlayOpen ? t.hideOverlayPreview : t.openOverlayPreview }}</BaseButton>
         <div v-if="overlayOpen" class="demo-overlay-preview__canvas" role="region" :aria-label="t.overlayPreview">
           <small>{{ t.overlayPreview }}</small>
-          <BaseButton v-if="overlayPreview.received" @click="emit('replay')">{{ guideCopy[locale].replay }}</BaseButton>
+          <BaseButton v-if="visibleAlert" @click="emit('replay')">{{ guideCopy[locale].replay }}</BaseButton>
           <BaseButton @click="emit('overlayTemplates'); setControls(false)">{{ translate('automations.templates.open') }}</BaseButton>
           <BaseTextField v-model="overlayTarget" :aria-label="t.overlayTarget" :placeholder="t.overlayTarget" />
           <div v-if="visibleAlert" role="status" class="demo-overlay-preview__alert" data-testid="demo-overlay-alert">
-            <small v-if="visibleAlert.document">{{ visibleAlert.document }}</small>
-            <StageOutput :alert="visibleAlert" :locale="locale" :title="t.overlayPreview" />
+            <small>{{ 'cue' in visibleAlert ? visibleAlert.id : visibleAlert.document }}</small>
+            <StageMonitor v-if="'cue' in visibleAlert" :frame="visibleAlert" />
+            <StageOutput v-else :alert="visibleAlert" :locale="locale" :title="t.overlayPreview" />
           </div>
           <p v-else>{{ t.overlayWaiting }}</p>
         </div>

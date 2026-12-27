@@ -65,7 +65,7 @@ export interface DemoHostOptions {
   liveRelay?: boolean;
   startSignedOut?: boolean;
   loadStage?: () => Promise<string>;
-  onOverlayAlert?: (alert: DemoOverlayAlert) => void;
+  onOverlayAlert?: (alert: DemoOverlayAlert, manual: boolean) => void;
   onSignal?: (signal: OverlaySignal) => void;
   onPlaybackAlert?: (alert: StyledAlert) => void;
 }
@@ -221,7 +221,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       } catch (error) {
         projectionError = error instanceof Error ? error.message : 'Invalid Stage alert.';
       }
-      if (styled) options.onOverlayAlert(styled);
+      if (styled) options.onOverlayAlert(styled, test);
     }
     const log = action.typeId === 'core.log';
     const ok = (log && !logError) || styled !== undefined;

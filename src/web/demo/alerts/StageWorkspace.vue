@@ -15,10 +15,10 @@ import type { DemoLocale } from '../scenarios.ts';
 import { alertCopy } from './copy.ts';
 import { guideCopy } from './guide.ts';
 import type { createProjects } from './projects.ts';
-import { durations, kinds, messageLimit, parseSettings, type AlertKind, type AlertSettings, type StyledAlert } from './settings.ts';
+import { durations, kinds, messageLimit, parseSettings, type AlertKind, type AlertSettings } from './settings.ts';
 
 const props = defineProps<{ locale: DemoLocale; settings: AlertSettings; projects: ReturnType<typeof createProjects> }>();
-const emit = defineEmits<{ preview: [alert: StyledAlert]; listen: [] }>();
+const emit = defineEmits<{ listen: [] }>();
 const icons = { gift: IconGift, follow: IconHeart, chat: IconChat, winner: IconTrophy };
 const setupCopy = {
   en: ['Alert message', 'Duration', 'Play', 'Other projects', 'Stage Alerts installed'],
@@ -99,8 +99,7 @@ watch(() => current.value?.item.ready, ready => {
   }
 });
 function test() {
-  const alert = current.value?.test();
-  if (alert) emit('preview', alert);
+  current.value?.test();
 }
 function listen() {
   const item = current.value?.item;
