@@ -40,15 +40,25 @@ try {
   const customizable = !options.embed && !options.framed && !options.showcase && !options.preview;
   if (customizable) document.documentElement.dataset.demoStandalone = 'true';
   const requestedTheme = new URLSearchParams(location.search).get(demoParam.theme);
-  const appearance = installDemoAppearance(isAppTheme(requestedTheme) ? requestedTheme : undefined, customizable);
+  const appearance = () => installDemoAppearance(isAppTheme(requestedTheme) ? requestedTheme : undefined, customizable);
   document.documentElement.lang = options.locale;
   if (options.embed) document.documentElement.dataset[demoRootData.panel] = options.embed;
   if (options.framed) document.documentElement.dataset[demoRootData.frame] = 'true';
   if (options.showcase) document.documentElement.dataset[demoRootData.showcase] = options.record ? showcaseMode.record : showcaseMode.live;
-  const { bootDemo } = await import('./mount-demo.ts');
-  try { await bootDemo(options, storage, appearance, customizable && !options.live ? backing.local : undefined); }
-  catch (error) { appearance.dispose(); throw error; }
+  if (customizable && window === window.top) {
+    const { mountStandalone } = await import('./standalone.ts');
+    await mountStandalone(options, storage, appearance, backing, unavailable);
+  } else {
+    const theme = appearance();
+    const { bootDemo } = await import('./mount-demo.ts');
+    try { await bootDemo(options, storage, theme); }
+    catch (error) { theme.dispose(); throw error; }
+  }
 } catch (error) {
+  unavailable(error);
+}
+
+function unavailable(error: unknown) {
   const message = document.createElement('p'); message.setAttribute('role', 'alert');
   message.textContent = error instanceof Error ? error.message : 'Demo unavailable.';
   document.body.replaceChildren(message);
