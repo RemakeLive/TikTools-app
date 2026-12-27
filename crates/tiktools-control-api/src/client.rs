@@ -85,6 +85,10 @@ impl From<ClientError> for crate::ApiError {
 }
 
 enum ClientStream {
+    // Unit tests exercise the real client/framing without requiring an OS socket.
+    // There is deliberately no selectable production in-memory transport.
+    #[cfg(test)]
+    Memory(tokio::io::DuplexStream),
     #[cfg(unix)]
     Unix(tokio::net::UnixStream),
     #[cfg(windows)]
@@ -100,6 +104,8 @@ impl AsyncRead for ClientStream {
         match self.get_mut() {
             #[cfg(unix)]
             Self::Unix(stream) => Pin::new(stream).poll_read(cx, buf),
+            #[cfg(test)]
+            Self::Memory(stream) => Pin::new(stream).poll_read(cx, buf),
             #[cfg(windows)]
             Self::Pipe(pipe) => Pin::new(pipe).poll_read(cx, buf),
         }
@@ -115,6 +121,8 @@ impl AsyncWrite for ClientStream {
         match self.get_mut() {
             #[cfg(unix)]
             Self::Unix(stream) => Pin::new(stream).poll_write(cx, buf),
+            #[cfg(test)]
+            Self::Memory(stream) => Pin::new(stream).poll_write(cx, buf),
             #[cfg(windows)]
             Self::Pipe(pipe) => Pin::new(pipe).poll_write(cx, buf),
         }
@@ -124,6 +132,8 @@ impl AsyncWrite for ClientStream {
         match self.get_mut() {
             #[cfg(unix)]
             Self::Unix(stream) => Pin::new(stream).poll_flush(cx),
+            #[cfg(test)]
+            Self::Memory(stream) => Pin::new(stream).poll_flush(cx),
             #[cfg(windows)]
             Self::Pipe(pipe) => Pin::new(pipe).poll_flush(cx),
         }
@@ -133,6 +143,8 @@ impl AsyncWrite for ClientStream {
         match self.get_mut() {
             #[cfg(unix)]
             Self::Unix(stream) => Pin::new(stream).poll_shutdown(cx),
+            #[cfg(test)]
+            Self::Memory(stream) => Pin::new(stream).poll_shutdown(cx),
             #[cfg(windows)]
             Self::Pipe(pipe) => Pin::new(pipe).poll_shutdown(cx),
         }
@@ -805,11 +817,10 @@ mod client_line_tests {
             .is_empty());
     }
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn poisoned_pending_map_fails_new_calls_with_a_typed_error() {
-        let (ours, _peer) = tokio::net::UnixStream::pair().expect("test socket pair");
-        let client = ControlClient::from_stream(ClientStream::Unix(ours));
+        let (ours, _peer) = tokio::io::duplex(64 * 1024);
+        let client = ControlClient::from_stream(ClientStream::Memory(ours));
         poison(&client.pending);
         let outcome: Result<Value, ClientError> = client
             .call_value("system.ping", serde_json::json!({}))
@@ -818,14 +829,13 @@ mod client_line_tests {
         assert_eq!(error.code, "transport");
     }
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn closed_stream_drains_poisoned_pending_calls() {
         let (pending, events) = harness();
         let receiver = listen(&pending, 3);
         poison(&pending);
-        let (ours, peer) = tokio::net::UnixStream::pair().expect("test socket pair");
-        let (read, write) = tokio::io::split(ClientStream::Unix(ours));
+        let (ours, peer) = tokio::io::duplex(64 * 1024);
+        let (read, write) = tokio::io::split(ClientStream::Memory(ours));
         drop(peer);
         drop(write);
         reader_task(BufReader::new(read), pending, events).await;
@@ -837,12 +847,11 @@ mod client_line_tests {
         assert_eq!(error.code, "transport");
     }
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn oversized_local_owner_reply_fails_its_call_without_abandoning_the_ipc_stream() {
         use tokio::io::AsyncBufReadExt;
-        let (ours, peer) = tokio::net::UnixStream::pair().unwrap();
-        let client = ControlClient::from_stream(ClientStream::Unix(ours));
+        let (ours, peer) = tokio::io::duplex(64 * 1024);
+        let client = ControlClient::from_stream(ClientStream::Memory(ours));
         let (read, mut write) = tokio::io::split(peer);
         let mut reader = BufReader::new(read);
         let queued = tokio::spawn({
@@ -894,11 +903,10 @@ mod client_line_tests {
         );
         assert!(!client.is_closed());
     }
-    #[cfg(unix)]
     #[tokio::test]
     async fn dropping_last_client_closes_ipc_reader() {
-        let (ours, mut peer) = tokio::net::UnixStream::pair().unwrap();
-        let client = ControlClient::from_stream(ClientStream::Unix(ours));
+        let (ours, mut peer) = tokio::io::duplex(64 * 1024);
+        let client = ControlClient::from_stream(ClientStream::Memory(ours));
         let cloned = client.clone();
         drop(client);
         drop(cloned);

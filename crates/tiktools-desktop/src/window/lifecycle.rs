@@ -110,6 +110,13 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
                 self.restore_window();
             }
             DesktopEvent::Command(DesktopCommand::HideWindow) => {
+                if !self
+                    .tray
+                    .as_ref()
+                    .is_some_and(crate::tray::TrayController::is_available)
+                {
+                    return;
+                }
                 self.set_window_visible(false);
             }
             DesktopEvent::Command(DesktopCommand::OpenDevtools) => self.open_devtools(),
@@ -163,7 +170,11 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
             DesktopEvent::Command(DesktopCommand::MainWindowCloseRequested) => {
                 // Same policy as the Winit CloseRequested arm: hide to the
                 // tray when one exists, shut the process down otherwise.
-                if self.tray.is_some() {
+                let tray_available = self
+                    .tray
+                    .as_ref()
+                    .is_some_and(crate::tray::TrayController::is_available);
+                if tray_available {
                     tracing::debug!("window close requested; hiding TikTools in the tray");
                     self.set_window_visible(false);
                 } else {
@@ -262,6 +273,13 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         platform::pump();
+        // A disappeared tray watcher must never strand a hidden main window.
+        if !self.shutting_down
+            && !self.emitter.projection.host_visible()
+            && self.tray.as_ref().is_some_and(|tray| !tray.is_available())
+        {
+            self.restore_window();
+        }
         let generation = self.emitter.generation.load(Ordering::Acquire);
         self.sync_page_generation(generation);
         // Bounded reload watchdog: missing `frontend-ready` records a

@@ -147,6 +147,9 @@ impl MainPageProjection {
             visible: false,
         };
     }
+    pub fn host_visible(&self) -> bool {
+        self.host_visible.load(Ordering::Acquire)
+    }
     pub fn set_host_visible(&self, visible: bool) {
         self.host_visible.store(visible, Ordering::Release);
     }

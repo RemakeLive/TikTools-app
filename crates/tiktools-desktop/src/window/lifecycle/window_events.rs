@@ -149,7 +149,11 @@ impl DesktopApp {
         }
         match event {
             WindowEvent::CloseRequested => {
-                if self.tray.is_some() {
+                if self
+                    .tray
+                    .as_ref()
+                    .is_some_and(crate::tray::TrayController::is_available)
+                {
                     tracing::debug!("window close requested; hiding TikTools in the tray");
                     self.set_window_visible(false);
                 } else {

@@ -22,15 +22,16 @@ class Watcher(dbus.service.Object):
         self.name = dbus.service.BusName(WATCHER, bus=bus, do_not_queue=True)
         super().__init__(self.name, "/StatusNotifierWatcher")
         self.item = None
+        self.host_available = True
 
-    @dbus.service.method(WATCHER, in_signature="s", out_signature="")
-    def RegisterStatusNotifierItem(self, name):
-        self.item = name
+    @dbus.service.method(WATCHER, in_signature="s", out_signature="", sender_keyword="sender")
+    def RegisterStatusNotifierItem(self, name, sender=None):
+        self.item = (sender, name) if name.startswith("/") else (name, "/StatusNotifierItem")
 
     @dbus.service.method(PROPERTIES, in_signature="ss", out_signature="v")
     def Get(self, interface, key):
         if interface == WATCHER and key == "IsStatusNotifierHostRegistered":
-            return dbus.Boolean(True)
+            return dbus.Boolean(self.host_available)
         raise dbus.exceptions.DBusException("Unknown property")
 
 
@@ -50,8 +51,8 @@ def wait_for(check, app, description):
 
 
 def exercise(bus, watcher, app):
-    name = wait_for(lambda: watcher.item, app, "tray registration")
-    item = bus.get_object(name, "/StatusNotifierItem")
+    name, path = wait_for(lambda: watcher.item, app, "tray registration")
+    item = bus.get_object(name, path)
     props = dbus.Interface(item, PROPERTIES)
     if props.Get(ITEM, "Id") != "tiktools-tray" or not props.Get(ITEM, "IconPixmap"):
         raise RuntimeError("Incorrect tray identity or missing icon")
@@ -74,6 +75,15 @@ def exercise(bus, watcher, app):
         wait_for(lambda: not visible(), app, "hide to tray")
         restore()
         wait_for(visible, app, "tray activation")
+    # A watcher can retain its bus name after the actual panel disappears.
+    # The hidden window must return without requiring a tray click.
+    window = wait_for(visible, app, "visible window before host loss")[0]
+    subprocess.run(["xdotool", "windowactivate", "--sync", window, "key", "alt+F4"],
+                   timeout=5, check=True)
+    wait_for(lambda: not visible(), app, "hide before tray host loss")
+    watcher.host_available = False
+    wait_for(visible, app, "restore after tray host disappears")
+    watcher.host_available = True
     click("Quit")
     if app.wait(timeout=15) != 0:
         raise RuntimeError("Tray quit failed")

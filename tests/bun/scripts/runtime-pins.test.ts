@@ -45,7 +45,7 @@ test('the embedded loader and application use the same JS client and protocol', 
 });
 
 test('the host client matches the Rust host and the headless dependency graph excludes GUI crates', () => {
-  sameRevision(['remakelive-host', 'remakelive-webview'], 'host-runtime');
+  sameRevision(['remakelive-host', 'remakelive-webview', 'remakelive-native'], 'host-runtime');
   const client: Package = JSON.parse(read('node_modules/@remakelive/host/package.json'));
   expect(client.version).toBe(unique('remakelive-host').version);
   expect(client.version).toBe(unique('remakelive-webview').version);
