@@ -916,6 +916,38 @@ async fn live_gift_sample_matches_repeat_count_in_dry_run_and_fire() {
 }
 
 #[tokio::test]
+async fn fire_reports_saved_action_failure_alongside_a_successful_draft() {
+    isolated_test_home();
+    let core = Arc::new(AppCore::new(Arc::new(RecordingEmitter::default())));
+    for (id, kind) in [("offline", "missing.action"), ("log", "core.log")] {
+        core.automation.upsert_action(serde_json::json!({
+            "id": id, "name": id, "enabled": true, "typeId": kind,
+            "config": {"message": "probe"}
+        }));
+    }
+    core.automation.upsert_event(serde_json::json!({
+        "id": "saved", "name": "Saved", "enabled": true, "trigger": "live.gift",
+        "filters": [], "actionIds": ["offline"], "runMode": "all", "cooldownMs": 0
+    }));
+    let draft = serde_json::json!({
+        "id": "draft", "name": "Draft", "enabled": false, "trigger": "live.gift",
+        "filters": [], "actionIds": ["log"], "runMode": "all", "cooldownMs": 0
+    });
+    let fire = core
+        .fire_synthetic_event("live.gift", None, Some(&draft))
+        .await;
+    assert_eq!(fire["matched"], 2, "{fire}");
+    assert_eq!(fire["status"], "error", "{fire}");
+    assert!(
+        fire["summary"]
+            .as_str()
+            .unwrap()
+            .contains("succeeded: 1. Failed: 1"),
+        "{fire}"
+    );
+}
+
+#[tokio::test]
 async fn fire_synthetic_event_pins_sample_to_draft_filters() {
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));
@@ -943,6 +975,7 @@ async fn fire_synthetic_event_pins_sample_to_draft_filters() {
         serde_json::json!(["event.data.giftName='Galaxy'"])
     );
     let summary = result["summary"].as_str().unwrap_or_default();
+    assert!(summary.contains("succeeded: 0. Failed: 0"), "{summary}");
     assert!(summary.contains("'Rose gate'"), "{summary}");
     assert!(summary.contains("pinned from filters"), "{summary}");
 }

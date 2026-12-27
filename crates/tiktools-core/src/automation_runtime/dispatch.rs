@@ -16,6 +16,13 @@ fn trigger_matches(saved: &str, incoming: &str, platform: Option<&Value>) -> boo
     crate::services::AutomationService::trigger_matches_input(saved, incoming, platform)
 }
 
+// Local to this dispatch. Global counters may also change during a manual fire.
+#[derive(Default)]
+pub(super) struct DispatchCounts {
+    succeeded: usize,
+    failed: usize,
+}
+
 impl AppCore {
     /// Event the test harness replays for `trigger`: the last live envelope
     /// of that type when it satisfies the record under test (real user, real
@@ -190,7 +197,7 @@ impl AppCore {
                 enriched,
             );
         }
-        self.run_matched_records(saved, enriched, incoming).await;
+        let mut counts = self.run_matched_records(saved, enriched, incoming).await;
         if draft_matched {
             if let Some(mut record) = manual {
                 // Manual drafts carry no captures from matching; evaluate the
@@ -198,13 +205,18 @@ impl AppCore {
                 record.captures = self
                     .automation
                     .match_captures_for(&record.definition, enriched);
-                self.run_matched_records(vec![record], enriched, incoming)
+                let draft = self
+                    .run_matched_records(vec![record], enriched, incoming)
                     .await;
+                counts.succeeded += draft.succeeded;
+                counts.failed += draft.failed;
             }
         }
         let mut summary = format!(
-            "Fired {trigger}: {matched} event{} matched, actions executed.",
+            "Fired {trigger}: {matched} event{} matched. Actions succeeded: {}. Failed: {}.",
             if matched == 1 { "" } else { "s" },
+            counts.succeeded,
+            counts.failed,
         );
         if draft_matched {
             summary.push_str(&format!(" Including '{draft_name}' (editor draft)."));
@@ -218,7 +230,7 @@ impl AppCore {
             "pinned": pinned,
             "matched": matched,
             "draftMatched": draft_matched,
-            "status": "ok",
+            "status": if counts.failed == 0 { "ok" } else { "error" },
             "summary": summary,
             "eventData": event_data_snapshot(enriched),
             "durationMs": now_millis().saturating_sub(started),
@@ -528,7 +540,8 @@ impl AppCore {
         records: Vec<crate::services::MatchedRecord>,
         event: &Value,
         incoming: &ExecutionContext,
-    ) {
+    ) -> DispatchCounts {
+        let mut counts = DispatchCounts::default();
         for record in records {
             if self.automation_dispatch_guard(incoming).is_err() {
                 break;
@@ -621,16 +634,19 @@ impl AppCore {
                     )
                     .await;
                 if run.get("status").and_then(Value::as_str) == Some("ok") {
+                    counts.succeeded += 1;
                     self.automation_state
                         .actions_ok
                         .fetch_add(1, Ordering::Relaxed);
                 } else {
+                    counts.failed += 1;
                     self.automation_state
                         .actions_failed
                         .fetch_add(1, Ordering::Relaxed);
                 }
             }
         }
+        counts
     }
     pub(super) async fn claim_matched_record(
         &self,

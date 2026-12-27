@@ -60,7 +60,7 @@ it('applies user cooldowns to the same viewer without silencing the next viewer'
   }
 });
 
-it('sends only matching custom gifts to Stage and gives each manual fire a fresh identity', async () => {
+it.each([EVENT_KIND.liveGift, EVENT_KIND.tiktokGift])('routes matching %s gifts to Stage once per fire', async trigger => {
   const onOverlayAlert = vi.fn();
   const host = createDemoHost('feed', 'es', { onOverlayAlert, loadStage: async () => 'stage' });
   const client = createControlClient({ transport: host.transport });
@@ -72,14 +72,18 @@ it('sends only matching custom gifts to Stage and gives each manual fire a fresh
     await vi.waitFor(() => expect(host.overlayInstalled()).toBe(true));
     const config = { document: 'prizes', text: '{{match.gift}} × {{event.data.repeatCount}}', durationMs: 3000 };
     const show = { ...action, typeId: ACTION_TYPE.overlayShowAlert, config };
-    const record = { ...gift, anyOf: [[platform, rose]] };
+    const record = { ...gift, trigger, anyOf: [[platform, rose]] };
     const event = { platform: TIKTOK_PROVIDER_ID, data: { giftName: 'Rose', repeatCount: 4 } };
     await client.call(RPC.automationCreate, { kind: 'action', record: show });
     await client.call(RPC.automationCreate, { kind: 'event', record });
     const fire = (source: string) => client.call(RPC.automationFire, {
       trigger: record.trigger, record, event: { ...event, platform: source },
     });
-    await expect(fire('other')).resolves.toMatchObject({ status: 'error', matched: 0, draftMatched: false });
+    if (trigger === EVENT_KIND.tiktokGift) {
+      await expect(fire('other')).rejects.toMatchObject({ code: 'invalid_params' });
+    } else {
+      await expect(fire('other')).resolves.toMatchObject({ status: 'error', matched: 0, draftMatched: false });
+    }
     await expect(client.call(RPC.automationTest, {
       kind: 'event', record, event: { ...event, data: { giftName: 'Galaxy' } },
     })).resolves.toMatchObject({ status: 'error', eventSource: 'custom' });
