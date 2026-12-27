@@ -12,7 +12,7 @@ if (args.length !== 0 && (args.length !== 2 || args[0] !== '--binary' || !args[1
 const profile = await mkdtemp(join(tmpdir(), 'tiktools-docs-schema-'));
 try {
   if (!args.length) {
-    execFileSync('bun', ['scripts/task.ts', 'rust', 'build', '-p', 'tiktools-cli', '--bin', 'tiktools', '--features', 'local-web,serde_json/preserve_order'], { cwd: root, stdio: 'inherit' });
+    execFileSync('bun', ['scripts/task.ts', 'rust', 'build', '--locked', '-p', 'tiktools-cli', '--bin', 'tiktools', '--features', 'control-reference'], { cwd: root, stdio: 'inherit' });
   }
   const executable = args[1] ? resolve(args[1]) : resolve(root, 'target/debug', process.platform === 'win32' ? 'tiktools.exe' : 'tiktools');
   const schema = execFileSync(executable, ['--standalone', '--json', 'api', 'discover'], {
