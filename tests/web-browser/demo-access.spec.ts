@@ -86,3 +86,28 @@ for (const { width, height, scheme } of [
     await expect(entry).toBeFocused();
   });
 }
+
+test('a workspace outage keeps the login in the demo and a retry opens the app', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  // Only the retry consumes a sign-in from the shared backend's rate limit.
+  await page.route('**/v1/session', route => route.fulfill({
+    json: { owner: 'fixture', token: 'fixture', expires_at: 1 },
+  }), { times: 1 });
+  await page.route('**/v1/catalog', route => route.fulfill({ json: [] }), { times: 1 });
+  await page.route('**/v1/documents', route => route.fulfill({ status: 401, json: {} }), { times: 1 });
+  await page.goto(demo);
+  await page.getByRole('button', { name: 'Ir a la app' }).click();
+  const access = page.frameLocator('iframe.demo-app-access');
+  await access.locator('input[type=email]').fill('creator@example.test');
+  const password = access.locator('input[type=password]');
+  await password.fill('web-test-password');
+  const submit = access.locator('button[type=submit]');
+  await submit.click();
+  await expect(access.getByRole('status')).toContainText('El acceso web no está disponible');
+  await expect(password).toHaveValue('');
+  await expect(access.getByRole('link', { name: 'Descargar la app de escritorio' })).toBeInViewport({ ratio: 1 });
+  await password.fill('web-test-password');
+  await submit.click();
+  await expect(page).toHaveURL(/\/TikTools-app\/app\/\?locale=es$/);
+  await expect(page.locator('[data-live-empty]')).toBeVisible();
+});

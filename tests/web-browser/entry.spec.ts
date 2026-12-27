@@ -44,3 +44,26 @@ test('a failed login keeps the desktop download accessible without exposing the 
   await expect(download).toBeInViewport();
   expect(await page.locator('#app').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
+
+for (const { failure, message } of [
+  { failure: 'offline', message: 'Web sign-in is unavailable' },
+  { failure: 503, message: 'Web sign-in is unavailable' },
+  { failure: 429, message: 'Too many sign-in attempts' },
+] as const) {
+  test(`web sign-in explains ${failure} and keeps account-free desktop access available`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 700 });
+    await page.route('**/v1/session', route => failure === 'offline'
+      ? route.abort()
+      : route.fulfill({ status: failure, json: {} }));
+    await page.goto(entry);
+    await page.getByLabel('Email').fill('visitor@example.test');
+    await page.getByLabel('Password').fill('wrong-password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('status', { name: 'TikTools web' })).toContainText(message);
+    await expect(page.getByText('Use TikTools on desktop without signing in.')).toBeVisible();
+    const download = page.getByRole('link', { name: 'Download the desktop app' });
+    await expect(download).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('heading', { name: 'Preferences' })).toHaveCount(0);
+    expect(await page.locator('#app').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+}
