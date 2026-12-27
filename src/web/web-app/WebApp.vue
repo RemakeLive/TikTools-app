@@ -13,6 +13,7 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import { webAppCopy } from './copy.ts';
+import { validRegistrationPassword } from './password.ts';
 import DesktopDownloadLink from './DesktopDownloadLink.vue';
 import { overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
@@ -126,8 +127,7 @@ function switchAccess() {
 
 async function signIn(): Promise<void> {
   if (busy.value || !email.value.trim() || !password.value) return;
-  const length = Array.from(password.value).length;
-  if (registering.value && (length < 12 || length > 128)) {
+  if (registering.value && !validRegistrationPassword(password.value)) {
     loginIssue.value = 'passwordRule';
     document.getElementById('login-password')?.focus();
     return;

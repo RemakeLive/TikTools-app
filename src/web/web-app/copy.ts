@@ -1,4 +1,5 @@
 import type { Locale } from '@/shared/i18n/supported-locales.ts';
+import { minPasswordLength, maxPasswordLength } from './password.ts';
 
 export const webAppCopy = {
   en: {
@@ -6,7 +7,7 @@ export const webAppCopy = {
     registering: "Creating account…",
     newAccount: "New to TikTools?",
     hasAccount: "Already have an account?",
-    passwordRule: "Use 12 to 128 characters.",
+    passwordRule: `Use ${minPasswordLength} to ${maxPasswordLength} characters.`,
     registrationFailed: "Could not create the account. Check your details or sign in.",
     registrationDisabled: "Registration is disabled on this server.",
     registrationUnknown: "Registration could not be confirmed. Try signing in before registering again.",
@@ -80,7 +81,7 @@ export const webAppCopy = {
     registering: "Creando cuenta…",
     newAccount: "¿No tienes cuenta?",
     hasAccount: "¿Ya tienes cuenta?",
-    passwordRule: "Usa entre 12 y 128 caracteres.",
+    passwordRule: `Usa entre ${minPasswordLength} y ${maxPasswordLength} caracteres.`,
     registrationFailed: "No se pudo crear la cuenta. Revisa los datos o intenta iniciar sesión.",
     registrationDisabled: "El registro no está habilitado en este servidor.",
     registrationUnknown: "No se pudo confirmar el registro. Intenta iniciar sesión antes de volver a registrarte.",
@@ -154,7 +155,7 @@ export const webAppCopy = {
     registering: "Criando conta…",
     newAccount: "Não tem conta?",
     hasAccount: "Já tem uma conta?",
-    passwordRule: "Use de 12 a 128 caracteres.",
+    passwordRule: `Use de ${minPasswordLength} a ${maxPasswordLength} caracteres.`,
     registrationFailed: "Não foi possível criar a conta. Confira os dados ou entre.",
     registrationDisabled: "O cadastro está desativado neste servidor.",
     registrationUnknown: "Cadastro não confirmado. Tente entrar antes de se cadastrar novamente.",
@@ -228,7 +229,7 @@ export const webAppCopy = {
     registering: "Création du compte…",
     newAccount: "Pas encore de compte ?",
     hasAccount: "Déjà un compte ?",
-    passwordRule: "Utilisez entre 12 et 128 caractères.",
+    passwordRule: `Utilisez entre ${minPasswordLength} et ${maxPasswordLength} caractères.`,
     registrationFailed: "Création impossible. Vérifiez vos informations ou connectez-vous.",
     registrationDisabled: "Les inscriptions sont désactivées sur ce serveur.",
     registrationUnknown: "Inscription non confirmée. Essayez de vous connecter avant de recommencer.",
@@ -302,7 +303,7 @@ export const webAppCopy = {
     registering: "正在创建账户…",
     newAccount: "还没有账户？",
     hasAccount: "已有账户？",
-    passwordRule: "请使用 12 到 128 个字符。",
+    passwordRule: `请使用 ${minPasswordLength} 到 ${maxPasswordLength} 个字符。`,
     registrationFailed: "无法创建账户。请检查信息或尝试登录。",
     registrationDisabled: "此服务器未开放注册。",
     registrationUnknown: "无法确认是否已注册。再次注册前请先尝试登录。",
@@ -376,7 +377,7 @@ export const webAppCopy = {
     registering: "作成中…",
     newAccount: "初めての方",
     hasAccount: "登録済みの方",
-    passwordRule: "12〜128文字で入力してください。",
+    passwordRule: `${minPasswordLength}〜${maxPasswordLength}文字で入力してください。`,
     registrationFailed: "作成できませんでした。入力内容を確認するかログインしてください。",
     registrationDisabled: "このサーバーでは登録できません。",
     registrationUnknown: "登録を確認できませんでした。再登録の前にログインをお試しください。",
