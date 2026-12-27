@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { stageManifest } from '@tiktools/stage-alerts';
+import { triggerOptions } from '@/entities/automation/lib/automation-records.ts';
 import { createControlClient } from '@/shared/api/control-client.ts';
 import { unpackStage } from '@demo/alerts/install.ts';
 import { stageDigest, stageSize } from '@demo/alerts/release.ts';
@@ -331,7 +333,71 @@ describe('public demo host', () => {
       });
       expect(host.overlayInstalled()).toBe(false);
       expect(host.stagePresent()).toBe(false);
+      await expect(client.call(RPC.automationSnapshot, {})).resolves.toMatchObject({ eventTypes: [] });
       await expect(client.call('plugins.packages.receipts', {})).resolves.toEqual({ receipts: [] });
+    } finally {
+      client.detach();
+      host.dispose();
+    }
+  });
+
+  it('registers the verified plugin event for its owner and withdraws it without removing saved rules', async () => {
+    const host = createDemoHost('feed', 'es', { loadStage: async () => stageManifest.ui.entry });
+    const client = createControlClient({ transport: host.transport });
+    client.attach();
+    const pluginId = stageManifest.id;
+    const declared = defined(stageManifest.eventTypes[0], 'Stage event');
+    const snapshot = () => client.call<BehaviorSnapshot>(RPC.automationSnapshot, {});
+    const testEvent = () => client.call(RPC.automationTest, {
+      kind: 'action', trigger: declared.type,
+      record: {
+        schemaVersion: 1, id: 'extension-test', name: 'Log alert', enabled: true,
+        typeId: ACTION_TYPE.coreLog, config: { message: '{{ event.data.text }}' },
+      },
+    });
+    try {
+      const before = await snapshot();
+      expect(before.eventTypes).toEqual([]);
+      const spec = { kind: 'registry', id: pluginId };
+      const review = await client.call<{ consentToken: string }>(RPC.pluginsPackagesInspect, { spec });
+      expect(review).toMatchObject({ capabilities: stageManifest.capabilities });
+      await client.call(RPC.pluginsPackagesInstall, { spec, consentToken: review.consentToken });
+      await vi.waitFor(() => expect(host.overlayInstalled()).toBe(true));
+
+      // The picker and manual tests receive the same descriptor, fields and sample as the package.
+      const active = await snapshot();
+      expect(active.eventTypes).toEqual([{ ...declared, source: { kind: 'plugin', pluginId } }]);
+      expect(active.translations.es).toMatchObject(stageManifest.translations.es);
+      const label = defined(active.translations.es?.[declared.title.i18key], 'translated event name');
+      const choices = triggerOptions(active.eventTypes ?? [], String, () => label);
+      expect(choices).toContainEqual({ value: declared.type, plugin: pluginId, label });
+      await expect(testEvent()).resolves.toMatchObject({
+        status: 'ok', eventName: declared.type, eventData: declared.sample, summary: declared.sample.text,
+      });
+      const rule = {
+        schemaVersion: 1, id: 'extension-rule', name: 'Saved alert', enabled: true,
+        trigger: declared.type, filters: [], actionIds: [], cooldownMs: 0, cooldownScope: 'global', runMode: 'all',
+      };
+      await client.call(RPC.automationCreate, { kind: 'event', record: rule });
+
+      // A fresh host cannot inherit the active owner's catalog.
+      const other = createDemoFixture();
+      try {
+        const clean = await other.client.call<BehaviorSnapshot>(RPC.automationSnapshot, {});
+        expect(clean.eventTypes).toEqual([]);
+        expect(clean.translations).toEqual(before.translations);
+      } finally {
+        other.dispose();
+      }
+
+      await client.call(RPC.pluginsToggle, { pluginId, enabled: false });
+      const withdrawn = await snapshot();
+      expect(withdrawn.eventTypes).toEqual([]);
+      expect(withdrawn.translations).toEqual(before.translations);
+      expect(withdrawn.events).toContainEqual(rule);
+      await expect(testEvent()).rejects.toMatchObject({ code: 'demo_unsupported' });
+      await client.call(RPC.pluginsToggle, { pluginId, enabled: true });
+      expect((await snapshot()).eventTypes).toEqual(active.eventTypes);
     } finally {
       client.detach();
       host.dispose();
@@ -393,6 +459,8 @@ describe('public demo host', () => {
       await client.call('plugins.uninstall', { pluginId });
       await install();
       await expect(read()).resolves.toMatchObject({ values: defaults });
+      const restored = await client.call<BehaviorSnapshot>(RPC.automationSnapshot, {});
+      expect(restored.eventTypes).toMatchObject(stageManifest.eventTypes);
 
       // Installation activates the SDK rules even if the editor is closed without saving.
       onPlaybackAlert.mockClear();
@@ -495,6 +563,7 @@ describe('public demo host', () => {
         kind: 'winner', text: 'Luna · 10', document: 'demo-overlay',
       }), false);
       await client.call('plugins.uninstall', { pluginId: overlayPreviewId });
+      await expect(client.call(RPC.automationSnapshot, {})).resolves.toMatchObject({ eventTypes: [] });
       expect(await templateIds()).toEqual([]);
     } finally {
       client.detach();

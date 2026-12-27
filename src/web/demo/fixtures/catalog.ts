@@ -1,8 +1,6 @@
-import { actionTypes, pluginId, stageManifest, templates, translations } from '@tiktools/stage-alerts';
+import { actionTypes, eventTypes, pluginId, stageManifest, templates, translations } from '@tiktools/stage-alerts';
 import { stageVersion, stageDigest, stageSize } from '../alerts/release.ts';
-import { overlayAction } from '@tiktools/overlay-sdk';
-import type { PluginDescriptor } from '../../../automation/behavior/types.ts';
-import type { ActionTypeDefinition } from '../../../automation/behavior/types.ts';
+import type { ActionTypeDefinition, PluginDescriptor, PluginEventType } from '../../../automation/behavior/types.ts';
 
 // Stage Alerts uses its published package. Other catalog entries are fixtures.
 export interface DemoCatalogPlugin {
@@ -22,6 +20,7 @@ export interface DemoCatalogPlugin {
    * mirroring what the real host stamps from the plugin manifest. */
   readonly contributions?: {
     readonly actionTypes: readonly ActionTypeDefinition[];
+    readonly eventTypes: readonly PluginEventType[];
     readonly templates: readonly Record<string, unknown>[];
     readonly translations: Record<string, Record<string, string>>;
   };
@@ -60,6 +59,14 @@ export function matchesCatalogQuery(entry: DemoCatalogPlugin, query: string): bo
 // manifest. Import data and the display adapter only, never the guest entry.
 const source = { kind: 'plugin' as const, pluginId: overlayPreviewId };
 const overlayContributions = {
+  eventTypes: eventTypes.map((event): PluginEventType => ({
+    ...event, source,
+    fields: event.fields.map(field => {
+      const { kind } = field;
+      if (kind !== 'text' && kind !== 'number' && kind !== 'boolean') throw new Error('Unsupported Stage event field');
+      return { ...field, kind };
+    }),
+  })),
   actionTypes: actionTypes.map((action): ActionTypeDefinition => ({
     ...action, source,
     fields: action.fields.map(field => {
@@ -84,13 +91,13 @@ export const demoCatalogPlugins: readonly DemoCatalogPlugin[] = [
     publisher: stageManifest.publisher,
     categories: ['overlays', 'alerts'],
     permissions: [],
-    capabilities: ['events.publish'],
+    capabilities: stageManifest.capabilities,
     size: stageSize,
     description: 'Stage Alerts · Browser session only. Test with simulated events and export your document for desktop.',
     descriptor: {
       ...descriptor(overlayPreviewId, stageManifest.name, stageVersion, stageManifest.description, []),
-      actionTypeIds: [overlayAction],
-      eventTypeIds: ['overlay.alert'],
+      actionTypeIds: actionTypes.map(action => action.id),
+      eventTypeIds: eventTypes.map(event => event.type),
     },
     contributions: overlayContributions,
   },
