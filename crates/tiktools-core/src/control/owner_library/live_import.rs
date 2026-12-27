@@ -137,54 +137,82 @@ fn scoped_behavior_event(
     filters: &[Value],
     groups: &[Value],
 ) -> Option<Value> {
+    let require_all = match document.get("matchMode") {
+        None => true,
+        Some(mode) if mode == "and" => true,
+        Some(mode) if mode == "or" => false,
+        _ => return None,
+    };
+    let guard = native_platform_filter();
+    // A type predicate is equivalent only when it compares the record's own
+    // trigger verbatim. Never substitute inside user data, lists or aliases.
+    let old_type = document
+        .get("trigger")
+        .and_then(Value::as_str)
+        .map(|trigger| serde_json::json!({"path":"event.type","operator":"eq","value":trigger}));
+    let rewrite = |rows: &[Value]| {
+        let mut guarded = false;
+        let mut changed = Vec::with_capacity(rows.len());
+        for row in rows {
+            let mut next = row.clone();
+            if row == &guard && !guarded {
+                guarded = true;
+            } else if Some(row) == old_type.as_ref() {
+                next["value"] = Value::from(canonical);
+            } else if !payload_filter(row) {
+                return None;
+            }
+            changed.push(next);
+        }
+        Some((changed, guarded))
+    };
+    let (mut main, main_guard) = rewrite(filters)?;
+    if main_guard && !require_all {
+        return None;
+    }
+    let mut branches = Vec::with_capacity(groups.len());
+    let mut guarded_branches = 0;
+    for group in groups {
+        let (rows, guarded) = rewrite(valid_filters(Some(group))?)?;
+        if rows.is_empty() {
+            return None;
+        }
+        guarded_branches += usize::from(guarded);
+        branches.push(rows);
+    }
+    if guarded_branches > 0 {
+        if main_guard || guarded_branches != branches.len() {
+            return None;
+        }
+    } else if !main_guard {
+        // Keep indices intact. Never insert a provider as a standalone OR option.
+        if branches.is_empty() {
+            if require_all && main.len() < 12 {
+                main.push(guard);
+            } else {
+                branches.push(vec![guard]);
+            }
+        } else {
+            for rows in &mut branches {
+                if rows.len() >= 12 {
+                    return None;
+                }
+                rows.push(guard.clone());
+            }
+        }
+    }
     let mut migrated = document.clone();
     let object = migrated.as_object_mut()?;
     object.insert("trigger".into(), Value::from(canonical));
-    let guard = native_platform_filter();
-    // A saved rule can already have the exact restriction this converter
-    // writes. Preserve its position and captures. A values list overrides
-    // value at runtime, so comparing just path, operator and value is unsafe.
-    let guarded = |items: &[Value]| {
-        items
-            .split_last()
-            .is_some_and(|(last, payload)| last == &guard && payload.iter().all(payload_filter))
-    };
-    if groups.is_empty() {
-        if document.get("matchMode").is_none_or(|mode| mode == "and") && guarded(filters) {
-            return Some(migrated);
-        }
-        if !filters.iter().all(payload_filter) {
-            return None;
-        }
-        if document.get("matchMode").and_then(Value::as_str) != Some("or") && filters.len() < 12 {
-            let mut scoped = filters.to_vec();
-            scoped.push(guard);
-            object.insert("filters".into(), Value::Array(scoped));
-        } else {
-            object.insert("anyOf".into(), serde_json::json!([[guard]]));
-        }
-        return Some(migrated);
+    if !main.is_empty() {
+        object.insert("filters".into(), Value::Array(main));
     }
-    if !filters.iter().all(payload_filter) {
-        return None;
+    if !branches.is_empty() {
+        object.insert(
+            "anyOf".into(),
+            Value::Array(branches.into_iter().map(Value::Array).collect()),
+        );
     }
-    if groups
-        .iter()
-        .all(|group| valid_filters(Some(group)).is_some_and(guarded))
-    {
-        return Some(migrated);
-    }
-    let mut scoped_groups = Vec::with_capacity(groups.len());
-    for group in groups {
-        let filters = valid_filters(Some(group))?;
-        if filters.is_empty() || filters.len() >= 12 || !filters.iter().all(payload_filter) {
-            return None;
-        }
-        let mut scoped = filters.to_vec();
-        scoped.push(guard.clone());
-        scoped_groups.push(Value::Array(scoped));
-    }
-    object.insert("anyOf".into(), Value::Array(scoped_groups));
     Some(migrated)
 }
 
@@ -281,9 +309,10 @@ mod tests {
         let guard = native_platform_filter();
         let row = json!({"path":"data.comment","operator":"eq","value":"hello","as":"message"});
         let mut full = vec![json!({"path":"user.nickname","operator":"eq","value":"Luna"}); 11];
-        full.push(guard.clone());
+        full.insert(4, guard.clone());
         for mut event in [
             json!({"filters":[row,guard]}),
+            json!({"filters":[guard,row],"anyOf":[[row],[row,row]]}),
             json!({"matchMode":"and","filters":full,"anyOf":[]}),
             json!({"matchMode":"or","filters":[row],"anyOf":[[row,guard],full]}),
         ] {
@@ -327,7 +356,8 @@ mod tests {
         foreign["value"] = json!("other");
         for mut event in [
             json!({"matchMode":"or","filters":[row,guard]}),
-            json!({"filters":[guard,row]}),
+            json!({"filters":[guard,row],"matchMode":"unknown"}),
+            json!({"filters":[guard],"anyOf":[[guard,row]]}),
             json!({"filters":[guard,guard]}),
             json!({"filters":[aliased]}),
             json!({"filters":[listed]}),
@@ -335,7 +365,10 @@ mod tests {
             json!({"anyOf":[[row,guard],[row]]}),
             json!({"anyOf":[[guard],[foreign]]}),
             json!({"anyOf":[[guard],[listed]]}),
-            json!({"anyOf":[[{"path":"event.type","operator":"eq","value":legacy},guard]]}),
+            json!({"anyOf":[[{"path":"event.type","operator":"eq","value":legacy,"as":"kind"},guard]]}),
+            json!({"filters":[{"path":"event.type","operator":"eq","value":legacy,"values":["other"]}]}),
+            json!({"filters":[{"path":"event.type","operator":"neq","value":legacy}]}),
+            json!({"filters":[{"path":"event.type","operator":"eq","value":"live.chat"}]}),
         ] {
             event["trigger"] = json!(legacy);
             event["actionIds"] = json!([]);

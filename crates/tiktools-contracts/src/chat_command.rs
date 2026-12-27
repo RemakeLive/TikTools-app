@@ -176,8 +176,9 @@ mod tests {
 
     #[test]
     fn canonicalize_inserts_parse_fields_for_imported_chat() {
+        let imported = crate::event_catalog::legacy_live_trigger("live.chat").unwrap();
         let mut event = json!({
-            "type": "tiktok.chat",
+            "type": imported,
             "data": {"comment": "!play vaundy", "msgId": "1"}
         });
         canonicalize_chat_event(&mut event);

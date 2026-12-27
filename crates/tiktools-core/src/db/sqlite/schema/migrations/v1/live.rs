@@ -378,14 +378,25 @@ mod tests {
     }
 
     #[test]
-    fn behavior_events_with_sensitive_actions_or_type_references_stay_for_review() {
+    fn behavior_events_with_sensitive_actions_or_ambiguous_type_references_stay_for_review() {
+        let trigger = crate::tests::v1::CHAT;
+        let exact = serde_json::json!({
+            "trigger":trigger,"filters":[{"path":"event.type","operator":"eq","value":trigger}]
+        });
+        let scoped = migrate_behavior_event(&exact).unwrap();
+        assert_eq!(scoped["filters"][0]["value"], "live.chat");
+        assert_eq!(
+            scoped["filters"][1]["value"],
+            crate::live_platforms::TIKTOK_PROVIDER_ID
+        );
+        assert!(migrate_behavior_event(&scoped).is_none());
         for document in [
             serde_json::json!({"trigger":"tiktok.chat","actionIds":["type"]}),
             serde_json::json!({"trigger":"tiktok.chat","actionIds":["missing"]}),
             serde_json::json!({"trigger":"tiktok.chat","persistedRevision":"1"}),
             serde_json::json!({"trigger":"tiktok.chat","condition":"event['type']"}),
             serde_json::json!({"trigger":"tiktok.chat","filters":[{"path":"raw.id"}]}),
-            serde_json::json!({"trigger":"tiktok.chat","filters":[{"path":"event.type","operator":"eq","value":"tiktok.chat"}]}),
+            serde_json::json!({"trigger":"tiktok.chat","filters":[{"path":"event.type","operator":"eq","value":"tiktok.gift"}]}),
             serde_json::json!({"trigger":"tiktok.chat","filters":[{"path":"match","operator":"eq","value":"yes"}]}),
         ] {
             assert!(migrate_behavior_event(&document).is_none());

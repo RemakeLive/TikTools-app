@@ -50,7 +50,7 @@ async fn reusable_script_runs_public_input_once_and_stops_after_revocation() {
         ),
         (
             AutomationKind::Event,
-            json!({"id":"rule","name":"Chat","enabled":true,"trigger":"tiktok.chat","actionIds":["script"],"filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all","schemaVersion":1}),
+            json!({"id":"rule","name":"Chat","enabled":true,"trigger":crate::tests::v1::CHAT,"actionIds":["script"],"filters":[],"cooldownMs":0,"cooldownScope":"global","runMode":"all","schemaVersion":1}),
         ),
     ] {
         f.core()

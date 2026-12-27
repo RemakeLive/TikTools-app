@@ -73,6 +73,27 @@ it('only treats a mandatory provider check as a scope', () => {
   expect(editableConditions(migrated).filters).toEqual([chat]);
 });
 
+it('preserves positions when editing a scoped root or individual AND groups', () => {
+  const message = { ...chat, as: 'message' };
+  const root = { ...migrated, filters: [provider, chat], anyOf: [[message]] };
+  expect(liveRuleScope(root)).toBe('main');
+  expect(editableConditions(root).filters).toEqual([chat]);
+  expect(keepLiveScope(root, { filters: [message], anyOf: root.anyOf }).filters).toEqual([provider, message]);
+  const grouped = { ...migrated, filters: [], anyOf: [[provider, message], [chat, provider, message]] };
+  expect(liveRuleScope(grouped)).toBe('group');
+  const editable = editableConditions(grouped);
+  expect(editable.anyOf).toEqual([[message], [chat, message]]);
+  expect(keepLiveScope(grouped, editable).anyOf).toEqual(grouped.anyOf);
+  expect(liveRuleScope({ ...root, filters: [provider, chat, provider] })).toBeUndefined();
+});
+
+it('retains the last safe conditions if switching to OR would push a guard past the group limit', () => {
+  const full = Array.from({ length: 12 }, () => chat);
+  const root = { ...migrated, filters: [provider, chat], anyOf: [full] };
+  const result = keepLiveScope(root, { filters: [chat], matchMode: 'or', anyOf: [full] });
+  expect(result).toEqual({ filters: root.filters, matchMode: root.matchMode, anyOf: root.anyOf });
+});
+
 it('keeps the provider mandatory through presets, OR edits and a full row list', () => {
   const filters = Array.from({ length: 12 }, () => chat);
   expect(keepLiveScope(migrated, { filters })).toEqual({ filters, anyOf: [[provider]] });

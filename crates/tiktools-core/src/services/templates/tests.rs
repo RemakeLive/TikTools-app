@@ -238,7 +238,7 @@ fn minecraft_giftwall_preset_parses_with_titles_on_every_rule() {
         .iter()
         .map(|entry| entry.template.event.trigger.as_str())
         .collect();
-    assert!(triggers.contains(&"tiktok.gift"));
-    assert!(triggers.contains(&"tiktok.follow"));
-    assert!(triggers.contains(&"tiktok.share"));
+    assert!(triggers.contains(&crate::tests::v1::GIFT));
+    assert!(triggers.contains(&crate::tests::v1::FOLLOW));
+    assert!(triggers.contains(&crate::tests::v1::SHARE));
 }

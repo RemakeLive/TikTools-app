@@ -23,15 +23,13 @@
  *    makes the manifest order a silent cascade fight. The one intentional
  *    app-bundle override is baselined below and may only shrink.
  * 7. Imports spanning four or more parent directories use the shared aliases.
- * 8. Legacy `tiktok.*` event identifiers are a ratchet for the canonical `live.*`
- *    migration (TikTools-app#276): the survivors are the permanent compatibility
- *    and migration layer plus its tests. JSON fixtures belong in migrations/v1.
- *    Counts may shrink but never grow.
+ * 8. Historical LIVE identifiers belong to versioned migration code and fixtures
+ *    only (TikTools-app#276). Their per-file counts may shrink but never grow.
  *    New files must use the canonical vocabulary — host-stamped provider identity
  *    (`org.remakelive.tiktok`) replaces source-specific event types.
 
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import {
   APP_RECIPE_MODULES,
@@ -49,7 +47,8 @@ const problems: string[] = [];
 
 const tracked = Bun.spawnSync(['git', 'ls-files', '-z']);
 if (!tracked.success) throw new Error('Cannot inspect tracked dependency files');
-for (const file of tracked.stdout.toString().split('\0')) {
+const trackedFiles = tracked.stdout.toString().split('\0');
+for (const file of trackedFiles) {
   if (/(^|\/)vendor\/|\.(patch|diff)$/i.test(file)) problems.push('Unexpected dependency copy or patch: ' + file);
 }
 if (JSON.parse(readFileSync('package.json', 'utf8')).patchedDependencies) {
@@ -478,45 +477,16 @@ for (const scope of ['src']) {
 }
 
 
-// Legacy `tiktok.*` event identifiers survive only in the compatibility and
-// migration layer (canonical mapping tables, ingress normalization history,
-// versioned migration, import conversion and their tests). New code uses the
-// canonical `live.*` vocabulary; the host-stamped provider id preserves
-// source-specific behavior. Ratchet: shrink when a transitional input retires,
-// never raise.
+// Only named V1 migration modules and fixtures can carry historical literals.
+// Adding an ordinary source or test file to this budget cannot exempt it.
 const legacyTopics = new Set<string>(V1_LIVE_INPUTS.map(entry => entry.legacyId));
 const LEGACY_EVENT_IDENTIFIER = new RegExp(String.raw`(?<![\w.])(?:${[...legacyTopics].map(RegExp.escape).join('|')})\b`, 'g');
 const LEGACY_EVENT_BASELINE: Record<string, number> = {
-  'crates/tiktools-cli/src/commands/template.rs': 2,
-  'crates/tiktools-cli/tests/template_import.rs': 1,
-  'crates/tiktools-client/src/automation_approval/native/review/tests.rs': 1,
-  'crates/tiktools-contracts/src/chat_command.rs': 1,
-  'crates/tiktools-contracts/src/event_catalog.rs': 2,
-  'crates/tiktools-control-api/tests/automation_manifest.rs': 1,
-  'crates/tiktools-control-api/tests/automation_provenance.rs': 2,
-  'crates/tiktools-control-api/tests/ipc.rs': 1,
-  'crates/tiktools-control-api/tests/owner_approval.rs': 1,
-  'crates/tiktools-core/src/automation_runtime/context/tests/approved_points_replay.rs': 2,
-  'crates/tiktools-core/src/control/automation/approval_commands/tests.rs': 3,
-  'crates/tiktools-core/src/control/automation/approval_commands/tests/external.rs': 1,
-  'crates/tiktools-core/src/control/automation/approval_commands/tests/scoped_flow.rs': 1,
-  'crates/tiktools-core/src/control/automation/execution_manifest/tests.rs': 2,
-  'crates/tiktools-core/src/control/automation_adoption/tests.rs': 1,
-  'crates/tiktools-core/src/control/owner_approval/tests.rs': 1,
-  'crates/tiktools-core/src/control/owner_approval_review/tests.rs': 2,
-  'crates/tiktools-core/src/db/sqlite/behavior/approvals/tests.rs': 1,
-  'crates/tiktools-core/src/db/sqlite/schema/live_v1.rs': 38,
-  'crates/tiktools-core/src/db/sqlite/tests.rs': 2,
-  'crates/tiktools-core/src/live_events/dedup.rs': 1,
-  'crates/tiktools-core/src/live_events/mapping.rs': 3,
-  'crates/tiktools-core/src/persistence/persistence_tests.rs': 1,
-  'crates/tiktools-core/src/persistence/runtime_catalog_tests.rs': 1,
-  'crates/tiktools-core/src/services/automation/approval/tests.rs': 2,
-  'crates/tiktools-core/src/services/automation/manifest/tests.rs': 5,
-  'crates/tiktools-core/src/services/automation/tests.rs': 9,
-  'crates/tiktools-core/src/services/templates/tests.rs': 3,
-  'crates/tiktools-core/src/tests.rs': 4,
-  'crates/tiktools-core/tests/condition_template_goals.rs': 2,
+  'crates/tiktools-contracts/src/event_catalog/migrations/v1/live.rs': 21,
+  'crates/tiktools-core/src/db/sqlite/schema/migrations/v1/competition_backup_v5.sql': 2,
+  'crates/tiktools-core/src/db/sqlite/schema/migrations/v1/live.rs': 38,
+  'crates/tiktools-core/src/db/sqlite/schema/migrations/v1/ranking_backup_v4.sql': 2,
+  'crates/tiktools-core/src/tests/migrations/v1/live.rs': 8,
   'src/automation/contracts/migrations/v1/catalog.generated.ts': 21,
   'src/automation/contracts/migrations/v1/registry.generated.ts': 42,
   'tests/fixtures/migrations/v1/automation-filters/filter-corpus.json': 52,
@@ -530,21 +500,26 @@ const LEGACY_EVENT_BASELINE: Record<string, number> = {
   'tests/fixtures/migrations/v1/templates/valid-minimal.json': 1,
   'tests/shared/migrations/v1/events.ts': 13,
 };
+// Cover repository-level entrypoints and workflows as well as new source files
+// that a contributor has not staged yet.
+const legacySources = new Set(trackedFiles);
 for (const scope of ['src', 'crates', 'tests', 'scripts', 'manual', 'contracts', 'providers']) {
-  for (const file of walk(join(root, scope))) {
-    if (!/\.(?:ts|vue|tsx|rs|mjs|js|json)$/.test(file)) continue;
-    const relative = baselinePath(file);
-    const count = [...readFileSync(file, 'utf8').matchAll(LEGACY_EVENT_IDENTIFIER)].length;
-    const allowed = LEGACY_EVENT_BASELINE[relative] ?? 0;
-    if (count > allowed) {
-      problems.push(`${relative} has ${count} legacy tiktok.* event identifiers (baseline ${allowed}); use the canonical live.* vocabulary (TikTools-app#276)`);
-    }
+  for (const file of walk(join(root, scope))) legacySources.add(baselinePath(file));
+}
+for (const relative of legacySources) {
+  if (!/\.(?:[cm]?[jt]sx?|vue|rs|json|sql|toml|ya?ml|html|sh)$/.test(relative)) continue;
+  const file = join(root, relative);
+  if (!existsSync(file)) continue; // Deleted locally, still in the Git index.
+  const count = [...readFileSync(file, 'utf8').matchAll(LEGACY_EVENT_IDENTIFIER)].length;
+  const allowed = relative.includes('/migrations/v1/') ? LEGACY_EVENT_BASELINE[relative] ?? 0 : 0;
+  if (count > allowed) {
+    problems.push(`${relative} has ${count} legacy tiktok.* event identifiers (baseline ${allowed}); use the canonical live.* vocabulary (TikTools-app#276)`);
   }
 }
 
 // Shipped manifests use canonical processor subscriptions. Signed historic
 // fixtures live beside the compatibility tests and are intentionally excluded.
-for (const file of tracked.stdout.toString().split('\0')) {
+for (const file of trackedFiles) {
   if (!/(^|\/)(plugin|provider)\.json$/.test(file) || file.startsWith('tests/fixtures/')) continue;
   const manifest = JSON.parse(readFileSync(join(root, file), 'utf8'));
   for (const processor of manifest.processorTypes ?? []) {

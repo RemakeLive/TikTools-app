@@ -480,8 +480,10 @@ bun scripts/tools/migrate-live-v1.ts new-directory --restore restored-copy.json
 Use a local filesystem with hard-link support. The preview reports IDs only. The output directory contains the original
 bytes, a versioned report with a SHA-256 checksum and a separate definitions file for owner review.
 Active catalog aliases acquire an exact platform condition. OR alternatives
-retain their own groups and capture order. An exact trailing platform condition
-on an AND list or on every alternative is reused, even at the 12-filter limit.
+retain their own groups and capture order. An exact platform condition
+in an AND list or in every alternative is reused in place, even at the 12-filter limit.
+An exact equality check on `event.type` against the original trigger follows the
+new trigger. Other type checks, aliases on that check and lists need review.
 Automatic conversion supports typed
 logs, static delays and point adjustments with fixed amounts. Viewer IDs and
 messages can use literal text and user or data fields. Scripts, plugin actions,

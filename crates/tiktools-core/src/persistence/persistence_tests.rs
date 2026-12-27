@@ -15,7 +15,7 @@ fn stamps_valid_event_types_and_rejects_reserved_ones() {
     );
     assert!(stamp_plugin_event_type(
         "hotkeys",
-        json!({"type": "tiktok.chat", "title": {"default": "Chat"}}),
+        json!({"type": crate::tests::v1::CHAT, "title": {"default": "Chat"}}),
     )
     .is_none());
     assert!(stamp_plugin_event_type("hotkeys", json!({"type": "hotkey.pressed"}),).is_none());

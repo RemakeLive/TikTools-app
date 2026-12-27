@@ -1701,7 +1701,11 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
     Arc::get_mut(f.core.as_mut().unwrap()).unwrap().plugins = Arc::clone(&harness.plugins);
     let core = f.core();
     core.rebuild_processor_index();
-    assert_eq!(core.eligible_processors(legacy, None).len(), 1);
+    assert_eq!(
+        core.eligible_processors(DispatchTopic::resolve(legacy, None))
+            .len(),
+        1
+    );
 
     for (id, trigger) in [("generic", "live.chat"), ("native", legacy)] {
         core.automation_create(

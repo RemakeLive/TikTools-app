@@ -34,7 +34,9 @@ async fn owner_manifest_binds_every_action_revision_without_returning_candidate_
 ) {
     let f = Fixture::new();
     f.core.automation_create(AutomationKind::Action,json!({"id":"same","name":"Private action name","enabled":false,"typeId":"core.log","config":{"message":"private-manifest-source"},"source":"private-manifest-script"})).unwrap();
-    f.core.automation_create(AutomationKind::Event,json!({"id":"same","name":"Private event name","enabled":false,"trigger":"tiktok.chat","actionIds":["same","missing","same"],"runMode":"random"})).unwrap();
+    let legacy_chat =
+        tiktools_core::contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    f.core.automation_create(AutomationKind::Event,json!({"id":"same","name":"Private event name","enabled":false,"trigger":legacy_chat,"actionIds":["same","missing","same"],"runMode":"random"})).unwrap();
     let before = f.core.behavior_snapshot_versioned().unwrap();
     let response = f
         .call(

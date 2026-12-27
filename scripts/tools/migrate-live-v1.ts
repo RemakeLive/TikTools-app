@@ -90,32 +90,52 @@ function scope(record: Row, trigger: string, mode: 'definition' | 'template' = '
   const groups = record.anyOf === undefined ? [] : record.anyOf;
   if (!safeFilters(filters) || !Array.isArray(groups) || groups.length > 4
     || !groups.every(group => safeFilters(group) && group.length > 0)) return;
-  if ('condition' in record || 'conditions' in record) return;
-  const payloadOnly = (rows: Row[]) => rows.every(row =>
-    typeof row.path === 'string' && payloadPath.test(row.path) && !unsafeReads(row, mode));
-  // Only an exact, mandatory trailing guard can be reused. Extra fields
-  // such as values or as can change matching or positional captures.
-  const guarded = (rows: Row[]) => {
-    const last = rows.at(-1);
-    return last && Object.keys(last).length === 3 && last.path === guard.path
-      && last.operator === guard.operator && last.value === guard.value && payloadOnly(rows.slice(0, -1));
-  };
-  if (!groups.length && (record.matchMode === undefined || record.matchMode === 'and') && guarded(filters)) {
-    return { ...record, trigger };
+  if ('condition' in record || 'conditions' in record
+    || (record.matchMode !== undefined && record.matchMode !== 'and' && record.matchMode !== 'or')) return;
+  // Use only exact predicates. A values list takes precedence over value,
+  // and as can publish a capture that depends on the original spelling.
+  function rewrite(rows: Row[]) {
+    const changed: Row[] = [];
+    let guarded = false;
+    for (const row of rows) {
+      const exact = Object.keys(row).length === 3 && row.operator === 'eq';
+      if (exact && row.path === guard.path && row.value === guard.value && !guarded) {
+        guarded = true;
+        changed.push(row);
+      } else if (exact && row.path === 'event.type' && row.value === record.trigger) {
+        changed.push({ ...row, value: trigger });
+      } else if (typeof row.path === 'string' && payloadPath.test(row.path) && !unsafeReads(row, mode)) {
+        changed.push(row);
+      } else return;
+    }
+    return { changed, guarded };
   }
-  if (!payloadOnly(filters)) return;
-  if (groups.length && groups.every(guarded)) return { ...record, trigger };
-  if (!groups.every(payloadOnly)) return;
-  // Keep capture indices intact. A guard in an OR list would grant an
-  // unrelated provider access whenever any of the original filters matched.
-  // Root captures take precedence over group captures at the same index.
-  // Preserve the existing positions by adding the guard after group filters.
-  if (!groups.length && record.matchMode !== 'or' && filters.length < 12) {
-    return { ...record, trigger, filters: [...filters, guard] };
+  const main = rewrite(filters);
+  if (!main || (main.guarded && record.matchMode === 'or')) return;
+  const branches: Row[][] = [];
+  let guardedBranches = 0;
+  for (const group of groups) {
+    const branch = rewrite(group);
+    if (!branch) return;
+    if (branch.guarded) guardedBranches++;
+    branches.push(branch.changed);
   }
-  if (!groups.length) return { ...record, trigger, anyOf: [[guard]] };
-  if (groups.some(group => group.length >= 12)) return;
-  return { ...record, trigger, anyOf: groups.map(group => [...group, guard]) };
+  if (guardedBranches) {
+    if (main.guarded || guardedBranches !== branches.length) return;
+  } else if (!main.guarded) {
+    // A standalone OR alternative would let an unrelated provider match.
+    if (!branches.length) {
+      if (record.matchMode !== 'or' && main.changed.length < 12) main.changed.push(guard);
+      else branches.push([guard]);
+    } else {
+      if (branches.some(group => group.length >= 12)) return;
+      for (const group of branches) group.push(guard);
+    }
+  }
+  const result: Row = { ...record, trigger };
+  if (main.changed.length) result.filters = main.changed;
+  if (branches.length) result.anyOf = branches;
+  return result;
 }
 
 export function migrateDefinitions(input: unknown) {

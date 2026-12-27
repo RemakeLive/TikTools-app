@@ -53,7 +53,7 @@ fn merge_captures(into: &mut BTreeMap<String, String>, from: BTreeMap<String, St
 /// Drafts and isolated filter evaluations have no snapshot binding.
 pub(crate) fn event_record_outcome(record: &Value, event: &Value) -> FilterOutcome {
     let input = super::matching::RuleInput::compile(record);
-    filters_for_view(record, &input.view(record, event))
+    filters_for_view(record, &input.owner_filter_view(record, event))
 }
 
 /// AND over the record's `filters`, then `anyOf`: a flat list of alternative

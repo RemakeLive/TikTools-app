@@ -12,23 +12,38 @@ use super::{
 use super::IndexedRecord;
 use crate::live_events::DispatchTopic;
 use std::borrow::Cow;
-use tiktools_contracts::event_catalog::payload_topic;
 
 /// Resolve the spelling when loading a saved definition. The dispatch index,
 /// filter evaluation and rendering all use the same immutable binding.
 #[derive(Clone, Copy, Default)]
 pub(super) struct RuleInput {
     pub(super) native_target: Option<&'static str>,
+    historical_source: Option<&'static str>,
 }
 
 impl RuleInput {
     pub(super) fn compile(record: &Value) -> Self {
+        let trigger = record.get("trigger").and_then(Value::as_str);
         Self {
-            native_target: record
-                .get("trigger")
-                .and_then(Value::as_str)
+            native_target: trigger
                 .and_then(tiktools_contracts::event_catalog::canonical_live_trigger),
+            historical_source: trigger
+                .and_then(tiktools_contracts::event_catalog::legacy_live_trigger),
         }
+    }
+
+    /// A migrated equality predicate reads the canonical type even when an
+    /// older native envelope arrives. Keep the original for action rendering,
+    /// approval checks, and any delegated projection.
+    pub(super) fn owner_filter_view<'a>(self, record: &Value, event: &'a Value) -> Cow<'a, Value> {
+        if let Some(source) = self.historical_source {
+            if event["type"] == source && DispatchTopic::has_native_stamp(event.get("platform")) {
+                let mut view = event.clone();
+                view["type"] = record["trigger"].clone();
+                return Cow::Owned(view);
+            }
+        }
+        self.view(record, event)
     }
 
     pub(super) fn view<'a>(self, record: &Value, event: &'a Value) -> Cow<'a, Value> {
@@ -53,6 +68,7 @@ impl MatchedRecord {
     }
 }
 
+#[cfg(feature = "persistence")]
 impl IndexedRecord {
     fn filter_outcome(&self, event: &Value) -> FilterOutcome {
         filters_for_view(&self.definition, &self.input.view(&self.definition, event))
@@ -60,18 +76,22 @@ impl IndexedRecord {
 }
 
 impl BehaviorIndex {
-    /// Resolve a historical input once, before either dispatch lane evaluates
-    /// filters. Keep exact rules first without duplicating IDs in the index.
+    /// The index contains only direct keys. Only a miss can be a historical
+    /// envelope, in which case native rules take precedence over direct ones.
     fn candidates(&self, event: &Value) -> Option<impl Iterator<Item = &String>> {
         let trigger = event.get("type")?.as_str()?;
-        let topic = DispatchTopic::resolve(trigger, event.get("platform"))?;
-        let rules = self.events_by_trigger.get(topic.key)?;
-        let (first, second) = if topic.legacy {
-            (&rules.native[..], &rules.direct[..])
-        } else if topic.native {
-            (&rules.direct[..], &rules.native[..])
+        let platform = event.get("platform");
+        let (first, second) = if let Some(rules) = self.events_by_trigger.get(trigger) {
+            let native = if DispatchTopic::has_native_stamp(platform) {
+                &rules.native[..]
+            } else {
+                &[]
+            };
+            (&rules.direct[..], native)
         } else {
-            (&rules.direct[..], &[][..])
+            let topic = DispatchTopic::resolve(trigger, platform).filter(|topic| topic.legacy)?;
+            let rules = self.events_by_trigger.get(topic.key)?;
+            (&rules.native[..], &rules.direct[..])
         };
         Some(first.iter().chain(second))
     }
@@ -88,7 +108,7 @@ impl AutomationService {
         let Some(topic) = DispatchTopic::resolve(incoming, platform) else {
             return false;
         };
-        saved == topic.key || (topic.native && payload_topic(saved) == topic.key)
+        topic.matches(saved)
     }
 
     pub fn matching_events(&self, event: &Value) -> Vec<Value> {
@@ -558,7 +578,10 @@ fn record_event_outcome_cached(
     projected_input: &mut Option<Value>,
 ) -> FilterOutcome {
     if owner_record_allowed(index, &record.definition) {
-        return record.filter_outcome(event);
+        return filters_for_view(
+            &record.definition,
+            &record.input.owner_filter_view(&record.definition, event),
+        );
     }
     #[cfg(feature = "persistence")]
     return record.filter_outcome(

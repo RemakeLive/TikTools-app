@@ -172,14 +172,19 @@ impl ContributionIndex {
         }
     }
 
-    /// Merge only the matching positions and catch-alls in selection order.
-    /// Invalid historical envelopes must not reach either list.
+    #[cfg(test)]
     pub(crate) fn eligible_for(
         &self,
         event_type: &str,
         platform: Option<&serde_json::Value>,
     ) -> Vec<EligibleProcessor> {
-        let Some(topic) = DispatchTopic::resolve(event_type, platform) else {
+        self.select(DispatchTopic::resolve(event_type, platform))
+    }
+
+    /// Merge only the matching positions and catch-alls in selection order.
+    /// Invalid historical envelopes must not reach either list.
+    pub(super) fn select(&self, topic: Option<DispatchTopic<'_>>) -> Vec<EligibleProcessor> {
+        let Some(topic) = topic else {
             return Vec::new();
         };
         let mut selected = Vec::new();

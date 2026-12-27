@@ -78,7 +78,7 @@ fn event_review(actions: &[Value]) -> Versioned<Value> {
             .map(|a| version(AutomationFamily::Action, a["id"].as_str().unwrap(), "1")),
     );
     Versioned::new(
-        json!({"kind":"event","id":"event","record":{"id":"event","enabled":false,"trigger":"tiktok.chat","actionIds":ids,"runMode":"random"},"provenance":provenance(None,"1"),"dependencies":dependencies}),
+        json!({"kind":"event","id":"event","record":{"id":"event","enabled":false,"trigger":crate::tests::v1::CHAT,"actionIds":ids,"runMode":"random"},"provenance":provenance(None,"1"),"dependencies":dependencies}),
         versions,
     )
 }
@@ -949,7 +949,7 @@ fn plugin_or_arbitrary_trigger_cannot_claim_a_complete_catalog_from_core_only_ac
     for trigger in [
         "plugin.custom.event",
         "tiktok.unknown",
-        "tiktok.chat.extra",
+        crate::tests::v1::CHAT_EXTRA,
         "live.chat",
     ] {
         review.value["record"]["trigger"] = json!(trigger);
@@ -960,7 +960,11 @@ fn plugin_or_arbitrary_trigger_cannot_claim_a_complete_catalog_from_core_only_ac
             "{trigger}"
         );
     }
-    for trigger in ["tiktok.chat", "tiktok.subscribe", "tiktok.question"] {
+    for trigger in [
+        crate::tests::v1::CHAT,
+        crate::tests::v1::SUBSCRIBE,
+        crate::tests::v1::QUESTION,
+    ] {
         review.value["record"]["trigger"] = json!(trigger);
         assert!(
             !owner(&review)

@@ -12,7 +12,7 @@ impl Fixture {
         let snapshot = json!({"actions":[
             {"id":"a","enabled":true,"typeId":"core.log","config":{"message":"hello"}},
             {"id":"b","enabled":false,"typeId":"core.delay","config":{"ms":1}}
-        ],"events":[{"id":"e","enabled":true,"trigger":"tiktok.chat","runMode":"random","actionIds":["a","b","a"]}]});
+        ],"events":[{"id":"e","enabled":true,"trigger":crate::tests::v1::CHAT,"runMode":"random","actionIds":["a","b","a"]}]});
         let authorities: RuntimeAuthorities = [
             ("event", "e", crate::db::BehaviorAuthority::Owner),
             (
@@ -99,7 +99,7 @@ impl Fixture {
         &self.snapshot["actions"][0]
     }
     fn incoming() -> Value {
-        json!({"type":"tiktok.chat","user":{"uniqueId":"viewer"},"data":{"comment":"public"},"private":"secret"})
+        json!({"type":crate::tests::v1::CHAT,"user":{"uniqueId":"viewer"},"data":{"comment":"public"},"private":"secret"})
     }
 }
 

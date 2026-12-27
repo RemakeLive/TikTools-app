@@ -1635,11 +1635,8 @@ fn legacy_ranking_backup_reopens_with_the_same_scope_and_checkpoint() {
     let backup = paths.root.join("pre-upgrade.sqlite");
     {
         let conn = db.open(&db.automation_path()).unwrap();
-        conn.execute_batch(
-            "UPDATE aggregation_definitions SET definition_json = replace(definition_json,'live.gift','tiktok.gift');
-             UPDATE aggregation_session_checkpoints SET checkpoint_json = replace(checkpoint_json,'live.gift','tiktok.gift');
-             PRAGMA application_id=4;",
-        ).unwrap();
+        conn.execute_batch(include_str!("schema/migrations/v1/ranking_backup_v4.sql"))
+            .unwrap();
         conn.execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
             .unwrap();
     }
@@ -1777,7 +1774,9 @@ fn legacy_competition_backup_preserves_results_and_rejects_replayed_receipts() {
         // Write the old wire keys after seeding the rows through the current
         // admission API so the fixture uses the real SQLite schema and keys.
         connection
-            .execute_batch(include_str!("schema/live_v1/competition_backup_v5.sql"))
+            .execute_batch(include_str!(
+                "schema/migrations/v1/competition_backup_v5.sql"
+            ))
             .unwrap();
         connection
             .execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
@@ -1978,6 +1977,12 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
             )
             .unwrap();
     }
+    let own_type = json!({"path":"event.type","operator":"eq","value":legacy});
+    let payload = json!({"path":"data.comment","operator":"eq","value":"welcome","as":"text"});
+    source.core().automation_create(AutomationKind::Event, json!({
+        "id":"indexed","name":"indexed","enabled":true,"trigger":legacy,"actionIds":["payload"],
+        "filters":[own_type],"anyOf":[[guard,payload,own_type]]
+    })).unwrap();
     for id in ["standalone", "bound-standalone", "invalid-actions"] {
         let mut event = json!({
             "id":id,"name":id,"enabled":false,"trigger":legacy,"filters":[guard]
@@ -2001,7 +2006,7 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
     )
     .unwrap();
 
-    for epoch in [6, 7, 8, 9, 10] {
+    for epoch in [6, 7, 8, 9, 10, 11] {
         let mut restored = Fixture::new();
         restored.core().shutdown().await;
         drop(restored.core.take());
@@ -2021,6 +2026,14 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
                 .unwrap();
             assert_eq!(converted["trigger"], "live.chat");
             assert_eq!(converted["anyOf"], scoped);
+            let indexed = core
+                .automation_get(AutomationKind::Event, "indexed")
+                .unwrap();
+            let current_type = json!({"path":"event.type","operator":"eq","value":"live.chat"});
+            assert_eq!(indexed["trigger"], "live.chat");
+            assert_eq!(indexed["filters"], json!([current_type]));
+            assert_eq!(indexed["anyOf"], json!([[guard, payload, current_type]]));
+            assert_eq!(indexed["actionIds"], json!(["payload"]));
             let standalone = core
                 .automation_get(AutomationKind::Event, "standalone")
                 .unwrap();
@@ -2044,7 +2057,7 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
                     |row| row.get(0),
                 )
                 .unwrap();
-            assert_eq!(migrations, 3);
+            assert_eq!(migrations, 4);
             let input = |platform: &str, comment: &str| {
                 AutomationEvent::owner(json!({
                     "id":format!("{platform}/{comment}"),"type":"live.chat","platform":platform,
@@ -2052,17 +2065,17 @@ async fn restored_live_templates_keep_provider_scope_and_approval_bindings() {
                 }))
             };
             assert!(core.automation_runs().is_empty());
-            for comment in ["hello", "hola", "salut"] {
+            for comment in ["hello", "hola", "salut", "welcome"] {
                 core.publish_automation_event(input("acme.external", comment))
                     .await;
             }
             assert!(core.automation_runs().is_empty());
-            for comment in ["hello", "hola", "salut"] {
+            for comment in ["hello", "hola", "salut", "welcome"] {
                 core.publish_automation_event(input(native, comment)).await;
             }
             let runs = core.automation_runs();
-            assert_eq!(runs.len(), 3);
-            for comment in ["hello", "hola", "salut"] {
+            assert_eq!(runs.len(), 4);
+            for comment in ["hello", "hola", "salut", "welcome"] {
                 assert!(runs
                     .iter()
                     .any(|run| run["logs"] == json!([format!("Luna says {comment}")])));

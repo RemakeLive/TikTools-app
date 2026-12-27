@@ -143,7 +143,7 @@ fn action(id: &str) -> Value {
     json!({"id":id,"name":"Action","enabled":false,"typeId":"core.log","config":{"message":"hello"}})
 }
 fn event(id: &str) -> Value {
-    json!({"id":id,"name":"Event","enabled":false,"trigger":"tiktok.chat","actionIds":["action"]})
+    json!({"id":id,"name":"Event","enabled":false,"trigger":crate::tests::v1::CHAT,"actionIds":["action"]})
 }
 fn enable(scope: &str, id: &str) -> BehaviorApprovalEnableState {
     BehaviorApprovalEnableState {
