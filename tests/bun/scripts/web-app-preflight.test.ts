@@ -20,7 +20,7 @@ function allowed(origin: string) {
 }
 
 test('the manual Pages check sends only credential-free OPTIONS for the web client routes', async () => {
-  const calls: { url: URL; init: RequestInit; headers: Headers }[] = [];
+  const calls: { url: URL, init: RequestInit, headers: Headers }[] = [];
   await checkWebAppPreflight(['--public'], async (url, init) => {
     const headers = new Headers(init.headers);
     calls.push({ url: new URL(url), init, headers });
