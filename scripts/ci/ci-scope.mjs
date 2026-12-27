@@ -69,8 +69,8 @@ export function shouldCheckDemo({ eventName, forceFull = false, suite, changedPa
   if (!Array.isArray(changedPaths)) return true;
   const scope = scopeForPaths(changedPaths);
   if (scope.frontend && scope.rust) return true;
-  return changedPaths.some((path) => /^(src\/|tests\/(demo-browser|shared)\/)/.test(path)
-    || path === 'playwright.demo.config.ts');
+  return changedPaths.some((path) => /^(src\/|tests\/(demo-browser|web-browser|shared)\/)/.test(path)
+    || path === 'playwright.demo.config.ts' || path === 'playwright.web.config.ts');
 }
 
 // Run the native inline fixture only when its transport or pinned SDK changes.

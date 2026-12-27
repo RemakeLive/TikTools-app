@@ -1,0 +1,96 @@
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
+import { overlayRelayOrigin } from '../origins.ts';
+
+export interface OverlayAlertMessage {
+  readonly type: 'test' | 'signal' | 'stop' | 'ready';
+  readonly text?: string;
+  readonly name?: string;
+}
+
+export interface OverlayPlayerHandle {
+  close(): void;
+}
+
+const initialRetryMs = 500;
+const maxRetryMs = 15_000;
+
+function waitToRetry(delay: number, signal: AbortSignal): Promise<void> {
+  return new Promise(resolve => {
+    const timer = setTimeout(done, delay);
+    function done() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    }
+    signal.addEventListener('abort', done, { once: true });
+  });
+}
+
+async function readOverlay(path: string, signal: AbortSignal): Promise<unknown> {
+  let delay = initialRetryMs;
+  while (!signal.aborted) {
+    const attempt = new AbortController();
+    const abort = () => attempt.abort();
+    const timer = setTimeout(abort, maxRetryMs);
+    signal.addEventListener('abort', abort, { once: true });
+    try {
+      const response = await fetch(path, {
+        redirect: 'error', credentials: 'omit', signal: attempt.signal,
+      });
+      if (response.ok) return await response.json();
+      if (response.status < 500 && response.status !== 408 && response.status !== 429) return null;
+    } catch {
+      // A browser source may start before the relay is online.
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+    }
+    if (signal.aborted) break;
+    await waitToRetry(delay, signal);
+    delay = Math.min(maxRetryMs, delay * 2);
+  }
+  return null;
+}
+
+/** The server names SSE frames and retains a cursor per EventSource.
+ * Leave transient reconnects to the browser so Last-Event-ID survives. */
+export async function connectOverlayPlayer(
+  token: string,
+  relay: string,
+  onAlert: (alert: OverlayAlertMessage) => void,
+  signal = new AbortController().signal,
+): Promise<OverlayPlayerHandle | null> {
+  if (!/^[0-9a-f]{64}$/.test(token)) return null;
+  const path = `${overlayRelayOrigin(relay)}/v1/overlay-access/${token}`;
+  const record = await readOverlay(path, signal);
+  if (signal.aborted) return null;
+  if (!isPlainRecord(record) || typeof record.id !== 'string' || !isPlainRecord(record.document)
+    || record.document.schema !== 'overlay/v1') return null;
+
+  const source = new EventSource(path + '/events');
+  let closed = false;
+  source.addEventListener('hello', () => {
+    if (!closed) onAlert({ type: 'ready' });
+  });
+  source.addEventListener('alert', (event) => {
+    if (closed) return;
+    let data: unknown;
+    try {
+      data = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+    if (!isPlainRecord(data) || data.overlay_id !== record.id || typeof data.text !== 'string'
+      || (data.kind !== 'alert' && data.kind !== 'test')) return;
+    onAlert({ type: data.kind === 'alert' ? 'signal' : 'test', text: data.text });
+  });
+  source.onerror = () => {
+    if (!closed) onAlert({ type: 'stop' });
+  };
+  return {
+    close() {
+      closed = true;
+      source.close();
+    },
+  };
+}

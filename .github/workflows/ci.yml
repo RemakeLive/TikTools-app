@@ -210,6 +210,25 @@ jobs:
           bun x --no-install playwright test -c playwright.demo.config.ts
           --workers=2 --update-snapshots=none --output="$RUNNER_TEMP/demo-results"
 
+      - name: Check out the web relay for browser integration
+        if: matrix.shard == 3 && needs.changes.outputs.checkDemo == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: RemakeLive/RemakeBackend
+          ref: 3fcc9709ab95e3d50e96cadbb652e2ffc0ac8239
+          path: .backend-e2e
+          sparse-checkout: minimal
+          persist-credentials: false
+      - name: Test the built web app in Chromium
+        env:
+          REMAKE_BACKEND_DIR: ${{ github.workspace }}/.backend-e2e
+          CARGO_PROFILE_DEV_DEBUG: 0
+          RUSTUP_TOOLCHAIN: 1.100.1
+        if: matrix.shard == 3 && needs.changes.outputs.checkDemo == 'true'
+        run: >-
+          bun x --no-install playwright test -c playwright.web.config.ts
+          --workers=1 --update-snapshots=none --output="$RUNNER_TEMP/web-app-results"
+
       - name: Upload connection flow evidence
         id: frames
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.visual_evidence && hashFiles('test-results/connection-flow/*.png') != '' }}

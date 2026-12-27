@@ -1,7 +1,8 @@
 name: Demo and site artifacts
 
-# App-owned slice of the published site: the demo bundle under demo/ and
-# the versioned data contract under api/v1/. Documentation and the landing
+# App-owned slice of the published site: the real web app under app/, the
+# fictional demo under demo/, and the versioned data contract under api/v1/.
+# Documentation and the landing
 # page live in RemakeLive/TikTools-site and publish under their own
 # manifest (site) to the same gh-pages branch; neither writer touches the
 # other's paths (multi-owner manifests in scripts/release/publish-site.ts).
@@ -14,6 +15,7 @@ on:
       - 'contracts/**'
       - 'scripts/build/generate-site-artifacts.ts'
       - 'scripts/build/assemble-app-site.ts'
+      - 'src/web/web-app/**'
       - 'scripts/lib/site-artifacts.ts'
       - 'scripts/lib/site-config.ts'
       - 'scripts/lib/build-provenance.ts'
@@ -26,6 +28,7 @@ on:
       - 'contracts/**'
       - 'scripts/build/generate-site-artifacts.ts'
       - 'scripts/build/assemble-app-site.ts'
+      - 'src/web/web-app/**'
       - 'scripts/lib/site-artifacts.ts'
       - 'scripts/lib/site-config.ts'
       - 'scripts/lib/build-provenance.ts'
@@ -34,7 +37,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Publish demo/ and api/ to gh-pages (optionally notify TikTools-site for validation)'
+        description: 'Publish app/, demo/ and api/ to gh-pages (optionally notify TikTools-site for validation)'
         type: boolean
         default: false
 
@@ -76,6 +79,7 @@ jobs:
         run: |
           bun scripts/build/generate-site-artifacts.ts
           bun scripts/task.ts demo build
+          bun scripts/task.ts web-app build
           bun scripts/build/assemble-app-site.ts
 
       - name: Retain assembled review artifact
