@@ -17,12 +17,13 @@ pub(super) fn host(paths: &AppPaths, handler: Handler) -> (Arc<AppCore>, Signing
         kind: tiktools_plugin_api::PluginRuntimeKind::Process,
         handler,
     }));
-    core.plugins = Arc::new(PluginManager::with_runtimes(
+    core.plugins = Arc::new(PluginManager::with_runtimes_for_host(
         vec![PluginRoot {
             path: paths.plugins.clone(),
             source: PluginSource::User,
         }],
         runtimes,
+        crate::initialization::plugin_host_version(),
     ));
     let core = Arc::new(core);
     let key = SigningKey::generate(
@@ -36,6 +37,49 @@ pub(super) fn host(paths: &AppPaths, handler: Handler) -> (Arc<AppCore>, Signing
         "synthetic fixture",
     );
     (core, key)
+}
+
+pub(super) type Calls = Arc<Mutex<Vec<(String, Value, Value)>>>;
+
+pub(super) fn recording_host(paths: &AppPaths) -> (Arc<AppCore>, SigningKey, Calls) {
+    let calls = Calls::default();
+    let received = Arc::clone(&calls);
+    let (core, key) = host(
+        paths,
+        scripted(move |bytes| {
+            let call: tiktools_plugin_sdk::PluginCall = serde_json::from_slice(bytes).unwrap();
+            if let tiktools_plugin_sdk::PluginCall::Enrich { request } = call {
+                received.lock().unwrap().push((
+                    request.processor_id,
+                    request.event["type"].clone(),
+                    request.event["platform"].clone(),
+                ));
+            }
+            Ok(enrich_response(json!({}), json!({})))
+        }),
+    );
+    (core, key, calls)
+}
+
+pub(super) async fn check_delivery(
+    core: &Arc<AppCore>,
+    calls: &Calls,
+    platform: &str,
+    ids: &[&str],
+) {
+    let mut event = chat_event();
+    event["platform"] = json!(platform);
+    core.enrich_automation_event(AutomationEvent::owner(event))
+        .await
+        .unwrap();
+    let mut delivered = Vec::new();
+    for (processor, topic, provider) in calls.lock().unwrap().drain(..) {
+        assert_eq!(topic, "live.chat");
+        assert_eq!(provider, platform);
+        delivered.push(processor);
+    }
+    delivered.sort();
+    assert_eq!(delivered, ids, "unexpected delivery for {platform}");
 }
 
 pub(super) fn archive(
@@ -54,6 +98,9 @@ pub(super) fn archive(
     let mut raw = processor_manifest(id, capabilities, processors);
     raw["schemaVersion"] = json!(3);
     raw["version"] = json!(version);
+    raw["engines"] = json!({
+        "tiktools": format!("={}", crate::initialization::plugin_host_version())
+    });
     std::fs::write(&manifest, serde_json::to_vec(&raw).unwrap()).unwrap();
     std::fs::write(&entry, b"synthetic runtime owned by the test").unwrap();
     pack(&PackRequest {

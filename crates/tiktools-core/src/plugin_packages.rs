@@ -227,11 +227,7 @@ impl PluginPackages {
 }
 
 pub(crate) fn host_compat() -> HostCompat {
-    let mut version =
-        semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap_or(semver::Version::new(0, 0, 0));
-    // Match discovery: plugin engine ranges are checked against the base release.
-    version.pre = semver::Prerelease::EMPTY;
-    HostCompat::new(version)
+    HostCompat::new(crate::initialization::plugin_host_version())
 }
 
 fn builtin_registries() -> Vec<RegistrySource> {
@@ -596,6 +592,36 @@ mod tests {
     struct NoopEmitter;
     impl HostEmitter for NoopEmitter {
         fn emit(&self, _: HostMessage) {}
+    }
+
+    #[cfg(feature = "persistence")]
+    #[tokio::test]
+    async fn startup_discovers_plugins_targeting_the_installer_host_version() {
+        let paths = crate::control::test_support::temp_paths("plugin-engine-version");
+        let dir = paths.plugins.join("acme.version");
+        std::fs::create_dir_all(&dir).unwrap();
+        let manifest = serde_json::json!({
+            "schemaVersion": 3,
+            "id": "acme.version",
+            "name": "Version check",
+            "version": "1.0.0",
+            "runtime": "process",
+            "entry": "demo-host",
+            "engines": {"tiktools": format!("={}", host_compat().host_version)}
+        });
+        std::fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
+        std::fs::write(dir.join("demo-host"), b"discovery only").unwrap();
+
+        let core = Arc::new(AppCore::with_paths(
+            Arc::new(NoopEmitter),
+            Arc::new(NoopMediaHost),
+            paths.clone(),
+        ));
+        let plugin = core.plugins.get("acme.version").unwrap();
+        assert!(plugin.available, "{:?}", plugin.reason);
+        core.shutdown().await;
+        drop(core);
+        std::fs::remove_dir_all(paths.root).unwrap();
     }
 
     #[cfg(feature = "persistence")]

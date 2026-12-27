@@ -1,4 +1,6 @@
 #[cfg(all(feature = "persistence", feature = "plugin-install"))]
+mod historical;
+#[cfg(all(feature = "persistence", feature = "plugin-install"))]
 mod signed;
 
 use super::*;
@@ -1511,22 +1513,7 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
     use crate::control::test_support::temp_paths;
     use tiktools_plugin_installer::{PackageOrigin, SignaturePolicy};
     let paths = temp_paths("tt-signed-processor");
-    let calls = Arc::new(Mutex::new(Vec::new()));
-    let received = Arc::clone(&calls);
-    let (core, key) = signed::host(
-        &paths,
-        scripted(move |bytes| {
-            let call: tiktools_plugin_sdk::PluginCall = serde_json::from_slice(bytes).unwrap();
-            if let tiktools_plugin_sdk::PluginCall::Enrich { request } = call {
-                received.lock().unwrap().push((
-                    request.processor_id,
-                    request.event["type"].clone(),
-                    request.event["platform"].clone(),
-                ));
-            }
-            Ok(enrich_response(json!({}), json!({})))
-        }),
-    );
+    let (core, key, calls) = signed::recording_host(&paths);
     let installer = &core.plugin_packages().unwrap().installer;
     let canonical = "live.chat";
     let legacy = tiktools_contracts::event_catalog::legacy_live_trigger(canonical).unwrap();
@@ -1622,25 +1609,6 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
         )]
     );
 
-    let verify_selection = |platform, expected: &[&str]| {
-        let core = Arc::clone(&core);
-        let calls = Arc::clone(&calls);
-        let expected = expected
-            .iter()
-            .map(|id| ((*id).to_owned(), json!(canonical), json!(platform)))
-            .collect::<Vec<_>>();
-        async move {
-            let mut event = chat_event();
-            event["type"] = json!(canonical);
-            event["platform"] = json!(platform);
-            core.enrich_automation_event(AutomationEvent::owner(event))
-                .await
-                .unwrap();
-            let mut actual = std::mem::take(&mut *calls.lock().unwrap());
-            actual.sort_by(|left, right| left.0.cmp(&right.0));
-            assert_eq!(actual, expected);
-        }
-    };
     let mut denied = chat_event();
     denied["type"] = json!(canonical);
     denied["platform"] = json!(native);
@@ -1672,24 +1640,24 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
         "acme.dual.native",
     ];
     let external_ids = ["acme.canonical.analyze", "acme.dual.both"];
-    verify_selection(native, &native_ids).await;
-    verify_selection("provider:fixture.external", &external_ids).await;
+    signed::check_delivery(&core, &calls, native, &native_ids).await;
+    signed::check_delivery(&core, &calls, "provider:fixture.external", &external_ids).await;
 
     core.plugin_set_enabled("acme.dual", false).unwrap();
-    verify_selection(native, &native_ids[..1]).await;
+    signed::check_delivery(&core, &calls, native, &native_ids[..1]).await;
     core.plugin_set_enabled("acme.dual", true).unwrap();
-    verify_selection(native, &native_ids).await;
+    signed::check_delivery(&core, &calls, native, &native_ids).await;
     core.uninstall_plugin("acme.dual", false).unwrap();
     assert!(!paths.plugins.join("acme.dual").exists());
-    verify_selection(native, &native_ids[..1]).await;
+    signed::check_delivery(&core, &calls, native, &native_ids[..1]).await;
     assert!(core
         .install_plugin(&dual, false)
         .unwrap()
         .receipt
         .signature
         .is_verified());
-    verify_selection(native, &native_ids).await;
-    verify_selection("provider:fixture.external", &external_ids).await;
+    signed::check_delivery(&core, &calls, native, &native_ids).await;
+    signed::check_delivery(&core, &calls, "provider:fixture.external", &external_ids).await;
     let installed = core.plugins.get("acme.dual").unwrap();
     assert_eq!(
         installed.manifest.processor_types[0]["eventTypes"],

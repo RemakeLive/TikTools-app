@@ -44,6 +44,25 @@ owns Rust SDK and TypeScript SDK/UI package tests, while
 compiler, devkit and widget template coverage. App-specific integration and
 host UI behavior remain covered in this repository.
 
+## LIVE processor upgrades
+
+The core test `historical_live_processor_upgrade` installs a signed pair in a
+temporary host. It checks TikTok-only chat delivery, upgrades to a version
+subscribed to all LIVE providers and checks each processor receives exactly
+one call per message. It then uninstalls and reinstalls the older version.
+
+To repeat the check on two unsigned release packages for your platform,
+verify their published SHA-256 checksums first. Set both paths to versions
+of the same process plugin with unchanged processor IDs, using the older
+TikTok-only version first. The test exercises the real installer and host
+dispatcher with a recording runtime. It never launches the packaged executables.
+
+```sh
+TIKTOOLS_LEGACY_CHAT_PLUGIN=/absolute/path/to/old.plugin \
+TIKTOOLS_LIVE_CHAT_PLUGIN=/absolute/path/to/new.plugin \
+bun scripts/task.ts rust test --locked -p tiktools-core --lib --features provider-runtime,plugin-install historical_live_processor_upgrade
+```
+
 ## Running
 
 ```sh
