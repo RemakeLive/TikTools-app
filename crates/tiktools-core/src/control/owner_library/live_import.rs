@@ -135,14 +135,27 @@ fn scoped_behavior_event(
     document: &Value,
     canonical: &str,
     filters: &[Value],
-    groups: Option<&Vec<Value>>,
+    groups: &[Value],
 ) -> Option<Value> {
     let mut migrated = document.clone();
     let object = migrated.as_object_mut()?;
     object.insert("trigger".into(), Value::from(canonical));
     let guard = native_platform_filter();
-    let groups = groups.cloned().unwrap_or_default();
+    // A saved rule can already have the exact restriction this converter
+    // writes. Preserve its position and captures. A values list overrides
+    // value at runtime, so comparing just path, operator and value is unsafe.
+    let guarded = |items: &[Value]| {
+        items
+            .split_last()
+            .is_some_and(|(last, payload)| last == &guard && payload.iter().all(payload_filter))
+    };
     if groups.is_empty() {
+        if document.get("matchMode").is_none_or(|mode| mode == "and") && guarded(filters) {
+            return Some(migrated);
+        }
+        if !filters.iter().all(payload_filter) {
+            return None;
+        }
         if document.get("matchMode").and_then(Value::as_str) != Some("or") && filters.len() < 12 {
             let mut scoped = filters.to_vec();
             scoped.push(guard);
@@ -152,10 +165,19 @@ fn scoped_behavior_event(
         }
         return Some(migrated);
     }
+    if !filters.iter().all(payload_filter) {
+        return None;
+    }
+    if groups
+        .iter()
+        .all(|group| valid_filters(Some(group)).is_some_and(guarded))
+    {
+        return Some(migrated);
+    }
     let mut scoped_groups = Vec::with_capacity(groups.len());
-    for group in &groups {
+    for group in groups {
         let filters = valid_filters(Some(group))?;
-        if filters.is_empty() || filters.len() >= 12 {
+        if filters.is_empty() || filters.len() >= 12 || !filters.iter().all(payload_filter) {
             return None;
         }
         let mut scoped = filters.to_vec();
@@ -240,18 +262,11 @@ pub(crate) fn convert(document: &Value, canonical: &str) -> Option<Value> {
         return None;
     }
     let filters = valid_filters(document.get("filters"))?;
-    let groups = match document.get("anyOf") {
-        None => None,
-        Some(Value::Array(groups)) if groups.len() <= 4 => Some(groups),
+    let groups: &[Value] = match document.get("anyOf") {
+        None => &[],
+        Some(Value::Array(groups)) if groups.len() <= 4 => groups,
         _ => return None,
     };
-    if !filters.iter().all(payload_filter)
-        || groups.into_iter().flatten().any(|group| {
-            !valid_filters(Some(group)).is_some_and(|filters| filters.iter().all(payload_filter))
-        })
-    {
-        return None;
-    }
     scoped_behavior_event(document, canonical, filters, groups)
 }
 
@@ -259,6 +274,84 @@ pub(crate) fn convert(document: &Value, canonical: &str) -> Option<Value> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn preview_preserves_existing_mandatory_native_guards_once() {
+        let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+        let guard = native_platform_filter();
+        let row = json!({"path":"data.comment","operator":"eq","value":"hello","as":"message"});
+        let mut full = vec![json!({"path":"user.nickname","operator":"eq","value":"Luna"}); 11];
+        full.push(guard.clone());
+        for mut event in [
+            json!({"filters":[row,guard]}),
+            json!({"matchMode":"and","filters":full,"anyOf":[]}),
+            json!({"matchMode":"or","filters":[row],"anyOf":[[row,guard],full]}),
+        ] {
+            event["trigger"] = json!(legacy);
+            event["actionIds"] = json!(["log"]);
+            let graph = OwnerLibraryEntry {
+                event,
+                actions: vec![
+                    json!({"id":"log","typeId":"core.log","config":{"message":"{{user.nickname}}"}}),
+                ],
+            };
+            let mut expected = graph.clone();
+            expected.event["trigger"] = json!("live.chat");
+            let mut entries = vec![graph];
+            for status in [
+                LiveImportStatus::CanonicalTikTokScoped,
+                LiveImportStatus::Unchanged,
+            ] {
+                let preview = preview_owner_live_import(OwnerLiveImportPreviewRequest {
+                    version: LIVE_IMPORT_PREVIEW_VERSION,
+                    entries,
+                })
+                .unwrap();
+                assert_eq!(preview.statuses, [status]);
+                assert_eq!(preview.entries.as_slice(), std::slice::from_ref(&expected));
+                entries = preview.entries;
+            }
+        }
+    }
+
+    #[test]
+    fn preview_retains_ambiguous_or_partial_provider_restrictions_for_review() {
+        let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+        let guard = native_platform_filter();
+        let row = json!({"path":"data.comment","operator":"eq","value":"hello"});
+        let mut listed = guard.clone();
+        listed["values"] = json!(["other"]);
+        let mut aliased = guard.clone();
+        aliased["as"] = json!("source");
+        let mut foreign = guard.clone();
+        foreign["value"] = json!("other");
+        for mut event in [
+            json!({"matchMode":"or","filters":[row,guard]}),
+            json!({"filters":[guard,row]}),
+            json!({"filters":[guard,guard]}),
+            json!({"filters":[aliased]}),
+            json!({"filters":[listed]}),
+            json!({"filters":[guard],"approval":{"id":"keep"}}),
+            json!({"anyOf":[[row,guard],[row]]}),
+            json!({"anyOf":[[guard],[foreign]]}),
+            json!({"anyOf":[[guard],[listed]]}),
+            json!({"anyOf":[[{"path":"event.type","operator":"eq","value":legacy},guard]]}),
+        ] {
+            event["trigger"] = json!(legacy);
+            event["actionIds"] = json!([]);
+            let entry = OwnerLibraryEntry {
+                event,
+                actions: vec![],
+            };
+            let preview = preview_owner_live_import(OwnerLiveImportPreviewRequest {
+                version: LIVE_IMPORT_PREVIEW_VERSION,
+                entries: vec![entry.clone()],
+            })
+            .unwrap();
+            assert_eq!(preview.statuses, [LiveImportStatus::LegacyReviewRequired]);
+            assert_eq!(preview.entries, [entry]);
+        }
+    }
 
     #[test]
     fn preview_scopes_payload_logs_once_and_retains_uncertain_expressions() {

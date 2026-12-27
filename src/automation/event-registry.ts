@@ -2,6 +2,7 @@ import {
   EVENT_REGISTRY_VERSION as GENERATED_EVENT_REGISTRY_VERSION,
   GENERATED_EVENT_REGISTRY,
 } from './contracts/generated/event-registry.generated.ts';
+import { isBuiltinEventInput } from './contracts/events.ts';
 import { isAutocompletePathAvailable } from './autocomplete-registry.ts';
 import { isJsonObject, isJsonValue } from '../shared/json.ts';
 import type { AutomationEvent, JsonObject } from './types.ts';
@@ -54,30 +55,25 @@ export interface RegistryEventEntry {
   fields: RegistryField[];
 }
 
-interface RegistryFile {
-  version: number;
-  generatedBy: string;
-  generatedFrom: readonly string[];
-  events: Record<string, RegistryEventEntry>;
-}
-
 // The generated literal is deeply readonly. Check sample JSON before
 // exposing it through the mutable automation API, and copy field arrays.
-type GeneratedSample = (typeof GENERATED_EVENT_REGISTRY.events)[keyof typeof GENERATED_EVENT_REGISTRY.events]['sampleEvent'];
+type GeneratedEntries = typeof GENERATED_EVENT_REGISTRY.events & typeof GENERATED_EVENT_REGISTRY.legacyInputs;
+type GeneratedSample = GeneratedEntries[keyof GeneratedEntries]['sampleEvent'];
 function isGeneratedSample(sample: GeneratedSample, key: string): sample is GeneratedSample & AutomationEvent {
   return sample.type === key && typeof sample.id === 'string' && Number.isFinite(sample.timestamp) && isJsonValue(sample);
 }
 
-function readRegistry(): RegistryFile {
-  const events: RegistryFile['events'] = {};
-  for (const [key, entry] of Object.entries(GENERATED_EVENT_REGISTRY.events)) {
+function readEntries(entries: Record<string, GeneratedEntries[keyof GeneratedEntries]>) {
+  const events = new Map<string, RegistryEventEntry>();
+  for (const [key, entry] of Object.entries(entries)) {
     const sample = entry.sampleEvent;
     if (!isGeneratedSample(sample, key)) throw new Error(`Invalid event sample: ${key}`);
-    events[key] = { ...entry, sampleEvent: sample, fields: [...entry.fields] };
+    events.set(key, { ...entry, sampleEvent: sample, fields: [...entry.fields] });
   }
-  return { ...GENERATED_EVENT_REGISTRY, events };
+  return events;
 }
-const REGISTRY = readRegistry();
+const REGISTRY = readEntries(GENERATED_EVENT_REGISTRY.events);
+const LEGACY_INPUTS = readEntries(GENERATED_EVENT_REGISTRY.legacyInputs);
 
 export const EVENT_REGISTRY_VERSION = GENERATED_EVENT_REGISTRY_VERSION;
 
@@ -135,7 +131,7 @@ function overlayEntryFor(type: PluginEventType): RegistryEventEntry {
 export function setPluginEventTypes(types: PluginEventType[]): void {
   PLUGIN_OVERLAY.clear();
   for (const type of types) {
-    if (!type || typeof type.type !== 'string' || !type.type) continue;
+    if (!type || typeof type.type !== 'string' || !type.type || isBuiltinEventInput(type.type)) continue;
     PLUGIN_OVERLAY.set(type.type, { entry: overlayEntryFor(type), meta: type });
   }
 }
@@ -145,14 +141,13 @@ export function pluginEventTypes(): PluginEventType[] {
   return [...PLUGIN_OVERLAY.values()].map((item) => item.meta);
 }
 
-/** Every event type the registry knows, in generation order. */
-
+/** Published types only. Historical fields are available by explicit lookup. */
 export function registryEventTypes(): string[] {
-  return [...Object.keys(REGISTRY.events), ...PLUGIN_OVERLAY.keys()];
+  return [...REGISTRY.keys(), ...PLUGIN_OVERLAY.keys()];
 }
 
 export function registryEntryFor(eventType: string): RegistryEventEntry | undefined {
-  return REGISTRY.events[eventType] ?? PLUGIN_OVERLAY.get(eventType)?.entry;
+  return REGISTRY.get(eventType) ?? LEGACY_INPUTS.get(eventType) ?? PLUGIN_OVERLAY.get(eventType)?.entry;
 }
 
 /**
@@ -174,7 +169,7 @@ export function allRegistryFields(options?: { includeDisabled?: boolean }): Regi
   const seen = new Set<string>();
   const out: RegistryField[] = [];
   const entries = [
-    ...Object.values(REGISTRY.events),
+    ...REGISTRY.values(),
     ...[...PLUGIN_OVERLAY.values()].map(({ entry }) => entry),
   ];
   for (const entry of entries) {

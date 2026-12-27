@@ -465,7 +465,9 @@ bun scripts/tools/migrate-live-v1.ts new-directory --restore restored-copy.json
 Use a local filesystem with hard-link support. The preview reports IDs only. The output directory contains the original
 bytes, a versioned report with a SHA-256 checksum and a separate definitions file for owner review.
 Active catalog aliases acquire an exact platform condition. OR alternatives
-retain their own groups and capture order. Automatic conversion supports typed
+retain their own groups and capture order. An exact trailing platform condition
+on an AND list or on every alternative is reused, even at the 12-filter limit.
+Automatic conversion supports typed
 logs, static delays and point adjustments with fixed amounts. Viewer IDs and
 messages can use literal text and user or data fields. Scripts, plugin actions,
 untyped actions, inactive triggers, ambiguous references
@@ -476,6 +478,16 @@ does not transform stored scores or plugin subscriptions.
 For templates and profiles the output keeps the original import shape. Check
 `definitions.json` with `tiktools --standalone --json template import FILE --dry-run`
 or `template profile-import FILE --dry-run` in a disposable profile. Verify
-that the instantiated filter list includes the original platform. Template v1
-cannot encode nested groups, so OR rules and full filter lists require manual
-review. Profile report IDs include the zero-based entry position.
+that every alternative requires the original platform. Profile report IDs
+include the zero-based entry position.
+
+Importers before 4.8.0-alpha.3 can discard `anyOf`. By default, templates relying on groups
+stay unchanged for review. If all destination clients preserve groups, pass
+`--template-groups` for both preview and conversion. This allows OR rules,
+grouped filters and full root lists to retain the original provider restriction.
+Never send that output to a client that drops groups.
+
+```sh
+bun scripts/tools/migrate-live-v1.ts --template-groups profile.json
+bun scripts/tools/migrate-live-v1.ts --template-groups profile.json new-directory --confirm
+```

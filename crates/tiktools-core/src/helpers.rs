@@ -595,7 +595,20 @@ pub(crate) fn parse_plugin_progress(
     })
 }
 
-pub(crate) use tiktools_plugin_api::manifest::declared_event_types;
+/// Keep discovery, samples and runtime ownership on the same host catalog.
+pub(crate) fn is_builtin_event_input(id: &str) -> bool {
+    tiktools_contracts::event_catalog::EVENTS
+        .iter()
+        .any(|entry| entry.id == id || entry.legacy_id == Some(id))
+}
+
+pub(crate) fn declared_event_types(
+    manifest: &tiktools_plugin_api::manifest::PluginManifest,
+) -> Vec<String> {
+    let mut types = tiktools_plugin_api::manifest::declared_event_types(manifest);
+    types.retain(|id| !is_builtin_event_input(id));
+    types
+}
 
 /// Host-stamped owner of a plugin event (`source.kind == "plugin"`).
 /// Only the host writes this stamp (`make_plugin_event`); plugin payloads

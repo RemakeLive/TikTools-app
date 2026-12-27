@@ -17,7 +17,8 @@ export function hostMessageContract(): Record<string, string> {
   // A default may be a string literal or a shared Rust constant path.
   const field = new RegExp(String.raw`\bfield\(\s*${string}\s*,\s*${string}\s*,\s*${string}\s*,\s*(?:${string}|[\w:]+)\s*,\s*${string}`, 'g');
   for (const match of source.matchAll(field)) add(JSON.parse(match[5]!) as string, JSON.parse(match[2]!) as string);
-  for (const event of Object.values(GENERATED_EVENT_REGISTRY.events)) {
+  const { events, legacyInputs } = GENERATED_EVENT_REGISTRY;
+  for (const event of [...Object.values(events), ...Object.values(legacyInputs)]) {
     for (const field of event.fields) {
       const key = field.label.i18key || `automation.event.field.${field.path}.label`;
       add(key, field.label.default);

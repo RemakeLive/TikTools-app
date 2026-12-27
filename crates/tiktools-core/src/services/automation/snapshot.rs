@@ -295,6 +295,9 @@ fn plugin_trigger_ownership(
                 .and_then(|source| source.get("pluginId"))
                 .and_then(Value::as_str);
             if let (Some(event_type), Some(plugin_id)) = (event_type, plugin_id) {
+                if crate::is_builtin_event_input(event_type) {
+                    continue;
+                }
                 trigger_owners.insert(event_type.to_owned(), plugin_id.to_owned());
             }
         }

@@ -8,6 +8,9 @@ impl AppCore {
     /// Sample event for a plugin-owned trigger, taken from the declaring
     /// plugin's manifest sample so `test-event` previews realistic data.
     pub(crate) fn plugin_event_sample(&self, trigger: &str) -> Option<Value> {
+        if crate::is_builtin_event_input(trigger) {
+            return None;
+        }
         for plugin in self.plugins.list() {
             for entry in &plugin.manifest.event_types {
                 if tiktools_plugin_api::manifest::validate_event_type(entry).is_err() {

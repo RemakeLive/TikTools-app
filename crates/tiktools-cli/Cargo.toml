@@ -18,6 +18,9 @@ default = ["cloud-auth", "tls-ring"]
 # Ring is the sole TLS provider installed at startup.
 tls-ring = ["tiktools-tls/ring"]
 local-web = ["dep:axum", "dep:futures-util", "dep:remakelive-host", "dep:rand", "dep:tokio-tungstenite"]
+# Keep the reference generator's optional JSON dependencies in Cargo.lock
+# so the same feature set can be built from a cold, offline CI cache.
+control-reference = ["local-web", "serde_json/preserve_order"]
 # `cloud-auth` enables account, sync and relay support. Remote control itself
 # is an installable plugin (`tiktools.remote-control`), not compiled here.
 cloud-auth = [

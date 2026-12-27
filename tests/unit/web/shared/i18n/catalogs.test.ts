@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { activateLocale, i18n, supportedLocales, type Locale } from '@/shared/i18n/i18n.ts';
-import { BUILTIN_EVENT_TYPES } from '@automation/contracts/events.ts';
+import { V1_EVENT_INPUT_TYPES } from '@automation/contracts/events.ts';
 import { triggerMessageKey } from '@/entities/automation/lib/automation-records.ts';
 import english from '@/shared/i18n/locales/en.ts';
 import { defined } from '@tests/shared/index.ts';
@@ -46,7 +46,7 @@ describe('message catalogs', () => {
       expect(placeholders(translated), `${locale}: ${key}`).toEqual(placeholders(source));
       expect(translated.split('|').length, `${locale} plural forms: ${key}`).toBe(source.split('|').length);
     }
-    for (const trigger of BUILTIN_EVENT_TYPES) {
+    for (const trigger of V1_EVENT_INPUT_TYPES) {
       const key = triggerMessageKey(trigger);
       expect(catalog.get(key), `${locale}: ${key}`).toBeTruthy();
     }

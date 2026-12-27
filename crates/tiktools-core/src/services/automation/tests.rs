@@ -293,6 +293,32 @@ fn canonical_live_trigger_aliases_never_cross_providers() {
 }
 
 #[test]
+fn plugin_lifecycle_only_controls_extension_triggers() {
+    let service = AutomationService::default();
+    let host = "competition.started";
+    let extension = "hotkey.pressed";
+    let triggers = [host, extension];
+    let mut snapshot = json!({
+        "actions": [{"id":"action","enabled":true}],
+        "events": triggers.map(|id| json!({
+            "id":id,"enabled":true,"trigger":id,"filters":[],"actionIds":["action"]
+        })),
+        "eventTypes": triggers.map(|id| json!({
+            "type":id,"source":{"kind":"plugin","pluginId":"hotkeys"}
+        })),
+    });
+    for (installed, enabled) in [(true, true), (true, false), (false, false), (true, true)] {
+        snapshot["plugins"] = json!([{
+            "id":"hotkeys","installed":installed,"enabled":enabled,"available":true
+        }]);
+        service.replace_snapshot(&snapshot);
+        let matches = |id: &str| service.matching_events(&json!({"type":id,"data":{}})).len();
+        assert_eq!(matches(host), 1);
+        assert_eq!(matches(extension), usize::from(installed && enabled));
+    }
+}
+
+#[test]
 fn plugin_triggers_match_only_while_their_plugin_is_active() {
     let service = AutomationService::default();
     service.replace_snapshot(&json!({

@@ -1,6 +1,6 @@
 // THIS FILE IS GENERATED. Run bun scripts/task.ts contracts.
 
-export const EVENT_REGISTRY_VERSION = 10 as const;
+export const EVENT_REGISTRY_VERSION = 11 as const;
 
 const USER_SAMPLE = {
   "avatarUrl": "sample",
@@ -8835,13 +8835,13 @@ const INTEL_SAMPLE_DEFAULT = {
 } as const;
 
 export const GENERATED_EVENT_REGISTRY = {
-  "version": 10,
+  "version": 11,
   "generatedBy": "tiktools-core automation contracts",
   "generatedFrom": [
     "crates/tiktools-contracts/src",
     "src/automation/contracts/generated/automation-events.schema.json"
   ],
-  "events": {
+  "legacyInputs": {
     "tiktok.chat": {
       "dataInterface": "ChatAutomationData",
       "sourceInterface": "WebcastChatMessage",
@@ -9372,7 +9372,9 @@ export const GENERATED_EVENT_REGISTRY = {
         "intel": INTEL_SAMPLE_DEFAULT
       },
       "fields": [...DATA_FIELDS_LINK_MIC_AUTOMATION_DATA, ...INTEL_FIELDS_PROCESSING]
-    },
+    }
+  },
+  "events": {
     "live.chat": {
       "dataInterface": "ChatAutomationData",
       "sourceInterface": "ChatAutomationData",

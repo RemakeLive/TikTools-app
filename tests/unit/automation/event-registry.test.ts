@@ -15,7 +15,13 @@ import {
 import { fieldsForTrigger } from '../../../src/automation/behavior/fields.ts';
 import { matchesFilter } from '../../../src/automation/behavior/testing/filter-matcher.ts';
 import type { AutomationEventType, JsonValue } from '../../../src/automation/types.ts';
-import { BUILTIN_EVENT_CONTRACTS, BUILTIN_EVENT_TYPES, EVENT_CATALOG, EVENT_CATALOG_VERSION } from '../../../src/automation/contracts/events.ts';
+import {
+  BUILTIN_EVENT_CONTRACTS,
+  BUILTIN_EVENT_TYPES,
+  EVENT_CATALOG,
+  EVENT_CATALOG_VERSION,
+  V1_EVENT_INPUT_TYPES,
+} from '../../../src/automation/contracts/events.ts';
 import { normalizeEvent } from '../../../src/automation/behavior/schema.ts';
 import type { PluginEventType } from '../../../src/automation/behavior/types.ts';
 import { EVENT_KIND } from '../../shared/index.ts';
@@ -41,12 +47,13 @@ function readPath(root: JsonValue, path: string): JsonValue | undefined {
 }
 
 describe('event registry', () => {
-  test('covers every automation event type', () => {
+  test('publishes only canonical events and keeps native field provenance out of unscoped completion', () => {
     expect(registryEventTypes()).toEqual(ALL_TYPES);
+    expect(allRegistryFields({ includeDisabled: true }).some(field => field.sourceMethod)).toBe(false);
   });
 
   test('every registry path resolves against its own sample event (no drift)', () => {
-    for (const type of ALL_TYPES) {
+    for (const type of V1_EVENT_INPUT_TYPES) {
       const sample = sampleEventForType(type);
       for (const field of fieldsForEventType(type)) {
         expect(readPath(sample, field.path), `${type} ${field.path}`).not.toBeUndefined();
@@ -55,7 +62,7 @@ describe('event registry', () => {
   });
 
   test('every condition-editor field resolves against the trigger sample', () => {
-    for (const trigger of ALL_TYPES) {
+    for (const trigger of V1_EVENT_INPUT_TYPES) {
       const sample = sampleEventForType(trigger);
       for (const field of fieldsForTrigger(trigger)) {
         expect(registryHasPath(trigger, field.path), `${trigger} ${field.path}`).toBe(true);
@@ -131,8 +138,9 @@ describe('event registry', () => {
     const published = new Set<string>();
     for (const entry of EVENT_CATALOG) {
       if (entry.legacyId) {
-        published.add(entry.legacyId);
-        expect(BUILTIN_EVENT_CONTRACTS[entry.legacyId]).toBe(entry.legacyDataInterface ?? entry.dataInterface);
+        expect(Object.hasOwn(BUILTIN_EVENT_CONTRACTS, entry.legacyId)).toBe(false);
+        expect(registryEntryFor(entry.legacyId)?.dataInterface).toBe(entry.legacyDataInterface ?? entry.dataInterface);
+        expect(normalizeEvent(liveEvent(entry.legacyId)).trigger).toBe(entry.legacyId);
       }
       if (entry.v1) {
         published.add(entry.id);
@@ -141,7 +149,8 @@ describe('event registry', () => {
         expect(registryEntryFor(entry.id)).toBeUndefined();
       }
     }
-    expect(ALL_TYPES).toHaveLength(52);
+    expect(V1_EVENT_INPUT_TYPES).toHaveLength(52);
+    expect(ALL_TYPES).toHaveLength(31);
     expect(new Set(ALL_TYPES)).toEqual(published);
   });
 
@@ -181,7 +190,7 @@ describe('event registry', () => {
   });
 
   test('registry version tracks the canonical data profiles', () => {
-    expect(EVENT_REGISTRY_VERSION).toBe(10);
+    expect(EVENT_REGISTRY_VERSION).toBe(11);
   });
 
   test('chat comment traces back to the vendor content field', () => {
@@ -296,6 +305,17 @@ function liveEvent(trigger: string): Record<string, unknown> {
 }
 
 describe('plugin event-type overlay', () => {
+  test('a plugin cannot claim either spelling of a host event', () => {
+    try {
+      setPluginEventTypes([{ ...HOTKEY, type: EVENT_KIND.tiktokChat }, { ...HOTKEY, type: EVENT_KIND.liveChat }]);
+      expect(registryEventTypes()).toEqual(ALL_TYPES);
+      expect(pluginEventTypes()).toEqual([]);
+      expect(registryEntryFor(EVENT_KIND.tiktokChat)?.sourceInterface).toBe('WebcastChatMessage');
+    } finally {
+      setPluginEventTypes([]);
+    }
+  });
+
   test('merges declared types without touching builtins', () => {
     try {
       setPluginEventTypes([HOTKEY]);

@@ -1,5 +1,5 @@
 import type { JsonObject, JsonValue } from '../types.ts';
-import { BUILTIN_EVENT_TYPES } from '../contracts/events.ts';
+import { BUILTIN_EVENT_TYPES, isBuiltinEventInput } from '../contracts/events.ts';
 import type {
   ActionTypeDefinition,
   EventFilter,
@@ -53,7 +53,7 @@ export function normalizeUnresolvedAction(value: unknown): LiveAction {
 export function normalizeEvent(value: unknown, extraTriggers: string[] = []): LiveEvent {
   const raw = record(value, 'event');
   const trigger = raw.trigger;
-  if (typeof trigger !== 'string' || (!BEHAVIOR_TRIGGERS.some((name) => name === trigger) && !extraTriggers.includes(trigger))) {
+  if (typeof trigger !== 'string' || (!isBuiltinEventInput(trigger) && !extraTriggers.includes(trigger))) {
     throw new Error(`Unknown event trigger: ${String(trigger)}`);
   }
 

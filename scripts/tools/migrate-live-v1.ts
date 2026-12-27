@@ -84,13 +84,27 @@ function knownAction(action: Row): boolean {
   }
 }
 
-function scope(record: Row, trigger: string): Row | undefined {
+function scope(record: Row, trigger: string, mode: 'definition' | 'template' = 'definition'): Row | undefined {
   const filters = record.filters === undefined ? [] : record.filters;
   const groups = record.anyOf === undefined ? [] : record.anyOf;
   if (!safeFilters(filters) || !Array.isArray(groups) || groups.length > 4
     || !groups.every(group => safeFilters(group) && group.length > 0)) return;
-  if ('condition' in record || 'conditions' in record
-    || [...filters, ...groups.flat()].some(filter => !payloadPath.test(filter.path))) return;
+  if ('condition' in record || 'conditions' in record) return;
+  const payloadOnly = (rows: Row[]) => rows.every(row =>
+    typeof row.path === 'string' && payloadPath.test(row.path) && !unsafeReads(row, mode));
+  // Only an exact, mandatory trailing guard can be reused. Extra fields
+  // such as values or as can change matching or positional captures.
+  const guarded = (rows: Row[]) => {
+    const last = rows.at(-1);
+    return last && Object.keys(last).length === 3 && last.path === guard.path
+      && last.operator === guard.operator && last.value === guard.value && payloadOnly(rows.slice(0, -1));
+  };
+  if (!groups.length && (record.matchMode === undefined || record.matchMode === 'and') && guarded(filters)) {
+    return { ...record, trigger };
+  }
+  if (!payloadOnly(filters)) return;
+  if (groups.length && groups.every(guarded)) return { ...record, trigger };
+  if (!groups.every(payloadOnly)) return;
   // Keep capture indices intact. A guard in an OR list would grant an
   // unrelated provider access whenever any of the original filters matched.
   // Root captures take precedence over group captures at the same index.
@@ -125,7 +139,6 @@ export function migrateDefinitions(input: unknown) {
     const trigger = destinations.get(original);
     const ids = record.actionIds === undefined ? [] : record.actionIds;
     const needsReview = !Array.isArray(ids) || ids.some(id => !actionIds.has(id) || sensitive.has(id))
-      || unsafeReads([record.filters, record.anyOf], 'definition')
       || Object.keys(record).some(key => authorityKey.test(key));
     const converted = trigger && !needsReview ? scope(record, trigger) : undefined;
     if (!converted) {
@@ -141,9 +154,11 @@ export function migrateDefinitions(input: unknown) {
   };
 }
 
-// Template v1 only serializes a flat filter list. Never rely on anyOf for
-// provider isolation here, since the importer would silently discard it.
-export function migrateDocument(input: unknown) {
+// Older v1 template importers drop anyOf. Only rely on it for isolation
+// when the owner has selected a group-aware importer.
+type MigrationOptions = { templateGroups?: boolean };
+
+export function migrateDocument(input: unknown, { templateGroups }: MigrationOptions = {}) {
   if (!isRow(input) || !('templateVersion' in input || 'profileVersion' in input)) {
     return migrateDefinitions(input);
   }
@@ -161,17 +176,15 @@ export function migrateDocument(input: unknown) {
     if (typeof event.trigger !== 'string' || !event.trigger.startsWith('tiktok.')) return template;
     const id = index === undefined ? template.id : index + '/' + template.id;
     const trigger = destinations.get(event.trigger);
-    const filters = event.filters ?? [];
-    const references = [template.actions, event.filters];
     // Unsafe substitutions only disqualify templates that use parameters.
     const allowParameters = !unsafeReads([params, template.params], 'parameter');
-    const converted = trigger && safeFilters(filters) && filters.length < 12
-      && !('anyOf' in event) && !('actionIds' in event)
-      && (event.matchMode === undefined || event.matchMode === 'and')
+    const mode = allowParameters ? 'template' : 'definition';
+    const converted = trigger && !('actionIds' in event)
+      && (event.matchMode === undefined || event.matchMode === 'and' || (templateGroups && event.matchMode === 'or'))
       && template.actions.every(knownAction)
-      && !unsafeReads(references, allowParameters ? 'template' : 'definition')
-      ? scope(event, trigger) : undefined;
-    if (!converted) {
+      && !unsafeReads(template.actions, mode)
+      ? scope(event, trigger, mode) : undefined;
+    if (!converted || (!templateGroups && 'anyOf' in converted)) {
       report.review.push({ family: 'template', id, reason: trigger ? 'review-scope-or-actions' : 'inactive-trigger' });
       return template;
     }
@@ -214,9 +227,9 @@ async function publish(path: string, data: string | Buffer) {
   }
 }
 
-export async function migrateFile(path: string, folder: string) {
+export async function migrateFile(path: string, folder: string, options: MigrationOptions = {}) {
   const original = await readFile(path);
-  const result = migrateDocument(JSON.parse(original.toString('utf8')));
+  const result = migrateDocument(JSON.parse(original.toString('utf8')), options);
   const report = { ...result.report, originalSha256: checksum(original) };
   await mkdir(folder, { mode: 0o700 });
   await publish(join(folder, 'original.json'), original);
@@ -236,13 +249,17 @@ export async function restoreFile(folder: string, destination: string) {
 }
 
 if (import.meta.main) {
-  const [, , path, folder, confirm] = process.argv;
+  const args = process.argv.slice(2);
+  const templateGroups = args[0] === '--template-groups';
+  if (templateGroups) args.shift();
+  const [path, folder, confirm] = args;
   if (!path) throw Error('Expected a definitions file');
-  if (!folder) {
-    console.log(JSON.stringify(migrateDocument(JSON.parse(await readFile(path, 'utf8'))).report, null, 2));
-  } else if (folder === '--restore' && confirm && process.argv.length === 5) {
+  if (args.length === 1) {
+    const input = JSON.parse(await readFile(path, 'utf8'));
+    console.log(JSON.stringify(migrateDocument(input, { templateGroups }).report, null, 2));
+  } else if (!templateGroups && folder === '--restore' && confirm && args.length === 3) {
     await restoreFile(path, confirm);
-  } else if (confirm === '--confirm' && process.argv.length === 5) {
-    console.log(JSON.stringify(await migrateFile(path, folder)));
-  } else throw Error('Expected INPUT NEW_DIRECTORY --confirm or DIRECTORY --restore NEW_FILE');
+  } else if (folder && folder !== '--restore' && confirm === '--confirm' && args.length === 3) {
+    console.log(JSON.stringify(await migrateFile(path, folder, { templateGroups })));
+  } else throw Error('Expected [--template-groups] INPUT [NEW_DIRECTORY --confirm] or DIRECTORY --restore NEW_FILE');
 }

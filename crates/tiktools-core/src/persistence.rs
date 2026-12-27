@@ -526,6 +526,9 @@ pub(super) fn stamp_plugin_event_type(
     }
     let mut entry = descriptor.as_object()?.clone();
     let event_type = entry.get("type").and_then(Value::as_str)?.to_owned();
+    if crate::is_builtin_event_input(&event_type) {
+        return None;
+    }
     entry.insert(
         "source".to_owned(),
         json!({"kind": "plugin", "pluginId": plugin_id}),
