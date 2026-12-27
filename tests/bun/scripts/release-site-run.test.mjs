@@ -108,7 +108,7 @@ test('release watch uses receipt ownership and exact child attempt rather than l
 
 const replacementModes = ['replacement', 'replacement-original-ok', 'replacement-older', 'replacement-skips-publication',
   'replacement-wrong-ref', 'replacement-no-receipt', 'replacement-original-changed', 'replacement-same', 'replacement-both'];
-const watcherModes = ['standalone', 'standalone-explicit', 'successful', 'legacy', 'expired', 'stale', 'wrong-ref', 'skipped', 'recover', 'mismatch', 'cancelled', ...replacementModes];
+const watcherModes = ['manual', 'standalone', 'standalone-explicit', 'successful', 'legacy', 'expired', 'stale', 'wrong-ref', 'skipped', 'recover', 'mismatch', 'cancelled', ...replacementModes];
 
 function checkWatcherMode(mode) {
   const directory = mkdtempSync(join(tmpdir(), 'tiktools-release-watch-test-'));
@@ -142,8 +142,11 @@ function checkWatcherMode(mode) {
       });
       const jobs = [{ name: 'publish GitHub release', status: 'completed', conclusion: 'success', steps:
         MOCK_MODE.startsWith('standalone') ? [{ name: 'Report manual documentation publication', status: 'completed', conclusion: 'success' }] : [] }];
+      if (MOCK_MODE === 'manual') {
+        jobs[0].steps.push({ name: 'Hold verified manual prerelease for installer checks', status: 'completed', conclusion: 'success' });
+      }
       switch (args.slice(0, 2).join(' ')) {
-        case 'api ' + root + '100': format(run(100, 'release', 'push', 'v4.7.1', 2)); break;
+        case 'api ' + root + '100': format(run(100, 'release', 'push', MOCK_MODE === 'manual' ? 'v4.8.0-alpha.5' : 'v4.7.1', 2)); break;
         case 'api ' + root + '100/attempts/2/jobs?per_page=100': format(jobs); break;
         case 'api ' + root + '100/artifacts?per_page=2&name=' + name: {
           const artifacts = ['legacy', 'recover', 'replacement-no-receipt'].includes(MOCK_MODE) ? [] : [{ name, expired: MOCK_MODE === 'expired' }];
@@ -197,6 +200,13 @@ function checkWatcherMode(mode) {
       MOCK_MODE: mode, MOCK_CALLS: transcript, MOCK_RECEIPT: JSON.stringify(receipt), MOCK_PUBLISH: JSON.stringify(publish),
     } });
     const calls = readFileSync(transcript, 'utf8');
+    if (mode === 'manual') {
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /prepared as a verified draft/u);
+      assert.doesNotMatch(result.stdout, /feed serving|fully published/u);
+      assert.doesNotMatch(calls, /\/artifacts|\/actions\/runs\/105/u);
+      return;
+    }
     assert.equal(result.status, ['standalone', 'successful', 'recover', 'replacement'].includes(mode) ? 0 : 1, `${mode}: ${result.stderr}`);
     if (mode.startsWith('standalone')) {
       assert.doesNotMatch(calls, /\/artifacts|\/actions\/runs\/105/u);

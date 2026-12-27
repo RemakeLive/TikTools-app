@@ -476,7 +476,7 @@ describe('multi-owner manifests on a shared gh-pages branch', () => {
 
 test('only the authorized manual alpha opts out of updates and is published as a prerelease', async () => {
   const release = await readFile(new URL('../../../.github/workflows/release.yml', import.meta.url), 'utf8');
-  expect(release).toContain("if [[ \"$RELEASE_TAG\" == 'v4.8.0-alpha.4' ]]; then");
+  expect(release).toContain("if [[ \"$RELEASE_TAG\" == 'v4.8.0-alpha.5' ]]; then");
   expect(release).toContain("echo 'manual_download=false'");
   for (const setting of ['PUBLIC_KEY', 'FEED_ENABLED', 'INSTALL_ENABLED', 'NSIS_ENABLED']) {
     expect(release).toContain("TIKTOOLS_APP_UPDATE_" + setting + ": ${{ needs.version.outputs.manual_download != 'true'");
@@ -485,6 +485,9 @@ test('only the authorized manual alpha opts out of updates and is published as a
   expect(release).toContain('test "$PRERELEASE" = "true"');
   expect(release).toContain('--latest=false --notes "Unsigned manual alpha');
   expect(release).toContain('sha256sum --check SHA256SUMS.txt');
+  expect(release).toContain('stage-alerts-v0.4.0');
+  expect(release).toContain('smoke-manual-windows.ps1');
+  expect(release).toContain("Publish verified draft\n        if: needs.version.outputs.manual_download == 'false'");
 });
 
 test('backend recovery verifies the tagged source and installs host assets before Rust packaging', async () => {
@@ -511,7 +514,9 @@ test('manual alpha recovery requires an exact tag and commit with publication di
   expect(workflow).toContain('test "$sha" = a57bf9a60c00d272f75ae85a03a751f544e7b948');
   expect(workflow).toContain('test "$RELEASE_TAG" = v4.8.0-alpha.4');
   expect(workflow).toContain("git rev-parse --verify 'refs/tags/v4.8.0-alpha.4^{commit}'");
-  expect(workflow.match(/test "\$PUBLISH" = false/g)).toHaveLength(2);
+  expect(workflow).toContain('test "$RELEASE_TAG" = v4.8.0-alpha.5');
+  expect(workflow).toContain("git rev-parse --verify 'refs/tags/v4.8.0-alpha.5^{commit}'");
+  expect(workflow.match(/test "\$PUBLISH" = false/g)).toHaveLength(3);
   expect(workflow).toContain('manual_download: ${{ steps.source.outputs.manual_download }}');
   for (const setting of ['PUBLIC_KEY', 'FEED_ENABLED', 'INSTALL_ENABLED', 'NSIS_ENABLED']) {
     const variable = 'TIKTOOLS_APP_UPDATE_' + setting;
