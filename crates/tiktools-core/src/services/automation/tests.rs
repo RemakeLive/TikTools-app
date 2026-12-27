@@ -152,16 +152,13 @@ fn trigger_dispatch_index_tracks_upserts_and_removals() {
     {
         let index = recover_rwlock_read(&service.index, "automation index");
         assert!(!index.events_by_trigger.contains_key("tiktok.chat"));
-        assert_eq!(
-            index.events_by_trigger.get("tiktok.gift"),
-            Some(&vec!["event".to_owned()])
-        );
+        assert_eq!(index.events_by_trigger["live.gift"].native, ["event"]);
     }
 
     service.remove_event("event");
     assert!(service.matching_events(&gift).is_empty());
     let index = recover_rwlock_read(&service.index, "automation index");
-    assert!(!index.events_by_trigger.contains_key("tiktok.gift"));
+    assert!(index.events_by_trigger.is_empty());
 }
 
 #[test]
@@ -183,7 +180,16 @@ fn live_matching_uses_catalog_destinations_and_retains_native_scope() {
                 .map(|r| r["id"].clone())
                 .collect::<Vec<_>>()
         };
+        // The same ID must never occur in two buckets, even after an upsert.
+        {
+            let index = recover_rwlock_read(&service.index, "automation index");
+            assert!(!index.events_by_trigger.contains_key(legacy));
+            let bucket = &index.events_by_trigger[entry.id];
+            assert_eq!(bucket.direct, [entry.id]);
+            assert_eq!(bucket.native, [legacy]);
+        }
         assert_eq!(matches(legacy, None), [legacy, entry.id]);
+        assert!(matches(legacy, Some("acme.twitch")).is_empty());
         assert_eq!(matches(entry.id, None), [entry.id]);
         assert_eq!(matches(entry.id, Some("acme.twitch")), [entry.id]);
         assert_eq!(

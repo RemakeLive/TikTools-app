@@ -350,45 +350,20 @@ fn records_by_id(value: Option<&Value>) -> BTreeMap<String, Value> {
         .collect()
 }
 
-fn events_by_trigger(events: &BTreeMap<String, IndexedRecord>) -> BTreeMap<String, Vec<String>> {
-    let mut grouped = BTreeMap::new();
+fn events_by_trigger(
+    events: &BTreeMap<String, IndexedRecord>,
+) -> BTreeMap<String, super::TriggerRules> {
+    let mut grouped = BTreeMap::<String, super::TriggerRules>::new();
     for (id, record) in events {
-        if let Some(trigger) = record.definition.get("trigger").and_then(Value::as_str) {
-            grouped
-                .entry(trigger.to_owned())
-                .or_insert_with(Vec::new)
-                .push(id.clone());
-        }
-    }
-    // Compile V1 compatibility once per snapshot instead of resolving aliases
-    // per observation. Keep original definitions and approval hashes intact.
-    // Both directions expand: canonical rules also visit native legacy input,
-    // and legacy rules also visit the canonical replacement — the reverse
-    // crossing is restricted to the native platform's own observations at
-    // evaluation time, so a legacy rule never fires on another provider.
-    // Read both sides before extending either so copied ids never re-enter
-    // the opposite direction, and collect after grouping so direct rules
-    // always run first, regardless of IDs.
-    for entry in tiktools_contracts::event_catalog::EVENTS {
-        let Some(native) = entry.legacy_id else {
+        let Some(trigger) = record.definition.get("trigger").and_then(Value::as_str) else {
             continue;
         };
-        if !entry.v1 {
-            continue;
-        }
-        let canonical_ids = grouped.get(entry.id).cloned().unwrap_or_default();
-        let native_ids = grouped.get(native).cloned().unwrap_or_default();
-        if !canonical_ids.is_empty() {
-            grouped
-                .entry(native.to_owned())
-                .or_default()
-                .extend(canonical_ids);
-        }
-        if !native_ids.is_empty() {
-            grouped
-                .entry(entry.id.to_owned())
-                .or_default()
-                .extend(native_ids);
+        let topic = tiktools_contracts::event_catalog::payload_topic(trigger);
+        let rules = grouped.entry(topic.to_owned()).or_default();
+        if topic == trigger {
+            rules.direct.push(id.clone());
+        } else {
+            rules.native.push(id.clone());
         }
     }
     grouped

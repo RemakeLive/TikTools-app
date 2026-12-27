@@ -7,29 +7,45 @@ use super::{
     Value,
 };
 
-use tiktools_contracts::event_catalog::{canonical_live_trigger, legacy_live_trigger};
+use tiktools_contracts::event_catalog::{canonical_live_trigger, payload_topic};
+
+impl BehaviorIndex {
+    /// Resolve a historical input once, before either dispatch lane evaluates
+    /// filters. Keep exact rules first without duplicating IDs in the index.
+    fn candidates(&self, event: &Value) -> Option<impl Iterator<Item = &String>> {
+        let trigger = event.get("type")?.as_str()?;
+        let topic = payload_topic(trigger);
+        let rules = self.events_by_trigger.get(topic)?;
+        let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+        let platform = &event["platform"];
+        let (first, second) = if topic != trigger {
+            if !platform.is_null() && platform != native {
+                return None;
+            }
+            (&rules.native[..], &rules.direct[..])
+        } else if platform == native {
+            (&rules.direct[..], &rules.native[..])
+        } else {
+            (&rules.direct[..], &[][..])
+        };
+        Some(first.iter().chain(second))
+    }
+}
 
 impl AutomationService {
-    /// One compatibility predicate for both crossing directions:
-    ///
-    /// - exact match always passes;
-    /// - a canonical rule also visits native legacy input, because canonical
-    ///   rules are cross-provider by design and legacy input only ever comes
-    ///   from the native runtime;
-    /// - a legacy rule visits canonical input only when the observation is
-    ///   positively stamped with the native platform. The legacy vocabulary
-    ///   names the native platform by construction, so a legacy rule must
-    ///   never fire on another provider's canonical observation — and an
-    ///   unstamped observation carries no evidence of being native.
+    /// Manual drafts have no index. Apply the same native-only restriction
+    /// as compiled rules, including on historical envelopes.
     pub(crate) fn trigger_matches_input(
         saved: &str,
         incoming: &str,
         platform: Option<&str>,
     ) -> bool {
+        let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+        if let Some(topic) = canonical_live_trigger(incoming) {
+            return platform.is_none_or(|id| id == native) && (saved == incoming || saved == topic);
+        }
         saved == incoming
-            || canonical_live_trigger(incoming) == Some(saved)
-            || (legacy_live_trigger(incoming) == Some(saved)
-                && platform == Some(crate::live_platforms::TIKTOK_PROVIDER_ID))
+            || (platform == Some(native) && canonical_live_trigger(saved) == Some(incoming))
     }
 
     /// A saved legacy rule can read its former type in filters and templates.
@@ -39,14 +55,11 @@ impl AutomationService {
         record: &Value,
         event: &'a Value,
     ) -> std::borrow::Cow<'a, Value> {
-        let legacy = event
-            .get("type")
-            .and_then(Value::as_str)
-            .and_then(legacy_live_trigger);
-        if let Some(legacy) = legacy.filter(|legacy| {
-            record.get("trigger").and_then(Value::as_str) == Some(*legacy)
-                && event.get("platform").and_then(Value::as_str)
-                    == Some(crate::live_platforms::TIKTOK_PROVIDER_ID)
+        let saved = record.get("trigger").and_then(Value::as_str);
+        if let Some(legacy) = saved.filter(|saved| {
+            event["platform"] == crate::live_platforms::TIKTOK_PROVIDER_ID
+                && event["type"] != **saved
+                && event["type"] == payload_topic(saved)
         }) {
             let mut view = event.clone();
             view["type"] = Value::from(legacy);
@@ -90,25 +103,15 @@ impl AutomationService {
         let Some(catalog_epoch) = index.catalog_epoch else {
             return Vec::new();
         };
-        let Some(trigger) = event.get("type").and_then(Value::as_str) else {
-            return Vec::new();
-        };
-        let platform = event.get("platform").and_then(Value::as_str);
-        let Some(candidates) = index.events_by_trigger.get(trigger) else {
+        let Some(candidates) = index.candidates(event) else {
             return Vec::new();
         };
         let mut projected_input = None;
         candidates
-            .iter()
             .filter_map(|id| {
                 let r = index.events.get(id)?;
                 if r.generation.is_none()
                     || r.definition.get("enabled").and_then(Value::as_bool) != Some(true)
-                    || !Self::trigger_matches_input(
-                        r.definition.get("trigger").and_then(Value::as_str)?,
-                        trigger,
-                        platform,
-                    )
                     || !trigger_allowed(
                         r.definition.get("trigger").and_then(Value::as_str),
                         &index.trigger_owners,
@@ -177,24 +180,14 @@ impl AutomationService {
             return Vec::new();
         };
         let projected = crate::services::automation_approval_policy::project_event(event);
-        let Some(trigger) = projected.get("type").and_then(Value::as_str) else {
-            return Vec::new();
-        };
-        let platform = projected.get("platform").and_then(Value::as_str);
-        let Some(candidates) = index.events_by_trigger.get(trigger) else {
+        let Some(candidates) = index.candidates(&projected) else {
             return Vec::new();
         };
         candidates
-            .iter()
             .filter_map(|id| {
                 let r = index.events.get(id)?;
                 if r.generation.is_none()
                     || r.definition.get("enabled").and_then(Value::as_bool) != Some(true)
-                    || !Self::trigger_matches_input(
-                        r.definition.get("trigger").and_then(Value::as_str)?,
-                        trigger,
-                        platform,
-                    )
                     || !trigger_allowed(
                         r.definition.get("trigger").and_then(Value::as_str),
                         &index.trigger_owners,

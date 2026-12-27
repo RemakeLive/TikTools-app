@@ -238,7 +238,10 @@ impl AppCore {
         trigger: Option<&str>,
     ) -> Value {
         let trigger = trigger.unwrap_or("live.chat");
-        let (event, source) = self.test_event_for(trigger, None);
+        let (mut event, source) = self.test_event_for(trigger, None);
+        if let Err(summary) = super::normalize_manual_live_input(&mut event) {
+            return json!({"status":"error","test":true,"error":"invalid_params","summary":summary});
+        }
         let mut run = self.execute_action(action, &event, None, true).await;
         if let Some(object) = run.as_object_mut() {
             object.insert("eventSource".to_owned(), Value::String(source.to_owned()));
