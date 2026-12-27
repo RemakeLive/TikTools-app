@@ -113,6 +113,7 @@ async function confirm(): Promise<void> {
     <template #footer>
       <BaseButton
         variant="primary"
+        data-guide="package-confirm"
         :disabled="!canConfirm"
         @click="confirm"
       >

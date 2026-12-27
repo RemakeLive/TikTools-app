@@ -3,7 +3,7 @@ import type { Router } from 'vue-router';
 import { guideAction, guideScope } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { runGuideAction } from '@/features/guided-help/model/guide-actions.ts';
 import type { DemoLocale } from '../scenarios.ts';
-import { createShowcaseDirector, type ShowcaseDirector, type ShowcaseState } from './director.ts';
+import { createShowcaseDirector, type ShowcaseDirector, type ShowcaseStage, type ShowcaseState } from './director.ts';
 import { createShowcaseStage } from './stage.ts';
 import { abortError, abortableSleep, prefersReducedMotion, waitForTarget } from './dom.ts';
 import { showcaseSteps } from './script.ts';
@@ -12,6 +12,7 @@ import { watchShowcaseInteraction } from './interaction.ts';
 
 export interface ShowcaseHandle extends ShowcaseDirector {
   readonly reducedMotion: boolean;
+  readonly stage: ShowcaseStage;
 }
 
 export interface ShowcaseMountOptions {
@@ -99,6 +100,7 @@ export function mountShowcase(options: ShowcaseMountOptions): ShowcaseHandle {
   const dispose = director.dispose;
   return Object.assign(director, {
     reducedMotion,
+    stage,
     dispose() { stopInteraction(); stopNavigation(); stopResolve(); dispose(); stage.dispose(); },
   });
 }

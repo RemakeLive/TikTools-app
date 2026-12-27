@@ -1,41 +1,14 @@
 import type { StageDocument } from '@remakelive/stage-engine';
 import { styledAlert, winnerType, type AlertKind, type AlertSettings, type StyledAlert } from './settings.ts';
 
-export const starter = `<script setup>
-defineProps({ text: String, kind: String })
-</script>
+import meshes from '@tiktools/stage-gifts/gifts.json';
+import component from './gift.sfc?raw';
 
-<template>
-  <main>
-    <article>
-      <small>{{ kind }}</small>
-      <strong>{{ text }}</strong>
-    </article>
-  </main>
-</template>
-
-<style scoped>
-main {
-  height: 100vh;
-  display: grid;
-  place-items: center;
-  font: 32px system-ui;
+const objects = { gift: 'rose', follow: 'heart', chat: 'bubble', winner: 'coin' } as const;
+export function starter(kind: AlertKind) {
+  const object = objects[kind];
+  return component.replace('__OBJECT__', object).replace('__MESH__', meshes[object]);
 }
-article {
-  padding: 28px 44px;
-  border-radius: 24px;
-  color: white;
-  background: linear-gradient(115deg, #752449, #2c172f);
-  border: 2px solid #ef829d;
-  box-shadow: 0 12px 35px #0005;
-}
-small {
-  display: block;
-  color: #ffacc5;
-  font-size: 18px;
-  margin-bottom: 6px;
-}
-</style>`;
 
 export function sample(settings: AlertSettings, kind: AlertKind) {
   const event = kind === 'winner'

@@ -2,11 +2,15 @@ import { createAlertAudio, displayMessage, type WebAlert } from '@tiktools/overl
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { guideAction, guideScope } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { runGuideAction } from '@/features/guided-help/model/guide-actions.ts';
-import { abortableSleep, isAbortError } from './showcase/dom.ts';
+import { abortableSleep } from './showcase/dom.ts';
+import { walkthrough } from './showcase/walkthrough.ts';
+import { usePackagesStore } from '@/entities/plugin-package/model/packages-store.ts';
+import { stageVersion } from './alerts/release.ts';
 import { showcaseSteps } from './showcase/script.ts';
 import { stageManifest } from '@tiktools/stage-alerts';
 import { pluginPageRouteName } from '@/app/router/tab-routes.ts';
 import { guideCopy } from './alerts/guide.ts';
+import { createProjection } from './alerts/projection.ts';
 import { createProjects } from './alerts/projects.ts';
 import StageWorkspace from './alerts/StageWorkspace.vue';
 import TemplateEditor from './alerts/TemplateEditor.vue';
@@ -68,9 +72,14 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const overlayPreview = reactive<{ installed: boolean; blocked: boolean; received: StyledAlert | null; reveal: number; alert: DemoOverlayAlert | null; playback: StyledAlert | null }>({
     installed: false, blocked: false, received: null, reveal: 0, alert: null, playback: null,
   });
-  const projects = createProjects();
-  const welcome = options.showcase && !options.record && options.route === demoRoute.connections;
+  const welcome = options.showcase && !options.record && !options.live && options.route === demoRoute.connections;
   const landing = options.showcase && options.framed && window.parent !== window;
+  const projection = createProjection();
+  const projects = createProjects(landing ? (scene, cue, alert) => {
+    if (!host.overlayInstalled()) return;
+    projection.send(scene, cue);
+    if (alert) display(alert);
+  } : undefined);
   const audio = createAlertAudio();
   let sequence = 0;
   function display(alert: StyledAlert) {
@@ -268,82 +277,136 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   // Wait for that snapshot before navigating away from the installation job.
   const stopInstallListener = watch(() => automation.pluginUis.some(ui => ui.pluginId === overlayPreviewId), enabled => {
     if (enabled && workspaceRouter?.currentRoute.value.path === demoRoute.plugins) openEditor();
-    if (!enabled) projects.stop();
+    if (!enabled) { projects.stop(); projection.close(); }
   });
   const connection = app.runWithContext(() => useConnectionStore());
   const catalog = app.runWithContext(() => useCatalogStore());
+  const packages = app.runWithContext(() => usePackagesStore());
   if (welcome) {
     connection.setUniqueId('');
     connection.setOpenFeedAfterConnect(true);
   }
   let firstConnection = welcome;
-  let guideAfterConnect = false;
-  let typing: AbortController | undefined;
-  function stopTyping() {
-    typing?.abort();
-    typing = undefined;
+  const guide = welcome && landing
+    ? walkthrough(options.pace, () => showcase, resumeGuide, finishGuide)
+    : undefined;
+  if (guide) {
+    app.onUnmount(guide.dispose);
+    // Closing the review without submitting is an explicit opt-out, even
+    // when the visitor leaves the package details visible.
+    app.onUnmount(watch(() => packages.review, (next, previous) => {
+      if (guide.enabled && previous.open && !previous.submitting && !next.open) finishGuide();
+    }, { flush: 'sync' }));
   }
-  app.onUnmount(stopTyping);
-  // The optional tour types a fictional handle. Only the visitor can submit
-  // the connection, and the first real keystroke takes ownership of the field.
-  async function introduce(guided: boolean) {
-    stopTyping();
-    guideAfterConnect = guided;
-    if (workspaceRouter?.currentRoute.value.path !== demoRoute.connections) {
-      await workspaceRouter?.push(demoRoute.connections);
+  const packageReview = '[data-guide="package-review"][data-package-id="' + overlayPreviewId + '"]';
+  const onStagePage = () => workspaceRouter?.currentRoute.value.name === pluginPageRouteName &&
+    workspaceRouter.currentRoute.value.params.pluginId === overlayPreviewId;
+  function resumeGuide() {
+    if (!guide || !showcase) return;
+    if (!host.state.liveStatus.connected) {
+      if (workspaceRouter?.currentRoute.value.path === demoRoute.connections) guide.run(introduce);
+      return;
     }
-    const field = document.getElementById('live-handle');
-    field?.focus();
-    if (!guided || !field || connection.uniqueId.trim()) return;
-    const controller = new AbortController();
-    typing = controller;
-    const { signal } = controller;
-    for (const event of ['beforeinput', 'pointerdown', 'keydown']) {
-      document.addEventListener(event, stopTyping, { signal, capture: true });
+    if (onStagePage()) {
+      if (projects.state.selected === -1) guide.run(configure);
+      else if (guide.enabled) finishGuide();
+      else guide.run(async signal => {
+        const button = await guide.point('.stage-controls .stage-test', signal, 650);
+        button.click();
+        finishGuide();
+      });
+    } else if (packages.review.open) {
+      if (reviewMatches()) guide.run(install);
+      else finishGuide();
+    } else if (workspaceRouter?.currentRoute.value.path === demoRoute.plugins &&
+      document.querySelector(packageReview) && showcaseSteps[showcase.state.step]?.id === 'alerts') {
+      guide.run(reviewStage);
+    } else if (showcase.state.paused) {
+      guide.run(async () => { playback.pause(); showcase?.play(); });
     }
-    try {
+  }
+  function finishGuide() {
+    guide?.stop();
+    showcase?.interrupt();
+    if (showcase) {
+      showcaseState = { ...showcase.state, paused: true, done: true };
+      publishFrameState();
+    }
+  }
+  async function introduce(signal: AbortSignal) {
+    if (!guide) return;
+    await guide.point('#live-handle', signal, 350);
+    if (!connection.uniqueId.trim()) {
       for (const letter of 'demo_creator') {
-        if (!showcase?.reducedMotion) await abortableSleep(145 / options.pace, signal);
-        if (signal.aborted || !field.isConnected) return;
+        if (!showcase?.reducedMotion) await guide.sleep(145, signal);
         connection.setUniqueId(connection.uniqueId + letter);
       }
-      document.querySelector<HTMLElement>('[data-guide="connection-submit"]')?.focus();
-    } catch (error) {
-      if (!isAbortError(error)) throw error;
-    } finally {
-      if (typing === controller) stopTyping();
     }
+    const submit = await guide.point('[data-guide="connection-submit"]', signal, 4500);
+    if (!host.state.liveStatus.connected && connection.uniqueId.trim()) submit.click();
   }
   app.onUnmount(client.onTopic('live.connected', () => {
     if (!firstConnection) return;
     firstConnection = false;
-    stopTyping();
-    if (!guideAfterConnect && !toolbarState.busy && host.paused) void playback.play();
+    if (!guide?.enabled && !toolbarState.busy && host.paused) void playback.play();
   }));
   if (welcome && workspaceRouter) {
-    app.onUnmount(workspaceRouter.afterEach((to, _from, failure) => {
-      if (!failure && guideAfterConnect && !firstConnection && to.path === demoRoute.feed) {
-        guideAfterConnect = false;
-        showcase?.play();
-      }
+    app.onUnmount(workspaceRouter.afterEach((to, from, failure) => {
+      if (!failure && guide?.enabled && from.path === demoRoute.connections && to.path === demoRoute.feed) resumeGuide();
     }));
   }
+  function reviewMatches() {
+    const { open, mode, spec, preview, submitting } = packages.review;
+    return open && !submitting && mode === 'install' && spec?.kind === 'registry' && spec.id === overlayPreviewId &&
+      preview?.id === overlayPreviewId && preview.version === stageVersion && !preview.incompatibility &&
+      !preview.requiresSideloadConsent;
+  }
+  async function reviewStage(signal: AbortSignal) {
+    if (!guide) return;
+    await guide.point(packageReview, signal, 1800);
+    const item = catalog.items.find(value => value.kind === 'plugin' && value.id === overlayPreviewId);
+    if (!item || packages.review.open) { finishGuide(); return; }
+    await catalog.install(item);
+    signal.throwIfAborted();
+    await install(signal);
+  }
+  async function install(signal: AbortSignal) {
+    if (!guide || !reviewMatches()) { finishGuide(); return; }
+    const button = await guide.point('[data-guide="package-confirm"]', signal, 3500);
+    // Never confirm a different package, version, sideload or real installation.
+    if (!reviewMatches() || options.live || !welcome || !landing) { finishGuide(); return; }
+    button.click();
+    await configure(signal);
+  }
+  async function configure(signal: AbortSignal) {
+    if (!guide) return;
+    await guide.point('.stage-picker [data-kind][aria-pressed="true"]', signal, 750, false);
+    await guide.point('.stage-picker input', signal, 900, false);
+    await guide.point('.stage-settings [aria-pressed="true"]', signal, 750, false);
+    const play = await guide.point('.stage-picker .stage-play', signal, 1500);
+    if (onStagePage() && host.overlayInstalled()) play.click();
+    finishGuide();
+  }
   async function showInstallation(signal: AbortSignal) {
-    if (host.overlayInstalled()) { openEditor(); return; }
-    const guided = !showcase?.state.paused;
-    // Leave enough time to see the search and the matching release before
-    // showing the real package review. Never grant consent from a tour.
+    const guided = guide?.enabled;
+    if (host.overlayInstalled()) {
+      openEditor();
+      if (guided && projects.state.selected === -1) guide?.run(configure);
+      else finishGuide();
+      return;
+    }
     await abortableSleep((guided ? 1800 : 550) / options.pace, signal);
     const item = catalog.items.find(value => value.kind === 'plugin' && value.id === overlayPreviewId);
-    if (!item || signal.aborted) return;
+    if (signal.aborted) return;
+    if (!item) { finishGuide(); return; }
     const opened = await runGuideAction(document, guideScope.plugins,
       guideAction.plugins.openResult + ':' + item.id, 'plugin-workspace');
-    if (!opened || signal.aborted) return;
-    if (guided) {
-      await abortableSleep(2400 / options.pace, signal);
-      await catalog.install(item);
-    }
-    if (!signal.aborted) showcase?.interrupt();
+    if (signal.aborted) return;
+    if (!opened) { finishGuide(); return; }
+    // The installer changes routes, ending the director. Hand the remaining
+    // cursor sequence to the walkthrough before leaving the catalog.
+    showcase?.interrupt();
+    if (guided) guide?.run(reviewStage);
   }
   const discovery = await client.call<{ methods: Array<{ name: string }> }>('rpc.discover', {});
   let tour: GuideSession | undefined;
@@ -404,7 +467,10 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
       router: workspaceRouter, record: options.record, pace: options.pace,
       stepEvent: (signal) => playback.step(signal),
       locale: options.locale,
-      changed(state) { showcaseState = state; publishFrameState(); },
+      changed(state) {
+        showcaseState = guide?.enabled && !firstConnection ? { ...state, paused: false } : state;
+        publishFrameState();
+      },
     });
     if (welcome) showcaseState = showcase.state;
     else showcase.start();
@@ -422,18 +488,24 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     if (event.origin === 'null' || event.origin !== location.origin) return;
     const command = parseFrameCommand(event.data, options.instance);
     if (!command) return;
-    if (command.action === 'showcase-play' || command.action === 'showcase-goto') {
-      if (welcome && !host.state.liveStatus.connected) {
-        void introduce(command.action === 'showcase-play');
-        return;
+    if (command.action === 'showcase-play' && guide) {
+      resumeGuide();
+      if (guide.enabled && !firstConnection && showcase) {
+        showcaseState = { ...showcase.state, paused: false };
+        publishFrameState();
       }
-      playback.pause();
+      return;
     }
+    if (command.action === 'showcase-goto' || command.action === 'showcase-pause') guide?.stop();
+    if (command.action === 'showcase-goto' && welcome && !host.state.liveStatus.connected) {
+      document.getElementById('live-handle')?.focus();
+      return;
+    }
+    if (command.action === 'showcase-play' || command.action === 'showcase-goto') playback.pause();
     if (command.action === 'showcase-play') showcase?.play();
     else if (command.action === 'showcase-pause') {
-      stopTyping();
-      guideAfterConnect = false;
       showcase?.pause();
+      if (showcase) { showcaseState = showcase.state; publishFrameState(); }
     }
     else if (command.action === 'showcase-goto') {
       const quick = showcaseSteps[command.value]?.id === 'alerts' && overlayPreview.installed;
@@ -472,7 +544,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   publishMetrics();
   const metricsTimer = setInterval(publishMetrics, demoTiming.metricsMs);
   let disposed = false;
-  function cleanup() { if (disposed) return; disposed = true; appearance.dispose(); audio.dispose(); stopInstallListener(); projects.reset(); clearTimeout(playbackTimer); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
+  function cleanup() { if (disposed) return; disposed = true; appearance.dispose(); guide?.dispose(); projection.close(); audio.dispose(); stopInstallListener(); projects.reset(); clearTimeout(playbackTimer); clearTimeout(alertTimer); showcase?.dispose(); tour?.stop('disposed'); stopTour(); playback.dispose(); clearInterval(timer); clearInterval(metricsTimer); toolbarApp.unmount(); client.detach(); host.dispose(); configureAppClock(undefined); window.removeEventListener('message', onFrameCommand); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', restore); }
   function dispose() { if (disposed) return; cleanup(); app.unmount(); }
   function resetDemo() {
     // Stop pending preference writes before clearing this instance's storage.

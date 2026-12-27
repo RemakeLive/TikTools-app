@@ -141,6 +141,9 @@ for (const mobile of [false, true]) {
       const studio = frame.frameLocator('iframe[title="Stage Engine"]');
       await expect(studio.locator('.project-title input')).toHaveValue('Gift', { timeout: 20000 });
       await expect(studio.frameLocator('iframe').getByText('Thank you Luna for Rose!')).toBeVisible();
+      const mirror = frame.frameLocator('.stage-projection').frameLocator('iframe');
+      await expect(mirror.getByText('Thank you Luna for Rose!')).toBeVisible();
+      await expect(mirror.locator('[data-gift="rose"]')).toBeVisible();
     });
 
     test('manual navigation pauses the showcase until explicit resume', async ({ page }) => {
@@ -217,4 +220,43 @@ test('guided playback types an example and waits at Connect and the Stage instal
   await frame.locator('.stage-play').click();
   const stage = frame.frameLocator('iframe[title="Stage Engine"]').frameLocator('iframe');
   await expect(stage.getByText('Welcome, Luna!')).toBeVisible({ timeout: 15000 });
+});
+
+test('the unattended tour connects, installs the demo package and projects the same Stage scene', async ({ page }) => {
+  await openShowcase(page, 4, '&route=/connections');
+  const frame = page.frameLocator('iframe[title="Demo"]');
+  await expect.poll(() => page.evaluate(() => window.demoState?.ready)).toBe(true);
+  await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-play' }));
+  await expect(frame.locator('.showcase__cursor')).toHaveAttribute('data-visible', 'true');
+  await expect(frame.locator('#live-handle')).toHaveValue('demo_creator');
+  await expect(frame.locator('[data-guide="package-confirm"]')).toBeVisible({ timeout: 20000 });
+  await expect(frame.locator('.stage-play')).toBeVisible();
+  const output = frame.frameLocator('.stage-projection').frameLocator('iframe');
+  const studio = frame.frameLocator('iframe[title="Stage Engine"]').frameLocator('iframe');
+  await expect(studio.getByText('Luna sent Rose!')).toBeVisible({ timeout: 15000 });
+  await expect(output.getByText('Luna sent Rose!')).toBeVisible();
+  const mesh = output.locator('[data-gift="rose"] canvas');
+  await expect(mesh).toBeVisible();
+  if (await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')))) {
+    await expect(mesh).toHaveAttribute('data-rendered', 'true');
+  }
+  await expect(frame.locator('.stage-projection')).toHaveCSS('pointer-events', 'none');
+  await expect.poll(() => page.evaluate(() => window.demoState?.showcase)).toMatchObject({ paused: true, done: true });
+});
+
+test('a visitor can override the suggested name and pause the timeout', async ({ page }) => {
+  await openShowcase(page, 4, '&route=/connections');
+  const frame = page.frameLocator('iframe[title="Demo"]');
+  await expect.poll(() => page.evaluate(() => window.demoState?.ready)).toBe(true);
+  await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-play' }));
+  const name = frame.locator('#live-handle');
+  await expect(name).toHaveValue('demo_creator');
+  await name.fill('my_channel');
+  await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-pause' }));
+  const pastIdleResume = 3000;
+  await new Promise(resolve => setTimeout(resolve, pastIdleResume));
+  await expect(name).toHaveValue('my_channel');
+  await expect(frame.locator('.showcase__cursor')).not.toHaveAttribute('data-visible', 'true');
+  await page.evaluate(() => window.sendShowcaseCommand({ action: 'showcase-play' }));
+  await expect(frame.getByText('@my_channel', { exact: true }).first()).toBeVisible();
 });
