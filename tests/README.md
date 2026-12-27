@@ -98,12 +98,13 @@ container has an isolated X server and no network at runtime.
 
 ### X11 realize probe (#517)
 
-On any X11 `DISPLAY` (including `xvfb-run -a`), run
-`bash tests/shell/x11-realize-probe.sh`. It builds
-`gtk_x11_realize_probe`, merges Xcursor/Xft resources, starts XSETTINGS when
-available, and realizes a GTK window from inside a Winit X11 event loop. A
-pass prints `X11_REALIZE_PROBE_OK`. This is the minimal dual-toolkit path that
-segfaulted before `XInitThreads` ran ahead of GTK.
+Run `bash tests/shell/x11-realize-probe.sh` to use a private Xvfb server, or
+`bash tests/shell/x11-realize-probe.sh --xorg` to use a private Xorg server with
+the dummy video driver. The script builds `gtk_x11_realize_probe`, merges
+Xcursor/Xft resources, starts XSETTINGS when available, and realizes a GTK
+window from inside a Winit X11 event loop. The desktop's existing display is
+left untouched. A pass prints `X11_REALIZE_PROBE_OK`. This is the minimal
+dual-toolkit path that segfaulted before `XInitThreads` ran ahead of GTK.
 
 ### Shared X11 desktop
 
