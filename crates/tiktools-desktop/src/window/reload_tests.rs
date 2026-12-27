@@ -302,3 +302,23 @@ fn memory_stays_bounded_across_many_reloads() {
     }
     assert_eq!(supervisor.recovery_counts(), (1, 1));
 }
+
+#[test]
+fn watchdog_deadlines_follow_navigation_recovery_and_readiness() {
+    let start = now();
+    let mut main = MainReloadSupervisor::new();
+    assert_eq!(main.next_deadline(), None);
+    let deadline = main.on_navigation_started(start);
+    assert_eq!(main.next_deadline(), Some(deadline));
+    assert_eq!(main.check_timeout(deadline), RecoveryDecision::ReloadOnce);
+    assert_eq!(main.next_deadline(), Some(deadline + RELOAD_TIMEOUT));
+    assert!(main.on_frontend_ready(1, 1));
+    assert_eq!(main.next_deadline(), None);
+
+    let mut plugin = PluginPageSupervisor::new(start);
+    assert_eq!(plugin.next_deadline(), Some(start + RELOAD_TIMEOUT));
+    plugin.on_bridge_message();
+    assert_eq!(plugin.next_deadline(), None);
+    let next = plugin.on_navigation_started(deadline);
+    assert_eq!(plugin.next_deadline(), Some(next));
+}

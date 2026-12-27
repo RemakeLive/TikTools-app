@@ -109,7 +109,6 @@ enum StartupState {
 }
 
 /// How long the hidden window waits for the `frontend-ready` IPC before
-/// reporting a startup failure. The deadline bounds total startup time; on
-/// Linux the loop still wakes every pump interval inside it (see
-/// `platform::prepare_for_startup_wait`) so GTK/WebKit keeps progressing.
+/// reporting a startup failure. Native events wake the loop while the
+/// deadline independently bounds total startup time.
 const FRONTEND_STARTUP_TIMEOUT: Duration = Duration::from_secs(10);

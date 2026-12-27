@@ -4,6 +4,15 @@ use super::{
 };
 
 impl PluginUiWindows {
+    /// Earliest outstanding pop-out recovery deadline, even if no IPC arrives.
+    pub(crate) fn next_recovery_deadline(&self) -> Option<std::time::Instant> {
+        self.windows
+            .values()
+            .filter(|window| window.state == PluginWindowState::Open)
+            .filter_map(|window| window.lifecycle.next_deadline())
+            .min()
+    }
+
     /// Bounded recovery poll for pop-out windows, run on the UI thread.
     /// For each open window the bridge watchdog is checked: first expiry
     /// attempts one controlled `reload()`, the next expiry closes the

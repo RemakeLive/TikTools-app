@@ -162,6 +162,11 @@ impl MainReloadSupervisor {
         RecoveryDecision::GiveUp
     }
 
+    /// Deadline used by the native event loop, not a polling interval.
+    pub fn next_deadline(&self) -> Option<Instant> {
+        self.reload_deadline
+    }
+
     /// Normal IPC delivery is allowed only in `Ready`. Every other state
     /// must hold batches for the fresh document instead of evaluating
     /// script into the previous (or a dead) page.
@@ -294,6 +299,10 @@ impl PluginPageSupervisor {
         self.failure_reason = Some(reason);
         self.reload_deadline = None;
         RecoveryDecision::GiveUp
+    }
+
+    pub fn next_deadline(&self) -> Option<Instant> {
+        self.reload_deadline
     }
 
     pub fn is_delivery_allowed(&self) -> bool {
