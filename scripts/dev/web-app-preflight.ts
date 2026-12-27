@@ -28,7 +28,9 @@ function origins(args: string[]) {
 }
 
 function allows(headers: Headers, name: string, token: string): boolean {
-  return headers.get(name)?.split(',').some(value => value.trim().toLowerCase() === token.toLowerCase()) ?? false;
+  const methods = name === 'access-control-allow-methods';
+  return headers.get(name)?.split(',').some(value =>
+    methods ? value.trim() === token : value.trim().toLowerCase() === token) ?? false;
 }
 
 export async function checkWebAppPreflight(args: string[], request: Transport): Promise<void> {

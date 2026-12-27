@@ -13,7 +13,7 @@ function allowed(origin: string) {
     status: 204,
     headers: {
       'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Methods': 'get, POST ,Delete',
+      'Access-Control-Allow-Methods': 'GET, POST ,DELETE',
       'Access-Control-Allow-Headers': 'Content-Type, AUTHORIZATION',
     },
   });
@@ -85,6 +85,7 @@ test('invalid arguments never send a request or print rejected URL input', async
 test('preflights require the exact origin, method and every requested header', async () => {
   for (const [header, value, reason] of [
     ['Access-Control-Allow-Origin', '*', 'unexpected Access-Control-Allow-Origin'],
+    ['Access-Control-Allow-Methods', 'POST, GET, delete', 'did not allow DELETE'],
     ['Access-Control-Allow-Methods', 'POST, GET', 'did not allow DELETE'],
     ['Access-Control-Allow-Headers', 'Content-Type, x-authorization', 'did not allow authorization'],
   ] as const) {
