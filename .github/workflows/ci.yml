@@ -455,6 +455,22 @@ jobs:
             -- --exact --ignored --test-threads=1 --nocapture 2>&1 | tee "$tmp/result"
           grep -F 'NATIVE_INLINE_BROKER_OK WebKitGTK' "$tmp/result"
 
+      - name: Verify native keyring login, restore and logout
+        if: needs.changes.outputs.desktop == 'true'
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends gnome-keyring dbus-x11
+          isolated="$(mktemp -d)"
+          trap 'rm -rf "$isolated"' EXIT
+          export XDG_DATA_HOME="$isolated/data" XDG_CONFIG_HOME="$isolated/config" XDG_RUNTIME_DIR="$isolated/run"
+          mkdir -m 700 -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR"
+          dbus-run-session -- bash -euc '
+            printf %s synthetic-test-unlock | gnome-keyring-daemon --unlock --components=secrets
+            node scripts/build/cargo-with-linker.mjs --forge test -p tiktools-cloud-auth --features os-keychain --locked native_keyring_login_restore_logout -- --ignored --nocapture
+          '
+
       - name: Finalize the Forge store
         uses: ./.github/actions/forge-store
         with:

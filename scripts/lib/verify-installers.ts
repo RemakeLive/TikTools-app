@@ -248,9 +248,26 @@ export async function verifyAppImageAppRun(appDir: string): Promise<void> {
   }
 }
 
+/** libsecret is now a direct ELF dependency of the desktop keyring adapter. */
+export async function verifyAppImageKeyring(appDir: string): Promise<void> {
+  const path = join(appDir, 'usr/lib/libsecret-1.so.0');
+  const info = await lstat(path).catch(() => null);
+  if (!info || !info.isFile() || !await isElf(path)) {
+    throw new Error('AppImage is missing bundled libsecret-1.so.0');
+  }
+  const dynamic = await run(['readelf', '-d', path], appDir, 15_000);
+  const paths = [...dynamic.matchAll(/\((?:RPATH|RUNPATH)\)[^\n]*\[([^\]]*)\]/g)]
+    .flatMap(match => match[1]!.split(':'));
+  if (!paths.some(entry => entry === '$ORIGIN' || entry === '$ORIGIN/.')) {
+    throw new Error('AppImage libsecret-1.so.0 has no sibling-library RPATH');
+  }
+}
+
 /** Check Debian-family runtime names without assuming other distributions use them. */
-export function verifyDebDependencies(dependencies: string): void {
-  for (const name of ['libgtk-3-0', 'libwebkit2gtk-4.1-0', 'libxkbcommon-x11-0']) {
+export function verifyDebDependencies(dependencies: string, needsKeyring = true): void {
+  const required = ['libgtk-3-0', 'libwebkit2gtk-4.1-0', 'libxkbcommon-x11-0'];
+  if (needsKeyring) required.push('libsecret-1-0');
+  for (const name of required) {
     const escaped = name.replaceAll('.', '\\.');
     if (!new RegExp(`(?:^|[ ,|])${escaped}(?:t64)?(?:[ ,|(]|$)`).test(dependencies)) {
       throw new Error(`DEB package is missing ${name} dependency`);
@@ -264,12 +281,15 @@ export async function verifyInstaller(staging: string, installer: string, format
   installer = resolve(installer);
   const temp = await mkdtemp(join(tmpdir(), 'tiktools-installer-check-'));
   try {
+    const stagedBinary = join(staging, 'tiktools-desktop');
+    const needsKeyring = format !== 'nsis' && await isElf(stagedBinary) &&
+      (await run(['readelf', '-d', stagedBinary], temp)).includes('Shared library: [libsecret-1.so.0]');
     if (format === 'deb') {
       await run(['ar', 'x', installer], temp);
       const control = await run(['tar', '-xOzf', 'control.tar.gz', 'control'], temp);
       const depends = control.match(/^Depends:\s*(.*)$/m)?.[1];
       if (!depends) throw new Error('DEB package is missing dependency metadata');
-      verifyDebDependencies(depends);
+      verifyDebDependencies(depends, needsKeyring);
       await run(['tar', '-xzf', 'data.tar.gz', '--no-same-owner', '-C', temp], temp);
       await verifyLinuxDesktop(temp);
       await checkContents(staging, join(temp, 'usr', 'lib', 'tiktools-desktop'), join(temp, 'usr', 'bin', 'tiktools-desktop'), version, false);
@@ -280,6 +300,7 @@ export async function verifyInstaller(staging: string, installer: string, format
       await verifyAppImageGlibcBaseline(join(temp, 'squashfs-root'));
       await verifyAppImageWebKit(join(temp, 'squashfs-root'));
       await verifyAppImageXkb(join(temp, 'squashfs-root'));
+      if (needsKeyring) await verifyAppImageKeyring(join(temp, 'squashfs-root'));
       const root = join(temp, 'squashfs-root', 'usr');
       // linuxdeploy patches the ELF RPATH, so compare its reported version.
       await checkContents(staging, join(root, 'lib', 'tiktools-desktop'), join(root, 'bin', 'tiktools-desktop'), version, true);
