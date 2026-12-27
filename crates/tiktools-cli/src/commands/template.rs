@@ -18,8 +18,8 @@ use tiktools_client::{
 };
 use tiktools_control_api::ClientError;
 use tiktools_core::control::{
-    preview_owner_live_import, OwnerLiveImportPreview, OwnerLiveImportPreviewRequest,
-    LIVE_IMPORT_PREVIEW_VERSION,
+    preview_owner_live_import, LiveImportStatus, OwnerLiveImportPreview,
+    OwnerLiveImportPreviewRequest, LIVE_IMPORT_PREVIEW_VERSION,
 };
 use tiktools_core::services::templates::{
     instantiate_template_bounded, merge_params, param_defaults, parse_profile, parse_rule_template,
@@ -232,7 +232,7 @@ fn available_action_types(snapshot: &Value) -> BTreeSet<String> {
 
 fn known_triggers(snapshot: &Value) -> BTreeSet<String> {
     // Canonical names without a producer remain unavailable until activated.
-    // The catalog also retains the historical names still emitted by providers.
+    // Historical names are accepted here only for migration or draft review.
     let mut triggers = BTreeSet::new();
     for descriptor in tiktools_core::contracts::event_catalog::EVENTS {
         if descriptor.v1 {
@@ -404,18 +404,15 @@ async fn host_import_preview(
     entries: Vec<OwnerLibraryEntry>,
 ) -> Result<OwnerLiveImportPreview, ClientError> {
     let request = import_preview_input(entries);
-    if request.entries.iter().all(|entry| {
-        entry
-            .event
-            .get("trigger")
-            .and_then(Value::as_str)
-            .and_then(tiktools_core::contracts::event_catalog::canonical_live_trigger)
-            .is_none()
-    }) {
-        return preview_owner_live_import(request).map_err(|error| invalid(error.message));
-    }
     let local =
         preview_owner_live_import(request.clone()).map_err(|error| invalid(error.message))?;
+    if local
+        .statuses
+        .iter()
+        .all(|status| *status == LiveImportStatus::Unchanged)
+    {
+        return Ok(local);
+    }
     let preview = client
         .automation_library_preview_live_import(request)
         .await?;
@@ -431,14 +428,18 @@ async fn host_import_preview(
 fn plan_value(
     template: &RuleTemplate,
     merged: Map<String, Value>,
+    event_name: Option<&str>,
+    action_names: &[String],
+    disabled: bool,
     budget: &mut TemplateInstantiationBudget,
 ) -> Result<Value, ClientError> {
-    let instantiated = instantiate_template_bounded(template, &merged, None, &[], budget)
-        .map_err(expansion_error)?;
+    let instantiated =
+        instantiate_template_bounded(template, &merged, event_name, action_names, budget)
+            .map_err(expansion_error)?;
     let mut preview = local_import_preview(vec![frozen_entry(
         instantiated.actions,
         instantiated.event,
-        false,
+        disabled,
     )])?;
     let entry = preview.entries.remove(0);
     let (type_ids, _) = template_requirements(template);
@@ -556,13 +557,21 @@ async fn import_templates(
             "--event-name/--action-name apply to single-template imports only".to_owned(),
         ));
     }
+    let action_names: Vec<_> = action_name.into_iter().collect();
     let mut budget = TemplateInstantiationBudget::new();
     if dry_run {
         let plans: Vec<Value> = templates
             .iter()
             .map(|template| {
                 let defaults = param_defaults(template.params.as_ref());
-                plan_value(template, merge_params(&[&defaults, &params]), &mut budget)
+                plan_value(
+                    template,
+                    merge_params(&[&defaults, &params]),
+                    event_name.as_deref(),
+                    &action_names,
+                    disabled,
+                    &mut budget,
+                )
             })
             .collect::<Result<_, _>>()?;
         return result_value(serde_json::json!({"dryRun": true, "plans": plans}));
@@ -573,10 +582,6 @@ async fn import_templates(
     for template in &templates {
         let defaults = param_defaults(template.params.as_ref());
         let merged = merge_params(&[&defaults, &params]);
-        let action_names = action_name
-            .clone()
-            .map(|name| vec![name])
-            .unwrap_or_default();
         let instantiated = instantiate_template_bounded(
             template,
             &merged,
@@ -778,7 +783,7 @@ async fn import_profile(
             .map(|entry| {
                 let defaults = param_defaults(entry.template.params.as_ref());
                 let merged = merge_params(&[&defaults, &profile.params, &entry.params, &params]);
-                plan_value(&entry.template, merged, &mut budget)
+                plan_value(&entry.template, merged, None, &[], disabled, &mut budget)
             })
             .collect::<Result<_, _>>()?;
         return result_value(

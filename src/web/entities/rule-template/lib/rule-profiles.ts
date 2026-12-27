@@ -1,4 +1,6 @@
 import { instantiateBoundedTemplates } from './bounded-expansion.ts';
+import { isLegacyLiveTrigger } from '@automation/live-topics.ts';
+import type { LiveEvent } from '@automation/behavior/types.ts';
 import type { JsonObject } from '@automation/types.ts';
 import { parseRuleTemplate, ruleParamDefaults, RULE_TEMPLATE_ID_PATTERN,
   type AppliedRuleTemplate, type RuleTemplate,
@@ -34,7 +36,24 @@ export interface ProfilePack {
 
 export interface ProfileUniverse {
   eventIds: string[];
+  events?: readonly LiveEvent[];
   actionIds: string[];
+}
+
+/** A profile switch may enable shared actions, but not an inactive draft's private graph. */
+export function profileActivation(target: ProfilePack | undefined, events: readonly LiveEvent[]) {
+  const eventIds = new Set(target?.eventIds);
+  const actionIds = new Set(target?.actionIds);
+  const retained = new Set<string>();
+  const current = new Set<string>();
+  for (const event of events) {
+    if (!eventIds.has(event.id)) continue;
+    const retired = isLegacyLiveTrigger(event.trigger);
+    if (retired) eventIds.delete(event.id);
+    for (const id of event.actionIds) (retired ? retained : current).add(id);
+  }
+  for (const id of retained) if (!current.has(id)) actionIds.delete(id);
+  return { eventIds, actionIds };
 }
 
 export function parseRuleProfile(value: unknown): { ok: true; profile: RuleProfile } | { ok: false; errors: string[] } {

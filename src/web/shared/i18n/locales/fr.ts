@@ -920,7 +920,7 @@ export default {
       general: 'Général',
       trigger: 'Déclencheur',
       conditions: 'Conditions',
-      oldScope: "TikTok uniquement · Déclencheur à vérifier",
+      oldScope: "Inactif · Vérifiez l’ancien déclencheur TikTok",
       nativeScope: "TikTok uniquement",
       convertLive: "Convertir en LIVE",
       retained: "Le déclencheur d’origine est conservé. Vérifiez les conditions et les actions liées avant de changer de fournisseur.",

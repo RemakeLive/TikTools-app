@@ -1,5 +1,5 @@
 import type { LibraryMutation, LibrarySnapshot } from './library-contracts.ts';
-import { resolvedPacks } from '../lib/rule-profiles.ts';
+import { profileActivation, resolvedPacks } from '../lib/rule-profiles.ts';
 import type { AutomationRecord } from '@/entities/automation/model/record-versions.ts';
 
 export interface LibraryPreviewRow { kind: 'action' | 'event'; name: string; before: AutomationRecord | null; after: AutomationRecord | null }
@@ -50,13 +50,15 @@ function switchProfileRows(
   const packs = resolvedPacks(context.catalog.packs, context.definitions.events.map((r) => r.id), context.definitions.actions.map((r) => r.id));
   const source = packs.find((pack) => pack.id === context.catalog.activeId);
   const target = packs.find((pack) => pack.id === targetId);
+  const active = profileActivation(target, context.definitions.events);
   const rows: LibraryPreviewRow[] = [];
   for (const { kind, record } of records) {
     const key = kind === 'action' ? 'actionIds' : 'eventIds';
     const inSource = source?.[key].includes(record.id) ?? false;
     const inTarget = target?.[key].includes(record.id) ?? false;
-    if (inSource === inTarget) continue;
-    const after = { ...record, enabled: inTarget };
+    const enabled = active[key].has(record.id);
+    if (inSource === inTarget && enabled === inTarget) continue;
+    const after = { ...record, enabled };
     if (record.enabled === after.enabled) continue;
     rows.push({ kind, name: record.name, before: record, after });
   }

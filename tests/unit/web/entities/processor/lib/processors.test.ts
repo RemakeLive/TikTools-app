@@ -5,7 +5,7 @@ import { V1_LIVE_INPUTS } from '@automation/contracts/migrations/v1/catalog.gene
 import { TIKTOK_PROVIDER_ID } from '@/entities/connection/model/provider-manager.ts';
 import { sampleEventForType } from '@automation/event-registry.ts';
 import { processorMetricRows, processorPreviewEvent, processorStatusTone } from '@/entities/processor/lib/processors.ts';
-import { EVENT_KIND } from '@tests/shared/index.ts';
+import { defined, EVENT_KIND } from '@tests/shared/index.ts';
 import { isRecord, propertyOf } from '@tests/unit/support/json.ts';
 
 const metrics: ProcessorStatusMetrics = {
@@ -59,56 +59,39 @@ describe('processor panel helpers', () => {
     expect(rows.find((row) => row.key === 'averageLatencyMs')?.value).toBe('12 ms');
   });
 
-  it('preview events follow the first subscription with a chat fallback', () => {
-    expect(processorPreviewEvent(entry([EVENT_KIND.tiktokGift]))).toMatchObject({
-      type: EVENT_KIND.liveGift, platform: TIKTOK_PROVIDER_ID, data: { giftName: 'Rose' },
+  it('follows an explicit active subscription and falls back to chat only for a wildcard', () => {
+    expect(processorPreviewEvent(entry([EVENT_KIND.liveGift]))).toMatchObject({
+      type: EVENT_KIND.liveGift, data: { giftName: 'Demo gift' },
     });
-    const fallback = processorPreviewEvent(entry([]));
+    const fallback = defined(processorPreviewEvent(entry([])));
     expect(fallback.type).toBe(EVENT_KIND.liveChat);
     expect(typeof fallback.data).toBe('object');
-    // Unknown plugin event types degrade to a minimal envelope.
-    const unknown = processorPreviewEvent(entry(['plugin.unknown']));
+    const unknown = defined(processorPreviewEvent(entry(['plugin.unknown'])));
     expect<string>(unknown.type).toBe('plugin.unknown');
     expect(unknown.id).toBe('sample-event');
   });
 
-  it('projects all historical subscriptions to native LIVE samples without changing the manifest', () => {
+  it('never selects a retired name or replays one as a current event', () => {
     for (const { id, legacyId } of V1_LIVE_INPUTS) {
       const processor = entry([legacyId]);
-      const sample = processorPreviewEvent(processor);
-      expect(sample).toMatchObject({ type: id, platform: TIKTOK_PROVIDER_ID });
-      expect(sample.data).toEqual(sampleEventForType(legacyId).data);
+      expect(processorPreviewEvent(processor)).toBeUndefined();
       expect(processor.eventTypes).toEqual([legacyId]);
+      const mixed = entry([legacyId, id]);
+      const retired = { ...sampleEventForType(id), id: 'old', type: legacyId, platform: TIKTOK_PROVIDER_ID };
+      const sample = defined(processorPreviewEvent(mixed, retired));
+      expect(sample.type).toBe(id);
+      expect(sample.id).not.toBe(retired.id);
     }
   });
 
-  it('uses the canonical payload only for a matching provider or an explicit generic subscription', () => {
-    const native = entry([EVENT_KIND.tiktokGift]);
-    const both = entry([...native.eventTypes, EVENT_KIND.liveGift]);
+  it('replays matching current data and ignores unrelated chat', () => {
     const gift = sampleEventForType(EVENT_KIND.liveGift);
-    gift.id = 'live-id';
-    expect(processorPreviewEvent(native, gift).id).not.toBe(gift.id);
-    gift.platform = TIKTOK_PROVIDER_ID;
-    expect(processorPreviewEvent(native, gift).id).toBe(gift.id);
-    gift.platform = 'other';
-    expect(processorPreviewEvent(native, gift).id).not.toBe(gift.id);
-    expect(processorPreviewEvent(both, gift)).toMatchObject({ id: gift.id, platform: gift.platform });
-    const historical = { ...gift, type: EVENT_KIND.tiktokGift, platform: gift.platform };
-    expect(processorPreviewEvent(both, historical).id).not.toBe(gift.id);
-    expect(historical.platform).toBe('other');
-  });
-
-  it('preview events replay matching live data instead of the sample', () => {
-    const live = sampleEventForType(EVENT_KIND.tiktokGift);
-    if (!isRecord(live.data)) throw new Error('expected the sample gift data to be an object');
-    live.data['giftName'] = 'Galaxy';
-    const replay = processorPreviewEvent(entry([EVENT_KIND.tiktokGift]), live);
-    expect(replay).toMatchObject({ type: EVENT_KIND.liveGift, platform: TIKTOK_PROVIDER_ID });
-    expect(live.type).toBe(EVENT_KIND.tiktokGift);
+    if (!isRecord(gift.data)) throw new Error('expected the sample gift data to be an object');
+    gift.data['giftName'] = 'Galaxy';
+    const processor = entry([EVENT_KIND.tiktokGift, EVENT_KIND.liveGift]);
+    const replay = defined(processorPreviewEvent(processor, gift));
     expect(propertyOf(replay.data, 'giftName')).toBe('Galaxy');
-    // A mismatched live event degrades to the sample of the subscribed type.
-    const chat = sampleEventForType(EVENT_KIND.tiktokChat);
-    const fallback = processorPreviewEvent(entry([EVENT_KIND.tiktokGift]), chat);
-    expect(propertyOf(fallback.data, 'giftName')).toBe('Rose');
+    const fallback = defined(processorPreviewEvent(processor, sampleEventForType(EVENT_KIND.liveChat)));
+    expect(propertyOf(fallback.data, 'giftName')).toBe('Demo gift');
   });
 });

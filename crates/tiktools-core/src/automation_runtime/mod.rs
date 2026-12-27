@@ -27,19 +27,17 @@ mod tests;
 
 pub(crate) use http_actions::HardenedHttpRequest;
 
-/// Normalize only Owner previews and manual LIVE input. A delegated emit has an
-/// exact topic grant and must never pass through this conversion.
-pub(crate) fn normalize_owner_live_preview(
-    event: &mut serde_json::Value,
-) -> Result<(), &'static str> {
-    let Some(name) = event.get("type").and_then(serde_json::Value::as_str) else {
-        return Ok(());
-    };
-    let topic = crate::live_events::DispatchTopic::resolve(name, event.get("platform"))
-        .ok_or("A legacy TikTok trigger cannot identify another LIVE provider.")?;
-    if topic.legacy {
-        event["type"] = topic.key.into();
-        event["platform"] = crate::live_platforms::TIKTOK_PROVIDER_ID.into();
+fn validate_preview_topic(topic: &str) -> Result<(), &'static str> {
+    if tiktools_contracts::event_catalog::is_retired_live_trigger(topic) {
+        return Err("This LIVE trigger has been retired. Migrate the rule before trying again.");
+    }
+    Ok(())
+}
+
+/// A preview must never reinterpret a retired trigger as a current event.
+pub(crate) fn validate_owner_live_preview(event: &serde_json::Value) -> Result<(), &'static str> {
+    if let Some(topic) = event.get("type").and_then(serde_json::Value::as_str) {
+        validate_preview_topic(topic)?;
     }
     Ok(())
 }

@@ -86,7 +86,7 @@ fn author(core: &AppCore) -> Authorization {
     pair_authorization(core, grant, "Manifest fixture author", 'b')
 }
 fn delegated(core: &AppCore, auth: &Authorization, id: &str) {
-    core.automation_command(CommandCaller::Remote(auth.clone()),CommandRequest{command_id:format!("manifest-proposal-{}",fastrand::u64(..)),host_instance_id:core.collaboration().unwrap().instance_id().into(),expected_revision:"0".into()},AutomationMutation::Create{kind:AutomationKind::Event,record:json!({"id":id,"name":"Saved proposal","enabled":false,"trigger":crate::tests::v1::CHAT,"actionIds":["same"],"authority":"owner","provenance":{"authority":{"kind":"owner"}},"principalId":"forged-body-principal","sessionId":"forged-body-session"})}).unwrap();
+    core.automation_command(CommandCaller::Remote(auth.clone()),CommandRequest{command_id:format!("manifest-proposal-{}",fastrand::u64(..)),host_instance_id:core.collaboration().unwrap().instance_id().into(),expected_revision:"0".into()},AutomationMutation::Create{kind:AutomationKind::Event,record:json!({"id":id,"name":"Saved proposal","enabled":false,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"actionIds":["same"],"authority":"owner","provenance":{"authority":{"kind":"owner"}},"principalId":"forged-body-principal","sessionId":"forged-body-session"})}).unwrap();
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn owner_manifest_binds_every_dependency_without_source_or_execution_and_changes
 ) {
     let f = Fixture::new();
     f.action("same");
-    f.core().automation_create(AutomationKind::Event,json!({"id":"same","name":"Random event","enabled":true,"trigger":crate::tests::v1::CHAT,"runMode":"random","actionIds":["same","missing","same"]})).unwrap();
+    f.core().automation_create(AutomationKind::Event,json!({"id":"same","name":"Random event","enabled":true,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"runMode":"random","actionIds":["same","missing","same"]})).unwrap();
     let before = f
         .core()
         .automation_execution_manifest(AutomationKind::Event, "same")

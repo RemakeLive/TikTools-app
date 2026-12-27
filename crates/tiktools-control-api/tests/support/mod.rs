@@ -12,6 +12,10 @@ use tiktools_core::{
     AppCore, HostEmitter, NoopMediaHost,
 };
 
+pub fn native_chat_filters() -> Value {
+    json!([{"path":"event.platform","operator":"eq","value":"org.remakelive.tiktok"}])
+}
+
 pub struct Emitter;
 impl HostEmitter for Emitter {
     fn emit(&self, _: tiktools_core::ipc::messages::HostMessage) {}

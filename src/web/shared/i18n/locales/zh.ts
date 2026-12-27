@@ -918,7 +918,7 @@ export default {
       general: "常规",
       trigger: "触发器",
       conditions: "条件",
-      oldScope: "仅限 TikTok · 请检查触发器",
+      oldScope: "已停用 · 请检查旧版 TikTok 触发器",
       nativeScope: "仅限 TikTok",
       convertLive: "转换为 LIVE",
       retained: "已保留原触发器。更改提供方前，请检查条件和关联操作。",

@@ -78,7 +78,7 @@ fn event_review(actions: &[Value]) -> Versioned<Value> {
             .map(|a| version(AutomationFamily::Action, a["id"].as_str().unwrap(), "1")),
     );
     Versioned::new(
-        json!({"kind":"event","id":"event","record":{"id":"event","enabled":false,"trigger":crate::tests::v1::CHAT,"actionIds":ids,"runMode":"random"},"provenance":provenance(None,"1"),"dependencies":dependencies}),
+        json!({"kind":"event","id":"event","record":{"id":"event","enabled":false,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"actionIds":ids,"runMode":"random"},"provenance":provenance(None,"1"),"dependencies":dependencies}),
         versions,
     )
 }
@@ -946,6 +946,7 @@ fn render_inventory_matches_legacy_event_lookup_instead_of_claiming_a_different_
 #[test]
 fn plugin_or_arbitrary_trigger_cannot_claim_a_complete_catalog_from_core_only_actions() {
     let mut review = event_review(&[action("log", "core.log", json!({"message":"hello"}))]);
+    review.value["record"]["filters"] = json!([]);
     for trigger in [
         "plugin.custom.event",
         "tiktok.unknown",
@@ -963,14 +964,70 @@ fn plugin_or_arbitrary_trigger_cannot_claim_a_complete_catalog_from_core_only_ac
     for trigger in [
         crate::tests::v1::CHAT,
         crate::tests::v1::SUBSCRIBE,
+        crate::tests::v1::LIKE,
         crate::tests::v1::QUESTION,
     ] {
         review.value["record"]["trigger"] = json!(trigger);
         assert!(
-            !owner(&review)
+            owner(&review)
                 .reasons
-                .contains(&ManifestReason::PluginBindingUnavailable),
+                .contains(&ManifestReason::InvalidConfiguration),
             "{trigger}"
         );
+    }
+}
+
+#[test]
+fn only_an_exact_mandatory_provider_guard_binds_the_native_review_digest() {
+    let mut review = event_review(&[action("log", "core.log", json!({"message":"hello"}))]);
+    let guard = review.value["record"]["filters"][0].clone();
+    for entry in tiktools_contracts::event_catalog::EVENTS {
+        if entry.legacy_id.is_none() {
+            continue;
+        }
+        review.value["record"]["trigger"] = json!(entry.id);
+        let manifest = owner(&review);
+        assert!(!manifest
+            .reasons
+            .contains(&ManifestReason::PluginBindingUnavailable));
+        let mut unsigned = serde_json::to_value(&manifest).unwrap();
+        unsigned.as_object_mut().unwrap().remove("manifestDigest");
+        assert_eq!(
+            unsigned["triggerPolicy"],
+            crate::services::automation_approval_policy::NATIVE_TRIGGER_POLICY
+        );
+        assert_eq!(
+            manifest.manifest_digest,
+            digest("manifest", &unsigned, REVIEW_BYTES).unwrap()
+        );
+        unsigned.as_object_mut().unwrap().remove("triggerPolicy");
+        assert_ne!(
+            manifest.manifest_digest,
+            digest("manifest", &unsigned, REVIEW_BYTES).unwrap()
+        );
+    }
+
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    for fields in [
+        json!({"trigger":"live.chat","filters":[guard],"matchMode":"or"}),
+        json!({"trigger":"live.chat","filters":[guard],"matchMode":null}),
+        json!({"trigger":"live.chat","filters":[],"anyOf":[[guard]]}),
+        json!({"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":native,"values":["foreign"]}]}),
+        json!({"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":"foreign"}]}),
+        json!({"trigger":"live.chat.extra","filters":[guard]}),
+    ] {
+        let mut draft = review.clone();
+        draft.value["record"]
+            .as_object_mut()
+            .unwrap()
+            .extend(fields.as_object().unwrap().clone());
+        let manifest = owner(&draft);
+        assert!(manifest
+            .reasons
+            .contains(&ManifestReason::PluginBindingUnavailable));
+        assert!(serde_json::to_value(manifest)
+            .unwrap()
+            .get("triggerPolicy")
+            .is_none());
     }
 }

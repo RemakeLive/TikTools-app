@@ -4,10 +4,10 @@ use super::*;
 use crate::control::test_support::temp_paths;
 use crate::paths::AppPaths;
 use crate::plugin_packages::CoreActivation;
+use crate::tests::v1;
 use signed::check_delivery;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tiktools_contracts::event_catalog::legacy_live_trigger;
 use tiktools_plugin_installer::{
     CommitOptions, Consent, InstallError, InstallErrorCode, NoopReporter, PackageOrigin,
     PreparedPackage, SignaturePolicy, SignatureStatus,
@@ -65,13 +65,13 @@ fn review_pair(
     Ok([old, new])
 }
 
-fn subscriptions(core: &AppCore, plugin: &str, topic: &str) -> Vec<String> {
+fn subscriptions(core: &AppCore, plugin: &str, topic: &str, status: &str) -> Vec<String> {
     let rows = core.processor_list();
     assert!(!rows.is_empty());
     let mut ids = Vec::new();
     for row in rows {
         assert_eq!(row["pluginId"], plugin);
-        assert_eq!(row["status"], "ready");
+        assert_eq!(row["status"], status);
         assert_eq!(row["eventTypes"], json!([topic]));
         ids.push(row["processorId"].as_str().unwrap().to_owned());
     }
@@ -102,12 +102,22 @@ fn fixture(paths: &AppPaths, version: &str, topic: &str) -> PathBuf {
     )
 }
 
+async fn no_retired_delivery(core: &Arc<AppCore>, calls: &signed::Calls) {
+    let mut event = chat_event();
+    event["type"] = json!(v1::CHAT);
+    event["platform"] = json!(crate::live_platforms::TIKTOK_PROVIDER_ID);
+    core.enrich_automation_event(AutomationEvent::owner(event))
+        .await
+        .unwrap();
+    assert!(calls.lock().unwrap().is_empty());
+}
+
 #[tokio::test]
 async fn historical_live_processor_upgrade_rejects_unsigned_or_foreign_packages_with_a_pin() {
     let paths = temp_paths("chat-processor-pin");
     let (core, calls) = signed::recording_host_without_fixture(&paths);
     let (key, pin) = fixture_publisher(&paths);
-    let old = fixture(&paths, "1.0.0", legacy_live_trigger(CHAT).unwrap());
+    let old = fixture(&paths, "1.0.0", v1::CHAT);
     let new = fixture(&paths, "2.0.0", CHAT);
     let error = || review_pair(&core, &old, &new, Some(&pin)).unwrap_err().code;
 
@@ -141,7 +151,7 @@ async fn historical_live_processor_upgrade_rejects_unsigned_or_foreign_packages_
 async fn historical_live_processor_upgrade() {
     let paths = temp_paths("chat-processor-upgrade");
     let (core, calls) = signed::recording_host_without_fixture(&paths);
-    let legacy = legacy_live_trigger(CHAT).unwrap();
+    let legacy = v1::CHAT;
     let (old, new, keys) = match (
         std::env::var_os("TIKTOOLS_LEGACY_CHAT_PLUGIN"),
         std::env::var_os("TIKTOOLS_LIVE_CHAT_PLUGIN"),
@@ -191,10 +201,11 @@ async fn historical_live_processor_upgrade() {
     let foreign = "other.provider";
     let first = install(&old, false).receipt;
     let id = &first.id;
-    let subscriptions_before = subscriptions(&core, id, legacy);
+    let subscriptions_before = subscriptions(&core, id, legacy, "unavailable");
     let processors: Vec<_> = subscriptions_before.iter().map(String::as_str).collect();
+    no_retired_delivery(&core, &calls).await;
     check_delivery(&core, &calls, foreign, &[]).await;
-    check_delivery(&core, &calls, native, &processors).await;
+    check_delivery(&core, &calls, native, &[]).await;
 
     // Updating in place must replace the index, including all decision stages.
     let update = install(&new, true);
@@ -204,7 +215,8 @@ async fn historical_live_processor_upgrade() {
         semver::Version::parse(&update.receipt.version).unwrap()
             > semver::Version::parse(&first.version).unwrap()
     );
-    assert_eq!(subscriptions(&core, id, CHAT), processors);
+    assert_eq!(subscriptions(&core, id, CHAT, "ready"), processors);
+    no_retired_delivery(&core, &calls).await;
     check_delivery(&core, &calls, foreign, &processors).await;
     check_delivery(&core, &calls, native, &processors).await;
 
@@ -214,9 +226,10 @@ async fn historical_live_processor_upgrade() {
     check_delivery(&core, &calls, foreign, &[]).await;
     let restored = install(&old, false).receipt;
     assert_eq!(restored.version, first.version);
-    assert_eq!(subscriptions(&core, id, legacy), processors);
+    assert_eq!(subscriptions(&core, id, legacy, "unavailable"), processors);
+    no_retired_delivery(&core, &calls).await;
     check_delivery(&core, &calls, foreign, &[]).await;
-    check_delivery(&core, &calls, native, &processors).await;
+    check_delivery(&core, &calls, native, &[]).await;
     core.shutdown().await;
     drop(core);
     std::fs::remove_dir_all(paths.root).unwrap();

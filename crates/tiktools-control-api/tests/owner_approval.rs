@@ -61,9 +61,7 @@ fn draft(kind: &str) -> Value {
     if kind == "action" {
         json!({"id":"draft","name":"Delegated log","enabled":false,"typeId":"core.log","config":{"message":SOURCE}})
     } else {
-        let legacy_chat =
-            tiktools_core::contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
-        json!({"id":"draft","name":"Delegated event","enabled":false,"trigger":legacy_chat,"actionIds":["draft"]})
+        json!({"id":"draft","name":"Delegated event","enabled":false,"trigger":"live.chat","filters":support::native_chat_filters(),"actionIds":["draft"]})
     }
 }
 fn state(response: RpcResponse) -> Value {

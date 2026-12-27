@@ -280,7 +280,7 @@ impl AppCore {
     pub fn automation_match_explain(&self, event: &Value) -> Value {
         let started = crate::helpers::now_millis();
         let mut event = event.clone();
-        if let Err(summary) = crate::automation_runtime::normalize_owner_live_preview(&mut event) {
+        if let Err(summary) = crate::automation_runtime::validate_owner_live_preview(&event) {
             return json!({"status":"error","error":"invalid_params","summary":summary,"matched":0,"events":[]});
         }
         crate::live_events::refresh_preview_chat(&mut event);

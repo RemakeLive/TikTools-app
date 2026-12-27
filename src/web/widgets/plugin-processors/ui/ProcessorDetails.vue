@@ -5,7 +5,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { PluginStatus } from '@automation/behavior/types.ts';
 import type { ProcessorStatusEntry } from '@shared/messages.ts';
-import { processorMetricRows, processorPreviewEvent, processorStatusTone } from '@/entities/processor/lib/processors.ts';
+import { processorMetricRows, processorPreviewEvent, processorPreviewTopic, processorStatusTone } from '@/entities/processor/lib/processors.ts';
 import { useProcessorsStore } from '@/entities/processor/model/processors-store.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -62,7 +62,8 @@ function eventsLabel(entry: ProcessorStatusEntry): string {
 }
 
 function runTest(entry: ProcessorStatusEntry): void {
-  void store.runTest(entry.pluginId, entry.processorId, processorPreviewEvent(entry));
+  const event = processorPreviewEvent(entry);
+  if (event) void store.runTest(entry.pluginId, entry.processorId, event);
 }
 </script>
 
@@ -87,7 +88,7 @@ function runTest(entry: ProcessorStatusEntry): void {
     <template #actions>
       <BaseButton
         variant="primary"
-        :disabled="testing !== null || current.status === 'disabled' || current.status === 'unavailable'"
+        :disabled="testing !== null || !processorPreviewTopic(current) || current.status === 'disabled' || current.status === 'unavailable'"
         @click="runTest(current)"
       >
         <template #icon>

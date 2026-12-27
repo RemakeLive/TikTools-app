@@ -15,13 +15,28 @@ const event: LiveEvent = {
   id: 'event',
   name: 'Event',
   enabled: false,
-  trigger: EVENT_KIND.tiktokChat,
+  trigger: EVENT_KIND.liveChat,
   filters: [],
   cooldownMs: 0,
   cooldownScope: 'global',
   runMode: 'all',
   actionIds: ['action'],
 };
+
+it('keeps a historical record accessible for review without offering to enable it', () => {
+  const retired = { ...event, trigger: EVENT_KIND.tiktokChat, enabled: true };
+  const wrapper = mountWithPlugins(AutomationLibrary, {
+    props: {
+      tab: 'events', events: [retired], actions: [action], actionTypes: [],
+      availableTypes: new Set([ACTION_TYPE.coreLog]), eventTypes: [], runs: [],
+    },
+  });
+  const toggle = wrapper.get<HTMLInputElement>('input[role="switch"]').element;
+  expect(toggle.disabled).toBe(true);
+  expect(toggle.checked).toBe(false);
+  expect(wrapper.text()).toContain(i18n.global.t('automations.event.oldScope'));
+  expect(retired.enabled).toBe(true);
+});
 
 it.each(['events', 'actions'] as const)('a %s switch requests a toggle without selecting the row before its change event', async (tab) => {
   const wrapper = mountWithPlugins(AutomationLibrary, {

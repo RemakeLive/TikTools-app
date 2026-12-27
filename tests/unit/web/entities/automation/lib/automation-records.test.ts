@@ -141,11 +141,11 @@ describe('automation records', () => {
   });
 });
 
-it('uses native samples only in the matching direction for a LIVE rule', () => {
-  expect(automationTriggerMatches(EVENT_KIND.liveSubscription, EVENT_KIND.tiktokSubscribe)).toBe(true);
+it('replays only matching active topics for a LIVE rule', () => {
+  expect(automationTriggerMatches(EVENT_KIND.liveSubscription, EVENT_KIND.tiktokSubscribe)).toBe(false);
   expect(automationTriggerMatches(EVENT_KIND.tiktokSubscribe, EVENT_KIND.liveSubscription)).toBe(false);
   expect(automationTriggerMatches(EVENT_KIND.liveGift, undefined)).toBe(false);
-  expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.tiktokGift)).toBe(true);
+  expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.tiktokGift)).toBe(false);
   expect(automationTriggerMatches(EVENT_KIND.tiktokGift, EVENT_KIND.liveGift)).toBe(false);
   expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.tiktokChat)).toBe(false);
   expect(automationTriggerMatches(EVENT_KIND.liveGift, EVENT_KIND.liveGift)).toBe(true);

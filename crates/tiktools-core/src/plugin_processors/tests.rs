@@ -168,15 +168,12 @@ async fn enrich(harness: &Harness, event: Value) -> Value {
     let event_type = event
         .get("type")
         .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
-    let platform = event.get("platform");
+        .unwrap_or_default();
     let eligible = collect_eligible_processors(
         &harness.plugins,
         &harness.capabilities,
         |_| true,
-        &event_type,
-        platform,
+        event_type,
     );
     let invoker = invoker_for(harness);
     let outcomes = execute_processors(
@@ -365,7 +362,6 @@ async fn enrich_requests_carry_plugin_settings() {
         &harness.capabilities,
         |_| true,
         "live.chat",
-        None,
     );
     assert_eq!(eligible.len(), 1);
     let invoker = invoker_for(&harness);
@@ -421,7 +417,6 @@ async fn missing_capability_and_disabled_plugins_are_skipped() {
         &harness.capabilities,
         |_| true,
         "live.chat",
-        None,
     )
     .is_empty());
     assert_eq!(enrich(&harness, event.clone()).await, event);
@@ -440,7 +435,6 @@ async fn missing_capability_and_disabled_plugins_are_skipped() {
         &harness.capabilities,
         |_| false,
         "live.chat",
-        None,
     )
     .is_empty());
     drop_harness(harness);
@@ -698,7 +692,6 @@ async fn higher_priority_processor_owns_the_stable_key() {
         &harness.capabilities,
         |_| true,
         "live.chat",
-        None,
     );
     assert_eq!(eligible[0].plugin_id, "zzz");
     assert_eq!(eligible[1].plugin_id, "aaa");
@@ -960,7 +953,7 @@ fn processor_status_matches_live_admission_for_each_stage() {
         &harness.metrics,
     );
     let eligible = ContributionIndex::build(&harness.plugins, &harness.capabilities, |_| true)
-        .eligible_for("live.chat", None);
+        .select("live.chat");
     assert_eq!(eligible.len(), 2);
     let entries = snapshot.as_array().unwrap();
     assert_eq!(entries.len(), 4);
@@ -1214,13 +1207,13 @@ fn contribution_index_caches_selection_order_off_the_hot_path() {
 
     // Selection order is priority-first regardless of subscription: the
     // catch-all outranks the chat-only processor on chat events too.
-    let chat = index.eligible_for("live.chat", None);
+    let chat = index.select("live.chat");
     assert_eq!(chat.len(), 2);
     assert_eq!(chat[0].processor_id, "aaa.analyze");
     assert_eq!(chat[1].processor_id, "chatty.analyze");
 
     // Other event types see only the catch-all subscription.
-    let gift = index.eligible_for("live.gift", None);
+    let gift = index.select("live.gift");
     assert_eq!(gift.len(), 1);
     assert_eq!(gift[0].processor_id, "aaa.analyze");
 
@@ -1228,15 +1221,13 @@ fn contribution_index_caches_selection_order_off_the_hot_path() {
     let disabled =
         ContributionIndex::build(&harness.plugins, &harness.capabilities, |id| id != "aaa");
     assert_eq!(disabled.len(), 1);
-    assert_eq!(disabled.eligible_for("live.gift", None).len(), 0);
+    assert!(disabled.select("live.gift").is_empty());
     drop_harness(harness);
 }
 
 #[test]
-fn live_subscriptions_cross_vocabularies_only_for_the_native_platform() {
-    use tiktools_contracts::event_catalog::legacy_live_trigger;
-    let old_chat = legacy_live_trigger("live.chat").unwrap();
-    let old_question = legacy_live_trigger("live.question").unwrap();
+fn retired_live_subscriptions_are_unavailable_without_changing_the_manifest() {
+    use crate::tests::v1;
     let canonical = processor_manifest(
         "canonical",
         &["events.enrich"],
@@ -1252,7 +1243,7 @@ fn live_subscriptions_cross_vocabularies_only_for_the_native_platform() {
         json!([{
             "id": "legacy.analyze",
             "title": {"default": "Legacy"},
-            "eventTypes": [old_chat],
+            "eventTypes": [v1::CHAT, v1::QUESTION],
         }]),
     );
     let question = processor_manifest(
@@ -1274,41 +1265,31 @@ fn live_subscriptions_cross_vocabularies_only_for_the_native_platform() {
     );
     let index = ContributionIndex::build(&harness.plugins, &harness.capabilities, |_| true);
 
-    // Historical input without a stamp is native. A contradictory stamp must
-    // never select a processor, even for an exact historical subscription.
-    assert!(index
-        .eligible_for(old_chat, Some(&json!("kick")))
-        .is_empty());
-    let native = index.eligible_for(old_chat, None);
-    assert_eq!(native.len(), 2);
-    assert_eq!(native[0].processor_id, "canonical.analyze");
-    assert_eq!(native[1].processor_id, "legacy.analyze");
+    assert!(index.select(v1::CHAT).is_empty());
+    assert!(index.select(v1::QUESTION).is_empty());
+    assert!(index.select("acme.other").is_empty());
+    let chat = index.select("live.chat");
+    assert_eq!(chat.len(), 1);
+    assert_eq!(chat[0].processor_id, "canonical.analyze");
+    let question = index.select("live.question");
+    assert_eq!(question.len(), 1);
+    assert_eq!(question[0].processor_id, "question.analyze");
 
-    // Canonical input reaches legacy subscriptions only when positively
-    // stamped with the native platform: the legacy vocabulary names the
-    // native platform by construction, and unstamped input carries no
-    // evidence of being native.
-    let unstamped = index.eligible_for("live.chat", None);
-    assert_eq!(unstamped.len(), 1);
-    assert_eq!(unstamped[0].processor_id, "canonical.analyze");
-    let native_platform = index.eligible_for(
-        "live.chat",
-        Some(&json!(crate::live_platforms::TIKTOK_PROVIDER_ID)),
+    let status = processor_status_entries(
+        &harness.plugins,
+        &harness.capabilities,
+        |_| true,
+        &harness.health,
+        &harness.metrics,
     );
-    assert_eq!(native_platform.len(), 2);
-
-    // Another provider's canonical observation never projects back onto the
-    // legacy subscription: legacy means the native platform only.
-    let other_platform = index.eligible_for("live.chat", Some(&json!("kick")));
-    assert_eq!(other_platform.len(), 1);
-    assert_eq!(other_platform[0].processor_id, "canonical.analyze");
-
-    // Native-only payloads use the same app catalog projection.
-    assert_eq!(
-        index.eligible_for(old_question, None)[0].processor_id,
-        "question.analyze"
-    );
-
+    let retired = status
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["pluginId"] == "legacy")
+        .unwrap();
+    assert_eq!(retired["status"], "unavailable");
+    assert_eq!(retired["eventTypes"], json!([v1::CHAT, v1::QUESTION]));
     drop_harness(harness);
 }
 
@@ -1465,7 +1446,6 @@ async fn decision_processors_are_ordered_and_cannot_overwrite_stable_evidence() 
         &harness.capabilities,
         |_| true,
         "live.chat",
-        None,
     );
     assert_eq!(eligible.len(), 2);
     let mut event = chat_event();
@@ -1516,7 +1496,7 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
     let (core, key, calls) = signed::recording_host(&paths);
     let installer = &core.plugin_packages().unwrap().installer;
     let canonical = "live.chat";
-    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger(canonical).unwrap();
+    let legacy = crate::tests::v1::CHAT;
     let descriptor =
         |id: &str, topics: &[&str]| json!({"id":id,"title":{"default":id},"eventTypes":topics});
     let archive = |id: &str, capabilities: &[&str], processors| {
@@ -1536,7 +1516,7 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
         &["events.enrich"],
         json!([
             descriptor("acme.dual.both", &[canonical, legacy]),
-            descriptor("acme.dual.native", &[legacy])
+            descriptor("acme.dual.retired", &[legacy])
         ]),
     );
     let canonical_only = archive(
@@ -1555,10 +1535,10 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
     }
 
     // The processor panel and CLI probe the installed descriptor directly.
-    // A native-only subscription must see the same canonical event as dispatch.
+    // The probe must not reactivate an unavailable subscription.
     let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
     let foreign = "provider:fixture.external";
-    let probe = |event| core.processor_test("acme.dual", "acme.dual.native", event);
+    let probe = |event| core.processor_test("acme.dual", "acme.dual.retired", event);
     let totals = core.processor_totals();
     let denied = core
         .processor_test("acme.blocked", "acme.blocked.analyze", json!({}))
@@ -1566,6 +1546,9 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
         .unwrap();
     assert!(!denied.ok);
     for input in [
+        json!({}),
+        json!({"type":legacy}),
+        json!({"type":canonical, "platform":native}),
         json!({"type":legacy, "platform":foreign}),
         json!({"type":canonical, "platform":foreign}),
         json!({"type":canonical}),
@@ -1573,23 +1556,17 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
     ] {
         assert!(!probe(input).await.unwrap().ok);
     }
+    let retired = core
+        .processor_test(
+            "acme.dual",
+            "acme.dual.both",
+            json!({"type":legacy,"platform":native}),
+        )
+        .await
+        .unwrap();
+    assert!(!retired.ok);
     assert!(calls.lock().unwrap().is_empty());
     assert_eq!(core.processor_totals(), totals);
-    for input in [
-        json!({}),
-        json!({"type":legacy}),
-        json!({"type":canonical, "platform":native}),
-    ] {
-        assert!(probe(input).await.unwrap().ok);
-        assert_eq!(
-            std::mem::take(&mut *calls.lock().unwrap()),
-            [(
-                "acme.dual.native".to_owned(),
-                json!(canonical),
-                json!(native)
-            )]
-        );
-    }
     assert!(
         core.processor_test(
             "acme.dual",
@@ -1620,9 +1597,8 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
         .await
         .is_err());
     assert!(calls.lock().unwrap().is_empty());
-    // Even signed processors cannot observe an old topic with a conflicting
-    // provider. Preserve the raw observation while declining plugin calls.
-    for stamp in [json!("provider:fixture.external"), json!(false)] {
+    // No stamp can revive a retired observation, even for signed processors.
+    for stamp in [json!(native), Value::Null, json!(foreign), json!(false)] {
         let mut conflicting = chat_event();
         conflicting["type"] = json!(legacy);
         conflicting["platform"] = stamp.clone();
@@ -1634,30 +1610,25 @@ async fn signed_processor_subscriptions_stay_scoped_across_removal_and_reinstall
         assert_eq!(result.payload()["platform"], stamp);
         assert!(calls.lock().unwrap().is_empty());
     }
-    let native_ids = [
-        "acme.canonical.analyze",
-        "acme.dual.both",
-        "acme.dual.native",
-    ];
-    let external_ids = ["acme.canonical.analyze", "acme.dual.both"];
-    signed::check_delivery(&core, &calls, native, &native_ids).await;
-    signed::check_delivery(&core, &calls, "provider:fixture.external", &external_ids).await;
+    let active = ["acme.canonical.analyze", "acme.dual.both"];
+    signed::check_delivery(&core, &calls, native, &active).await;
+    signed::check_delivery(&core, &calls, foreign, &active).await;
 
     core.plugin_set_enabled("acme.dual", false).unwrap();
-    signed::check_delivery(&core, &calls, native, &native_ids[..1]).await;
+    signed::check_delivery(&core, &calls, native, &active[..1]).await;
     core.plugin_set_enabled("acme.dual", true).unwrap();
-    signed::check_delivery(&core, &calls, native, &native_ids).await;
+    signed::check_delivery(&core, &calls, native, &active).await;
     core.uninstall_plugin("acme.dual", false).unwrap();
     assert!(!paths.plugins.join("acme.dual").exists());
-    signed::check_delivery(&core, &calls, native, &native_ids[..1]).await;
+    signed::check_delivery(&core, &calls, native, &active[..1]).await;
     assert!(core
         .install_plugin(&dual, false)
         .unwrap()
         .receipt
         .signature
         .is_verified());
-    signed::check_delivery(&core, &calls, native, &native_ids).await;
-    signed::check_delivery(&core, &calls, "provider:fixture.external", &external_ids).await;
+    signed::check_delivery(&core, &calls, native, &active).await;
+    signed::check_delivery(&core, &calls, foreign, &active).await;
     let installed = core.plugins.get("acme.dual").unwrap();
     assert_eq!(
         installed.manifest.processor_types[0]["eventTypes"],
@@ -1677,7 +1648,8 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
     use crate::events::{DomainEvent, DomainSubscription, DomainTryRecvError};
     use futures_util::FutureExt;
 
-    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let legacy = crate::tests::v1::CHAT;
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
     let calls = Arc::new(Mutex::new(Vec::new()));
     let observed = Arc::clone(&calls);
     let harness = make_harness(
@@ -1686,7 +1658,7 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
             processor_manifest(
                 "acme.provider",
                 &["events.enrich", "events.publish", "live.ingest"],
-                json!([{"id":"acme.provider.analyze","title":{"default":"Analyze"},"eventTypes":["live.chat"]}]),
+                json!([{"id":"acme.provider.analyze","title":{"default":"Analyze"},"eventTypes":["live.chat","live.gift"]}]),
             ),
         )],
         scripted(move |bytes| {
@@ -1701,13 +1673,19 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
     Arc::get_mut(f.core.as_mut().unwrap()).unwrap().plugins = Arc::clone(&harness.plugins);
     let core = f.core();
     core.rebuild_processor_index();
-    assert_eq!(
-        core.eligible_processors(DispatchTopic::resolve(legacy, None))
-            .len(),
-        1
-    );
+    assert!(core.eligible_processors(legacy).is_empty());
+    assert_eq!(core.eligible_processors("live.chat").len(), 1);
 
-    for (id, trigger) in [("generic", "live.chat"), ("native", legacy)] {
+    for (id, trigger) in [
+        ("generic", "live.chat"),
+        ("native", "live.chat"),
+        ("gift", "live.gift"),
+    ] {
+        let filters = if id == "native" {
+            json!([{"path":"event.platform","operator":"eq","value":native}])
+        } else {
+            json!([])
+        };
         core.automation_create(
             AutomationKind::Action,
             json!({"id":id,"name":id,"enabled":true,"typeId":"core.log","config":{"message":"Observed"}}),
@@ -1715,7 +1693,7 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
         .unwrap();
         core.automation_create(
             AutomationKind::Event,
-            json!({"id":format!("{id}-rule"),"name":id,"enabled":true,"trigger":trigger,"actionIds":[id]}),
+            json!({"id":format!("{id}-rule"),"name":id,"enabled":true,"trigger":trigger,"filters":filters,"actionIds":[id]}),
         )
         .unwrap();
     }
@@ -1726,7 +1704,7 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
             .count()
     };
 
-    fn chat_topics(events: &mut DomainSubscription) -> Vec<(bool, String, Value)> {
+    fn observed_topics(events: &mut DomainSubscription) -> Vec<(bool, String, Value)> {
         let mut topics = Vec::new();
         loop {
             let (enriched, event_type, event) = match events.try_recv() {
@@ -1738,10 +1716,10 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
                 Err(DomainTryRecvError::Empty) => return topics,
                 Err(error) => panic!("event subscriber failed: {error:?}"),
             };
-            if event_type == "live.chat"
-                || tiktools_contracts::event_catalog::canonical_live_trigger(&event_type)
-                    == Some("live.chat")
-            {
+            if matches!(
+                event_type.as_str(),
+                "live.chat" | "live.gift" | crate::tests::v1::CHAT
+            ) {
                 topics.push((enriched, event_type, event["platform"].clone()));
             }
         }
@@ -1751,20 +1729,25 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
     let refused = core.fire_automation_event(legacy, Some(&other), None).await;
     assert_eq!(refused["error"], "invalid_params");
     assert_eq!(core.automation_match_explain(&other)["matched"], 0);
+    let explained = core.automation_match_explain(&json!({"type": legacy}));
+    assert_eq!(explained["error"], "invalid_params");
+    assert_eq!(explained["matched"], 0);
+    let refused = core.fire_automation_event(legacy, None, None).await;
+    assert_eq!(refused["error"], "invalid_params");
     assert_eq!((run_count("generic"), run_count("native")), (0, 0));
     assert!(calls.lock().unwrap().is_empty());
-    assert!(chat_topics(&mut presentation).is_empty());
-    let explained = core.automation_match_explain(&json!({"type": legacy}));
-    assert_eq!(explained["trigger"], "live.chat");
-    assert_eq!(explained["matched"], 2);
-    let manual = core.fire_automation_event(legacy, None, None).await;
+    assert!(observed_topics(&mut presentation).is_empty());
+
+    let stamped = json!({"type":"live.chat","platform":native});
+    let manual = core
+        .fire_automation_event("live.chat", Some(&stamped), None)
+        .await;
     assert_eq!(manual["status"], "ok", "{manual}");
     assert_eq!(manual["matched"], 2, "{manual}");
     assert_eq!((run_count("generic"), run_count("native")), (1, 1));
     assert_eq!(*calls.lock().unwrap(), [json!("live.chat")]);
-    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
     assert_eq!(
-        chat_topics(&mut presentation),
+        observed_topics(&mut presentation),
         [
             (false, "live.chat".into(), json!(native)),
             (true, "live.chat".into(), json!(native))
@@ -1777,7 +1760,7 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
     let manual_calls = [json!("live.chat"), json!("live.chat")];
     assert_eq!(*calls.lock().unwrap(), manual_calls);
     assert_eq!(
-        chat_topics(&mut presentation),
+        observed_topics(&mut presentation),
         [
             (false, "live.chat".into(), Value::Null),
             (true, "live.chat".into(), Value::Null)
@@ -1789,9 +1772,11 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
         .capabilities
         .extend([Capability::ScriptsExecute, Capability::EventsEmit]);
     allowed.effects.emit_topics.insert(legacy.into());
+    allowed.effects.emit_topics.insert("live.gift".into());
     let auth = f.pair(allowed);
     let source = format!(
-        "return {{emit:{{type:data.comment === 'denied' ? 'live.chat' : '{legacy}',data:{{comment:'scope'}}}}}};"
+        "const type = data.comment === 'denied' ? 'live.chat' : data.comment === 'retired' ? '{legacy}' : 'live.gift';
+         return {{emit:{{type:type,data:{{comment:'scope'}}}}}};"
     );
     f.draft(
         &auth,
@@ -1814,8 +1799,8 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
         .await;
     assert_eq!(emit["status"], "ok", "{emit}");
     assert_eq!(
-        chat_topics(&mut presentation),
-        [(false, legacy.into(), Value::Null)]
+        observed_topics(&mut presentation),
+        [(false, "live.gift".into(), Value::Null)]
     );
     assert_eq!(*calls.lock().unwrap(), manual_calls);
     while let Some(event) = observer.recv_shared().now_or_never() {
@@ -1825,7 +1810,16 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
         ));
     }
     let after_scoped = (run_count("generic"), run_count("native"));
-    assert_eq!(after_scoped, (3, 2));
+    assert_eq!(after_scoped, (2, 1));
+    assert_eq!(run_count("gift"), 1);
+    // An old grant cannot activate the retired topic or authorize its successor.
+    let mut retired_input = chat_event();
+    retired_input["id"] = json!("retired");
+    retired_input["data"]["comment"] = json!("retired");
+    let retired = core
+        .execute_action(&script, &retired_input, None, false)
+        .await;
+    assert_eq!(retired["status"], "error", "{retired}");
     let mut denied_input = chat_event();
     denied_input["id"] = json!("denied");
     denied_input["data"]["comment"] = json!("denied");
@@ -1834,7 +1828,7 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
         .await;
     assert_eq!(denied["status"], "error", "{denied}");
     assert_eq!(denied["error"], "Emitted topic is outside execution scope.");
-    assert!(chat_topics(&mut presentation).is_empty());
+    assert!(observed_topics(&mut presentation).is_empty());
     assert_eq!(*calls.lock().unwrap(), manual_calls);
     assert_eq!((run_count("generic"), run_count("native")), after_scoped);
 
@@ -1867,7 +1861,7 @@ async fn manual_scoped_and_provider_live_inputs_keep_their_dispatch_boundaries()
         [json!("live.chat"), json!("live.chat"), json!("live.chat")]
     );
     assert_eq!(
-        chat_topics(&mut presentation),
+        observed_topics(&mut presentation),
         [
             (false, "live.chat".into(), json!("acme.provider")),
             (true, "live.chat".into(), json!("acme.provider"))

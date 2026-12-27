@@ -171,6 +171,9 @@ fn template_import_creates_records_and_gallery_entry() {
         .and_then(Value::as_array)
         .expect("imported array");
     assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["liveImport"]["status"], "legacy-review-required");
+    assert_eq!(entries[0]["event"]["enabled"], false);
+    assert_eq!(entries[0]["actions"][0]["enabled"], false);
     assert_eq!(imported.get("savedToGallery"), Some(&Value::Bool(true)));
     let event_id = entries[0]
         .get("event")
@@ -211,6 +214,9 @@ fn template_import_creates_records_and_gallery_entry() {
         .iter()
         .find(|entry| entry.get("id").and_then(Value::as_str) == Some(event_id))
         .expect("stored event");
+    assert_eq!(stored["trigger"], entries[0]["event"]["trigger"]);
+    assert_eq!(stored["enabled"], false);
+    assert_eq!(actions[0]["enabled"], false);
     assert_eq!(
         stored
             .get("filters")
@@ -231,6 +237,7 @@ fn template_import_creates_records_and_gallery_entry() {
     assert!(native["pending"].is_null());
     assert_eq!(native["recent"].as_array().unwrap().len(), 1);
     assert_eq!(native["recent"][0]["intent"]["operation"], "apply-template");
+    assert_eq!(native["recent"][0]["receipt"]["affectedResources"], 3);
     assert_eq!(
         imported["acknowledgement"]["command"]["commandId"],
         native["recent"][0]["intent"]["commandId"]
@@ -282,6 +289,9 @@ fn profile_dry_run_plans_every_rule_offline() {
             .and_then(Value::as_str)
             .expect("requirement trigger");
         assert!(trigger.starts_with("tiktok."));
+        assert_eq!(plan["liveImport"]["status"], "legacy-review-required");
+        assert_eq!(plan["event"]["enabled"], false);
+        assert_eq!(plan["actions"][0]["enabled"], false);
     }
 
     // Dry-run creates nothing.
@@ -333,6 +343,13 @@ fn profile_import_creates_all_rules_then_exports() {
         list.get("actions").and_then(Value::as_array).map(Vec::len),
         Some(6)
     );
+    for key in ["events", "actions"] {
+        assert!(list[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|row| row["enabled"] == false));
+    }
     let library = run_json(&home, &["api", "call", "automation.library.snapshot", "{}"]);
     assert_eq!(library["catalog"]["activeId"], "minecraft-gifts");
     assert_eq!(
@@ -545,6 +562,7 @@ fn template_export_writes_reimportable_template() {
     assert_eq!(document["title"]["default"], "Exported gift command");
     let original_trigger = original["event"]["trigger"].as_str().unwrap();
     assert_eq!(document["event"]["trigger"], original_trigger);
+    assert_eq!(document["event"]["enabled"], false);
     assert_eq!(document["actions"].as_array().unwrap().len(), 1);
     assert_eq!(document["actions"][0]["typeId"], "core.fetch");
     assert_eq!(
@@ -562,6 +580,7 @@ fn template_export_writes_reimportable_template() {
         ],
     );
     assert_eq!(reimported["imported"].as_array().unwrap().len(), 1);
+    assert_eq!(reimported["imported"][0]["event"]["enabled"], false);
     let list = run_json(&home, &["automation", "list", "--kind", "all"]);
     assert_eq!(list["events"].as_array().unwrap().len(), 2);
     assert_eq!(list["actions"].as_array().unwrap().len(), 2);
@@ -687,9 +706,9 @@ fn live_import_preview_and_commit_share_nested_scope() {
     let document = serde_json::json!({
         "templateVersion": 1, "id": "nested-live", "title": "Nested LIVE",
         "params": {"properties": {"message": {"default": "fixture"}}},
-        "actions": [{"name":"Log","typeId":"core.log","config":{"message":"{{ params.message }}"}}],
+        "actions": [{"name":"Log","typeId":"core.log","enabled":true,"config":{"message":"{{ params.message }}"}}],
         "event": {
-            "name":"Imported LIVE", "trigger":legacy, "matchMode":"or",
+            "name":"Imported LIVE", "trigger":legacy, "matchMode":"or", "enabled":true,
             "filters":[{"path":"data.comment","operator":"eq","value":"yes"}],
             "anyOf":[[{"path":"user.uniqueId","operator":"eq","value":"alice"}],
                      [{"path":"user.uniqueId","operator":"eq","value":"bob"}]]
@@ -700,13 +719,38 @@ fn live_import_preview_and_commit_share_nested_scope() {
     let planned = run_json(&home, &["template", "import", path, "--dry-run"]);
     let plan = &planned["plans"][0];
     assert_eq!(plan["liveImport"]["status"], "canonical-tiktok-scoped");
+    assert_eq!(plan["event"]["enabled"], true);
+    assert_eq!(plan["actions"][0]["enabled"], true);
     assert_eq!(plan["event"]["trigger"], "live.chat");
     assert_eq!(plan["event"]["anyOf"][0][1]["value"], native);
     assert_eq!(plan["event"]["anyOf"][1][1]["value"], native);
 
+    let disabled = run_json(
+        &home,
+        &[
+            "template",
+            "import",
+            path,
+            "--dry-run",
+            "--disabled",
+            "--event-name",
+            "Draft",
+            "--action-name",
+            "Logging",
+        ],
+    );
+    let draft = &disabled["plans"][0];
+    assert_eq!(draft["event"]["enabled"], false);
+    assert_eq!(draft["actions"][0]["enabled"], false);
+    assert_eq!(draft["event"]["name"], "Draft");
+    assert_eq!(draft["actions"][0]["name"], "Logging");
+    assert_eq!(draft["event"]["anyOf"], plan["event"]["anyOf"]);
+
     let imported = run_json(&home, &["template", "import", path]);
     let entry = &imported["imported"][0];
     assert_eq!(entry["liveImport"], plan["liveImport"]);
+    assert_eq!(entry["event"]["enabled"], true);
+    assert_eq!(entry["actions"][0]["enabled"], true);
     assert_eq!(entry["event"]["filters"], plan["event"]["filters"]);
     assert_eq!(entry["event"]["anyOf"], plan["event"]["anyOf"]);
     assert_eq!(entry["event"]["matchMode"], "or");
@@ -769,6 +813,13 @@ fn live_import_preview_and_commit_share_nested_scope() {
         }][0];
         assert_eq!(row["liveImport"]["status"], "legacy-review-required");
         assert_eq!(row["event"]["trigger"], legacy);
+        assert_eq!(row["event"]["enabled"], false);
+        assert_eq!(row["actions"][0]["enabled"], false);
+        assert_eq!(row["event"]["anyOf"], ambiguous["event"]["anyOf"]);
+        assert_eq!(
+            row["actions"][0]["config"],
+            ambiguous["actions"][0]["config"]
+        );
     }
     std::fs::remove_dir_all(home).unwrap();
 }

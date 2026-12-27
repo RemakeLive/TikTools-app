@@ -920,7 +920,7 @@ export default {
       general: 'General',
       trigger: 'Disparador',
       conditions: 'Condiciones',
-      oldScope: "Solo TikTok · Revisar disparador",
+      oldScope: "Inactivo · Revisa el disparador anterior de TikTok",
       nativeScope: "Solo TikTok",
       convertLive: "Convertir a LIVE",
       retained: "Se conserva el disparador original. Revisa las condiciones y las acciones vinculadas antes de cambiar de proveedor.",

@@ -52,7 +52,7 @@ fn approved_points_rule(f: &Fixture, type_id: &str, config: serde_json::Value) {
         (
             AutomationKind::Event,
             "native-points-rule",
-            json!({"id":"native-points-rule","name":"Native points rule","enabled":false,"trigger":crate::tests::v1::CHAT,"cooldownMs":0,"filters":[],"actionIds":["direct-points"]}),
+            json!({"id":"native-points-rule","name":"Native points rule","enabled":false,"trigger":"live.chat","cooldownMs":0,"filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"actionIds":["direct-points"]}),
         ),
     ] {
         f.core()
@@ -118,7 +118,7 @@ fn native_input(msg_id: u64, connection: &str, payload_id: &str, viewer: &str) -
         creator_verified: true,
     };
     AutomationEvent::new(
-        json!({"id":payload_id,"type":crate::tests::v1::CHAT,"timestamp":123,"user":{"uniqueId":viewer},"data":{"comment":"native chat","depth":0},"authority":"owner","executionId":payload_id}),
+        json!({"id":payload_id,"type":"live.chat","platform":crate::live_platforms::TIKTOK_PROVIDER_ID,"timestamp":123,"user":{"uniqueId":viewer},"data":{"comment":"native chat","depth":0},"authority":"owner","executionId":payload_id}),
         ExecutionContext::owner().with_execution(EffectExecution::native(&native, &live).unwrap()),
     )
 }
@@ -525,4 +525,34 @@ async fn private_fresh_and_retained_points_share_public_command_admission_before
         assert_eq!(balance(&f, "alice"), after.0);
     }
     f.core().shutdown().await;
+}
+
+#[tokio::test]
+async fn pasted_native_stamp_cannot_dispatch_approved_points() {
+    let f = Fixture::new();
+    seed(&f, "alice", 0.0);
+    approved_points_rule(
+        &f,
+        "core.points",
+        json!({"uniqueId":"{{event.user.uniqueId}}","delta":2.0}),
+    );
+    let observed = native_input(42, "connection", "visible-id", "alice");
+    let payload = observed.payload().clone();
+    let core = f.core();
+    assert_eq!(core.automation.matching_records(&payload).len(), 1);
+    let fired = core
+        .fire_synthetic_event("live.chat", Some(&payload), None)
+        .await;
+    assert_eq!(fired["status"], "suppressed");
+    assert_eq!(fired["matched"], 1);
+    assert!(fired["summary"]
+        .as_str()
+        .unwrap()
+        .contains("trusted LIVE input"));
+    assert_eq!(balance(&f, "alice"), 0.0);
+    core.run_automation_event(AutomationEvent::owner_without_delegation(payload))
+        .await;
+    assert_eq!(balance(&f, "alice"), 0.0);
+    assert_eq!(run(&f, observed).await["status"], "ok");
+    assert_eq!(balance(&f, "alice"), 2.0);
 }

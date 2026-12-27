@@ -21,7 +21,7 @@ import { assertRecord, automationVersions,
 } from './record-versions.ts';
 import { definitionJournal } from './definition-journal.ts';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
-import { previewLiveImport } from '@/entities/rule-template/model/live-import-preview.ts';
+import { draftRetiredImport, previewLiveImport } from '@/entities/rule-template/model/live-import-preview.ts';
 
 export interface LastHotkeyEvent {
   key: string;
@@ -226,19 +226,14 @@ export function useAutomation(control: ControlClient) {
       await library.request({ operation: 'apply-template', entry, profileId: context.catalog.activeId }, context, null, preview.diagnostics);
       await refresh(); return;
     }
-    await mutate(async () => {
-      for (const action of actions) {
-        await control.call('automation.create', { kind: 'action', record: action }, checkedOptions(persistent.value === false ? null : '0'));
-      }
-      await control.call('automation.create', { kind: 'event', record: event }, checkedOptions(persistent.value === false ? null : '0'));
-    });
+    await mutate(() => createProfileRecords([{ actions, event }]));
   };
 
   const createProfileRecords = async (
     entries: Array<{ actions: LiveAction[]; event: LiveEvent }>,
   ): Promise<void> => {
     if (persistent.value !== false) throw new ControlCallError('capability_unavailable', 'Persistent profile graphs require the native atomic library.');
-    for (const entry of entries) {
+    for (const entry of entries.map(draftRetiredImport)) {
       for (const action of entry.actions) {
         await control.call('automation.create', { kind: 'action', record: action }, checkedOptions(persistent.value === false ? null : '0'));
       }

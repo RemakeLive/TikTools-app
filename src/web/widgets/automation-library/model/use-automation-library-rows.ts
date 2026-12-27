@@ -43,7 +43,8 @@ export function useAutomationLibraryRows(props: Readonly<AutomationLibraryProps>
         return {
           id: event.id,
           name: event.name,
-          enabled: event.enabled,
+          enabled: scope !== 'legacy' && event.enabled,
+          retired: scope === 'legacy',
           trigger: triggerName(event.trigger, props.eventTypes),
           conditions: scope === 'legacy' ? t('automations.event.oldScope')
             : [scope && t('automations.event.nativeScope'), t('automations.library.conditionCount', count)].filter(Boolean).join(' · '),

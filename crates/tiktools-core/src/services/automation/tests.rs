@@ -111,7 +111,7 @@ fn matches_filters_and_enforces_user_cooldowns() {
 #[test]
 fn gift_name_filter_and_user_cooldown_respect_projected_live_events() {
     let service = AutomationService::default();
-    let record = json!({"id":"gift-event","enabled":true,"trigger":crate::tests::v1::GIFT,
+    let record = json!({"id":"gift-event","enabled":true,"trigger":"live.gift",
         "filters":[{"path":"event.data.giftName","operator":"contains","value":"rose"}],
         "cooldownMs":1000,"cooldownScope":"user","actionIds":[]});
     let event = |viewer: &str, name: Option<&str>| {
@@ -120,7 +120,7 @@ fn gift_name_filter_and_user_cooldown_respect_projected_live_events() {
             data.insert("giftName".into(), json!(name));
         }
         crate::services::automation_approval_policy::project_event(&json!({
-            "type":crate::tests::v1::GIFT,"user":{"uniqueId":viewer},"data":data,
+            "type":"live.gift","user":{"uniqueId":viewer},"data":data,
         }))
     };
     let alice = event("alice", Some("ROSE bouquet"));
@@ -134,123 +134,80 @@ fn gift_name_filter_and_user_cooldown_respect_projected_live_events() {
     assert!(service.claim_projected_event(&record, &alice, 1100, || true));
 }
 #[test]
-fn native_dispatch_index_tracks_historical_rule_edits_and_removals() {
+fn retiring_a_subscription_invalidates_queued_matches_and_removes_the_index_entry() {
     let service = AutomationService::default();
-    let record = |trigger: &str| json!({"id":"event","enabled":true,"trigger":trigger,"filters":[],"actionIds":[]});
-    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
-    let chat = json!({"type":"live.chat","platform":native,"user":{"uniqueId":"alice"}});
-    let gift = json!({"type":"live.gift","platform":native,"user":{"uniqueId":"alice"}});
-
-    service.upsert_event(record(crate::tests::v1::CHAT));
-    assert_eq!(service.matching_events(&chat).len(), 1);
-    assert!(service.matching_events(&gift).is_empty());
-
-    let mut changed = record(crate::tests::v1::GIFT);
-    changed["persistedRevision"] = json!("2");
-    service.upsert_event(changed);
-    assert!(service.matching_events(&chat).is_empty());
-    assert_eq!(service.matching_events(&gift).len(), 1);
+    let rule = |trigger: &str| {
+        json!({
+            "id":"event","enabled":true,"trigger":trigger,"actionIds":[],
+            "filters":[{"path":"event.type","operator":"eq","value":trigger}]
+        })
+    };
+    let native =
+        json!({"type":"live.subscription","platform":crate::live_platforms::TIKTOK_PROVIDER_ID});
+    service.upsert_event(rule("live.subscription"));
+    let queued = service.matching_records(&native).pop().unwrap();
+    let retired = rule(crate::tests::v1::SUBSCRIBE);
+    service.upsert_event(retired.clone());
+    assert!(!service.is_match_live(&queued));
+    assert!(service.matching_events(&native).is_empty());
     {
         let index = recover_rwlock_read(&service.index, "automation index");
-        assert!(!index.events_by_trigger.contains_key("live.chat"));
-        assert_eq!(index.events_by_trigger["live.gift"].native, ["event"]);
+        assert!(index.events_by_trigger.is_empty());
+        assert_eq!(index.events["event"].definition, retired);
     }
-
+    for _ in 0..2 {
+        service.upsert_event(rule("live.subscription"));
+        assert_eq!(service.matching_events(&native).len(), 1);
+        assert!(!service.is_match_live(&queued));
+    }
     service.remove_event("event");
-    assert!(service.matching_events(&gift).is_empty());
-    let index = recover_rwlock_read(&service.index, "automation index");
-    assert!(index.events_by_trigger.is_empty());
+    assert!(service.matching_events(&native).is_empty());
 }
 
 #[test]
-fn live_matching_uses_catalog_destinations_and_retains_native_scope() {
+fn retired_rules_and_incoming_topics_never_participate_in_dispatch() {
     let service = AutomationService::default();
     for entry in tiktools_contracts::event_catalog::EVENTS {
         let Some(legacy) = entry.legacy_id else {
             continue;
         };
-        for trigger in [entry.id, legacy] {
-            service.upsert_event(json!({
-                "id":trigger, "enabled":true, "trigger":trigger, "filters":[], "actionIds":[]
-            }));
-        }
-        let matches = |topic: &str, platform: Option<&str>| {
-            service
-                .matching_events(&json!({"type":topic,"platform":platform,"data":{}}))
-                .into_iter()
-                .map(|r| r["id"].clone())
-                .collect::<Vec<_>>()
-        };
-        // The same ID must never occur in two buckets, even after an upsert.
-        {
-            let index = recover_rwlock_read(&service.index, "automation index");
-            assert!(!index.events_by_trigger.contains_key(legacy));
-            let bucket = &index.events_by_trigger[entry.id];
-            assert_eq!(bucket.direct, [entry.id]);
-            assert_eq!(bucket.native, [legacy]);
-        }
+        let retired = json!({
+            "id":"old","enabled":true,"trigger":legacy,"filters":[],"actionIds":["decide"]
+        });
+        let current = json!({
+            "id":"current","enabled":true,"trigger":entry.id,"filters":[],"actionIds":["decide"]
+        });
+        service.replace_snapshot(&json!({
+            "actions":[{"id":"decide","enabled":true,"typeId":"core.decision"}],
+            "events":[retired, current]
+        }));
+        assert!(service.manual_record(&retired).is_none());
+        assert!(!service.is_record_live(&retired));
+        assert!(service.actions_for_event(&retired).is_empty());
+        assert!(service.manual_record(&current).is_some());
+        assert_eq!(service.actions_for_event(&current).len(), 1);
         for stamp in [
             Value::Null,
             json!(crate::live_platforms::TIKTOK_PROVIDER_ID),
             json!("acme.twitch"),
             json!(false),
         ] {
-            for incoming in [legacy, entry.id] {
-                let selected =
-                    service.matching_events(&json!({"type":incoming,"platform":stamp,"data":{}}));
-                for saved in [legacy, entry.id] {
-                    assert_eq!(
-                        AutomationService::trigger_matches_input(saved, incoming, Some(&stamp)),
-                        selected.iter().any(|rule| rule["id"] == saved),
-                        "draft mismatch for {saved}, {incoming}, {stamp}"
-                    );
-                }
-            }
+            let previous = json!({"type":legacy,"platform":stamp,"data":{}});
+            let event = json!({"type":entry.id,"platform":stamp,"data":{}});
+            assert!(service.matching_events(&previous).is_empty());
+            assert!(service.matching_decision_records(&previous).is_empty());
+            assert!(!service.event_record_matches(&retired, &previous));
+            assert!(!service.event_record_matches(&retired, &event));
+            assert!(!service.event_record_matches(&current, &previous));
+            assert_eq!(
+                service.matching_events(&event).as_slice(),
+                std::slice::from_ref(&current)
+            );
+            let decisions = service.matching_decision_records(&event);
+            assert_eq!(decisions.len(), 1);
+            assert_eq!(decisions[0].definition, current);
         }
-        assert_eq!(matches(legacy, None), [legacy, entry.id]);
-        assert!(matches(legacy, Some("acme.twitch")).is_empty());
-        assert_eq!(matches(entry.id, None), [entry.id]);
-        assert_eq!(matches(entry.id, Some("acme.twitch")), [entry.id]);
-        assert_eq!(
-            matches(entry.id, Some(crate::live_platforms::TIKTOK_PROVIDER_ID)),
-            [entry.id, legacy]
-        );
     }
-}
-
-#[test]
-fn subscription_input_binding_tracks_replacement_without_changing_the_observation() {
-    let service = AutomationService::default();
-    let canonical = "live.subscription";
-    let old = tiktools_contracts::event_catalog::legacy_live_trigger(canonical).unwrap();
-    let rule = |trigger: &str| {
-        json!({
-            "id":"subscriber", "enabled":true, "trigger":trigger, "actionIds":[],
-            "filters":[{"path":"event.type","operator":"eq","value":trigger}]
-        })
-    };
-    let native = json!({
-        "id":"observation","type":canonical,"platform":crate::live_platforms::TIKTOK_PROVIDER_ID,
-        "data":{"months":2}
-    });
-    let external = json!({"type":canonical,"platform":"acme.twitch"});
-    service.replace_snapshot(&json!({"events":[rule(old)]}));
-    let first = service.matching_records(&native);
-    assert_eq!(first.len(), 1);
-    assert_eq!(first[0].render_input(&native)["type"], old);
-    assert_eq!(first[0].render_input(&external)["type"], canonical);
-    assert!(service.matching_records(&external).is_empty());
-    assert_eq!(native["type"], canonical);
-
-    service.upsert_event(rule(canonical));
-    assert!(!service.is_match_live(&first[0]));
-    let updated = service.matching_records(&native);
-    assert_eq!(updated.len(), 1);
-    assert!(matches!(
-        updated[0].render_input(&native),
-        std::borrow::Cow::Borrowed(_)
-    ));
-    assert_eq!(service.matching_records(&external).len(), 1);
 }
 
 #[test]
@@ -270,70 +227,13 @@ fn migrated_live_filters_preserve_the_original_provider_and_or_conditions() {
             .len()
     };
     let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
-    assert_eq!(matching(crate::tests::v1::CHAT, native, "yes"), 1);
+    assert_eq!(matching(crate::tests::v1::CHAT, native, "yes"), 0);
     assert_eq!(matching(crate::tests::v1::CHAT, "acme.twitch", "yes"), 0);
-    let historical =
-        json!({"type":crate::tests::v1::CHAT,"platform":native,"data":{"comment":"yes"}});
-    let matched = service.matching_records(&historical).pop().unwrap();
-    assert_eq!(
-        matched.render_input(&historical)["type"],
-        crate::tests::v1::CHAT
-    );
+    assert_eq!(matching("live.chat", native, "yes"), 1);
     assert_eq!(matching("live.chat", native, "ok"), 1);
     assert_eq!(matching("live.chat", native, "no"), 0);
     assert_eq!(matching("live.chat", "acme.twitch", "yes"), 0);
     assert_eq!(matching("live.chat", "", "yes"), 0);
-}
-
-#[test]
-fn canonical_live_trigger_aliases_never_cross_providers() {
-    let service = AutomationService::default();
-    service.upsert_event(json!({
-        "id":"generic-chat","enabled":true,"trigger":"live.chat","filters":[],"actionIds":[]
-    }));
-    service.upsert_event(json!({
-        "id":"native-chat","enabled":true,"trigger":crate::tests::v1::CHAT,"filters":[],"actionIds":[]
-    }));
-
-    let tiktok = json!({"type":crate::tests::v1::CHAT,"user":{"uniqueId":"alice"},"data":{"comment":"hello"}});
-    let generic = json!({"type":"live.chat","platform":"acme.twitch","user":{"uniqueId":"alice"},"data":{"comment":"hello"}});
-    let tiktok_matches: Vec<_> = service
-        .matching_events(&tiktok)
-        .into_iter()
-        .map(|record| {
-            record
-                .get("id")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned()
-        })
-        .collect();
-    assert_eq!(tiktok_matches, ["native-chat", "generic-chat"]);
-
-    let generic_matches: Vec<_> = service
-        .matching_events(&generic)
-        .into_iter()
-        .map(|record| {
-            record
-                .get("id")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned()
-        })
-        .collect();
-    assert_eq!(generic_matches, ["generic-chat"]);
-
-    // Rebuilding after an edit must replace the derived entry, not append
-    // another copy or leave the old native binding behind.
-    for _ in 0..2 {
-        service.upsert_event(json!({
-            "id":"generic-chat","enabled":true,"trigger":"live.follow","filters":[],"actionIds":[]
-        }));
-        assert_eq!(service.matching_events(&tiktok).len(), 1);
-        assert!(service.matching_events(&generic).is_empty());
-        let follow = json!({"type":crate::tests::v1::FOLLOW,"data":{}});
-        assert_eq!(service.matching_events(&follow).len(), 1);
-    }
 }
 
 #[test]

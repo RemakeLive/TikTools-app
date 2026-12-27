@@ -9,7 +9,6 @@
 //! fresh emit depth 0).
 
 use serde_json::{json, Value};
-use tiktools_contracts::event_catalog::payload_topic;
 
 use crate::contracts::{
     AutomationUser, ChatAutomationData, ConnectionAutomationData, GiftAutomationData,
@@ -45,7 +44,7 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
     let user = || Some(sample_user());
     let method = || SAMPLE_METHOD.to_owned();
     let msg_id = || SAMPLE_MSG_ID.to_owned();
-    match payload_topic(event_type) {
+    match event_type {
         "live.chat" => (
             sample_data(ChatAutomationData {
                 comment: "Hello there".to_owned(),
@@ -180,32 +179,11 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             }),
             None,
         ),
-        "live.subscription" if event_type == "live.subscription" => (
+        "live.subscription" => (
             crate::live_events::subscription_fields(json!({
                 "months": 1, "tier": null, "gifted": false,
                 "method": method(), "msgId": msg_id(), "isHistory": false,
             })),
-            user(),
-        ),
-        // Imported native subscriptions still expose the provider-specific
-        // fields that older filters can pin. Never invent them on LIVE input.
-        "live.subscription" => (
-            crate::live_events::subscription_data(crate::contracts::SubscribeAutomationData {
-                sub_month: 1,
-                subscribe_type: 0,
-                old_subscribe_status: 0,
-                subscribing_status: 1,
-                exhibition_type: 0,
-                message_type: 0,
-                gift_source: 0,
-                message_display_style: 0,
-                is_send: true,
-                is_custom: false,
-                package_id: String::new(),
-                method: method(),
-                msg_id: msg_id(),
-                is_history: false,
-            }),
             user(),
         ),
         "live.envelope" => (
@@ -752,21 +730,14 @@ mod tests {
     }
 
     #[test]
-    fn imported_samples_keep_identity_and_match_the_canonical_payload() {
+    fn retired_names_do_not_inherit_native_samples() {
         for entry in tiktools_contracts::event_catalog::EVENTS {
             let Some(legacy) = entry.legacy_id else {
                 continue;
             };
             let old = sample_automation_event(legacy);
-            let current = sample_automation_event(entry.id);
             assert_eq!(old["type"], legacy);
-            assert_eq!(old["user"], current["user"]);
-            if entry.id == "live.subscription" {
-                assert_eq!(old["data"]["subMonth"], current["data"]["months"]);
-                assert!(current["data"].get("subMonth").is_none());
-            } else {
-                assert_eq!(old["data"], current["data"], "{legacy}");
-            }
+            assert_eq!(old["data"], json!({}), "{legacy}");
         }
     }
 

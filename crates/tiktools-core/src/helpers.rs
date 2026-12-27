@@ -40,6 +40,8 @@ pub(crate) fn normalize_emit_type(value: &str) -> Result<String, String> {
         .collect::<String>();
     if normalized.is_empty() {
         Err("Internal event needs a name.".to_owned())
+    } else if tiktools_contracts::event_catalog::is_retired_live_trigger(&normalized) {
+        Err("This LIVE topic is retired. Review the event before emitting it.".to_owned())
     } else {
         Ok(normalized)
     }
@@ -779,6 +781,18 @@ mod tests {
         assert_eq!(render_template(&once, &event, &globals), "pt");
     }
     use super::*;
+
+    #[test]
+    fn normalized_emits_cannot_revive_retired_inputs() {
+        let old = crate::tests::v1::CHAT;
+        assert!(normalize_emit_type(old).is_err());
+        assert!(normalize_emit_type(&format!(" {} ", old.to_uppercase())).is_err());
+        assert_eq!(normalize_emit_type("live.chat").unwrap(), "live.chat");
+        assert_eq!(
+            normalize_emit_type(crate::tests::v1::CHAT_EXTRA).unwrap(),
+            crate::tests::v1::CHAT_EXTRA
+        );
+    }
 
     #[test]
     fn parses_plugin_progress_without_treating_it_as_automation() {

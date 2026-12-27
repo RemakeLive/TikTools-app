@@ -85,6 +85,11 @@ impl AppCore {
         candidate: crate::services::ApprovalCandidate,
         incoming: &ExecutionContext,
     ) -> Result<ExecutionContext, &'static str> {
+        if candidate.requires_native_input()
+            && (!incoming.is_owner() || !incoming.allow_delegation || incoming.depth() != 0)
+        {
+            return Err("this saved approval requires trusted native input");
+        }
         if candidate.requires_scoped_input()
             && !incoming.is_approved()
             && !incoming.is_competition()

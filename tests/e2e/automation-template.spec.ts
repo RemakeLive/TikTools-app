@@ -13,7 +13,7 @@ test('a linked action completes literal paths and keeps late secrets masked', as
   state.automationSnapshot = {
     actions: [{ schemaVersion: 2, id: 'a1', name: 'Gift log', enabled: true, typeId: ACTION_TYPE.coreLog, config: { message: '' } }],
     events: [{
-      schemaVersion: 1, id: 'ev1', name: 'Gift event', enabled: true, trigger: EVENT_KIND.tiktokGift, filters: [],
+      schemaVersion: 1, id: 'ev1', name: 'Gift event', enabled: true, trigger: EVENT_KIND.liveGift, filters: [],
       cooldownMs: 0, cooldownScope: 'user', runMode: 'all', actionIds: ['a1'],
     }],
     plugins: [], eventTypes: [], translations: {},

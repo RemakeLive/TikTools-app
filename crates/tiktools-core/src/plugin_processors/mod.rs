@@ -26,7 +26,6 @@ mod tests;
 mod types;
 
 use super::{recover_rwlock_read, recover_rwlock_write, AppCore, Arc, AutomationEvent, Value};
-use crate::live_events::DispatchTopic;
 
 #[cfg(test)]
 pub(crate) use execution::resolve_processor_inputs;
@@ -135,10 +134,7 @@ impl AppCore {
         *recover_rwlock_write(&self.processor_state.index, "processor index") = index;
     }
 
-    pub(crate) fn eligible_processors(
-        &self,
-        topic: Option<DispatchTopic<'_>>,
-    ) -> Vec<EligibleProcessor> {
+    pub(crate) fn eligible_processors(&self, topic: &str) -> Vec<EligibleProcessor> {
         recover_rwlock_read(&self.processor_state.index, "processor index").select(topic)
     }
 
@@ -164,11 +160,8 @@ impl AppCore {
         let Some(event_type) = event.get("type").and_then(Value::as_str) else {
             return Ok(envelope);
         };
-        // Resolve a retained envelope once. Never rewrite the signed input
-        // just to select a processor or interpret a chat payload.
-        let topic = DispatchTopic::resolve(event_type, event.get("platform"));
-        let chat = topic.is_some_and(|topic| topic.key == "live.chat");
-        let eligible = self.eligible_processors(topic);
+        let chat = event_type == "live.chat";
+        let eligible = self.eligible_processors(event_type);
         let (evidence_eligible, decision_eligible): (Vec<_>, Vec<_>) = eligible
             .into_iter()
             .partition(|processor| processor.descriptor.stage.is_evidence());

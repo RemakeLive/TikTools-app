@@ -1,4 +1,4 @@
-import { liveTopic } from '@automation/live-topics.ts';
+import { isLegacyLiveTrigger } from '@automation/live-topics.ts';
 import { defaultActionConfig } from '@automation/behavior/action-config.ts';
 import { BEHAVIOR_TRIGGERS, createActionId, createEventId, readString } from '@automation/behavior/schema.ts';
 import { isBuiltinEventInput } from '@automation/contracts/events.ts';
@@ -124,11 +124,9 @@ export function triggerMessageKey(trigger: string): string {
 
 export const isBuiltinTrigger = isBuiltinEventInput;
 
-// Run history has no provider stamp. A historical name implies its native
-// provider, but a generic name alone cannot match a native-only rule.
+// A history row must not authorize replay through a retired name.
 export function automationTriggerMatches(ruleTrigger: string, eventType: string | undefined): boolean {
-  if (!eventType) return false;
-  return ruleTrigger === eventType || liveTopic(eventType)?.id === ruleTrigger;
+  return !!eventType && ruleTrigger === eventType && !isLegacyLiveTrigger(ruleTrigger);
 }
 
 export interface TriggerOption {

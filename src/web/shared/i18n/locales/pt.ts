@@ -920,7 +920,7 @@ export default {
       general: 'Geral',
       trigger: 'Gatilho',
       conditions: 'Condições',
-      oldScope: "Só TikTok · Revisar gatilho",
+      oldScope: "Inativo · Revise o gatilho antigo do TikTok",
       nativeScope: "Só TikTok",
       convertLive: "Converter para LIVE",
       retained: "O gatilho original foi mantido. Revise as condições e as ações vinculadas antes de mudar de provedor.",

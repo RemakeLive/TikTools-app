@@ -346,6 +346,52 @@ fn corrupt_legacy_values_and_duplicate_profiles_never_partially_initialize() {
 }
 
 #[test]
+fn switching_profiles_keeps_retired_events_and_exclusive_actions_dormant() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let mut draft = entry("exclusive", "draft");
+    draft.event["trigger"] = json!(legacy);
+    f.apply(apply(draft, "a"), 2);
+    let mut active = entry("shared", "current");
+    active.event["trigger"] = json!("live.chat");
+    f.apply(apply(active, "a"), 3);
+
+    // Pre-retirement data may be enabled and reference a shared action.
+    let mut historical = f.body(AutomationKind::Event, "draft").value.unwrap();
+    historical["actionIds"] = json!(["exclusive", "shared"]);
+    historical["enabled"] = json!(true);
+    f.connection()
+        .execute(
+            "UPDATE behavior_events SET enabled=1,payload_json=?1 WHERE id='draft'",
+            [historical.to_string()],
+        )
+        .unwrap();
+    for serial in [4, 5] {
+        let result = f.apply(
+            OwnerLibraryMutation::SwitchProfile { id: "a".into() },
+            serial,
+        );
+        assert_eq!(result.resource_versions.len(), 5);
+        let event = f.body(AutomationKind::Event, "draft").value.unwrap();
+        assert_eq!(event["trigger"], legacy);
+        assert_eq!(event["enabled"], false);
+        assert_eq!(
+            f.body(AutomationKind::Action, "exclusive").value.unwrap()["enabled"],
+            false
+        );
+        assert_eq!(
+            f.body(AutomationKind::Event, "current").value.unwrap()["enabled"],
+            true
+        );
+        assert_eq!(
+            f.body(AutomationKind::Action, "shared").value.unwrap()["enabled"],
+            true
+        );
+    }
+}
+
+#[test]
 fn closed_operations_and_noops_advance_catalog_once_with_exact_receipts() {
     let f = Fixture::new();
     f.apply(profile("a"), 1);

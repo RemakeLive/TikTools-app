@@ -166,7 +166,13 @@ fn definition(value: &Value) -> Result<Definition, DatabaseError> {
 pub(super) fn validate_manifest(
     manifest: &Value,
 ) -> Result<(u32, String, Vec<Definition>), DatabaseError> {
-    if !manifest.as_object().is_some_and(|o| o.len() == 10)
+    let policy = manifest.get("triggerPolicy");
+    if policy.is_some_and(|value| {
+        value != crate::services::automation_approval_policy::NATIVE_TRIGGER_POLICY
+            || manifest["primary"]["kind"] != "event"
+    }) || !manifest
+        .as_object()
+        .is_some_and(|o| o.len() == 10 + usize::from(policy.is_some()))
         || string(manifest, "digestAlgorithm")? != "sha256-canonical-json-v1"
         || !canonical_id(string(manifest, "hostId")?)
         || manifest.get("executionAuthorized").and_then(Value::as_bool) != Some(false)

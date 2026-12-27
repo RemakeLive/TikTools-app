@@ -9,10 +9,13 @@ struct Fixture {
 }
 impl Fixture {
     fn new() -> Self {
+        Self::with_approval(true)
+    }
+    fn with_approval(approved: bool) -> Self {
         let snapshot = json!({"actions":[
             {"id":"a","enabled":true,"typeId":"core.log","config":{"message":"hello"}},
             {"id":"b","enabled":false,"typeId":"core.delay","config":{"ms":1}}
-        ],"events":[{"id":"e","enabled":true,"trigger":crate::tests::v1::CHAT,"runMode":"random","actionIds":["a","b","a"]}]});
+        ],"events":[{"id":"e","enabled":true,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"runMode":"random","actionIds":["a","b","a"]}]});
         let authorities: RuntimeAuthorities = [
             ("event", "e", crate::db::BehaviorAuthority::Owner),
             (
@@ -41,6 +44,7 @@ impl Fixture {
                     generation: 9,
                     revision: 7,
                     deleted: false,
+                    retired_approval_generation: None,
                 }
                 .into(),
             )
@@ -72,7 +76,7 @@ impl Fixture {
             generation: "1".into(),
             policy_version: 1,
             manifest_digest: "a".repeat(64),
-            binding: json!({"manifest":{"policyVersion":1,"manifestDigest":"a".repeat(64),"primary":bindings[0],"dependencies":&bindings[1..]},"bindings":{}}),
+            binding: json!({"manifest":{"triggerPolicy":crate::services::automation_approval_policy::NATIVE_TRIGGER_POLICY,"policyVersion":1,"manifestDigest":"a".repeat(64),"primary":bindings[0],"dependencies":&bindings[1..]},"bindings":{"triggerPolicy":crate::services::automation_approval_policy::NATIVE_TRIGGER_POLICY}}),
         };
         let fixture = Self {
             service: AutomationService::default(),
@@ -81,7 +85,11 @@ impl Fixture {
             authorities,
             approval,
         };
-        fixture.install(vec![fixture.approval.clone()]);
+        fixture.install(if approved {
+            vec![fixture.approval.clone()]
+        } else {
+            vec![]
+        });
         fixture
     }
     fn install(&self, approvals: Vec<crate::db::BehaviorApprovalSnapshot>) {
@@ -99,7 +107,7 @@ impl Fixture {
         &self.snapshot["actions"][0]
     }
     fn incoming() -> Value {
-        json!({"type":crate::tests::v1::CHAT,"user":{"uniqueId":"viewer"},"data":{"comment":"public"},"private":"secret"})
+        json!({"type":"live.chat","platform":crate::live_platforms::TIKTOK_PROVIDER_ID,"user":{"uniqueId":"viewer"},"data":{"comment":"public"},"private":"secret"})
     }
 }
 
@@ -230,6 +238,7 @@ fn borrowed_definition_fence_rejects_stale_body_generation_revision_and_authorit
             generation: 9,
             revision: 7,
             deleted: false,
+            retired_approval_generation: None,
         };
         match change {
             "body" => {
@@ -336,8 +345,13 @@ fn borrowed_candidate_checks_keep_runtime_catalog_approval_and_full_closure_fenc
 fn approved_filters_only_see_the_public_scalar_event_projection() {
     let mut f = Fixture::new();
     // Rebuild the bound digest to represent a trusted saved filter definition.
-    f.snapshot["events"][0]["filters"] =
-        json!([{ "path":"event.private","operator":"eq","value":"secret"}]);
+    f.snapshot["events"][0]["filters"]
+        .as_array_mut()
+        .unwrap()
+        .insert(
+            0,
+            json!({"path":"event.private","operator":"eq","value":"secret"}),
+        );
     let mut index = recover_rwlock_write(&f.service.index, "automation index");
     index.events.get_mut("e").unwrap().definition = f.event().clone();
     let fence = capture(&index, AutomationFamily::Event, "e").unwrap();
@@ -375,4 +389,62 @@ fn approved_filters_only_see_the_public_scalar_event_projection() {
         .event_record_matches(f.event(), &Fixture::incoming()));
     assert_eq!(f.service.matching_records(&Fixture::incoming()).len(), 1);
     assert!(f.service.claim_event(f.event(), &Fixture::incoming(), 100));
+}
+
+#[test]
+fn stale_scoped_approval_cannot_authorize_native_events_or_fall_back_to_reusable() {
+    let mut f = Fixture::with_approval(false);
+    let queued = f
+        .service
+        .reusable_candidate(AutomationFamily::Event, "e")
+        .unwrap();
+    let current = || {
+        candidate_current(
+            &recover_rwlock_read(&f.service.index, "automation index"),
+            &queued,
+        )
+    };
+    assert!(current());
+    let mut stale = f.approval.clone();
+    stale.binding["manifest"]
+        .as_object_mut()
+        .unwrap()
+        .remove("triggerPolicy");
+    stale.binding["bindings"]["triggerPolicy"] = json!("tiktok-or-approved-scoped-input-v1");
+    for approvals in [vec![stale.clone()], vec![stale], vec![]] {
+        f.install(approvals);
+        assert!(!current());
+        assert!(f.service.manual_record(f.event()).is_none());
+        assert!(f.service.matching_records(&Fixture::incoming()).is_empty());
+        assert!(f
+            .service
+            .matching_reusable_candidates(&Fixture::incoming(), false)
+            .is_empty());
+        assert!(recover_rwlock_read(&f.service.index, "automation index").authority_available);
+    }
+    f.approval.generation = "2".into();
+    f.install(vec![f.approval.clone()]);
+    assert_eq!(f.service.matching_records(&Fixture::incoming()).len(), 1);
+    assert!(!current());
+}
+
+#[test]
+fn native_approval_rejects_delegated_input_and_nonliteral_provider_stamps() {
+    let f = Fixture::new();
+    let mut event = Fixture::incoming();
+    assert_eq!(f.service.matching_records(&event).len(), 1);
+    assert!(f.service.matching_records_scoped(&event).is_empty());
+    assert!(f.service.matching_decision_records(&event).is_empty());
+    for provider in [
+        json!(crate::live_platforms::TIKTOK_PROVIDER_ID.to_uppercase()),
+        json!("acme.twitch"),
+        Value::Null,
+        json!(true),
+    ] {
+        event["platform"] = provider;
+        assert!(f.service.matching_records(&event).is_empty());
+        assert!(!f.service.runtime_event_record_matches(f.event(), &event));
+    }
+    event.as_object_mut().unwrap().remove("platform");
+    assert!(f.service.matching_records(&event).is_empty());
 }

@@ -143,7 +143,7 @@ fn action(id: &str) -> Value {
     json!({"id":id,"name":"Action","enabled":false,"typeId":"core.log","config":{"message":"hello"}})
 }
 fn event(id: &str) -> Value {
-    json!({"id":id,"name":"Event","enabled":false,"trigger":crate::tests::v1::CHAT,"actionIds":["action"]})
+    json!({"id":id,"name":"Event","enabled":false,"trigger":"live.chat","actionIds":["action"]})
 }
 fn enable(scope: &str, id: &str) -> BehaviorApprovalEnableState {
     BehaviorApprovalEnableState {
@@ -151,6 +151,63 @@ fn enable(scope: &str, id: &str) -> BehaviorApprovalEnableState {
         id: id.into(),
         enabled: true,
     }
+}
+
+#[test]
+fn a_retired_live_creation_receipt_replays_without_reenabling_the_historical_record() {
+    use super::super::super::commands;
+    use crate::control::{AutomationKind, AutomationMutation};
+
+    let f = Fixture::new();
+    let mut draft = event("historical");
+    draft["trigger"] = json!(crate::tests::v1::CHAT);
+    let mut active = draft.clone();
+    active["enabled"] = true.into();
+    let create = AutomationMutation::Create {
+        kind: AutomationKind::Event,
+        record: active.clone(),
+    };
+    let original = command("historical-create", "0");
+    let hash = commands::payload_hash(create.method(), &create.params(), "0").unwrap();
+    // Seed the old on-disk state and its exact command result, without
+    // authorizing the old trigger through a current API.
+    let receipt =
+        f.db.behavior_transaction(|tx| {
+            let saved = save_record(
+                tx,
+                "behavior_events",
+                &draft,
+                Some("0"),
+                BehaviorSave::Create,
+                true,
+            )?;
+            tx.execute(
+                "UPDATE behavior_events SET enabled=1,payload_json=?1 WHERE id='historical'",
+                [active.to_string()],
+            )?;
+            commands::finish(
+                tx,
+                &original,
+                &hash,
+                create.method(),
+                "0",
+                saved.map(|_| active),
+            )
+        })
+        .unwrap();
+
+    let disabled =
+        f.db.set_behavior_enabled_versioned("behavior_events", "historical", false, Some("1"))
+            .unwrap();
+    assert_eq!(disabled.value, draft);
+    let (replayed, fresh) = f.db.execute_behavior_command(&create, &original).unwrap();
+    assert!(!fresh);
+    assert_eq!(replayed, receipt);
+    let current =
+        f.db.behavior_get_versioned("behavior_events", "historical")
+            .unwrap();
+    assert_eq!(current.value, Some(draft));
+    assert_eq!(current.resource_versions, disabled.resource_versions);
 }
 
 #[test]

@@ -3,14 +3,12 @@
 
 use crate::helpers::{now_millis, plugin_owner};
 use crate::ipc::messages::HostMessage;
-use crate::live_events::DispatchTopic;
 use crate::{recover_rwlock_read, recover_rwlock_write, AppCore, AutomationEvent};
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
     sync::{atomic::Ordering, Arc},
 };
-use tiktools_contracts::event_catalog::payload_topic;
 
 /// The latest event and the per-topic entry share the same private context
 /// and timestamp. A concurrent publication cannot tear a preview in two.
@@ -45,17 +43,7 @@ impl Observations {
 
     fn owner_capture(&self, trigger: Option<&str>) -> Option<Arc<Capture>> {
         let capture = match trigger {
-            Some(name) => {
-                let key = payload_topic(name);
-                let capture = self.by_topic.get(key)?;
-                // A saved native rule must never replay a foreign or unstamped canonical event.
-                if key != name
-                    && !DispatchTopic::has_native_stamp(capture.envelope.payload().get("platform"))
-                {
-                    return None;
-                }
-                capture
-            }
+            Some(name) => self.by_topic.get(name)?,
             None => self.latest.as_ref()?,
         };
         capture
@@ -81,17 +69,14 @@ impl AppCore {
         if self.execution_context_guard(envelope.context()).is_err() {
             return;
         }
-        // Only the Owner preview copy gets the canonical spelling. Keep
-        // the original delivery envelope and its authority intact.
-        let (mut preview, context) = envelope.clone().into_parts();
-        if crate::automation_runtime::normalize_owner_live_preview(&mut preview).is_err() {
+        if crate::automation_runtime::validate_owner_live_preview(envelope.payload()).is_err() {
             return;
         }
         let capture = recover_rwlock_write(
             &self.automation_state.observations,
             "automation observations",
         )
-        .record(AutomationEvent::new(preview, context));
+        .record(envelope.clone());
         let event = capture.envelope.payload();
         if let Some(event_type) = event.get("type").and_then(Value::as_str) {
             // Any `<namespace>.status` plugin event carries listener health:
@@ -164,7 +149,7 @@ impl AppCore {
         self.automation_context_for(event_type).0
     }
 
-    /// The same provider-checked observation used by manual replay.
+    /// The observation under this exact topic, shared with manual replay.
     pub fn automation_context_for(&self, event_type: &str) -> (Option<Value>, Option<u64>) {
         self.owner_context(Some(event_type))
     }

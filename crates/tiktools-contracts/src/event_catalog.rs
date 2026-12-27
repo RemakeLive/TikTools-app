@@ -198,15 +198,14 @@ pub fn is_canonical_live_trigger(trigger: &str) -> bool {
         .any(|entry| entry.v1 && entry.legacy_id.is_some() && entry.id == trigger)
 }
 
-/// Topic recognition for callers using the V1 compatibility catalog.
-pub fn is_published_live_trigger(trigger: &str) -> bool {
-    EVENTS.iter().any(|entry| {
-        entry.v1
-            && entry
-                .legacy_id
-                .is_some_and(|legacy| trigger == entry.id || trigger == legacy)
-    })
+/// V1 names remain reserved for storage and import. They never grant a
+/// subscription, a live match or permission to publish a new observation.
+pub fn is_retired_live_trigger(trigger: &str) -> bool {
+    trigger.starts_with("tiktok.") && EVENTS.iter().any(|entry| entry.legacy_id == Some(trigger))
 }
+
+/// Only canonical topics can appear on the published LIVE stream.
+pub use is_canonical_live_trigger as is_published_live_trigger;
 
 #[cfg(test)]
 mod tests {
@@ -255,6 +254,9 @@ mod tests {
             assert_eq!(payload_topic(legacy), entry.id);
             assert_eq!(payload_topic(entry.id), entry.id);
             assert!(is_published_live_trigger(entry.id));
+            assert!(!is_published_live_trigger(legacy));
+            assert!(is_retired_live_trigger(legacy));
+            assert!(!is_retired_live_trigger(entry.id));
         }
         assert_eq!(payload_topic("tiktok.unknown"), "tiktok.unknown");
         assert_eq!(payload_topic("plugin.emit"), "plugin.emit");

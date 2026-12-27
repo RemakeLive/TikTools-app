@@ -13,6 +13,8 @@ pub(crate) struct RuntimeAuthority {
     generation: Option<u64>,
     revision: Option<String>,
     deleted: bool,
+    #[cfg(feature = "persistence")]
+    pub(super) retired_approval_generation: Option<u64>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum RuntimeAuthorityKind {
@@ -30,6 +32,8 @@ impl RuntimeAuthority {
             generation: None,
             revision: None,
             deleted: false,
+            #[cfg(feature = "persistence")]
+            retired_approval_generation: None,
         }
     }
     pub(crate) fn is_owner(&self) -> bool {
@@ -73,6 +77,7 @@ impl From<crate::db::BehaviorRuntimeAuthority> for RuntimeAuthority {
             generation: Some(value.generation as u64),
             revision: Some(value.revision.to_string()),
             deleted: value.deleted,
+            retired_approval_generation: value.retired_approval_generation,
         }
     }
 }

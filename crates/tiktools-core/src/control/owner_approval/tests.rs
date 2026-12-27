@@ -50,7 +50,7 @@ impl Fixture {
             (
                 AutomationKind::Event,
                 "rule",
-                json!({"id":"rule","name":"Delegated rule","enabled":false,"trigger":crate::tests::v1::CHAT,"actionIds":["action"]}),
+                json!({"id":"rule","name":"Delegated rule","enabled":false,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"actionIds":["action"]}),
             ),
         ] {
             self.core()

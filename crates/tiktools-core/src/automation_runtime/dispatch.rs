@@ -53,11 +53,23 @@ fn missing_preview_platform(record: &Value, event: &Value) -> bool {
         })
 }
 
-fn trigger_matches(saved: &str, incoming: &str, platform: Option<&Value>) -> bool {
-    // Replayed live envelopes keep their ingress platform stamp, so the
-    // reverse crossing stays accurate for captured native traffic; synthetic
-    // unstamped input does not cross into legacy subscriptions.
-    crate::services::AutomationService::trigger_matches_input(saved, incoming, platform)
+/// Reject retired input before selecting a sample or replacing a pasted type.
+fn validate_manual_input(
+    trigger: &str,
+    record: Option<&Value>,
+    event: Option<&Value>,
+) -> Result<(), &'static str> {
+    super::validate_preview_topic(trigger)?;
+    if let Some(saved) = record
+        .and_then(|r| r.get("trigger"))
+        .and_then(Value::as_str)
+    {
+        super::validate_preview_topic(saved)?;
+    }
+    if let Some(event) = event {
+        super::validate_owner_live_preview(event)?;
+    }
+    Ok(())
 }
 
 // Local to this dispatch. Global counters may also change during a manual fire.
@@ -65,6 +77,7 @@ fn trigger_matches(saved: &str, incoming: &str, platform: Option<&Value>) -> boo
 pub(super) struct DispatchCounts {
     succeeded: usize,
     failed: usize,
+    unauthorized_rules: usize,
 }
 
 impl AppCore {
@@ -85,13 +98,7 @@ impl AppCore {
                 record
                     .get("trigger")
                     .and_then(Value::as_str)
-                    .is_none_or(|saved| {
-                        trigger_matches(
-                            saved,
-                            event["type"].as_str().unwrap_or(trigger),
-                            event.get("platform"),
-                        )
-                    })
+                    .is_none_or(|saved| event["type"] == saved)
                     && self.automation.runtime_event_record_matches(record, &event)
             });
             if compatible {
@@ -124,6 +131,9 @@ impl AppCore {
         event_override: Option<&Value>,
         record: Option<&Value>,
     ) -> Value {
+        if let Err(summary) = validate_manual_input(trigger, record, event_override) {
+            return json!({"status":"error","error":"invalid_params","summary":summary,"matched":0,"draftMatched":false});
+        }
         let manual = match record {
             Some(record) => match self.automation.manual_record(record) {
                 Some(matched) => Some(matched),
@@ -147,10 +157,10 @@ impl AppCore {
         ));
         event["timestamp"] = Value::from(now_millis());
         event["type"] = Value::String(trigger.to_owned());
-        if let Err(summary) = super::normalize_owner_live_preview(&mut event) {
+        if let Err(summary) = super::validate_owner_live_preview(&event) {
             return json!({"status":"error","error":"invalid_params","summary":summary,"matched":0,"draftMatched":false});
         }
-        // Shape only samples, after the host has fixed the topic and provider.
+        // Shape only samples after the host has validated the topic.
         let pinned = record.map_or_else(Vec::new, |record| {
             self.pin_sample_to_record(&mut event, source, record)
         });
@@ -166,7 +176,13 @@ impl AppCore {
         // Raw subscribers run before enrichment. Derive their command fields
         // from the final comment, including any coherent sample pins.
         crate::live_events::refresh_preview_chat(&mut event);
-        let event = AutomationEvent::owner(event);
+        // A pasted provider stamp may exercise Owner filters, but cannot
+        // establish trusted native ingress for a saved delegation.
+        let event = if tiktools_contracts::event_catalog::is_canonical_live_trigger(trigger) {
+            AutomationEvent::owner_without_delegation(event)
+        } else {
+            AutomationEvent::owner(event)
+        };
         if !self.publish_live_domain_event(&event) {
             return json!({"status":"error","error":"authority_required","matched":0,"draftMatched":false});
         }
@@ -224,15 +240,10 @@ impl AppCore {
         let draft_matched = record.is_some_and(|record| {
             let record_trigger = record.get("trigger").and_then(Value::as_str);
             // Match the same canonical topic as the saved-rule index.
-            record_trigger.is_some_and(|saved| {
-                trigger_matches(
-                    saved,
-                    enriched["type"].as_str().unwrap_or(trigger),
-                    enriched.get("platform"),
-                )
-            }) && self
-                .automation
-                .runtime_event_record_matches(record, enriched)
+            record_trigger.is_some_and(|saved| enriched["type"] == saved)
+                && self
+                    .automation
+                    .runtime_event_record_matches(record, enriched)
         });
         // Deliberately NOT remembered as last-live: a fired synthetic must
         // never become "live" truth, or the next probe would replay this
@@ -261,6 +272,7 @@ impl AppCore {
                     .await;
                 counts.succeeded += draft.succeeded;
                 counts.failed += draft.failed;
+                counts.unauthorized_rules += draft.unauthorized_rules;
             }
         }
         let mut summary = format!(
@@ -272,6 +284,12 @@ impl AppCore {
         if draft_matched {
             summary.push_str(&format!(" Including '{draft_name}' (editor draft)."));
         }
+        if counts.unauthorized_rules != 0 {
+            summary.push_str(&format!(
+                " Rules blocked by input or approval requirements: {}. A manual event cannot replace trusted LIVE input.",
+                counts.unauthorized_rules
+            ));
+        }
         if !pinned.is_empty() {
             summary.push_str(&format!(" (pinned from filters: {})", pinned.join(", ")));
         }
@@ -281,7 +299,7 @@ impl AppCore {
             "pinned": pinned,
             "matched": matched,
             "draftMatched": draft_matched,
-            "status": if counts.failed == 0 { "ok" } else { "error" },
+            "status": if counts.failed != 0 { "error" } else if counts.unauthorized_rules == matched { "suppressed" } else { "ok" },
             "summary": summary,
             "eventData": event_data_snapshot(enriched),
             "durationMs": now_millis().saturating_sub(started),
@@ -294,8 +312,11 @@ impl AppCore {
         trigger: Option<&str>,
     ) -> Value {
         let trigger = trigger.unwrap_or("live.chat");
-        let (mut event, source) = self.test_event_for(trigger, None);
-        if let Err(summary) = super::normalize_owner_live_preview(&mut event) {
+        if let Err(summary) = super::validate_preview_topic(trigger) {
+            return json!({"status":"error","test":true,"error":"invalid_params","summary":summary});
+        }
+        let (event, source) = self.test_event_for(trigger, None);
+        if let Err(summary) = super::validate_owner_live_preview(&event) {
             return json!({"status":"error","test":true,"error":"invalid_params","summary":summary});
         }
         let mut run = self.execute_action(action, &event, None, true).await;
@@ -327,14 +348,17 @@ impl AppCore {
         record: &Value,
         event_override: Option<&Value>,
     ) -> Value {
-        let Some(matched) = self.automation.manual_record(record) else {
-            return json!({"status":"error","test":true,"error":"authority_required","summary":"Definition requires explicit owner adoption or delegated execution approval."});
-        };
-        let started = now_millis();
         let trigger = record
             .get("trigger")
             .and_then(Value::as_str)
             .unwrap_or("live.chat");
+        if let Err(summary) = validate_manual_input(trigger, None, event_override) {
+            return json!({"status":"error","test":true,"error":"invalid_params","summary":summary});
+        }
+        let Some(matched) = self.automation.manual_record(record) else {
+            return json!({"status":"error","test":true,"error":"authority_required","summary":"Definition requires explicit owner adoption or delegated execution approval."});
+        };
+        let started = now_millis();
         let (mut event, source) = match event_override {
             Some(custom) if custom.is_object() => (custom.clone(), "custom"),
             _ => self.test_event_for(trigger, Some(record)),
@@ -346,7 +370,7 @@ impl AppCore {
             event["timestamp"] = Value::from(now_millis());
             event["type"] = Value::String(trigger.to_owned());
         }
-        if let Err(summary) = super::normalize_owner_live_preview(&mut event) {
+        if let Err(summary) = super::validate_owner_live_preview(&event) {
             return json!({"status":"error","test":true,"error":"invalid_params","summary":summary});
         }
         // Derive command fields before pinning: a pasted `!play xyz` comment
@@ -417,13 +441,14 @@ impl AppCore {
         // Same injection as live fan-out: the dry run renders against the
         // event plus this record's `match.*` captures.
         let captures = self.automation.match_captures_for(record, &event);
-        let view = matched.render_input(&event);
-        let render_event = crate::services::event_with_match_captures(&view, &captures);
+        let render_event = crate::services::event_with_match_captures(&event, &captures);
         let mut runs = Vec::with_capacity(actions.len());
-        let Ok(context) = self
-            .record_execution_context(&matched, &ExecutionContext::owner())
-            .await
-        else {
+        let incoming = if tiktools_contracts::event_catalog::is_canonical_live_trigger(trigger) {
+            ExecutionContext::owner_without_delegation()
+        } else {
+            ExecutionContext::owner()
+        };
+        let Ok(context) = self.record_execution_context(&matched, &incoming).await else {
             return json!({"status":"error","test":true,"error":"authority_required","summary":"Saved execution approval is unavailable."});
         };
         for action in actions {
@@ -612,6 +637,7 @@ impl AppCore {
                 continue;
             }
             let Ok(context) = self.record_execution_context(&record, incoming).await else {
+                counts.unauthorized_rules += 1;
                 continue;
             };
             // Inherited subjects must be allowed to observe this saved child
@@ -622,8 +648,7 @@ impl AppCore {
             // `match.*` captures join the envelope only after the cooldown
             // claim, and only for action rendering: liveness, claims and
             // delegated projections keep seeing the original event.
-            let view = record.render_input(event);
-            let render_event = crate::services::event_with_match_captures(&view, &record.captures);
+            let render_event = crate::services::event_with_match_captures(event, &record.captures);
             let mut action_occurrences = std::collections::BTreeMap::<&str, u32>::new();
             for action in &record.actions {
                 let action_type = action.definition.get("typeId").and_then(Value::as_str);

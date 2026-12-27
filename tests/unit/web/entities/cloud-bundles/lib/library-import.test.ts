@@ -88,7 +88,7 @@ describe('Cloud library import coordinator', () => {
     expect(submits(f)[0]?.params?.provenance).toEqual({ origin: 'https://cloud.example', accountId: 'alice', documentId: id, revision: '3', sha256 });
   });
 
-  it('imports a profile through the same review', async () => {
+  it('reviews retired profile entries as disabled drafts without changing cloud provenance', async () => {
     const f = fixture(() => record(profile));
     const outcome = importLibraryDocument(f.environment, 'profile', { id, revision: '3' });
     await flushPromises();
@@ -96,6 +96,12 @@ describe('Cloud library import coordinator', () => {
     expect(mutation).toMatchObject({ operation: 'import-profile', profile: { id: 'cloud-profile' } });
     if (mutation?.operation !== 'import-profile') throw new Error('unexpected mutation');
     expect(mutation.entries).toHaveLength(1);
+    expect(mutation.entries[0]).toMatchObject({
+      event: { enabled: false, trigger: EVENT_KIND.tiktokChat },
+      actions: [{ enabled: false, config: { message: 'hi' } }],
+    });
+    expect(f.journal.draft.value?.provenance).toMatchObject({ documentId: id, revision: '3', sha256 });
+    expect(profile.templates[0]?.template.event).not.toHaveProperty('enabled');
     await f.journal.confirm();
     await outcome;
     expect(submits(f)).toHaveLength(1);

@@ -5,8 +5,8 @@ use super::approval;
 #[cfg(not(feature = "persistence"))]
 use super::recover_rwlock_read;
 use super::{
-    authority, matching::RuleInput, recover_mutex, recover_rwlock_write, AutomationService,
-    BTreeMap, BehaviorIndex, IndexedRecord, RuntimeAuthorities, RuntimeAuthority, Value,
+    authority, recover_mutex, recover_rwlock_write, AutomationService, BTreeMap, BehaviorIndex,
+    IndexedRecord, RuntimeAuthorities, RuntimeAuthority, Value,
 };
 
 impl AutomationService {
@@ -130,7 +130,6 @@ impl AutomationService {
             index.actions.insert(
                 id.clone(),
                 IndexedRecord {
-                    input: RuleInput::default(),
                     definition: action,
                     persisted_revision: None,
                     generation,
@@ -189,7 +188,6 @@ impl AutomationService {
             index.events.insert(
                 id,
                 IndexedRecord {
-                    input: RuleInput::compile(&event),
                     definition: event,
                     persisted_revision: None,
                     generation,
@@ -274,11 +272,6 @@ fn index_records(
             (
                 id,
                 IndexedRecord {
-                    input: if scope == "event" {
-                        RuleInput::compile(&definition)
-                    } else {
-                        RuleInput::default()
-                    },
                     definition,
                     persisted_revision,
                     generation,
@@ -340,6 +333,9 @@ pub(crate) fn trigger_allowed(
     let Some(trigger) = trigger else {
         return false;
     };
+    if tiktools_contracts::event_catalog::is_retired_live_trigger(trigger) {
+        return false;
+    }
     match trigger_owners.get(trigger) {
         None => true,
         Some(plugin_id) => enabled_plugins.contains(plugin_id),
@@ -360,20 +356,17 @@ fn records_by_id(value: Option<&Value>) -> BTreeMap<String, Value> {
         .collect()
 }
 
-fn events_by_trigger(
-    events: &BTreeMap<String, IndexedRecord>,
-) -> BTreeMap<String, super::TriggerRules> {
-    let mut grouped = BTreeMap::<String, super::TriggerRules>::new();
+fn events_by_trigger(events: &BTreeMap<String, IndexedRecord>) -> BTreeMap<String, Vec<String>> {
+    let mut grouped = BTreeMap::<String, Vec<String>>::new();
     for (id, record) in events {
         let Some(trigger) = record.definition.get("trigger").and_then(Value::as_str) else {
             continue;
         };
-        let topic = record.input.native_target.unwrap_or(trigger);
-        let rules = grouped.entry(topic.to_owned()).or_default();
-        if topic == trigger {
-            rules.direct.push(id.clone());
-        } else {
-            rules.native.push(id.clone());
+        if !tiktools_contracts::event_catalog::is_retired_live_trigger(trigger) {
+            grouped
+                .entry(trigger.to_owned())
+                .or_default()
+                .push(id.clone());
         }
     }
     grouped

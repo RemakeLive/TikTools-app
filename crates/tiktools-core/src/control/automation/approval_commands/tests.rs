@@ -681,10 +681,10 @@ fn points(id: &str, viewer: &str, delta: f64) -> Value {
     json!({"id":id,"name":"Points","enabled":false,"typeId":"core.points","config":{"uniqueId":viewer,"delta":delta}})
 }
 fn event(id: &str, actions: &[&str]) -> Value {
-    json!({"id":id,"name":"Live chat","enabled":false,"trigger":crate::tests::v1::CHAT,"actionIds":actions})
+    json!({"id":id,"name":"Live chat","enabled":false,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"actionIds":actions})
 }
 fn input(viewer: &str) -> Value {
-    json!({"id":format!("input-{}",fastrand::u64(..)),"type":crate::tests::v1::CHAT,"timestamp":123,"user":{"uniqueId":viewer,"nickname":"Public viewer","token":"private-user-token"},"data":{"comment":"hello","secret":"private-data-token"},"authority":{"kind":"owner"},"globals":{"secret":"private-global-token"}})
+    json!({"id":format!("input-{}",fastrand::u64(..)),"type":"live.chat","platform":crate::live_platforms::TIKTOK_PROVIDER_ID,"timestamp":123,"user":{"uniqueId":viewer,"nickname":"Public viewer","token":"private-user-token"},"data":{"comment":"hello","secret":"private-data-token"},"authority":{"kind":"owner"},"globals":{"secret":"private-global-token"}})
 }
 async fn execute(f: &Fixture, id: &str, event: &Value) -> Value {
     f.core()
@@ -1393,7 +1393,7 @@ fn emit_then_reward_chain() -> [(AutomationKind, Value); 4] {
         ),
         (
             AutomationKind::Event,
-            json!({"id":"root","name":"Root","enabled":true,"trigger":crate::tests::v1::CHAT,"actionIds":["send"]}),
+            json!({"id":"root","name":"Root","enabled":true,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":crate::live_platforms::TIKTOK_PROVIDER_ID}],"actionIds":["send"]}),
         ),
         (
             AutomationKind::Event,
@@ -1599,6 +1599,68 @@ async fn native_ingress_drives_reusable_internal_event_chain_until_topic_revoked
         "topic revocation must stop later native events"
     );
     core.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn revoked_native_approval_cannot_fall_back_to_reusable_grants_after_restart() {
+    let mut f = Fixture::new();
+    let mut permitted = grant();
+    permitted.capabilities.insert(Capability::AutomationToggle);
+    permitted.max_points_delta = Some(5.0);
+    permitted.automation_delegation = Some(delegated([DelegatedAutomationEffect::Points]));
+    let auth = f.pair(permitted);
+    f.draft(
+        &auth,
+        AutomationKind::Action,
+        points("points", "alice", 2.0),
+    );
+    f.draft(&auth, AutomationKind::Event, event("event", &["points"]));
+    drop(auth);
+    let first = f.approve(
+        AutomationKind::Event,
+        "event",
+        vec![
+            enable(AutomationKind::Event, "event"),
+            enable(AutomationKind::Action, "points"),
+        ],
+    );
+    f.core()
+        .automation_approval_revoke(
+            f.request(&first.resource_versions[0].revision),
+            ApprovalRevokeParams {
+                kind: AutomationKind::Event,
+                id: "event".into(),
+                acknowledge_revocation: true,
+            },
+        )
+        .unwrap();
+    for restart in [false, true] {
+        if restart {
+            f.reopen();
+        }
+        let core = f.core();
+        assert_eq!(f.body(AutomationKind::Event, "event")["enabled"], true);
+        let preview = core
+            .automation_delegation_preflight(AutomationKind::Event, "event")
+            .unwrap();
+        assert_eq!(preview.value["eligible"], false);
+        assert!(core
+            .automation
+            .matching_reusable_candidates(&input("alice"), false)
+            .is_empty());
+        core.run_automation_event(AutomationEvent::owner(input("alice")))
+            .await;
+        assert_eq!(f.points("alice"), 0.0);
+    }
+    f.approve(
+        AutomationKind::Event,
+        "event",
+        vec![enable(AutomationKind::Event, "event")],
+    );
+    f.core()
+        .run_automation_event(AutomationEvent::owner(input("alice")))
+        .await;
+    assert_eq!(f.points("alice"), 2.0);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -2177,7 +2239,10 @@ fn owner_action_edit_rejects_unscoped_or_unsupported_dependent_events() {
         let mut rule = event("owner-dependent", &ids);
         rule["enabled"] = true.into();
         if case == 2 {
-            rule["filters"] = json!([{"path":"event.data.private","operator":"exists"}]);
+            rule["filters"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({"path":"event.data.private","operator":"exists"}));
         }
         f.core()
             .automation_create(AutomationKind::Event, rule)

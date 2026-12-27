@@ -69,7 +69,7 @@ async function apply(f: ReturnType<typeof fixture>, mutation: LibraryMutation) {
 
 test('manual template application reviews and preserves enabled values through confirmation', async () => {
   const parsed = parseRuleTemplate({ templateVersion: 1, id: 'manual-enabled', title: 'Manual',
-    actions: [{ name: 'Log', typeId: ACTION_TYPE.coreLog, config: { message: 'hello' } }], event: { name: 'Chat', trigger: EVENT_KIND.tiktokChat } });
+    actions: [{ name: 'Log', typeId: ACTION_TYPE.coreLog, config: { message: 'hello' } }], event: { name: 'Chat', trigger: EVENT_KIND.liveChat } });
   if (!parsed.ok) throw new Error(parsed.errors.join(', '));
   const entry = applyRuleTemplate(parsed.template, {});
   expect(defined(entry.actions[0]).enabled).toBe(true);
@@ -84,6 +84,19 @@ test('manual template application reviews and preserves enabled values through c
   const saved = await f.journal.refreshSnapshot();
   expect(saved.definitions.actions.find((row) => row.id === defined(entry.actions[0]).id)?.enabled).toBe(true);
   expect(saved.definitions.events.find((row) => row.id === entry.event.id)?.enabled).toBe(true);
+});
+
+test('a retained LIVE import stays inactive even when an earlier host previews it as enabled', async () => {
+  const f = fixture();
+  const original = { event: { ...event(), enabled: true }, actions: [{ ...action(), enabled: true }] };
+  const preview = await previewLiveImport(f.client, [original]);
+  expect(preview.diagnostics).toEqual({ normalized: 0, retained: 1 });
+  expect(preview.entries).toEqual([{
+    event: { ...original.event, enabled: false },
+    actions: [{ ...defined(original.actions[0]), enabled: false }],
+  }]);
+  expect(original.event.enabled).toBe(true);
+  expect(defined(original.actions[0]).enabled).toBe(true);
 });
 
 test('the LIVE import preview is the exact graph shown for review and committed', async () => {

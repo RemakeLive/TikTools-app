@@ -52,8 +52,15 @@ fn merge_captures(into: &mut BTreeMap<String, String>, from: BTreeMap<String, St
 
 /// Drafts and isolated filter evaluations have no snapshot binding.
 pub(crate) fn event_record_outcome(record: &Value, event: &Value) -> FilterOutcome {
-    let input = super::matching::RuleInput::compile(record);
-    filters_for_view(record, &input.owner_filter_view(record, event))
+    if [record.get("trigger"), event.get("type")]
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .any(tiktools_contracts::event_catalog::is_retired_live_trigger)
+    {
+        return FilterOutcome::unmatched();
+    }
+    filters_for_view(record, event)
 }
 
 /// AND over the record's `filters`, then `anyOf`: a flat list of alternative
@@ -362,9 +369,8 @@ mod corpus_tests {
     /// (`src/automation/behavior/filter-corpus.test.ts`). This matcher is the
     /// contract: the corpus expectations are derived from it, and a case that
     /// changes here must change there in the same commit.
-    const CORPUS: &str = include_str!(
-        "../../../../../tests/fixtures/migrations/v1/automation-filters/filter-corpus.json"
-    );
+    const CORPUS: &str =
+        include_str!("../../../../../tests/fixtures/automation-filters/filter-corpus.json");
 
     fn corpus() -> Value {
         serde_json::from_str(CORPUS).expect("filter corpus is valid JSON")

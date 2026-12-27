@@ -251,63 +251,75 @@ fn error_reasons_prefer_server_messages_then_snippets() {
 }
 
 #[tokio::test]
-async fn manual_legacy_chat_replays_only_native_canonical_observations() {
+async fn retired_inputs_are_rejected_before_manual_publication_or_execution() {
     let core = Arc::new(AppCore::new(Arc::new(NoopEmitter)));
-    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
-    let draft = json!({
-        "id":"native-chat", "name":"Chat", "enabled":false,
-        "trigger":legacy, "filters":[], "actionIds":[]
-    });
-    for (platform, expected) in [
-        ("acme.provider", "sample"),
-        (crate::live_platforms::TIKTOK_PROVIDER_ID, "live"),
+    let mut raw = core.events.subscribe_domain();
+    let old = crate::tests::v1::CHAT;
+    let retired = json!({"id":"saved","trigger":old,"enabled":true,"actionIds":[]});
+    let current = json!({"id":"current","trigger":"live.chat","enabled":true,"actionIds":[]});
+    core.automation
+        .replace_snapshot(&json!({"events":[retired,current]}));
+    let pasted = json!({"type":old,"platform":crate::live_platforms::TIKTOK_PROVIDER_ID});
+    for (trigger, payload, draft) in [
+        (old, None, None),
+        (old, None, Some(&current)),
+        ("live.chat", None, Some(&retired)),
+        ("live.chat", Some(&pasted), Some(&current)),
     ] {
-        let event = json!({
-            "id":"sample", "type":"live.chat", "platform":platform,
-            "user":{"uniqueId":"sample"}, "data":{"comment":"seen"}
-        });
-        core.remember_automation_event(&AutomationEvent::owner(event.clone()));
-        let fired = core.fire_synthetic_event(legacy, None, Some(&draft)).await;
-        assert_eq!(fired["eventSource"], expected, "{fired}");
-        assert_eq!(fired["draftMatched"], true, "{fired}");
-        if expected == "sample" {
-            let dry = core.test_event(&draft, Some(&event)).await;
-            assert_eq!(dry["error"], "invalid_params");
-        }
+        let fired = core.fire_synthetic_event(trigger, payload, draft).await;
+        assert_eq!(fired["error"], "invalid_params", "{fired}");
+        assert_eq!(fired["matched"], 0);
+        assert_eq!(fired["draftMatched"], false);
+    }
+    assert_eq!(
+        core.test_event(&retired, None).await["error"],
+        "invalid_params"
+    );
+    assert_eq!(
+        core.test_event(&current, Some(&pasted)).await["error"],
+        "invalid_params"
+    );
+    assert!(core.automation.recent_runs().is_empty());
+    while let Ok(event) = raw.try_recv() {
+        assert!(!matches!(
+            event,
+            crate::events::DomainEvent::LiveEvent { .. }
+                | crate::events::DomainEvent::LiveEnrichedEvent { .. }
+        ));
     }
 }
 
 #[cfg(feature = "persistence")]
 #[tokio::test]
-async fn historical_owner_overrides_parse_chat_without_changing_the_saved_rule_view() {
+async fn canonical_owner_overrides_parse_chat_before_raw_and_enriched_publication() {
     let fixture = crate::control::approval_test_support::Fixture::new();
     let core = fixture.core();
-    let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+    let topic = "live.chat";
     let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
     core.automation.replace_snapshot(&json!({"actions":[{
         "id":"log", "enabled":true, "typeId":"core.log",
         "config":{"message":"{{event.type}} {{event.platform}} {{event.data.args}}"}
     }]}));
     let draft = json!({
-        "id":"draft","name":"Command","trigger":legacy,"actionIds":["log"],
+        "id":"draft","name":"Command","trigger":topic,"actionIds":["log"],
         "filters":[
-            {"path":"event.type","operator":"eq","value":legacy},
+            {"path":"event.type","operator":"eq","value":topic},
             {"path":"event.data.command","operator":"eq","value":"play"}
         ]
     });
-    let mut pasted = json!({
-        "type":"live.gift","platform":null,
+    let pasted = json!({
+        "type":"live.gift","platform":native,
         "data":{"comment":"!Play Orion","command":"stale","args":"forged"}
     });
     let dry = core.test_event(&draft, Some(&pasted)).await;
     assert_eq!(dry["status"], "ok", "{dry}");
     assert_eq!(
         dry["actions"][0]["summary"],
-        format!("{legacy} {native} Orion")
+        format!("{topic} {native} Orion")
     );
     let mut raw = core.events.subscribe_domain();
     let fire = core
-        .fire_synthetic_event(legacy, Some(&pasted), Some(&draft))
+        .fire_synthetic_event(topic, Some(&pasted), Some(&draft))
         .await;
     assert_eq!(fire["draftMatched"], true, "{fire}");
     assert_eq!(fire["eventData"]["command"], "play");
@@ -332,16 +344,6 @@ async fn historical_owner_overrides_parse_chat_without_changing_the_saved_rule_v
         assert_eq!(event["data"]["args"], "Orion");
     }
     assert_eq!(stages, ["raw", "enriched"]);
-
-    for stamp in [json!("acme.external"), json!(false), json!({"id":native})] {
-        pasted["platform"] = stamp;
-        let dry = core.test_event(&draft, Some(&pasted)).await;
-        assert_eq!(dry["error"], "invalid_params");
-        let fire = core
-            .fire_synthetic_event(legacy, Some(&pasted), Some(&draft))
-            .await;
-        assert_eq!(fire["error"], "invalid_params");
-    }
 }
 
 #[cfg(feature = "persistence")]
@@ -431,9 +433,13 @@ async fn standalone_action_tests_use_the_same_native_topic_for_sample_and_replay
         "config":{"message":"{{event.type}} {{event.platform}}"}
     });
     for source in ["sample", "live"] {
-        let result = core.test_action(&action, Some(legacy)).await;
+        let rejected = core.test_action(&action, Some(legacy)).await;
+        assert_eq!(rejected["error"], "invalid_params");
+        let result = core.test_action(&action, Some("live.chat")).await;
         assert_eq!(result["eventSource"], source, "{result}");
-        assert_eq!(result["summary"], format!("live.chat {native}"), "{result}");
+        if source == "live" {
+            assert_eq!(result["summary"], format!("live.chat {native}"), "{result}");
+        }
         core.remember_automation_event(&AutomationEvent::owner(json!({
             "type":"live.chat", "platform":native, "data":{"comment":"hello"}
         })));
@@ -441,7 +447,7 @@ async fn standalone_action_tests_use_the_same_native_topic_for_sample_and_replay
 }
 
 #[tokio::test]
-async fn live_context_and_replay_share_one_provider_checked_observation_per_topic() {
+async fn retired_observations_cannot_replace_or_replay_current_context() {
     let core = Arc::new(AppCore::new(Arc::new(NoopEmitter)));
     let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
     for descriptor in tiktools_contracts::event_catalog::EVENTS {
@@ -455,28 +461,19 @@ async fn live_context_and_replay_share_one_provider_checked_observation_per_topi
             })));
         };
 
-        // A retained historical event and its successor must share a slot.
         remember(legacy, Value::Null, "old");
-        let historical = core.last_event_for(canonical).unwrap();
-        assert_eq!(historical["type"], canonical);
-        assert_eq!(historical["platform"], native);
-        assert_eq!(historical["id"], "old");
-        assert_eq!(
-            core.automation_context_for(canonical),
-            core.automation_context()
-        );
+        assert_eq!(core.last_event_for(canonical), None);
+        assert_eq!(core.last_event_for(legacy), None);
         remember(canonical, json!(native), "current");
         let current = core.automation_context();
         assert_eq!(current.0.as_ref().unwrap()["id"], "current");
         assert!(current.1.is_some());
-        assert_eq!(core.automation_context_for(legacy), current);
         assert_eq!(core.automation_context_for(canonical), current);
-        assert_eq!(core.last_event_for(legacy), current.0);
-
-        // A conflicting historical stamp cannot poison or replace the slot.
-        remember(legacy, json!("acme.provider"), "conflicting");
-        assert_eq!(core.automation_context_for(legacy), current);
-        assert_eq!(core.automation_context(), current);
+        for stamp in [json!(native), json!("acme.provider"), Value::Null] {
+            remember(legacy, stamp, "conflicting");
+            assert_eq!(core.automation_context_for(legacy), (None, None));
+            assert_eq!(core.automation_context(), current);
+        }
         for platform in [json!("acme.provider"), Value::Null] {
             remember(canonical, platform, "other");
             assert_eq!(core.automation_context_for(legacy), (None, None));

@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { LiveEvent } from '@automation/behavior/types.ts';
+import { V1_LIVE_INPUTS } from '@automation/contracts/migrations/v1/catalog.generated.ts';
 import { winnerType } from '@demo/alerts/settings.ts';
 import { overlayPreviewId } from '@demo/fixtures/catalog.ts';
 import { indexDemoRules } from '@demo/runtime/automation-events.ts';
@@ -20,15 +21,92 @@ const gift: LiveEvent = {
 const platform = { path: 'event.platform', operator: 'eq', value: TIKTOK_PROVIDER_ID } as const;
 const rose = { path: 'event.data.giftName', operator: 'eq', value: 'Rose', as: 'gift' } as const;
 const firstGiftTick = 3;
+const retired = { ...gift, trigger: EVENT_KIND.tiktokGift };
+const rejected = { code: 'invalid_params' };
 
-it('indexes only enabled rules by canonical topic and leaves plugin topics separate', () => {
-  const historical = { ...gift, id: 'historical', trigger: EVENT_KIND.tiktokGift };
+it('keeps every retired input out of dispatch while indexing current and plugin topics in order', () => {
+  const historical = V1_LIVE_INPUTS.map(({ legacyId }) => ({ ...gift, id: legacyId, trigger: legacyId }));
   const winner = { ...gift, id: 'winner', trigger: winnerType };
   const disabled = { ...gift, id: 'disabled', trigger: EVENT_KIND.liveChat, enabled: false };
-  const index = indexDemoRules([historical, winner, disabled, gift]);
-  expect([...index.keys()]).toEqual([EVENT_KIND.liveGift, winnerType]);
-  expect(index.get(EVENT_KIND.liveGift)?.map(item => item.rule)).toEqual([historical, gift]);
-  expect(index.get(winnerType)?.map(item => item.rule)).toEqual([winner]);
+  const index = indexDemoRules([...historical, winner, disabled, gift]);
+  expect([...index.keys()]).toEqual([winnerType, EVENT_KIND.liveGift]);
+  expect(index.get(EVENT_KIND.liveGift)).toEqual([gift]);
+  expect(index.get(winnerType)).toEqual([winner]);
+});
+
+it('rejects active retired triggers before saving, replaying a native observation or running unrelated saved rules', async () => {
+  const { host, client, dispose } = createDemoFixture('feed');
+  try {
+    await client.call(RPC.automationCreate, { kind: 'action', record: action });
+    await expect(client.call(RPC.automationCreate, { kind: 'event', record: retired })).rejects.toMatchObject(rejected);
+    const dormant = { ...retired, id: 'imported-draft', enabled: false };
+    await client.call(RPC.automationCreate, { kind: 'event', record: dormant });
+    await expect(client.call(RPC.automationEnable, { kind: 'event', id: dormant.id })).rejects.toMatchObject(rejected);
+    await expect(client.call(RPC.automationFire, { record: dormant })).rejects.toMatchObject(rejected);
+    for (let tick = 0; tick < firstGiftTick; tick++) host.step();
+    await client.call(RPC.automationCreate, { kind: 'event', record: gift });
+    await expect(client.call(RPC.automationUpdate, { kind: 'event', record: retired })).rejects.toMatchObject(rejected);
+    const before = host.state.automationRuns.length;
+    const trigger = retired.trigger;
+    const record = { ...gift, id: 'draft' };
+    const event = { type: trigger, platform: TIKTOK_PROVIDER_ID, data: { giftName: 'Rose' } };
+    await expect(client.call(RPC.automationTest, { kind: 'event', record: retired })).rejects.toMatchObject(rejected);
+    await expect(client.call(RPC.automationTest, { kind: 'action', record: action, trigger })).rejects.toMatchObject(rejected);
+    await expect(client.call(RPC.automationTest, { kind: 'event', record, event })).rejects.toMatchObject(rejected);
+    await expect(client.call(RPC.automationFire, { record: retired })).rejects.toMatchObject(rejected);
+    await expect(client.call(RPC.automationFire, { record, trigger })).rejects.toMatchObject(rejected);
+    await expect(client.call(RPC.automationFire, { record, event })).rejects.toMatchObject(rejected);
+    expect(host.state.automationRuns).toHaveLength(before);
+    await expect(client.call(RPC.automationFire, { record })).resolves.toMatchObject({ eventSource: 'live', matched: 2 });
+  } finally {
+    dispose();
+  }
+});
+
+it('checks retired triggers on events without blocking unrelated action metadata', async () => {
+  const { client, dispose } = createDemoFixture('feed');
+  try {
+    const padded = { ...retired, trigger: ' ' + retired.trigger + ' ' };
+    await expect(client.call(RPC.automationCreate, { kind: 'event', record: padded })).rejects.toMatchObject(rejected);
+    const record = { ...action, enabled: false, trigger: retired.trigger };
+    await client.call(RPC.automationCreate, { kind: 'action', record });
+    const target = { kind: 'action', id: record.id };
+    await expect(client.call(RPC.automationEnable, target)).resolves.toMatchObject({ enabled: true });
+    const updates = [{ ...target, enabled: true }];
+    await expect(client.call(RPC.automationSetEnablement, { updates })).resolves.toMatchObject({ updated: 1 });
+  } finally {
+    dispose();
+  }
+});
+
+it('keeps a restored historical rule readable but inert until explicitly converted', async () => {
+  const { host, client, dispose } = createDemoFixture('feed');
+  try {
+    // Restore directly into the fixture to model an old snapshot, bypassing current authoring.
+    const saved = host.state.automationSnapshot.events;
+    if (!Array.isArray(saved)) throw new Error('Expected a simulated automation snapshot');
+    saved.push({ ...retired });
+    await client.call(RPC.automationCreate, { kind: 'action', record: action });
+    await expect(client.call(RPC.automationSnapshot, {})).resolves.toMatchObject({ events: expect.arrayContaining([retired]) });
+    for (let tick = 0; tick < firstGiftTick; tick++) host.step();
+    expect(host.state.automationRuns.some(run => run.eventId === retired.id)).toBe(false);
+    const target = { kind: 'event', id: retired.id };
+    await client.call(RPC.automationDisable, target);
+    await expect(client.call(RPC.automationEnable, target)).rejects.toMatchObject(rejected);
+    const updates = [{ kind: 'action', id: action.id, enabled: false }, { ...target, enabled: true }];
+    await expect(client.call(RPC.automationSetEnablement, { updates })).rejects.toMatchObject(rejected);
+    await expect(client.call(RPC.automationSnapshot, {})).resolves.toMatchObject({
+      actions: expect.arrayContaining([action]), events: expect.arrayContaining([{ ...retired, enabled: false }]),
+    });
+
+    const converted = { ...gift, filters: [rose, platform] };
+    await client.call(RPC.automationUpdate, { ...target, record: converted });
+    const record = { ...gift, id: 'draft', actionIds: [] };
+    await expect(client.call(RPC.automationFire, { record })).resolves.toMatchObject({ matched: 2 });
+    expect(host.state.automationRuns.at(-1)).toMatchObject({ eventId: converted.id, summary: EVENT_KIND.liveGift + ' Rose Sofía' });
+  } finally {
+    dispose();
+  }
 });
 
 it('keeps saved rule order across edits and enablement changes, then fires the draft last', async () => {
@@ -36,7 +114,7 @@ it('keeps saved rule order across edits and enablement changes, then fires the d
   try {
     const draft = { ...gift, id: 'draft', enabled: false };
     const first = { ...gift, id: 'first', trigger: EVENT_KIND.liveChat };
-    const second = { ...gift, id: 'second', trigger: EVENT_KIND.tiktokGift };
+    const second = { ...gift, id: 'second', filters: [platform] };
     const fire = async () => {
       const start = host.state.automationRuns.length;
       await client.call(RPC.automationFire, { record: draft, event: { platform: TIKTOK_PROVIDER_ID, data: {} } });
@@ -70,16 +148,15 @@ it('keeps saved rule order across edits and enablement changes, then fires the d
   }
 });
 
-it('limits historical filters and template names to the native rule on a shared topic', async () => {
+it('requires the configured provider and renders only canonical names after conversion', async () => {
   const { host, client, dispose } = createDemoFixture('feed');
   try {
-    const trigger = EVENT_KIND.tiktokGift;
-    const spelling = { path: 'event.type', operator: 'eq', value: trigger } as const;
-    const historical = { ...gift, id: 'historical', trigger, filters: [spelling, rose] };
-    const current = { ...gift, filters: [{ ...spelling, value: gift.trigger }, rose] };
+    const spelling = { path: 'event.type', operator: 'eq', value: gift.trigger } as const;
+    const scoped = { ...gift, id: 'scoped', filters: [spelling, rose, platform] };
+    const current = { ...gift, filters: [spelling, rose] };
     const draft = { ...gift, id: 'draft', actionIds: [] };
     await client.call(RPC.automationCreate, { kind: 'action', record: action });
-    for (const record of [historical, current]) {
+    for (const record of [scoped, current]) {
       await client.call(RPC.automationCreate, { kind: 'event', record });
     }
 
@@ -92,7 +169,7 @@ it('limits historical filters and template names to the native rule on a shared 
     const canonical = EVENT_KIND.liveGift + ' Rose Luna';
     expect(await fire()).toEqual([canonical]);
     expect(await fire('other')).toEqual([canonical]);
-    expect(await fire(TIKTOK_PROVIDER_ID)).toEqual([trigger + ' Rose Luna', canonical]);
+    expect(await fire(TIKTOK_PROVIDER_ID)).toEqual([canonical, canonical]);
   } finally {
     dispose();
   }
@@ -104,15 +181,13 @@ it('evaluates OR filters and grouped provider guards before dispatching each fic
     await client.call(RPC.automationCreate, { kind: 'action', record: action });
     const scoped = { ...gift, matchMode: 'or', filters: [{ ...rose, value: 'Galaxy' }, rose], anyOf: [[platform]] };
     const foreign = { ...gift, id: 'foreign', anyOf: [[{ ...platform, value: 'other' }]] };
-    const historical = { ...gift, id: 'historical', trigger: EVENT_KIND.tiktokGift, filters: [rose] };
-    for (const record of [scoped, foreign, historical]) {
+    for (const record of [scoped, foreign]) {
       await client.call(RPC.automationCreate, { kind: 'event', record });
     }
     for (let tick = 0; tick < firstGiftTick; tick++) host.step();
     const runs = host.state.automationRuns.filter(run => run.actionId === action.id);
     expect(runs).toMatchObject([
       { eventId: scoped.id, summary: EVENT_KIND.liveGift + ' Rose Sofía', eventData: { repeatCount: 1 } },
-      { eventId: historical.id, summary: EVENT_KIND.tiktokGift + ' Rose Sofía' },
     ]);
   } finally {
     dispose();
@@ -139,7 +214,7 @@ it('applies user cooldowns to the same viewer without silencing the next viewer'
   }
 });
 
-it.each([EVENT_KIND.liveGift, EVENT_KIND.tiktokGift])('routes matching %s gifts to Stage once per fire', async trigger => {
+it('routes matching canonical gifts to Stage once per fire and blocks retired previews', async () => {
   const onOverlayAlert = vi.fn();
   const host = createDemoHost('feed', 'es', { onOverlayAlert, loadStage: async () => 'stage' });
   const client = createControlClient({ transport: host.transport });
@@ -151,18 +226,15 @@ it.each([EVENT_KIND.liveGift, EVENT_KIND.tiktokGift])('routes matching %s gifts 
     await vi.waitFor(() => expect(host.overlayInstalled()).toBe(true));
     const config = { document: 'prizes', text: '{{match.gift}} × {{event.data.repeatCount}}', durationMs: 3000 };
     const show = { ...action, typeId: ACTION_TYPE.overlayShowAlert, config };
-    const record = { ...gift, trigger, anyOf: [[platform, rose]] };
+    const record = { ...gift, anyOf: [[platform, rose]] };
     const event = { platform: TIKTOK_PROVIDER_ID, data: { giftName: 'Rose', repeatCount: 4 } };
     await client.call(RPC.automationCreate, { kind: 'action', record: show });
     await client.call(RPC.automationCreate, { kind: 'event', record });
     const fire = (source: string) => client.call(RPC.automationFire, {
       trigger: record.trigger, record, event: { ...event, platform: source },
     });
-    if (trigger === EVENT_KIND.tiktokGift) {
-      await expect(fire('other')).rejects.toMatchObject({ code: 'invalid_params' });
-    } else {
-      await expect(fire('other')).resolves.toMatchObject({ status: 'error', matched: 0, draftMatched: false });
-    }
+    await expect(client.call(RPC.automationFire, { record: retired, event })).rejects.toMatchObject(rejected);
+    await expect(fire('other')).resolves.toMatchObject({ status: 'error', matched: 0, draftMatched: false });
     await expect(client.call(RPC.automationTest, {
       kind: 'event', record, event: { ...event, data: { giftName: 'Galaxy' } },
     })).resolves.toMatchObject({ status: 'error', eventSource: 'custom' });
@@ -203,17 +275,13 @@ it('replays compatible gifts, shapes only samples and clears old observations on
   }
 });
 
-it('preserves independent rules and rejects a conflicting provider on historical inputs', async () => {
+it('preserves independent canonical rules and their provider restrictions', async () => {
   const { host, client, dispose } = createDemoFixture('feed');
   try {
     await client.call(RPC.automationCreate, { kind: 'action', record: action });
-    const historical = { ...gift, id: 'saved', trigger: EVENT_KIND.tiktokGift };
-    await client.call(RPC.automationCreate, { kind: 'event', record: historical });
+    const scoped = { ...gift, id: 'saved', filters: [platform] };
+    await client.call(RPC.automationCreate, { kind: 'event', record: scoped });
     const event = { platform: 'other', data: { giftName: 'Rose' } };
-    await expect(client.call(RPC.automationFire, { record: historical, event })).rejects.toMatchObject({
-      code: 'invalid_params',
-    });
-    expect(host.state.automationRuns).toHaveLength(0);
     const disabled = { ...action, id: 'disabled', enabled: false };
     await client.call(RPC.automationCreate, { kind: 'action', record: disabled });
     const record = { ...gift, actionIds: [disabled.id, action.id], enabled: false };
@@ -224,7 +292,7 @@ it('preserves independent rules and rejects a conflicting provider on historical
       record: { ...record, filters: [{ ...rose, value: 'Galaxy' }] },
       event: { ...event, platform: TIKTOK_PROVIDER_ID },
     })).resolves.toMatchObject({ status: 'ok', draftMatched: false, matched: 1 });
-    expect(host.state.automationRuns.map(run => run.eventId)).toEqual([gift.id, historical.id]);
+    expect(host.state.automationRuns.map(run => run.eventId)).toEqual([gift.id, scoped.id]);
   } finally {
     dispose();
   }

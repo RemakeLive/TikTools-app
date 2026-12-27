@@ -7,9 +7,7 @@ fn params() -> OwnerApprovalReviewParams {
 fn fixture() -> CallResult<Value> {
     let delegated = |principal: &str| json!({"authority":{"kind":"delegated","principalId":principal,"sessionId":format!("session-{principal}")},"generation":"1"});
     let owner = json!({"authority":{"kind":"owner"},"generation":"1"});
-    let legacy_chat =
-        tiktools_core::contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
-    let event = json!({"id":"draft","name":"Reviewed event","enabled":false,"trigger":legacy_chat,"actionIds":["action-b","action-owner"]});
+    let event = json!({"id":"draft","name":"Reviewed event","enabled":false,"trigger":"live.chat","filters":[{"path":"event.platform","operator":"eq","value":"org.remakelive.tiktok"}],"actionIds":["action-b","action-owner"]});
     let first = json!({"id":"action-b","name":"Delegated log","enabled":false,"typeId":"core.log","config":{"message":"reviewed source"}});
     let second = json!({"id":"action-owner","name":"Owner log","enabled":false,"typeId":"core.log","config":{"message":"owner source"}});
     let source = json!({"kind":"event","id":"draft","record":event,"provenance":delegated("a"),"dependencies":[
@@ -19,7 +17,7 @@ fn fixture() -> CallResult<Value> {
     let binding = |kind: &str, id: &str, record: &Value, provenance: &Value| json!({"kind":kind,"id":id,"revision":"1","exists":true,"contentDigest":review_digest("definition",record).unwrap(),"provenance":provenance});
     let effect = |id: &str| json!({"family":"action","id":id,"typeId":"core.log","kind":"log","enabled":false,"decision":"classified","renderFields":[],"dynamicTarget":false,"requiredCapabilities":[],"reasons":[]});
     let subject = |principal: &str| json!({"principalId":principal,"sessionId":format!("session-{principal}"),"grantRevision":"2","configurationRevision":"3"});
-    let mut manifest = json!({"policyVersion":1,"digestAlgorithm":"sha256-canonical-json-v1","hostId":"host","subjects":[subject("a"),subject("b")],
+    let mut manifest = json!({"policyVersion":1,"triggerPolicy":"canonical-live-exact-host-provider-v2","digestAlgorithm":"sha256-canonical-json-v1","hostId":"host","subjects":[subject("a"),subject("b")],
         "primary":binding("event","draft",&source["record"],&source["provenance"]),
         "dependencies":[binding("action","action-b",&source["dependencies"][0]["record"],&source["dependencies"][0]["provenance"]),binding("action","action-owner",&source["dependencies"][1]["record"],&source["dependencies"][1]["provenance"])],
         "effects":[effect("action-b"),effect("action-owner")],"reasons":["approval-required"],"executionAuthorized":false});
