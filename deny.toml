@@ -13,9 +13,6 @@ wildcards = "deny"
 allow-wildcard-paths = true
 
 [licenses]
-# The Linux tray uses this StatusNotifierItem implementation. Its
-# bundled UNLICENSE explicitly permits source and binary redistribution.
-exceptions = [{ crate = "ksni@=0.4.0", allow = ["Unlicense"] }]
 allow = [
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",

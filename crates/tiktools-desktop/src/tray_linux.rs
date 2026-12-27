@@ -1,4 +1,4 @@
-//! Linux StatusNotifierItem. Keep GTK and the Winit proxy on their usual paths.
+//! Linux tray is implemented by our host-runtime native adapter.
 use crate::{
     event::{
         tray_command, CoalescedSignals, DesktopEvent, TRAY_MENU_DEVTOOLS_ID, TRAY_MENU_QUIT_ID,
@@ -6,144 +6,75 @@ use crate::{
     },
     icon,
 };
-use ksni::{blocking::TrayMethods, menu::StandardItem, MenuItem, Tray};
+use remakelive_native::tray::{MenuItem, Tray, TrayConfig, TrayEvent};
 use winit::event_loop::EventLoopProxy;
 
-pub struct TrayController(ksni::blocking::Handle<LinuxTray>);
+const SHOW: i32 = 1;
+const DEVTOOLS: i32 = 2;
+const QUIT: i32 = 3;
 
+pub struct TrayController(Tray);
 impl TrayController {
-    pub fn create(proxy: EventLoopProxy<DesktopEvent>) -> Result<Self, ksni::Error> {
-        let tray = LinuxTray {
-            dispatch: Box::new(move |id| {
-                if let Some(command) = tray_command(id) {
-                    if let Err(error) = proxy.send_coalesced(DesktopEvent::Command(command)) {
-                        tracing::debug!(%error, %id, "could not forward system tray command");
-                    }
+    pub fn create(proxy: EventLoopProxy<DesktopEvent>) -> Result<Self, Box<dyn std::error::Error>> {
+        Tray::new(config(), move |event| {
+            if let Some(command) = action_id(event).and_then(tray_command) {
+                if let Err(error) = proxy.send_coalesced(DesktopEvent::Command(command)) {
+                    tracing::debug!(%error, "could not forward native tray command");
                 }
-            }),
-        };
-        let sandboxed =
-            std::path::Path::new("/.flatpak-info").exists() || std::env::var_os("SNAP").is_some();
-        tray.assume_sni_available(true)
-            .disable_dbus_name(sandboxed)
-            .spawn()
-            .map(Self)
+            }
+        })
+        .map(Self)
+    }
+    pub fn is_available(&self) -> bool {
+        self.0.is_available()
     }
 }
-
-impl Drop for TrayController {
-    fn drop(&mut self) {
-        self.0.shutdown().wait();
-    }
-}
-
-struct LinuxTray {
-    dispatch: Box<dyn Fn(&'static str) + Send + Sync>,
-}
-
-impl LinuxTray {
-    fn item(label: &str, id: &'static str) -> MenuItem<Self> {
-        StandardItem {
-            label: label.into(),
-            activate: Box::new(move |tray: &mut Self, _| (tray.dispatch)(id)),
-            ..Default::default()
+fn action_id(event: TrayEvent) -> Option<&'static str> {
+    match event {
+        TrayEvent::Activate | TrayEvent::Menu(SHOW) => Some(TRAY_MENU_SHOW_ID),
+        TrayEvent::Menu(DEVTOOLS) if cfg!(debug_assertions) || cfg!(feature = "devtools") => {
+            Some(TRAY_MENU_DEVTOOLS_ID)
         }
-        .into()
+        TrayEvent::Menu(QUIT) => Some(TRAY_MENU_QUIT_ID),
+        _ => None,
     }
 }
-
-impl Tray for LinuxTray {
-    fn id(&self) -> String {
-        "tiktools-tray".into()
+fn config() -> TrayConfig {
+    let item = |id, label: &str| MenuItem {
+        id,
+        label: label.into(),
+        enabled: true,
+    };
+    let mut menu = vec![item(SHOW, "Show TikTools")];
+    if cfg!(debug_assertions) || cfg!(feature = "devtools") {
+        menu.push(item(DEVTOOLS, "Open Developer Tools"));
     }
-
-    fn title(&self) -> String {
-        "TikTools".into()
-    }
-
-    fn tool_tip(&self) -> ksni::ToolTip {
-        ksni::ToolTip {
-            title: self.title(),
-            ..Default::default()
-        }
-    }
-
-    fn icon_pixmap(&self) -> Vec<ksni::Icon> {
-        let mut data = icon::rgba();
-        // StatusNotifierItem transmits ARGB in network byte order.
-        for pixel in data.as_chunks_mut::<4>().0 {
-            pixel.rotate_right(1);
-        }
-        vec![ksni::Icon {
-            width: icon::SIZE as i32,
-            height: icon::SIZE as i32,
-            data,
-        }]
-    }
-
-    fn activate(&mut self, _: i32, _: i32, _: Option<String>) {
-        (self.dispatch)(TRAY_MENU_SHOW_ID);
-    }
-
-    fn menu(&self) -> Vec<MenuItem<Self>> {
-        let mut items = vec![Self::item("Show TikTools", TRAY_MENU_SHOW_ID)];
-        if cfg!(debug_assertions) || cfg!(feature = "devtools") {
-            items.push(Self::item("Open Developer Tools", TRAY_MENU_DEVTOOLS_ID));
-        }
-        items.push(Self::item("Quit", TRAY_MENU_QUIT_ID));
-        items
+    menu.push(item(QUIT, "Quit"));
+    TrayConfig {
+        id: "tiktools-tray".into(),
+        title: "TikTools".into(),
+        width: icon::SIZE,
+        height: icon::SIZE,
+        rgba: icon::rgba(),
+        menu,
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::mpsc;
-
     #[test]
-    fn tray_actions_forward_primary_and_menu_activation_after_recreation() {
-        let (sender, receiver) = mpsc::channel();
-        for _ in 0..2 {
-            let tx = sender.clone();
-            let mut tray = LinuxTray {
-                dispatch: Box::new(move |id| tx.send(id).unwrap()),
-            };
-            tray.activate(0, 0, None);
-            assert_eq!(receiver.try_recv().unwrap(), TRAY_MENU_SHOW_ID);
-            let mut expected = vec![TRAY_MENU_SHOW_ID];
-            if cfg!(debug_assertions) || cfg!(feature = "devtools") {
-                expected.push(TRAY_MENU_DEVTOOLS_ID);
-            }
-            expected.push(TRAY_MENU_QUIT_ID);
-            let menu = tray.menu();
-            assert_eq!(menu.len(), expected.len());
-            for (item, id) in menu.into_iter().zip(expected) {
-                let MenuItem::Standard(action) = item else {
-                    panic!("expected a standard menu item");
-                };
-                (action.activate)(&mut tray, None);
-                assert_eq!(receiver.try_recv().unwrap(), id);
-            }
-            assert!(receiver.try_recv().is_err());
+    fn tray_actions_are_stable_and_unknown_actions_are_ignored() {
+        assert_eq!(action_id(TrayEvent::Activate), Some(TRAY_MENU_SHOW_ID));
+        for item in config().menu {
+            assert!(action_id(TrayEvent::Menu(item.id))
+                .and_then(tray_command)
+                .is_some());
         }
-    }
-
-    #[test]
-    fn tray_icon_matches_the_window_in_argb_order() {
-        let tray = LinuxTray {
-            dispatch: Box::new(|_| {}),
-        };
-        let images = tray.icon_pixmap();
-        let image = &images[0];
-        let rgba = icon::rgba();
-        assert_eq!(image.data.len(), rgba.len());
-        for (src, dst) in rgba
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .zip(image.data.as_chunks::<4>().0)
-        {
-            assert_eq!(*dst, [src[3], src[0], src[1], src[2]]);
-        }
+        assert_eq!(action_id(TrayEvent::Menu(-1)), None);
+        assert_eq!(
+            action_id(TrayEvent::Menu(DEVTOOLS)).is_some(),
+            cfg!(debug_assertions) || cfg!(feature = "devtools")
+        );
+        assert_eq!(config().rgba, icon::rgba());
     }
 }

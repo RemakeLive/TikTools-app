@@ -23,9 +23,9 @@ class Watcher(dbus.service.Object):
         super().__init__(self.name, "/StatusNotifierWatcher")
         self.item = None
 
-    @dbus.service.method(WATCHER, in_signature="s", out_signature="")
-    def RegisterStatusNotifierItem(self, name):
-        self.item = name
+    @dbus.service.method(WATCHER, in_signature="s", out_signature="", sender_keyword="sender")
+    def RegisterStatusNotifierItem(self, name, sender=None):
+        self.item = (sender, name) if name.startswith("/") else (name, "/StatusNotifierItem")
 
     @dbus.service.method(PROPERTIES, in_signature="ss", out_signature="v")
     def Get(self, interface, key):
@@ -50,8 +50,8 @@ def wait_for(check, app, description):
 
 
 def exercise(bus, watcher, app):
-    name = wait_for(lambda: watcher.item, app, "tray registration")
-    item = bus.get_object(name, "/StatusNotifierItem")
+    name, path = wait_for(lambda: watcher.item, app, "tray registration")
+    item = bus.get_object(name, path)
     props = dbus.Interface(item, PROPERTIES)
     if props.Get(ITEM, "Id") != "tiktools-tray" or not props.Get(ITEM, "IconPixmap"):
         raise RuntimeError("Incorrect tray identity or missing icon")

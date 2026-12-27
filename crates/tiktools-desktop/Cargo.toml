@@ -64,7 +64,7 @@ tempfile.workspace = true
 tiktools-plugin-loader = { workspace = true, features = ["native-plugins", "napi-vm-node-api"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-ksni = { version = "=0.4.0", features = ["blocking"] }
+remakelive-native.workspace = true
 # Wry 0.57 / WebKitGTK 2.0 require the GTK 0.18 ABI; 0.19 conflicts on gdk-3.
 gtk = "0.18.2"
 webkit2gtk = "2.0.2"
