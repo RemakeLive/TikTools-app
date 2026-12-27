@@ -336,6 +336,17 @@ fn prepare_preview(
     Ok(())
 }
 
+/// A refused probe never invokes guest code. Treating it as a failure
+/// could leave the processor in backoff when the owner re-enables it.
+fn rejected(error: impl ToString) -> ProcessorTestOutcome {
+    ProcessorTestOutcome {
+        ok: false,
+        duration_ms: 0,
+        result: Value::Null,
+        error: Some(error.to_string()),
+    }
+}
+
 /// Runs one processor against a caller-supplied event for preview and
 /// diagnostics. The circuit gate and the global slot bound are bypassed so an
 /// operator can probe recovery, but the outcome still feeds health and metrics.
@@ -353,69 +364,54 @@ pub(crate) async fn run_single_processor(
         processor_id,
         mut event,
     } = request;
-    let started = Instant::now();
-    let plugin = invoker.plugins().get(plugin_id);
-    let outcome = match plugin {
-        None => Err(ProcessorError::Unavailable(format!(
+    let Some(plugin) = invoker.plugins().get(plugin_id) else {
+        return rejected(ProcessorError::Unavailable(format!(
             "plugin `{plugin_id}` is not installed"
-        ))),
-        Some(plugin) => {
-            if !ready(plugin_id) {
-                Err(ProcessorError::Unavailable(format!(
-                    "plugin `{plugin_id}` is not installed, enabled, or available"
-                )))
-            } else {
-                match super::declared_processors(&plugin.manifest)
-                    .into_iter()
-                    .find(|descriptor| descriptor.id == processor_id)
-                {
-                    None => Err(ProcessorError::Unavailable(format!(
-                        "processor `{processor_id}` is not declared by plugin `{plugin_id}`"
-                    ))),
-                    Some(descriptor) => {
-                        let capability = if descriptor.stage.is_decision() {
-                            tiktools_plugin_api::capabilities::EVENTS_DECIDE
-                        } else {
-                            tiktools_plugin_api::capabilities::EVENTS_ENRICH
-                        };
-                        if let Err(error) =
-                            capabilities.require_capability(&plugin.manifest, capability)
-                        {
-                            Err(ProcessorError::CapabilityDenied(error.to_string()))
-                        } else if !event.is_object() {
-                            Err(ProcessorError::InvalidResponse(
-                                "test event must be a JSON object".to_owned(),
-                            ))
-                        } else if let Err(reason) = prepare_preview(&descriptor, &mut event) {
-                            // Invalid probes did not invoke the plugin. Do not
-                            // count them as a failure or open its circuit.
-                            return ProcessorTestOutcome {
-                                ok: false,
-                                duration_ms: 0,
-                                result: Value::Null,
-                                error: Some(reason.to_owned()),
-                            };
-                        } else {
-                            let deadline = descriptor.timeout();
-                            let processor = EligibleProcessor {
-                                plugin_id: plugin_id.to_owned(),
-                                processor_id: processor_id.to_owned(),
-                                descriptor,
-                            };
-                            call_processor_once(
-                                invoker,
-                                &processor,
-                                &event,
-                                load_settings(plugin_id),
-                                deadline,
-                            )
-                            .await
-                        }
-                    }
-                }
-            }
-        }
+        )));
     };
+    if !ready(plugin_id) {
+        return rejected(ProcessorError::Unavailable(format!(
+            "plugin `{plugin_id}` is not installed, enabled, or available"
+        )));
+    }
+    let Some(descriptor) = super::declared_processors(&plugin.manifest)
+        .into_iter()
+        .find(|descriptor| descriptor.id == processor_id)
+    else {
+        return rejected(ProcessorError::Unavailable(format!(
+            "processor `{processor_id}` is not declared by plugin `{plugin_id}`"
+        )));
+    };
+    let capability = super::index::required_capability(&descriptor);
+    if let Err(error) = capabilities.require_capability(&plugin.manifest, capability) {
+        return rejected(ProcessorError::CapabilityDenied(error.to_string()));
+    }
+    if !event.is_object() {
+        return rejected(ProcessorError::InvalidResponse(
+            "test event must be a JSON object".to_owned(),
+        ));
+    }
+    if let Err(reason) = prepare_preview(&descriptor, &mut event) {
+        return rejected(reason);
+    }
+    let deadline = descriptor.timeout();
+    let processor = EligibleProcessor {
+        plugin_id: plugin_id.to_owned(),
+        processor_id: processor_id.to_owned(),
+        descriptor,
+    };
+    let started = Instant::now();
+    let outcome = call_processor_once(
+        invoker,
+        &processor,
+        &event,
+        load_settings(plugin_id),
+        deadline,
+    )
+    .await;
+    if let Err(ProcessorError::InputTooLarge) = outcome {
+        return rejected(ProcessorError::InputTooLarge);
+    }
     let (ok, duration_ms, result, error) = match &outcome {
         Ok(enrichment) => (
             true,

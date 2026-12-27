@@ -36,10 +36,18 @@ pub(crate) fn declared_processors(manifest: &PluginManifest) -> Vec<PluginProces
         .collect()
 }
 
-/// Collects every processor whose plugin is ready and declares
-/// `events.enrich`, sorted in selection order: higher priority first, then
-/// deterministically by `(plugin id, processor id)`. The first contributor
-/// owns each stable key, so this order is the merge order.
+/// Live selection, manual preview and the status panel must agree even
+/// when a single plugin declares processors at different stages.
+pub(super) fn required_capability(descriptor: &PluginProcessorDescriptor) -> &'static str {
+    if descriptor.stage.is_decision() {
+        EVENTS_DECIDE
+    } else {
+        EVENTS_ENRICH
+    }
+}
+
+/// Collect ready processors with their required capability, sorted by
+/// descending priority and then by (plugin id, processor id).
 fn collect_indexed_processors(
     plugins: &PluginManager,
     capabilities: &CapabilityBroker,
@@ -57,11 +65,7 @@ fn collect_indexed_processors(
             continue;
         }
         for descriptor in declared_processors(&plugin.manifest) {
-            let capability = if descriptor.stage.is_decision() {
-                EVENTS_DECIDE
-            } else {
-                EVENTS_ENRICH
-            };
+            let capability = required_capability(&descriptor);
             if capabilities
                 .require_capability(&plugin.manifest, capability)
                 .is_err()

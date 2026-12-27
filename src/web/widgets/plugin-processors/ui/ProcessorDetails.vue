@@ -87,7 +87,7 @@ function runTest(entry: ProcessorStatusEntry): void {
     <template #actions>
       <BaseButton
         variant="primary"
-        :disabled="testing !== null"
+        :disabled="testing !== null || current.status === 'disabled' || current.status === 'unavailable'"
         @click="runTest(current)"
       >
         <template #icon>

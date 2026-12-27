@@ -1,3 +1,4 @@
+import { useProcessorsStore } from '@/entities/processor/model/processors-store.ts';
 import { describe, flushPromises, expect, it, t, mountPage, buttonByText, buttonByLabel, openTab, selectPlugin, detailsTitle } from '@/pages/plugins/ui/plugins-page-fixture.ts';
 import { PLUGIN_ID, RPC, defined } from '@tests/shared/index.ts';
 
@@ -97,6 +98,20 @@ describe('PluginsPage install', () => {
     expect(wrapper.text()).toContain(t('plugins.catalog.marketplaceUnavailable'));
     expect(wrapper.find('input[type="search"]').exists()).toBe(false);
     expect(calls.map((call) => call.method)).toContain('registry.list');
+  });
+
+  it('prevents unavailable probes and keeps manual recovery available', async () => {
+    const { wrapper } = await mountPage();
+    await openTab(wrapper, t('plugins.views.processors'));
+    await wrapper.get('.processors__open').trigger('click');
+    const store = useProcessorsStore();
+    const entry = defined(store.processors[0]);
+    const probe = () => buttonByText(wrapper, t('plugins.processors.test'));
+    for (const status of ['disabled', 'unavailable', 'degraded', 'circuit-open'] as const) {
+      store.processors = [{ ...entry, status }];
+      await flushPromises();
+      expect(probe().attributes('disabled') !== undefined).toBe(status === 'disabled' || status === 'unavailable');
+    }
   });
 
   it('shows processor metrics and runs a test', async () => {
