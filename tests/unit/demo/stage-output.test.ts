@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { createMonitor } from '@demo/alerts/monitor.ts';
 import { createProjects, type ProjectFrame } from '@demo/alerts/projects.ts';
 import { stageOutput } from '@demo/alerts/output.ts';
 import { defaults, type StyledAlert } from '@tiktools/stage-alerts';
@@ -66,4 +67,33 @@ it('keeps manual tests separate from opt-in playback and routes a rule to its ow
   projects.signal(signal);
   await Promise.resolve();
   expect(frames).toHaveLength(2);
+});
+
+it('plays a manual action once with or without a project and replays the displayed card', () => {
+  const played: StyledAlert[] = [];
+  const monitor = createMonitor(alert => played.push(alert));
+  const audible: StyledAlert = { ...playback, sound: true, volume: 25 };
+  monitor.action(audible, true);
+  expect(monitor.state.output).toEqual(audible);
+  expect(played).toEqual([audible]);
+  monitor.replay();
+  expect(played).toEqual([audible, audible]);
+
+  monitor.projects.add(defaults(), 'Gift', 'gift');
+  monitor.action(audible, true);
+  expect(monitor.state.output).toMatchObject({ id: 'main', cue: { type: 'signal' } });
+  expect(played).toEqual([audible, audible, audible]);
+});
+
+it('does not let another document replace a filtered preview or its replay', () => {
+  const played: StyledAlert[] = [];
+  const monitor = createMonitor(alert => played.push(alert));
+  monitor.select('main');
+  monitor.action(playback, false);
+  monitor.action({ ...playback, text: 'other', document: 'other' }, false);
+  expect(played).toHaveLength(0);
+  monitor.replay();
+  expect(played).toEqual([playback]);
+  monitor.select('other');
+  expect(monitor.state.output).toBeUndefined();
 });

@@ -11,7 +11,7 @@ import { stageManifest } from '@tiktools/stage-alerts';
 import { pluginPageRouteName } from '@/app/router/tab-routes.ts';
 import { guideCopy } from './alerts/guide.ts';
 import { createProjection } from './alerts/projection.ts';
-import { createProjects, type ProjectFrame } from './alerts/projects.ts';
+import { createMonitor } from './alerts/monitor.ts';
 import StageWorkspace from './alerts/StageWorkspace.vue';
 import TemplateEditor from './alerts/TemplateEditor.vue';
 import { pluginPreviewKey, pluginWorkspaceKey, automationPreviewKey } from '@/entities/plugin/lib/plugin-preview.ts';
@@ -22,7 +22,7 @@ import { providerGuideKey } from '@/entities/connection/lib/provider-guide.ts';
 import DemoProviderGuide from './DemoProviderGuide.vue';
 import { loginCopy } from './login-copy.ts';
 import DemoPluginPreview from './DemoPluginPreview.vue';
-import { createApp, h, defineComponent, reactive, shallowReactive, ref, watch } from 'vue';
+import { createApp, h, defineComponent, reactive, ref, watch } from 'vue';
 import { alertEditorKey, type StyledAlert } from './alerts/settings.ts';
 import { overlayPreviewId } from './fixtures/catalog.ts';
 import type { Router } from 'vue-router';
@@ -32,7 +32,7 @@ import type { installDemoAppearance } from './appearance.ts';
 import DemoToolbar from './DemoToolbar.vue';
 import { createControlClient } from '@/shared/api/control-client.ts';
 import { mountWorkspace } from '@/app/mount-workspace.ts';
-import { createDemoHost, type DemoOverlayAlert } from './runtime/host.ts';
+import { createDemoHost } from './runtime/host.ts';
 import { demoLiveModeUrl, demoRoute, validDemoRoute, type parseDemoOptions, type DemoLocale } from './scenarios.ts';
 import { DEMO_STORAGE_PREFIX, demoParam, demoTiming, frameMessageType } from './contract.ts';
 import { startTour, stopTour, type GuideSession } from '@/features/guided-help/index.ts';
@@ -68,20 +68,13 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   const entry = !!preferences && !options.tour && !query.has(demoParam.scenario) && !query.has(demoParam.route)
     && (!location.hash || location.hash === '#' + demoRoute.connections);
 
-  // Keep Stage documents outside Vue's deep proxies so the sandbox can clone them.
-  const overlayPreview = shallowReactive<{
-    installed: boolean; blocked: boolean; output?: ProjectFrame | DemoOverlayAlert;
-  }>({ installed: false, blocked: false });
   const welcome = options.showcase && !options.record && !options.live && options.route === demoRoute.connections;
   const landing = options.showcase && options.framed && window.parent !== window;
   const projection = createProjection();
-  let monitorTarget = '';
-  const projects = createProjects(frame => {
-    if (!host.overlayInstalled()) return;
-    if (landing) projection.send(frame.scene, frame.cue);
-    else if (!monitorTarget || frame.id === monitorTarget) overlayPreview.output = frame;
-    if (frame.alert) display(frame.alert);
-  });
+  const monitor = createMonitor(display, landing ? frame => {
+    if (host.overlayInstalled()) projection.send(frame.scene, frame.cue);
+  } : undefined);
+  const { state: overlayPreview, projects } = monitor;
   const audio = createAlertAudio();
   let sequence = 0;
   function display(alert: StyledAlert) {
@@ -99,25 +92,11 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     }
     return true;
   }
-  function replay() {
-    const output = overlayPreview.output;
-    if (!output || !host.overlayInstalled()) return;
-    overlayPreview.output = { ...output };
-    const alert = 'cue' in output ? output.alert : output;
-    if (alert) display(alert);
-  }
-  function showOverlayAlert(alert: DemoOverlayAlert, manual = false) {
-    // A known project owns its output, including the decision to stay silent.
-    // Keep the plugin's stock card for actions without a Studio project.
-    if (!projects.action(alert, manual) && !landing && (!monitorTarget || alert.document === monitorTarget)) {
-      overlayPreview.output = alert;
-    }
-  }
   const host = createDemoHost(welcome ? 'connection' : options.scenario, options.locale, {
     // Explicit examples such as Cloud and Account need their seeded fixture.
     // The standalone welcome never provisions or signs in a visitor.
     startSignedOut: !!preferences && !options.tour && !query.has(demoParam.scenario),
-    liveRelay: options.live, onOverlayAlert: showOverlayAlert, onSignal: projects.signal,
+    liveRelay: options.live, onOverlayAlert: monitor.action, onSignal: projects.signal,
   });
   if (welcome) host.state.recentCreators = [];
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);
@@ -171,15 +150,11 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   }
   const controls = () => h(DemoToolbar, {
     onConfigureAlerts: openEditor,
-    onReplay: replay,
-    onOverlayTarget: (target: string) => {
-      monitorTarget = target;
-      overlayPreview.output = undefined;
-    },
+    onReplay: monitor.replay,
+    onOverlayTarget: monitor.select,
     onEnableSound: () => {
       audio.unlock();
-      const output = overlayPreview.output;
-      const current = output && 'cue' in output ? output.alert : output;
+      const current = monitor.currentAlert();
       overlayPreview.blocked = !!current?.sound && !audio.play(current.volume);
     },
     ...toolbarState, locale: options.locale, embed: options.embed, liveMode: liveToggleMode, overlayPreview,

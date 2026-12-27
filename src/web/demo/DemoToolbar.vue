@@ -3,9 +3,8 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue
 import StageOutput from './alerts/StageOutput.vue';
 import { guideCopy } from './alerts/guide.ts';
 import { alertCopy } from './alerts/copy.ts';
-import type { ProjectFrame } from './alerts/projects.ts';
+import type { MonitorState } from './alerts/monitor.ts';
 import StageMonitor from './alerts/StageMonitor.vue';
-import type { DemoOverlayAlert } from './runtime/host.ts';
 import { useMediaQuery } from '@/shared/composables/media-query.ts';
 import { useI18n } from 'vue-i18n';
 import { currentAppTheme } from '@/shared/lib/app-theme.ts';
@@ -41,7 +40,7 @@ import { connectionCopy } from './connection-copy.ts';
 const relayAvailable = Boolean(import.meta.env.VITE_TIKTOOLS_DEMO_RELAY);
 const props = defineProps<{
   locale: DemoLocale;
-  overlayPreview?: { installed: boolean; blocked: boolean; output?: ProjectFrame | DemoOverlayAlert };
+  overlayPreview?: MonitorState;
   welcome?: boolean;
   paused: boolean;
   busy: boolean;
