@@ -13,6 +13,13 @@
         color: var(--color-text, #e8eaf0);
       }
       :root[data-theme='light'] { color-scheme: light; }
+      :root[data-reduced-motion] *,
+      :root[data-reduced-motion] *::before,
+      :root[data-reduced-motion] *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+      }
       * { box-sizing: border-box; }
       body { margin: 0; min-height: 100vh; background: var(--color-bg-app, #1b1d23); color: var(--color-text, #e8eaf0); }
       button, input, select { font: inherit; }

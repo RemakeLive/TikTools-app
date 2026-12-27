@@ -28,6 +28,8 @@ const locale = computed<Locale>(() => {
 });
 const t = computed(() => webAppCopy[locale.value]);
 const client = new WebBackendClient();
+let account = 0;
+const saving = ref(false);
 const email = ref('');
 const password = ref('');
 const signedIn = ref(false);
@@ -63,8 +65,10 @@ function demoHref(): string {
   return new URL('../demo/', document.baseURI).href;
 }
 
-async function refreshDocuments(): Promise<void> {
-  documents.value = await client.listDocuments();
+async function refreshDocuments(owner: number): Promise<void> {
+  const records = await client.listDocuments();
+  if (owner !== account) return;
+  documents.value = records;
   const preferences = documents.value.find((record) => record.id === 'preferences');
   if (preferences?.document.schema === 'preferences/v1') {
     preferenceRevision.value = preferences.revision;
@@ -77,21 +81,26 @@ async function refreshDocuments(): Promise<void> {
   }
 }
 
+async function loadWorkspace(owner: number): Promise<void> {
+  const [, listings] = await Promise.all([refreshDocuments(owner), client.listWebPlugins()]);
+  if (owner !== account) return;
+  catalog.value = mergeCatalogTargets(WEB_PLUGIN_CATALOG, listings);
+  signedIn.value = true;
+  status.value = '';
+}
+
 async function signIn(): Promise<void> {
+  if (busy.value) return;
+  const owner = ++account;
   busy.value = true;
   status.value = t.value.signingIn;
   try {
     const session = await client.login(email.value, password.value);
-    signedIn.value = true;
     password.value = '';
     sessionStorage.setItem(sessionKey, session.token);
-    await refreshDocuments();
-    catalog.value = mergeCatalogTargets(WEB_PLUGIN_CATALOG, await client.listWebPlugins());
-    status.value = '';
+    await loadWorkspace(owner);
   } catch (error) {
-    signedIn.value = false;
-    sessionStorage.removeItem(sessionKey);
-    client.setSession(undefined);
+    resetWorkspace();
     status.value = error instanceof Error && error.message.includes('reached')
       ? t.value.backendUnavailable
       : t.value.loginFailed;
@@ -108,9 +117,16 @@ function clearLiveState(): void {
   liveBusy.value = false;
 }
 
-async function signOut(): Promise<void> {
+function resetWorkspace(): void {
+  account += 1;
   clearLiveState();
-  await client.logout().catch(() => undefined);
+  client.setSession(undefined);
+  saving.value = false;
+  preferenceRevision.value = 0;
+  theme.value = 'system';
+  reducedMotion.value = false;
+  status.value = '';
+  catalog.value = [...WEB_PLUGIN_CATALOG];
   sessionStorage.removeItem(sessionKey);
   signedIn.value = false;
   documents.value = [];
@@ -121,27 +137,46 @@ async function signOut(): Promise<void> {
   pluginReady.value = false;
 }
 
+async function signOut(): Promise<void> {
+  if (overlayBusy.value || busy.value) return;
+  busy.value = true;
+  const logout = client.logout();
+  resetWorkspace();
+  await logout.catch(() => undefined);
+  busy.value = false;
+}
+
 async function savePreferences(): Promise<void> {
+  if (saving.value || !signedIn.value) return;
+  const owner = account;
+  saving.value = true;
   try {
     const record = await client.putDocument('preferences', preferenceRevision.value, {
       schema: 'preferences/v1',
       theme: theme.value,
       reduced_motion: reducedMotion.value,
     });
+    if (owner !== account) return;
     preferenceRevision.value = record.revision;
+    documents.value = [...documents.value.filter(item => item.id !== record.id), record];
     status.value = t.value.preferencesSaved;
-    await refreshDocuments();
   } catch {
-    status.value = t.value.preferencesFailed;
+    if (owner === account) status.value = t.value.preferencesFailed;
+  } finally {
+    if (owner === account) saving.value = false;
   }
 }
 
 async function connectLive(): Promise<void> {
+  if (liveBusy.value || !signedIn.value) return;
+  const owner = account;
+  disconnectLive();
   liveBusy.value = true;
   status.value = t.value.liveConnecting;
   try {
     const connected = await live.connect(
-      () => connectWebLive(liveHandle.value.trim(), (events) => {
+      isCurrent => connectWebLive(liveHandle.value.trim(), (events) => {
+        if (!isCurrent()) return;
         liveEvents.value = [...events.map((event) => event.text || event.kind), ...liveEvents.value].slice(0, 40);
       }),
       () => {
@@ -153,10 +188,11 @@ async function connectLive(): Promise<void> {
     liveConnected.value = true;
     status.value = '';
   } catch {
-    liveConnected.value = false;
+    if (owner !== account) return;
+    disconnectLive();
     status.value = t.value.liveFailed;
   } finally {
-    liveBusy.value = false;
+    if (owner === account) liveBusy.value = false;
   }
 }
 
@@ -236,17 +272,20 @@ window.addEventListener('message', onPluginMessage);
 onMounted(() => {
   const saved = sessionStorage.getItem(sessionKey);
   if (!saved) return;
+  busy.value = true;
   client.setSession(saved);
-  signedIn.value = true;
-  void refreshDocuments().then(async () => {
-    catalog.value = mergeCatalogTargets(WEB_PLUGIN_CATALOG, await client.listWebPlugins());
-  }).catch(() => {
-    sessionStorage.removeItem(sessionKey);
-    client.setSession(undefined);
-    signedIn.value = false;
-    clearLiveState();
+  void loadWorkspace(++account).catch(resetWorkspace).finally(() => {
+    busy.value = false;
   });
 });
+
+function syncMotion(): void {
+  document.documentElement.toggleAttribute('data-reduced-motion', reducedMotion.value);
+  for (const frame of document.querySelectorAll<HTMLIFrameElement>('iframe.web-frame')) {
+    frame.contentWindow?.postMessage({ type: 'stage-alerts:motion', reduced: reducedMotion.value }, '*');
+  }
+}
+watch(reducedMotion, syncMotion, { immediate: true });
 watch(theme, (value) => applyWebTheme(value), { immediate: true });
 onBeforeUnmount(() => {
   window.removeEventListener('message', onPluginMessage);
@@ -287,7 +326,7 @@ onBeforeUnmount(() => {
             <BaseSegmented v-model="theme" :options="themeOptions" />
           </div>
           <BaseCheckbox v-model="reducedMotion">{{ t.reducedMotion }}</BaseCheckbox>
-          <BaseButton variant="primary" @click="savePreferences">{{ t.savePreferences }}</BaseButton>
+          <BaseButton variant="primary" :disabled="saving" @click="savePreferences">{{ t.savePreferences }}</BaseButton>
         </div>
       </section>
 
@@ -368,6 +407,7 @@ onBeforeUnmount(() => {
         <iframe
           data-plugin-frame="true"
           class="web-frame"
+          @load="syncMotion"
           :title="t.pluginFrame"
           sandbox="allow-scripts"
           referrerpolicy="no-referrer"
@@ -378,6 +418,7 @@ onBeforeUnmount(() => {
           :key="overlayUrl"
           data-overlay-preview="true"
           class="web-frame"
+          @load="syncMotion"
           :title="t.overlayPreview"
           referrerpolicy="no-referrer"
           :src="overlayUrl"

@@ -5,12 +5,12 @@ const params = new URLSearchParams(location.hash.slice(1));
 const token = params.get('token') ?? '';
 const relay = params.get('relay') ?? '';
 let clear: (() => void) | undefined;
-let stopped = false;
+const lifecycle = new AbortController();
 
 async function boot(): Promise<void> {
   if (!token || !relay) return;
   const handle = await connectOverlayPlayer(token, relay, (alert) => {
-    if (stopped) return;
+    if (lifecycle.signal.aborted) return;
     if (alert.type === 'ready') {
       document.body.dataset.ready = 'true';
       return;
@@ -24,13 +24,13 @@ async function boot(): Promise<void> {
     node.dataset.overlayAlert = 'true';
     document.body.append(node);
     clear = stagePreview(node, alert.text);
-  });
-  if (stopped) handle?.close();
+  }, lifecycle.signal);
+  if (lifecycle.signal.aborted) handle?.close();
   else window.addEventListener('pagehide', () => handle?.close(), { once: true });
 }
 
 window.addEventListener('pagehide', () => {
-  stopped = true;
+  lifecycle.abort();
   clear?.();
 }, { once: true });
 void boot().catch(() => document.body.replaceChildren());

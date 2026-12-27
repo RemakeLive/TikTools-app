@@ -33,3 +33,41 @@ test('clipboard failure keeps the overlay URL available for manual copy', async 
   await expect(page.getByRole('button', { name: 'Copied' })).toHaveCount(0);
   await expect(page.locator('[data-overlay-url]')).toBeVisible();
 });
+
+test('reduced motion applies to the workspace and both Stage previews', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await signIn(page);
+  const toggle = page.getByText('Reduced motion', { exact: true });
+  await toggle.click();
+  await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', '');
+  await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: 'Install' }).click();
+  const plugin = page.frameLocator('[data-plugin-frame]');
+  const overlay = page.frameLocator('[data-overlay-preview]');
+  await expect(plugin.locator('html')).toHaveAttribute('data-reduced-motion', '');
+  await expect(overlay.locator('html')).toHaveAttribute('data-reduced-motion', '');
+  await page.locator('[data-overlay-test]').getByRole('button').click();
+  await expect(plugin.locator('#plugin-alert')).toHaveText('Test alert');
+  await expect(plugin.locator('#plugin-alert')).toHaveCSS('transform', 'none');
+  await toggle.click();
+  await expect(overlay.locator('html')).not.toHaveAttribute('data-reduced-motion', '');
+});
+
+test('sign-out clears preferences and ignores a delayed save response', async ({ page }) => {
+  await signIn(page);
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route('**/v1/documents/preferences', async route => {
+    pending.resolve();
+    await release.promise;
+    await route.fulfill({ json: { id: 'preferences', revision: 999, document: { schema: 'preferences/v1' } } });
+  });
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await pending.promise;
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  const response = page.waitForResponse('**/v1/documents/preferences');
+  release.resolve();
+  await response;
+  await expect(page.getByRole('status')).toBeEmpty();
+  await expect(page.getByText('preferences · r999')).toHaveCount(0);
+});

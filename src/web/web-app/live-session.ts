@@ -2,7 +2,7 @@ import type { LiveRelaySession } from '@demo/runtime/live-relay.ts';
 
 export interface LiveSessionController {
   connect(
-    open: () => Promise<LiveRelaySession>,
+    open: (isCurrent: () => boolean) => Promise<LiveRelaySession>,
     onClosed: () => void,
   ): Promise<boolean>;
   disconnect(): void;
@@ -26,7 +26,7 @@ export function createLiveSessionController(): LiveSessionController {
       session?.setCloseHandler(null);
       session?.close();
       session = undefined;
-      const next = await open();
+      const next = await open(() => mine === generation);
       if (mine !== generation) {
         next.close();
         return false;
@@ -34,6 +34,7 @@ export function createLiveSessionController(): LiveSessionController {
       session = next;
       next.setCloseHandler(() => {
         if (session !== next) return;
+        generation += 1;
         session = undefined;
         onClosed();
       });

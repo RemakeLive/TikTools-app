@@ -45,3 +45,23 @@ describe('web LIVE session controller', () => {
     expect(closed).toBe(true);
   });
 });
+
+test('a replacement channel invalidates pending events from the old connection', async () => {
+  const live = createLiveSessionController();
+  const first = fakeSession();
+  const second = fakeSession();
+  const deliveries: string[] = [];
+  let deliver = () => {};
+  await live.connect(async active => {
+    deliver = () => {
+      if (active()) deliveries.push('first');
+    };
+    return first.session;
+  }, () => undefined);
+  deliver();
+  await live.connect(async () => second.session, () => undefined);
+  deliver();
+  expect(deliveries).toEqual(['first']);
+  expect(first.closed()).toBe(true);
+  live.disconnect();
+});
