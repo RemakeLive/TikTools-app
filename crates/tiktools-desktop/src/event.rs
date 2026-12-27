@@ -2,9 +2,9 @@ use crate::window::outbox::ForwardMailbox;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use remakelive_webview::windowing::event_loop::EventLoopProxy;
 use tiktools_core::{ipc::messages::HostMessage, HostEmitter};
 use tiktools_plugin_api::sync::recover_mutex;
-use winit::event_loop::EventLoopProxy;
 
 // Muda uses one process-global flat menu-event namespace. Reserve explicit
 // tray ids so a frontend-owned shell menu entry can never be mistaken for a
@@ -27,7 +27,7 @@ pub enum DesktopCommand {
     FrontendReady {
         generation: u64,
     },
-    /// GTK shell close button: mirrors the Winit `CloseRequested` policy
+    /// GTK shell close button: mirrors the native loop `CloseRequested` policy
     /// (hide to tray when available, shut down otherwise).
     MainWindowCloseRequested,
     /// Frontend-owned native menu model: rebuild the shell menu bar.
@@ -64,12 +64,12 @@ pub enum DesktopCommand {
         page_id: String,
     },
     OpenPluginDevtools {
-        window_id: winit::window::WindowId,
+        window_id: remakelive_webview::windowing::window::WindowId,
     },
     ClosePluginUi {
         plugin_id: String,
         page_id: String,
-        window_id: Option<winit::window::WindowId>,
+        window_id: Option<remakelive_webview::windowing::window::WindowId>,
         owner: Option<u64>,
     },
     ReloadPluginUi {
@@ -77,14 +77,14 @@ pub enum DesktopCommand {
         page_id: String,
     },
     PluginUiBusy {
-        window_id: winit::window::WindowId,
+        window_id: remakelive_webview::windowing::window::WindowId,
         owner: u64,
         plugin_id: String,
         page_id: String,
         busy: Arc<Mutex<crate::plugin_webview::BusyReplies>>,
     },
     PluginUiRespond {
-        window_id: winit::window::WindowId,
+        window_id: remakelive_webview::windowing::window::WindowId,
         plugin_id: String,
         page_id: String,
         response: Arc<str>,
@@ -93,7 +93,7 @@ pub enum DesktopCommand {
         admission: Arc<NativeAdmission>,
     },
     PluginUiSubscribe {
-        window_id: winit::window::WindowId,
+        window_id: remakelive_webview::windowing::window::WindowId,
         plugin_id: String,
         page_id: String,
         effect: PluginUiSubscription,
@@ -409,7 +409,7 @@ pub(crate) fn install_menu_event_handler(
     }));
 }
 
-// The desktop owns one Winit event loop per process. These shared flags also
+// The desktop owns one native loop event loop per process. These shared flags also
 // cover producers (tray / activation listener) that exist before DesktopApp.
 static PENDING_SIGNALS: AtomicU64 = AtomicU64::new(0);
 static DESIRED_VISIBILITY: AtomicBool = AtomicBool::new(true);
@@ -430,7 +430,7 @@ pub(crate) trait CoalescedSignals {
     fn send_coalesced(
         &self,
         event: DesktopEvent,
-    ) -> Result<(), winit::event_loop::EventLoopClosed<DesktopEvent>>;
+    ) -> Result<(), remakelive_webview::windowing::event_loop::EventLoopClosed<DesktopEvent>>;
 }
 
 fn reserve_signal(command: &DesktopCommand) -> bool {
@@ -447,7 +447,7 @@ impl CoalescedSignals for EventLoopProxy<DesktopEvent> {
     fn send_coalesced(
         &self,
         mut event: DesktopEvent,
-    ) -> Result<(), winit::event_loop::EventLoopClosed<DesktopEvent>> {
+    ) -> Result<(), remakelive_webview::windowing::event_loop::EventLoopClosed<DesktopEvent>> {
         let DesktopEvent::Command(command) = &mut event;
         if let DesktopCommand::IpcFailed(message) = command {
             let mut end = message.len().min(4096);
@@ -529,7 +529,7 @@ mod admission_tests {
                 slots.clone().try_acquire_owned().unwrap(),
             ));
             commands.push(DesktopCommand::PluginUiRespond {
-                window_id: winit::window::WindowId::from(1),
+                window_id: remakelive_webview::windowing::window::WindowId::from(1),
                 plugin_id: "p".to_owned(),
                 page_id: "main".to_owned(),
                 response: format!("{{\"id\":{index}}}").into(),
@@ -538,7 +538,7 @@ mod admission_tests {
                 admission: admission.clone(),
             });
             commands.push(DesktopCommand::PluginUiSubscribe {
-                window_id: winit::window::WindowId::from(1),
+                window_id: remakelive_webview::windowing::window::WindowId::from(1),
                 plugin_id: "p".to_owned(),
                 page_id: "main".to_owned(),
                 effect: PluginUiSubscription::Subscribe(vec!["plugin.event".to_owned()]),

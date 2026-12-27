@@ -2,18 +2,18 @@
 //! maintenance. Platform conditionals stay here instead of spreading through
 //! the core or IPC layers.
 
-use winit::{
+use remakelive_webview::windowing::{
     event_loop::{ActiveEventLoop, ControlFlow, EventLoopBuilder},
     window::Window,
 };
-use wry::{WebView, WebViewBuilder};
+use remakelive_webview::{WebView, WebViewBuilder};
 
 #[cfg(target_os = "linux")]
 use std::time::Duration;
 use std::time::Instant;
 
 /// How often the Linux event loop wakes while idle. GTK has
-/// no source attached to Winit's loop, so both the steady-state wait and the
+/// no source attached to native loop's loop, so both the steady-state wait and the
 /// WebView startup wait reuse this interval to keep GTK/WebKit progressing.
 /// The webview is a GTK child window: every keystroke, click and WebKit frame
 /// callback only advances inside these iterations, so the interval is also
@@ -22,25 +22,16 @@ use std::time::Instant;
 /// wake, while backlog batches chain immediate wakes regardless (see
 /// `flush_webview_batch`), so message throughput is not tied to this value.
 #[cfg(target_os = "linux")]
-const GTK_PUMP_INTERVAL: Duration = Duration::from_millis(16);
+const GTK_PUMP_INTERVAL: Duration = Duration::from_millis(100);
 
 pub fn initialize() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "linux")]
     {
         // #517: GDK 3 on Ubuntu 24.04 opens Xlib without calling XInitThreads.
-        // Winit only calls it when it later opens its own display, which is too
+        // native loop only calls it when it later opens its own display, which is too
         // late once GTK has already touched X resources. First window show then
         // dies in Xcursor → XGetDefault → XrmQGetResource → pthread_mutex_lock.
         ensure_xlib_threaded()?;
-
-        // WebKitGTK/GLX can emit GLXBadWindow while Winit is processing a
-        // focus transition. Winit otherwise reports that queued Xlib error at
-        // the next IME operation and panics. This is the supported Winit hook
-        // for Xlib users such as WebKitGTK and matches Wry's Linux example.
-        winit::platform::x11::register_xlib_error_hook(Box::new(|_display, error| {
-            let error = error as *mut x11_dl::xlib::XErrorEvent;
-            unsafe { (*error).error_code == 170 }
-        }));
 
         // The shell window is GTK-native since the child-window embedding was
         // retired: GTK picks the session backend itself (Wayland when the
@@ -55,16 +46,11 @@ pub fn initialize() -> Result<(), Box<dyn std::error::Error>> {
             session_type = ?std::env::var_os("XDG_SESSION_TYPE"),
             "Linux desktop display environment"
         );
-        if std::env::var_os("WAYLAND_DISPLAY").is_some() && std::env::var_os("DISPLAY").is_none() {
-            tracing::warn!(
-                "Winit/Wry child WebViews require an X11 display; use DISPLAY/XWayland or the future Tao/GTK seam for native Wayland"
-            );
-        }
     }
     Ok(())
 }
 
-/// Enable Xlib locking before GTK or Winit open a display.
+/// Enable Xlib locking before GTK or native loop open a display.
 ///
 /// Must be the first Xlib entry point in the process. Skips pure Wayland
 /// sessions that never set `DISPLAY`. Safe to call again after success.
@@ -74,7 +60,7 @@ pub(crate) fn ensure_xlib_threaded() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
     let xlib = x11_dl::xlib::Xlib::open()?;
-    // SAFETY: caller has not entered GTK or constructed the Winit event loop.
+    // SAFETY: caller has not entered GTK or constructed the native loop event loop.
     // XInitThreads / XrmInitialize take no pointers and only touch Xlib globals.
     unsafe {
         if (xlib.XInitThreads)() == 0 {
@@ -134,8 +120,8 @@ fn configure_webkit_renderer() {
 }
 
 pub fn configure_event_loop<T>(_builder: &mut EventLoopBuilder<T>) {
-    // Linux owns no Winit windows (the shell is native GTK), so the loop
-    // backend winit picks is irrelevant to rendering or input.
+    // Linux owns no native loop windows (the shell is native GTK), so the loop
+    // backend GTK picks is irrelevant to rendering or input.
 }
 
 pub fn pump() {
@@ -148,7 +134,7 @@ pub fn pump() {
 pub fn prepare_for_wait(event_loop: &ActiveEventLoop) {
     #[cfg(target_os = "linux")]
     {
-        // GTK has no source attached to Winit's event loop.
+        // GTK has no source attached to native loop's event loop.
         // Wake periodically so menu callbacks are dispatched even while no
         // window/X11 event is pending. This keeps the UI responsive without
         // switching the whole desktop loop to a busy Poll cycle.
@@ -189,7 +175,6 @@ fn next_startup_wake(now: Instant, deadline: Instant, interval: std::time::Durat
 /// not always track window focus on X11: without an explicit re-focus, a
 /// field can keep its `:focus` visuals while keyboard focus (caret, typing)
 /// never returns to the page.
-#[cfg(any(not(target_os = "linux"), test))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WindowFocusAction {
     /// Move keyboard focus into the page.
@@ -201,7 +186,6 @@ pub enum WindowFocusAction {
 /// Pure policy behind the `WindowEvent::Focused` arms: focus gains move
 /// keyboard focus into the WebView, focus losses preserve DOM focus so the
 /// user's place (caret, selection, focused field) survives window switches.
-#[cfg(any(not(target_os = "linux"), test))]
 pub fn window_focus_action(gained: bool) -> WindowFocusAction {
     if gained {
         WindowFocusAction::FocusWebview
@@ -210,8 +194,11 @@ pub fn window_focus_action(gained: bool) -> WindowFocusAction {
     }
 }
 
-pub fn build_webview(builder: WebViewBuilder<'_>, window: &Window) -> wry::Result<WebView> {
-    // `build_as_child` is supported by Wry on Windows, macOS, and Linux/X11.
+pub fn build_webview(
+    builder: WebViewBuilder<'_>,
+    window: &Window,
+) -> remakelive_webview::Result<WebView> {
+    // `build_as_child` is supported by native WebView on Windows, macOS, and Linux/X11.
     // Keeping this call in one platform seam leaves a later Linux Tao/GTK
     // implementation isolated from the core and IPC crates.
     remakelive_webview::child(builder, window)
@@ -219,19 +206,19 @@ pub fn build_webview(builder: WebViewBuilder<'_>, window: &Window) -> wry::Resul
 
 /// Round-trips the GDK display after a WebView drop on Linux. Call it on
 /// the UI thread, synchronously, between the WebView drop and the return
-/// to the event loop (or the Winit window drop).
+/// to the event loop (or the native loop window drop).
 ///
-/// Wry builds child WebViews with their own X11 container window, which
-/// `WebView::drop` destroys on GDK's connection, while Winit destroys the
+/// native WebView builds child WebViews with their own X11 container window, which
+/// `WebView::drop` destroys on GDK's connection, while native loop destroys the
 /// parent window in `Window::drop` on its own connection. The parent
-/// destroy flushes first (still inside Winit's event poll) and recursively
+/// destroy flushes first (still inside native loop's event poll) and recursively
 /// kills the not-yet-destroyed container; the container destroy then fails
-/// with BadWindow on GDK's display, and Winit's process-global Xlib error
-/// hook files that foreign error into Winit's own slot with no display
+/// with BadWindow on GDK's display, and native loop's process-global Xlib error
+/// hook files that foreign error into native loop's own slot with no display
 /// check. The next `check_errors` (IME focus when focus reverts to the
 /// surviving window) panics with "Failed to focus input context".
 ///
-/// The round-trip forces the container destroy to execute while Winit's
+/// The round-trip forces the container destroy to execute while native loop's
 /// parent destroy is still sitting in its unflushed buffer, so the parent
 /// destroy later finds an already-dead child and stays silent. Safe
 /// without GTK (headless tests): the gtk-rs bindings panic when touched
@@ -245,8 +232,8 @@ pub fn sync_gtk_display() {
     }
 }
 
-/// Stop the Wry 0.57 GTK IPC signal before releasing its WebView owner.
-/// Wry's script-message-received closure captures a strong WebView; the
+/// Stop the native WebView 0.57 GTK IPC signal before releasing its WebView owner.
+/// native WebView's script-message-received closure captures a strong WebView; the
 /// WebView owns the UserContentManager that owns that closure. GTK widget
 /// destroy alone did not retire renderer children in the 100-cycle reproducer.
 /// Unregistering a JS handler does not disconnect the GObject signal.
@@ -255,50 +242,11 @@ pub fn sync_gtk_display() {
 pub(crate) fn prepare_webview_teardown(webview: &WebView) -> u64 {
     #[cfg(target_os = "linux")]
     {
-        use gtk::glib::{gobject_ffi, prelude::*, translate::IntoGlib};
-        use webkit2gtk::{UserContentManagerExt, WebViewExt};
-        use wry::WebViewExtUnix;
         #[cfg(test)]
         if std::env::var_os("TIKTOOLS_NATIVE_SMOKE_RETAIN_IPC").is_some() {
             return 0;
         }
-        let native = webview.webview();
-        let Some(manager) = native.user_content_manager() else {
-            return 0;
-        };
-        manager.unregister_script_message_handler("ipc");
-        let mut disconnected = 0;
-        // SAFETY: GTK/Wry owners and manager remain live on their UI thread.
-        // Lookup uses the manager's runtime type. Each ID is found on this
-        // instance immediately before disconnect, which also releases its
-        // closure. No borrowed callback is executing during deferred teardown.
-        // Find+disconnect supports GLib versions before 2.78 (unlike matching
-        // disconnect with ID alone). The loop is finite over existing handlers.
-        unsafe {
-            let signal = gobject_ffi::g_signal_lookup(
-                c"script-message-received".as_ptr(),
-                manager.type_().into_glib(),
-            );
-            if signal == 0 {
-                return 0;
-            }
-            loop {
-                let id = gobject_ffi::g_signal_handler_find(
-                    manager.as_ptr().cast(),
-                    gobject_ffi::G_SIGNAL_MATCH_ID,
-                    signal,
-                    0,
-                    std::ptr::null_mut(),
-                    std::ptr::null_mut(),
-                    std::ptr::null_mut(),
-                );
-                if id == 0 {
-                    break;
-                }
-                gobject_ffi::g_signal_handler_disconnect(manager.as_ptr().cast(), id);
-                disconnected += 1;
-            }
-        }
+        let disconnected = webview.disconnect_ipc();
         DISCONNECTED_IPC_HANDLERS.fetch_add(disconnected, std::sync::atomic::Ordering::Relaxed);
         disconnected
     }

@@ -130,7 +130,7 @@ impl MainReloadSupervisor {
 
     /// Watchdog poll on the UI thread. Returns what the caller should do
     /// next; the caller performs the reload/recreate so this type never
-    /// touches Wry and `AppCore` is never restarted.
+    /// touches native WebView and `AppCore` is never restarted.
     pub fn check_timeout(&mut self, now: Instant) -> RecoveryDecision {
         match self.state {
             WebviewLifecycle::Ready | WebviewLifecycle::Failed => return RecoveryDecision::Wait,

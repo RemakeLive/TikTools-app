@@ -6,12 +6,12 @@ use std::{
 };
 
 use percent_encoding::percent_decode_str;
-use std::fmt;
-use url::Url;
-use wry::http::{
+use remakelive_webview::http::{
     header::{CACHE_CONTROL, CONTENT_TYPE},
     Request, Response, StatusCode,
 };
+use std::fmt;
+use url::Url;
 
 const PACKAGED_ASSET_SCHEME: &str = "tiktools";
 const PACKAGED_ASSET_HOST: &str = "app";
@@ -28,7 +28,7 @@ const MANAGER_CONTENT_SECURITY_POLICY: &str = concat!(
     "connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
 );
 const WINDOWS_PACKAGED_ASSET_HOST: &str = "tiktools.localhost";
-/// Wry serves custom protocols on Windows through WebView2, which cannot
+/// native WebView serves custom protocols on Windows through WebView2, which cannot
 /// handle arbitrary schemes. It rewrites `{scheme}://{rest}` to
 /// `http://{scheme}.{rest}` (see `custom_protocol_workaround` in wry), so
 /// `tiktools://app/index.html` reaches the WebView as
@@ -425,7 +425,7 @@ pub(crate) struct ManagerAssetServer(AssetServer);
 impl ManagerAssetServer {
     pub(crate) fn respond(&self, request: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
         let uri = request.uri();
-        if request.method() != wry::http::Method::GET
+        if request.method() != remakelive_webview::http::Method::GET
             || uri.scheme_str() != Some(MANAGER_ASSET_SCHEME)
             || uri.authority().map(|authority| authority.as_str()) != Some("app")
             || uri.query().is_some()
@@ -455,7 +455,7 @@ impl ManagerAssetServer {
         );
         response.headers_mut().insert(
             "x-content-type-options",
-            wry::http::HeaderValue::from_static("nosniff"),
+            remakelive_webview::http::HeaderValue::from_static("nosniff"),
         );
         response
     }

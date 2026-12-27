@@ -1,6 +1,12 @@
-//! Small, opt-in real-Wry probe of the production desktop asset responder.
+//! Small, opt-in real-native WebView probe of the production desktop asset responder.
 //! Use a disposable profile and a bundle made from the exact pinned SDK.
 use super::{DesktopApp, DesktopCommand, DesktopEvent};
+use remakelive_webview::windowing::{
+    application::ApplicationHandler,
+    event::WindowEvent,
+    event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
+    window::WindowId,
+};
 use std::{
     fs,
     path::Path,
@@ -12,12 +18,6 @@ use tiktools_plugin_loader::{PluginManager, PluginRoot, PluginSource};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
-};
-use winit::{
-    application::ApplicationHandler,
-    event::WindowEvent,
-    event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
-    window::WindowId,
 };
 
 const SHELL: &str = include_str!("../../../../../tests/fixtures/native-dev-broker/shell.html");
@@ -256,12 +256,10 @@ fn inline_broker_accepts_the_owned_native_dev_parent() {
     let mut builder = EventLoop::<DesktopEvent>::with_user_event();
     #[cfg(target_os = "linux")]
     {
-        use winit::platform::x11::EventLoopBuilderExtX11;
         builder.with_any_thread(true);
     }
     #[cfg(target_os = "windows")]
     {
-        use winit::platform::windows::EventLoopBuilderExtWindows;
         builder.with_any_thread(true);
     }
     crate::platform::configure_event_loop(&mut builder);

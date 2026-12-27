@@ -734,7 +734,7 @@ fn inbound_routing_parses_once_and_correlates_errors() {
 
 #[test]
 fn frontend_ready_fast_path_rejects_large_json_without_parsing() {
-    // Exact handshake (plus padding) matches on the Winit thread.
+    // Exact handshake (plus padding) matches on the native loop thread.
     assert!(is_frontend_ready_fast(r#"{"type":"frontend-ready"}"#));
     assert!(is_frontend_ready_fast("  {\"type\":\"frontend-ready\"}\n"));
     assert!(!is_frontend_ready_fast(r#"{"type":"disconnect"}"#));

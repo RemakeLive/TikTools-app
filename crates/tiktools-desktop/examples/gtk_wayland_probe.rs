@@ -1,11 +1,11 @@
-//! Probe: native-Wayland webview via wry's `build_gtk` in a plain GTK window.
+//! Probe: native-Wayland webview via native builder's `build_gtk` in a plain GTK window.
 //! Run: GDK_BACKEND=wayland cargo run -p tiktools-desktop --example gtk_wayland_probe
 #[cfg(target_os = "linux")]
 use gtk::prelude::*;
 #[cfg(target_os = "linux")]
-use wry::{
+use remakelive_webview::{
     dpi::{LogicalPosition, LogicalSize},
-    Rect, WebViewBuilder, WebViewBuilderExtUnix,
+    Rect, WebViewBuilder,
 };
 
 #[cfg(target_os = "linux")]
@@ -19,11 +19,12 @@ fn main() {
     window.show_all();
 
     let _webview = WebViewBuilder::new()
-        .with_url("https://duckduckgo.com")
+        .with_url("https://duckduckgo.com/")
+        .with_navigation_handler(|url| url == "https://duckduckgo.com/")
         .with_devtools(true)
         .with_bounds(Rect {
-            position: LogicalPosition::new(0, 0).into(),
-            size: LogicalSize::new(880, 660).into(),
+            position: LogicalPosition::new(0_i32, 0_i32),
+            size: LogicalSize::new(880_u32, 660_u32),
         })
         .build_gtk(&fixed)
         .expect("build_gtk");

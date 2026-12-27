@@ -2,10 +2,11 @@ use super::{
     allows_navigation, failure_reasons, init_script_available, is_valid_ui_id, platform,
     plugin_page_url, ActiveEventLoop, Arc, AtomicU64, DesktopCommand, DesktopEvent, HashSet,
     Ordering, PluginAssetServer, PluginPageSupervisor, PluginUiBroker, PluginUiHost,
-    PluginUiWindow, PluginUiWindows, PluginWindowState, Rect, Value, WebViewBuilder,
-    WebviewLifecycle, Window, WryPhysicalPosition, WryPhysicalSize, INIT_SCRIPT,
-    NEXT_PAGE_GENERATION, NEXT_WINDOW_OWNER, PLUGIN_ASSET_SCHEME,
+    PluginUiWindow, PluginUiWindows, PluginWindowState, Value, WebViewBuilder, WebviewLifecycle,
+    Window, INIT_SCRIPT, NEXT_PAGE_GENERATION, NEXT_WINDOW_OWNER, PLUGIN_ASSET_SCHEME,
 };
+#[cfg(not(target_os = "linux"))]
+use super::{NativePhysicalPosition, NativePhysicalSize, Rect};
 
 impl PluginUiWindows {
     /// Opens (or focuses, when already open) the isolated window for one
@@ -54,8 +55,12 @@ impl PluginUiWindows {
             .create_window(
                 Window::default_attributes()
                     .with_title(format!("TikTools — {}", target.name))
-                    .with_inner_size(winit::dpi::LogicalSize::new(960_u32, 720_u32))
-                    .with_min_inner_size(winit::dpi::LogicalSize::new(640_u32, 480_u32))
+                    .with_inner_size(remakelive_webview::windowing::dpi::LogicalSize::new(
+                        960_u32, 720_u32,
+                    ))
+                    .with_min_inner_size(remakelive_webview::windowing::dpi::LogicalSize::new(
+                        640_u32, 480_u32,
+                    ))
                     .with_resizable(true)
                     .with_visible(true),
             )
@@ -98,7 +103,7 @@ impl PluginUiWindows {
         let (ipc_shutdown, shutdown_receiver) = tokio::sync::watch::channel(false);
         let mut builder = WebViewBuilder::new()
             .with_on_page_load_handler(move |event, url| {
-                if matches!(event, wry::PageLoadEvent::Started) {
+                if matches!(event, remakelive_webview::PageLoadEvent::Started) {
                     let generation = NEXT_PAGE_GENERATION.fetch_add(1, Ordering::AcqRel);
                     page_generation.store(generation, Ordering::Release);
                     tracing::info!(url = %url, generation, "plugin WebView navigation Started");
@@ -108,7 +113,7 @@ impl PluginUiWindows {
             })
             .with_devtools(cfg!(debug_assertions) || cfg!(feature = "devtools"))
             .with_autoplay(true)
-            .with_initialization_script(INIT_SCRIPT)
+            .with_owner_initialization_script(INIT_SCRIPT)
             .with_navigation_handler(move |url| {
                 let allowed = allows_navigation(&navigation_plugin, &url);
                 if !allowed {
@@ -118,7 +123,7 @@ impl PluginUiWindows {
             })
             .with_new_window_req_handler(move |url, _features| {
                 tracing::debug!(url = %url, "blocked plugin WebView new-window request");
-                wry::NewWindowResponse::Deny
+                remakelive_webview::NewWindowResponse::Deny
             })
             .with_ipc_handler(move |request| {
                 // The in-page devtools shortcut never reaches the broker
@@ -192,12 +197,17 @@ impl PluginUiWindows {
         // Physical bounds from the start (see the main window): some
         // XWayland/KDE sessions report zero screen dimensions, which breaks
         // the logical-default conversion before the WebView attaches.
-        let initial_size = window.inner_size();
-        builder = builder.with_bounds(Rect {
-            position: WryPhysicalPosition::new(0, 0).into(),
-            size: WryPhysicalSize::new(initial_size.width.max(1), initial_size.height.max(1))
-                .into(),
-        });
+        #[cfg(not(target_os = "linux"))]
+        {
+            let initial_size = window.inner_size();
+            builder = builder.with_bounds(Rect {
+                position: NativePhysicalPosition::new(0, 0),
+                size: NativePhysicalSize::new(
+                    initial_size.width.max(1),
+                    initial_size.height.max(1),
+                ),
+            });
+        }
         builder = builder
             .with_custom_protocol(PLUGIN_ASSET_SCHEME.to_owned(), move |_id, request| {
                 assets.respond(request)

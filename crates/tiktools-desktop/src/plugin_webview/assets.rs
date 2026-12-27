@@ -16,14 +16,14 @@
 
 use std::{borrow::Cow, fs, sync::Arc};
 
+use remakelive_webview::http::{
+    header::{ACCESS_CONTROL_ALLOW_ORIGIN, CACHE_CONTROL, CONTENT_TYPE},
+    Request, Response, StatusCode,
+};
 use tiktools_core::plugin_ui_resources::{
     plugin_ui_module_bytes, BROKER_CLIENT_BYTES, PLUGIN_CONTENT_SECURITY_POLICY, VUE_RUNTIME_BYTES,
 };
 use tiktools_core::AppCore;
-use wry::http::{
-    header::{ACCESS_CONTROL_ALLOW_ORIGIN, CACHE_CONTROL, CONTENT_TYPE},
-    Request, Response, StatusCode,
-};
 
 use crate::webview::{content_type, requested_path, FrontendSource};
 
@@ -210,7 +210,7 @@ impl SharedPluginAssetServer {
 /// stays blank — with a bare 200 status that hides the real cause.
 /// Errors carry the same headers so a missing asset surfaces as its real
 /// HTTP status instead of a misleading CORS failure.
-fn plugin_response_builder(status: StatusCode) -> wry::http::response::Builder {
+fn plugin_response_builder(status: StatusCode) -> remakelive_webview::http::response::Builder {
     Response::builder()
         .status(status)
         .header(ACCESS_CONTROL_ALLOW_ORIGIN, "*")
@@ -923,7 +923,10 @@ mod tests {
         }
     }
 
-    fn get(server: &SharedPluginAssetServer, uri: &str) -> wry::http::Response<Cow<'static, [u8]>> {
+    fn get(
+        server: &SharedPluginAssetServer,
+        uri: &str,
+    ) -> remakelive_webview::http::Response<Cow<'static, [u8]>> {
         server.respond(Request::builder().uri(uri).body(Vec::new()).unwrap())
     }
 

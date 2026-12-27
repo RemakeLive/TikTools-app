@@ -7,7 +7,7 @@ use crate::{
     icon,
 };
 use remakelive_native::tray::{MenuItem, Tray, TrayConfig, TrayEvent};
-use winit::event_loop::EventLoopProxy;
+use remakelive_webview::windowing::event_loop::EventLoopProxy;
 
 const SHOW: i32 = 1;
 const DEVTOOLS: i32 = 2;

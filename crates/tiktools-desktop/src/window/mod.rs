@@ -16,6 +16,8 @@ use crate::event::DesktopEvent;
 use crate::tray::TrayController;
 use crate::webview::FrontendSource;
 use outbox::WebviewOutbox;
+use remakelive_webview::windowing::event_loop::EventLoopProxy;
+use remakelive_webview::WebView;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -24,14 +26,12 @@ use tiktools_control_api::ControlApi;
 use tiktools_core::ipc::IpcRouter;
 use tiktools_core::AppCore;
 use tokio::runtime::Handle;
-use winit::event_loop::EventLoopProxy;
-use wry::WebView;
 
 pub struct DesktopApp {
     window: Option<crate::shell::ShellWindow>,
     webview: Option<WebView>,
     #[cfg(all(test, feature = "live-benchmark"))]
-    benchmark_context: Option<wry::WebContext>,
+    benchmark_context: Option<remakelive_webview::WebContext>,
     core: Arc<AppCore>,
     router: Arc<IpcRouter>,
     control: Arc<ControlApi>,
@@ -49,7 +49,7 @@ pub struct DesktopApp {
     startup_state: StartupState,
     startup_deadline: Option<Instant>,
     pending_activation: bool,
-    /// Shared with the Wry IPC handler: while set, inbound RPC is
+    /// Shared with the native WebView IPC handler: while set, inbound RPC is
     /// rejected with a transport failure instead of queueing work for a
     /// dead page. Cleared when the reloaded page handshakes.
     webview_failed: Arc<AtomicBool>,

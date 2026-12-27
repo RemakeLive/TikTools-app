@@ -5,21 +5,26 @@ use super::super::{DesktopApp, StartupState};
 #[cfg(not(target_os = "linux"))]
 use crate::platform;
 
-use std::sync::atomic::Ordering;
 #[cfg(not(target_os = "linux"))]
-use winit::{event::WindowEvent, event_loop::ActiveEventLoop, window::WindowId};
+use remakelive_webview::windowing::{
+    event::WindowEvent, event_loop::ActiveEventLoop, window::WindowId,
+};
+use std::sync::atomic::Ordering;
 
 impl DesktopApp {
     #[cfg(not(target_os = "linux"))]
-    pub(super) fn on_keyboard_input(&mut self, event: winit::event::KeyEvent) {
-        use winit::event::ElementState;
-        use winit::keyboard::{KeyCode, PhysicalKey};
+    pub(super) fn on_keyboard_input(
+        &mut self,
+        event: remakelive_webview::windowing::event::KeyEvent,
+    ) {
+        use remakelive_webview::windowing::event::ElementState;
+        use remakelive_webview::windowing::keyboard::{KeyCode, PhysicalKey};
         if event.state != ElementState::Pressed || event.repeat {
             return;
         }
         // Parent-focused shortcuts. When the page itself holds keyboard
         // focus (the common Linux case: the child WebView owns focus), the
-        // Winit window never sees the key and the init script handles it
+        // native loop window never sees the key and the init script handles it
         // instead (F5/Ctrl+R in-page reload, F12/Ctrl+Shift+I inspector
         // request). F12 is the conventional inspector shortcut. WebView2
         // also handles it natively when devtools are enabled; this covers
@@ -93,7 +98,7 @@ impl DesktopApp {
             if let (Some(window), Some(menu)) = (&self.window, &self.windows_menu) {
                 let theme = self.plugin_ui.app_theme().into();
                 if let Err(error) =
-                    crate::shell::set_native_menu_theme(window.winit_window(), menu, theme)
+                    crate::shell::set_native_menu_theme(window.native_window(), menu, theme)
                 {
                     tracing::warn!(%error, "could not change Windows shell menu theme");
                 }
@@ -109,7 +114,7 @@ impl DesktopApp {
         self.windows_menu = None;
         let theme = self.plugin_ui.app_theme().into();
         let Some((result, size)) = self.window.as_ref().map(|window| {
-            let window = window.winit_window();
+            let window = window.native_window();
             let result = crate::shell::rebuild_native_menu(window, menus, theme);
             let size = window.inner_size();
             (result, size)
@@ -182,14 +187,12 @@ impl DesktopApp {
                     drop(webview);
                 }
                 platform::sync_gtk_display();
-                // The server already destroyed this window: dropping the
-                // handle would queue a second destroy for a dead id (stale
-                // BadWindow filed where Winit's IME path panics on it).
-                // Leak the handle; the tray path below recreates on demand.
+                // Native host handles retire safely after external destruction.
+                // The tray path below recreates on demand.
                 self.emitter.advance_generation();
                 if let Some(window) = self.window.take() {
                     platform::record_external_destroy();
-                    std::mem::forget(window);
+                    drop(window);
                 }
                 if self.tray.is_none() {
                     self.shutdown(event_loop);

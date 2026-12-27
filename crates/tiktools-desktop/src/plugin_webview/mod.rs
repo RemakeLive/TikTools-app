@@ -3,7 +3,7 @@
 //! A webview-mode plugin page opens in its own native window, served from
 //! the plugin's built UI directory over `tiktools-plugin://` with a strict
 //! CSP (see [`assets`]). An initialization script installs the narrow
-//! `window.tiktools` surface on top of Wry's `window.ipc` transport before
+//! `window.tiktools` surface on top of native WebView's `window.ipc` transport before
 //! page code runs; the transport itself is left untouched (on WebKitGTK it
 //! is a non-configurable property installed before init scripts, so it
 //! cannot be deleted). The security boundary is the Rust handler behind
@@ -42,16 +42,20 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+#[cfg(not(target_os = "linux"))]
+use remakelive_webview::dpi::{
+    PhysicalPosition as NativePhysicalPosition, PhysicalSize as NativePhysicalSize,
+};
+use remakelive_webview::windowing::event::WindowEvent;
+use remakelive_webview::windowing::event_loop::{ActiveEventLoop, EventLoopProxy};
+use remakelive_webview::windowing::window::{Window, WindowId};
+#[cfg(not(target_os = "linux"))]
+use remakelive_webview::Rect;
+use remakelive_webview::{WebView, WebViewBuilder};
 use serde_json::Value;
 use tiktools_control_api::ControlApi;
 use tiktools_core::AppCore;
 use tokio::runtime::Handle;
-#[cfg(any(not(target_os = "linux"), test))]
-use winit::event::WindowEvent;
-use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
-use winit::window::{Window, WindowId};
-use wry::dpi::{PhysicalPosition as WryPhysicalPosition, PhysicalSize as WryPhysicalSize};
-use wry::{Rect, WebView, WebViewBuilder};
 
 use crate::event::{DesktopCommand, DesktopEvent};
 use crate::platform;
@@ -153,7 +157,7 @@ pub struct PluginUiWindows {
 }
 
 /// Runs before any page script: installs the narrow `window.tiktools`
-/// surface on top of Wry's `window.ipc` transport. The transport itself
+/// surface on top of native WebView's `window.ipc` transport. The transport itself
 /// is deliberately left untouched: on WebKitGTK it is installed (via
 /// `Object.defineProperty`, non-writable and non-configurable) *before*
 /// initialization scripts run, so deleting or overwriting it throws in

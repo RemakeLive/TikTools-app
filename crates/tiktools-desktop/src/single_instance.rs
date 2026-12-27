@@ -7,7 +7,7 @@
 use crate::event::CoalescedSignals;
 use std::{io, sync::Arc, thread};
 
-use winit::event_loop::EventLoopProxy;
+use remakelive_webview::windowing::event_loop::EventLoopProxy;
 
 use crate::event::{DesktopCommand, DesktopEvent};
 

@@ -9,6 +9,7 @@ use super::super::{
     DesktopApp,
 };
 use crate::event::DesktopEvent;
+use remakelive_webview::windowing::event_loop::EventLoopProxy;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
@@ -16,7 +17,6 @@ use std::sync::{
 use tiktools_control_api::ControlApi;
 use tiktools_core::ipc::IpcRouter;
 use tokio::runtime::Handle;
-use winit::event_loop::EventLoopProxy;
 
 pub(super) struct MainIpcBridge {
     router: Arc<IpcRouter>,
@@ -46,7 +46,7 @@ impl MainIpcBridge {
             self.emitter.request_batch_ack(generation, sequence);
             return;
         }
-        // The Winit callback never parses JSON: size-check, match
+        // The native loop callback never parses JSON: size-check, match
         // the tiny boot handshake, then move the payload to Tokio,
         // where it is parsed exactly once and classified on the
         // value. This keeps malicious or very large valid JSON off

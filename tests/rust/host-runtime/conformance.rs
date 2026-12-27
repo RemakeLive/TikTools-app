@@ -99,18 +99,18 @@ async fn main() {
 #[cfg(feature = "webview")]
 async fn check_webview(requests: &[&str], expected: &[Value]) {
     use gtk::prelude::*;
-    use remakelive_host::webview::{self, gtk3 as gtk, wry};
+    use remakelive_host::webview::{self, gtk3 as gtk};
     gtk::init().unwrap();
     let window = gtk::Window::new(gtk::WindowType::Toplevel);
     let (tx, mut rx) = tokio::sync::mpsc::channel(2);
-    let builder = wry::WebViewBuilder::new()
-        .with_navigation_handler(|url| url == "about:blank")
-        .with_html(
+    let builder = remakelive_webview::WebViewBuilder::new()
+        .with_url("remake-conformance://app/index.html")
+        .with_navigation_handler(|url| url == "remake-conformance://app/index.html")
+        .with_custom_protocol("remake-conformance".into(), |_,_| remakelive_webview::http::Response::builder().header("content-type","text/html").body(std::borrow::Cow::Borrowed((
             r#"<meta charset="utf-8"><script>
         window.receive = raw => window.ipc.postMessage(JSON.stringify(JSON.parse(raw)));
         window.ipc.postMessage("ready");
-        </script>"#,
-        );
+        </script>"#).as_bytes())).unwrap());
     let builder = webview::bridge(builder, move |s| {
         let _ = tx.try_send(s.to_owned());
     });
