@@ -367,8 +367,36 @@ fn switch_profile(
                 .collect()
         }
     };
-    let actions = selected(AutomationKind::Action);
-    let events = selected(AutomationKind::Event);
+    let mut actions = selected(AutomationKind::Action);
+    let mut events = selected(AutomationKind::Event);
+    // A profile can contain historical rows as well as fresh review drafts.
+    // Keep their actions dormant unless another selected rule needs them.
+    let mut retired_refs = BTreeSet::<&str>::new();
+    let mut current_refs = BTreeSet::<&str>::new();
+    for row in rows(snapshot, AutomationKind::Event)? {
+        let id = row["id"].as_str().ok_or_else(invalid)?;
+        if !events.contains(id) {
+            continue;
+        }
+        let refs = row["actionIds"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str);
+        if row["trigger"]
+            .as_str()
+            .map(str::trim)
+            .is_some_and(tiktools_contracts::event_catalog::is_retired_live_trigger)
+        {
+            events.remove(id);
+            retired_refs.extend(refs);
+        } else {
+            current_refs.extend(refs);
+        }
+    }
+    for id in retired_refs.difference(&current_refs) {
+        actions.remove(*id);
+    }
     for kind in [AutomationKind::Action, AutomationKind::Event] {
         for row in rows(snapshot, kind)? {
             let id = row["id"].as_str().ok_or_else(invalid)?;

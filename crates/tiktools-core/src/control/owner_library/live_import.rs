@@ -4,7 +4,7 @@ use crate::control::OperationError;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tiktools_contracts::event_catalog::canonical_live_trigger;
+use tiktools_contracts::event_catalog::{canonical_live_trigger, is_retired_live_trigger};
 
 pub const LIVE_IMPORT_PREVIEW_VERSION: u32 = 1;
 
@@ -55,11 +55,11 @@ pub fn preview_owner_live_import(
     let statuses = entries
         .iter_mut()
         .map(|entry| {
-            let Some(canonical) = entry
+            let Some(trigger) = entry
                 .event
                 .get("trigger")
                 .and_then(Value::as_str)
-                .and_then(canonical_live_trigger)
+                .filter(|trigger| is_retired_live_trigger(trigger.trim()))
             else {
                 return LiveImportStatus::Unchanged;
             };
@@ -76,9 +76,19 @@ pub fn preview_owner_live_import(
                         })
                 });
             if exact_actions {
-                if let Some(event) = convert(&entry.event, canonical) {
+                if let Some(event) = canonical_live_trigger(trigger)
+                    .and_then(|canonical| convert(&entry.event, canonical))
+                {
                     entry.event = event;
                     return LiveImportStatus::CanonicalTikTokScoped;
+                }
+            }
+            // Freeze a disabled draft before review and command hashing. Keep
+            // the original trigger, conditions and action configuration so
+            // an owner can resolve the ambiguity without losing the source.
+            for record in std::iter::once(&mut entry.event).chain(&mut entry.actions) {
+                if record.get("enabled").and_then(Value::as_bool) == Some(true) {
+                    record["enabled"] = Value::Bool(false);
                 }
             }
             LiveImportStatus::LegacyReviewRequired
@@ -340,6 +350,43 @@ mod tests {
                 assert_eq!(preview.entries.as_slice(), std::slice::from_ref(&expected));
                 entries = preview.entries;
             }
+        }
+    }
+
+    #[test]
+    fn preview_freezes_ambiguous_drafts_without_removing_the_provider_filter() {
+        let legacy = tiktools_contracts::event_catalog::legacy_live_trigger("live.chat").unwrap();
+        let graph = OwnerLibraryEntry {
+            event: json!({
+                "id":"chat", "enabled":true, "trigger":legacy,
+                "filters":[native_platform_filter()], "actionIds":["log"]
+            }),
+            actions: vec![json!({
+                "id":"log", "enabled":true, "typeId":"core.log",
+                "config":{"message":"{{ event.type }}"}
+            })],
+        };
+        let mut current = graph.clone();
+        current.event["trigger"] = json!("live.chat");
+        let mut expected = graph.clone();
+        expected.event["enabled"] = json!(false);
+        expected.actions[0]["enabled"] = json!(false);
+        let mut entries = vec![graph, current.clone()];
+        for _ in 0..2 {
+            let preview = preview_owner_live_import(OwnerLiveImportPreviewRequest {
+                version: LIVE_IMPORT_PREVIEW_VERSION,
+                entries,
+            })
+            .unwrap();
+            assert_eq!(
+                preview.statuses,
+                [
+                    LiveImportStatus::LegacyReviewRequired,
+                    LiveImportStatus::Unchanged
+                ]
+            );
+            assert_eq!(preview.entries, [expected.clone(), current.clone()]);
+            entries = preview.entries;
         }
     }
 
