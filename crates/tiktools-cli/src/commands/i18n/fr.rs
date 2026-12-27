@@ -85,7 +85,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.host.host.--stdio" => Some("host sans interface sur stdio ; diffuse les événements avec --events"),
         "verb.host.rpc" => Some("passage direct non typé vers toute méthode du host"),
         "verb.host.rpc.--stdio" => Some("boucle de requête/réponse NDJSON sur stdio"),
-        "verb.live.channels" => Some("découvrir les chaînes en direct ; fonctionne sans session"),
+        "verb.live.channels" => Some("chercher des directs (TikTok peut exiger une connexion)"),
         "verb.live.connect" => Some("se connecter à une salle en direct"),
         "verb.live.disconnect" => Some("se déconnecter de la salle actuelle"),
         "verb.live.history" => Some("lire l'historique borné des événements en direct (mémoire+disque, y compris les supprimés)"),

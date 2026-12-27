@@ -85,7 +85,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.host.host.--stdio" => Some("stdio 上的无界面主机；用 --events 流式传输事件"),
         "verb.host.rpc" => Some("到任何主机方法的无类型直通"),
         "verb.host.rpc.--stdio" => Some("stdio 上的 NDJSON 请求/响应循环"),
-        "verb.live.channels" => Some("发现直播频道；无需会话即可工作"),
+        "verb.live.channels" => Some("搜索直播频道（TikTok 可能需要登录）"),
         "verb.live.connect" => Some("连接到直播房间"),
         "verb.live.disconnect" => Some("断开当前房间的连接"),
         "verb.live.history" => Some("读取有界直播事件历史（内存+磁盘，含被抑制的事件）"),

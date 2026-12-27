@@ -54,7 +54,7 @@ pub(crate) const SPEC: DomainSpec = DomainSpec {
         VerbSpec::new(
             "channels",
             "live channels [--keyword text] [--offset N] [--limit N] [--session-cookie <cookie>]",
-            "discover live channels; TikTok may require a session",
+            "discover live channels (TikTok may require a session)",
         ),
         VerbSpec::new(
             "disconnect",

@@ -136,6 +136,7 @@ export function createDiscoveryState(control: ControlClient, readSession: () => 
   const refresh = (): void => runSearch(keyword.value, true);
 
   const loadMore = (): void => {
+    if (searchTimer !== null || keyword.value.trim() !== lastQuery) return;
     if (nextOffset.value !== null) void fetchPage(lastQuery, nextOffset.value, true);
   };
 

@@ -60,19 +60,30 @@ const LIVE_CHANNELS_KEYWORD_MAX: usize = 64;
 #[cfg(feature = "provider-runtime")]
 const LIVE_CHANNELS_OFFSET_MAX: u32 = 10_000;
 #[cfg(feature = "provider-runtime")]
-const LIVE_CHANNELS_LIMIT_DEFAULT: u32 = 20;
+const TIKTOK_SEARCH_PAGE_SIZE: u32 = 20;
 #[cfg(feature = "provider-runtime")]
 const LIVE_CHANNELS_LIMIT_MAX: u32 = 50;
 
 #[cfg(feature = "provider-runtime")]
 impl LiveChannelsResult {
+    // TikTok Browse sorts each group of twenty rooms by viewer count.
+    // Moving the upstream offset by a smaller client limit would re-sort a
+    // different group and could return the same top room repeatedly.
+    fn page_start(offset: u32) -> u32 {
+        offset - offset % TIKTOK_SEARCH_PAGE_SIZE
+    }
+
     fn from_page(
         page: Vec<tiktools_provider_host::discovery::LiveRoom>,
         offset: u32,
         limit: u32,
     ) -> Self {
+        let start = Self::page_start(offset);
+        let skip = (offset - start) as usize;
+        let page_len = page.len();
         let rooms: Vec<_> = page
             .into_iter()
+            .skip(skip)
             .take(limit as usize)
             .map(|room| LiveChannel {
                 unique_id: room.unique_id,
@@ -82,10 +93,14 @@ impl LiveChannelsResult {
                 viewers: room.viewers,
             })
             .collect();
-        // Browse exposes only a numeric offset. Advance by the rooms returned
-        // to the caller, and never advertise an offset the host would reject.
+        // The provider can filter out entries that are no longer live.
+        let next = if skip + rooms.len() < page_len {
+            offset + rooms.len() as u32
+        } else {
+            start + TIKTOK_SEARCH_PAGE_SIZE
+        };
         let next_offset = (!rooms.is_empty())
-            .then_some(offset.saturating_add(rooms.len() as u32))
+            .then_some(next)
             .filter(|next| *next <= LIVE_CHANNELS_OFFSET_MAX);
         Self {
             rooms,
@@ -348,6 +363,7 @@ impl AppCore {
         limit: Option<u32>,
         session_cookie: String,
     ) -> Result<LiveChannelsResult, OperationError> {
+        check_session_cookie_len(&session_cookie)?;
         let keyword = normalize_live_keyword(keyword);
         let offset = offset.unwrap_or(0);
         if offset > LIVE_CHANNELS_OFFSET_MAX {
@@ -355,7 +371,7 @@ impl AppCore {
                 "offset must be at most {LIVE_CHANNELS_OFFSET_MAX}"
             )));
         }
-        let limit = limit.unwrap_or(LIVE_CHANNELS_LIMIT_DEFAULT);
+        let limit = limit.unwrap_or(TIKTOK_SEARCH_PAGE_SIZE);
         if limit == 0 || limit > LIVE_CHANNELS_LIMIT_MAX {
             return Err(OperationError::invalid(format!(
                 "limit must be between 1 and {LIVE_CHANNELS_LIMIT_MAX}"
@@ -363,7 +379,11 @@ impl AppCore {
         }
         let page = self
             .live
-            .live_channels_page(&session_cookie, &keyword, offset as usize)
+            .live_channels_page(
+                &session_cookie,
+                &keyword,
+                LiveChannelsResult::page_start(offset) as usize,
+            )
             .await
             .map_err(discovery_failure)?;
         Ok(LiveChannelsResult::from_page(page, offset, limit))
@@ -389,12 +409,13 @@ mod tests {
 
     #[cfg(feature = "provider-runtime")]
     #[test]
-    fn live_channels_advance_only_by_rooms_returned_within_the_offset_limit() {
+    fn live_channels_slice_a_ranked_page_before_advancing_the_provider_offset() {
         use super::{LiveChannelsResult, LIVE_CHANNELS_OFFSET_MAX};
         use tiktools_provider_host::discovery::LiveRoom;
 
         let page = |offset: u32, count: u32, limit: u32| {
-            let rooms = (offset..offset + count)
+            let start = LiveChannelsResult::page_start(offset);
+            let rooms = (start..start + count)
                 .map(|id| LiveRoom {
                     unique_id: format!("creator{id}"),
                     room_id: id.to_string(),
@@ -409,10 +430,12 @@ mod tests {
         assert_eq!(first.rooms.len(), 3);
         assert_eq!(first.rooms[2].room_id, "12");
         assert_eq!(first.next_offset, Some(13));
-        let second = page(first.next_offset.unwrap(), 2, 3);
+        let second = page(first.next_offset.unwrap(), 15, 3);
         assert_eq!(second.rooms[0].room_id, "13");
-        assert_eq!(second.next_offset, Some(15));
-        assert_eq!(page(15, 0, 3).next_offset, None);
+        assert_eq!(second.rooms.len(), 2);
+        assert_eq!(second.next_offset, Some(20));
+        assert_eq!(page(20, 0, 3).next_offset, None);
+        assert_eq!(page(21, 20, 1).rooms[0].room_id, "21");
         let max = LIVE_CHANNELS_OFFSET_MAX;
         assert_eq!(page(max - 1, 20, 1).next_offset, Some(max));
         assert_eq!(page(max, 1, 1).next_offset, None);

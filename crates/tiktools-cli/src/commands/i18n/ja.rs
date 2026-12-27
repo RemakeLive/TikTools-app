@@ -85,7 +85,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.host.host.--stdio" => Some("stdio 上のヘッドレスホスト；--events でイベントをストリーム"),
         "verb.host.rpc" => Some("任意のホストメソッドへの型なしパススルー"),
         "verb.host.rpc.--stdio" => Some("stdio 上の NDJSON リクエスト/レスポンスループ"),
-        "verb.live.channels" => Some("ライブチャンネルを発見；セッションなしで動作"),
+        "verb.live.channels" => Some("ライブを検索（TikTok へのログインが必要な場合があります）"),
         "verb.live.connect" => Some("ライブルームに接続"),
         "verb.live.disconnect" => Some("現在のルームから切断"),
         "verb.live.history" => Some("メモリ+ディスクのライブイベント履歴を読む（抑制されたイベントを含む）"),

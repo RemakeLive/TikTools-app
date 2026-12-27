@@ -98,6 +98,25 @@ describe('createDiscoveryState', () => {
     discovery.dispose();
   });
 
+  it('does not cancel the next search when load more is pressed during debounce', async () => {
+    const { control, calls } = stubControl(() => page([channel('first', '1')], 1));
+    const discovery = createDiscoveryState(control);
+    discovery.setOpen(true);
+    await flushPromises();
+    vi.useFakeTimers();
+    try {
+      discovery.setKeyword('dance');
+      discovery.loadMore();
+      expect(calls).toHaveLength(1);
+      await vi.runOnlyPendingTimersAsync();
+      expect(calls).toHaveLength(2);
+      expect(calls[1]?.params).toMatchObject({ keyword: 'dance', offset: undefined });
+    } finally {
+      discovery.dispose();
+      vi.useRealTimers();
+    }
+  });
+
   it('performs no request until the explorer is opened', async () => {
     const { control, calls } = stubControl(() => page([]));
     const discovery = createDiscoveryState(control);
