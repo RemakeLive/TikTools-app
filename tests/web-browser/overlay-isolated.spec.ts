@@ -15,7 +15,7 @@ async function signInAndInstall(page: import('@playwright/test').Page) {
 
 test('an isolated overlay context receives Test alerts and reconnects after reload', async ({ page, browser }) => {
   await signInAndInstall(page);
-  const overlayUrl = await page.locator('[data-overlay-url]').innerText();
+  const overlayUrl = await page.locator('[data-overlay-url] input').inputValue();
   expect(overlayUrl).toContain('overlay.html?token=');
   expect(overlayUrl).not.toContain('Bearer');
 
@@ -33,7 +33,7 @@ test('an isolated overlay context receives Test alerts and reconnects after relo
 
 test('a revoked or invalid overlay token renders nothing and exposes no data', async ({ page, browser }) => {
   await signInAndInstall(page);
-  const overlayUrl = await page.locator('[data-overlay-url]').innerText();
+  const overlayUrl = await page.locator('[data-overlay-url] input').inputValue();
   await page.locator('[data-overlay-revoke]').click();
   await expect(page.getByRole('status')).toHaveText('Overlay token revoked.');
 

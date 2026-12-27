@@ -48,6 +48,8 @@ export const webAppCopy = {
     demoLink: 'Open the fictional demo',
     pluginFrame: 'Stage Alerts plugin',
     overlayPreview: 'Overlay preview',
+    copyFailed: 'The overlay URL could not be copied. Select the URL and copy it manually.',
+    declarativeUnavailable: 'Declarative overlays are not available in the web app yet.',
   },
   es: {
     title: 'TikTools web',
@@ -96,6 +98,8 @@ export const webAppCopy = {
     demoLink: 'Abrir la demo ficticia',
     pluginFrame: 'Plugin Stage Alerts',
     overlayPreview: 'Vista previa del overlay',
+    copyFailed: 'No se pudo copiar la URL del overlay. Selecciónala y cópiala a mano.',
+    declarativeUnavailable: 'Los overlays declarativos aún no están disponibles en la app web.',
   },
   pt: {
     title: 'TikTools web',
@@ -144,6 +148,8 @@ export const webAppCopy = {
     demoLink: 'Abrir a demo fictícia',
     pluginFrame: 'Plugin Stage Alerts',
     overlayPreview: 'Prévia do overlay',
+    copyFailed: 'Não foi possível copiar a URL do overlay. Selecione a URL e copie manualmente.',
+    declarativeUnavailable: 'Overlays declarativos ainda não estão disponíveis no app web.',
   },
   fr: {
     title: 'TikTools web',
@@ -192,6 +198,8 @@ export const webAppCopy = {
     demoLink: 'Ouvrir la démo fictive',
     pluginFrame: 'Plugin Stage Alerts',
     overlayPreview: 'Aperçu de l’overlay',
+    copyFailed: 'Impossible de copier l’URL de l’overlay. Sélectionnez-la et copiez-la manuellement.',
+    declarativeUnavailable: 'Les overlays déclaratifs ne sont pas encore disponibles dans l’app web.',
   },
   zh: {
     title: 'TikTools 网页版',
@@ -240,6 +248,8 @@ export const webAppCopy = {
     demoLink: '打开虚构演示',
     pluginFrame: 'Stage Alerts 插件',
     overlayPreview: '叠加层预览',
+    copyFailed: '无法复制叠加层网址。请选中网址后手动复制。',
+    declarativeUnavailable: '网页应用尚不支持声明式叠加层。',
   },
   ja: {
     title: 'TikTools ウェブ',
@@ -288,6 +298,8 @@ export const webAppCopy = {
     demoLink: '架空のデモを開く',
     pluginFrame: 'Stage Alerts プラグイン',
     overlayPreview: 'オーバーレイのプレビュー',
+    copyFailed: 'オーバーレイ URL をコピーできませんでした。URL を選択して手動でコピーしてください。',
+    declarativeUnavailable: '宣言的オーバーレイはウェブアプリではまだ利用できません。',
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 

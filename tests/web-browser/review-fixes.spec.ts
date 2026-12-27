@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test';
+
+const entry = '/TikTools-app/app/?locale=en';
+
+async function signIn(page: import('@playwright/test').Page) {
+  await page.goto(entry);
+  await page.getByLabel('Email').fill('creator@example.test');
+  await page.getByLabel('Password').fill('web-test-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Preferences' })).toBeVisible();
+}
+
+test('light theme changes the document appearance', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('radio', { name: 'Light' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('radio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('clipboard failure keeps the overlay URL available for manual copy', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText() { return Promise.reject(new Error('denied')); } },
+    });
+  });
+  await signIn(page);
+  await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: 'Install' }).click();
+  await page.locator('[data-overlay-copy]').getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText(
+    'The overlay URL could not be copied. Select the URL and copy it manually.',
+  );
+  await expect(page.getByRole('button', { name: 'Copied' })).toHaveCount(0);
+  await expect(page.locator('[data-overlay-url]')).toBeVisible();
+});

@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { PLUGIN_ID } from '@tests/shared/index.ts';
-import { mergeCatalogTargets, pluginSupportsWeb, WEB_PLUGIN_CATALOG } from '@/web-app/plugins.ts';
+import {
+  mergeCatalogTargets,
+  pluginInstallable,
+  pluginSupportsWeb,
+  WEB_PLUGIN_CATALOG,
+} from '@/web-app/plugins.ts';
 
 describe('web plugin capability gating', () => {
   test('Stage Alerts is installable on the web target', () => {
@@ -8,6 +13,15 @@ describe('web plugin capability gating', () => {
     expect(stage).toBeDefined();
     if (!stage) return;
     expect(pluginSupportsWeb(stage)).toBe(true);
+    expect(pluginInstallable(stage)).toBe(true);
+  });
+
+  test('declarative overlays stay unavailable until a runtime exists', () => {
+    const declarative = WEB_PLUGIN_CATALOG.find(entry => entry.id === 'overlay.declarative');
+    expect(declarative).toBeDefined();
+    if (!declarative) return;
+    expect(pluginSupportsWeb(declarative)).toBe(true);
+    expect(pluginInstallable(declarative)).toBe(false);
   });
 
   test('native desktop plugins stay locked', () => {

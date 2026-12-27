@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
@@ -10,9 +10,12 @@ import { webAppCopy } from './copy.ts';
 import { DESKTOP_DOWNLOAD_URL, overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, type CloudRecord } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
-import type { LiveRelaySession } from '@demo/runtime/live-relay.ts';
+import { copyText } from './clipboard.ts';
+import { createLiveSessionController } from './live-session.ts';
+import { applyWebTheme, isWebThemePreference } from './theme.ts';
 import {
   mergeCatalogTargets,
+  pluginInstallable,
   pluginSupportsWeb,
   STAGE_ALERTS_PLUGIN_ID,
   WEB_PLUGIN_CATALOG,
@@ -44,7 +47,8 @@ const overlayToken = ref('');
 const overlayUrl = ref('');
 const copied = ref(false);
 const pluginReady = ref(false);
-let liveSession: LiveRelaySession | undefined;
+const live = createLiveSessionController();
+const overlayUrlField = ref<{ focus(): void; select(): void }>();
 const overlayId = 'stage-alerts';
 const sessionKey = 'tiktools-web-session';
 const pluginSrc = new URL('plugin.html', document.baseURI).href;
@@ -63,7 +67,7 @@ async function refreshDocuments(): Promise<void> {
   const preferences = documents.value.find((record) => record.id === 'preferences');
   if (preferences?.document.schema === 'preferences/v1') {
     preferenceRevision.value = preferences.revision;
-    if (preferences.document.theme === 'light' || preferences.document.theme === 'dark' || preferences.document.theme === 'system') {
+    if (isWebThemePreference(preferences.document.theme)) {
       theme.value = preferences.document.theme;
     }
     reducedMotion.value = preferences.document.reduced_motion === true;
@@ -93,13 +97,23 @@ async function signIn(): Promise<void> {
   }
 }
 
+function clearLiveState(): void {
+  live.disconnect();
+  liveConnected.value = false;
+  liveHandle.value = '';
+  liveEvents.value = [];
+  liveBusy.value = false;
+}
+
 async function signOut(): Promise<void> {
+  clearLiveState();
   await client.logout().catch(() => undefined);
   sessionStorage.removeItem(sessionKey);
   signedIn.value = false;
   documents.value = [];
   overlayToken.value = '';
   overlayUrl.value = '';
+  copied.value = false;
   installed.clear();
 }
 
@@ -122,10 +136,16 @@ async function connectLive(): Promise<void> {
   liveBusy.value = true;
   status.value = t.value.liveConnecting;
   try {
-    liveSession?.close();
-    liveSession = await connectWebLive(liveHandle.value.trim(), (events) => {
-      liveEvents.value = [...events.map((event) => event.text || event.kind), ...liveEvents.value].slice(0, 40);
-    });
+    const connected = await live.connect(
+      () => connectWebLive(liveHandle.value.trim(), (events) => {
+        liveEvents.value = [...events.map((event) => event.text || event.kind), ...liveEvents.value].slice(0, 40);
+      }),
+      () => {
+        liveConnected.value = false;
+        liveEvents.value = [];
+      },
+    );
+    if (!connected) return;
     liveConnected.value = true;
     status.value = '';
   } catch {
@@ -137,9 +157,9 @@ async function connectLive(): Promise<void> {
 }
 
 function disconnectLive(): void {
-  liveSession?.close();
-  liveSession = undefined;
+  live.disconnect();
   liveConnected.value = false;
+  liveEvents.value = [];
 }
 
 async function ensureOverlayToken(): Promise<string> {
@@ -151,7 +171,7 @@ async function ensureOverlayToken(): Promise<string> {
 }
 
 async function installPlugin(listing: WebPluginListing): Promise<void> {
-  if (!pluginSupportsWeb(listing)) return;
+  if (!pluginInstallable(listing)) return;
   installed.add(listing.id);
   if (listing.id === STAGE_ALERTS_PLUGIN_ID) await ensureOverlayToken();
 }
@@ -159,8 +179,14 @@ async function installPlugin(listing: WebPluginListing): Promise<void> {
 async function copyOverlay(): Promise<void> {
   const token = await ensureOverlayToken();
   overlayUrl.value = overlayPlayerUrl(token, overlayRelayOrigin());
-  await navigator.clipboard.writeText(overlayUrl.value).catch(() => undefined);
-  copied.value = true;
+  copied.value = false;
+  if (await copyText(overlayUrl.value)) {
+    copied.value = true;
+    return;
+  }
+  status.value = t.value.copyFailed;
+  overlayUrlField.value?.focus();
+  overlayUrlField.value?.select();
 }
 
 async function sendTest(): Promise<void> {
@@ -201,11 +227,13 @@ onMounted(() => {
     sessionStorage.removeItem(sessionKey);
     client.setSession(undefined);
     signedIn.value = false;
+    clearLiveState();
   });
 });
+watch(theme, (value) => applyWebTheme(value), { immediate: true });
 onBeforeUnmount(() => {
   window.removeEventListener('message', onPluginMessage);
-  liveSession?.close();
+  live.disconnect();
 });
 </script>
 
@@ -284,10 +312,14 @@ onBeforeUnmount(() => {
         >
           <strong>{{ plugin.title }}</strong>
           <p>{{ plugin.summary }}</p>
-          <template v-if="pluginSupportsWeb(plugin)">
+          <template v-if="pluginInstallable(plugin)">
             <BaseButton :disabled="installed.has(plugin.id)" @click="installPlugin(plugin)">
               {{ installed.has(plugin.id) ? t.installed : t.install }}
             </BaseButton>
+          </template>
+          <template v-else-if="pluginSupportsWeb(plugin)">
+            <p>{{ t.declarativeUnavailable }}</p>
+            <BaseButton disabled>{{ t.install }}</BaseButton>
           </template>
           <template v-else>
             <p>{{ t.desktopOnly }}</p>
@@ -308,7 +340,14 @@ onBeforeUnmount(() => {
           <span data-overlay-rotate="true"><BaseButton @click="rotateToken">{{ t.rotateToken }}</BaseButton></span>
           <span data-overlay-revoke="true"><BaseButton @click="revokeToken">{{ t.revokeToken }}</BaseButton></span>
         </div>
-        <p v-if="overlayUrl" data-overlay-url="true">{{ overlayUrl }}</p>
+        <div v-if="overlayUrl" data-overlay-url="true">
+          <BaseTextField
+            ref="overlayUrlField"
+            :model-value="overlayUrl"
+            readonly
+            :aria-label="t.copyOverlay"
+          />
+        </div>
         <iframe
           data-plugin-frame="true"
           class="web-frame"

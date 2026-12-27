@@ -21,6 +21,11 @@ test('web plugins install in an opaque sandbox and desktop plugins stay locked',
     await expect(page.locator(`[data-plugin-id="${id}"]`)).toHaveAttribute('data-locked', 'true');
   }
 
+  const declarative = page.locator('[data-plugin-id="overlay.declarative"]');
+  await expect(declarative.getByText('Declarative overlays are not available in the web app yet.')).toBeVisible();
+  await expect(declarative.getByRole('button', { name: 'Install' })).toBeDisabled();
+  await expect(page.locator('[data-stage-alerts]')).toHaveCount(0);
+
   await page.locator('[data-plugin-id="tiktools.stage-alerts"]').getByRole('button', { name: 'Install' }).click();
   const frame = page.locator('iframe[data-plugin-frame]');
   await expect(frame).toHaveAttribute('sandbox', 'allow-scripts');

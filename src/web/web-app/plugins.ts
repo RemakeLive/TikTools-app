@@ -75,6 +75,11 @@ export function pluginSupportsWeb(listing: WebPluginListing): boolean {
   return listing.targets.includes('web') && listing.runtime !== 'native';
 }
 
+/** Stage Alerts is the only web plugin with a runtime in this limited web app. */
+export function pluginInstallable(listing: WebPluginListing): boolean {
+  return pluginSupportsWeb(listing) && listing.runtime === 'iframe';
+}
+
 export function mergeCatalogTargets(
   local: readonly WebPluginListing[],
   remote: readonly { id: string; targets?: readonly string[] }[],
