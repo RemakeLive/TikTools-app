@@ -926,6 +926,8 @@ export default {
       retained: "Le déclencheur d’origine est conservé. Vérifiez les conditions et les actions liées avant de changer de fournisseur.",
       widen: "Autoriser d’autres fournisseurs",
       widenHint: "D’autres fournisseurs pourraient aussi déclencher cette règle avec {trigger}. Vérifiez les conditions et les actions avant d’enregistrer.",
+      changeTrigger: "Changer de déclencheur",
+      leaveLiveHint: "Passer à « {trigger} » supprime la restriction à TikTok. Vérifiez les autres conditions et les actions avant d’enregistrer.",
       groupsHint: "Toutes les conditions d’au moins un groupe doivent aussi être remplies.",
       group: "Groupe {number}",
       conditionsHint: 'Chaque condition doit être remplie. Toute comparaison accepte une liste de valeurs ; choisissez « tous » si toutes doivent correspondre.',

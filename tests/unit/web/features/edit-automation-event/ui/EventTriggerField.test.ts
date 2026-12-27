@@ -6,6 +6,8 @@ import { createEvent } from '@/entities/automation/lib/automation-records.ts';
 import { editableConditions, keepLiveScope, liveRuleScope } from '@/entities/automation/lib/live-rule-scope.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
+import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
+import BaseSearchSelect from '@/shared/ui/search-select/BaseSearchSelect.vue';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import EventTriggerField from '@/features/edit-automation-event/ui/EventTriggerField.vue';
 import { ACTION_TYPE, EVENT_KIND, RPC } from '@tests/shared/index.ts';
@@ -77,4 +79,50 @@ it('keeps the provider mandatory through presets, OR edits and a full row list',
   const next = { matchMode: 'or' as const, filters: [chat, chat] };
   expect(keepLiveScope(migrated, next)).toEqual({ ...next, anyOf: [[provider]] });
   expect(keepLiveScope(migrated, { filters: [] })).toEqual({ filters: [provider] });
+});
+
+it.each([
+  { label: 'legacy', record: event, filters: [chat], anyOf: undefined },
+  { label: 'main', record: migrated, filters: [chat], anyOf: undefined },
+  {
+    label: 'grouped',
+    record: { ...migrated, filters: [], anyOf: [[chat, provider]] },
+    filters: [],
+    anyOf: [[chat]],
+  },
+])('confirms leaving a $label LIVE restriction before changing to a hotkey', async ({ record, filters, anyOf }) => {
+  const { wrapper, calls } = setup(() => response);
+  await wrapper.setProps({ event: record });
+  const field = wrapper.getComponent(BaseSearchSelect);
+  const select = async () => {
+    field.vm.$emit('update:modelValue', EVENT_KIND.hotkeyPressed);
+    await flushPromises();
+  };
+
+  // Canceling keeps both the trigger and the provider restriction.
+  await select();
+  const dialog = wrapper.getComponent(BaseConfirmDialog);
+  expect(dialog.props('open')).toBe(true);
+  expect(dialog.props('message')).toContain(EVENT_KIND.hotkeyPressed);
+  expect(wrapper.emitted('change')).toBeUndefined();
+  dialog.vm.$emit('update:open', false);
+  await flushPromises();
+  expect(wrapper.emitted('change')).toBeUndefined();
+
+  // Confirmation changes the draft only. Payload conditions keep their group.
+  await select();
+  dialog.vm.$emit('confirm');
+  expect(wrapper.emitted('change')).toEqual([[
+    { filters, anyOf, matchMode: event.matchMode, trigger: EVENT_KIND.hotkeyPressed },
+  ]]);
+  expect(calls).toHaveLength(0);
+});
+
+it('keeps the provider when switching between canonical LIVE events', async () => {
+  const { wrapper } = setup(() => response);
+  await wrapper.setProps({ event: migrated });
+  wrapper.getComponent(BaseSearchSelect).vm.$emit('update:modelValue', EVENT_KIND.liveGift);
+  await flushPromises();
+  expect(wrapper.emitted('change')).toEqual([[{ trigger: EVENT_KIND.liveGift }]]);
+  expect(wrapper.getComponent(BaseConfirmDialog).props('open')).toBe(false);
 });

@@ -924,6 +924,8 @@ export default {
       retained: "已保留原触发器。更改提供方前，请检查条件和关联操作。",
       widen: "允许其他提供方",
       widenHint: "其他提供方也可能通过 {trigger} 触发此规则。保存前请检查条件和操作。",
+      changeTrigger: "更改触发器",
+      leaveLiveHint: "切换到“{trigger}”会移除仅限 TikTok 的限制。请在保存前检查其余条件和操作。",
       groupsHint: "还须满足至少一组中的全部条件。",
       group: "第 {number} 组",
       conditionsHint: "所有条件都必须满足。任何比较都可以使用值列表；选择“全部”则要求每个值都匹配。",

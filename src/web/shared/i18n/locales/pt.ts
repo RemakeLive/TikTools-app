@@ -926,6 +926,8 @@ export default {
       retained: "O gatilho original foi mantido. Revise as condições e as ações vinculadas antes de mudar de provedor.",
       widen: "Permitir outros provedores",
       widenHint: "Outros provedores também poderão ativar esta regra com {trigger}. Revise as condições e as ações antes de salvar.",
+      changeTrigger: "Alterar gatilho",
+      leaveLiveHint: "Mudar para “{trigger}” remove a restrição do TikTok. Revise as demais condições e ações antes de salvar.",
       groupsHint: "Também é preciso cumprir todas as condições de pelo menos um grupo.",
       group: "Grupo {number}",
       conditionsHint: 'Todas as condições devem ser atendidas. Qualquer comparação aceita uma lista de valores; escolha “todos” quando todos precisarem corresponder.',
