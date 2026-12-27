@@ -3265,7 +3265,6 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "url",
- "webkit2gtk",
  "windows-sys 0.101.0",
  "winresource",
  "x11-dl",

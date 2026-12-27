@@ -805,7 +805,7 @@
     "crates/tiktools-core/src/tests/v2_seed.rs": "dfbd58c4dccafd609f65e3edb770473a273fac6eaa8fdade5aa6942744db4ee7",
     "crates/tiktools-core/src/tests/v2_variables_sync.rs": "3e072bd9a77c00411d127c2957133f91110394425afcf914329d242189bf252a",
     "crates/tiktools-core/src/wire.rs": "0e2a23e426286ab923a0d40c6969132559d2732a0d179504db45ad299e2bc453",
-    "crates/tiktools-desktop/Cargo.toml": "240e4990332cf644cb4c64c33e88a112796899a1da7050d2ab52c2c95c427253",
+    "crates/tiktools-desktop/Cargo.toml": "439c6aacff531036e9b62e79de7bea6b7ab3fb93b4ec154ff39d1002a3c98df2",
     "crates/tiktools-desktop/build.rs": "b02bd8eb362621277c10039f04c29064c144f585f39f52baa2981845c3cf260c",
     "crates/tiktools-desktop/examples/gtk_wayland_probe.rs": "27512e99d298db6281a622d4f67e6236ef736481adbbfe6b11be7890dd5502f9",
     "crates/tiktools-desktop/examples/gtk_x11_realize_probe.rs": "2b0397e1465900b110a84b69e51e1bf638242f16f5c74f4bf504a8924d84d920",
