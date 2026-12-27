@@ -1,9 +1,7 @@
 //! The metric namespace changes without changing the producer, scoring unit or owner.
 //! Keep event IDs opaque except for the native vote key produced by the chat handler.
 use super::{Connection, DatabaseError};
-use crate::control::owner_library::live_import::{
-    record_has_authority_key, scoped_behavior_event, valid_filters,
-};
+use crate::control::owner_library::live_import::convert;
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde_json::Value;
 
@@ -96,115 +94,19 @@ fn is_native_platform_filter(filter: &Value) -> bool {
             == Some(crate::live_platforms::TIKTOK_PROVIDER_ID)
 }
 
-fn ambiguous_live_reference(value: &Value) -> bool {
-    static AMBIGUOUS: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    let pattern = AMBIGUOUS.get_or_init(|| {
-        regex::Regex::new(r"tiktok\.|\b(?:event\.type|match\b)").expect("valid regex")
-    });
-    serde_json::to_string(value).is_ok_and(|json| pattern.is_match(&json))
-}
-
-fn sensitive_type_or_platform_path(filters: &[&[Value]]) -> bool {
-    static SENSITIVE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    let pattern = SENSITIVE.get_or_init(|| {
-        regex::Regex::new(r"^(?:event\.)?(?:type|platform)$").expect("valid regex")
-    });
-    filters
-        .iter()
-        .flat_map(|filters| filters.iter())
-        .any(|filter| {
-            filter
-                .get("path")
-                .and_then(Value::as_str)
-                .is_some_and(|path| {
-                    let normalized: String = path
-                        .trim()
-                        .chars()
-                        .filter(|c| !matches!(c, '{' | '}') && !c.is_whitespace())
-                        .collect();
-                    pattern.is_match(&normalized)
-                })
-        })
-}
-
-fn action_review_state(
-    tx: &rusqlite::Transaction<'_>,
-) -> Result<
-    (
-        std::collections::BTreeSet<String>,
-        std::collections::BTreeSet<String>,
-    ),
-    DatabaseError,
-> {
-    let mut statement = tx.prepare("SELECT payload_json FROM behavior_actions")?;
-    let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
-    let mut all = std::collections::BTreeSet::new();
-    let mut sensitive = std::collections::BTreeSet::new();
-    for row in rows {
-        let document: Value = serde_json::from_str(&row?)?;
-        let Some(id) = document.get("id").and_then(Value::as_str) else {
-            continue;
-        };
-        all.insert(id.to_owned());
-        // Defer every template to the owner-scoped pass. Bare type reads
-        // and fallback chains can otherwise bypass the legacy regex.
-        let config = document.get("config").unwrap_or(&Value::Null);
-        if ambiguous_live_reference(config) || serde_json::to_string(config)?.contains("{{") {
-            sensitive.insert(id.to_owned());
-        }
-    }
-    Ok((all, sensitive))
-}
-
-/// Convert one stored behavior event without widening its source authority.
-/// Legacy `tiktok.*` inputs were necessarily produced by the integrated
-/// provider, so the generic trigger carries that provider restriction. Rules
-/// whose actions or expressions mention the event type, platform or captures
-/// are left for the offline reviewed migration because the canonical payload
-/// can change those references.
-fn migrate_behavior_event(
-    document: &Value,
-    action_ids: &std::collections::BTreeSet<String>,
-    sensitive_actions: &std::collections::BTreeSet<String>,
-) -> Option<Value> {
+/// Only standalone legacy events belong in this pass. A rule with actions
+/// needs the same ownership and configuration checks at every source epoch.
+/// The owner-aware pass runs next, including on pre-7 restores.
+fn migrate_behavior_event(document: &Value) -> Option<Value> {
     let trigger = document.get("trigger").and_then(Value::as_str)?;
     let canonical = tiktools_contracts::event_catalog::canonical_live_trigger(trigger)?;
-    if record_has_authority_key(document) {
-        return None;
-    }
-    if let Some(ids) = document.get("actionIds") {
-        let ids = ids.as_array()?;
-        if ids.iter().any(|id| {
-            id.as_str()
-                .is_none_or(|id| !action_ids.contains(id) || sensitive_actions.contains(id))
-        }) {
-            return None;
-        }
-    }
-    let filters = valid_filters(document.get("filters"))?;
-    let groups = match document.get("anyOf") {
-        None => None,
-        Some(Value::Array(groups)) if groups.len() <= 4 => Some(groups),
-        Some(_) => return None,
-    };
-    let group_filters = match groups {
-        None => Vec::new(),
-        Some(groups) => groups
-            .iter()
-            .map(|group| valid_filters(Some(group)))
-            .collect::<Option<Vec<_>>>()?,
-    };
-    let mut all_filters = vec![filters];
-    all_filters.extend(group_filters.iter().copied());
-    if sensitive_type_or_platform_path(&all_filters)
-        || ambiguous_live_reference(&serde_json::json!({
-            "filters": filters,
-            "anyOf": groups,
-        }))
+    if document
+        .get("actionIds")
+        .is_some_and(|ids| ids.as_array().is_none_or(|ids| !ids.is_empty()))
     {
         return None;
     }
-    scoped_behavior_event(document, canonical, filters, groups)
+    convert(document, canonical)
 }
 
 /// Events bound to a stored execution approval — as the approved resource or
@@ -229,10 +131,11 @@ pub(super) fn approval_bound_event_ids(
 }
 
 fn migrate_behavior_events(tx: &rusqlite::Transaction<'_>) -> Result<(), DatabaseError> {
-    let (action_ids, sensitive_actions) = action_review_state(tx)?;
     let approval_bound = approval_bound_event_ids(tx)?;
     let mut select = tx.prepare(
-        "SELECT rowid,id,payload_json FROM behavior_events WHERE rowid>?1 ORDER BY rowid LIMIT 1",
+        "SELECT e.rowid,e.id,e.payload_json FROM behavior_events e
+         JOIN behavior_provenance p ON p.scope='event' AND p.resource_id=e.id AND p.authority='owner'
+         WHERE e.rowid>?1 ORDER BY e.rowid LIMIT 1",
     )?;
     let mut update = tx.prepare("UPDATE behavior_events SET payload_json=?1 WHERE rowid=?2")?;
     let mut version_read = tx.prepare(
@@ -263,7 +166,10 @@ fn migrate_behavior_events(tx: &rusqlite::Transaction<'_>) -> Result<(), Databas
             continue;
         }
         let document: Value = serde_json::from_str(&json)?;
-        if let Some(migrated) = migrate_behavior_event(&document, &action_ids, &sensitive_actions) {
+        if document.get("id").and_then(Value::as_str) != Some(id.as_str()) {
+            continue;
+        }
+        if let Some(migrated) = migrate_behavior_event(&document) {
             // Rewriting the stored definition is an ordinary write as far as
             // concurrency is concerned: advance the resource revision and
             // record the change in the same transaction so a client holding
@@ -370,8 +276,11 @@ mod tests {
         db.execute_batch(r#"
             CREATE TABLE aggregation_definitions(schema_version INTEGER, definition_json TEXT);
             CREATE TABLE aggregation_session_checkpoints(schema_version INTEGER, checkpoint_json TEXT);
-            CREATE TABLE behavior_actions(payload_json TEXT);
+            CREATE TABLE behavior_provenance(scope TEXT,resource_id TEXT,authority TEXT);
             CREATE TABLE behavior_events(id TEXT PRIMARY KEY, payload_json TEXT);
+            CREATE TRIGGER seed_owner AFTER INSERT ON behavior_events BEGIN
+                INSERT INTO behavior_provenance VALUES('event',NEW.id,'owner');
+            END;
             CREATE TABLE behavior_execution_approvals(scope TEXT, resource_id TEXT, state TEXT);
             CREATE TABLE behavior_execution_approval_dependencies(approval_scope TEXT, approval_id TEXT, position INTEGER, definition_scope TEXT, definition_id TEXT);
             CREATE TABLE control_resource_versions(kind TEXT, scope TEXT, resource_id TEXT, revision INTEGER, deleted INTEGER, PRIMARY KEY(kind,scope,resource_id));
@@ -400,8 +309,7 @@ mod tests {
             "filters":[{"path":"data.comment","operator":"eq","value":"yes"}],
             "actionIds":[]
         });
-        let migrated =
-            migrate_behavior_event(&original, &Default::default(), &Default::default()).unwrap();
+        let migrated = migrate_behavior_event(&original).unwrap();
         assert_eq!(migrated["trigger"], "live.chat");
         assert_eq!(migrated["filters"], original["filters"]);
         assert_eq!(
@@ -412,9 +320,7 @@ mod tests {
                 "value":crate::live_platforms::TIKTOK_PROVIDER_ID,
             }]])
         );
-        assert!(
-            migrate_behavior_event(&migrated, &Default::default(), &Default::default()).is_none()
-        );
+        assert!(migrate_behavior_event(&migrated).is_none());
 
         let alternatives = serde_json::json!({
             "trigger":"tiktok.gift",
@@ -425,9 +331,7 @@ mod tests {
                 [{"path":"data.giftName","operator":"eq","value":"Heart"}]
             ]
         });
-        let migrated =
-            migrate_behavior_event(&alternatives, &Default::default(), &Default::default())
-                .unwrap();
+        let migrated = migrate_behavior_event(&alternatives).unwrap();
         assert_eq!(migrated["trigger"], "live.gift");
         assert_eq!(migrated["anyOf"][0].as_array().unwrap().len(), 2);
         assert_eq!(migrated["anyOf"][1].as_array().unwrap().len(), 2);
@@ -454,14 +358,10 @@ mod tests {
                 "value":"yes",
             })).collect::<Vec<_>>())]
         });
-        assert!(
-            migrate_behavior_event(&full_group, &Default::default(), &Default::default()).is_none()
-        );
+        assert!(migrate_behavior_event(&full_group).is_none());
 
         let plugin = serde_json::json!({"trigger":"plugin.event"});
-        assert!(
-            migrate_behavior_event(&plugin, &Default::default(), &Default::default()).is_none()
-        );
+        assert!(migrate_behavior_event(&plugin).is_none());
 
         let restricted = serde_json::json!({
             "trigger":"tiktok.share",
@@ -471,29 +371,24 @@ mod tests {
                 "value":crate::live_platforms::TIKTOK_PROVIDER_ID,
             }]]
         });
-        assert!(
-            migrate_behavior_event(&restricted, &Default::default(), &Default::default()).is_none()
-        );
+        assert!(migrate_behavior_event(&restricted).is_none());
     }
 
     #[test]
     fn behavior_events_with_sensitive_actions_or_type_references_stay_for_review() {
-        let actions = std::collections::BTreeSet::from(["safe".to_owned(), "type".to_owned()]);
-        let sensitive = std::collections::BTreeSet::from(["type".to_owned()]);
         for document in [
             serde_json::json!({"trigger":"tiktok.chat","actionIds":["type"]}),
             serde_json::json!({"trigger":"tiktok.chat","actionIds":["missing"]}),
             serde_json::json!({"trigger":"tiktok.chat","persistedRevision":"1"}),
+            serde_json::json!({"trigger":"tiktok.chat","condition":"event['type']"}),
+            serde_json::json!({"trigger":"tiktok.chat","filters":[{"path":"raw.id"}]}),
             serde_json::json!({"trigger":"tiktok.chat","filters":[{"path":"event.type","operator":"eq","value":"tiktok.chat"}]}),
             serde_json::json!({"trigger":"tiktok.chat","filters":[{"path":"match","operator":"eq","value":"yes"}]}),
         ] {
-            assert!(migrate_behavior_event(&document, &actions, &sensitive).is_none());
+            assert!(migrate_behavior_event(&document).is_none());
         }
         let safe = serde_json::json!({"trigger":"tiktok.chat","filters":[],"actionIds":["safe"]});
-        let migrated = migrate_behavior_event(&safe, &actions, &sensitive).unwrap();
-        assert_eq!(migrated["trigger"], "live.chat");
-        assert_eq!(migrated["filters"].as_array().unwrap().len(), 1);
-        assert!(migrated.get("anyOf").is_none());
+        assert!(migrate_behavior_event(&safe).is_none());
     }
 
     #[test]

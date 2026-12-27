@@ -1,7 +1,7 @@
 //! Converts already-materialized owner rules at the storage upgrade boundary.
 //! Compatibility for imports and dispatch stays outside this migration.
 use super::{live_v1, Connection, DatabaseError};
-use crate::control::owner_library::live_import::{convert, importable_log};
+use crate::control::owner_library::live_import::{convert, importable_action};
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde_json::Value;
 
@@ -71,7 +71,7 @@ pub(super) fn migrate(db: &mut Connection) -> Result<(), DatabaseError> {
                     .as_ref()
                     .is_some_and(|action: &Value| {
                         action.get("id").and_then(Value::as_str) == Some(id)
-                            && importable_log(action)
+                            && importable_action(action)
                     })
                 {
                     safe_actions = false;
@@ -147,16 +147,16 @@ mod tests {
             );
         }
         assert!(convert(&json!({"authority":{}}), "live.chat").is_none());
-        assert!(importable_log(
+        assert!(importable_action(
             &json!({"typeId":"core.log","config":{"message":"unchanged"}})
         ));
-        assert!(!importable_log(
+        assert!(!importable_action(
             &json!({"typeId":"core.log","config":{"message":"{{type}}"}})
         ));
-        assert!(!importable_log(
+        assert!(!importable_action(
             &json!({"typeId":"core.log","config":{"message":"{{match.0}}"}})
         ));
-        assert!(!importable_log(
+        assert!(!importable_action(
             &json!({"typeId":"unknown.run","config":{"message":"literal"}})
         ));
     }

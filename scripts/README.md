@@ -434,7 +434,10 @@ bun scripts/tools/migrate-live-v1.ts new-directory --restore restored-copy.json
 Use a local filesystem with hard-link support. The preview reports IDs only. The output directory contains the original
 bytes, a versioned report with a SHA-256 checksum and a separate definitions file for owner review.
 Active catalog aliases acquire an exact platform condition. OR alternatives
-retain their own groups and capture order. Inactive types, ambiguous references,
+retain their own groups and capture order. Automatic conversion supports typed
+logs, static delays and point adjustments with fixed amounts. Viewer IDs and
+messages can use literal text and user or data fields. Scripts, plugin actions,
+untyped actions, inactive triggers, ambiguous references
 and rules with insufficient filter capacity stay unchanged for review. Keep
 the original until the reviewed definitions pass local tests. This command
 does not transform stored scores or plugin subscriptions.

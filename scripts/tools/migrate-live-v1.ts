@@ -52,6 +52,38 @@ function unsafeReads(value: unknown, mode: 'definition' | 'template' | 'paramete
     unsafeReads(key, mode) || unsafeReads(item, mode, depth + 1));
 }
 
+function staticNumber(value: unknown): number {
+  if (typeof value === 'number') return value;
+  if (typeof value !== 'string' || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim())) {
+    return NaN;
+  }
+  return Number(value);
+}
+
+// Match the native owner preview. Unknown actions may inspect event metadata
+// even if no reference appears in their serialized configuration.
+function knownAction(action: Row): boolean {
+  const config = action.config;
+  if (!isRow(config) || Object.keys(action).some(key => authorityKey.test(key))) return false;
+  const fields = Object.keys(config).length;
+  switch (action.typeId) {
+    case 'core.log':
+      return fields === 1 && typeof config.message === 'string';
+    case 'core.delay': {
+      const ms = staticNumber(config.ms);
+      return fields === 1 && ms >= 0 && ms <= 60_000;
+    }
+    case 'core.points':
+    case 'core.points.subtract': {
+      const amount = staticNumber(action.typeId === 'core.points' ? config.delta : config.amount);
+      return fields === 2 && typeof config.uniqueId === 'string' && config.uniqueId.trim() !== ''
+        && Number.isFinite(amount) && amount !== 0;
+    }
+    default:
+      return false;
+  }
+}
+
 function scope(record: Row, trigger: string): Row | undefined {
   const filters = record.filters === undefined ? [] : record.filters;
   const groups = record.anyOf === undefined ? [] : record.anyOf;
@@ -82,7 +114,7 @@ export function migrateDefinitions(input: unknown) {
   const actionIds = new Set(actions.map(action => action.id));
   const sensitive = new Set<unknown>();
   for (const action of actions) {
-    if (Object.keys(action).some(key => authorityKey.test(key)) || unsafeReads(action.config, 'definition')) {
+    if (!knownAction(action) || unsafeReads(action.config, 'definition')) {
       review.push({ family: 'action', id: action.id, reason: 'review-template-or-source-reference' });
       sensitive.add(action.id);
     }
@@ -136,6 +168,7 @@ export function migrateDocument(input: unknown) {
     const converted = trigger && safeFilters(filters) && filters.length < 12
       && !('anyOf' in event) && !('actionIds' in event)
       && (event.matchMode === undefined || event.matchMode === 'and')
+      && template.actions.every(knownAction)
       && !unsafeReads(references, allowParameters ? 'template' : 'definition')
       ? scope(event, trigger) : undefined;
     if (!converted) {

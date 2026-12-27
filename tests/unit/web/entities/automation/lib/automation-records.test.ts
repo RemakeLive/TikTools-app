@@ -84,7 +84,7 @@ describe('automation records', () => {
     expect(describeAction(action('a', 'x', true, ACTION_TYPE.coreFetch, { method: 'POST', url: 'https://hooks.example.com/a/b' }))).toBe(
       'POST hooks.example.com',
     );
-    expect(describeAction(action('a', 'x', true, 'core.delay', { ms: 500 }))).toBe('500 ms');
+    expect(describeAction(action('a', 'x', true, ACTION_TYPE.coreDelay, { ms: 500 }))).toBe('500 ms');
     expect(describeAction(action('a', 'x', true, 'core.decision', { action: 'redact', targets: ['feed', 'tts'] }))).toBe('redact · feed,tts');
     expect(describeAction(action('a', 'x', true, 'core.decision', { action: 'suppress', targets: [] }))).toBe('suppress · *');
     expect(describeAction(action('a', 'x', true, ACTION_TYPE.deckScene))).toBe(ACTION_TYPE.deckScene);
