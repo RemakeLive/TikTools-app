@@ -1,1 +1,0 @@
-import{B as e}from"./BaseTabs-DOtS6yjv-D9N5hhUQ.js";var t=e;export{t};

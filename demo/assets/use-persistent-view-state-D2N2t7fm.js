@@ -1,0 +1,1 @@
+import{Tt as e,Vt as t}from"./BaseTabs-DOtS6yjv-BsqomBUs.js";import{i as n,t as r}from"./view-state-BPkodmIB.js";function i(i,a,o){let s=()=>n(i,a()),c=r(s);t(o,c),e(()=>{c.cancel(),s()})}export{i as t};
