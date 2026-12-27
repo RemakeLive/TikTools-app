@@ -46,7 +46,8 @@ const password = ref('');
 const signedIn = ref(false);
 const busy = ref(false);
 const status = ref('');
-const loginIssue = ref<'loginFailed' | 'loginLimited' | 'backendUnavailable'>();
+const registering = ref(false);
+const loginIssue = ref<'passwordRule' | 'registrationDisabled' | 'registrationFailed' | 'registrationUnknown' | 'loginFailed' | 'loginLimited' | 'backendUnavailable'>();
 const theme = ref<'light' | 'dark' | 'system'>('system');
 const reducedMotion = ref(false);
 const preferenceRevision = ref(0);
@@ -115,14 +116,29 @@ async function loadWorkspace(owner: number): Promise<void> {
   status.value = '';
 }
 
+function switchAccess() {
+  if (busy.value) return;
+  registering.value = !registering.value;
+  loginIssue.value = undefined;
+  password.value = '';
+  document.getElementById('login-email')?.focus();
+}
+
 async function signIn(): Promise<void> {
   if (busy.value || !email.value.trim() || !password.value) return;
+  const length = Array.from(password.value).length;
+  if (registering.value && (length < 12 || length > 128)) {
+    loginIssue.value = 'passwordRule';
+    document.getElementById('login-password')?.focus();
+    return;
+  }
   const owner = ++account;
   busy.value = true;
   loginIssue.value = undefined;
   status.value = t.value.signingIn;
   try {
-    const session = await client.login(email.value.trim(), password.value);
+    const session = await client.login(email.value.trim(), password.value, registering.value ? 'register' : 'login');
+    registering.value = false;
     password.value = '';
     sources.clear();
     sessionStorage.setItem(sessionKey, session.token);
@@ -133,7 +149,14 @@ async function signIn(): Promise<void> {
     resetWorkspace();
     if (rejected) loginIssue.value = 'loginFailed';
     else if (error instanceof WebBackendError && error.status === 429) loginIssue.value = 'loginLimited';
-    else loginIssue.value = 'backendUnavailable';
+    else if (registering.value && error instanceof WebBackendError && error.status === 404) loginIssue.value = 'registrationDisabled';
+    else if (registering.value && error instanceof WebBackendError && error.status === 400) loginIssue.value = 'registrationFailed';
+    else if (registering.value) {
+      // A lost response may follow successful account creation. Do not replay registration.
+      registering.value = false;
+      password.value = '';
+      loginIssue.value = 'registrationUnknown';
+    } else loginIssue.value = 'backendUnavailable';
   } finally {
     busy.value = false;
   }
@@ -418,7 +441,7 @@ onBeforeUnmount(() => {
     <section v-if="!signedIn" class="web-login" aria-labelledby="sign-in-title">
       <form class="web-login__form" :aria-busy="busy" @submit.prevent="signIn">
         <div>
-          <h2 id="sign-in-title">{{ t.signIn }}</h2>
+          <h2 id="sign-in-title">{{ registering ? t.register : t.signIn }}</h2>
           <p>{{ t.subtitle }}</p>
         </div>
         <div class="web-field">
@@ -433,21 +456,29 @@ onBeforeUnmount(() => {
         <div class="web-field">
           <label for="login-password">{{ t.password }}</label>
           <BaseTextField
-            id="login-password" v-model="password" name="password" type="password" autocomplete="current-password"
+            id="login-password" v-model="password" name="password" type="password" :autocomplete="registering ? 'new-password' : 'current-password'"
+            :aria-describedby="registering ? 'password-rule' : undefined"
             required revealable :aria-label="t.password" :readonly="busy"
           >
             <template #prefix><IconLock aria-hidden="true" /></template>
           </BaseTextField>
+          <p v-if="registering && loginIssue !== 'passwordRule'" id="password-rule">{{ t.passwordRule }}</p>
         </div>
-        <p class="web-status" role="status" :aria-label="t.title" aria-atomic="true">
+        <p class="web-status" :id="loginIssue === 'passwordRule' ? 'password-rule' : undefined" role="status" :aria-label="t.title" aria-atomic="true">
           <template v-if="loginIssue">
             <IconWarning aria-hidden="true" />
             <span>{{ t[loginIssue] }}</span>
           </template>
         </p>
         <BaseButton block variant="primary" type="submit" :disabled="busy">
-          {{ busy && status ? t.signingIn : t.signIn }}
+          {{ registering ? (busy ? t.registering : t.register) : (busy && status ? t.signingIn : t.signIn) }}
         </BaseButton>
+        <p class="web-login__switch">
+          {{ registering ? t.hasAccount : t.newAccount }}
+          <BaseButton variant="ghost" type="button" :disabled="busy" @click="switchAccess">
+            {{ registering ? t.signIn : t.register }}
+          </BaseButton>
+        </p>
       </form>
       <footer class="web-login__desktop">
         <p>{{ t.desktopAccess }}</p>

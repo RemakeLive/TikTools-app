@@ -26,7 +26,7 @@ export default async function setup() {
     execFileSync(binary, ['init', store, 'hosted'], { input: JSON.stringify(config) });
     execFileSync(binary, ['user-add', store], { input: JSON.stringify({ config, credentials }) });
     const address = await services.start(binary, ['serve', store], {
-      ...config, port: 4180, web_dev: true,
+      ...config, port: 4180, web_dev: true, allow_registration: true,
     });
     if (address !== 'http://127.0.0.1:4180') throw Error('Unexpected web test endpoint');
     return close;

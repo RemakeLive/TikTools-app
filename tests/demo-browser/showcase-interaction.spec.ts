@@ -148,6 +148,19 @@ for (const mobile of [false, true]) {
       const mirror = frame.frameLocator('.stage-projection').frameLocator('iframe');
       await expect(mirror.getByText('Thank you Luna for Rose!')).toBeVisible();
       await expect(mirror.locator('[data-gift="rose"]')).toBeVisible();
+      if (mobile) {
+        const actions = frame.locator('.stage-controls button');
+        const heights = await actions.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
+        expect(heights).toHaveLength(3);
+        expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+        const expand = frame.getByRole('button', { name: 'Expand editor' });
+        const editor = frame.locator('iframe[title="Stage Engine"]');
+        const before = await editor.evaluate(node => node.clientHeight);
+        await expand.click();
+        await expect.poll(() => editor.evaluate(node => node.clientHeight)).toBeGreaterThan(before);
+        await expand.click();
+        await expect(studio.locator('.project-title input')).toHaveValue('Gift');
+      }
     });
 
     test('manual navigation pauses the showcase until explicit resume', async ({ page }) => {

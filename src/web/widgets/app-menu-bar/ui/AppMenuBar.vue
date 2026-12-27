@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ownerIpc } from '@/shared/api/owner-ipc.ts';
-import { computed, markRaw, onScopeDispose, ref, useTemplateRef, watch, type Component } from 'vue';
+import { menuAccessoryKey } from '@/shared/ui/menu/accessory.ts';
+import { computed, inject, markRaw, onScopeDispose, ref, useTemplateRef, watch, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isConnectionBusy } from '@/entities/connection/lib/connection-status.ts';
 import { supportedLocales, type Locale } from '@/shared/i18n/i18n.ts';
@@ -41,6 +42,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const accessory = inject(menuAccessoryKey, null);
 const guideCatalog = useTemplateRef<InstanceType<typeof GuideCatalogButton>>('guideCatalog');
 function openGuides(): void { guideCatalog.value?.open(); }
 defineExpose({ openGuides });
@@ -157,6 +159,7 @@ function onSelect(action: MenuAction): void {
       hide-button
       :task-state="guideTaskState"
     />
-    <span class="app-menu-bar__title">TikTools</span>
+    <component :is="accessory" v-if="accessory" />
+    <span v-else class="app-menu-bar__title">TikTools</span>
   </header>
 </template>
