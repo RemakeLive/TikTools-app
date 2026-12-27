@@ -204,11 +204,13 @@ jobs:
         run: bun scripts/ci/frontend-ci.ts --browser-only --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       # Chromium is already installed. Keep the app shard's blob and output intact.
+      # Demo runs on shard 4 so shard 3 can own the longer RemakeBackend web-app suite.
       - name: Test the built demo in Chromium
-        if: matrix.shard == 3 && needs.changes.outputs.checkDemo == 'true'
+        if: matrix.shard == 4 && needs.changes.outputs.checkDemo == 'true'
         run: >-
           bun x --no-install playwright test -c playwright.demo.config.ts
-          --workers=2 --update-snapshots=none --output="$RUNNER_TEMP/demo-results"
+          --workers=3 --update-snapshots=none --reporter=list
+          --output="$RUNNER_TEMP/demo-results"
 
       - name: Check out the web relay for browser integration
         if: matrix.shard == 3 && needs.changes.outputs.checkDemo == 'true'
@@ -219,6 +221,14 @@ jobs:
           path: .backend-e2e
           sparse-checkout: minimal
           persist-credentials: false
+      - name: Restore RemakeBackend build cache
+        if: matrix.shard == 3 && needs.changes.outputs.checkDemo == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .backend-e2e/minimal/target
+          key: remake-backend-hosted-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-00a73c40ce94692a62c65e06ac60f6c0aeb8b68f
+          restore-keys: |
+            remake-backend-hosted-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
       - name: Test the built web app in Chromium
         env:
           REMAKE_BACKEND_DIR: ${{ github.workspace }}/.backend-e2e
@@ -486,6 +496,7 @@ jobs:
           '
 
       - name: Finalize the Forge store
+        if: steps.forge-store.outputs.cache-hit != 'true'
         uses: ./.github/actions/forge-store
         with:
           phase: save
@@ -693,13 +704,25 @@ jobs:
       - name: Install optional LLVM linker
         if: runner.os == 'Windows'
         continue-on-error: true
+        shell: pwsh
         run: |
-          choco install llvm --no-progress -y
-          echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
+          $lld = Join-Path ${env:ProgramFiles} 'LLVM\bin\lld-link.exe'
+          $llvmBin = Join-Path ${env:ProgramFiles} 'LLVM\bin'
+          if (-not (Test-Path $lld)) {
+            choco install llvm --no-progress -y
+          }
+          if (Test-Path $llvmBin) {
+            $llvmBin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          }
 
       - name: Install native Perl for vendored OpenSSL
         if: runner.os == 'Windows'
-        run: choco install strawberryperl --no-progress -y
+        shell: pwsh
+        run: |
+          $perl = 'C:\Strawberry\perl\bin\perl.exe'
+          if (-not (Test-Path $perl)) {
+            choco install strawberryperl --no-progress -y
+          }
 
       - name: Test Windows build environment detection
         if: runner.os == 'Windows'

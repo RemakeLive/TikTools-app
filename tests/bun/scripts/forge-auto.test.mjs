@@ -153,13 +153,14 @@ test('both platforms restore before building and save the same primary key only 
     assert.match(phases[1], /with:\s+phase: restore/u);
     assert.ok(phases[1].includes(build));
     const skipExact = "if: steps.forge-store.outputs.cache-hit != 'true'";
-    assert.equal(phases[1].includes(skipExact), lane === 'desktop');
+    assert.ok(phases[1].includes(skipExact), `${lane} must skip exact Forge store hits`);
     assert.match(phases[2], /phase: save\s+cache-key: \$\{\{ steps\.forge-store\.outputs\.cache-key \}\}/u);
   }
   assert.ok(storeAction.includes('value: ${{ steps.restore.outputs.cache-primary-key }}'));
   assert.match(storeAction, /inputs.phase == 'restore' && steps.store.outputs.prefix != ''\s+uses: actions\/cache\/restore@/u);
   assert.ok(storeAction.includes('value: ${{ steps.restore.outputs.cache-hit }}'));
-  assert.ok(storeAction.includes("key: ${{ steps.store.outputs.prefix }}${{ hashFiles('Cargo.lock') }}-${{ steps.store.outputs.snapshot }}"));
+  assert.ok(storeAction.includes('key: ${{ steps.store.outputs.prefix }}${{ steps.store.outputs.snapshot }}'));
+  assert.doesNotMatch(storeAction, /hashFiles\('Cargo\.lock'\)/u);
   assert.ok(storeAction.includes('restore-keys: ${{ steps.store.outputs.prefix }}'));
   assert.match(storeAction, /inputs.phase == 'save' && github.event_name == 'push' && github.ref == 'refs\/heads\/remake'/u);
   assert.ok(storeAction.includes('startsWith(inputs.cache-key, steps.store.outputs.prefix)'));
@@ -188,7 +189,9 @@ test('Forge cache keys preserve Linux paths and require a valid Windows image', 
     assert.equal(result.status, 0, result.stderr);
     return readFileSync(output, 'utf8').trim();
   };
-  assert.equal(settings('Linux'), `snapshot=42-2\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
+  assert.equal(settings('Linux'), `snapshot=day-20261231\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
+  assert.equal(settings('Linux', '', '', '20261231', '43'), `snapshot=day-20261231\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
+  assert.equal(settings('Linux', '', '', '20270101'), `snapshot=day-20270101\nhome=${FORGE_OUTPUT_ROOT}/home\nprefix=${prefix}ubuntu24-X64-`);
   const windows = `home=C:/fw-forge-home\nprefix=${prefix}msvc-X64-win25-1.0-`;
   const initial = settings('Windows', 'win25', '1.0');
   assert.equal(initial, `snapshot=day-20261231\n${windows}`);

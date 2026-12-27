@@ -42,9 +42,22 @@ test('frontend shards share the same scope and produce a merged report', () => {
   assert.match(frontend, /--browser-only --shard=/u);
   assert.doesNotMatch(frontend, /utility-css:check|--checks-only/u);
   assert.match(frontend, /name: app-e2e-blob-/u);
+  // Demo and RemakeBackend web-app suites stay on separate shards so neither
+  // serializes behind the other on the frontend critical path.
+  assert.match(frontend, /matrix\.shard == 4 && needs\.changes\.outputs\.checkDemo == 'true'[\s\S]*playwright\.demo\.config\.ts[\s\S]*--workers=3/u);
+  assert.match(frontend, /matrix\.shard == 3 && needs\.changes\.outputs\.checkDemo == 'true'[\s\S]*playwright\.web\.config\.ts[\s\S]*--workers=1/u);
+  assert.match(frontend, /remake-backend-hosted-v1-/u);
   const report = sections('frontend-report');
   assert.match(report, /needs: \[changes, frontend\]/u);
   assert.match(report, /playwright merge-reports --reporter html/u);
   assert.match(report, /name: app-e2e-html-report/u);
   assert.match(sections('result'), /needs: \[[^\n]*frontend-report/u);
+});
+
+test('demo Playwright config keeps independent workers and a freshness-gated preview', () => {
+  const demo = read('playwright.demo.config.ts');
+  assert.match(demo, /fullyParallel:\s*true/u);
+  assert.match(demo, /TIKTOOLS_DEMO_WORKERS/u);
+  assert.match(demo, /ensure-demo-preview\.ts/u);
+  assert.match(demo, /timeout:\s*120_000/u);
 });
