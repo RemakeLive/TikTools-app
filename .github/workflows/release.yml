@@ -439,7 +439,7 @@ jobs:
           fi
           if [ "$MANUAL_DOWNLOAD" = "true" ]; then
             test "$PRERELEASE" = "true"
-            args+=(--latest=false --notes "Unsigned manual alpha for testing. Back up your profile and verify SHA256SUMS.txt before installing. Automatic updates are disabled in this build. The guided demo now uses the Stage Engine workspace, independent alert projects and portable 3D gifts. Stage Alerts 0.7.0 is a separate unsigned plugin for desktop. Try it at https://remakelive.github.io/TikTools-app/demo/?locale=en#/plugins or download it from https://github.com/RemakeLive/plugins-example-tiktools/releases/tag/stage-alerts-v0.7.0.")
+            args+=(--latest=false --notes "Unsigned manual alpha for testing. Back up your profile and verify SHA256SUMS.txt before installing. Automatic updates are disabled in this build. The guided demo now uses the Stage Engine workspace, independent alert projects and portable 3D gifts. Stage Alerts 0.7.1 is a separate unsigned plugin for desktop. Try it at https://remakelive.github.io/TikTools-app/demo/?locale=en#/plugins or download it from https://github.com/RemakeLive/plugins-example-tiktools/releases/tag/stage-alerts-v0.7.1.")
           fi
           # Creating an existing release must fail: never overwrite historical assets.
           gh release create "$RELEASE_TAG" -R "$RELEASE_REPO" release-assets/* "${args[@]}"
