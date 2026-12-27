@@ -1,4 +1,4 @@
-import type { StageDocument } from '@remakelive/stage-engine';
+import type { Json, StageDocument } from '@remakelive/stage-engine';
 import type { OverlaySignal } from '@tiktools/overlay-sdk';
 import { shallowReactive } from 'vue';
 import { alertFromSignal, styledAlert, winnerType, type AlertKind, type AlertSettings, type StyledAlert } from './settings.ts';
@@ -7,7 +7,7 @@ import { alertProject } from '@tiktools/stage-alerts/visual';
 import { stageOutput } from './output.ts';
 
 export type Example = 'overlay' | 'animation' | 'webgl';
-export type Cue = { type: 'signal'; name: string; data: Record<string, string | number> } | { type: 'test' };
+export type Cue = { type: 'signal'; name: string; data: Record<string, string | number> } | { type: 'preview'; scene: string; data: Json };
 
 type ProjectOutput = (scene: StageDocument, cue: Cue, alert?: StyledAlert) => void;
 function createProject(projectOutput: ProjectOutput | undefined, id: string, settings: AlertSettings, label: string, kind?: AlertKind, example?: Example) {
@@ -15,14 +15,17 @@ function createProject(projectOutput: ProjectOutput | undefined, id: string, set
   const scene = kind && alertProject(settings, kind, label);
   let port: MessagePort | undefined;
   let channel: BroadcastChannel | undefined;
+  let version = 0;
+  let selection: { scene?: string; layer?: string | null } | undefined;
   const item = shallowReactive({
     id, label, example, kind, document: scene,
     listening: false, component: '', ready: false, error: '',
   });
   function send(cue: Cue, value?: StyledAlert) {
-    port?.postMessage(cue);
+    // A preview originates in Studio. Only the output players need a copy.
+    if (cue.type === 'signal') port?.postMessage(cue);
     channel?.postMessage(cue);
-    if (item.document && (cue.type === 'test' || item.document.scenes.some(scene =>
+    if (item.document && (cue.type === 'preview' || item.document.scenes.some(scene =>
       typeof scene.start === 'object' && scene.start?.signal === cue.name))) {
       projectOutput?.(item.document, cue, value);
     }
@@ -35,7 +38,7 @@ function createProject(projectOutput: ProjectOutput | undefined, id: string, set
     return true;
   });
   function snapshot() {
-    if (item.document) channel?.postMessage({ type: 'project', document: item.document });
+    if (item.document) channel?.postMessage({ type: 'project', version, document: item.document });
   }
   function detach() {
     port?.close();
@@ -52,22 +55,34 @@ function createProject(projectOutput: ProjectOutput | undefined, id: string, set
       port.onmessage = ({ data }) => {
         if (port !== connection.port1) return;
         if (data?.type === 'error') item.error = data.message;
+        if (data?.type === 'preview' && data.scene === selection?.scene
+          && item.document?.scenes.some(scene => scene.id === data.scene)) {
+          send({ type: 'preview', scene: data.scene, data: data.data });
+          return;
+        }
         if (data?.type !== 'project') return;
-        const changed = channel && JSON.stringify(data.document) !== JSON.stringify(item.document);
-        item.document = data.document;
+        selection = data.selection;
+        // Selection changes also publish a snapshot. Keep the active player
+        // and its animation clock when the compiled document is unchanged.
+        const changed = !(channel || projectOutput) || JSON.stringify(data.document) !== JSON.stringify(item.document);
+        if (changed) {
+          version++;
+          item.document = data.document;
+          snapshot();
+        }
         item.component = data.component ?? '';
         item.ready = true;
-        if (changed) snapshot();
       };
-      target.postMessage({ type: 'stage:project:v1', document: item.document, example, locale }, '*', [connection.port2]);
+      target.postMessage({ type: 'stage:project:v1', document: item.document, example, locale, selection }, '*', [connection.port2]);
     },
     detach,
     test() {
-      // After replacing the template in Studio, preview the selected scene
-      // instead of sending an event the new project does not handle.
-      const handlesSample = item.document?.scenes.some(({ start }) =>
-        start && typeof start === 'object' && start.signal === alert?.kind);
-      if (!alert || !handlesSample) { send({ type: 'test' }); return; }
+      const selected = item.document?.scenes.find(scene => scene.id === selection?.scene);
+      const start = selected?.start;
+      if (!alert || !start || typeof start !== 'object' || start.signal !== alert.kind) {
+        port?.postMessage({ type: 'test', mirror: true });
+        return;
+      }
       send({ type: 'signal', name: alert.kind, data: { name: 'Luna', gift: 'Rose', count: 1, message: 'Hello!', text: alert.text } });
       return { ...alert, sound: window !== parent, document: id };
     },
