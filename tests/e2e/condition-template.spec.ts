@@ -7,12 +7,12 @@ import { fieldsForEventType } from '../../src/automation/event-registry.ts';
 import { isRecord } from '../unit/support/json.ts';
 
 for (const [mobile, trigger, locale] of [
-  [false, EVENT_KIND.tiktokLike, 'en'],
+  [false, EVENT_KIND.liveLike, 'en'],
   [true, EVENT_KIND.liveLike, 'en'],
   [true, EVENT_KIND.liveLike, 'es'],
-  [false, EVENT_KIND.tiktokLike, 'ja'],
+  [false, EVENT_KIND.liveLike, 'ja'],
   [true, EVENT_KIND.liveLike, 'fr'],
-  [false, EVENT_KIND.tiktokLike, 'pt'],
+  [false, EVENT_KIND.liveLike, 'pt'],
   [true, EVENT_KIND.liveLike, 'zh'],
 ] as const) {
   test(`condition catalog saves an AND goal over a legacy OR group (${mobile ? 'mobile' : 'desktop'}, ${trigger}, ${locale})`, async ({ page }) => {
@@ -99,7 +99,7 @@ test('gift and viewer templates persist the selected literal rather than the dis
   state.automationSnapshot = {
     actions: [], actionTypes: [], plugins: [], eventTypes: [], translations: {},
     events: [{
-      schemaVersion: 1, id: 'gift-rule', name: 'Gift rule', enabled: false, trigger: EVENT_KIND.tiktokGift,
+      schemaVersion: 1, id: 'gift-rule', name: 'Gift rule', enabled: false, trigger: EVENT_KIND.liveGift,
       filters: [], cooldownMs: 0, cooldownScope: 'global', runMode: 'all', actionIds: [],
     }],
   };

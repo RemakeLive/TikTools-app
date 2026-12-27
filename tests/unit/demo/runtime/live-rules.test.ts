@@ -63,6 +63,22 @@ it('rejects active retired triggers before saving, replaying a native observatio
   }
 });
 
+it('checks retired triggers on events without blocking unrelated action metadata', async () => {
+  const { client, dispose } = createDemoFixture('feed');
+  try {
+    const padded = { ...retired, trigger: ' ' + retired.trigger + ' ' };
+    await expect(client.call(RPC.automationCreate, { kind: 'event', record: padded })).rejects.toMatchObject(rejected);
+    const record = { ...action, enabled: false, trigger: retired.trigger };
+    await client.call(RPC.automationCreate, { kind: 'action', record });
+    const target = { kind: 'action', id: record.id };
+    await expect(client.call(RPC.automationEnable, target)).resolves.toMatchObject({ enabled: true });
+    const updates = [{ ...target, enabled: true }];
+    await expect(client.call(RPC.automationSetEnablement, { updates })).resolves.toMatchObject({ updated: 1 });
+  } finally {
+    dispose();
+  }
+});
+
 it('keeps a restored historical rule readable but inert until explicitly converted', async () => {
   const { host, client, dispose } = createDemoFixture('feed');
   try {

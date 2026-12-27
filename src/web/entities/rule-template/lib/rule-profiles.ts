@@ -48,7 +48,7 @@ export function profileActivation(target: ProfilePack | undefined, events: reado
   const current = new Set<string>();
   for (const event of events) {
     if (!eventIds.has(event.id)) continue;
-    const retired = isLegacyLiveTrigger(event.trigger.trim());
+    const retired = isLegacyLiveTrigger(event.trigger);
     if (retired) eventIds.delete(event.id);
     for (const id of event.actionIds) (retired ? retained : current).add(id);
   }

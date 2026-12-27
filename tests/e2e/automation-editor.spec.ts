@@ -12,7 +12,7 @@ async function dismissNotices(page: Page): Promise<void> {
 }
 
 for (const locale of ['en', 'es'] as const) {
-  test(`owner editor retains conflicts and reviews recreation (${locale})`, async ({ page }, info) => {
+  test(`owner editor retains conflicts and reviews recreation (${locale})`, async ({ page }) => {
     if (locale === 'es') await page.setViewportSize({ width: 390, height: 844 });
     const state = emptyState();
     // This spec exercises the opt-in advanced review flow.
@@ -21,7 +21,7 @@ for (const locale of ['en', 'es'] as const) {
       actions: [{ schemaVersion: 2, id: 'same', name: 'Local action', enabled: false, typeId: ACTION_TYPE.coreLog, config: { message: 'fixture only' } }],
       events: [
         {
-          schemaVersion: 1, id: 'same', name: 'Starting event', enabled: false, trigger: EVENT_KIND.tiktokChat, filters: [],
+          schemaVersion: 1, id: 'same', name: 'Starting event', enabled: false, trigger: EVENT_KIND.liveChat, filters: [],
           cooldownMs: 0, cooldownScope: 'user', runMode: 'all', actionIds: ['same'],
         },
       ],
@@ -95,7 +95,6 @@ for (const locale of ['en', 'es'] as const) {
       for (const button of await dialog.locator('.base-dialog__footer .base-button__label').all()) {
         expect(await button.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
       }
-      await page.screenshot({ path: info.outputPath(`owner-automation-review-${locale}.png`) });
       await dialog.getByRole('button', { name: t('automations.conflict.useBase'), exact: true }).click();
       await expect(dialog).not.toBeVisible();
       expect((await readHostState(page)).calls.filter((r) => r.method === RPC.automationUpdate)).toHaveLength(1);
@@ -133,3 +132,25 @@ for (const locale of ['en', 'es'] as const) {
     });
   });
 }
+
+test('a restored LIVE rule cannot be saved under its retired trigger even after a name change', async ({ page }) => {
+  const state = emptyState();
+  state.automationSnapshot = {
+    actions: [], plugins: [], actionTypes: [], eventTypes: [], translations: {},
+    events: [{
+      schemaVersion: 1, id: 'retired', name: 'Archived goal', enabled: true,
+      trigger: EVENT_KIND.tiktokLike, filters: [], cooldownMs: 0, cooldownScope: 'global', runMode: 'all', actionIds: [],
+    }],
+  };
+  const capture = await installFakeHost(page, state, { locale: 'en' });
+  await openApp(page, ROUTE.automations);
+  await page.locator('.automation-library tbody tr').filter({ hasText: 'Archived goal' }).click();
+  const t = translator('en');
+  await expect(page.locator('.event-editor__provider')).toContainText(t('automations.event.oldScope'));
+  await page.locator('.event-editor input[type="text"]').first().fill('Changed title');
+  await expect(page.getByRole('button', { name: t('automations.editor.save'), exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: t('automations.event.convertLive'), exact: true })).toBeEnabled();
+  expect((await readHostState(page)).calls.some(call => call.method === RPC.automationUpdate)).toBe(false);
+  await assertNoUnhandledCalls(page);
+  capture.assertClean();
+});

@@ -1,5 +1,6 @@
 import { instantiateProfile, parseRuleProfileImport } from '@/entities/rule-template/lib/rule-profiles.ts';
 import type { LibraryMutation } from '@/entities/rule-template/model/library-contracts.ts';
+import { draftRetiredImport } from '@/entities/rule-template/model/live-import-preview.ts';
 
 /**
  * Turns one Cloud profile document into the library mutation the profile import
@@ -12,6 +13,6 @@ export function profileMutation(document: unknown): LibraryMutation {
   return {
     operation: 'import-profile',
     profile: { id: parsed.profile.id, name: parsed.profile.name, description: parsed.profile.description },
-    entries: instantiateProfile(parsed.profile),
+    entries: instantiateProfile(parsed.profile).map(draftRetiredImport),
   };
 }

@@ -109,8 +109,8 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (kind !== 'action' && kind !== 'event') throw new DemoRpcError('invalid_params', 'Expected action or event.');
     return kind === 'action' ? snapshot.actions : snapshot.events;
   }
-  function checkEnablement(row: LiveAction | LiveEvent, enabled: boolean) {
-    if (enabled && 'trigger' in row) requireCurrentTrigger(row.trigger);
+  function checkEnablement(kind: string, row: LiveAction | LiveEvent, enabled: boolean) {
+    if (enabled && kind === 'event' && 'trigger' in row) requireCurrentTrigger(row.trigger);
   }
   function trace(name: string, p: Record<string, unknown>): void {
     if (disposed) throw new DemoRpcError('transport', 'Demo disposed.');
@@ -170,7 +170,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       const target = list[index];
       if (target !== undefined) {
         const enabled = operation === 'enable';
-        checkEnablement(target, enabled);
+        checkEnablement(kind, target, enabled);
         target.enabled = enabled;
       }
     }
@@ -875,7 +875,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
         continue;
       }
       const enabled = update.enabled === true;
-      checkEnablement(row, enabled);
+      checkEnablement(kind, row, enabled);
       changes.push({ row, enabled });
     }
     for (const { row, enabled } of changes) row.enabled = enabled;

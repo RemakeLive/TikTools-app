@@ -15,5 +15,6 @@ export function liveTopic(trigger: string) {
 
 /** Reserved V1 input. It can be opened for review but never dispatched. */
 export function isLegacyLiveTrigger(trigger: string): boolean {
-  return topics.get(trigger)?.legacyId === trigger;
+  const id = trigger.trim();
+  return topics.get(id)?.legacyId === id;
 }
