@@ -49,6 +49,7 @@ export interface ProviderEntry {
     version: string;
     protocol: number;
     capabilities?: string[];
+    authentication?: string[];
   };
   rollbackAvailable: boolean;
   error?: string;
@@ -245,7 +246,8 @@ function createProviderManager() {
 
   function canBrowse(id: string): boolean {
     return canConnect(id) && capabilities.supports(CHANNELS) === true
-      && entries.value.some(entry => entry.id === id && entry.manifest?.capabilities?.includes('live.discovery'));
+      && entries.value.some(entry => entry.id === id && entry.manifest?.capabilities?.includes('live.discovery')
+        && entry.manifest.authentication?.includes('guest'));
   }
 
   async function browse(id: string) {

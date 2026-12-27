@@ -391,8 +391,22 @@ describe('ProviderManagerPanel', () => {
 });
 
 
+const directory = { ...manifest, capabilities: ['live.ingest', 'live.discovery'] };
+
+it.each([{ authentication: undefined }, { authentication: ['session'] }])(
+  'keeps manual chat when guest browsing is unavailable (%j)', async ({ authentication }) => {
+    const { wrapper, calls } = await mountPanel([{ ...installed, manifest: { ...directory, authentication } }]);
+    await flushPromises();
+    expect(wrapper.text()).toContain(t('providers.discoveryGuide'));
+    await wrapper.get('input').setValue(session.channel.handle);
+    await wrapper.get('form').trigger('submit');
+    expect(calls.some(call => call.method === RPC.liveProviderChannels)).toBe(false);
+    expect(calls.some(call => call.method === RPC.liveProviderConnect)).toBe(true);
+  },
+);
+
 it('browses only on request and selects the login without connecting or sending cookies', async () => {
-  const entry = { ...installed, manifest: { ...manifest, capabilities: ['live.ingest', 'live.discovery'] } };
+  const entry = { ...installed, manifest: { ...directory, authentication: ['guest'] } };
   const { wrapper, calls } = await mountPanel([entry]);
   await flushPromises();
   const requests = () => calls.filter(call => call.method === RPC.liveProviderChannels);
