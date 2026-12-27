@@ -106,12 +106,12 @@ export class WebBackendClient {
   async listDocuments(): Promise<CloudRecord[]> {
     const payload = await this.#request('/v1/documents', { method: 'GET' }, 200);
     if (!Array.isArray(payload)) throw new WebBackendError(200, 'RemakeBackend returned an invalid document list.');
-    return payload.map(parseRecord);
+    return payload.map(value => parseRecord(value));
   }
 
   async getDocument(id: string): Promise<CloudRecord> {
     if (!DOCUMENT_ID.test(id)) throw new WebBackendError(400, 'Invalid document ID.');
-    return parseRecord(await this.#request(`/v1/documents/${id}`, { method: 'GET' }, 200));
+    return parseRecord(await this.#request(`/v1/documents/${id}`, { method: 'GET' }, 200), id);
   }
 
   async putDocument(id: string, expectedRevision: number, document: Record<string, unknown>): Promise<CloudRecord> {
@@ -119,28 +119,27 @@ export class WebBackendClient {
     return parseRecord(await this.#request(`/v1/documents/${id}`, {
       method: 'PUT',
       body: JSON.stringify({ expected_revision: expectedRevision, document }),
-    }, 200));
+    }, 200), id);
   }
 
   async issueOverlayToken(overlayId: string): Promise<OverlayToken> {
     if (!DOCUMENT_ID.test(overlayId)) throw new WebBackendError(400, 'Invalid overlay ID.');
-    // Creation is conditional on revision zero. Never replace an existing project.
-    try {
-      await this.putDocument(overlayId, 0, {
-        schema: 'overlay/v1',
-        local_id: overlayId,
-        stage: {
-          version: 1, width: 640, height: 180,
-          scenes: [{ id: 'live', layers: [{ id: 'message', component: 'label', text: '' }] }],
-        },
-      });
-    } catch (error) {
-      if (!(error instanceof WebBackendError && error.status === 409)) throw error;
-      const current = await this.getDocument(overlayId);
-      if (current.document.schema !== 'overlay/v1') throw error;
-    }
     const raw = await this.#request(`/v1/overlays/${overlayId}/tokens`, { method: 'POST', body: '{}' }, 200);
     return parseOverlayToken(raw, overlayId);
+  }
+
+  async activeOverlayToken(overlayId: string, saved: unknown): Promise<OverlayToken | undefined> {
+    if (!DOCUMENT_ID.test(overlayId) || !isPlainRecord(saved)) return;
+    let candidate: OverlayToken;
+    try {
+      candidate = parseOverlayToken({ ...saved, overlay_id: saved.overlayId }, overlayId);
+    } catch {
+      // Malformed tab data cannot authorize output or trigger automatic issuance.
+      return;
+    }
+    const list = await this.#request(`/v1/overlays/${overlayId}/tokens`, { method: 'GET' }, 200);
+    if (Array.isArray(list) && list.some(entry => isPlainRecord(entry) && entry.overlay_id === overlayId
+      && entry.id === candidate.id && entry.revoked === false && entry.scene === '')) return candidate;
   }
 
   async rotateOverlayToken(current: OverlayToken): Promise<OverlayToken> {
@@ -178,9 +177,10 @@ export class WebBackendClient {
   }
 }
 
-function parseRecord(value: unknown): CloudRecord {
+function parseRecord(value: unknown, expectedId?: string): CloudRecord {
   if (!isPlainRecord(value) || typeof value.id !== 'string' || typeof value.revision !== 'number'
-    || !isPlainRecord(value.document)) {
+    || (expectedId !== undefined && expectedId !== value.id) || !Number.isSafeInteger(value.revision)
+    || value.revision < 1 || !isPlainRecord(value.document)) {
     throw new WebBackendError(200, 'RemakeBackend returned an invalid document.');
   }
   return { id: value.id, revision: value.revision, document: value.document };

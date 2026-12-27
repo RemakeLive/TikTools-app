@@ -18,6 +18,8 @@ import { overlayRelayOrigin } from './origins.ts';
 import { overlayPlayerUrl, WebBackendClient, WebBackendError, type CloudRecord, type OverlayToken } from './api/backend-client.ts';
 import { connectWebLive } from './api/live-client.ts';
 import { messageLimit } from '@tiktools/stage-alerts';
+import { stageSources } from './stage-sources.ts';
+import { useStageProjects } from './stage-projects.ts';
 import { useStageAlerts } from './useStageAlerts.ts';
 import { copyText } from './clipboard.ts';
 import { createLiveSessionController } from './live-session.ts';
@@ -62,15 +64,19 @@ const copied = ref(false);
 const pluginReady = ref(false);
 const live = createLiveSessionController();
 const overlayUrlField = ref<{ focus(): void; select(): void }>();
-const overlayId = 'stage-alerts';
+const sources = stageSources(client);
 const sessionKey = 'tiktools-web-session';
 const pluginSrc = new URL('plugin.html#locale=' + locale.value, document.baseURI).href;
 const outputReady = ref(false);
-const { trigger, choices, message, variables, listening, preview, show, observe, reset } = useStageAlerts(
+const { settings, trigger, choices, message, variables, listening, preview, show, observe, reset } = useStageAlerts(
   locale, liveConnected,
-  (value, abort) => client.publishOverlaySignal(overlayId, value, abort),
+  (value, abort): Promise<void> => client.publishOverlaySignal(projectId.value, value, abort),
   () => { status.value = t.value.overlayFailed; },
 );
+const project = useStageProjects(client, documents, locale, settings, trigger);
+const { id: projectId, projects, conflict, valid } = project;
+const stageStatus = ref('');
+watch([trigger, message], () => { stageStatus.value = ''; }, { flush: 'sync' });
 const themeOptions = computed(() => [
   { value: 'light', label: t.value.themeLight },
   { value: 'dark', label: t.value.themeDark },
@@ -118,6 +124,7 @@ async function signIn(): Promise<void> {
   try {
     const session = await client.login(email.value.trim(), password.value);
     password.value = '';
+    sources.clear();
     sessionStorage.setItem(sessionKey, session.token);
     await loadWorkspace(owner);
   } catch (error) {
@@ -153,6 +160,9 @@ function resetWorkspace(): void {
   status.value = '';
   catalog.value = [...WEB_PLUGIN_CATALOG];
   sessionStorage.removeItem(sessionKey);
+  sources.clear();
+  stageStatus.value = '';
+  project.clear();
   signedIn.value = false;
   documents.value = [];
   overlayToken.value = undefined;
@@ -235,12 +245,14 @@ function setOverlayToken(value?: OverlayToken): void {
   overlayToken.value = value;
   overlayUrl.value = value ? overlayPlayerUrl(value.token, overlayRelayOrigin(), document.baseURI, locale.value) : '';
   copied.value = false;
+  sources.remember(projectId.value, value);
 }
 
 async function withOverlay(task: () => Promise<void>): Promise<void> {
   if (overlayBusy.value || !signedIn.value) return;
   overlayBusy.value = true;
   status.value = '';
+  stageStatus.value = '';
   try {
     await task();
   } catch {
@@ -251,13 +263,45 @@ async function withOverlay(task: () => Promise<void>): Promise<void> {
 }
 
 async function ensureOverlayToken(): Promise<void> {
-  if (!overlayToken.value) setOverlayToken(await client.issueOverlayToken(overlayId));
+  if (!overlayToken.value) setOverlayToken(await client.issueOverlayToken(projectId.value));
+}
+
+async function selectProject(record: CloudRecord) {
+  listening.value = false;
+  const token = await sources.select(record.id);
+  project.activate(record);
+  setOverlayToken(token);
+}
+
+async function changeProject(id?: string) {
+  if (id === projectId.value) return;
+  await withOverlay(async () => {
+    const record = id ? documents.value.find(item => item.id === id) : await project.create();
+    if (record) await selectProject(record);
+  });
+}
+
+async function saveProject() {
+  await withOverlay(async () => {
+    try {
+      await project.save();
+      stageStatus.value = t.value.stageSaved;
+    } catch (error) {
+      if (!(error instanceof WebBackendError && error.status === 409)) throw error;
+      listening.value = false;
+      conflict.value = true;
+    }
+  });
 }
 
 async function installPlugin(listing: WebPluginListing): Promise<void> {
   if (!pluginInstallable(listing)) return;
   await withOverlay(async () => {
-    if (listing.id === STAGE_ALERTS_PLUGIN_ID) await ensureOverlayToken();
+    if (listing.id === STAGE_ALERTS_PLUGIN_ID) {
+      const first = projects.value.find(item => item.available);
+      const record = documents.value.find(item => item.id === first?.id);
+      await selectProject(record ?? await project.create());
+    }
     installed.add(listing.id);
   });
 }
@@ -274,7 +318,7 @@ async function copyOverlay(): Promise<void> {
 async function sendTest(): Promise<void> {
   const value = preview.value;
   if (!value || !outputReady.value || !overlayToken.value) return;
-  await client.publishOverlaySignal(overlayId, value);
+  await client.publishOverlaySignal(projectId.value, value);
   show(value);
 }
 
@@ -328,7 +372,16 @@ onMounted(() => {
   if (!saved) return;
   busy.value = true;
   client.setSession(saved);
-  void loadWorkspace(++account).catch(error => {
+  void loadWorkspace(++account).then(async () => {
+    if (loginOnly || !catalog.value.some(plugin => plugin.id === STAGE_ALERTS_PLUGIN_ID && pluginInstallable(plugin))) return;
+    const selected = sources.restore(projects.value.filter(item => item.available).map(item => item.id));
+    const record = documents.value.find(item => item.id === selected);
+    if (!record) return;
+    await withOverlay(async () => {
+      await selectProject(record);
+      installed.add(STAGE_ALERTS_PLUGIN_ID);
+    });
+  }).catch(error => {
     resetWorkspace();
     if (!(error instanceof WebBackendError && error.status === 401)) loginIssue.value = 'backendUnavailable';
   }).finally(() => {
@@ -477,6 +530,15 @@ onBeforeUnmount(() => {
 
       <BasePanel v-if="installed.has(STAGE_ALERTS_PLUGIN_ID)" :title="t.stageAlerts" data-stage-alerts="true">
         <div class="web-stage">
+          <nav class="web-row" :aria-label="t.stageProjects">
+            <BaseButton
+              v-for="item in projects" :key="item.id" :pressed="item.id === projectId"
+              :disabled="overlayBusy || !item.available" :title="item.available ? undefined : t.stageUnsupported"
+              @click="changeProject(item.id)"
+            >{{ item.id }} · r{{ item.revision }}</BaseButton>
+            <BaseButton :disabled="overlayBusy" @click="changeProject()">{{ t.newOverlay }}</BaseButton>
+          </nav>
+          <p v-if="projects.some(item => !item.available)">{{ t.stageUnsupported }}</p>
           <div class="web-row">
             <BaseSegmented v-model="trigger" :options="choices" :disabled="overlayBusy" />
             <label class="web-field">{{ t.alertMessage }}
@@ -486,6 +548,7 @@ onBeforeUnmount(() => {
               />
               <small>{{ variables }}</small>
             </label>
+            <BaseButton :disabled="overlayBusy || !valid || conflict" @click="saveProject">{{ t.saveOverlay }}</BaseButton>
             <span data-overlay-test>
               <BaseButton
                 variant="primary" :disabled="overlayBusy || !outputReady || !preview || !pluginReady"
@@ -493,6 +556,11 @@ onBeforeUnmount(() => {
               >{{ t.test }}</BaseButton>
             </span>
           </div>
+          <div v-if="conflict" class="web-row" role="alert">
+            <p>{{ t.stageConflict }}</p>
+            <BaseButton :disabled="overlayBusy" @click="withOverlay(project.reload)">{{ t.discardDraft }}</BaseButton>
+          </div>
+          <p v-else-if="stageStatus" role="status">{{ stageStatus }}</p>
           <div class="web-stage__players">
             <figure>
               <figcaption>{{ t.preview }}</figcaption>
@@ -510,7 +578,7 @@ onBeforeUnmount(() => {
             </figure>
           </div>
           <div>
-            <BaseCheckbox v-model="listening" :disabled="!liveConnected || !outputReady || !preview || overlayBusy">
+            <BaseCheckbox v-model="listening" :disabled="!liveConnected || !outputReady || !preview || overlayBusy || conflict">
               {{ t.listen }}
             </BaseCheckbox>
             <p>{{ liveConnected ? t.sendHint : t.connectForAlerts }}</p>

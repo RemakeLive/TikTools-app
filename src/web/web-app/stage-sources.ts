@@ -1,0 +1,39 @@
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
+import type { OverlayToken, WebBackendClient } from './api/backend-client.ts';
+
+const key = 'tiktools-web-stage';
+
+// Retain browser sources only for the current tab's authenticated session.
+// Never put read tokens in portable documents or the opaque plugin frame.
+export function stageSources(client: WebBackendClient) {
+  const outputs = new Map<string, unknown>();
+  return {
+    restore(available: string[]) {
+      const previous = sessionStorage.getItem(key);
+      if (!previous) return;
+      try {
+        const snapshot: unknown = JSON.parse(previous);
+        if (!isPlainRecord(snapshot) || !Array.isArray(snapshot.outputs) || typeof snapshot.selected !== 'string') return;
+        for (const row of snapshot.outputs) {
+          if (Array.isArray(row) && available.includes(row[0])) outputs.set(row[0], row[1]);
+        }
+        if (outputs.has(snapshot.selected)) return snapshot.selected;
+      } catch {
+        sessionStorage.removeItem(key);
+      }
+    },
+    async select(id: string) {
+      // A revoked source stays disconnected until the user explicitly requests another URL.
+      if (!outputs.has(id)) return client.issueOverlayToken(id);
+      return client.activeOverlayToken(id, outputs.get(id));
+    },
+    remember(selected: string, token?: OverlayToken) {
+      outputs.set(selected, token);
+      sessionStorage.setItem(key, JSON.stringify({ selected, outputs: [...outputs] }));
+    },
+    clear() {
+      outputs.clear();
+      sessionStorage.removeItem(key);
+    },
+  };
+}

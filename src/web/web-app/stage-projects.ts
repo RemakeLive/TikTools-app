@@ -1,0 +1,107 @@
+import { computed, ref, type Ref } from 'vue';
+import { parseSettings, restoreStageDocument, stageDocument, type AlertSettings } from '@tiktools/stage-alerts';
+import { defaultAlerts } from '@demo/alerts/settings.ts';
+import type { Locale } from '@/shared/i18n/supported-locales.ts';
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
+import { triggers, type Trigger } from './stage-live.ts';
+import type { CloudRecord, WebBackendClient } from './api/backend-client.ts';
+
+export const firstProject = 'stage-alerts';
+const webProject = /^stage-alerts(?:-[1-9][0-9]*)?$/;
+type Draft = { settings: AlertSettings; trigger: Trigger };
+
+// Before portable settings, the web relay created this empty placeholder.
+// Never adopt a different document just because its cloud key happens to match.
+function placeholder({ id, document }: CloudRecord): boolean {
+  const stage = document.stage;
+  if (id !== firstProject || !isPlainRecord(stage) || stage.version !== 1
+    || stage.width !== 640 || stage.height !== 180 || !Array.isArray(stage.scenes)
+    || stage.scenes.length !== 1) return false;
+  const scene = stage.scenes[0];
+  if (!isPlainRecord(scene) || scene.id !== 'live' || !Array.isArray(scene.layers) || scene.layers.length !== 1) return false;
+  const layer = scene.layers[0];
+  return isPlainRecord(layer) && layer.id === 'message' && layer.component === 'label'
+    && layer.text === '' && layer.asset_sha256 === undefined;
+}
+
+export function openStageRecord(record: CloudRecord, locale: Locale): Draft | undefined {
+  const { document, id } = record;
+  if (!webProject.test(id) || document.local_id !== id || document.schema !== 'overlay/v1') return;
+  if (placeholder(record)) return { settings: { ...defaultAlerts(locale), document: id }, trigger: 'gift' };
+  try {
+    const settings = restoreStageDocument(document, id);
+    const stage = document.stage;
+    const first = isPlainRecord(stage) && Array.isArray(stage.scenes) ? stage.scenes[0] : undefined;
+    return { settings, trigger: triggers.find(key => key === first?.id) ?? 'gift' };
+  } catch {
+    // The native host owns local artwork. Never replace an unreadable scene.
+    return;
+  }
+}
+
+export function projectDocument({ settings, trigger }: Draft) {
+  const document = stageDocument(settings);
+  // The first scene is the default scene for an unscoped browser source.
+  const index = document.stage.scenes.findIndex(scene => scene.id === trigger);
+  if (index > 0) document.stage.scenes.unshift(...document.stage.scenes.splice(index, 1));
+  return document;
+}
+
+export function useStageProjects(
+  client: WebBackendClient, records: Ref<CloudRecord[]>, locale: Ref<Locale>,
+  settings: Ref<AlertSettings>, trigger: Ref<Trigger>,
+) {
+  const drafts = new Map<string, Draft & { conflict: boolean }>();
+  const id = computed(() => settings.value.document);
+  const projects = computed(() => records.value.filter(record => webProject.test(record.id))
+    .map(record => ({ id: record.id, revision: record.revision, available: Boolean(openStageRecord(record, locale.value)) })));
+  const valid = computed(() => Boolean(parseSettings(settings.value)));
+  const conflict = ref(false);
+
+  function update(record: CloudRecord) {
+    records.value = [...records.value.filter(entry => entry.id !== record.id), record]
+      .sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+  }
+
+  function activate(record: CloudRecord, discard = false) {
+    const draft = discard ? undefined : drafts.get(record.id);
+    const target = draft ?? openStageRecord(record, locale.value);
+    if (!target) throw Error('Incompatible overlay');
+    if (webProject.test(id.value) && id.value !== record.id) {
+      drafts.set(id.value, { settings: settings.value, trigger: trigger.value, conflict: conflict.value });
+    }
+    drafts.delete(record.id);
+    settings.value = target.settings;
+    trigger.value = target.trigger;
+    conflict.value = draft?.conflict ?? false;
+  }
+
+  async function create() {
+    let name = firstProject;
+    for (let suffix = 2; records.value.some(record => record.id === name); suffix++) name = firstProject + '-' + suffix;
+    const document = stageDocument({ ...defaultAlerts(locale.value), document: name });
+    const record = await client.putDocument(name, 0, document);
+    update(record);
+    return record;
+  }
+
+  async function save() {
+    const current = records.value.find(record => record.id === id.value);
+    if (!current || !openStageRecord(current, locale.value)) throw Error('Incompatible overlay');
+    const document = projectDocument({ settings: settings.value, trigger: trigger.value });
+    const record = await client.putDocument(current.id, current.revision, document);
+    update(record);
+    activate(record, true);
+  }
+
+  async function reload() {
+    const record = await client.getDocument(id.value);
+    activate(record, true);
+    update(record);
+  }
+
+  return { id, projects, valid, conflict, activate, create, save, reload, clear() {
+    drafts.clear();
+    conflict.value = false;
+  } };
+}

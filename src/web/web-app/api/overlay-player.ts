@@ -59,6 +59,7 @@ export async function connectOverlayPlayer(
   relay: string,
   onAlert: (alert: OverlayAlertMessage) => void,
   signal = new AbortController().signal,
+  onDocument?: (document: Record<string, unknown>) => void,
 ): Promise<OverlayPlayerHandle | null> {
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
   const path = `${overlayRelayOrigin(relay)}/v1/overlay-access/${token}`;
@@ -67,6 +68,7 @@ export async function connectOverlayPlayer(
   if (!isPlainRecord(record) || typeof record.id !== 'string' || !isPlainRecord(record.document)
     || record.document.schema !== 'overlay/v1') return null;
 
+  onDocument?.(record.document);
   const source = new EventSource(path + '/events?live=1');
   let closed = false;
   let reconnecting = false;
