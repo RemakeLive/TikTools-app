@@ -1,12 +1,12 @@
 {
   "version": 1,
   "generatedFrom": "tiktools-app",
-  "sourceCommit": "e28ef572c27c5058adeed052f0bce9c0fa75b297",
+  "sourceCommit": "bf6871656cdf5c4bd3c6d51596b63a02261aa4b0",
   "files": {
     "v1/site-api.json": "8fe07509c953ec343cb8d93f06f0f2cbc3dfea9a7df7a94c44fb1c69223f685e",
     "v1/contracts/control-api.json": "ca1a50380a33ef67a07f54cdce1481025b285d9519d9d88e75e24d1dd16d288b",
     "v1/contracts/cli-help.json": "0c05be6ca0f8c4dbb94530b70c77cea649eb3c6b5f6d3943dee101f35045ea5b",
-    "v1/contracts/provenance.json": "9d1dd2440e1344c0caf45520aa52161a4426bed7134d216b2279857911ac8a90",
+    "v1/contracts/provenance.json": "4bc238f217dff776f52dc8c3d5e5ac963a66bebe8814d3ff85710fa2a76366be",
     "v1/contracts/automation-events.schema.json": "8cfd0c24354af2c2a3cc9fe1502dc7662f599339a5a452005b734204176f8119"
   }
 }
