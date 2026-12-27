@@ -46,14 +46,7 @@ use crate::{
 
 /// Last-event memory and admission control for the automation pipeline.
 pub(crate) struct AutomationRuntimeState {
-    pub(crate) last_event: RwLock<Option<crate::live_events::AutomationEvent>>,
-    pub(crate) last_event_at: RwLock<Option<u64>>,
-    /// Last observed envelope per event type (`live.gift`, `hotkey.pressed`,
-    /// ...). The test harness replays these so emulation runs against real
-    /// data instead of generic samples; keyed by type, so one chat message
-    /// never evicts the last gift.
-    pub(crate) last_events: RwLock<BTreeMap<String, crate::live_events::AutomationEvent>>,
-    pub(crate) last_events_at: RwLock<BTreeMap<String, u64>>,
+    pub(crate) observations: RwLock<automation::Observations>,
     pub(crate) last_context_emit_at: AtomicU64,
     pub(crate) sequence: AtomicU64,
     /// Bounds native-live automation work. Events arriving while all slots
@@ -101,10 +94,7 @@ pub(crate) struct AutomationRuntimeState {
 impl Default for AutomationRuntimeState {
     fn default() -> Self {
         Self {
-            last_event: RwLock::new(None),
-            last_event_at: RwLock::new(None),
-            last_events: RwLock::new(BTreeMap::new()),
-            last_events_at: RwLock::new(BTreeMap::new()),
+            observations: RwLock::default(),
             last_context_emit_at: AtomicU64::new(0),
             sequence: AtomicU64::new(0),
             slots: Arc::new(tokio::sync::Semaphore::new(32)),

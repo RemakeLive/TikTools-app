@@ -295,3 +295,53 @@ async fn standalone_action_tests_use_the_same_native_topic_for_sample_and_replay
         })));
     }
 }
+
+#[tokio::test]
+async fn live_context_and_replay_share_one_provider_checked_observation_per_topic() {
+    let core = Arc::new(AppCore::new(Arc::new(NoopEmitter)));
+    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
+    for descriptor in tiktools_contracts::event_catalog::EVENTS {
+        let Some(legacy) = descriptor.legacy_id else {
+            continue;
+        };
+        let canonical = descriptor.id;
+        let remember = |topic: &str, platform: Value, id: &str| {
+            core.remember_automation_event(&AutomationEvent::owner(json!({
+                "id": id, "type": topic, "platform": platform, "data": {}
+            })));
+        };
+
+        // A retained historical event and its successor must share a slot.
+        remember(legacy, Value::Null, "old");
+        let historical = core.last_event_for(canonical).unwrap();
+        assert_eq!(historical["type"], canonical);
+        assert_eq!(historical["platform"], native);
+        assert_eq!(historical["id"], "old");
+        assert_eq!(
+            core.automation_context_for(canonical),
+            core.automation_context()
+        );
+        remember(canonical, json!(native), "current");
+        let current = core.automation_context();
+        assert_eq!(current.0.as_ref().unwrap()["id"], "current");
+        assert!(current.1.is_some());
+        assert_eq!(core.automation_context_for(legacy), current);
+        assert_eq!(core.automation_context_for(canonical), current);
+        assert_eq!(core.last_event_for(legacy), current.0);
+
+        // A conflicting historical stamp cannot poison or replace the slot.
+        remember(legacy, json!("acme.provider"), "conflicting");
+        assert_eq!(core.automation_context_for(legacy), current);
+        assert_eq!(core.automation_context(), current);
+        for platform in [json!("acme.provider"), Value::Null] {
+            remember(canonical, platform, "other");
+            assert_eq!(core.automation_context_for(legacy), (None, None));
+            assert_eq!(core.last_event_for(legacy), None);
+            assert_eq!(
+                core.automation_context_for(canonical),
+                core.automation_context()
+            );
+            assert_eq!(core.last_event_for(canonical).unwrap()["id"], "other");
+        }
+    }
+}

@@ -298,7 +298,7 @@ fn prepare_preview(
     event: &mut Value,
 ) -> Result<(), &'static str> {
     use crate::automation_runtime::{
-        normalize_manual_live_input, samples::sample_automation_event,
+        normalize_owner_live_preview, samples::sample_automation_event,
     };
     use crate::services::AutomationService;
     use tiktools_contracts::event_catalog::{is_published_live_trigger, payload_topic};
@@ -313,7 +313,7 @@ fn prepare_preview(
             *event = sample_automation_event(if generic { canonical } else { first });
         }
     }
-    normalize_manual_live_input(event)?;
+    normalize_owner_live_preview(event)?;
     let Some(topic) = event.get("type").and_then(Value::as_str) else {
         return Ok(());
     };

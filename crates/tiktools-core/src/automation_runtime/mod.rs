@@ -27,26 +27,19 @@ mod tests;
 
 pub(crate) use http_actions::HardenedHttpRequest;
 
-/// Normalize only owner-supplied manual LIVE input. A delegated emit has an
+/// Normalize only Owner previews and manual LIVE input. A delegated emit has an
 /// exact topic grant and must never pass through this conversion.
-pub(crate) fn normalize_manual_live_input(
+pub(crate) fn normalize_owner_live_preview(
     event: &mut serde_json::Value,
 ) -> Result<(), &'static str> {
-    let Some(canonical) = event
-        .get("type")
-        .and_then(serde_json::Value::as_str)
-        .and_then(tiktools_contracts::event_catalog::canonical_live_trigger)
-    else {
+    let Some(name) = event.get("type").and_then(serde_json::Value::as_str) else {
         return Ok(());
     };
-    let native = crate::live_platforms::TIKTOK_PROVIDER_ID;
-    if event
-        .get("platform")
-        .is_some_and(|value| !value.is_null() && value != native)
-    {
-        return Err("A legacy TikTok trigger cannot identify another LIVE provider.");
+    let topic = crate::live_events::DispatchTopic::resolve(name, event.get("platform"))
+        .ok_or("A legacy TikTok trigger cannot identify another LIVE provider.")?;
+    if topic.legacy {
+        event["type"] = topic.key.into();
+        event["platform"] = crate::live_platforms::TIKTOK_PROVIDER_ID.into();
     }
-    event["type"] = canonical.into();
-    event["platform"] = native.into();
     Ok(())
 }

@@ -657,6 +657,41 @@ async fn test_event_uses_custom_event_override() {
 }
 
 #[tokio::test]
+async fn context_push_and_lookup_share_the_canonical_preview_without_changing_delivery() {
+    isolated_test_home();
+    let emitter = Arc::new(RecordingEmitter::default());
+    let core = Arc::new(AppCore::new(emitter.clone()));
+    let legacy =
+        tiktools_contracts::event_catalog::legacy_live_trigger("live.subscription").unwrap();
+    let original = AutomationEvent::owner(serde_json::json!({
+        "id": "before-update", "type": legacy, "timestamp": 1,
+        "data": {"months": 7}
+    }));
+    core.remember_automation_event(&original);
+    let (event, captured_at) = core.automation_context_for(legacy);
+    assert_eq!(original.payload()["type"], legacy);
+    assert!(original.payload().get("platform").is_none());
+    let preview = event.as_ref().unwrap();
+    assert_eq!(preview["type"], "live.subscription");
+    assert_eq!(
+        preview["platform"],
+        crate::live_platforms::TIKTOK_PROVIDER_ID
+    );
+    assert_eq!(preview["timestamp"], 1);
+    assert_eq!(preview["data"]["months"], 7);
+    assert!(captured_at.is_some());
+    let messages = emitter.messages.lock().unwrap();
+    let pushes = messages
+        .iter()
+        .filter_map(|message| match message {
+            HostMessage::AutomationContext { event, captured_at } => Some((event, *captured_at)),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(pushes, vec![(&event, captured_at)]);
+}
+
+#[tokio::test]
 async fn test_event_replays_last_live_event_of_its_trigger() {
     let emitter = Arc::new(RecordingEmitter::default());
     let core = Arc::new(AppCore::new(emitter));
